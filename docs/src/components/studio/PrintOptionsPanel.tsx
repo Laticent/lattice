@@ -159,12 +159,17 @@ function printHtmlDoc(doc: string, slot: { current: PrintFrame | null }, onDialo
 				// Whatever is still measuring packs now with what it knows: a list left `measuring` is
 				// hidden by its component's CSS and would print as a gap.
 				try { measuringOf(frame)?.settle(); } catch { /* noop */ }
+				// Give focus back once the dialog closes (print() blocks until then). Left on the hidden frame, the
+				// person's next key went to its document: an Escape to close the Share sheet did nothing.
+				const back = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
 				frame.inert = false;
 				try {
 					frame.contentWindow?.focus();
 					frame.contentWindow?.print();
 				} catch { /* noop */ } finally {
 					frame.inert = true;
+					if (back?.isConnected) back.focus({ preventScroll: true });
+					else if (document.activeElement === frame) frame.blur();
 				}
 			};
 			const w = frame.contentWindow as (Window & { __latticeFontsReady?: Promise<void> }) | null;

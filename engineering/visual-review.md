@@ -1,7 +1,44 @@
-# Visual review at scale — parallel agent fan-out
+# Visual QA — capture it, look at it, score it, fix it
 
-The QUALITY BAR (`CLAUDE.md`) says: rebuild and **actually look at it**. For a
-single slide or screen, one agent is enough. A **large visual sweep** is not:
+The QUALITY BAR (`CLAUDE.md`) says: rebuild and **actually look at it**. This page is the whole
+process: how to turn a deck, a PDF or a web page into images, which skill scores them, and how to
+fan a large sweep out across agents.
+
+## Start here — one command
+
+```sh
+npm run look -- examples/a11y.md               # a deck: every slide, light and dark, as PDF pages
+npm run look -- out/deck.pdf --pages 1-3       # a PDF you already have
+npm run look -- http://127.0.0.1:4321/studio/  # a page: 1440, 820, 390px × light, dark
+npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage lattice-docs-palette=onyx
+```
+
+`npm run look` (`tools/look.mjs`) writes PNGs to `.scratch/look/<name>/`, each at most 1920px on its
+long side, and prints one `wrote <path> <w>x<h>` line per image. Open every one at full size with
+`Read`, or send it with `SendUserFile`. A deck renders through this repo's own engine (#1); a page
+needs a server already running (`engineering/development/docs-site.md` § Previewing the docs site).
+
+`look` is a thin layer over **the design kit's capture script**,
+`design/kit/src/review-screen/scripts/capture.mjs` (and its Python twin, `capture.py`). It is the
+script the published `review-screen` skill ships to everyone outside Lattice, so what we run and
+what we publish are one tool. Its flags (`--pages`, `--max-edge`, `--engine`, `--widths`, `--modes`,
+`--zoom`, `--full`, `--wait`, `--delay`, `--storage`, `--chrome`) pass straight through; run it with
+`--help` for the list. Pin `--engine` when you diff two runs of a PDF.
+
+**Then score with the skill for the surface:**
+
+| Surface | Skill | What it adds |
+|---|---|---|
+| A deck | `lattice-review-slides` (`design/skills/review-slides.md`) | the six-axis slide score, light and dark, the review table |
+| What a change moved | `lattice-before-after` (`design/skills/before-after.md`) | old and new renders, only the slides that changed |
+| Any screen, page or PDF | `review-screen` (`design/kit/src/review-screen.md`) | the seven-axis rubric, capture recipes, what to do when an agent cannot run code |
+| Accessibility | `lattice-accessibility-review`, `review-a11y` | contrast, alt text, reading order |
+
+The rubric behind all of them is `engineering/decisions/2026-06-06-layout-audit/`.
+
+## At scale — parallel agent fan-out
+
+For a single slide or screen, one agent is enough. A **large visual sweep** is not:
 every gallery, a whole-bucket layout audit, a theme rolled across all
 components, a responsive pass over many pages — too much for one agent to review
 carefully in sequence. Fan it out.
@@ -15,7 +52,7 @@ components this way (`engineering/decisions/2026-06-06-layout-audit/README.md`):
 then 11 independent checkers that re-rendered and adversarially re-scored. The
 checkers overturned several maker claims.
 
-## When to fan out
+### When to fan out
 
 Reach for it when the surface to *look at* is large and splittable:
 
@@ -27,7 +64,7 @@ Reach for it when the surface to *look at* is large and splittable:
 Don't fan out a one-slide tweak or a single screen — just look yourself. This
 earns its latency only when parallel eyes beat one agent reading in sequence.
 
-## The unit of parallelism — split by content, never by carving a slide
+### The unit of parallelism — split by content, never by carving a slide
 
 **Split by independent content unit: one agent per deck, per bucket, or per
 breakpoint.** Each agent looks at *whole slides*.
@@ -45,7 +82,7 @@ to inspect type and stroke fidelity at full resolution. Always pair this with
 one agent on the full-slide `--overview` render, so the composition is still
 judged as a whole — regions verify detail, they cannot tell you the layout holds.
 
-## The loop
+### The loop
 
 1. **Maker pass.** Spawn N agents in one message, one per deck/bucket. Each
    rasterizes its PDFs to PNG, **views every page**, reads the source and CSS,
@@ -61,19 +98,14 @@ judged as a whole — regions verify detail, they cannot tell you the layout hol
 Spawn the makers (then the checkers) **concurrently**: one message, multiple
 `Agent` calls.
 
-## What each agent runs (don't reinvent — these already exist)
+### What each agent runs (don't reinvent — these already exist)
 
-- **PDF → images, full quality:** `tools/rasterize-for-review.sh <pdf> --overview`
-  fits a whole slide under the 2000px inline limit (poppler-only, no Chromium);
-  `--region` / `--crop` for detail. See the script header for all modes. `Read`
-  the output PNG and it renders inline.
-- **Deck → per-slide PNG (no PDF in hand yet):** render with the owned engine,
-  `node dist/lattice.js <deck> .scratch/x.pdf`, then rasterize as above
-  (`tools/rasterize-for-review.sh .scratch/x.pdf --overview`) for one PNG per
-  slide. Needs `CHROME_PATH` for the render; see `engineering/development.md`
-  (cloud-sandbox tooling) and `engineering/gotchas.md` (the "no browser" symptom).
-- **Web UI:** `tools/screenshot.js <url> <png> --width …` at the three
-  breakpoints. See `engineering/development.md` § Previewing the docs site.
+- **Anything to images:** `npm run look -- <deck | pdf | url>` (§Start here). One agent, one
+  `--out` folder.
+- **4K detail:** `tools/rasterize-for-review.sh <pdf> --region <name>` or `--crop <WxH+X+Y>` renders
+  at full DPI and crops; `--overview` is the whole slide under 2000px. See the script header.
+- **One page at one width:** `node tools/screenshot.js <url> <png> --width …` still works, for the
+  scripts that call it.
 - **Drift:** `tools/pixel-check.js`, to catch unintended changes vs. the last
   commit.
 

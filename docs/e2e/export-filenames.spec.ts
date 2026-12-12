@@ -1,5 +1,5 @@
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
-import { expect, expectNotice, gotoStudio, noNotice, notices, pressNotice, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, notices, pressNotice, test } from './studio-fixture';
 
 // EXPORTS KEEP THE DECK'S NAME — on every engine, and natively on iOS.
 //
@@ -49,14 +49,19 @@ test('@gecko a desktop export downloads under the deck name, with no Save notice
 	expect(await noNotice(page, /is ready/)).toBe(true);
 });
 
-async function iosPage(browser: Browser, userAgent: string): Promise<Page> {
+// `tapCounts` pins `navigator.userActivation.isActive`, which download-ios.js reads to open the share
+// sheet straight from the Export tap. Left to the engine, it would depend on whether the export
+// finished inside the tap's window: a race, not a test. Off is the Save-notice path (a slow export,
+// or Safari before 16.4); on is the direct path.
+async function iosPage(browser: Browser, userAgent: string, tapCounts = false): Promise<Page> {
 	// A fresh context per user agent, on the project's own device settings (iPhone 15 Pro on
 	// webkit-phone, a phone viewport on mobile). `defaultBrowserType` is a device field, not a
 	// context option.
 	const { defaultBrowserType: _engine, ...use } = test.info().project.use as BrowserContextOptions & { defaultBrowserType?: string };
 	const context = await browser.newContext({ ...use, userAgent, hasTouch: true, isMobile: browser.browserType().name() !== 'firefox' });
 	const page = await context.newPage();
-	await page.addInitScript(() => {
+	await page.addInitScript((active: boolean) => {
+		Object.defineProperty(navigator, 'userActivation', { configurable: true, get: () => ({ isActive: active, hasBeenActive: true }) });
 		const w = window as unknown as { __shared: { names: string[]; keys: string[] }[]; __saveNotices: number };
 		w.__shared = [];
 		// Each iOS save raises its notice through this event (download-ios.js), so the count is
@@ -70,7 +75,7 @@ async function iosPage(browser: Browser, userAgent: string): Promise<Page> {
 				w.__shared.push({ names: (d.files ?? []).map((f) => f.name), keys: Object.keys(d) });
 			},
 		});
-	});
+	}, tapCounts);
 	return page;
 }
 
@@ -136,3 +141,50 @@ for (const [name, ua] of Object.entries(IOS_AGENTS)) {
 		await page.context().close();
 	});
 }
+
+// The direct path (the owner's call, 2026-12-11: three taps to save was friction). While the Export
+// tap still counts, the share sheet opens at once with the named file: no Save notice, no link.
+test('@mobile @webkit-phone iOS, the tap still counts: an export opens the share sheet straight away', async ({ browser }) => {
+	test.setTimeout(240_000);
+	const page = await iosPage(browser, IOS_AGENTS.firefox, true);
+	const downloads: string[] = [];
+	page.on('download', (d) => downloads.push(d.suggestedFilename()));
+	await gotoStudio(page);
+	await openExport(page, /^PDF/);
+	await page.getByRole('dialog').getByRole('button', { name: /^Download PDF/ }).click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length), { timeout: 150_000 })
+		.toBe(1);
+	const shared = await page.evaluate(() => (window as unknown as { __shared: { names: string[]; keys: string[] }[] }).__shared);
+	expect(shared[0].names).toHaveLength(1);
+	expect(shared[0].names[0]).toMatch(/^[a-z0-9-]+\.pdf$/);
+	expect(shared[0].keys).toEqual(['files']);
+	expect(await openSaves(page), 'a Save notice waited although the sheet opened directly').toHaveLength(0);
+	expect(downloads, 'an iOS export must not fall back to a link download').toEqual([]);
+	await page.context().close();
+});
+
+// The direct path with several files: Foundry's component Export saves three in one loop, and the
+// owner's friction case was exactly this one. Every file of the tap opens in ONE sheet.
+test('@mobile @webkit-phone iOS, the tap still counts: a Foundry component export opens its three files in one share sheet', async ({ browser }) => {
+	test.setTimeout(240_000);
+	const page = await iosPage(browser, IOS_AGENTS.firefox, true);
+	const downloads: string[] = [];
+	page.on('download', (d) => downloads.push(d.suggestedFilename()));
+	await gotoStudio(page);
+	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
+	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	// Icon-only at phone width: its name comes from aria-label (it had none before this test).
+	await page.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length), { timeout: 60_000 })
+		.toBe(1);
+	const shared = await page.evaluate(() => (window as unknown as { __shared: { names: string[]; keys: string[] }[] }).__shared);
+	expect(shared[0].names, 'the three files did not land in one sheet').toHaveLength(3);
+	expect(shared[0].names.map((n) => n.split('.').slice(1).join('.')).sort()).toEqual(['manifest.json', 'skeleton.md', 'styles.css']);
+	expect(shared[0].keys).toEqual(['files']);
+	expect(await openSaves(page), 'a Save notice waited although the sheet opened directly').toHaveLength(0);
+	expect(downloads, 'an iOS export must not fall back to a link download').toEqual([]);
+	await page.context().close();
+});

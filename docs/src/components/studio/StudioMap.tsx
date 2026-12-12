@@ -89,9 +89,10 @@ const POSTER_BYTES = 8 * 1024 * 1024;
 const STORE = createPosterStore('lattice-studio-posters');
 
 /** The capture's own version, in every poster key. The engine build is already in the key (`options.themeBase`), but the
- *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or html-to-image change what a poster looks
- *  like, so stored posters are retired with it. */
-const POSTER_FORMAT = 2;
+ *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or the slide camera change what a poster
+ *  looks like, so stored posters are retired with it. 3: the slide camera replaced html-to-image, whose posters drew every
+ *  chart black (2026-12-11). */
+const POSTER_FORMAT = 3;
 
 /** A library photo reference anywhere in a slide's inputs, matched as the resolver matches it (case-insensitive). */
 const ASSET = /asset:/i;

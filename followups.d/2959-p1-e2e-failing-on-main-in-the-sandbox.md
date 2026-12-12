@@ -5,7 +5,7 @@ recorded: 2026-10-29
 updated: 2026-11-21
 area: website
 severity: medium
-swimlane: engineering/development.md §Studio e2e suite
+swimlane: engineering/development/docs-site.md §Studio e2e suite
 deferred: blocked — the one test left is #3307's, an open PR that edits it
 source: https://github.com/Laticent/lattice/pull/2959
 ---

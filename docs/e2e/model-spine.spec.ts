@@ -474,10 +474,18 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 		await expect(page.getByRole('dialog', { name: 'Workspace' })).toBeVisible();
 		ws = await showWorkspaceAi(page);
 	} else {
-		await expect(async () => {
+		// One level per press, each press waiting for its own effect, so a lost Escape fails instead of being pressed
+		// again (F9): first out of the composer, then one open sheet per press.
+		const typing = () => page.evaluate(() => !!document.activeElement?.closest('textarea, input, [contenteditable="true"]'));
+		if (await typing()) {
 			await page.keyboard.press('Escape');
-			await expect(page.locator('[data-slot="sheet-overlay"][data-state="open"]')).toHaveCount(0, { timeout: 1000 });
-		}).toPass({ timeout: 10_000 });
+			await expect.poll(typing, { message: 'the first Escape leaves the composer' }).toBe(false);
+		}
+		const sheets = page.locator('[data-slot="sheet-overlay"][data-state="open"]');
+		for (let open = await sheets.count(); open > 0; open--) {
+			await page.keyboard.press('Escape');
+			await expect(sheets, 'each Escape closes one sheet').toHaveCount(open - 1);
+		}
 		ws = await openWorkspaceAi(page);
 	}
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Model retired');

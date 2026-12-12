@@ -17,6 +17,9 @@
  *
  * @typedef {object} Snapshot
  * @property {string} now ISO time the snapshot was taken (the only clock this module reads)
+ * @property {string} [me] this session's `session_<id>` (cc:boot's ROLE line; the CLI fills it)
+ * @property {object[]} [triggers] list_triggers rows (cc:boot); absent means not read, never none
+ * @property {(string|{from?: string, ask: string})[]} [asks] ❓ items sent to the command center with no card on a PR (cc:boot); absent means not read
  * @property {object[]} sessions get_session / list_sessions records: id, title, tags,
  *   session_status, external_metadata (context_usage, unpushed_work, current_branches,
  *   post_turn_summary), post_turn_summary
@@ -24,6 +27,7 @@
  *   ("open"|"merged"|"closed"), draft, head, created_at, merged_at, ci ("success"|…),
  *   mergeable_state, card: { level, pick, graded_by, raise_it, body } | null, living: { body } | null,
  *   holder: { sha, session, actor } | null (the tip's baton holder, tools/relay-core.js `tipHolder`),
+ *   decision: { body, at } | null (the newest ❓ decision card), armed_at, head_pushed_at (cc:boot),
  *   pushed_at }
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
@@ -37,7 +41,7 @@ import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
-const { parseLiving, batonVerdict, trustedLiving } = require('./relay-core.js');
+const { parseLiving, batonVerdict, trustedLiving, livingLists } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
 
 // ── The words ──────────────────────────────────────────────────────────────────────────────
@@ -667,6 +671,238 @@ export function archive(snap, args = []) {
   if (!out.length) out.push(`No live session matches "${target}".`);
   if (!go && out.some((l) => l.endsWith('  archive'))) out.push('Say "go" to archive the sessions that pass all four.');
   return { text: out.join('\n'), calls };
+}
+
+// ── Boot: the command center's cold start ─────────────────────────────────────────────────
+
+/**
+ * Stale claims a cold start must not act on (#4058 S1). Each finding says what to do instead.
+ * - stale card: a 🚦 card that does not name the PR's head (the same reading as /queue).
+ * - no artifact: a `ran` line where the agent claims a device or browser run and shows no artifact,
+ *   or says only that it is fine with no number at all (HARD RULE #23; `unproven` below).
+ * - expired approval: a PR armed or queued before its head was last pushed (`armed_at` before
+ *   `head_pushed_at`, both read by tools/cc-query.mjs), so the word that armed it covered another head.
+ *   Owner words typed in an earlier command center never carry over: merging.md §Merging asks again.
+ * @returns {{kind: 'stale card'|'no artifact'|'expired approval', n: number, text: string}[]}
+ */
+export function staleClaims(snap) {
+  const out = [];
+  for (const { n, pr, card } of cardsOf(snap)) {
+    if (pr.state !== 'open') continue;
+    if (card && !card.current) out.push({ kind: 'stale card', n, text: `#${n} card does not name head ${short(pr.head)}: ask its session to re-grade; never merge on it` });
+    const ran = card ? cardField(pr.card.body, 'ran') : '';
+    if (unproven(ran)) out.push({ kind: 'no artifact', n, text: `#${n} card says "${clip(ran, 40)}" with no artifact: treat it as UNVERIFIED and ask for the artifact (#23)` });
+    if ((pr.armed || pr.queued) && pr.armed_at && pr.head_pushed_at && Date.parse(pr.head_pushed_at) > Date.parse(pr.armed_at) + PUSH_MARGIN_MS) {
+      out.push({ kind: 'expired approval', n, text: `#${n} was ${pr.queued ? 'queued' : 'armed'} before its head ${short(pr.head)} was pushed: node tools/stop-merges.mjs ${n}, then ask about this head` });
+    }
+  }
+  return out;
+}
+
+/**
+ * The margin a push must beat to count as after the arm: the head's first check suite, which stands
+ * for the push, can be created seconds after it. tools/arm-batch.mjs `PUSH_MARGIN_MS`, the same value.
+ */
+export const PUSH_MARGIN_MS = 120_000;
+
+/**
+ * When the PR's current arm began, from its timeline (oldest first): the first `auto_*_enabled` since
+ * the last `auto_merge_disabled`, else the current merge-queue entry's `added_to_merge_queue`. On this
+ * repository auto-merge queues a PR minutes after the arm, so the queue entry alone would hide an arm
+ * made before a push (arm on A, push B, B queued). Null when nothing is armed or queued. PURE.
+ */
+export function armedAt(events) {
+  let auto = null;
+  let queue = null;
+  for (const e of events || []) {
+    const ev = e?.event || '';
+    if (/^auto_(merge|squash|rebase)_enabled$/.test(ev)) auto ??= e.created_at;
+    else if (ev === 'auto_merge_disabled') auto = null;
+    else if (ev === 'added_to_merge_queue') queue ??= e.created_at;
+    else if (ev === 'removed_from_merge_queue') queue = null;
+  }
+  return auto || queue || null;
+}
+
+/** A device or browser named in the line: the agent says it ran there. */
+const SURFACE_CLAIM = /\b(i?phones?|ipads?|android|safari|webkit|firefox|gecko|chrome|edge|windows|macos|real devices?|tablets?)\b/i;
+/** A device, OS or browser name followed by its model or version number. */
+const MODEL_NUMBER = /\b(i?phones?|ipads?( (air|pro|mini))?|ios|ipados|android|macos|windows|safari|chrome|firefox|edge|pixel|galaxy)\s+\d+(\.\d+)*\b/gi;
+/** Only "it is fine". */
+const FINE_ONLY = /\b(all good|looks good|works( fine)?|fine|ok|okay|no issues|correct(ly)?|as expected)\b/i;
+/** The owner's own run counts, named first: "your iPhone: export and print saved" (#4044). */
+const OWNERS = /^\s*(your|the owner'?s|owner'?s)\s+\w+/i;
+/**
+ * An artifact: a link, a capture file, a commit (hex with a letter), a count of runs such as 10/10 or
+ * 48 checks (a count of surfaces, "5 browsers", is not one), or evidence placed in the PR body.
+ */
+const ARTIFACT = /https?:\/\/|\b[\w./-]+\.(png|jpe?g|pdf|webm|mp4|log|txt|json|html)\b|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b\d+\s*\/\s*\d+\b|\b\d+\s+(tests?|checks?|runs?|specs?|goldens?|claims?|slides?|decks?)\b|\b(in|on) (the )?PR( body)?\b/i;
+
+/**
+ * Does a `ran` line claim more than it shows? With no artifact: true when it says only that it is
+ * fine ("tested on a real iPhone and iPad, all good"), or names a device or browser with no number at
+ * all ("checked in Firefox and WebKit"). Tuned on 28 merged cards (#3890 to #4059) and checked on 56
+ * more (#3869 to #3941), test/fixtures/cold-start/real-ran.json: it flags 1 of the 84, #3938, "phone
+ * and desktop start-up runs against main", which names a phone run and shows nothing from it. PURE.
+ */
+export function unproven(ran) {
+  if (!ran || OWNERS.test(ran)) return false;
+  if (ARTIFACT.test(ran)) return false;
+  // A model or version number ("iPhone 15", "iOS 18") is part of the device's name, not a count.
+  const sansModels = ran.replace(MODEL_NUMBER, '');
+  return FINE_ONLY.test(ran) || (SURFACE_CLAIM.test(ran) && !/\d/.test(sansModels));
+}
+
+/** The board's order, loudest first (the /fleet skill's buckets). */
+const BUCKETS = [
+  ['needs you', (s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || /BLOCKED/.test(s.status_bucket || '')],
+  ['failed', (s) => /FAILED/.test(s.status_bucket || '') || summaryOf(s).status_category === 'failed'],
+  ['working', (s) => isWorking(s)],
+  ['review-ready', (s) => /REVIEW_READY/.test(s.status_bucket || '') || tagsOf(s).prs.some((n) => s._open?.has(n))],
+  ['idle', () => true],
+];
+const BOARD_MAX = 24;
+
+/** The UTC day of an ISO time, for "started today". */
+const dayOf = (iso) => String(iso || '').slice(0, 10);
+
+/**
+ * `npm run cc:boot`: the command center's live state in about 2k tokens, from the same snapshot as the
+ * shortcut words. It replaces reading the board, the queue and the budgets from prose at a cold start;
+ * the rules stay in engineering/roles/command-center.md and the docs it links. Ends with NEXT: the one
+ * action to take first.
+ */
+export function boot(snap) {
+  const live = (snap.sessions || []).filter(isLive);
+  const open = new Set(Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open').map(([n]) => Number(n)));
+  const out = [`BOOT · command center · ${snap.now}`];
+
+  // Role: one command center, claimed only when free (.claude/skills/fleet/SKILL.md, "One command center").
+  const holders = live.filter((s) => tagsOf(s).commandCenter);
+  const mine = holders.length === 1 && snap.me && holders[0].id === snap.me;
+  let role;
+  if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
+  else if (mine) role = 'yours';
+  else if (holders.length > 1) role = `held by ${holders.length} live sessions (${holders.map((s) => s.id).join(', ')}): ask the owner which one is the command center`;
+  else role = `held by ${clip(nameOf(holders[0]), 34)} [${holders[0].id}]${snap.me ? '' : ' (this session\'s id is unknown)'}`;
+  out.push(`ROLE ${role}`);
+  const readOnly = holders.length > 0 && !mine;
+
+  // Board
+  const rows = live.filter((s) => !tagsOf(s).commandCenter).map((s) => {
+    const bucket = BUCKETS.find(([, test]) => test({ ...s, _open: open }))[0];
+    const prs = tagsOf(s).prs.filter((n) => open.has(n)).map((n) => `#${n}`).join(' ');
+    const sum = summaryOf(s);
+    const detail = sum.needs_action || sum.status_detail || sum.recent_action || '';
+    return { bucket, line: `  ${bucket.padEnd(12)} ${clip(nameOf(s), 34)}${prs ? ` ${prs}` : ''}${detail ? `: ${clip(detail, 48)}` : ''} [${s.id}]` };
+  });
+  rows.sort((a, b) => BUCKETS.findIndex(([k]) => k === a.bucket) - BUCKETS.findIndex(([k]) => k === b.bucket));
+  out.push(`BOARD (${rows.length} live)`, ...(rows.length ? rows.slice(0, BOARD_MAX).map((r) => r.line) : ['  none']));
+  if (rows.length > BOARD_MAX) out.push(`  … ${rows.length - BOARD_MAX} more idle: /fleet for all`);
+
+  // Owner questions. Fail closed: what was not read prints "not read", never "none" (the command
+  // center's live run, 2026-12-12: 0 shown, at least 5 open). A session row with no post_turn_summary
+  // was not read, and the ❓ items the command center holds come only from `snap.asks`.
+  const others = live.filter((s) => !tagsOf(s).commandCenter);
+  // The ❓ cards on open PRs are read from GitHub, so a fresh command center that never received the
+  // old one's `ask #N` lines still sees them (decision-card.md: the card on the PR is the durable copy).
+  // A card is never edited once answered (decision-card.md), so one the PR's living comment has since
+  // answered (an OWNER ANSWERS list in a comment edited after the card) is shown apart and not asked again.
+  const cardRows = cardsOf(snap)
+    .filter((r) => r.pr.state === 'open' && r.pr.decision?.body)
+    .map((r) => {
+      const d = r.pr.decision;
+      const subject = ((/❓ Decisions — (.+)/.exec(d.body) || [])[1] || 'decision').replace(new RegExp(`^#${r.n}\\b\\s*`), '');
+      const waiting = cardField(d.body, 'waiting');
+      const lv = r.pr.living;
+      const answered = Boolean(lv?.at && d.at && Date.parse(lv.at) > Date.parse(d.at) && livingLists(lv.body)['OWNER ANSWERS']?.length);
+      return { answered, line: `  ❓ #${r.n} ${clip(subject, 36)}${waiting ? `: ${waiting}` : ''} (card of ${String(d.at || '').slice(0, 10) || '?'})` };
+    });
+  const cards = cardRows.filter((c) => !c.answered).map((c) => c.line);
+  const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment, edited after the card, lists owner answers; read it before asking`);
+  const asks = [
+    ...others
+      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no
+      // `status_category` (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted).
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || (/BLOCKED/.test(s.status_bucket || '') && summaryOf(s).needs_action))
+      .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
+    ...cards,
+    ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
+  ];
+  // A working session is not waiting on anyone, so its missing summary hides no question (14 of 24 live rows had none).
+  const unreadRows = others.filter((s) => !s.post_turn_summary && !s.external_metadata?.post_turn_summary && !isWorking(s));
+  const unread = [
+    ...(unreadRows.length ? [`  not read for ${unreadRows.length} session(s): their rows carry no post_turn_summary; read each with get_session`] : []),
+    ...(snap.asks ? [] : ['  not read: the ❓ items sent to the command center; add them to the snapshot as `asks`']),
+  ];
+  out.push(`OWNER QUESTIONS (${asks.length}${unread.length || answeredCards.length ? ' found, more to check' : ''})`, ...asks, ...answeredCards, ...unread, ...(asks.length || unread.length || answeredCards.length ? [] : ['  none']));
+
+  // Ready merges, then armed and queued
+  const all = cardsOf(snap).filter((r) => r.pr.state === 'open');
+  const rank = (r) => LEVELS.indexOf(r.card.level);
+  // A PR whose card claims a run with no artifact is not ready: its level rests on an unchecked claim.
+  const stale = staleClaims(snap);
+  const noArtifact = new Set(stale.filter((c) => c.kind === 'no artifact').map((c) => c.n));
+  const ready = all.filter((r) => !notReady(r.pr, r.card) && !noArtifact.has(r.n)).sort((a, b) => rank(a) - rank(b));
+  out.push(`READY MERGES (${ready.length})`, ...(ready.length ? ready.map((r) => `  ${r.card.level.padEnd(9)} #${r.n} ${clip(r.pr.title)} @ ${short(r.pr.head)}`) : ['  none']));
+  const held = all.filter((r) => r.pr.queued || r.pr.armed);
+  out.push(`ARMED OR QUEUED (${held.length})`, ...(held.length ? held.map((r) => `  #${r.n} ${r.pr.queued ? 'in the merge queue' : 'auto-merge armed'} @ ${short(r.pr.head)}`) : ['  none']));
+
+  // Stale claims
+  out.push(`STALE CLAIMS (${stale.length})`, ...(stale.length ? stale.map((c) => `  ${c.kind}: ${c.text}`) : ['  none']));
+
+  // Scheduled tasks
+  // The command center's own tasks: those bound to the role's holder (or this session). Workers' check-ins are theirs.
+  const owner = holders.length === 1 ? holders[0].id : snap.me;
+  const enabled = (snap.triggers || []).filter((t) => t.enabled !== false);
+  const tasks = enabled.filter((t) => !t.persistent_session_id || t.persistent_session_id === owner);
+  const elsewhere = enabled.length - tasks.length;
+  if (!Array.isArray(snap.triggers)) out.push('SCHEDULED TASKS not read: add list_triggers to the snapshot as `triggers` before you create any');
+  else {
+    out.push(
+      `SCHEDULED TASKS (${tasks.length})`,
+      ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']),
+      ...(elsewhere ? [`  and ${elsewhere} bound to other sessions`] : []),
+    );
+  }
+  // A command center's own task left bound to another session (a rotation that did not move it): re-bind
+  // it, never create a second one (fleet.md, "The command center's scheduled tasks move with the role").
+  // Each role task by name: a check-in stranded on an old session while the usage watch moved still counts.
+  const ROLE_TASKS = [/^command center check-in/i, /^usage watch/i];
+  const stranded = ROLE_TASKS.flatMap((re) => (tasks.some((t) => re.test(t.name || '')) ? [] : enabled.filter((t) => re.test(t.name || ''))));
+  if (stranded.length) {
+    const where = [...new Set(stranded.map((t) => t.persistent_session_id))].map((id) => `${id}${(snap.sessions || []).some((x) => x.id === id && isLive(x)) ? '' : ' (not live)'}`);
+    out.push(`  ${stranded.length} command-center task(s) bound to ${where.join(', ')}: move them here; do not create new ones`);
+  }
+
+  // Budgets: sessions started today, the command center's own and each desk's (fleet.md §Desks)
+  const today = dayOf(snap.now);
+  const started = (snap.sessions || []).filter((s) => dayOf(s.created_at) === today);
+  const desks = new Map();
+  for (const s of started) {
+    const m = (s.tags || []).map((t) => /^origin:desk-([a-z0-9-]+)$/.exec(t)).find(Boolean);
+    if (m) desks.set(m[1], (desks.get(m[1]) || 0) + 1);
+  }
+  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2`;
+  out.push(`BUDGETS today: command center ${cc}${[...desks].sort().map(([d, k]) => ` · ${d} ${k}/4`).join('')}`);
+  if (snap.usage && Number.isFinite(snap.usage.utilization)) out.push(`USAGE ${Math.round(snap.usage.utilization * 100)}% of the week, resets ${snap.usage.resets_at || '?'}`);
+
+  // Next: the first action, in the order a stale claim, an owner question, a merge would cost most if missed
+  let next;
+  if (readOnly) next = 'stay read-only: tag, arm, start and act on nothing until the owner says in this session that it is the command center (.claude/skills/fleet/SKILL.md, "One command center"); then untag the old holder in the same step';
+  else if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
+  // Unread owner questions come before any round: asking now would need a second round for them.
+  // An "answered?" card is a hint, not a verdict (live, #4006: the living comment's answers were a takeover,
+  // not the card's), so it is read like an unread part: never skipped, never asked twice.
+  else if (unread.length || answeredCards.length) next = 'read what OWNER QUESTIONS marks not read or answered?, then ask everything in ONE round';
+  else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
+  else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
+  else if (!Array.isArray(snap.triggers)) next = 'read list_triggers before you create any scheduled task';
+  else if (stranded.length) next = 'move the command center\'s scheduled tasks to this session (fleet.md, "The command center\'s scheduled tasks move with the role"); create none';
+  else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';
+  else next = 'nothing waits on you: wait for the owner or the next check-in';
+  out.push(`NEXT ${next}`);
+  return out.join('\n');
 }
 
 // ── Dispatch ───────────────────────────────────────────────────────────────────────────────

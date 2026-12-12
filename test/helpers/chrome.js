@@ -13,7 +13,7 @@
  *  2. `node --test` reports a skipped suite as `ok` with `skipped: 0` at the file
  *     level, so no log scan finds it either. A gate that cannot fail is not a gate.
  *
- * So: resolve the way `tools/screenshot.js` does (explicit path, then the puppeteer
+ * So: resolve the way `tools/lib/resolve-chrome.js` does (explicit path, then the puppeteer
  * cache), and in CI treat "no browser at all" as a FAILURE rather than a skip — a
  * scheduled runner that lost its Chromium is an infrastructure regression the job
  * should shout about, not swallow.
