@@ -159,8 +159,9 @@ const STOPS = CHROME.postureStops.map((name) => ({ name, word: name.split(' —'
 // The row's trailing run. `Settings` used to be here and is not any more: it was a
 // tablet-only inline button, and the 2026-08-18 width ladder moved it into the overflow
 // menu at every width along with Coach and Chat. `searchOverflow` closes the run at every
-// width from 700 up — it is the row's permanent right edge.
-const TAIL = ['Present', 'Share', CHROME.feedback, CHROME.searchOverflow];
+// width from 700 up — it is the row's permanent right edge. Send feedback left the row for the ☰ menu
+// on 2026-12-12 (studio-settings-ia.md §4), with the theme, light/dark and tours controls.
+const TAIL = ['Present', 'Share', CHROME.searchOverflow];
 
 type HeaderShape = { over: number; menu: { x: number; right: number } | null; x: Record<string, number>; tall: { name: string; h: number }[] };
 

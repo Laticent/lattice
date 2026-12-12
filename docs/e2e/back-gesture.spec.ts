@@ -96,7 +96,7 @@ test.describe('@webkit-phone the back gesture never leaves the Studio (#1226)', 
 
 	test('every drawer opened from the bar closes on back and stays in the Studio', async ({ page }) => {
 		await openStudio(page);
-		for (const opener of ['Toggle Coach', 'Toggle Chat', 'Settings', 'Share', 'Workspace settings']) {
+		for (const opener of ['Toggle Coach', 'Toggle Chat', 'Slide & deck', 'Share']) {
 			await page.getByRole('button', { name: opener, exact: true }).first().click();
 			await expect(dialog(page).first()).toBeVisible();
 			await backEntryRegistered(page);

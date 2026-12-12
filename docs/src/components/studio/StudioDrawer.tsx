@@ -31,7 +31,7 @@
 // None of the six protected controls (Present, Share, Coach, Chat, Settings, the pane
 // toggle) are here — they stay one tap on the Eight-Cell Bar. Neither is Slide settings
 // (the toolbar's Settings cell owns it) nor Workspace settings (promoted to the header).
-import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Palette, Search, TextSearch, UsersRound } from 'lucide-react';
+import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Palette, Search, Settings as SettingsCog, Sun, SunMoon, TextSearch, UsersRound } from 'lucide-react';
 import * as React from 'react';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, useKeyboardInset, useSheetTapHold } from '@/components/ui/panel';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -39,10 +39,11 @@ import { useOverlayBack } from '@/lib/overlay-back';
 import { cn } from '@/lib/utils';
 import { FeedbackIcon, LensIcon } from './icons';
 import { ScrollFade } from './scroll-fade';
+import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
 import { activePaletteLabel, type SavedTheme, themeSelectGroups } from './ThemePicker';
 import type { TourMeta } from './tours';
 
-type Level = 'index' | 'themes' | 'show-me';
+type Level = 'index' | 'themes' | 'mode' | 'show-me';
 
 // One radius, one press treatment. `active:` not `hover:` — a phone has no hover, so
 // the predecessor gave zero press feedback AND left sticky hover states after a tap.
@@ -193,6 +194,9 @@ export function StudioDrawer({
 	palette,
 	savedThemes,
 	onApplyPalette,
+	mode,
+	onSetMode,
+	onSettings,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -237,6 +241,11 @@ export function StudioDrawer({
 	palette: string;
 	savedThemes: SavedTheme[];
 	onApplyPalette: (name: string) => void;
+	mode: 'light' | 'dark';
+	/** Light or dark; the host toggles only when the pick differs. */
+	onSetMode: (mode: 'light' | 'dark') => void;
+	/** Open the Settings window. The phone header has no gear: Settings lives here, last, as at every width. */
+	onSettings: () => void;
 }) {
 	// The drawer is a phone-only surface, so it always wants the keyboard inset — no
 	// breakpoint guard needed. It shares the shell's listener and its `auto` height
@@ -281,7 +290,7 @@ export function StudioDrawer({
 
 	const enter = (l: Level) => {
 		setLevel(l);
-		setAnnounce(l === 'themes' ? 'Themes' : 'Show me');
+		setAnnounce(l === 'themes' ? STUDIO_MENU_LABEL.theme : l === 'mode' ? STUDIO_MENU_LABEL.mode : STUDIO_MENU_LABEL['show-me']);
 		toTop();
 		requestAnimationFrame(() => backRef.current?.focus());
 	};
@@ -293,8 +302,52 @@ export function StudioDrawer({
 		requestAnimationFrame(() => doorRefs.current[from]?.focus());
 	};
 
+	// One row of the index, by its id in studio-menu.ts. Rows that act in place (Fix all, Find) carry no
+	// chevron; rows that open a panel go through `go`, so closing that panel returns here.
+	const indexRow = (id: StudioMenuRowId) => {
+		const label = STUDIO_MENU_LABEL[id];
+		switch (id) {
+			case 'search': return <Row key={id} icon={<Search className="size-[18px]" />} label={label} onClick={go(onSearch)} />;
+			case 'fix-all': return <Row key={id} icon={<ListChecks className="size-[18px]" />} label={label} count={fixableIssues} done={!issues && !fixableIssues} disabled={!fixableIssues} travels={false} onClick={act(onFixAll)} />;
+			case 'find': return onFind ? <Row key={id} icon={<TextSearch className="size-[18px]" />} label={label} travels={false} onClick={act(onFind)} /> : null;
+			case 'library': return <Row key={id} icon={<FileBox className="size-[18px]" />} label={label} onClick={go(onLibrary)} />;
+			case 'lenses': return <Row key={id} icon={<LensIcon className="size-[18px]" />} label={label} onClick={go(onLenses)} />;
+			case 'history': return <Row key={id} icon={<HistoryIcon className="size-[18px]" />} label={label} onClick={go(onVersionHistory)} />;
+			case 'live': return <Row key={id} icon={<UsersRound className="size-[18px]" />} label={label} onClick={go(onLive)} />;
+			case 'theme':
+				return (
+					<Door
+						key={id}
+						ref={(el) => { doorRefs.current.themes = el; }}
+						icon={<Palette className="size-[18px]" />}
+						label={label}
+						value={<><span className={cn('size-3.5 shrink-0 rounded-full', SWATCH_EDGE)} style={{ background: active.color }} /><span className="truncate">{active.label}</span></>}
+						valueText={`Currently ${active.label}`}
+						onClick={() => enter('themes')}
+					/>
+				);
+			case 'mode':
+				return <Door key={id} ref={(el) => { doorRefs.current.mode = el; }} icon={<SunMoon className="size-[18px]" />} label={label} value={mode === 'dark' ? 'Dark' : 'Light'} valueText={`Currently ${mode}`} onClick={() => enter('mode')} />;
+			case 'show-me':
+				return (
+					<Door
+						key={id}
+						ref={(el) => { doorRefs.current['show-me'] = el; }}
+						icon={<MonitorPlay className="size-[18px]" />}
+						label={label}
+						value={`${tours.length} ${tours.length === 1 ? 'tour' : 'tours'}`}
+						valueText={`${tours.length} guided ${tours.length === 1 ? 'tour' : 'tours'}`}
+						onClick={() => enter('show-me')}
+					/>
+				);
+			case 'feedback': return <Row key={id} icon={<FeedbackIcon className="size-[18px]" />} label={label} onClick={go(onFeedback)} />;
+			case 'settings': return <Row key={id} icon={<SettingsCog className="size-[18px]" />} label={label} onClick={go(onSettings)} />;
+			default: return null;
+		}
+	};
+
 	const inDoor = level !== 'index';
-	const title = level === 'index' ? DRAWER_LABEL : level === 'themes' ? 'Themes' : 'Show me';
+	const title = level === 'index' ? DRAWER_LABEL : level === 'themes' ? STUDIO_MENU_LABEL.theme : level === 'mode' ? STUDIO_MENU_LABEL.mode : STUDIO_MENU_LABEL['show-me'];
 
 	// TWO levels, TWO registrations, innermost last — a door pops before the drawer
 	// closes. Registered in hook order, which is also stack order, so nothing has to
@@ -353,6 +406,7 @@ export function StudioDrawer({
 					<span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] [&_svg]:size-[17px]">
 						{level === 'index' && <MenuIcon />}
 						{level === 'themes' && <Palette />}
+						{level === 'mode' && <SunMoon />}
 						{level === 'show-me' && <MonitorPlay />}
 					</span>
 					<SheetTitle className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-[var(--text-heading)]">
@@ -372,47 +426,28 @@ export function StudioDrawer({
 				<ScrollFade scrollRef={scrollRef} wrapperClassName="flex min-h-0 flex-1 flex-col" className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
 					{level === 'index' && (
 						<div className="flex flex-col gap-3">
-							{effPane === 'edit' && (
-								<Block>
-									{/* The only row that acts in place, so the only leaf with no chevron. */}
-									<Row icon={<ListChecks className="size-[18px]" />} label="Fix all issues" count={fixableIssues} done={!issues && !fixableIssues} disabled={!fixableIssues} travels={false} onClick={act(onFixAll)} />
-									{/* The phone has no edit bar, so its find bar opens from here (it docks at the top of the editor). */}
-									{onFind && <Row icon={<TextSearch className="size-[18px]" />} label="Find and replace" travels={false} onClick={act(onFind)} />}
-								</Block>
-							)}
-							<Block>
-								<Row icon={<Search className="size-[18px]" />} label="Search / commands" onClick={go(onSearch)} />
-								<Row icon={<FileBox className="size-[18px]" />} label="Library" onClick={go(onLibrary)} />
-								<Row icon={<LensIcon className="size-[18px]" />} label="Reader views" onClick={go(onLenses)} />
-								<Row icon={<UsersRound className="size-[18px]" />} label="Live" onClick={go(onLive)} />
-								{/* Deck-level recovery — never pane-gated. Gating this on `effPane`
-								    once removed it from the Preview pane entirely. */}
-								<Row icon={<HistoryIcon className="size-[18px]" />} label="Version history" onClick={go(onVersionHistory)} />
-							</Block>
-							<Block>
-								<Door
-									ref={(el) => { doorRefs.current.themes = el; }}
-									icon={<Palette className="size-[18px]" />}
-									label="Themes"
-									value={<><span className={cn('size-3.5 shrink-0 rounded-full', SWATCH_EDGE)} style={{ background: active.color }} /><span className="truncate">{active.label}</span></>}
-									valueText={`Currently ${active.label}`}
-									onClick={() => enter('themes')}
-								/>
-								{!demoActive && (
-									<Door
-										ref={(el) => { doorRefs.current['show-me'] = el; }}
-										icon={<MonitorPlay className="size-[18px]" />}
-										label="Show me"
-										value={`${tours.length} ${tours.length === 1 ? 'tour' : 'tours'}`}
-										valueText={`${tours.length} guided ${tours.length === 1 ? 'tour' : 'tours'}`}
-										onClick={() => enter('show-me')}
-									/>
-								)}
-							</Block>
-							<Block>
-								<Row icon={<FeedbackIcon className="size-[18px]" />} label="Send feedback" onClick={go(onFeedback)} />
-							</Block>
+							{/* The same groups, in the same order, as the ☰ at every other width (studio-menu.ts). */}
+							{studioMenu({ width: 'mobile', tours: !demoActive && tours.length > 0, editPane: effPane === 'edit', find: !!onFind }).map((g) => (
+								<div key={g.id} className="flex flex-col gap-1.5">
+									{g.label && <h3 className="m-0 px-1 text-[12.5px] font-semibold text-[var(--text-muted)]">{g.label}</h3>}
+									<Block>{g.rows.map(indexRow)}</Block>
+								</div>
+							))}
 						</div>
+					)}
+
+					{/* Light / dark: two rows, the current one checked. A pick applies and stays here, so
+					    the change is seen before leaving, as with a theme tile. */}
+					{level === 'mode' && (
+						<Block>
+							{(['light', 'dark'] as const).map((m) => (
+								<button key={m} type="button" aria-pressed={mode === m} onClick={() => onSetMode(m)} className={cn('flex w-full items-center gap-3 border-t border-border px-3.5 py-3 text-left first:border-t-0', PRESS)}>
+									{m === 'light' ? <Sun aria-hidden="true" className="size-[18px] shrink-0 text-[var(--accent)]" /> : <Moon aria-hidden="true" className="size-[18px] shrink-0 text-[var(--accent)]" />}
+									<span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text-heading)]">{m === 'light' ? 'Light' : 'Dark'}</span>
+									{mode === m && <Check aria-hidden="true" className="size-4 shrink-0 text-[var(--accent)]" />}
+								</button>
+							))}
+						</Block>
 					)}
 
 					{/* ── Door 1 — Themes. A 3-column grid of color-field tiles with real names,

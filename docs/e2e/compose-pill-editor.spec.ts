@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, studioRedo, studioUndo, test } from './studio-fixture';
+import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -294,7 +294,7 @@ test.describe('compose pill editor', () => {
 		const before = await fills();
 		expect(before.compose).toBe(before.preview);
 		// The real toggle, not an attribute: the pill's tokens are `light-dark()`, which resolve from the page's color scheme.
-		await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+		await setMode(page, 'dark');
 		// The preview frame switches a moment after the page; Compose must catch up with it, not stay light.
 		await expect.poll(async () => (await fills()).preview, { timeout: 8000 }).not.toBe(before.preview);
 		await expect.poll(async () => {

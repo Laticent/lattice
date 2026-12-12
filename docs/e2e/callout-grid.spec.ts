@@ -10,7 +10,7 @@
  * picture (the mat is the panel's border) takes the B2 mark off its cell's center and fails (the CLI twin,
  * test/integration/export/picture-callouts-grid.test.js, was run against that mutant).
  */
-import { expect, gotoStudio, livePreview, readStorage, setEditorContent, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, livePreview, openSettings, readStorage, setEditorContent, settingsSection, test } from './studio-fixture';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -36,7 +36,7 @@ async function previewSettled(page: import('@playwright/test').Page) {
 
 /** Open Settings › Editing and flip the callout grid switch. */
 async function flipGrid(page: import('@playwright/test').Page) {
-	await page.getByRole('button', { name: 'Workspace settings' }).click();
+	await openSettings(page);
 	const sheet = page.getByRole('dialog', { name: 'Settings' });
 	await expect(sheet).toBeVisible();
 	await settingsSection(page, 'Editing');
@@ -97,7 +97,7 @@ test('the callout grid switch lays A1–H8 over the picture, agrees with for=, p
 			await page.screenshot({ path: `${EVIDENCE}/studio-grid-${width}.png` });
 		}
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.getByRole('button', { name: 'Workspace settings' }).click();
+		await openSettings(page);
 		await settingsSection(page, 'Editing');
 		const sw = page.getByRole('switch', { name: 'Show callout grid' });
 		await sw.scrollIntoViewIfNeeded();

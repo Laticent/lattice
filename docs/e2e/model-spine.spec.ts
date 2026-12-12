@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, setEditorContent, settingsSection, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, setEditorContent, settingsSection, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -86,12 +86,7 @@ async function mockOpenRouter(page: Page, chat: (body: { model: string }, n: num
 }
 
 async function openWorkspaceAi(page: Page) {
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
+	await openSettings(page);
 	return showWorkspaceAi(page);
 }
 

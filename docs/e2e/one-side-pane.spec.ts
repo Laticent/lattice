@@ -173,7 +173,7 @@ test.describe('tablet @crosswidth @webkit-tablet @gecko', () => {
 		await page.setViewportSize({ width: 820, height: 1180 });
 		await gotoStudio(page);
 		await page.getByRole('button', { name: 'More controls' }).first().click();
-		await page.getByRole('menuitem', { name: /Settings — deck/ }).click();
+		await page.getByRole('menuitem', { name: 'Slide & deck' }).click();
 		const dock = page.locator('[data-settings-dock]');
 		await expect(dock).toBeVisible();
 		// The menu hands focus back to "More controls" as it closes; wait for that, THEN move into the dock,

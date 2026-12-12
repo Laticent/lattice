@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { checkpointLabels, expect, gotoStudio, openChatAtWidth, persistedSource, setEditorContent, test } from './studio-fixture';
+import { checkpointLabels, expect, gotoStudio, openChatAtWidth, persistedSource, setEditorContent, setMode, test } from './studio-fixture';
 
 // THE CHAT'S CHANGE CARD, ON THE REAL SURFACE (engineering/decisions/2026-11-19-chat-card-apply-undo.md).
 //   · Rows: every slide is decided on its own (Apply, Discard, Undo), in any order; the whole-card actions sit
@@ -83,7 +83,7 @@ async function askForEdits(page: Page, width: number, height: number, dark = fal
 	await setEditorContent(page, DECK);
 	await expect.poll(() => persistedSource(page)).toContain('Old point 4.14');
 	// The Studio's own toggle: it does not follow the system setting, and a phone's chat sheet covers it.
-	if (dark) await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+	if (dark) await setMode(page, 'dark');
 	await page.setViewportSize({ width, height });
 	await openChatAtWidth(page, width);
 	await send(page, 'tighten slides 2 and 3, and add the ask');

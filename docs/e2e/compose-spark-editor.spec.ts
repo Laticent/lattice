@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertEntry, insertVia, openInsertMenu } from './compose-insert';
-import { caretSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, test } from './studio-fixture';
+import { caretSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, setMode, test } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -123,7 +123,7 @@ test.describe('compose spark editor', () => {
 		await expect.poll(async () => { const f = await strokes(); return f.preview !== null && f.compose === f.preview; }).toBe(true);
 		const before = await strokes();
 		expect(before.compose).toBe(before.preview);
-		await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+		await setMode(page, 'dark');
 		await expect.poll(async () => (await strokes()).preview, { timeout: 8000 }).not.toBe(before.preview);
 		await expect.poll(async () => {
 			const s = await strokes();

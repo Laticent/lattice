@@ -1,4 +1,4 @@
-import { expect, gotoStudio, readStorage, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, readStorage, settingsSection, test } from './studio-fixture';
 
 // The Settings sheet (opened by the Workspace settings control). Standing instructions are the
 // fully-offline persistence oracle (they write localStorage live); Models shows the honest
@@ -6,7 +6,7 @@ import { expect, gotoStudio, readStorage, settingsSection, test } from './studio
 
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
-	await page.getByRole('button', { name: 'Workspace settings' }).click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 });
 
@@ -82,7 +82,7 @@ test('a scene this version cannot read still reaches a real backup', async ({ pa
 	expect(wrote, 'the malformed record must land in the real store').toBe('ok');
 
 	await page.reload();
-	await page.getByRole('button', { name: 'Workspace settings' }).click();
+	await openSettings(page);
 	await settingsSection(page, 'Storage and backup');
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: /Download backup/ }).click();

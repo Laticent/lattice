@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, setEditorContent, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -81,7 +81,8 @@ async function closeLibrary(page: Page) {
 	if ((page.viewportSize()?.width ?? 1440) >= 1100) return;
 	// A phone reaches the Library through a menu sheet: dismiss the Library, then the menu behind it,
 	// until the header's controls are reachable again.
-	const gear = page.getByRole('button', { name: 'Workspace settings', exact: true }).first();
+	// The header's ☰ (the phone's "Menu", the tablet's "More controls"): the gear moved into it on 2026-12-12.
+	const gear = page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first();
 	for (let i = 0; i < 3 && !(await gear.isVisible().catch(() => false)); i++) {
 		await page.keyboard.press('Escape');
 		// Wait on the signal itself, bounded: the control behind the sheet becoming reachable.
@@ -150,7 +151,7 @@ async function captionPhoto(page: Page, name: string, caption: string) {
 
 
 async function openWorkspaceData(page: Page) {
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 }

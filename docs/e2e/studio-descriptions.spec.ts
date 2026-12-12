@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, gotoStudio, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // EVERY DESCRIPTION SAYS SOMETHING, AND EVERY DIALOG HAS A NAME.
 //
@@ -79,7 +79,7 @@ test.describe('descriptions a screen reader hears', () => {
 		// The surfaces that open from the chrome: whichever of these this width shows. At least three must
 		// open, or the loop proves nothing (every launcher renamed would pass on the at-rest check alone).
 		let opened = 0;
-		for (const name of ['Menu', 'Toggle Coach', 'Toggle Chat', 'Settings', 'Reshape slide', 'Version history', 'Send feedback', 'Share', 'Workspace settings']) {
+		for (const name of ['Menu', 'Toggle Coach', 'Toggle Chat', 'Slide & deck', 'Reshape slide', 'Version history', 'Send feedback', 'Share', 'Settings']) {
 			if (!(await open(page, name))) continue;
 			opened += 1;
 			bad.push(...(await audit(cdp, `with "${name}" open`)));
@@ -153,7 +153,7 @@ test.describe('descriptions a screen reader hears', () => {
 		// The exemption from "named, not described": a confirmation's text IS the question, and only its
 		// buttons follow (ui/dialog.tsx `alert`). Settings › Storage and backup › Delete everything is the costliest one.
 		await gotoStudio(page);
-		await page.getByRole('button', { name: 'Workspace settings', exact: true }).filter({ visible: true }).first().click();
+		await openSettings(page);
 		await settingsSection(page, 'Storage and backup');
 		await page.getByRole('button', { name: /^Delete everything/ }).click();
 		await expect(page.getByRole('alertdialog')).toBeVisible();

@@ -5,7 +5,7 @@
 // space passes 80% (local-quota.ts). Run in Chromium, Firefox and WebKit: the allowance and how
 // WebKit counts non-Latin-1 text differ by engine.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, openChatAtWidth, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, openSettings, settingsSection, test } from './studio-fixture';
 
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
@@ -222,7 +222,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 	test('Privacy & Data warns once localStorage passes 80% of its allowance, while a deck still lives there', async ({ page }) => {
 		await gotoStudio(page);
 		const openData = async () => {
-			await page.getByRole('button', { name: 'Workspace settings' }).first().click();
+			await openSettings(page);
 			await settingsSection(page, 'Storage and backup');
 		};
 		await openData();
