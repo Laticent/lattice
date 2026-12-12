@@ -157,7 +157,7 @@ pre-push:
     # cannot reach `main`. Pre-commit's affected-tests keeps the fast local
     # signal (and falls back to the full suite for cross-cutting files). Run
     # `npm test` yourself before declaring work done (CLAUDE.md rule 5).
-    # See engineering/development.md § Hooks.
+    # See engineering/development/lint-hooks.md § Hooks.
     - name: integration-tests
       # The FULL integration tier (every suite — both the PR slice CI blocks on
       # AND the nightly render-regression slice). CI's REQUIRED merge gate now runs

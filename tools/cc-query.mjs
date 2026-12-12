@@ -6,6 +6,10 @@
  * half it read with the session tools, and pastes the output verbatim, then makes exactly the calls
  * under `CALLS`. Contract: engineering/workflow/communication.md §Shortcut words.
  *
+ *   --boot                print the command center's cold-start state (`npm run cc:boot`: board, owner
+ *                         questions, ready, armed and queued PRs, stale claims, scheduled tasks, budgets,
+ *                         NEXT) instead of a word; the snapshot may add `triggers` (list_triggers)
+ *                         and `me` (else read from the session id in the environment)
  *   --snapshot <file|->   the session/usage JSON (`Snapshot` in tools/cc-query-core.mjs); `-` is stdin
  *   --no-github           answer from the snapshot alone (its `prs` as given): tests and dry runs
  *   --no-cache            ignore and do not write the cache
@@ -27,13 +31,14 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { answer, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
+import { pushedAtOf } from './arm-batch.mjs';
+import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
-const { MARKER, parseLiving, tipHolder } = require('./relay-core.js');
+const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -41,17 +46,18 @@ const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
 const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
-const CACHE_VERSION = 2; // 2: each PR carries its tip `holder` (2026-12-01)
+const CACHE_VERSION = 4; // 2: each PR carries its tip `holder` (2026-12-01); 3: its newest ❓ `decision` card; 4: `living.at` (#4062)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
-  const o = { words: [], snapshot: null, github: true, cache: true, repo: 'Laticent/lattice' };
+  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: 'Laticent/lattice' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--snapshot' || a === '--repo') {
       if (!argv[i + 1]) throw new Error(`${a} needs a value`);
       o[a.slice(2)] = argv[++i];
     } else if (a === '--no-github') o.github = false;
+    else if (a === '--boot') o.boot = true;
     else if (a === '--no-cache') o.cache = false;
     else if (a.startsWith('--')) throw new Error(`unknown argument ${a}`);
     else o.words.push(a);
@@ -103,6 +109,8 @@ async function prFacts(reader, repo, n) {
   const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   // The newest 🗺️ plan card, for the oracle's stale-plan check.
   const plan = comments.filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
+  // The newest ❓ decision card: where a worker's owner question lives (decision-card.md), read by cc:boot.
+  const decision = comments.filter((c) => /^```\n❓ Decisions — /m.test(c.body || '')).pop();
   const ci = (runs.check_runs || [])
     .filter((r) => r.app?.slug === 'github-actions')
     .sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))[0];
@@ -112,8 +120,9 @@ async function prFacts(reader, repo, n) {
     // The newest `ci` run on the head starts when the head is pushed: the closest free reading of "last push".
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
-    living: living ? { body: living.body } : null,
+    living: living ? { body: living.body, at: living.updated_at } : null,
     plan: plan ? { body: plan.body, at: plan.updated_at } : null,
+    decision: decision ? { body: decision.body, at: decision.updated_at } : null,
     // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
     holder: tipHolder(commits, p.head.sha),
   };
@@ -151,6 +160,26 @@ async function fillPrs(snap, o, reader) {
   for (const k of Object.keys(prs)) if (!openSet.has(Number(k)) && !tagged.has(Number(k))) delete prs[k];
   if (o.cache) writeJson(CACHE, { version: CACHE_VERSION, list: pages, prs });
   snap.prs = Object.fromEntries(Object.entries(prs).map(([n, v]) => [n, v.facts]));
+}
+
+/**
+ * cc:boot's expired-approval check, for EVERY open PR (not only merge candidates: a PR armed and then
+ * pushed is often red or carded at the old head, and that is the one to catch). Per PR: armed (the
+ * PR's auto_merge), queued (the timeline), when it was last armed or queued, and when its head was
+ * pushed (arm-batch's `pushedAtOf`: the head's first check suite, or a later force-push, so a CI
+ * re-run does not count as a push).
+ */
+async function withArmFacts(snap, o, reader) {
+  const open = Object.entries(snap.prs || {}).filter(([, f]) => f.state === 'open');
+  await pool(open, CONCURRENCY, async ([n, f]) => {
+    const [now, events] = await Promise.all([reader.get(`repos/${o.repo}/pulls/${n}`), reader.pages(`repos/${o.repo}/issues/${n}/timeline`)]);
+    f.armed = Boolean(now.auto_merge);
+    f.queued = inMergeQueue(events);
+    if (!f.armed && !f.queued) return;
+    f.armed_at = armedAt(events);
+    const pushed = await pushedAtOf(reader, o.repo, Number(n), now.head.sha);
+    f.head_pushed_at = Number.isFinite(pushed) ? new Date(pushed).toISOString() : null;
+  });
 }
 
 /** Mark each open PR the owner was already asked about at this head and card level. */
@@ -261,12 +290,15 @@ async function main() {
   }
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
+  if (o.github && o.boot) await withArmFacts(snap, o, reader);
   withAsked(snap, o);
   withSamples(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
+  // cc:boot's ROLE line: which live session holds the command-center tag, and whether it is this one.
+  if (o.boot && !snap.me) snap.me = sessionId(process.env);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
   if (!snap.deadline) snap.deadline = loadProject().deadline || null;
-  console.log(render(answer(o.words.join(' '), snap)));
+  console.log(o.boot ? boot(snap) : render(answer(o.words.join(' '), snap)));
 }
 
 main().catch((err) => {

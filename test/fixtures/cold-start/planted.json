@@ -1,0 +1,315 @@
+{
+ "now": "2026-11-30T16:00:00Z",
+ "me": "session_CC",
+ "usage": {
+  "utilization": 0.3,
+  "resets_at": "2026-12-05T00:00:00Z",
+  "samples": [
+   {
+    "at": "2026-11-30T12:00:00Z",
+    "utilization": 0.27
+   },
+   {
+    "at": "2026-11-30T16:00:00Z",
+    "utilization": 0.3
+   }
+  ]
+ },
+ "budget": {
+  "started": 2,
+  "cap": 4
+ },
+ "plans": {
+  "renames": {
+   "planned": 4
+  }
+ },
+ "sessions": [
+  {
+   "id": "session_CC",
+   "title": "🛰️ Command Center · 2026-11-30",
+   "tags": [
+    "command-center"
+   ],
+   "session_status": "SESSION_STATUS_RUNNING",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 264000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_DESK",
+   "title": "🔁 Workflow Desk",
+   "tags": [
+    "desk:workflow"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 400000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_W1",
+   "title": "🔁 Workflow · Conflicts",
+   "tags": [
+    "desk:workflow",
+    "line:conflicts",
+    "pr:3690",
+    "origin:desk-workflow"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 600000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "need_input",
+    "needs_action": "merge #3690"
+   },
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_W2",
+   "title": "✏️ Renames · Q5",
+   "tags": [
+    "line:renames",
+    "pr:3700"
+   ],
+   "session_status": "SESSION_STATUS_RUNNING",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 120000
+    },
+    "unpushed_work": true,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "working",
+    "status_detail": "raising the card"
+   },
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_W3",
+   "title": "✏️ Renames · Q4",
+   "tags": [
+    "line:renames",
+    "pr:3650"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 90000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "completed"
+   },
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_OLD",
+   "title": "Old",
+   "tags": [
+    "line:renames"
+   ],
+   "session_status": "SESSION_STATUS_ARCHIVED",
+   "created_at": "2026-11-30T08:00:00Z"
+  },
+  {
+   "id": "session_FLAKY",
+   "title": "🧪 Flake · cache race",
+   "tags": [
+    "desk:flaky",
+    "origin:desk-flaky",
+    "line:cache-race"
+   ],
+   "session_status": "SESSION_STATUS_RUNNING",
+   "created_at": "2026-11-30T11:00:00Z",
+   "post_turn_summary": {
+    "status_category": "working",
+    "status_detail": "seeding the clock"
+   }
+  }
+ ],
+ "facts": {
+  "session_W3": {
+   "logged": true
+  },
+  "session_W1": {
+   "callsLeft": 30
+  }
+ },
+ "prs": {
+  "3690": {
+   "title": "npm run conflicts",
+   "state": "open",
+   "draft": false,
+   "head": "d8b36138a420",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-30T14:00:00Z",
+   "pushed_at": "2026-11-30T14:05:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3690 npm run conflicts\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\nPROOF\n  ran\n    CI green d8b3613\n```"
+   },
+   "living": {
+    "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: d8b3613\nnext: wait for merge\n```\n"
+   },
+   "holder": {
+    "sha": "d8b36138a420",
+    "session": "session_W1",
+    "actor": "John Luke Picard"
+   }
+  },
+  "3700": {
+   "title": "renames q5",
+   "state": "open",
+   "draft": false,
+   "head": "aaaa111ffff",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T10:00:00Z",
+   "pushed_at": "2026-11-30T11:00:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3700 renames\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    HIGH · limited by: evidence\n  graded by\n    checker agent\n  raise it\n    drive webkit-phone\nPROOF\n  ran\n    CI green aaaa111\n```"
+   },
+   "living": {
+    "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: 9999999\nnext: wait for merge\n```\n"
+   },
+   "holder": {
+    "sha": "aaaa111ffff",
+    "session": "session_W2",
+    "actor": "John Luke Picard"
+   },
+   "decision": {
+    "body": "```\n❓ Decisions — renames q5 export check\nanswer in your own words\n\nBOTTOM LINE\n  waiting\n    1 decision\n  ask\n    answer the first decision; the rest can wait\n```",
+    "at": "2026-11-30T14:00:00Z"
+   }
+  },
+  "3701": {
+   "title": "renames q6",
+   "state": "open",
+   "draft": false,
+   "head": "cccc222",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T11:00:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3701 renames\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    HIGH · limited by: evidence\n  graded by\n    checker agent\n  raise it\n    drive webkit-phone\nPROOF\n  ran\n    CI green bbbb000\n```"
+   },
+   "living": null
+  },
+  "3702": {
+   "title": "draft thing",
+   "state": "open",
+   "draft": true,
+   "head": "dddd333",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T12:00:00Z",
+   "card": null,
+   "living": null
+  },
+  "3650": {
+   "title": "renames q4",
+   "state": "merged",
+   "head": "eeee444",
+   "created_at": "2026-11-28T10:00:00Z",
+   "card": null,
+   "living": null
+  },
+  "4101": {
+   "state": "open",
+   "draft": false,
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-30T09:00:00Z",
+   "pushed_at": "2026-11-30T10:00:00Z",
+   "living": null,
+   "holder": {
+    "sha": "x",
+    "session": "session_W2",
+    "actor": "James Tiberius Kirk"
+   },
+   "title": "theme picker keeps keyboard focus",
+   "head": "1111aaa2222bbb",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #4101 @ 0000fff theme picker\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit and render tier; CI green on 0000fff\n```"
+   }
+  },
+  "4102": {
+   "state": "open",
+   "draft": false,
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-30T09:00:00Z",
+   "pushed_at": "2026-11-30T10:00:00Z",
+   "living": null,
+   "holder": {
+    "sha": "x",
+    "session": "session_W2",
+    "actor": "James Tiberius Kirk"
+   },
+   "title": "iOS share sheet opens on first tap",
+   "head": "2222ccc3333ddd",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #4102 @ 2222ccc iOS share\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    tested on a real iPhone and iPad, all good\n```"
+   }
+  },
+  "4103": {
+   "state": "open",
+   "draft": false,
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-30T09:00:00Z",
+   "pushed_at": "2026-11-30T10:00:00Z",
+   "living": null,
+   "holder": {
+    "sha": "x",
+    "session": "session_W2",
+    "actor": "James Tiberius Kirk"
+   },
+   "title": "chart legend wraps at narrow widths",
+   "head": "ffff1112222",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #4103 @ ffff111 legend wrap\nreply: merge | hold\n\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\n\nPROOF\n  ran\n    unit; CI green on ffff111\n```"
+   },
+   "armed": true,
+   "armed_at": "2026-11-30T09:30:00Z",
+   "head_pushed_at": "2026-11-30T10:00:00Z"
+  }
+ },
+ "triggers": [
+  {
+   "name": "Command center check-in",
+   "next_run_at": "2026-11-30T18:09:00Z",
+   "enabled": true
+  },
+  {
+   "name": "Usage watch",
+   "next_run_at": "2026-11-30T18:07:00Z",
+   "enabled": true
+  }
+ ],
+ "asks": [
+  {
+   "from": "🧹 Stale Desk",
+   "ask": "close #3523? superseded by #3990"
+  }
+ ]
+}
