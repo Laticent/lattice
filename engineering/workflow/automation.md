@@ -134,7 +134,8 @@ leaves them alone and disarms every other Dependabot PR on a rebase.
 `.github/dependabot.yml` shapes the input. Patch and minor arrive **grouped into one PR per
 ecosystem per week**; majors arrive individually and ungrouped, because a grouped major would either
 strand the group behind a review or ride through on its coattails. Grouping matters here because
-every merge is a queue entry that re-runs the full `ci` suite under every open PR's queue run:
+every merge is a queue entry that re-runs the full `ci` suite, and every open PR's queue run is
+tested on top of it:
 sixteen ungrouped bumps cost sixteen; one grouped PR costs one.
 
 **One update that needs code turns the whole group red, every week.** A grouped PR fails as a unit,

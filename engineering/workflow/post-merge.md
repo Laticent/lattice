@@ -26,8 +26,8 @@ session that **does not exist yet**, possibly days out.
 **The PR is the surface, because both trigger moments presuppose one**; a merged
 PR still takes comments.
 
-- **One comment, both cards**, standup first, each in its own fence. (When a ❓ decision card is posted at the same moment it goes first in that comment; `engineering/workflow/decision-card.md` §❓ Decision card.) Never two
-  comments: the owner reads them "together or not at all".
+- **One comment, both cards**, standup first, each in its own fence. (When a ❓ decision card is posted at the same moment it goes first in that comment; `engineering/workflow/decision-card.md` §❓ Decision card.) Not two
+  comments — I read them together or not at all.
 - **Same wording as the chat copy.** If the two ever differ, **the comment is the
   record**.
 - **Fenced in the comment too.** GitHub re-flows unfenced markdown like the

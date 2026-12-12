@@ -127,7 +127,7 @@ this pass wrote them into (#1524). Aliases still let a hand-written `## Done whe
 
 Cards that truly fail, fail on **content, not form**: `## The gap`, `## Suggested shape`,
 `## What happens`, `## Reproduce` are not a Definition of Ready, and the only fix is to write the
-missing swimlane or acceptance check. Never widen the alias list further: it buys nothing and raises
+missing swimlane or acceptance check. Widening the alias list further would buy nothing and would raise
 the odds of a false accept, the one failure the gate exists to prevent.
 
 **Two lessons for the next person who groups a backlog.** First, count before you build: the "6 of
