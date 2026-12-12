@@ -288,3 +288,40 @@ for (const dark of [false, true]) {
 		await page.screenshot({ path: test.info().outputPath(`cost-menu-390-open${dark ? '-dark' : ''}.png`) });
 	});
 }
+
+// A double press does what one press does (the owner, 2026-12-12: no double tap or double click on a fix button). Apply
+// turns into Undo in the same place, so before the card held its buttons through a press (ChangeCard.tsx `act`,
+// `SETTLE_MS`), the second tap of a double tap landed on Undo and took the change back out. Two raw presses at Apply's
+// place, by mouse and by finger: the row must end applied. Undo coming back enabled is the signal the hold is over.
+for (const [label, w, h, touch] of [
+	['by mouse at 1440', 1440, 900, false],
+	['by touch at 390 @webkit-phone', 390, 844, true],
+] as const) {
+	test(`a double press on Apply applies once and does not undo, ${label}`, async ({ page }) => {
+		test.setTimeout(90_000);
+		const { card } = await askForEdits(page, w, h);
+		const press = async (name: string) => {
+			const btn = card.getByRole('button', { name, exact: true });
+			await btn.scrollIntoViewIfNeeded();
+			const b = (await btn.boundingBox())!;
+			const x = b.x + b.width / 2;
+			const y = b.y + b.height / 2;
+			// Raw presses: a locator would wait for the button to be enabled again, which is exactly what the hold stops.
+			if (touch) {
+				await page.touchscreen.tap(x, y);
+				await page.touchscreen.tap(x, y);
+			} else {
+				await page.mouse.dblclick(x, y);
+			}
+		};
+		await press('Apply: Slide 2');
+		await expect(card.getByRole('button', { name: 'Undo: Slide 2' })).toBeEnabled({ timeout: 10_000 });
+		await expect.poll(() => persistedSource(page)).toContain('## Revenue grew');
+		await expect(card.getByRole('button', { name: 'Apply again: Slide 2' })).toHaveCount(0);
+		// The card's own Apply turns into Undo all in its place, the same trap one level up.
+		await press('Apply remaining 2');
+		await expect(card.getByRole('button', { name: 'Undo all' })).toBeEnabled({ timeout: 10_000 });
+		await expect.poll(() => persistedSource(page)).toContain('## The ask');
+		await expect(card.getByText('Applied', { exact: true })).toHaveCount(3);
+	});
+}

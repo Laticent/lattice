@@ -56,6 +56,9 @@ function Undo2({ className }: { className?: string }) {
 
 const place = (e: ChatProposal) => (e.action === 'frontmatter' ? -1 : e.action === 'insert' ? (e.raw.slide === Number.MAX_SAFE_INTEGER ? 1e9 : e.raw.slide + 0.5) : e.raw.slide);
 
+/** How long a press holds the card's buttons: a double tap's second tap arrives within it (the platforms' double-tap interval). */
+const SETTLE_MS = 500;
+
 export function ChangeCard({ edits, states, source, kind = 'review', note, onApply, onUndo, onDiscard, onRestore, onPreview, previewing, listMax, rowNote, disabled }: ChangeCardProps) {
 	const id = React.useId();
 	const [source_, setSource] = React.useState(false);
@@ -76,19 +79,36 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 	// FOCUS FOLLOWS THE ACTION. The pressed button goes away (Apply becomes Undo, Discard becomes Bring back), and
 	// focus falling to the page made a keyboard author start over. After the row re-renders, focus its next button.
 	const pending_ = React.useRef<{ row: number; kind: 'apply' | 'undo' | 'discard' | 'restore' } | null>(null);
-	const act = (row: number, kind: 'apply' | 'undo' | 'discard' | 'restore', run: () => void) => {
-		pending_.current = { row, kind };
+	// PENDING, THEN SETTLED (lib/fire-once.js, the owner 2026-12-12: no double tap on a fix button). A press swaps the
+	// pressed button for its opposite in the same place (Apply becomes Undo, Apply all becomes Undo all), so the second tap
+	// of a double tap would land on the opposite and undo what the first did. Every action on the card goes through `act`,
+	// which holds the card's action buttons disabled from the press until the action has run and a double tap's second
+	// tap could no longer arrive (`SETTLE_MS`, the platforms' double-tap interval). A second press meanwhile does nothing.
+	const [settling, setSettling] = React.useState(false);
+	const settlingRef = React.useRef(false);
+	const settleTimer = React.useRef<number | undefined>(undefined);
+	React.useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+	const act = (row: number | null, kind: 'apply' | 'undo' | 'discard' | 'restore', run: () => void) => {
+		if (settlingRef.current) return;
+		settlingRef.current = true;
+		setSettling(true);
+		if (row != null) pending_.current = { row, kind };
 		run();
+		settleTimer.current = window.setTimeout(() => {
+			settlingRef.current = false;
+			setSettling(false);
+		}, SETTLE_MS);
 	};
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a change of row states is the moment to move focus.
+	const off = disabled || settling;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a change of row states, then the end of the settle (a disabled button takes no focus), is the moment to move focus.
 	React.useEffect(() => {
 		const p = pending_.current;
-		if (!p) return;
+		if (!p || settling) return;
 		pending_.current = null;
 		const row = document.querySelector(`[data-change-card="${id}"] [data-change-row="${p.row}"]`);
 		const next = row?.querySelector<HTMLElement>('[data-row-action]') ?? row?.querySelector<HTMLElement>('button');
 		if (next && (document.activeElement === document.body || !document.activeElement?.isConnected)) next.focus();
-	}, [states]);
+	}, [states, settling]);
 
 	const base = 'inline-flex shrink-0 items-center justify-center gap-1 rounded-md text-[11.5px] font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
 	const sz = 'h-7 px-2 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:px-3';
@@ -116,7 +136,7 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 					{status}
 				</span>
 				{s === 'waiting' && stale && (
-					<button type="button" className={ghost} disabled={disabled} aria-label={`Discard: ${nm.lead}`} onClick={() => act(i, 'discard', () => onDiscard([i]))}>
+					<button type="button" className={ghost} disabled={off} aria-label={`Discard: ${nm.lead}`} onClick={() => act(i, 'discard', () => onDiscard([i]))}>
 						Discard
 					</button>
 				)}
@@ -128,22 +148,22 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 							</button>
 						)}
 						{s === 'waiting' && (
-							<button type="button" className={ghost} disabled={disabled} aria-label={`Discard: ${nm.lead}`} onClick={() => act(i, 'discard', () => onDiscard([i]))}>
+							<button type="button" className={ghost} disabled={off} aria-label={`Discard: ${nm.lead}`} onClick={() => act(i, 'discard', () => onDiscard([i]))}>
 								Discard
 							</button>
 						)}
-						<button id={`${id}-apply-${i}`} data-row-action type="button" className={primary} disabled={disabled} aria-label={`${s === 'undone' ? 'Apply again' : 'Apply'}: ${nm.lead}`} onClick={() => act(i, 'apply', () => onApply([i]))}>
+						<button id={`${id}-apply-${i}`} data-row-action type="button" className={primary} disabled={off} aria-label={`${s === 'undone' ? 'Apply again' : 'Apply'}: ${nm.lead}`} onClick={() => act(i, 'apply', () => onApply([i]))}>
 							{s === 'undone' ? 'Apply again' : 'Apply'}
 						</button>
 					</>
 				)}
 				{s === 'applied' && !edited && (
-					<button id={`${id}-undo-${i}`} data-row-action type="button" className={quiet} disabled={disabled} aria-label={`Undo: ${nm.lead}`} onClick={() => act(i, 'undo', () => onUndo([i]))}>
+					<button id={`${id}-undo-${i}`} data-row-action type="button" className={quiet} disabled={off} aria-label={`Undo: ${nm.lead}`} onClick={() => act(i, 'undo', () => onUndo([i]))}>
 						<Undo2 className="size-3.5" /> Undo
 					</button>
 				)}
 				{s === 'discarded' && (
-					<button type="button" className={ghost} disabled={disabled} aria-label={`Bring back: ${nm.lead}`} onClick={() => act(i, 'restore', () => onRestore(i))}>
+					<button type="button" className={ghost} disabled={off} aria-label={`Bring back: ${nm.lead}`} onClick={() => act(i, 'restore', () => onRestore(i))}>
 						<RotateCcw className="size-3.5" /> Bring back
 					</button>
 				)}
@@ -216,17 +236,17 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 							</button>
 						)}
 						{pending.length > 0 && (
-							<button type="button" className={ghost} disabled={disabled} onClick={() => onDiscard(pending)}>
+							<button type="button" className={ghost} disabled={off} onClick={() => act(null, 'discard', () => onDiscard(pending))}>
 								{pending.length === edits.length ? 'Discard all' : `Discard ${pending.length}`}
 							</button>
 						)}
 						{waiting.length > 0 && (
-							<button type="button" className={primary} disabled={disabled} onClick={() => onApply(waiting)}>
+							<button type="button" className={primary} disabled={off} onClick={() => act(null, 'apply', () => onApply(waiting))}>
 								<Check className="size-3.5" /> {waiting.length === edits.length ? (edits.length > 1 ? 'Apply all' : 'Apply') : `Apply remaining ${waiting.length}`}
 							</button>
 						)}
 						{waiting.length === 0 && undoable.length > 1 && (
-							<button type="button" className={quiet} disabled={disabled} onClick={() => onUndo(undoable)}>
+							<button type="button" className={quiet} disabled={off} onClick={() => act(null, 'undo', () => onUndo(undoable))}>
 								<Undo2 className="size-3.5" /> Undo all
 							</button>
 						)}
