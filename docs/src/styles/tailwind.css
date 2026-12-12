@@ -126,6 +126,17 @@
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control
  * inheritance — without touching the rest of the page. */
+/* Settings sections space themselves with explicit utilities only. Without global Preflight a <p>
+ * keeps the browser's 1em top margin, so the gap under a group heading came out 8, 16 or 20px
+ * depending on what followed it (a card, a label with mt-2, a paragraph). Reset it in the BASE
+ * layer, the lowest author layer: above the browser's own style, below every utility, so a
+ * paragraph's own margin utilities still win. 2026-12-12-studio-settings-ia.md. */
+@layer base {
+	[data-settings-body] :where(p, fieldset) {
+		margin: 0;
+	}
+}
+
 @layer base {
 	.lx-ui,
 	.lx-ui *,

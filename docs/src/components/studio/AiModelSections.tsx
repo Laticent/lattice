@@ -208,7 +208,7 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 		notify(`Chat now runs on ${providerLabel(p)}.`);
 	};
 	return (
-		<Collapsible open={open} onOpenChange={setOpen}>
+		<Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-1.5">
 			<SelectionCard
 				testId="chat-model-card"
 				source={source}
@@ -221,13 +221,13 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 				open={open}
 			/>
 			{usedBy ? <WorkspaceUsedBy>{usedBy}</WorkspaceUsedBy> : null}
-			<CollapsibleContent className="mt-3">
+			<CollapsibleContent className="flex flex-col gap-3 pt-1.5">
 				<ToggleGroup
 					type="single"
 					value={view}
 					onValueChange={(v) => v && setView(v as 'cloud' | 'device')}
 					aria-label="Chat model source"
-					className="mb-3 overflow-hidden rounded-md border border-border"
+					className="overflow-hidden rounded-md border border-border"
 				>
 					<ToggleGroupItem value="cloud" className="flex-1 gap-1.5 px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
 						<Cloud className="size-3.5" /> Cloud
@@ -237,9 +237,9 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 					</ToggleGroupItem>
 				</ToggleGroup>
 				{view === 'cloud' ? (
-					<div>
+					<div className="flex flex-col gap-3">
 						{withKeys.length ? (
-							<RadioGroup aria-label="Chat provider" value={source === 'cloud' ? provider : ''} onValueChange={pickProvider} className="mb-3 flex-wrap gap-1.5">
+							<RadioGroup aria-label="Chat provider" value={source === 'cloud' ? provider : ''} onValueChange={pickProvider} className="flex-wrap gap-1.5">
 								{withKeys.map((p) => (
 									<RadioGroupItem
 										key={p}
@@ -252,7 +252,7 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 							</RadioGroup>
 						) : null}
 						{source === 'cloud' && status.openRouterReady ? <ModelPicker status={status} /> : null}
-						<button type="button" onClick={scrollToProviders} className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)]">
+						<button type="button" onClick={scrollToProviders} className="flex items-center gap-1 self-start text-[11px] font-semibold text-[var(--accent)]">
 							<Plug className="size-3" /> Add a provider key…
 						</button>
 					</div>
@@ -302,7 +302,7 @@ export function VoiceModelSection({ more, usedBy }: { more?: React.ReactNode; us
 	const name = !sel.provider ? 'No voice model yet' : sel.provider === 'kokoro' ? `Kokoro · ${voiceDisplayName(voice)}` : `${modelDisplayName({ id: model, provider: sel.provider })} · ${voiceDisplayName(voice)}`;
 	const meta = !sel.provider ? 'Connect OpenRouter or a Gemini key, or choose the free on-device voice' : r?.state === 'needs-key' ? 'Add a key or choose on-device' : sel.source === 'device' ? 'On this device · free and private' : `${providerLabel(sel.provider)} · ${sel.provider === 'openrouter' ? 'your account' : 'your own key'}`;
 	return (
-		<Collapsible open={open} onOpenChange={setOpen}>
+		<Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-1.5">
 			<SelectionCard
 				testId="voice-model-card"
 				source={sel.source}
@@ -316,19 +316,19 @@ export function VoiceModelSection({ more, usedBy }: { more?: React.ReactNode; us
 			/>
 			{usedBy ? <WorkspaceUsedBy>{usedBy}</WorkspaceUsedBy> : null}
 			{caveat ? (
-				<p role="note" data-testid="voice-caveat" className="mt-2 rounded-md border border-border px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[var(--text-body)]">
+				<p role="note" data-testid="voice-caveat" className="rounded-md border border-border px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[var(--text-body)]">
 					{caveat.note}
 				</p>
 			) : null}
-			<CollapsibleContent className="mt-3">
+			<CollapsibleContent className="flex flex-col gap-3 pt-1.5">
 				<TtsSettings />
 			</CollapsibleContent>
 			{more ? (
-				<Collapsible className="mt-3">
+				<Collapsible className="flex flex-col gap-2 pt-1.5">
 					<CollapsibleTrigger className="flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)]">
 						<ChevronDown className="size-3.5" /> More narration settings
 					</CollapsibleTrigger>
-					<CollapsibleContent className="mt-2">{more}</CollapsibleContent>
+					<CollapsibleContent>{more}</CollapsibleContent>
 				</Collapsible>
 			) : null}
 		</Collapsible>
@@ -407,7 +407,7 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 				? `${providerLabel(route0)} · follows chat`
 				: 'Set a chat model, or choose a model of its own';
 	return (
-		<Collapsible open={open} onOpenChange={setOpen}>
+		<Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-1.5">
 			<SelectionCard
 				testId="image-reader-card"
 				source="cloud"
@@ -420,7 +420,7 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 				open={open}
 			/>
 			{usedBy ? <WorkspaceUsedBy>{usedBy}</WorkspaceUsedBy> : null}
-			<CollapsibleContent className="mt-3" data-image-reader="">
+			<CollapsibleContent className="flex flex-col gap-3 pt-1.5" data-image-reader="">
 				<RadioGroup
 					aria-label="Which model reads images"
 					value={img.mode}
@@ -437,7 +437,7 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 							selectImage({ mode: 'own', provider: to });
 						}
 					}}
-					className="mb-3 flex-wrap gap-1.5"
+					className="flex-wrap gap-1.5"
 				>
 					<RadioGroupItem value="same" className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]">
 						Same as chat model
@@ -447,9 +447,9 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 					</RadioGroupItem>
 				</RadioGroup>
 				{own ? (
-					<div>
+					<div className="flex flex-col gap-3">
 						{withKeys.length > 1 ? (
-							<RadioGroup aria-label="Where the image reader runs" value={route} onValueChange={(v) => setRoute(v as CloudProvider)} className="mb-3 flex-wrap gap-1.5">
+							<RadioGroup aria-label="Where the image reader runs" value={route} onValueChange={(v) => setRoute(v as CloudProvider)} className="flex-wrap gap-1.5">
 								{withKeys.map((p) => (
 									<RadioGroupItem key={p} value={p} className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]">
 										{providerLabel(p)}
@@ -458,11 +458,12 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 							</RadioGroup>
 						) : null}
 						<ModelList catalog={catalog} />
-						<p className="mt-1.5 text-[11px] text-muted-foreground">Only models that read images are listed. A model the catalog does not know yet is tried, never refused on a guess. This device is not listed: no on-device model reads images.</p>
+						<p className="text-[11px] text-muted-foreground">Only models that read images are listed. A model the catalog does not know yet is tried, never refused on a guess. This device is not listed: no on-device model reads images.</p>
 					</div>
 				) : null}
-				<div className="mb-1 mt-3 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">How closely it looks</div>
-				<fieldset aria-label="How closely the image reader looks" className="m-0 flex min-w-0 gap-1 rounded-lg border border-border p-0.5">
+				<div className="flex flex-col gap-1">
+				<div className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">How closely it looks</div>
+				<fieldset aria-label="How closely the image reader looks" className="flex min-w-0 gap-1 rounded-lg border border-border p-0.5">
 					{LOOKS.map((k) => (
 						<button
 							type="button"
@@ -478,7 +479,8 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 						</button>
 					))}
 				</fieldset>
-				<p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+				</div>
+				<p className="text-[11px] leading-relaxed text-muted-foreground">
 					{IMAGE_LOOKS[look].means} About {lookTokens(look).toLocaleString()} input tokens per photo. A photo is sent only when you press Suggest on it in the Library.
 				</p>
 			</CollapsibleContent>

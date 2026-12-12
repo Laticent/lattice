@@ -133,7 +133,7 @@ export function SettingsFrame({
 		? SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => settingsMatch(query, s.label, s.keywords, g.label)) })).filter((g) => g.sections.length)
 		: SETTINGS_GROUPS;
 	const search = (
-		<label className={cn(PANEL_SEARCH_BOX, 'mb-2 py-1.5')}>
+		<label className={cn(PANEL_SEARCH_BOX, 'py-1.5')}>
 			<Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
 			<input
 				type="search"
@@ -147,10 +147,10 @@ export function SettingsFrame({
 		</label>
 	);
 	const list = (
-		<nav aria-label="Settings sections" className={inert ? 'pointer-events-none' : undefined}>
+		<nav aria-label="Settings sections" className={cn('flex flex-col', phone ? 'gap-4' : 'gap-2', inert && 'pointer-events-none')}>
 			{search}
 			{groups.map((g) => (
-				<div key={g.label} className={phone ? 'mb-4' : 'mb-2'}>
+				<div key={g.label}>
 					{/* A group of one whose name is its section's ("Advanced") needs no heading: it would say the word twice. */}
 					{g.sections.length === 1 && g.sections[0].label === g.label ? <div className="pt-2" /> : <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold text-muted-foreground">{g.label}</div>}
 					<ul className={phone ? 'overflow-hidden rounded-xl border border-border bg-card' : undefined}>
@@ -204,9 +204,9 @@ export function SettingsFrame({
 /** A section's title at the top of the right pane (the pane's own name; the sidebar names it too). */
 export function SettingsSectionTitle({ id, lead }: { id: SettingsSectionId; lead?: React.ReactNode }) {
 	return (
-		<div className="mb-4">
+		<div className="flex flex-col gap-1.5">
 			<h3 data-settings-title="" tabIndex={-1} className="text-[19px] font-semibold leading-tight text-[var(--text-heading)] outline-none">{settingsSectionLabel(id)}</h3>
-			{lead ? <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{lead}</p> : null}
+			{lead ? <p className="text-[12px] leading-relaxed text-muted-foreground">{lead}</p> : null}
 		</div>
 	);
 }
@@ -214,7 +214,7 @@ export function SettingsSectionTitle({ id, lead }: { id: SettingsSectionId; lead
 /** A Workspace group heading, shared with `WorkspaceSheet.tsx`. */
 export function WorkspaceGroupLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
 	return (
-		<h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold leading-normal text-[var(--text-heading)] [&_svg]:size-3.5">
+<h3 className="flex items-center gap-1.5 text-[13px] font-semibold leading-normal text-[var(--text-heading)] [&_svg]:size-3.5">
 			{icon}
 			{children}
 		</h3>
@@ -229,30 +229,15 @@ export const AI_USED_BY = {
 	voice: 'Present, Read aloud, Narrated export',
 } as const;
 export const AI_MODELS_LEAD = 'What the Studio runs on. Change one, and every feature that uses it follows.';
-export const AI_CONNECTIONS_LEAD = 'Where the Studio can reach models. Connecting adds models; it changes what is in use only when nothing was set.';
 
-/** A section's one-line lead, under its heading. */
-export function WorkspaceLead({ children }: { children: React.ReactNode }) {
-	return <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{children}</p>;
-}
-
-/** A selection's name above its card (Chat model, Image reader, Voice model). */
-export function WorkspaceSelectionLabel({ first, children }: { first?: boolean; children: React.ReactNode }) {
-	return <div className={`mb-1.5 text-[12px] font-semibold text-[var(--text-heading)] ${first ? '' : 'mt-4'}`}>{children}</div>;
+/** A selection's name above its card (Chat model, Image reader, Voice model). Spaced by its stack, never a margin. */
+export function WorkspaceSelectionLabel({ children }: { children: React.ReactNode }) {
+	return <div className="text-[12px] font-semibold text-[var(--text-heading)]">{children}</div>;
 }
 
 /** The line under a selection card naming every feature that runs on it. */
 export function WorkspaceUsedBy({ children }: { children: React.ReactNode }) {
-	return <p className="mt-1.5 px-1 text-[11px] leading-snug text-muted-foreground">Used by {children}</p>;
-}
-
-/**
- * A secondary section inside the Workspace AI tab (Spend, Instructions), shared with
- * `WorkspaceSheet.tsx` — each sits below the Model section behind a hairline divider and top
- * space, so the long scroll reads as distinct regions rather than one undifferentiated column.
- */
-export function WorkspaceAiSection({ children }: { children: React.ReactNode }) {
-	return <div className="mt-6 border-t border-border pt-5">{children}</div>;
+	return <p className="px-1 text-[11px] leading-snug text-muted-foreground">Used by {children}</p>;
 }
 
 export function WorkspaceShell({ open, onOpenChange, children }: { open: boolean; onOpenChange: (v: boolean) => void; children?: React.ReactNode }) {

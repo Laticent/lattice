@@ -100,8 +100,8 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 
 	const held = busy != null || disabled;
 	return (
-		<>
-			<p className="mb-3 text-xs text-muted-foreground">
+		<div className="flex flex-col gap-2.5">
+			<p className="text-xs text-muted-foreground">
 				Your decks live in this browser — private to this device. A backup keeps them yours even if the browser clears its data.
 				{isEvictionProneBrowser() ? ' Safari clears unused site data after a week — a backup makes that a non-event.' : ''}
 			</p>
@@ -128,14 +128,14 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 				/>
 			</div>
 			{children}
-			<p className="mt-3 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+			<p className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
 				<SlidersHorizontal className="size-3" />
 				Last backup: {backupAt ? new Date(backupAt).toLocaleDateString() : 'never'}
 				{storageLine ? ` · ${storageLine}` : ''}
 			</p>
-			<p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+			<p className="text-[11px] leading-relaxed text-muted-foreground">
 				One zip: every deck (readable .md copies included), version history, chats, settings, and your Library — saved themes, components, finishes, and reference docs. Restoring never overwrites — a deck that changed since the backup comes back beside the current one as “(restored)”. Your OpenRouter connection is never in the file.
 			</p>
-		</>
+		</div>
 	);
 }

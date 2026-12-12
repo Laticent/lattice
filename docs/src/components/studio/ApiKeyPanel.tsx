@@ -136,14 +136,14 @@ export function OtherProviders({ status }: { status: MastroStatus }) {
 	const hints = React.useMemo(() => Object.fromEntries(KEY_PROVIDERS.map((p) => [p, hintFor(p)])) as Record<CloudProvider, string | null>, [status]);
 	if (open) {
 		return (
-			<div>
-				<button type="button" onClick={() => setOpen(null)} aria-label="Back to Other providers" className="mb-3 inline-flex items-center gap-0.5 text-[12px] font-semibold text-[var(--accent)]">
+			<div className="flex flex-col gap-3">
+				<button type="button" onClick={() => setOpen(null)} aria-label="Back to Other providers" className="inline-flex self-start items-center gap-0.5 text-[12px] font-semibold text-[var(--accent)]">
 					<ChevronLeft aria-hidden="true" className="size-3.5" />
 					Other providers
 				</button>
 				{open === 'device' ? (
 					<>
-						<p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">Models that run in this browser: free and private, and nothing leaves the device. Pick one as the chat or voice model under Models; the first use downloads it.</p>
+						<p className="text-[12px] leading-relaxed text-muted-foreground">Models that run in this browser: free and private, and nothing leaves the device. Pick one as the chat or voice model under Models; the first use downloads it.</p>
 						<ApiKeyPanel status={status} providers={[]} device />
 					</>
 				) : (
@@ -154,9 +154,10 @@ export function OtherProviders({ status }: { status: MastroStatus }) {
 	}
 	const row = 'flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text-[13px] font-medium text-[var(--text-heading)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]';
 	return (
-		<div>
-			<div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Your own keys</div>
-			<ul className="mb-4 overflow-hidden rounded-xl border border-border bg-card" aria-label="Your own keys">
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1.5">
+			<div className="text-[11px] font-semibold text-muted-foreground">Your own keys</div>
+			<ul className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Your own keys">
 				{KEY_PROVIDERS.map((p) => (
 					<li key={p} className="border-b border-border last:border-b-0">
 						<button type="button" onClick={() => setOpen(p)} data-testid={`provider-open-${p}`} className={row}>
@@ -168,7 +169,9 @@ export function OtherProviders({ status }: { status: MastroStatus }) {
 					</li>
 				))}
 			</ul>
-			<div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">This device</div>
+			</div>
+			<div className="flex flex-col gap-1.5">
+			<div className="text-[11px] font-semibold text-muted-foreground">This device</div>
 			<ul className="overflow-hidden rounded-xl border border-border bg-card" aria-label="This device">
 				<li>
 					<button type="button" onClick={() => setOpen('device')} data-testid="provider-open-device" className={row}>
@@ -179,6 +182,7 @@ export function OtherProviders({ status }: { status: MastroStatus }) {
 					</button>
 				</li>
 			</ul>
+			</div>
 		</div>
 	);
 }
@@ -257,7 +261,7 @@ function ProviderRow({
 	return (
 		<li data-testid={`provider-row-${provider}`} className={cn('rounded-xl border px-3 py-2.5', inUse && !rejected ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 			{/* Wraps the buttons onto their own line on a phone rather than squeezing the name. */}
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			<div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
 				<span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
 					<KeyRound className="size-4" />
 				</span>
@@ -265,7 +269,7 @@ function ProviderRow({
 					<span className="block text-[13px] font-semibold text-[var(--text-heading)]">{info.label}</span>
 					<span data-testid={`provider-row-${provider}-line`} className={cn('block text-[11px]', warn ? 'text-[var(--fail)]' : 'text-muted-foreground')}>{line}</span>
 				</span>
-				<span className="ml-auto flex shrink-0 gap-1.5">
+				<span className="flex shrink-0 gap-1.5">
 					{hint ? (
 						<>
 							{creditAt != null ? (
@@ -308,11 +312,11 @@ function ProviderRow({
 			</div>
 
 			{editing ? (
-				<div className="mt-2.5">
+				<div className="flex flex-col gap-1.5 pt-2.5">
 					<label htmlFor={inputId} className="text-[12px] font-semibold text-[var(--text-heading)]">
 						{info.label} API key
 					</label>
-					<div className="mt-1.5 flex gap-2">
+					<div className="flex gap-2">
 						<input
 							id={inputId}
 							type="password"
@@ -342,11 +346,11 @@ function ProviderRow({
 						</button>
 					</div>
 					{error ? (
-						<p role="alert" className="mt-1.5 text-[11px] text-[var(--fail)]">
+						<p role="alert" className="text-[11px] text-[var(--fail)]">
 							{error}
 						</p>
 					) : null}
-					<p id={`${inputId}-help`} className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+					<p id={`${inputId}-help`} className="pt-0.5 text-[11px] leading-relaxed text-muted-foreground">
 						Create a key at{' '}
 						<a href={info.keysUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent)]">
 							{info.keysHost}
@@ -356,7 +360,7 @@ function ProviderRow({
 						{provider === 'openrouter' ? ' Have a gift link? Paste the whole link here.' : ''}
 					</p>
 					{hint ? (
-						<button type="button" onClick={close} className="mt-1 text-[11px] font-semibold text-[var(--accent)]">
+						<button type="button" onClick={close} className="self-start text-[11px] font-semibold text-[var(--accent)]">
 							Keep the current key
 						</button>
 					) : null}

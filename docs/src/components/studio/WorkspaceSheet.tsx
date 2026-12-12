@@ -83,10 +83,10 @@ function GovRow({ icon, title, description, stat, armed, busy, onArm, onConfirm,
 	return (
 		<div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
 			<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">{icon}</span>
-			<div className="min-w-0 flex-1">
+			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<div className="text-[13px] font-semibold text-[var(--text-heading)]">{title}</div>
-				<p className="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
-				{stat && <div className="mt-1 font-mono text-[11px] text-muted-foreground">{stat}</div>}
+				<p className="text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+				{stat && <div className="pt-0.5 font-mono text-[11px] text-muted-foreground">{stat}</div>}
 			</div>
 			<div className="flex shrink-0 items-center gap-1 pt-0.5">
 				{!busy && !armed && action}
@@ -160,7 +160,7 @@ function HandlePreview({ kind }: { kind: HandleStyle }) {
 	return (
 		<span className="grid size-8 place-items-center">
 			<span className="relative size-6 rounded-full border-[1.5px]" style={{ borderColor: 'var(--accent)' }}>
-				<span className="absolute inset-0 m-auto size-1 rounded-full" style={{ background: 'var(--accent)' }} />
+				<span className="absolute top-1/2 left-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: 'var(--accent)' }} />
 				<span className="absolute left-1/2 -top-1 h-1.5 w-[1.5px] -translate-x-1/2" style={{ background: 'var(--accent)' }} />
 				<span className="absolute left-1/2 -bottom-1 h-1.5 w-[1.5px] -translate-x-1/2" style={{ background: 'var(--accent)' }} />
 				<span className="absolute top-1/2 -left-1 h-[1.5px] w-1.5 -translate-y-1/2" style={{ background: 'var(--accent)' }} />
@@ -555,18 +555,18 @@ export function WorkspaceSheet({
 				<PanelHeader icon={WORKSPACE_HEADER.icon} title={WORKSPACE_HEADER.title} />
 			</PanelDrillBack>
 			<SettingsFrame section={phone ? phoneSection : section} onSelect={go} phone={phone} status={status}>
-				<div key={section} className="[&>div>*:nth-child(2)]:mt-0">
+				<div key={section} data-settings-body="">
 					{section === 'openrouter' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('openrouter', 'One account for every model. Sign in once and the Studio can write, read your pictures and speak, billed in one place.')}
 							<ProvidersSection status={ai} onConnect={connect} connecting={connecting} />
-							<div className="mt-5 rounded-xl border border-border bg-card px-3.5 py-1">
+							<div className="rounded-xl border border-border bg-card px-3.5 py-1">
 								<div className="text-[11px] font-semibold text-muted-foreground pt-2.5">What it powers</div>
 								<div className="flex items-start justify-between gap-3 border-b border-border py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Chat model</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.chat}</span></div>
 								<div className="flex items-start justify-between gap-3 border-b border-border py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Image reader</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.image}</span></div>
 								<div className="flex items-start justify-between gap-3 py-2.5 text-[12.5px]"><span className="shrink-0 font-semibold text-[var(--text-heading)]">Voice</span><span className="min-w-0 text-right text-[11.5px] text-muted-foreground">{AI_USED_BY.voice}</span></div>
 							</div>
-							<p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+							<p className="text-[12px] leading-relaxed text-muted-foreground">
 								Choose which model does each job in{' '}
 								<button type="button" onClick={() => go('models')} className="font-semibold text-[var(--accent)]">Models</button>. Using Gemini, Anthropic, OpenAI or this device instead? See{' '}
 								<button type="button" onClick={() => go('providers')} className="font-semibold text-[var(--accent)]">Other providers</button>.
@@ -575,15 +575,21 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'models' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('models', AI_MODELS_LEAD)}
-							<WorkspaceSelectionLabel first>Chat model</WorkspaceSelectionLabel>
-							<ChatModelSection status={ai} usedBy={AI_USED_BY.chat} />
-							<WorkspaceSelectionLabel>Image reader</WorkspaceSelectionLabel>
-							<ImageReaderSection status={ai} usedBy={AI_USED_BY.image} />
-							<WorkspaceSelectionLabel>Voice model</WorkspaceSelectionLabel>
-							<VoiceModelSection usedBy={AI_USED_BY.voice} />
-							<p className="mt-4 text-[12px] text-muted-foreground">
+							<div className="flex flex-col gap-1.5">
+								<WorkspaceSelectionLabel>Chat model</WorkspaceSelectionLabel>
+								<ChatModelSection status={ai} usedBy={AI_USED_BY.chat} />
+							</div>
+							<div className="flex flex-col gap-1.5">
+								<WorkspaceSelectionLabel>Image reader</WorkspaceSelectionLabel>
+								<ImageReaderSection status={ai} usedBy={AI_USED_BY.image} />
+							</div>
+							<div className="flex flex-col gap-1.5">
+								<WorkspaceSelectionLabel>Voice model</WorkspaceSelectionLabel>
+								<VoiceModelSection usedBy={AI_USED_BY.voice} />
+							</div>
+							<p className="text-[12px] text-muted-foreground">
 								Pace, fetch ahead and audio kept on this device are in{' '}
 								<button type="button" onClick={() => go('narration')} className="font-semibold text-[var(--accent)]">Narration</button>.
 							</p>
@@ -591,48 +597,48 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'providers' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('providers', 'Your own provider keys, and models that run in this browser. Connecting adds models; it changes what is in use only when nothing was set.')}
 							<OtherProviders status={ai} />
 						</div>
 					)}
 
 					{section === 'spend' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('spend')}
 							{/* ── SPEND — a facet of the model, not its own tab. Cloud only — */}
 							{/* on-device is unconditionally free, so a cap/gauge don't apply. */}
 							{chatSource === 'cloud' ? (
-							<div>
+							<div className="flex flex-col gap-2">
 
 								{/* 1 · WALLET — the real account money (/credits). Authoritative. */}
 								{ai.wallet || walletPending ? (
 									// While the account read is in flight the card keeps its final shape, with dashes.
-									<div className="rounded-2xl border border-border bg-[var(--accent-soft)] p-3.5">
+									<div className="flex flex-col gap-1.5 rounded-2xl border border-border bg-[var(--accent-soft)] p-3.5">
 										<div className="flex items-baseline justify-between"><span className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Wallet · OpenRouter</span><span className="inline-block w-[6.5ch] text-left text-[24px] font-extrabold tabular-nums text-[var(--text-heading)]">{ai.wallet ? fmtUSD(ai.wallet.balance) : '—'}</span></div>
 										<div className="flex items-baseline justify-between"><span className="text-[11px] text-muted-foreground">your real balance</span><span className="inline-block w-[14ch] text-left text-[11px] tabular-nums text-muted-foreground">{ai.wallet ? `left of ${fmtUSD(ai.wallet.credits)}` : 'reading…'}</span></div>
-										<div className="mt-2 h-[6px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]"><span className="block h-full rounded-full bg-[var(--accent)]" style={{ width: `${ai.wallet ? pct(ai.wallet.usage, ai.wallet.credits) : 0}%` }} /></div>
-										<div className="mt-1.5 font-mono text-[11px] text-muted-foreground">{ai.wallet ? `${fmtUSD(ai.wallet.usage)} used all-time` : '—'}</div>
+										<div className="h-[6px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]"><span className="block h-full rounded-full bg-[var(--accent)]" style={{ width: `${ai.wallet ? pct(ai.wallet.usage, ai.wallet.credits) : 0}%` }} /></div>
+										<div className="font-mono text-[11px] text-muted-foreground">{ai.wallet ? `${fmtUSD(ai.wallet.usage)} used all-time` : '—'}</div>
 									</div>
 								) : (
-									<div className="rounded-2xl border border-border bg-card p-3.5">
+									<div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5">
 										<p className="text-[13px] font-semibold text-[var(--text-heading)]">{direct && keyed ? 'Balance not available for this provider' : keyed ? 'Wallet balance unavailable' : 'No model connected'}</p>
 										{direct && keyed ? (
-											<p className="mt-1 text-[11px] text-muted-foreground">
+											<p className="text-[11px] text-muted-foreground">
 												{providerLabel} does not let a browser key read the account balance. The session figure below is an estimate from token counts.{' '}
 												<a href={KEY_PROVIDER_INFO[provider].billingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">
 													{providerLabel} billing <ExternalLink className="size-3" />
 												</a>
 											</p>
 										) : (
-											<p className="mt-1 text-[11px] text-muted-foreground">{keyed ? "This key can't read your account balance." : 'Connect OpenRouter or add a key under Other providers to see your real balance, or run on this device for free.'}</p>
+											<p className="text-[11px] text-muted-foreground">{keyed ? "This key can't read your account balance." : 'Connect OpenRouter or add a key under Other providers to see your real balance, or run on this device for free.'}</p>
 										)}
 									</div>
 								)}
 
 								{/* 2 · THIS KEY — the per-key server-enforced cap (set in the OR dashboard). OpenRouter only. */}
 								{keyed && !direct && (
-									<div className="mt-2 flex items-start gap-2.5 border-t border-border pt-2.5">
+									<div className="flex items-start gap-2.5 border-t border-border pt-2.5">
 										<span className="grid size-[26px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><KeyRound className="size-3.5" /></span>
 										<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">This key · Lattice Studio</span>{ai.limit != null ? <span className="block text-[11px] text-muted-foreground">server-enforced{ai.limitReset ? ` · resets ${ai.limitReset}` : ''}</span> : <a href={ai.keySettingsUrl ?? '#'} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-1 text-[11px] font-semibold text-[var(--accent)]">Set a hard cap <ExternalLink className="size-3" /></a>}</span>
 										{/* Always laid out (hidden when there is no limit), so the account read never changes the row's height. */}
@@ -641,7 +647,7 @@ export function WorkspaceSheet({
 								)}
 
 								{/* 3 · THIS SESSION — live local tally from each reply's usage.cost. */}
-								<div className="mt-1 flex items-start gap-2.5 border-t border-border pt-2.5">
+								<div className="flex items-start gap-2.5 border-t border-border pt-2.5">
 									<span className="grid size-[26px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><Download className="size-3.5" /></span>
 									<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">{direct ? 'This session · estimate' : 'This session'}</span><span className="block font-mono text-[11px] text-muted-foreground">{spend.sessionTokens ? `${fmtTokens(spend.sessionTokens)} tokens` : 'no spend yet'}</span>
 										{/* A direct key's figure is token counts × a catalog price; a model with no price adds $0, so say so. */}
@@ -650,7 +656,7 @@ export function WorkspaceSheet({
 								</div>
 								{/* Per selection: what each use spent on its route this session. */}
 								{spendByUse.length > 1 || spendByUse.some((u) => u.kind !== 'chat') ? (
-									<dl data-testid="spend-by-use" className="ml-[36px] mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-[11px]">
+									<dl data-testid="spend-by-use" className="grid pl-[36px] grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-[11px]">
 										{spendByUse.map((u) => (
 											<React.Fragment key={`${u.kind}|${u.route}`}>
 												<dt className="truncate text-muted-foreground">{u.kind === 'image' ? 'Image reader' : u.kind === 'voice' ? 'Voice' : 'Chat'} · {KEY_PROVIDER_INFO[u.route as keyof typeof KEY_PROVIDER_INFO]?.label ?? 'cloud'}</dt>
@@ -661,13 +667,14 @@ export function WorkspaceSheet({
 								) : null}
 
 								{/* 4 · YOUR CAP — client defense-in-depth + the binding-constraint gauge. */}
-								<div className="mt-2 rounded-xl border border-border p-3">
+								<div className="flex flex-col gap-2 rounded-xl border border-border p-3">
 									<div className="flex items-center gap-2">
 										<label htmlFor="ws-cap" className="text-[12.5px] font-semibold text-[var(--text-heading)]">Your cap</label>
 										<span className="text-[12.5px] text-muted-foreground">$</span>
 										<input id="ws-cap" type="number" min={0} step={0.5} defaultValue={spend.cap || ''} placeholder="none" onBlur={(e) => { setBudget(Number(e.target.value) || null, spend.mode as 'alert' | 'stop'); setSpend(mastroSpend()); }} className="w-[64px] rounded-md border border-border bg-background px-2 py-1 text-[12.5px] text-foreground outline-none focus:border-[var(--accent)]" />
+										<span aria-hidden="true" className="flex-1" />
 										<Select value={spend.mode} onValueChange={(v) => { setBudget(spend.cap || null, v as 'alert' | 'stop'); setSpend(mastroSpend()); }}>
-											<SelectTrigger aria-label="Budget enforcement mode" className="ml-auto h-auto gap-2 border-border bg-background px-2 py-1 text-[12.5px] font-semibold text-[var(--text-heading)]">
+											<SelectTrigger aria-label="Budget enforcement mode" className="h-auto gap-2 border-border bg-background px-2 py-1 text-[12.5px] font-semibold text-[var(--text-heading)]">
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -677,14 +684,14 @@ export function WorkspaceSheet({
 										</Select>
 									</div>
 									{spend.cap > 0 && (
-										<div className="mt-2.5 h-[6px] overflow-hidden rounded-full bg-border"><span className={cn('block h-full rounded-full', spend.status.level === 'over' ? 'bg-[var(--fail,#b3261e)]' : spend.status.level === 'warn' ? 'bg-[var(--warn,#9a6a00)]' : 'bg-primary')} style={{ width: `${Math.min(100, pct(spend.session, spend.cap))}%` }} /></div>
+										<div className="h-[6px] overflow-hidden rounded-full bg-border"><span className={cn('block h-full rounded-full', spend.status.level === 'over' ? 'bg-[var(--fail,#b3261e)]' : spend.status.level === 'warn' ? 'bg-[var(--warn,#9a6a00)]' : 'bg-primary')} style={{ width: `${Math.min(100, pct(spend.session, spend.cap))}%` }} /></div>
 									)}
-									<p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{spend.cap > 0 ? `${spend.mode === 'stop' ? 'AI edits stop' : 'Warns'} at your $${spend.cap.toFixed(2)} cap — the tightest of wallet / key / cap binds. Hard stop refuses a send whose estimate would breach it.` : 'No cap — metered per request. On-device tiers are always free.'}{spend.status.message ? ` ${spend.status.message}.` : ''}</p>
+									<p className="text-[11px] leading-relaxed text-muted-foreground">{spend.cap > 0 ? `${spend.mode === 'stop' ? 'AI edits stop' : 'Warns'} at your $${spend.cap.toFixed(2)} cap — the tightest of wallet / key / cap binds. Hard stop refuses a send whose estimate would breach it.` : 'No cap — metered per request. On-device tiers are always free.'}{spend.status.message ? ` ${spend.status.message}.` : ''}</p>
 								</div>
 
 								{/* Active model price + cost levers. */}
 								{keyed && (
-									<div className="mt-2 flex items-start gap-2.5 border-t border-border pt-2.5">
+									<div className="flex items-start gap-2.5 border-t border-border pt-2.5">
 										<span className="grid size-[26px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles className="size-3.5" /></span>
 										<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Active model{ai.modelName ? ` · ${ai.modelName}` : ''}</span><span className="block font-mono text-[11px] text-muted-foreground">{ai.price && ai.price.promptPerM != null ? `${fmtPrice(ai.price.promptPerM)}/M in · ${fmtPrice(ai.price.completionPerM)}/M out` : 'price loads with the catalog'}</span></span>
 									</div>
@@ -695,13 +702,13 @@ export function WorkspaceSheet({
 								<p className="text-[11px] leading-relaxed text-muted-foreground">On-device runs free &amp; private, on this device — nothing to configure here.</p>
 							</div>
 							)}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Zap className="size-3.5" />}>Prompt caching</GroupLabel>
 									{/* Honesty gate: the switch only does something on a model that takes an
 									    explicit cache breakpoint. The panel this replaced disabled it otherwise;
 									    losing that turned `orSupportsCache` into dead code and left the control
 									    promising a saving it could not deliver on most of the catalog. */}
-									<label htmlFor="ws-caching" className={cn('mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5', cacheUsable ? 'cursor-pointer' : 'opacity-60')}>
+									<label htmlFor="ws-caching" className={cn('flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5', cacheUsable ? 'cursor-pointer' : 'opacity-60')}>
 										<Switch id="ws-caching" aria-label="Reuse the cached prompt" disabled={!cacheUsable} checked={caching} onCheckedChange={(next) => { setCaching(next); writeCachingEnabled(next); }} />
 										<span className="min-w-0">
 											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Reuse the cached prompt</span>
@@ -719,14 +726,14 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'writing' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('writing')}
 							{/* ── STANDING INSTRUCTIONS — separate cloud/on-device fields, not one shared+truncated field ── */}
-							<div>
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<MessageSquareText className="size-3.5" />}>Standing instructions{chatSource === 'device' ? ' · on-device' : ''}</GroupLabel>
 								{chatSource === 'cloud' ? (
-									<div>
-										<p className="mb-2 text-xs text-muted-foreground">A standing voice note, sent with every cloud generation. Leave blank for none.</p>
+									<div className="flex flex-col gap-2">
+										<p className="text-xs text-muted-foreground">A standing voice note, sent with every cloud generation. Leave blank for none.</p>
 										<textarea
 											value={instructions}
 											onChange={(e) => {
@@ -738,11 +745,11 @@ export function WorkspaceSheet({
 											aria-label="Standing instructions"
 											className="w-full resize-none rounded-xl border border-border bg-background p-3 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--accent)]"
 										/>
-										<div className="mt-1 text-right font-mono text-[11px] text-muted-foreground">{instructions.length} chars · saved</div>
+										<div className="text-right font-mono text-[11px] text-muted-foreground">{instructions.length} chars · saved</div>
 									</div>
 								) : (
-									<div>
-										<p className="mb-2 text-xs text-muted-foreground">A shorter, separate note for on-device generation — a small local model loses the thread past a brief instruction, so this is capped and independent of the cloud field above.</p>
+									<div className="flex flex-col gap-2">
+										<p className="text-xs text-muted-foreground">A shorter, separate note for on-device generation — a small local model loses the thread past a brief instruction, so this is capped and independent of the cloud field above.</p>
 										<textarea
 											value={odInstructions}
 											onChange={(e) => {
@@ -756,13 +763,13 @@ export function WorkspaceSheet({
 											aria-label="On-device standing instructions"
 											className="w-full resize-none rounded-xl border border-border bg-background p-3 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--accent)]"
 										/>
-										<div className="mt-1 text-right font-mono text-[11px] text-muted-foreground">{odInstructions.length}/{ON_DEVICE_INSTRUCTIONS_MAX} chars · saved</div>
+										<div className="text-right font-mono text-[11px] text-muted-foreground">{odInstructions.length}/{ON_DEVICE_INSTRUCTIONS_MAX} chars · saved</div>
 									</div>
 								)}
 							</div>
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Sparkles className="size-3.5" />}>Similar components</GroupLabel>
-									<label htmlFor="ws-dedup" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<label htmlFor="ws-dedup" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 										<Switch id="ws-dedup" aria-label="Suggest similar components" checked={dedup} onCheckedChange={(next) => { setDedup(next); writeDedupEnabled(next); }} />
 										<span className="min-w-0">
 											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Suggest similar components</span>
@@ -774,21 +781,23 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'appearance' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('appearance', 'How the Studio looks on this device.')}
+							<div className="flex flex-col gap-2">
 							<GroupLabel icon={<SlidersHorizontal className="size-3.5" />}>Light or dark</GroupLabel>
-							<fieldset aria-label="Light or dark" className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
+							<fieldset aria-label="Light or dark" className="grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
 								{(['light', 'dark'] as const).map((m) => (
 									<button key={m} type="button" aria-pressed={appearance?.mode === m} disabled={!appearance} onClick={() => { if (appearance && appearance.mode !== m) appearance.onMode(); }} className={cn('rounded-lg px-2 py-1.5 text-[12.5px] font-semibold', appearance?.mode === m ? 'bg-primary text-primary-foreground' : 'text-[var(--text-heading)] hover:bg-[var(--accent-soft)]')}>
 										{m === 'light' ? 'Light' : 'Dark'}
 									</button>
 								))}
 							</fieldset>
-							<div className="mt-6">
+							</div>
+							<div className="flex flex-col gap-3">
 								<GroupLabel icon={<Palette className="size-3.5" />}>Theme</GroupLabel>
 								{themeSelectGroups(appearance?.saved ?? []).map((g) => (
-									<div key={g.label} className="mb-3">
-										<div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">{g.label}</div>
+									<div key={g.label} className="flex flex-col gap-1.5">
+										<div className="text-[11px] font-semibold text-muted-foreground">{g.label}</div>
 										<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
 											{g.options.map((o) => {
 												const active = appearance?.palette === o.value;
@@ -807,22 +816,24 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'language' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('language')}
+							<div className="flex flex-col gap-2">
 							{/* ── LANGUAGE — the workspace-wide default every deck inherits and both AI
 							    tiers write in. A deck overrides it from its Inspector (`lang:` front
 							    matter). English only for now; the picker widens as data later. ── */}
 							<GroupLabel icon={<Languages className="size-3.5" />}>Language</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">The default language for this workspace. Every deck inherits it — its document language and the language the AI writes content in (slides, refine, chat) — unless a deck sets its own in the Inspector. English only for now.</p>
+							<p className="text-xs text-muted-foreground">The default language for this workspace. Every deck inherits it — its document language and the language the AI writes content in (slides, refine, chat) — unless a deck sets its own in the Inspector. English only for now.</p>
 							<LanguageSelect
 								value={language}
 								ariaLabel="Workspace language"
 								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
 							/>
-							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
-							<div className="mt-6">
+							<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
+							</div>
+							<div className="flex flex-col gap-2">
 							<GroupLabel icon={<PencilLine className="size-3.5" />}>Starting mode</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">Which surface the Studio opens on. You can always move between them with the mode dial in the header — this is only where you start.</p>
+							<p className="text-xs text-muted-foreground">Which surface the Studio opens on. You can always move between them with the mode dial in the header — this is only where you start.</p>
 							<div className="grid grid-cols-3 gap-2.5">
 								{POSTURE_CHOICES.map((c) => {
 									const active = posture === c.value;
@@ -853,11 +864,11 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'editing' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('editing')}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 							<GroupLabel icon={<MousePointer2 className="size-3.5" />}>Placement handles</GroupLabel>
-							<p className="mb-3 text-xs text-muted-foreground">How the finish designer draws the drag handles you place a wash, mark, or spotlight with — on the canvas over your specimen.</p>
+							<p className="text-xs text-muted-foreground">How the finish designer draws the drag handles you place a wash, mark, or spotlight with — on the canvas over your specimen.</p>
 							<div className="grid grid-cols-2 gap-2.5">
 								{HANDLE_CHOICES.map((c) => {
 									const active = handleStyle === c.value;
@@ -883,16 +894,16 @@ export function WorkspaceSheet({
 									);
 								})}
 							</div>
-							<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to every finish handle; changes take effect live in the designer.</p>
+							<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to every finish handle; changes take effect live in the designer.</p>
 							</div>
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Callout grid</GroupLabel>
 								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
 									<Switch
 										checked={calloutGrid}
 										onCheckedChange={(v) => { setCalloutGrid(v); saveSettings({ calloutGrid: v }); notify(v ? 'Callout grid on.' : 'Callout grid off.'); }}
 										aria-label="Show callout grid"
-										className="mt-0.5"
+										className="translate-y-0.5"
 									/>
 									<span className="flex flex-col gap-0.5">
 										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Show callout grid</span>
@@ -900,14 +911,14 @@ export function WorkspaceSheet({
 									</span>
 								</div>
 							</div>
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<LensIcon className="size-3.5" />}>Default reader views</GroupLabel>
 								<div className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
 									<Switch
 										checked={lensDefaults}
 										onCheckedChange={(v) => { setLensDefaults(v); saveSettings({ lensDefaults: v }); notify(v ? 'Default reader views on.' : 'Default reader views off.'); }}
 										aria-label="Default reader views"
-										className="mt-0.5"
+										className="translate-y-0.5"
 									/>
 									<span className="flex flex-col gap-0.5">
 										<span className="text-[13px] font-semibold text-[var(--text-heading)]">Start every deck with two reader views</span>
@@ -915,9 +926,9 @@ export function WorkspaceSheet({
 									</span>
 								</div>
 							</div>
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Cpu className="size-3.5" />}>Slide search</GroupLabel>
-								<label htmlFor="ws-intent-search" className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+								<label htmlFor="ws-intent-search" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch
 										id="ws-intent-search"
 										aria-label="Search slides by what you want to say"
@@ -927,7 +938,7 @@ export function WorkspaceSheet({
 											saveSettings({ intentSearch: next });
 											notify(next ? 'Slide search now understands plain English.' : 'Slide search is back to matching names and tags literally.');
 										}}
-										className="mt-0.5"
+										className="translate-y-0.5"
 									/>
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Search slides by what you want to say</span>
@@ -941,13 +952,13 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'narration' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('narration')}
-									<div>
-										<p className="mb-3 text-xs text-muted-foreground">How narrated delivery is paced, how far ahead Present fetches its audio, and whether what it fetched is kept for next time.</p>
-										<div className="mb-2 rounded-xl border border-border bg-background px-3 py-2.5">
+									<div className="flex flex-col gap-2">
+										<p className="text-xs text-muted-foreground">How narrated delivery is paced, how far ahead Present fetches its audio, and whether what it fetched is kept for next time.</p>
+										<div className="flex flex-col gap-1.5 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-pace" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Pace</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How long Present holds on a new slide before it starts speaking. The slide appears first and the beat gives the room time to read it — the order every presentation coach prescribes. A <strong>divider</strong> slide opens a section and gets a longer beat, the way a chapter break does.</p>
+									<p className="text-[11px] leading-relaxed text-muted-foreground">How long Present holds on a new slide before it starts speaking. The slide appears first and the beat gives the room time to read it — the order every presentation coach prescribes. A <strong>divider</strong> slide opens a section and gets a longer beat, the way a chapter break does.</p>
 									<Select value={pace} onValueChange={(v) => { setPaceState(v); setPacePref(v); notify(`Pace: ${v}.`); }}>
 										<SelectTrigger id="ws-pace" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
@@ -956,11 +967,11 @@ export function WorkspaceSheet({
 											<SelectItem value="deliberate">Deliberate — 2.2s / 4.0s</SelectItem>
 										</SelectContent>
 									</Select>
-									<p className="mt-1.5 text-[11px] text-muted-foreground">Deliberate suits a technical or non-native audience; Brisk suits a demo or a room that already knows the material.</p>
+									<p className="text-[11px] text-muted-foreground">Deliberate suits a technical or non-native audience; Brisk suits a demo or a room that already knows the material.</p>
 								</div>
-								<div className="rounded-xl border border-border bg-background px-3 py-2.5">
+								<div className="flex flex-col gap-1.5 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-lookahead" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Fetch ahead</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many upcoming slides to synthesize in the background while you present. <strong>Automatic</strong> sizes it from how fast your voice has actually been responding on this network — deeper on a slow link, shallower on a fast one — so you shouldn't normally need to change it. <strong>The whole deck</strong> fetches everything up front, so delivery never touches the network — worth it before a room that matters.</p>
+									<p className="text-[11px] leading-relaxed text-muted-foreground">How many upcoming slides to synthesize in the background while you present. <strong>Automatic</strong> sizes it from how fast your voice has actually been responding on this network — deeper on a slow link, shallower on a fast one — so you shouldn't normally need to change it. <strong>The whole deck</strong> fetches everything up front, so delivery never touches the network — worth it before a room that matters.</p>
 									<Select value={String(lookahead)} onValueChange={(v) => { setLookaheadState(v); setLookaheadPref(v === 'auto' || v === 'all' ? v : Number(v)); notify(v === 'auto' ? 'Fetch ahead: automatic.' : v === 'all' ? 'Fetch ahead: the whole deck, ready to present offline.' : `Fetch ahead: ${v} slide${v === '1' ? '' : 's'}.`); }}>
 										<SelectTrigger id="ws-lookahead" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
@@ -974,9 +985,9 @@ export function WorkspaceSheet({
 										</SelectContent>
 									</Select>
 								</div>
-								<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
+								<div className="flex flex-col gap-1.5 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-voice-parallel" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Parallel requests</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How many sentences a cloud voice may speak at once while you present or export. <strong>Automatic</strong> starts from what this voice handled well when we measured it, slows itself down the moment the provider says it is busy, and speeds back up when it clears, so you shouldn't normally need to change it. Choose a number only if your account's rate limit is higher or lower than most. The on-device voice always speaks one sentence at a time.</p>
+									<p className="text-[11px] leading-relaxed text-muted-foreground">How many sentences a cloud voice may speak at once while you present or export. <strong>Automatic</strong> starts from what this voice handled well when we measured it, slows itself down the moment the provider says it is busy, and speeds back up when it clears, so you shouldn't normally need to change it. Choose a number only if your account's rate limit is higher or lower than most. The on-device voice always speaks one sentence at a time.</p>
 									<Select value={parallel} onValueChange={(v) => { setParallelState(v); setParallelPref(v === 'auto' ? 'auto' : Number(v)); notify(v === 'auto' ? 'Parallel requests: automatic.' : `Parallel requests: at most ${v} at once.`); }}>
 										<SelectTrigger id="ws-voice-parallel" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
@@ -987,14 +998,14 @@ export function WorkspaceSheet({
 										</SelectContent>
 									</Select>
 								</div>
-								<label htmlFor="ws-narration-cache" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+								<label htmlFor="ws-narration-cache" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch id="ws-narration-cache" aria-label="Keep narration on this device" checked={narrationCache} onCheckedChange={(next) => { setNarrationCacheState(next); setNarrationCacheEnabled(next); notify(next ? 'Narration is kept on this device.' : 'Narration is no longer kept between sessions.'); }} />
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Keep narration on this device</span>
 										<span className="block text-[11px] text-muted-foreground">Store spoken lines in this browser so a deck you've already rehearsed presents instantly, offline, and without paying to synthesize the same words again. Held under a size budget, oldest dropped first; see and clear it under Data → Narration audio.</span>
 									</span>
 								</label>
-								<label htmlFor="ws-cheapest-voice" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+								<label htmlFor="ws-cheapest-voice" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch id="ws-cheapest-voice" aria-label="Always use the cheapest voice" checked={cheapestVoice} onCheckedChange={(next) => { setCheapestVoiceState(next); setCheapestVoiceEnabled(next); notify(next ? 'Cloud narration now uses the cheapest voice.' : 'Cloud narration is back on the default voice.'); }} />
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Always use the cheapest voice</span>
@@ -1006,11 +1017,11 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'export' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('export')}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Download className="size-3.5" />}>PDF export</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">How Share → PDF builds the file. Text &amp; vectors is the same writer the command line uses: words, charts and images stay real, over one picture of each slide's background.</p>
+								<p className="text-xs text-muted-foreground">How Share → PDF builds the file. Text &amp; vectors is the same writer the command line uses: words, charts and images stay real, over one picture of each slide's background.</p>
 								<div className="grid grid-cols-2 gap-2.5">
 									{PDF_WRITER_CHOICES.map((c) => {
 										const active = pdfWriter === c.value;
@@ -1040,12 +1051,12 @@ export function WorkspaceSheet({
 										);
 									})}
 								</div>
-								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → PDF in this Studio; PowerPoint and Print are unaffected.</p>
+								<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → PDF in this Studio; PowerPoint and Print are unaffected.</p>
 							</div>
 							{pdfWriter === 'photo' && (
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<ImageIcon className="size-3.5" />}>Photo page format</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">How a photo-per-page PDF embeds each slide's picture. Lossless is pixel-perfect and, on a typical slide deck, also the smaller file. Photographic accepts slight JPEG compression (rarely visible), which pays off when your slides are mostly photos.</p>
+								<p className="text-xs text-muted-foreground">How a photo-per-page PDF embeds each slide's picture. Lossless is pixel-perfect and, on a typical slide deck, also the smaller file. Photographic accepts slight JPEG compression (rarely visible), which pays off when your slides are mostly photos.</p>
 								<div className="grid grid-cols-2 gap-2.5">
 									{PDF_PAGE_CHOICES.map((c) => {
 										const active = pdfPages === c.value;
@@ -1077,9 +1088,9 @@ export function WorkspaceSheet({
 								</div>
 							</div>
 							)}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Download className="size-3.5" />}>Overflow marker on export</GroupLabel>
-								<p className="mb-3 text-xs text-muted-foreground">A slide with more content than fits is <strong>clipped</strong> — the overflow is not scrollable and does not print. Exported decks say so rather than losing it quietly. This is who the marker speaks to, not whether it appears.</p>
+								<p className="text-xs text-muted-foreground">A slide with more content than fits is <strong>clipped</strong> — the overflow is not scrollable and does not print. Exported decks say so rather than losing it quietly. This is who the marker speaks to, not whether it appears.</p>
 								<div className="grid gap-2.5">
 									{OVERFLOW_MARKER_CHOICES.map((c) => {
 										const active = overflowMarker === c.value;
@@ -1104,13 +1115,13 @@ export function WorkspaceSheet({
 										);
 									})}
 								</div>
-								<p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → Marp bundle in this Studio; the other formats are unaffected. You can change it for one export in that step, and while editing here you always see the full signal.</p>
+								<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Applies to Share → Marp bundle in this Studio; the other formats are unaffected. You can change it for one export in that step, and while editing here you always see the full signal.</p>
 							</div>
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Volume2 className="size-3.5" />}>Narrated audio</GroupLabel>
-<div className="mt-2 rounded-xl border border-border bg-background px-3 py-2.5">
+								<div className="flex flex-col gap-1.5 rounded-xl border border-border bg-background px-3 py-2.5">
 									<label htmlFor="ws-narration-bitrate" className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Audio quality</label>
-									<p className="mb-2 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
+									<p className="text-[11px] leading-relaxed text-muted-foreground">How much detail to keep in the audio of a deck you <strong>share</strong>. This is the single biggest lever on its size — a 300-sentence deck is about 22 MB at 64 kbps and 44 MB at 128. It applies when the file is built, so it never affects how narration sounds while you are reading here, and it only reaches the two voices that produce uncompressed audio (<strong>on-device</strong> and <strong>Gemini</strong>); every other voice arrives already compressed and is passed through untouched. Speech carries almost nothing above 8 kHz, so the higher settings mostly buy bytes rather than clarity.</p>
 									<Select value={String(narrationBitrateState)} onValueChange={(v) => { setNarrationBitrateState(Number(v)); setNarrationBitrate(Number(v)); notify(`Audio quality: ${v} kbps for shared decks.`); }}>
 										<SelectTrigger id="ws-narration-bitrate" className="w-full"><SelectValue /></SelectTrigger>
 										<SelectContent>
@@ -1120,55 +1131,56 @@ export function WorkspaceSheet({
 											<SelectItem value="128">128 kbps — largest file</SelectItem>
 										</SelectContent>
 									</Select>
-									<p className="mt-1.5 text-[11px] text-muted-foreground">Applies to every export, including decks you rehearsed before changing it — nothing is re-synthesized and nothing is re-billed. Narration kept on this device is always stored exactly as the voice made it.</p>
+									<p className="text-[11px] text-muted-foreground">Applies to every export, including decks you rehearsed before changing it — nothing is re-synthesized and nothing is re-billed. Narration kept on this device is always stored exactly as the voice made it.</p>
 								</div>
 							</div>
 						</div>
 					)}
 
 					{section === 'storage' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('storage')}
-						<div className="mt-1">
+						<div className="flex flex-col gap-2">
 							<GroupLabel icon={<FolderTree className="size-3.5" />}>Where decks live</GroupLabel>
-							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
-								<span className="text-[13px] font-semibold text-[var(--text-heading)]">This device only</span><span className="ml-auto text-[11px] text-muted-foreground">local · how Studio stores today</span>
+							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
+								<span className="text-[13px] font-semibold text-[var(--text-heading)]">This device only</span><span className="text-[11px] text-muted-foreground">local · how Studio stores today</span>
 							</button>
-							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is off in this build, so decks stay here.'); }} className={cn('my-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
-								<span className="text-[13px] font-semibold text-[var(--text-heading)]">Cloud workspace</span><span className="ml-auto text-[11px] text-muted-foreground">synced — coming soon</span>
+							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is off in this build, so decks stay here.'); }} className={cn('flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
+								<span className="text-[13px] font-semibold text-[var(--text-heading)]">Cloud workspace</span><span className="text-[11px] text-muted-foreground">synced — coming soon</span>
 							</button>
 						</div>
 
 						{/* Backup & restore — ownership framing, never alarm. The one place a
 						    browser-specific sentence appears is a Safari TAB (the storage-
 						    eviction case); the installed app and other browsers don't get it. */}
-						<div className="mt-6">
+						<div className="flex flex-col gap-2">
 							<GroupLabel icon={<LifeBuoy className="size-3.5" />}>Backup &amp; restore</GroupLabel>
 							<BackupRestore open={open} busy={backupBusy} onBusyChange={setBackupBusy} disabled={busy != null}>
 							{sceneCount > 0 && (
-								<div className="mt-3 rounded-xl border border-border bg-background p-3">
+								<div className="flex flex-col items-start gap-2 rounded-xl border border-border bg-background p-3">
 									<p className="text-[13px] font-semibold text-[var(--text-heading)]">{sceneCount} saved motion scene{sceneCount === 1 ? '' : 's'}</p>
-									<p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+									<p className="text-xs leading-relaxed text-muted-foreground">
 										Scenes were standalone animated assets, built on an engine Lattice no longer uses. Nothing has been deleted — they stay here and ride in every backup — but the tab that made them is gone, so this is how you take them with you.
 									</p>
-									<button type="button" onClick={downloadScenes} disabled={busy != null || backupBusy != null} className="mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-semibold text-[var(--text-heading)] disabled:opacity-60">
+									<button type="button" onClick={downloadScenes} disabled={busy != null || backupBusy != null} className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-semibold text-[var(--text-heading)] disabled:opacity-60">
 										<Download className="size-4" />{busy === 'scenes' ? 'Packing…' : 'Download scenes (.zip)'}
 									</button>
 								</div>
 							)}
 							</BackupRestore>
 						</div>
-							<div className="mb-2 flex items-center justify-between gap-2">
+							<div className="flex flex-col gap-2">
+							<div className="flex items-center justify-between gap-2">
 								<GroupLabel icon={<ShieldCheck className="size-3.5" />}>Stored in this browser</GroupLabel>
 								{gov && gov.totalBytes > 0 && <span className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-heading)]">{fmtBytes(gov.totalBytes)} total</span>}
 							</div>
-							<p className="mb-3 text-xs text-muted-foreground">Everything the Studio has stored in this browser — clear one thing, or start over completely. Nothing here reaches a server; it's all local to this device. Your preferences (language, placement handles, etc.) are never touched here.</p>
+							<p className="text-xs text-muted-foreground">Everything the Studio has stored in this browser — clear one thing, or start over completely. Nothing here reaches a server; it's all local to this device. Your preferences (language, placement handles, etc.) are never touched here.</p>
 							{gov?.local.warn && gov.decksInLocal && (
-								<div role="status" data-testid="local-quota-warning" className="mb-3 flex gap-2.5 rounded-xl border border-[var(--warn)] bg-card px-3 py-2.5">
-									<TriangleAlert className="mt-0.5 size-4 shrink-0 text-[var(--warn)]" aria-hidden="true" />
-									<div className="text-xs leading-relaxed text-muted-foreground">
+								<div role="status" data-testid="local-quota-warning" className="flex gap-2.5 rounded-xl border border-[var(--warn)] bg-card px-3 py-2.5">
+									<TriangleAlert className="size-4 translate-y-0.5 shrink-0 text-[var(--warn)]" aria-hidden="true" />
+									<div className="flex flex-col gap-0.5 text-xs leading-relaxed text-muted-foreground">
 										<div className="font-semibold text-[var(--text-heading)]">Deck storage is {Math.round(gov.local.fraction * 100)}% full</div>
-										<div className="mt-0.5">This browser keeps deck text and settings in one small space: {describeLocalUse(gov.local)}. When it fills, deck edits stop saving. Download a backup above, then delete decks you no longer need.</div>
+										<div>This browser keeps deck text and settings in one small space: {describeLocalUse(gov.local)}. When it fills, deck edits stop saving. Download a backup above, then delete decks you no longer need.</div>
 									</div>
 								</div>
 							)}
@@ -1265,10 +1277,11 @@ export function WorkspaceSheet({
 								/>
 							</div>
 
-							<div className="mt-6 rounded-xl border border-[color-mix(in_srgb,var(--fail,#c0392b)_35%,transparent)] bg-[color-mix(in_srgb,var(--fail,#c0392b)_6%,transparent)] p-3.5">
+							</div>
+							<div className="flex flex-col items-start gap-2 rounded-xl border border-[color-mix(in_srgb,var(--fail,#c0392b)_35%,transparent)] bg-[color-mix(in_srgb,var(--fail,#c0392b)_6%,transparent)] p-3.5">
 								<div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--fail,#c0392b)]"><Trash2 className="size-3.5" />Delete everything</div>
-								<p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">Clears every category above in one go — decks, Library, OpenRouter, downloaded models, and cache. This can't be undone.</p>
-								<button type="button" onClick={() => { setDeleteAllText(''); setDeleteAllOpen(true); }} className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--fail,#c0392b)_40%,transparent)] bg-[color-mix(in_srgb,var(--fail,#c0392b)_12%,transparent)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--fail,#c0392b)]">
+								<p className="text-[11.5px] leading-relaxed text-muted-foreground">Clears every category above in one go — decks, Library, OpenRouter, downloaded models, and cache. This can't be undone.</p>
+								<button type="button" onClick={() => { setDeleteAllText(''); setDeleteAllOpen(true); }} className="flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--fail,#c0392b)_40%,transparent)] bg-[color-mix(in_srgb,var(--fail,#c0392b)_12%,transparent)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--fail,#c0392b)]">
 									<Trash2 className="size-3.5" />Delete everything…
 								</button>
 							</div>
@@ -1301,13 +1314,13 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'help' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('help')}
 							{/* Guided tours — a shared cross-surface flag the PLAYGROUND's tour reads
 							    (playground-tour.js → guided-tour.js). Its only switch used to live in the
 							    Drawing Board's settings panel, so when that route was deleted anyone who
 							    had turned tours off could never turn them back on. It lives here now. */}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<LifeBuoy className="size-3.5" />}>Guided tours</GroupLabel>
 								<label htmlFor="ws-tours" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch id="ws-tours" aria-label="Guided tours" checked={tours} onCheckedChange={(next) => { setTours(next); setToursEnabled(next); }} />
@@ -1319,26 +1332,26 @@ export function WorkspaceSheet({
 							</div>
 							{/* Install the app — the Studio IS the app (the manifest launches here).
 							    Four honest states; never a dead button. */}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<MonitorDown className="size-3.5" />}>Install the app</GroupLabel>
 								{install === 'installed' ? (
 									<p className="text-xs text-muted-foreground"><span className="font-semibold text-[var(--text-heading)]">Installed on this device</span> — the icon launches straight into the Studio, and it works offline.</p>
 								) : install === 'promptable' ? (
-									<div>
-										<p className="mb-2.5 text-xs text-muted-foreground">Put the Studio on your home screen or dock: its own window, its own icon, works offline.</p>
+									<div className="flex flex-col gap-2.5">
+										<p className="text-xs text-muted-foreground">Put the Studio on your home screen or dock: its own window, its own icon, works offline.</p>
 										<button type="button" onClick={doInstall} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground"><MonitorDown className="size-4" />Install app</button>
 									</div>
 								) : install === 'ios-manual' ? (
-									<div className="rounded-xl border border-border bg-card p-3">
+									<div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-3">
 										<p className="text-[12.5px] font-semibold text-[var(--text-heading)]">Add to your home screen</p>
-										<p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">iPhone/iPad installs by hand: tap <span className="font-semibold text-[var(--text-heading)]">Share</span> (the square with the arrow), then <span className="font-semibold text-[var(--text-heading)]">Add to Home Screen</span>. The icon launches straight into the Studio and works offline.</p>
+										<p className="text-[11px] leading-relaxed text-muted-foreground">iPhone/iPad installs by hand: tap <span className="font-semibold text-[var(--text-heading)]">Share</span> (the square with the arrow), then <span className="font-semibold text-[var(--text-heading)]">Add to Home Screen</span>. The icon launches straight into the Studio and works offline.</p>
 									</div>
 								) : (
 									<p className="text-[11px] leading-relaxed text-muted-foreground">Your browser installs from its own menu — look for “Install app” or “Add to Home Screen”.</p>
 								)}
 							</div>
 							{(onOpenShortcuts && !phone) || onOpenFeedback ? (
-								<div className="mt-6 flex flex-wrap gap-2">
+								<div className="flex flex-wrap gap-2">
 									{onOpenShortcuts && !phone ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenShortcuts(); }}>Keyboard shortcuts</Button> : null}
 									{onOpenFeedback ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenFeedback(); }}>Send feedback</Button> : null}
 								</div>
@@ -1347,13 +1360,13 @@ export function WorkspaceSheet({
 					)}
 
 					{section === 'advanced' && (
-						<div>
+						<div className="flex flex-col gap-6">
 							{title('advanced', 'For finding out why something went wrong. The defaults suit almost everyone.')}
 							{/* Performance mode — the person's own say over the device tier. Not behind the
 							    diagnostics gate: it changes how the app runs, it is not a developer overlay. */}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<Cpu className="size-3.5" />}>Performance mode</GroupLabel>
-								<fieldset aria-label="Performance mode" className="m-0 grid min-w-0 grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1">
+								<fieldset aria-label="Performance mode" className="grid min-w-0 grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1">
 									{(
 										[
 											['auto', 'Auto'],
@@ -1366,7 +1379,7 @@ export function WorkspaceSheet({
 										</button>
 									))}
 								</fieldset>
-								<p className="mt-1.5 text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Lattice needs is declined either way.</p>
+								<p className="text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Lattice needs is declined either way.</p>
 							</div>
 							{/* Crash reports — its OWN group, not a row inside Diagnostics above,
 							    because that whole block sits behind PERF_OVERLAY_AVAILABLE (a GA
@@ -1393,9 +1406,9 @@ export function WorkspaceSheet({
 							    feature that never shipped, or one that has silently broken.
 							    The reports row and the destructive control still appear only when
 							    there is something to show or destroy. */}
-							<div className="mt-6">
+							<div className="flex flex-col gap-2">
 								<GroupLabel icon={<ShieldAlert className="size-3.5" />}>Crash reports</GroupLabel>
-								<label htmlFor="ws-crash-reports" className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+								<label htmlFor="ws-crash-reports" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch
 										id="ws-crash-reports"
 										aria-label="Record what the Studio was doing before a crash"
@@ -1418,7 +1431,7 @@ export function WorkspaceSheet({
 												notify('Stopped recording crash reports.');
 											}
 										}}
-										className="mt-0.5"
+										className="translate-y-0.5"
 									/>
 									<span className="min-w-0">
 										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Record what the Studio was doing before a crash</span>
@@ -1430,7 +1443,7 @@ export function WorkspaceSheet({
 									</span>
 								</label>
 								{crashStored > 0 && (
-									<div className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+									<div className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 										<span className="min-w-0 flex-1">
 											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">
 												{crashCount === 0
@@ -1488,7 +1501,7 @@ export function WorkspaceSheet({
 							    switch drives the shared cross-surface pref, so it also governs
 							    the Playground and mirrors the ?perf URL param. */}
 							{PERF_OVERLAY_AVAILABLE && (
-								<div className="mt-6">
+								<div className="flex flex-col gap-2">
 									<GroupLabel icon={<Cpu className="size-3.5" />}>Diagnostics</GroupLabel>
 									<label htmlFor="ws-perf-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 										<Switch id="ws-perf-overlay" aria-label="Performance overlay" checked={perfOverlay} onCheckedChange={(next) => { setPerfOverlay(next); setPerfOverlayEnabled(next); notify(next ? 'Performance overlay on — live render, vitals & runtime.' : 'Performance overlay off.'); }} />
@@ -1498,7 +1511,7 @@ export function WorkspaceSheet({
 										</span>
 									</label>
 									{READALOUD_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-readaloud-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-readaloud-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-readaloud-overlay" aria-label="Read-aloud diagnostics" checked={readAloudOverlay} onCheckedChange={(next) => { setReadAloudOverlay(next); setReadAloudOverlayEnabled(next); notify(next ? 'Read-aloud diagnostics on.' : 'Read-aloud diagnostics off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Read-aloud diagnostics</span>
@@ -1507,7 +1520,7 @@ export function WorkspaceSheet({
 										</label>
 									)}
 									{VIZ_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-viz-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-viz-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-viz-overlay" aria-label="Viz diagnostics" checked={vizOverlay} onCheckedChange={(next) => { setVizOverlay(next); setVizOverlayEnabled(next); notify(next ? 'Viz diagnostics on.' : 'Viz diagnostics off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viz diagnostics</span>
@@ -1516,7 +1529,7 @@ export function WorkspaceSheet({
 										</label>
 									)}
 									{FIDELITY_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-fidelity-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-fidelity-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-fidelity-overlay" aria-label="Preview fidelity" checked={fidelityOverlay} onCheckedChange={(next) => { setFidelityOverlay(next); setFidelityOverlayEnabled(next); notify(next ? 'Preview fidelity on.' : 'Preview fidelity off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Preview fidelity</span>
@@ -1525,7 +1538,7 @@ export function WorkspaceSheet({
 										</label>
 									)}
 									{VIEWPORT_DEBUG_AVAILABLE && (
-										<label htmlFor="ws-viewport-debug" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-viewport-debug" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-viewport-debug" aria-label="Viewport debug" checked={viewportDebug} onCheckedChange={(next) => { setViewportDebug(next); setViewportDebugEnabled(next); notify(next ? 'Viewport debug on — live layout/visual-viewport geometry.' : 'Viewport debug off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Viewport debug</span>
@@ -1534,7 +1547,7 @@ export function WorkspaceSheet({
 										</label>
 									)}
 									{STORAGE_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-storage-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-storage-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-storage-overlay" aria-label="Storage overlay" checked={storageOverlay} onCheckedChange={(next) => { setStorageOverlay(next); setStorageOverlayEnabled(next); notify(next ? 'Storage overlay on.' : 'Storage overlay off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Storage overlay</span>
@@ -1543,7 +1556,7 @@ export function WorkspaceSheet({
 										</label>
 									)}
 									{SYSTEM_OVERLAY_AVAILABLE && (
-										<label htmlFor="ws-system-overlay" className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+										<label htmlFor="ws-system-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 											<Switch id="ws-system-overlay" aria-label="System panel" checked={systemOverlay} onCheckedChange={(next) => { setSystemOverlay(next); setSystemOverlayEnabled(next); notify(next ? 'System panel on — what Lattice sees of this device.' : 'System panel off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">System panel</span>
