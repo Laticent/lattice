@@ -1,4 +1,4 @@
-import { Plugin, Selection, TextSelection } from 'prosemirror-state';
+import { Plugin, TextSelection } from 'prosemirror-state';
 
 /**
  * A SECOND CLICK THAT FINDS NO WORD STILL PUTS THE CARET WHERE IT LANDED.
@@ -12,18 +12,20 @@ import { Plugin, Selection, TextSelection } from 'prosemirror-state';
  * each after Playwright scrolled its slide to the middle of the pane.
  *
  * prosemirror-view runs `handleDoubleClick` on the mouseup of that click, after its own word selection. When the
- * selection does not reach the clicked position, this puts the caret there, as a single click does, and takes the
- * event. A double click on a word is left alone: the word's selection contains the position.
+ * selection does not reach the clicked position, this does what a single click there would: a text caret at the nearest
+ * text (`TextSelection.between`, as prosemirror-view's `clickedRange` does, never a whole raw or comment block), or with
+ * Shift held, the selection extended to it. A double click on a word is left alone: the word's selection contains the
+ * position.
  */
 export function doubleClickCaretPlugin(): Plugin {
 	return new Plugin({
 		props: {
-			handleDoubleClick(view, pos) {
+			handleDoubleClick(view, pos, event) {
 				const { selection, doc } = view.state;
 				if (pos >= selection.from && pos <= selection.to) return false;
 				const $pos = doc.resolve(pos);
-				const caret = $pos.parent.inlineContent ? TextSelection.create(doc, pos) : Selection.near($pos);
-				view.dispatch(view.state.tr.setSelection(caret).setMeta('pointer', true).scrollIntoView());
+				const $anchor = event.shiftKey ? doc.resolve(selection.anchor) : $pos;
+				view.dispatch(view.state.tr.setSelection(TextSelection.between($anchor, $pos)).setMeta('pointer', true).scrollIntoView());
 				return true;
 			},
 		},
