@@ -78,3 +78,7 @@ update    — 2026-12-12, later (same session). The iPhone half of the lead is r
             "edit" (on desktop, studio-probe leaves "preview" every time). Not explained: the iPad stalls (44598041791,
             44850293408, 46081960658); a collapsed split does not reproduce them. The next iPad stall prints its gate
             (#3615) and `shown:`, and a hung render now shows #3617's card after 30 s.
+            Dispatch 48927411458 (fa755690): the first render passed on both devices (all 22 preview and panes steps
+            green on the iPhone and the iPad). Its compose red is #4074's (that branch predates it); its iPad
+            sheet-focus red is a separate cause (the opener's tooltip takes the Escape), fixed on its own branch. Left
+            for done: the iPad Studio suite 10 times without this stall.
