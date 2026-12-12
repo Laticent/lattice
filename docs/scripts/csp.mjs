@@ -207,6 +207,11 @@ export const ORIGIN_DIRECTIVES = Object.freeze({
 	'www.instagram.com': ['frame-src'],
 	// TikTok's player, and its oEmbed lookup (video-overlay.js resolves a share link to a video id).
 	'www.tiktok.com': ['frame-src', 'connect-src'],
+	// The Drive sign-in (storage slice 5): Google Identity Services' script, loaded only when a storage surface opens
+	// (docs/src/lib/drive-auth/gis.ts). script-src only: its window is a popup, which no page directive governs, and the
+	// Drive calls run in the token worker, which the page policy does not govern either (measured on three engines,
+	// engineering/decisions/2026-11-22-local-first-drive-storage.md §9.2).
+	'accounts.google.com': ['script-src'],
 });
 // IMPORTED_RUNTIMES: a runtime a page imports as CODE from a CDN, keyed by its exact, PINNED import URL, with every
 // source that code was MEASURED to reach on a real load, per directive. A page whose code names the URL gets all of
@@ -279,6 +284,10 @@ export const LINK_ONLY_ORIGINS = Object.freeze([
 	'console.anthropic.com',
 	// A JSON Schema's `$schema` identifier: a name, never fetched (the layout and timing-track schemas).
 	'json-schema.org',
+	// The Drive sign-in's OAuth scope, `https://www.googleapis.com/auth/drive.file` (docs/src/lib/drive-auth/protocol.ts):
+	// a name Google Identity Services is asked for, never fetched by the page. The Drive API calls on this host run in the
+	// token worker (token-core.ts), outside the page policy (§9.2 of the Drive storage decision), so connect-src stays strict.
+	'www.googleapis.com',
 	// jsPDF's `pdfobjectnewwindow` output loads PDFObject from here into a NEW window; no caller asks for that output.
 	'cdnjs.cloudflare.com',
 	// Links in bundled docs and library error messages: the base modifiers' rough.js note, the math guide's KaTeX
@@ -548,8 +557,8 @@ export const HELD_ROUTES = Object.freeze({
  * Sources ONE page's policy names on top of what its code reaches, each with why: the place for a choice about a page
  * rather than about the code it loads, so it widens that page alone. What is queued for /studio/ (2026-12-11):
  * the owner's call on consented web images (`img-src` and `media-src`; engineering/decisions/2026-12-11-studio-csp.md
- * §6) and the Drive sign-in's Google hosts (storage slice 5). An entry for a page that gets no policy, or that the build
- * did not produce, fails the build.
+ * §6). The Drive sign-in's Google host is not here: its code names it, so ORIGIN_DIRECTIVES gives it to the page that
+ * reaches that code. An entry for a page that gets no policy, or that the build did not produce, fails the build.
  * @type {Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>}
  */
 export const PAGE_SOURCES = Object.freeze({});

@@ -30,7 +30,9 @@ picks.
 
 **What the worker is not.** It keeps the token out of globals, storage and late script, and it holds
 the account rule. It is not a wall against script already running in the page (§9.2, as built); the
-Studio CSP is. **For slice 6:** "Synced" must come from the worker's `status()` (`valid`, `matches`)
+Studio CSP is: it names `https://accounts.google.com` in `script-src` and nowhere else
+(`docs/scripts/csp.mjs`), so Google's script loads and `connect-src` stays strict; `www.googleapis.com` is link-only on
+the page, which names it only in the scope string. **For slice 6:** "Synced" must come from the worker's `status()` (`valid`, `matches`)
 and the engine's own poll, never from `account.phase`, which is the chip's view.
 
 **Tests.** `token-core.test.ts` and `account.test.ts` run over the fake Drive server

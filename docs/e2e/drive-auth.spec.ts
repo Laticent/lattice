@@ -21,10 +21,12 @@ const PHOTO_LINK = 'https://lh3.googleusercontent.com/a/e2e-photo=s64';
 // A valid 2x2 PNG (checked CRCs: WebKit paints a corrupt one transparent), so the chip's <img> shows a photo.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGPYEsypJS/CAMRAFgAVhgLbF/d9zQAAAABJRU5ErkJggg==', 'base64');
 
-// The stub Google Identity Services: the token client asks this spec's token route, which issues a fake Drive token.
+// The stub Google Identity Services: the token client asks this spec for a fake Drive token through a Playwright binding.
+// Not a fetch: the Studio's CSP keeps connect-src strict (#4042), and the real GIS hands its token back from its popup
+// window, never from a request the page makes, so a page fetch here would test something the product never does.
 const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) { return { requestAccessToken(o) {
-	const q = new URLSearchParams({ prompt: (o && o.prompt) || '', hint: (o && o.login_hint) || '', client: cfg.client_id, scope: cfg.scope });
-	fetch('https://accounts.google.com/e2e/token?' + q).then((r) => r.json()).then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
+	window.__e2eGisToken({ prompt: (o && o.prompt) || '', hint: (o && o.login_hint) || '', client: cfg.client_id, scope: cfg.scope })
+		.then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
 } }; } } } };`;
 
 type Google = { account: string; asks: Array<{ prompt: string; hint: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
@@ -34,12 +36,11 @@ async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { a
 		g.gisLoads++;
 		return r.fulfill({ status: 200, contentType: 'text/javascript', body: GIS_STUB });
 	});
-	await ctx.route('https://accounts.google.com/e2e/token?*', (r) => {
-		const q = new URL(r.request().url()).searchParams;
-		g.asks.push({ prompt: q.get('prompt') ?? '', hint: q.get('hint') ?? '', client: q.get('client') ?? '', scope: q.get('scope') ?? '' });
+	await ctx.exposeBinding('__e2eGisToken', (_source, ask: Google['asks'][number]) => {
+		g.asks.push({ prompt: ask.prompt, hint: ask.hint, client: ask.client, scope: ask.scope });
 		const token = drive.token(g.account);
 		g.issued.push(token);
-		return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' }) });
+		return { access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' };
 	});
 	await ctx.route('https://oauth2.googleapis.com/revoke', (r) => {
 		const token = new URLSearchParams(r.request().postData() ?? '').get('token') ?? '';
@@ -129,6 +130,10 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 	test('Connect: consent, the token worker reads the name and photo, and only those are kept', async ({ page }, testInfo) => {
 		const { drive, google } = await setup(page);
 		expect(google.gisLoads, 'Google’s script loads only once a storage surface opens').toBe(0);
+		// The Studio's CSP (#4042) names Google's sign-in host in script-src only: connect-src stays strict (P2, slice 5).
+		const csp = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')) ?? '';
+		expect(csp.match(/script-src[^;]*/)?.[0]).toContain('https://accounts.google.com');
+		expect(csp.match(/connect-src[^;]*/)?.[0] ?? '').not.toContain('accounts.google.com');
 		await connect(page);
 		// A first connect has no account to hint: Google's chooser.
 		expect(google.asks).toEqual([{ prompt: 'consent', hint: '', client: CLIENT, scope: DRIVE_FILE }]);
