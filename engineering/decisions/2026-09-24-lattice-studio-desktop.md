@@ -457,6 +457,13 @@ app buildable for all of them. The CI that builds them is D3; the release workfl
 - **Site policy:** `connect-src` now also names `http://ipc.localhost`, WebView2's address for
   the save channel, so a policy page can save in the Windows app as it can on Linux. On the web
   it is a loopback address only the site's own (hash-locked) scripts could fetch, and none does.
+- **macOS, from its first run** (the warm harness on `macos-26`, the owner's go): the universal
+  `.dmg` installed and the Studio ran, and the run showed two gaps, both fixed here. Tauri's
+  default menu bar (File, View, Help) is cut to the app menu, Edit and Window (`studio_menu`):
+  WKWebView takes the clipboard and undo shortcuts only through Edit. And the 1440 × 900 window
+  overflowed the runner's 1024 × 768 screen with its left edge off-screen, so the first window
+  now shrinks to 92% of the screen's work area when the screen is smaller (`fit_to_screen`, on
+  every OS).
 - **What the Studio build needs:** Node, the root and `docs/` installs, and Chrome. It has run
   only on Linux. D3 either proves it on the Windows and macOS runners or builds the Studio once
   on Linux and hands `docs/dist` to them.

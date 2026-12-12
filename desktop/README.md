@@ -75,4 +75,6 @@ default browser, because YouTube and Vimeo players refuse to play inside the app
 Studio, and the engine's right-click menu keeps only the editing actions. WebKitGTK binds no
 browser shortcuts of its own, so the Studio's Ctrl+F and Ctrl+P are the only ones. The Windows
 build carries the same trim for WebView2, plus its browser shortcuts off; it compiles, and runs
-first on D3's Windows runner. macOS gets its own once the app has run on a Mac.
+first on D3's Windows runner. On macOS the menu bar keeps only the app menu, Edit (WKWebView
+takes Cmd+C, Cmd+V and Cmd+Z through it) and Window. The first window opens at 1440 × 900, or
+smaller on a smaller screen, so its edges never start off-screen.
