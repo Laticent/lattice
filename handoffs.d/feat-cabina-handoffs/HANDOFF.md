@@ -12,8 +12,10 @@ tags:
   - plan:issue-4058
   - pr:4126
 line: cabina-core
-state: working
-updated: 2026-12-12T18:59:22Z
+state: handed off
+reason: person
+taker: Kirk, session_015KSkL7j6iZqPDd1NTAJ6d2
+updated: 2026-12-12T19:15:10Z
 budget: 8 of 11 agent runs (Opus)
 goal: a colleague restores every session by name
 waits_on: none
@@ -25,33 +27,27 @@ read_first: issue 4058, the plan and its three H amendments
 ## Where it stands
 H is committed at ebeed6c on PR 4126: the tool, the gate, the desk guard, restore and the docs. One checker graded it and all 14 findings are fixed. Restore now also skips a handoff whose baton was taken again (c89505d); the freshness gate caught that commit before this handoff, as designed.
 
+The cold pickup (session_015KSkL7HwNkdcMtaD7eKaU8, a person restore) took the baton at eaef3fd, checkpointed at f2d9a66 and pushed P1 at d1d660b: the header reads Living record and names npm run checkpoint, and the baton TAKEN line names npm run checkpoint too. Those commits are the evidence P2 attaches.
+
 Terms: the record is the PR's living comment, generated from this file. A person handoff is one a colleague restores in their own account.
 
 ## Open questions
 None.
 
-The cold pickup hands back with npm run handoff -- person --taker "Kirk, session_015KSkL7j6iZqPDd1NTAJ6d2" once P1 is pushed.
-
 ## Next steps, in order
-1. **P1 · Rename the record's header line (cold pickup task)**
-   - why: it still says Relay handoff and names card --living
-   - where: tools/relay-core.js livingHeader, and its tests
-   - done when: it reads Living record and names npm run checkpoint
-   - evidence: relay-living and handoff tests green
-   - verify: node --test test/unit/tools/relay-living.test.js
-2. **P2 · Evidence for H on the card**
+1. **P2 · Evidence for H on the card**
    - why: done-when of the H row on 4058
    - where: PR 4126 body, Evidence section
    - done when: one cold pickup and one person restore are attached
    - evidence: the restore plan, the restored session's commit
    - verify: the resumed checker grades the card
-3. **P3 · cc-snapshot adopts judgePages**
+2. **P3 · cc-snapshot adopts judgePages**
    - why: the paging fix from 4084
    - where: tools/cc-snapshot.mjs, after 4084 merges
    - done when: cc-snapshot calls judgePages
    - evidence: cc-snapshot.test.js green
    - verify: node tools/cold-start-eval.mjs corpus
-4. **P4 · K2 trio after the usage reset**
+3. **P4 · K2 trio after the usage reset**
    - why: weekly usage past 75 percent
    - where: after about 2026-12-18 02:00 UTC
    - done when: H merged and usage reset
