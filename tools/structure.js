@@ -290,6 +290,8 @@ function cruise(fresh = false) {
   // outlives the build that writes the file (measured: remove a docs/src/playground bundle, check, rebuild it with its
   // own builder, check again; the second check still failed, with either cache strategy). So a cached run that reports
   // an unresolved local import runs once more from an empty cache. A passing run never pays for it.
+  // A first run with no cache is already a full read: re-running it would only read everything twice.
+  const cached = !fresh && fs.existsSync(cache);
   if (fresh) fs.rmSync(cache, { recursive: true, force: true });
   const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'lattice.js', 'docs/src', 'tools'], {
     cwd: ROOT,
@@ -301,7 +303,7 @@ function cruise(fresh = false) {
   const graph = JSON.parse(r.stdout);
   // The same test `analyze` applies to `unresolved`, so the tolerated root-relative specifiers in tools/ never trigger it.
   const unresolvedLocal = graph.modules.some((m) => partOf(m.source) && !/\/dist\//.test(m.source) && m.dependencies.some((d) => d.couldNotResolve && /^(\.{1,2}|@)\//.test(d.module || '') && !d.module.includes('node_modules') && !rootRelative(d.module)));
-  if (unresolvedLocal && !fresh) return cruise(true);
+  if (unresolvedLocal && cached) return cruise(true);
   graph.unread = unreadModules(graph);
   graph.excludedImports = excludedImports(graph);
   graph.modules.push(...astroModules());
@@ -777,11 +779,14 @@ function insideParts(edges, files) {
 // ca3ab2e7). A committed generated file (lib/core/axis-catalog.generated.js) keeps the old message: if it is missing,
 // it moved. `u` is `importer -> specifier`, the specifier relative to the importer or `@/` (docs/src/). git runs only
 // here, on a check that is already failing; without git the old message stands.
-function unresolvedProblem(u) {
+const gitIgnores = (file) => spawnSync('git', ['check-ignore', '-q', file], { cwd: ROOT }).status === 0;
+// `ignored` is the .gitignore test, passed in by the unit test so it runs on the code alone, not on the machine's git.
+// git ignores any name in an ignored folder, a misspelled one too, so the message names that case as well.
+function unresolvedProblem(u, ignored = gitIgnores) {
   const [from, spec] = u.split(' -> ');
   const target = spec?.startsWith('@/') ? path.posix.join('docs/src', spec.slice(2)) : spec ? path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)) : '';
-  const buildMade = /\.generated\./.test(target) && spawnSync('git', ['check-ignore', '-q', target], { cwd: ROOT }).status === 0;
-  if (buildMade) return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again`;
+  if (/\.generated\./.test(target) && ignored(target))
+    return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again; if the build does not create it, the import is misspelled`;
   return `import resolves to no file (moved or misspelled): ${u}`;
 }
 
@@ -824,7 +829,7 @@ function printTable(result) {
   }
 }
 
-module.exports = { PARTS, SANCTIONED_UPWARD, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY, HOST_TOOL_LAYER, HOST_API_CEILING, CORE_SINGLE_CONSUMER_CEILING, pluginManifests, pluginRequires, partOf, isSeam, analyze, structureProblems, cruise, astroModules, unreadModules };
+module.exports = { unresolvedProblem, PARTS, SANCTIONED_UPWARD, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY, HOST_TOOL_LAYER, HOST_API_CEILING, CORE_SINGLE_CONSUMER_CEILING, pluginManifests, pluginRequires, partOf, isSeam, analyze, structureProblems, cruise, astroModules, unreadModules };
 
 if (require.main === module) {
   const args = new Set(process.argv.slice(2));
