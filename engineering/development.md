@@ -1210,6 +1210,31 @@ Two consequences, and they are the whole of the discipline:
   the next turn re-enters at full input price instead of the cached rate. It is the same
   reason `tools/wait-for.sh` bounds every wait under an hour (§Waiting for a slow job).
 
+### Cold start
+
+A fresh session's first job is to learn where things stand, and reading the process docs for it is
+the costliest way to do that. Print the state instead: `npm run cc:boot` for the command center,
+`npm run pickup -- <branch>` for a worker (#4058). `node tools/cold-start-eval.mjs` measures both
+ways. `reading` gives each role's reading set; `transcript <jsonl>` gives the process docs a real
+transcript read and its first action; `planted` checks that boot still catches a card on an old head,
+a "tested" claim with no artifact and an expired approval.
+
+Measured on 2026-12-12 at main 49359d7, with the same task and the same planted snapshot for both
+agents:
+
+| | today's docs | boot path |
+|---|---:|---:|
+| command center's reading set (`reading`) | 61,342 | 1,653 (role card + `cc:boot`) |
+| worker's reading set | 17,505 | about 1,200 (`pickup` on #4013) |
+| fresh agent as command center: API calls to its answer | 18 | 7 |
+| its process-doc tokens read | 25,368 | 1,376 + 471 boot output |
+| its context when it answered | 120,389 | 78,921 |
+| planted claims caught | 3 of 3 | 3 of 3 |
+
+Both agents ran as subagents, about 30k of which is the subagent's own baseline. The run from today's
+docs also caught the one-command-center rule (another live session held the tag, so it stayed
+read-only); the boot path missed it, so `cc:boot` now prints a ROLE line and puts that rule first.
+
 ### Re-measuring
 
 Counts come from `gpt-tokenizer/encoding/o200k_base`, already a dependency — the router

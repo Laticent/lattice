@@ -17,6 +17,7 @@
  *
  * @typedef {object} Snapshot
  * @property {string} now ISO time the snapshot was taken (the only clock this module reads)
+ * @property {string} [me] this session's `session_<id>` (cc:boot's ROLE line; the CLI fills it)
  * @property {object[]} sessions get_session / list_sessions records: id, title, tags,
  *   session_status, external_metadata (context_usage, unpushed_work, current_branches,
  *   post_turn_summary), post_turn_summary
@@ -729,6 +730,17 @@ export function boot(snap) {
   const open = new Set(Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open').map(([n]) => Number(n)));
   const out = [`BOOT · command center · ${snap.now}`];
 
+  // Role: one command center, claimed only when free (.claude/skills/fleet/SKILL.md, "One command center").
+  const holders = live.filter((s) => tagsOf(s).commandCenter);
+  const mine = holders.length === 1 && snap.me && holders[0].id === snap.me;
+  let role;
+  if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
+  else if (mine) role = 'yours';
+  else if (holders.length > 1) role = `held by ${holders.length} live sessions (${holders.map((s) => s.id).join(', ')}): ask the owner which one is the command center`;
+  else role = `held by ${clip(nameOf(holders[0]), 34)} [${holders[0].id}]${snap.me ? '' : ' (this session\'s id is unknown)'}`;
+  out.push(`ROLE ${role}`);
+  const readOnly = holders.length > 0 && !mine;
+
   // Board
   const rows = live.filter((s) => !tagsOf(s).commandCenter).map((s) => {
     const bucket = BUCKETS.find(([, test]) => test({ ...s, _open: open }))[0];
@@ -779,7 +791,8 @@ export function boot(snap) {
 
   // Next: the first action, in the order a stale claim, an owner question, a merge would cost most if missed
   let next;
-  if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
+  if (readOnly) next = 'stay read-only: tag, arm, start and act on nothing until the owner says in this session that it is the command center (.claude/skills/fleet/SKILL.md, "One command center"); then untag the old holder in the same step';
+  else if (stale.length) next = `act on none of the ${stale.length} stale claim(s) above; route each as its line says, then look again`;
   else if (asks.length) next = 'put the open owner questions to the owner in ONE AskUserQuestion round (command-center.md, "a blocker or a ❓ card arrives")';
   else if (ready.length) next = `run /queue and send its merge question as built (${ready.length} ready)`;
   else if (!tasks.length) next = 'create the check-in (.claude/skills/fleet/SKILL.md, "Auto-archive"), then wait for the owner';

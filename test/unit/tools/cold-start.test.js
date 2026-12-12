@@ -79,6 +79,21 @@ describe('cc:boot', () => {
     assert.match(core.boot(snap), /^NEXT create the check-in/m);
   });
 
+  test('ROLE: another live holder makes NEXT read-only, ahead of everything else', () => {
+    const snap = planted();
+    snap.me = 'session_NEW';
+    const text = core.boot(snap);
+    assert.match(text, /^ROLE held by 🛰️ Command Center · 2026-11-30 \[session_CC\]$/m);
+    assert.match(text, /^NEXT stay read-only: /m);
+    delete snap.me;
+    assert.match(core.boot(snap), /^ROLE held by .*\(this session's id is unknown\)$/m);
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_CC');
+    assert.match(core.boot(snap), /^ROLE free: /m);
+    assert.match(core.boot(snap), /^NEXT act on none of the 4 stale claim/m);
+    snap.sessions.push({ id: 'session_A', tags: ['command-center'] }, { id: 'session_B', tags: ['command-center'] });
+    assert.match(core.boot(snap), /^ROLE held by 2 live sessions \(session_A, session_B\): ask the owner/m);
+  });
+
   test('the boot output stays near the 2k budget on the planted snapshot', () => {
     assert.ok(evalTool.checkPlanted(planted()).tokens < 2000);
   });

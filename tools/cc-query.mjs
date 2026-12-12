@@ -37,7 +37,7 @@ import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
-const { MARKER, parseLiving, tipHolder } = require('./relay-core.js');
+const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -271,6 +271,8 @@ async function main() {
   withAsked(snap, o);
   withSamples(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
+  // cc:boot's ROLE line: which live session holds the command-center tag, and whether it is this one.
+  if (o.boot && !snap.me) snap.me = sessionId(process.env);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
   if (!snap.deadline) snap.deadline = loadProject().deadline || null;
   console.log(o.boot ? boot(snap) : render(answer(o.words.join(' '), snap)));
