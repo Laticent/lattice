@@ -181,7 +181,7 @@ describe('spotlight and svg', () => {
 			composition: 'full-bleed',
 			callouts: [{ ...callout('p', 1, 'E3-H6'), spotlight: true }],
 		});
-		expect(out.spotlight?.shape).toBe('box');
+		expect(out.spotlights[0]?.shape).toBe('box');
 		const svg = overlaySvg(out, { width: 1600, height: 1000, idPrefix: 's1' });
 		expect(svg).toContain('mask="url(#s1-spot)"');
 		expect(svg).toContain('class="cartiglio-dim"');
@@ -521,5 +521,23 @@ describe('the slide is the edge', () => {
 		const b = out.badges[0];
 		expect(b.x + b.r, `number reaches x=${b.x + b.r}`).toBeLessThanOrEqual(1600);
 		expect(b.y - b.r, `number reaches y=${b.y - b.r}`).toBeGreaterThanOrEqual(0);
+	});
+});
+
+// Owner, 2026-12-12: every callout marked `spotlight` is lit. FALSIFIABLE: the old layout lit only the first, so the
+// overlay's mask had one opening.
+describe('several spotlights', () => {
+	it('lights every spotlit callout under one dim', () => {
+		const gallery = place({ w: 1440, h: 900 }, { x: 400, y: 200, w: 880, h: 550 }, { mode: 'contain' });
+		const out = layout({
+			placement: gallery,
+			composition: 'clean',
+			callouts: [{ ...callout('a', 1, 'B2-C3'), spotlight: true }, callout('b', 2, 'E2'), { ...callout('c', 3, 'F6-G7'), spotlight: true }],
+		});
+		expect(out.spotlights.map((s) => s.id)).toEqual(['a', 'c']);
+		const svg = overlaySvg(out, { width: 1600, height: 900 });
+		expect(svg.match(/class="cartiglio-dim"/g)?.length).toBe(1);
+		const mask = svg.slice(svg.indexOf('<mask'), svg.indexOf('</mask>'));
+		expect(mask.match(/fill="black"/g)?.length).toBe(2);
 	});
 });

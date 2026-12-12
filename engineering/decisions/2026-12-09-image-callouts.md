@@ -69,7 +69,7 @@ the figure's description lists it under "Not drawn".
 New words in the callout record, for pictures only:
 
 - `style=leader`, `style=chip`, `style=pin`: overrides the style the composition picks (§ 4).
-- `spotlight`: dims everything except this callout's region. One per slide.
+- `spotlight`: dims everything except this callout's region. Several may be marked; each is lit (owner, 2026-12-12).
 - `snap`: fits a span's ring to the subject's edges, read from the pixels. The ring never grows past the span
   the author wrote, and a snap that finds no edge keeps the rectangle and the export says so (lint has no pixels to read).
 
@@ -166,6 +166,10 @@ Rules that hold the look:
 
 `spotlight` dims the picture outside the callout's region to about 58% black and rings the region. This is
 the strongest treatment for screenshots, where the reader must find one control among many.
+
+**Several (owner, 2026-12-12).** The first build kept one spotlight per slide and linted a second. The owner asked
+for more: every callout marked `spotlight` now gets its own lit opening, under one dim. Authors still choose which;
+marking every callout lights the whole slide's set, which is rarely what a slide needs.
 
 ### 4.5 Accessibility
 

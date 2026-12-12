@@ -532,7 +532,7 @@ function emitDocsVariants(m, lines) {
       lines.push('`@callout{[{Present, x=83, y=3}, {"The live preview", x=49-99, y=29-73, detail="Every keystroke redraws the slide."}]}`');
       lines.push('```');
       lines.push('');
-      lines.push('The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on one callout dims the rest of the picture; `snap` fits a span\'s ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.');
+      lines.push('The labels sit beside the picture, each joined to its mark by a leader, where there is margin (`leader`); on a full-bleed picture, each label sits on the picture near its mark (`chip`); past five callouts, each mark carries a number and the labels form a key (`pin`). `style=leader`, `style=chip` or `style=pin` on the record chooses. `spotlight` on a callout dims the rest of the picture and leaves that callout\'s target lit; mark several and each is lit; `snap` fits a span\'s ring to its subject. Quote a label that holds a comma. Demo: `examples/image-callouts.md`. Design: `engineering/decisions/2026-12-09-image-callouts.md`.');
       lines.push('');
       lines.push('#### Parts of a callout');
       lines.push('');

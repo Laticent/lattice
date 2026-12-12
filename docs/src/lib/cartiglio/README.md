@@ -145,7 +145,7 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `pickInk(sampler, spot)` | `light` or `dark` |
 | `textureOf(luma, cols?)` · `busyness(texture, placement, rect)` | how busy each cell of the picture is, 0 to 9; the mean under a rectangle. Pass the texture to `layout` and a chip goes to the flattest spot that fits |
 | `snap(luma, region)` | the region fitted to its subject, or the region kept with a reason |
-| `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, numbers (`badges`), a spotlight, what was dropped and any fallback; tangled leaders are routed by `input.router` |
+| `pickStyle(composition, count, hasLanes)` · `layout(input)` | marks, leaders, labels, chips, numbers (`badges`), the spotlights (one lit opening per spotlit callout), what was dropped and any fallback; tangled leaders are routed by `input.router` |
 | `markBounds(mark)` · `edgeNearest(mark, point)` · `crosses(a, b, rect)` | a mark's ink box; the point on its outline a leader toward `point` leaves from; whether a segment passes through a rectangle |
 | `overlaySvg(layout, { width, height })` | the overlay as one `<svg>`, colored by classes only |
 | `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |

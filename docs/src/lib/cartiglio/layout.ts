@@ -291,7 +291,8 @@ export interface Layout {
   readonly chips: readonly Chip[];
   /** For `pin`: the drawn callouts' ids in reading order, for the host's numbered key. */
   readonly key: readonly string[];
-  readonly spotlight: Spotlight | null;
+  /** One lit opening per callout marked `spotlight`, in callout order; empty when none is. */
+  readonly spotlights: readonly Spotlight[];
   /** Callouts not drawn, and why. */
   readonly dropped: readonly { readonly id: string; readonly reason: DropReason }[];
   /** Callouts drawn but cut by the crop's edge. */
@@ -342,8 +343,8 @@ export function layout(input: LayoutInput): Layout {
 
   const picked = pickStyle(input.composition, drawn.length, lanes.length > 0);
   const wanted: Style = input.style ?? picked;
-  const spotlight = spotlightOf(drawn, marks, ring);
-  const base = { marks, dropped, clipped, spotlight };
+  const spotlights = spotlightsOf(drawn, marks, ring);
+  const base = { marks, dropped, clipped, spotlights };
   // THE SLIDE IS THE EDGE. A full-bleed or cropped picture's box can run past the slide; a chip or a number is placed
   // only in the part of it the slide shows (owner, 2026-12-11).
   const frame = input.bounds ? intersect(box, input.bounds) : box;
@@ -372,7 +373,7 @@ export function layout(input: LayoutInput): Layout {
   return pin(base, drawn, ring, null, safe, frame);
 }
 
-type Base = Pick<Layout, 'marks' | 'dropped' | 'clipped' | 'spotlight'>;
+type Base = Pick<Layout, 'marks' | 'dropped' | 'clipped' | 'spotlights'>;
 
 function pin(base: Base, drawn: readonly CalloutInput[], ring: number, fallback: Layout['fallback'], safe: Rect, frame: Rect): Layout {
   const r = Math.max(9, ring * 0.62);
@@ -532,10 +533,11 @@ export function edgeNearest(m: Mark, to: Pt): Pt {
   return m.shape === 'brackets' ? ontoArm(m, edge) : edge;
 }
 
-function spotlightOf(drawn: readonly CalloutInput[], marks: readonly Mark[], ring: number): Spotlight | null {
-  const i = drawn.findIndex((c) => c.spotlight);
-  if (i < 0) return null;
-  const m = marks[i];
+function spotlightsOf(drawn: readonly CalloutInput[], marks: readonly Mark[], ring: number): Spotlight[] {
+  return drawn.flatMap((c, i) => (c.spotlight ? [spotlightOf(marks[i], ring)] : []));
+}
+
+function spotlightOf(m: Mark, ring: number): Spotlight {
   const t = m.target;
   if (m.on === 'region') {
     const radius = m.shape === 'box' ? m.radius : Math.min(ring * 0.45, t.w / 4, t.h / 4);

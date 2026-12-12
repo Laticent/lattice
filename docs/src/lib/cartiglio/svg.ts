@@ -89,12 +89,15 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
   const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
   const parts: string[] = [];
 
-  const s = layout.spotlight;
-  if (s) {
-    const hole =
-      s.shape === 'ring'
-        ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
-        : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`;
+  // One dim over the whole picture, with a lit opening for every spotlit callout.
+  if (layout.spotlights.length) {
+    const hole = layout.spotlights
+      .map((s) =>
+        s.shape === 'ring'
+          ? `<circle cx="${f(s.x + s.w / 2)}" cy="${f(s.y + s.h / 2)}" r="${f(s.w / 2)}" fill="black"/>`
+          : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`,
+      )
+      .join('');
     parts.push(
       `<defs><mask id="${id}"><rect width="${f(width)}" height="${f(height)}" fill="white"/>${hole}</mask></defs>`,
       `<rect class="cartiglio-dim" width="${f(width)}" height="${f(height)}" mask="url(#${id})"/>`,

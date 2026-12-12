@@ -27,10 +27,10 @@ test('the record words: style=, spotlight and snap, each checked', () => {
   assert.equal(r.style, 'chip');
   assert.equal(r.callouts[0].spotlight, true);
   assert.equal(r.callouts[0].snap, true);
-  // One spotlight per slide, and snap fits a region only: both said, neither drawn twice.
-  assert.equal(r.callouts[1].spotlight, undefined);
+  // Every callout marked `spotlight` is lit (owner, 2026-12-12); snap fits a region only.
+  assert.equal(r.callouts[1].spotlight, true);
   assert.equal(r.callouts[1].snap, undefined);
-  assert.deepEqual(r.diagnostics.map((d) => d.code).sort(), ['picture-callout/snap-point', 'picture-callout/spotlight-twice']);
+  assert.deepEqual(r.diagnostics.map((d) => d.code).sort(), ['picture-callout/snap-point']);
   assert.equal(readPictureCallouts('@callout{{A, for=C3}, style=arrow}').diagnostics[0].code, 'picture-callout/style');
 });
 
