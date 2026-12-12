@@ -131,9 +131,13 @@ export const CABINA_PUBLISHED = false;
 export const CABINA_MARKETPLACE = 'cabina';
 export const CABINA_DESCRIPTION =
   'A complete agentic engineering process: spec, ship, verify with independent checkers and real evidence, hand off, coordinate many sessions, and improve the process itself.';
-/** The repository description the owner drafted; the README leads with it. */
+/**
+ * The repository description; the README leads with it. Interim (owner, 2026-12-12, choice D3 on #4058):
+ * the afk-window and "checked by code" claims come back once the cabina-core plan (K2, K5) makes them
+ * true in the shipped core. The "measured inside Lattice only" label follows it in the README.
+ */
 export const CABINA_PITCH =
-  "Run a fleet of AI coding sessions without babysitting them. Step away and come back to merged work you can trust: nothing lands without your word, checked by code, and an afk window merges only independently graded changes. No work is lost when a session dies, and you're asked each question once.";
+  'Run a fleet of AI coding sessions without babysitting them: one place to steer them, a separate checker grading every change, and no work lost when a session dies.';
 
 /** plugins/cabina: the command-center kit, minus its own plugin manifest (rewritten here). */
 export function cabinaPlugin(kit = requireKit('command-center-kit')) {

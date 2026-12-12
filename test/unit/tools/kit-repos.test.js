@@ -142,6 +142,8 @@ test('Cabina is held back, and its repo is a one-plugin `cabina` marketplace car
   // The label the owner asked for, the pitch, and install lines that name this repository.
   assert.match(text['README.md'], /Measured inside Lattice only/);
   assert.ok(text['README.md'].includes(CABINA_PITCH));
+  // Interim description (owner, D3 on #4058): no claim the shipped core does not yet enforce.
+  assert.doesNotMatch(CABINA_PITCH, /afk|checked by code/i);
   assert.match(text['README.md'], /\/plugin marketplace add Laticent\/cabina\n\/plugin install cabina@cabina/);
   const kit = JSON.parse(fs.readFileSync(path.join(ROOT, 'engineering/kit/kit.json'), 'utf8'));
   for (const s of kit.skills) assert.ok(files.has(`plugins/cabina/skills/${s.name}/SKILL.md`), `lacks skill ${s.name}`);

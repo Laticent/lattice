@@ -227,7 +227,11 @@ GitHub App can write to it; no new secret.
 
 - **Shape.** `tools/build-kit-repos.mjs` writes `dist/kit-repos/cabina/`: a one-plugin marketplace
   named `cabina` (`.claude-plugin/marketplace.json`), the plugin at `plugins/cabina/`, and a README that
-  leads with the owner's drafted description and carries the "Measured inside Lattice only" label.
+  leads with its description and carries the "Measured inside Lattice only" label. The description is
+  interim (owner, 2026-12-12, choice D3 on #4058): "Run a fleet of AI coding sessions without babysitting
+  them: one place to steer them, a separate checker grading every change, and no work lost when a session
+  dies." The afk-window and "checked by code" claims return once the cabina-core plan (K2, K5) makes them
+  true in the shipped core.
   Laticent/skills goes back to `design` alone. The kit builder names the plugin `cabina`, and its leak
   check now allows only `Laticent/cabina`: the old `Laticent/skills` coordinates would be a leak.
 - **The switch.** `CABINA_PUBLISHED`, **off**. While it is off, the assembler writes no `cabina/`
@@ -239,10 +243,10 @@ GitHub App can write to it; no new secret.
   The earlier [`install.txt`](2026-12-09-agentic-process-kit/evals/install.txt) is the same check
   under the old name.
 - **Before the switch goes on,** every claim in the README and the repository description must hold
-  in the generated kit, each checked against the files that ship: the afk window and its 12-hour
-  lapse; that afk merges only independently graded changes, with CI and security changes excluded;
-  that nothing lands without the human's word, checked by code; that no work is lost when a session
-  dies; that each question is asked once. A claim that does not hold is cut or fixed first.
+  in the generated kit, each checked against the files that ship: one place to steer the sessions; a
+  separate checker grading every change; no work lost when a session dies. A claim that does not hold
+  is cut or fixed first, and a returning claim (the afk window, "checked by code") is checked the same
+  way when it comes back.
 
 Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
 would cut its own process prose by most of the 113k tokens.
