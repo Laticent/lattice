@@ -57,17 +57,21 @@ async function hostileBackup(): Promise<Buffer> {
 test('a hostile workspace backup restores everything else and names what it refused @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	test.slow();
 	const hits: string[] = [];
-	await page.route(`**://${BEACON}/**`, (route) => {
+	await page.context().route(`**://${BEACON}/**`, (route) => {
 		hits.push(route.request().url());
 		return route.fulfill({ status: 204, body: '' });
 	});
 
 	await gotoStudio(page);
-	// CONTROL: the log does see a fetch to the beacon host from this page.
-	await page.evaluate((host) => {
+	// CONTROL: the log does see a fetch to the beacon host. It fires from a blank page in the same
+	// context: the Studio page carries the site's strict policy (#4042), which refuses the request
+	// before the route could see it.
+	const probe = await page.context().newPage();
+	await probe.evaluate((host) => {
 		new Image().src = `https://${host}/control.png`;
 	}, BEACON);
 	await expect.poll(() => hits.length).toBe(1);
+	await probe.close();
 	const control = hits.splice(0);
 
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
