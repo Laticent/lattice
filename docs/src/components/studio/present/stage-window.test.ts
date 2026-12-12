@@ -127,12 +127,26 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		expect(doc).toContain('tell("ready")');
 		expect(doc).toContain('tell("closed")');
-		expect(doc).toContain('{stage:k,tok:TOK}');
+		// Every beat also says whether this browser can go full screen and whether it is, for the console's Fill Stage.
+		expect(doc).toContain('{stage:k,tok:TOK,fs:fsOn(),full:!!fsEl()}');
+		// Both spellings of the Fullscreen API: iPad Safari may offer only the `webkit` one (owner's iPad, 2026-12-09).
+		expect(doc).toContain('document.fullscreenEnabled||document.webkitFullscreenEnabled');
+		expect(doc).toContain('r.requestFullscreen||r.webkitRequestFullscreen');
+		expect(doc).toContain('"webkitfullscreenchange"');
+		expect(doc).toContain('"fullscreenchange"');
 		// pagehide AS WELL AS unload: `unload` is on Chrome's deprecation path and does not
 		// fire for a discarded tab, and neither alone covers every way a window goes away.
 		expect(doc).toContain('"pagehide"');
 		// And it posts to a TARGETED origin, never `'*'` — the window may not be ours by then.
-		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK},OR)');
+		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK,fs:fsOn(),full:!!fsEl()},OR)');
+	});
+	it('takes a declined Fill Stage as one tap, and only from its own origin', () => {
+		const doc = solo();
+		expect(doc).toContain('e.origin!==OR||e.source!==OP||!e.data||e.data.full!=="ask"');
+		expect(doc).toContain('data-stage-ask');
+		// A tap may reach the page only as `touchend` (iOS), so both arm it; the hint never stays: full screen or 20 s removes it.
+		expect(doc).toContain('addEventListener("touchend",go,true)');
+		expect(doc).toContain('setTimeout(unask,20000)');
 	});
 	it('drives the deck with the SHARED input kernel, not a hand-rolled twin', () => {
 		// REVERSED, deliberately. The first cut bound exactly one key on the theory that

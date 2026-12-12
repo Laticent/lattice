@@ -65,7 +65,7 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	// rather than fails. One cell now carries `@webkit-tablet` (1180px, so the launcher is
 	// offered) because the hand-close silence rests on a platform timing fact that does not
 	// transfer between engines.
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 
 	const popupPromise = context.waitForEvent('page');
@@ -101,7 +101,7 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	await expect(stage.getByRole('button', { name: 'Exit present' })).toHaveCount(0);
 	await expect(stage.getByRole('button', { name: 'Slides' })).toHaveCount(0);
 	await expect(stage.getByRole('button', { name: 'Rehearse' })).toHaveCount(0);
-	await expect(stage.getByRole('button', { name: 'Stage' })).toHaveCount(0);
+	await expect(stage.getByRole('button', { name: 'Stage', exact: true })).toHaveCount(0);
 	// And the talk track, which is the one thing that must never reach an audience screen.
 	await expect(stage.getByText('Speaker notes')).toHaveCount(0);
 	// NO CONTROLS AT ALL (owner, 2026-12-05). The only buttons in this document are the rail's
@@ -228,6 +228,147 @@ test('the Stage slide meets the window edges, and `f` fills the screen', async (
 			.toBeLessThanOrEqual(1);
 		expect(await stage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `the page scrolls sideways at ${w}`).toBe(false);
 	}
+});
+
+test('the console\'s Fill Stage button follows the Stage, and takes it back to a window', async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	// Shown because the Stage said its browser can go full screen (`fs` on its ready beat).
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+	// Full screen started ON THE STAGE (its `f`, as in the cell above) still reaches the console: the state comes
+	// from the Stage's `fullscreenchange` beat, not from the console's own click.
+	await stage.bringToFront();
+	await stage.locator('body').click({ position: { x: 5, y: 5 } });
+	await stage.keyboard.press('f');
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: '`f` did not fill the screen' }).toBe(true);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	// Leaving full screen needs no gesture in the Stage window, so the console's press always works.
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'Fill Stage did not take the Stage back to a window' }).toBe(false);
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+});
+
+// Chrome and Edge: the console's click is DELEGATED to the Stage window (Capability Delegation), so one press fills
+// the Stage, with no hint on the slide and no notice on the console. FALSIFIABLE: without `delegate` on the console's
+// message the Stage's request is refused ("Permissions check failed", measured) and the hint shows.
+test('in Chromium one press of Fill Stage fills the Stage, with no hint', async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'one press did not fill the Stage' }).toBe(true);
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText(/Tap or click the Stage once/)).toHaveCount(0);
+});
+
+// Three times: plain for desktop and `@gecko`; `@webkit-tablet`, WebKit at an iPad-landscape viewport (no touch
+// emulation, so its click is a mouse click); and `@parity`, a real touch tap in `tablet-touch` (Chromium, 820x1180,
+// `hasTouch`). The touch cell BLOCKS every click on the Stage first: iOS can drop the click a tap synthesizes, so
+// there only `touchend` can fill the screen, and that is the path the cell proves.
+for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }, info) => {
+	const touch = tag === '@parity';
+	// `@parity` also reaches `desktop`, which has no touchscreen; the touch cell belongs to the touch projects.
+	test.skip(touch && !info.project.use.hasTouch, 'this project models a device with no touchscreen');
+	const { stage, dialog } = await openStage(page, context);
+	// iPad Safari declines a full-screen request made from another window, and ignores the console's delegated click.
+	// Stand that in with two refusals on the Stage root: the console's own request, then the Stage's attempt on the
+	// console's (delegated) click. The Stage's own tap afterwards is not refused.
+	await stage.evaluate(() => {
+		const root = document.documentElement;
+		let refusals = 2;
+		root.requestFullscreen = () => {
+			if (--refusals <= 0) delete (root as { requestFullscreen?: unknown }).requestFullscreen;
+			return Promise.reject(new TypeError('declined'));
+		};
+	});
+	// Registered before the ask arms its own capture listener, so it runs first and the click never reaches it.
+	if (touch) await stage.evaluate(() => window.addEventListener('click', (e) => e.stopImmediatePropagation(), true));
+	await page.bringToFront();
+	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
+	const ask = stage.locator('[data-stage-ask]');
+	await expect(ask).toHaveText('Tap or click to fill the screen');
+	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
+	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await stage.bringToFront();
+	if (touch) await stage.locator('body').tap({ position: { x: 40, y: 40 } });
+	else await stage.locator('body').click({ position: { x: 40, y: 40 } });
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
+	// The hint goes the moment full screen starts, and the console shows the state.
+	await expect(ask).toHaveCount(0);
+	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+// A WebKit before 16.4 offers ONLY the `webkit`-prefixed Fullscreen API, and a Stage that read the unprefixed names
+// alone would report "no full screen" there (defensive; not the confirmed cause of the owner's 2026-12-09 iPad
+// report, decision note §15). This cell takes the
+// unprefixed API away in every page of the context and maps the prefixed one onto it, with WebKit's shape:
+// `webkitRequestFullscreen` returns nothing, not a promise. Chromium still fires its own `fullscreenchange`, so this
+// proves the reads and the request, not the `webkitfullscreenchange` listener.
+test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Stage, and one press fills the Stage', async ({ page, context }) => {
+	await context.addInitScript(() => {
+		const D = Document.prototype;
+		const E = Element.prototype;
+		const enabled = Object.getOwnPropertyDescriptor(D, 'fullscreenEnabled');
+		const element = Object.getOwnPropertyDescriptor(D, 'fullscreenElement');
+		const request = E.requestFullscreen;
+		const exit = D.exitFullscreen;
+		if (!enabled?.get || !element?.get || !request || !exit) return;
+		Object.defineProperty(D, 'webkitFullscreenEnabled', { configurable: true, get() { return enabled.get!.call(this); } });
+		Object.defineProperty(D, 'webkitFullscreenElement', { configurable: true, get() { return element.get!.call(this); } });
+		Object.defineProperty(D, 'fullscreenEnabled', { configurable: true, get: () => undefined });
+		Object.defineProperty(D, 'fullscreenElement', { configurable: true, get: () => undefined });
+		(E as unknown as { webkitRequestFullscreen: () => void }).webkitRequestFullscreen = function (this: Element) {
+			request.call(this).catch(() => {});
+		};
+		(D as unknown as { webkitExitFullscreen: () => void }).webkitExitFullscreen = function (this: Document) {
+			exit.call(this).catch(() => {});
+		};
+		delete (E as { requestFullscreen?: unknown }).requestFullscreen;
+		delete (D as { exitFullscreen?: unknown }).exitFullscreen;
+	});
+	const { stage, dialog } = await openStage(page, context);
+	const prefixedFull = () => stage.evaluate(() => !!(document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
+	expect(await stage.evaluate(() => 'requestFullscreen' in document.documentElement), 'witness: the unprefixed API is gone in the Stage').toBe(false);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	// Offered, because the Stage read `webkitFullscreenEnabled`.
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+	await page.bringToFront();
+	await fill.click();
+	// The console's click is delegated to the Stage, whose prefixed request (no promise; read from its change) fills it.
+	await expect.poll(prefixedFull, { message: 'Fill Stage did not fill the Stage through the prefixed API' }).toBe(true);
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
+	await expect(fill).toHaveAttribute('aria-pressed', 'true');
+	// And out again from the console, through `webkitExitFullscreen`.
+	await page.bringToFront();
+	await fill.click();
+	await expect.poll(prefixedFull, { message: 'Fill Stage did not exit through the prefixed API' }).toBe(false);
+	await expect(fill).toHaveAttribute('aria-pressed', 'false');
+});
+
+// A browser that will not put the Stage full screen gets a DISABLED Fill Stage, never a missing one: a hidden button
+// told nobody why it was gone (the owner's first iPad check, 2026-12-09), and a disabled one says the browser refused.
+test('where the browser will not go full screen, Fill Stage stays on the bar, disabled, and says why', async ({ page, context }) => {
+	// BOTH spellings refuse: Chromium also implements the `webkit`-prefixed alias, and the Stage reads either.
+	await context.addInitScript(() => {
+		for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(Document.prototype, name, { configurable: true, get: () => false });
+	});
+	const { dialog, stage } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	await expect(fill).toHaveAttribute('data-stage-fill', 'cannot');
+	await expect(fill).toBeVisible();
+	await expect(fill).toBeDisabled();
+	// It LOOKS off, too: a touch screen never shows the hint, so the dimmed pill is the only sign it will not act.
+	await expect(fill).toHaveCSS('opacity', '0.3');
+	// Nor does it answer a hover as a live pill would.
+	const ink = await fill.evaluate((e) => getComputedStyle(e).color);
+	await fill.hover({ force: true });
+	await expect(fill).toHaveCSS('color', ink);
+	// The hint opens only on keyboard focus, so a press is how a mouse or a touch learns why: it posts the reason.
+	await fill.click({ force: true });
+	await expectNotice(page, 'This browser will not put the Stage full screen.');
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 });
 
 test('the progress rail lives on whichever surface the room is watching', async ({ page, context }) => {
@@ -663,7 +804,7 @@ test('a multi-line speaker note is never painted in the Stage caption crawl', as
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 	const popupPromise = context.waitForEvent('page');
 	await launcher.click();

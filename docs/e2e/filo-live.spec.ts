@@ -726,7 +726,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 	test("a burst of presses on the presenter's Stage reveals one item each, on the console and the follower", async ({ browser }, info) => {
 		const { host, guest } = await presenting(browser, info);
 		test.skip(isPhone(host), 'the Stage is not offered on a phone');
-		const launcher = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage' });
+		const launcher = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage', exact: true });
 		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 		const popup = host.context().waitForEvent('page');
 		await launcher.click();

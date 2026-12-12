@@ -303,8 +303,21 @@ async function autoPlaceStage(win) {
  */
 async function fillExternalScreen(win) {
 	try {
-		await win.document.documentElement.requestFullscreen();
-		return !!win.document.fullscreenElement;
+		const doc = win.document;
+		const root = doc.documentElement;
+		// BOTH SPELLINGS, as `docs/src/lib/fullscreen.ts`: an older WebKit offers only `webkitRequestFullscreen`, which
+		// returns nothing rather than a promise, so its answer is read from its change or error event, briefly.
+		const req = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!req) return false;
+		const p = req.call(root);
+		if (p && typeof p.then === 'function') await p;
+		else await new Promise((done) => {
+			const t = win.setTimeout(done, 600);
+			const settle = () => { win.clearTimeout(t); done(); };
+			doc.addEventListener('webkitfullscreenchange', settle, { once: true });
+			doc.addEventListener('webkitfullscreenerror', settle, { once: true });
+		});
+		return !!(doc.fullscreenElement || doc.webkitFullscreenElement);
 	} catch {
 		return false; // declined — the Stage's own `f` key is the fallback
 	}
@@ -382,7 +395,7 @@ function stageToken() {
  * gesture (popup-blocker-safe). The manager owns its own `message` listener
  * lifecycle and trusts only its held handle (`e.source`).
  */
-export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null) }) {
+export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null), onFull = /** @type {((state: { can: boolean, full: boolean }) => void) | null} */ (null) }) {
 	let stageWin = null;
 	/** Has THIS document announced itself? Reset on every (re)write, because a
 	 *  rewrite replaces the listener that answered last time. */
@@ -750,6 +763,8 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		// handle.
 		const ours = e.source === stageWin;
 		if (!ours && d.tok !== token) return;
+		// Every beat from our own window says whether it can go full screen and whether it is.
+		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
 		if (d.stage === 'ready') {
 			if (!ours) return; // a `ready` is only meaningful from the handle we hold
 			ready = true;
@@ -940,6 +955,66 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	function isOpen() {
 		return alive();
 	}
+	/**
+	 * The console's "Fill Stage" button: put the Stage window full screen, or take it out.
+	 * Call it from the click itself: the request runs before the first `await`, so it carries
+	 * the click's activation as far as the browser lets it reach another window. Chromium
+	 * declines the console's own request (measured), so the click is then DELEGATED to the
+	 * Stage, which asks for itself and fills in Chrome and Edge. Where that is refused too
+	 * (Safari, Firefox), the Stage takes its next tap or click as the request, and shows a
+	 * one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
+	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
+	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
+	 */
+	async function fullscreen() {
+		const w = stageWin;
+		if (!w || !ready || !alive()) return 'none';
+		let isFull = false;
+		try {
+			isFull = !!(w.document.fullscreenElement || w.document.webkitFullscreenElement);
+		} catch {
+			return 'none';
+		}
+		if (isFull) {
+			try {
+				const d = w.document;
+				await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+			} catch {
+				/* already out */
+			}
+			return 'window';
+		}
+		if (await fillExternalScreen(w)) return 'full';
+		if (w !== stageWin || !ready || !alive()) return 'none'; // a rewrite's new document has no listener until `ready`
+		// The Stage answers `{full:"ask"}` by asking for full screen itself, and only when that is refused shows the
+		// tap hint and beats `ask`. The message DELEGATES this click's activation (Capability Delegation): Chrome and
+		// Edge then let the Stage fill in one press, with no hint (measured in Chromium: refused without `delegate`,
+		// filled with it). Safari and Firefox ignore `delegate`, refuse the Stage's request, and get the hint.
+		const answer = new Promise((done) => {
+			const t = setTimeout(() => finish('none'), 1500);
+			function finish(/** @type {'full'|'asked'|'none'} */ r) {
+				clearTimeout(t);
+				window.removeEventListener('message', hear);
+				done(r);
+			}
+			function hear(/** @type {MessageEvent} */ e) {
+				if (e.source !== w || e.origin !== location.origin || !e.data) return;
+				if (e.data.stage === 'full') finish('full');
+				else if (e.data.stage === 'ask') finish('asked');
+			}
+			window.addEventListener('message', hear);
+		});
+		try {
+			w.postMessage({ full: 'ask' }, { targetOrigin: location.origin, delegate: 'fullscreen' });
+		} catch {
+			try {
+				w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
+			} catch {
+				return 'none';
+			}
+		}
+		return answer;
+	}
 	// `token` is read by the caller so the document it builds can echo it back.
-	return { toggle, write, show, close, isOpen, token };
+	return { toggle, write, show, close, isOpen, fullscreen, token };
 }
