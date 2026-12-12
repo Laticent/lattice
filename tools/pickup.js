@@ -14,22 +14,7 @@
 const { execFileSync } = require('node:child_process');
 const relay = require('./relay-core');
 
-/** The living comment's lists, by their bold headings (relay-core `buildLivingBody`). */
-const LISTS = ['OWNER ANSWERS', 'DECISIONS', 'TRAPS', 'UNVERIFIED', 'CAVEATS', 'CLAIMS'];
-
-/** `{title: [items]}` for each list the body carries. Pure. */
-function livingLists(body) {
-  const out = {};
-  const lines = String(body || '').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const m = /^\*\*([A-Z ]+)\*\*$/.exec(lines[i].trim());
-    if (!m || !LISTS.includes(m[1])) continue;
-    const items = [];
-    for (let j = i + 1; j < lines.length && /^- /.test(lines[j]); j++) items.push(lines[j].slice(2).trim());
-    out[m[1]] = items;
-  }
-  return out;
-}
+const { LIVING_LISTS: LISTS, livingLists } = relay;
 
 /** The 🎯 continuation card: the first fenced block after the BATON block that starts with 🎯. Pure. */
 function continuationCard(body) {

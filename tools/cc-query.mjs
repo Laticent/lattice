@@ -46,7 +46,7 @@ const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
 const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
-const CACHE_VERSION = 3; // 2: each PR carries its tip `holder` (2026-12-01); 3: and its newest ❓ `decision` card (#4062)
+const CACHE_VERSION = 4; // 2: each PR carries its tip `holder` (2026-12-01); 3: its newest ❓ `decision` card; 4: `living.at` (#4062)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {

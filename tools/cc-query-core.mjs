@@ -41,9 +41,8 @@ import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
-const { parseLiving, batonVerdict, trustedLiving } = require('./relay-core.js');
+const { parseLiving, batonVerdict, trustedLiving, livingLists } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
-const { livingLists } = require('./pickup.js');
 
 // ── The words ──────────────────────────────────────────────────────────────────────────────
 
@@ -832,7 +831,7 @@ export function boot(snap) {
     ...(unreadRows.length ? [`  not read for ${unreadRows.length} session(s): their rows carry no post_turn_summary; read each with get_session`] : []),
     ...(snap.asks ? [] : ['  not read: the ❓ items sent to the command center; add them to the snapshot as `asks`']),
   ];
-  out.push(`OWNER QUESTIONS (${asks.length}${unread.length ? ' found, more not read' : ''})`, ...asks, ...answeredCards, ...unread, ...(asks.length || unread.length || answeredCards.length ? [] : ['  none']));
+  out.push(`OWNER QUESTIONS (${asks.length}${unread.length || answeredCards.length ? ' found, more to check' : ''})`, ...asks, ...answeredCards, ...unread, ...(asks.length || unread.length || answeredCards.length ? [] : ['  none']));
 
   // Ready merges, then armed and queued
   const all = cardsOf(snap).filter((r) => r.pr.state === 'open');
@@ -864,7 +863,9 @@ export function boot(snap) {
   }
   // A command center's own task left bound to another session (a rotation that did not move it): re-bind
   // it, never create a second one (fleet.md, "The command center's scheduled tasks move with the role").
-  const stranded = tasks.length ? [] : enabled.filter((t) => /^(command center check-in|usage watch)/i.test(t.name || ''));
+  // Each role task by name: a check-in stranded on an old session while the usage watch moved still counts.
+  const ROLE_TASKS = [/^command center check-in/i, /^usage watch/i];
+  const stranded = ROLE_TASKS.flatMap((re) => (tasks.some((t) => re.test(t.name || '')) ? [] : enabled.filter((t) => re.test(t.name || ''))));
   if (stranded.length) {
     const where = [...new Set(stranded.map((t) => t.persistent_session_id))].map((id) => `${id}${(snap.sessions || []).some((x) => x.id === id && isLive(x)) ? '' : ' (not live)'}`);
     out.push(`  ${stranded.length} command-center task(s) bound to ${where.join(', ')}: move them here; do not create new ones`);

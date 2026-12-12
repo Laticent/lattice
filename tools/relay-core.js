@@ -496,7 +496,7 @@ function trustedLiving(parsed, comment, head) {
  */
 function isParked(parsed, comment, head) {
   const gate = trustedLiving(parsed, comment, head)?.gate;
-  return Boolean(gate && head?.sha && head.sha.startsWith(gate));
+  return Boolean(gate && head?.sha?.startsWith(gate));
 }
 
 function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) {
@@ -541,6 +541,23 @@ function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint
   return parts.join('\n');
 }
 
+/** The living comment's lists, in the order `buildLivingBody` writes them. */
+const LIVING_LISTS = ['OWNER ANSWERS', 'DECISIONS', 'TRAPS', 'UNVERIFIED', 'CAVEATS', 'CLAIMS'];
+
+/** `{title: [items]}` for each list a living comment carries, by its bold heading (the reader of `buildLivingBody`). Pure. */
+function livingLists(body) {
+  const out = {};
+  const lines = String(body || '').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^\*\*([A-Z ]+)\*\*$/.exec(lines[i].trim());
+    if (!m || !LIVING_LISTS.includes(m[1])) continue;
+    const items = [];
+    for (let j = i + 1; j < lines.length && /^- /.test(lines[j]); j++) items.push(lines[j].slice(2).trim());
+    out[m[1]] = items;
+  }
+  return out;
+}
+
 /**
  * Create or edit the PR's living comment for `npm run card -- --living <PR>`. Only the baton holder
  * writes it: the session in the newest trailer-carrying commit (so push first; the push takes the
@@ -582,6 +599,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 }
 
 module.exports = {
+  LIVING_LISTS, livingLists,
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
   ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readHeadApi, headReader, readBaton, applyGate, ejectedAt, tipHolder, isParked,

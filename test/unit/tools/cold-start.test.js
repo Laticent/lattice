@@ -131,7 +131,7 @@ describe('cc:boot', () => {
     const text = core.boot(snap);
     assert.match(text, /^SCHEDULED TASKS not read: add list_triggers/m);
     assert.doesNotMatch(text, /the check-in is not running/);
-    assert.match(text, /^OWNER QUESTIONS \(0 found, more not read\)$/m);
+    assert.match(text, /^OWNER QUESTIONS \(0 found, more to check\)$/m);
     assert.match(text, /not read for 3 session\(s\)/);
     assert.match(text, /not read: the ❓ items sent to the command center/);
     assert.doesNotMatch(text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES')), /^ {2}none$/m);
@@ -185,7 +185,7 @@ describe('cc:boot', () => {
     snap.sessions = snap.sessions.filter((s) => !['session_W1', 'session_DESK'].includes(s.id));
     snap.asks = [];
     const text = core.boot(snap);
-    assert.match(text, /^OWNER QUESTIONS \(0\)$/m);
+    assert.match(text, /^OWNER QUESTIONS \(0 found, more to check\)$/m);
     assert.match(text, /^ {2}answered\? #3700 renames q5 export check: 1 decision \(card of 2026-11-30\): its living comment lists owner answers since; read it before asking$/m);
     assert.match(text, /^NEXT read what OWNER QUESTIONS marks not read or answered\?, then ask everything in ONE round$/m, 'a hint: read it, neither skip nor re-ask');
     // A living comment from before the card answers nothing.
@@ -208,6 +208,20 @@ describe('cc:boot', () => {
     assert.match(text, /^ {2}1 command-center task\(s\) bound to session_CC \(not live\): move them here; do not create new ones$/m);
     assert.match(text, /^NEXT move the command center's scheduled tasks to this session/m);
     assert.doesNotMatch(text, /^NEXT create the check-in/m);
+  });
+
+  test('the check-in stranded on an old session is caught even when the usage watch moved (checker case B)', () => {
+    const snap = planted();
+    snap.prs = {};
+    snap.asks = [];
+    snap.sessions = snap.sessions.filter((s) => s.id !== 'session_DESK' && s.id !== 'session_W1');
+    snap.triggers = [
+      { name: 'Usage watch: checkpoint', enabled: true, next_run_at: 'x', persistent_session_id: 'session_CC' },
+      { name: 'Command center check-in + auto-archive', enabled: true, persistent_session_id: 'session_OLD' },
+    ];
+    const text = core.boot(snap);
+    assert.match(text, /^ {2}1 command-center task\(s\) bound to session_OLD \(not live\): move them here; do not create new ones$/m);
+    assert.match(text, /^NEXT move the command center's scheduled tasks/m);
   });
 
   test('NEXT reads unread owner questions before any round, the merge question included', () => {
