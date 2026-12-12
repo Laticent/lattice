@@ -269,11 +269,14 @@ and needs the owner's export sign-off.
   The plugin is built with `open_js_links_on_click(false)`: its default build injects a page
   script that cancels `target=_blank` clicks and calls the plugin over IPC, which the page is
   not allowed to do, so links went nowhere (found on the Ubuntu run below).
-- **Sign-in window.** `sign_in(url, callback)` opens a window labeled `sign-in`. Its
-  navigation handler stops the window at the callback (same origin and path, loopback only),
-  sends that URL down a one-shot channel and closes the window; closing it by hand returns
-  nothing and leaves the Connect button ready. One sign-in runs at a time: a second Connect click brings
-  the open window to the front. A provider's own popup (`window.open`) loads in the same
+- **Sign-in window.** `sign_in(url, callback)` opens a window labeled `sign-in`, and only for
+  an `https://openrouter.ai` start page: the window carries the app's name, so nothing else may
+  open a page in it. Its navigation handler stops the window at the callback (same origin and
+  path, loopback only), sends that URL down a one-shot channel and closes the window; closing it
+  by hand returns nothing and leaves the Connect button ready. One sign-in runs at a time. The
+  page answers a second Connect itself (`busy`, in `sign-in.js`), so a second `sign_in` comes
+  only from a page that reloaded while the window was open: the window moves to that page's new
+  sign-in address and answers it, and the older call ends as closed. A provider's own popup (`window.open`) loads in the same
   window instead of a bare engine window. The callback is
   `http://localhost:3000/lattice-studio/oauth`, an address nothing serves: the window never
   loads it.

@@ -7,7 +7,7 @@
 //! Why the split is drawn here: engineering/decisions/2026-09-24-lattice-studio-desktop.md.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use percent_encoding::percent_decode_str;
 use tauri::ipc::{InvokeBody, Request};
@@ -109,77 +109,98 @@ fn is_external_web(url: &Url) -> bool {
 /// closes, and this returns the full callback URL (the Studio reads `?code=` from it).
 /// Closing the window first returns `None`. The callback address is never loaded, so
 /// nothing has to listen on it.
+///
+/// Only OpenRouter's own pages may start a sign-in: the window carries the app's name, so a
+/// script that got into the Studio must not be able to open a look-alike page in it.
 #[tauri::command]
 async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result<Option<String>, String> {
     let start = Url::parse(&url).map_err(|e| e.to_string())?;
-    if start.scheme() != "https" {
-        return Err("sign-in must start on an https page".into());
+    if !is_sign_in_start(&start) {
+        return Err("sign-in must start on an https://openrouter.ai page".into());
     }
     let callback_url = Url::parse(&callback).map_err(|e| e.to_string())?;
     if !is_loopback_callback(&callback_url) {
         return Err("the sign-in callback must be an http://localhost address".into());
     }
-    // One sign-in at a time. A second Connect click while the window is open brings it to
-    // the front; the first call is still waiting and answers when it closes. (Destroying it
-    // and building a new one fails: destroy only queues the close, so the label is still
-    // taken when the new window is built.)
+
+    // The newest call owns the window. The Studio sends one call at a time (sign-in.js), so a
+    // second one arrives only from a page that reloaded while the window was open. That page
+    // made a new PKCE verifier, and the call that opened the window has no page left to answer.
+    // So the window moves to the new sign-in page, and its answer goes to the new call; the old
+    // call's channel closes and it returns `None`. (Closing the window and building a new one
+    // fails: the close is only queued, so the label is still taken when the new one is built.)
+    let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
+    *PENDING.lock().map_err(|e| e.to_string())? = Some(Pending { tx, callback: callback_url });
+
     if let Some(open) = app.get_webview_window(SIGN_IN_LABEL) {
+        let _ = open.navigate(start);
         let _ = open.unminimize();
         let _ = open.set_focus();
-        return Ok(None);
+    } else {
+        let on_nav_app = app.clone();
+        let popup_app = app.clone();
+        let window = WebviewWindowBuilder::new(&app, SIGN_IN_LABEL, WebviewUrl::External(start))
+            .title("Sign in - Lattice Studio")
+            .inner_size(520.0, 720.0)
+            .center()
+            .on_navigation(move |nav| {
+                if pending_callback().is_some_and(|cb| is_callback(nav, &cb)) {
+                    answer(Some(nav.to_string()));
+                    if let Some(w) = on_nav_app.get_webview_window(SIGN_IN_LABEL) {
+                        let _ = w.close();
+                    }
+                    return false;
+                }
+                // Providers move between their own https pages (OpenRouter, then Google or
+                // GitHub). Anything that is not https stays out of this window.
+                nav.scheme() == "https"
+            })
+            .on_new_window(move |url, _features| {
+                // A provider's popup ("Sign in with Google" through window.open) opens in this
+                // same window rather than as a bare engine window. Redirect-based sign-in, which
+                // OpenRouter uses, never takes this path.
+                if url.scheme() == "https" {
+                    if let Some(w) = popup_app.get_webview_window(SIGN_IN_LABEL) {
+                        let _ = w.navigate(url);
+                    }
+                }
+                NewWindowResponse::Deny
+            })
+            .build()
+            .map_err(|e| e.to_string())?;
+        window.on_window_event(|event| {
+            if matches!(event, WindowEvent::Destroyed) {
+                answer(None);
+            }
+        });
     }
 
-    let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
-    let tx = Arc::new(Mutex::new(Some(tx)));
-    let send = {
-        let tx = tx.clone();
-        move |value: Option<String>| {
-            if let Some(tx) = tx.lock().ok().and_then(|mut t| t.take()) {
-                let _ = tx.send(value);
-            }
-        }
-    };
+    // A closed channel means a newer call took the window over: this one ends as closed.
+    Ok(rx.await.unwrap_or(None))
+}
 
-    let on_nav_send = send.clone();
-    let on_nav_app = app.clone();
-    let popup_app = app.clone();
-    let window = WebviewWindowBuilder::new(&app, SIGN_IN_LABEL, WebviewUrl::External(start))
-        .title("Sign in - Lattice Studio")
-        .inner_size(520.0, 720.0)
-        .center()
-        .on_navigation(move |nav| {
-            if is_callback(nav, &callback_url) {
-                on_nav_send(Some(nav.to_string()));
-                if let Some(w) = on_nav_app.get_webview_window(SIGN_IN_LABEL) {
-                    let _ = w.close();
-                }
-                return false;
-            }
-            // Providers move between their own https pages (OpenRouter, then Google or
-            // GitHub). Anything that is not https stays out of this window.
-            nav.scheme() == "https"
-        })
-        .on_new_window(move |url, _features| {
-            // A provider's popup ("Sign in with Google" through window.open) opens in this
-            // same window rather than as a bare engine window. Redirect-based sign-in, which
-            // OpenRouter uses, never takes this path.
-            if url.scheme() == "https" {
-                if let Some(w) = popup_app.get_webview_window(SIGN_IN_LABEL) {
-                    let _ = w.navigate(url);
-                }
-            }
-            NewWindowResponse::Deny
-        })
-        .build()
-        .map_err(|e| e.to_string())?;
-    let close_send = send.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::Destroyed) {
-            close_send(None);
-        }
-    });
+/// The call waiting on the sign-in window, and the callback it registered.
+struct Pending {
+    tx: tokio::sync::oneshot::Sender<Option<String>>,
+    callback: Url,
+}
 
-    rx.await.map_err(|e| e.to_string())
+static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
+
+/// Answer the waiting call, once.
+fn answer(value: Option<String>) {
+    if let Some(p) = PENDING.lock().ok().and_then(|mut g| g.take()) {
+        let _ = p.tx.send(value);
+    }
+}
+
+fn pending_callback() -> Option<Url> {
+    PENDING.lock().ok().and_then(|g| g.as_ref().map(|p| p.callback.clone()))
+}
+
+/// Only OpenRouter's own https pages start a sign-in.
+fn is_sign_in_start(url: &Url) -> bool {
+    url.scheme() == "https" && url.host_str() == Some("openrouter.ai")
 }
 
 const SIGN_IN_LABEL: &str = "sign-in";
@@ -315,6 +336,33 @@ mod tests {
         assert!(!ok("file:///etc/passwd"));
         let dev = Url::parse("http://localhost:4321/studio/").unwrap();
         assert!(is_app_url(&Url::parse("http://localhost:4321/other").unwrap(), Some(&dev)));
+    }
+
+    #[test]
+    fn only_openrouter_starts_a_sign_in() {
+        let ok = |u: &str| is_sign_in_start(&Url::parse(u).unwrap());
+        assert!(ok("https://openrouter.ai/auth?callback_url=http://localhost:3000/x&code_challenge=abc"));
+        assert!(!ok("http://openrouter.ai/auth"));
+        assert!(!ok("https://openrouter.ai.evil.example/auth"));
+        assert!(!ok("https://evil.example/openrouter.ai/auth"));
+        assert!(!ok("https://accounts.google.com/o/oauth2/auth"));
+    }
+
+    #[test]
+    fn a_newer_call_takes_the_answer_and_the_older_one_ends() {
+        let cb = Url::parse("http://localhost:3000/lattice-studio/oauth").unwrap();
+        let (old_tx, mut old_rx) = tokio::sync::oneshot::channel();
+        *PENDING.lock().unwrap() = Some(Pending { tx: old_tx, callback: cb.clone() });
+        let (new_tx, mut new_rx) = tokio::sync::oneshot::channel();
+        *PENDING.lock().unwrap() = Some(Pending { tx: new_tx, callback: cb.clone() });
+        // The replaced caller's channel is closed: it ends as `None` (closed), never hangs.
+        assert!(old_rx.try_recv().is_err());
+        assert_eq!(pending_callback(), Some(cb));
+        answer(Some("http://localhost:3000/lattice-studio/oauth?code=abc".into()));
+        assert_eq!(new_rx.try_recv().unwrap().as_deref(), Some("http://localhost:3000/lattice-studio/oauth?code=abc"));
+        // Answered once: a later close finds no one waiting.
+        answer(None);
+        assert_eq!(pending_callback(), None);
     }
 
     #[test]
