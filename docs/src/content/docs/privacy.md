@@ -1,11 +1,13 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice. This page covers Live sessions in the Studio and who sees your IP address there, and what Lattice keeps when you connect Google Drive.
+description: Who can see what when you use Lattice. This page covers Live sessions, Google Drive, the AI features and your keys, gift links, downloads from third-party CDNs, and what the installed site keeps on disk.
 ---
 
 This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio,
-where your device talks to other people's devices, and **Google Drive**, where your browser talks to
-Google. The last section lists where each answer comes from.
+where your device talks to other people's devices; **Google Drive**, where your browser talks to
+Google; the **AI features** and **where your keys are kept**; **gift links**; **downloads from
+third-party CDNs**; and **what the site keeps on disk**. Lattice runs no server in any of them. The
+last section lists where each answer comes from.
 
 ## Live sessions: who sees your IP address
 
@@ -93,6 +95,66 @@ can't reach Google at that moment, it says so, and the sign-in ends on its own w
 You can also remove Lattice from your Google Account's list of connected apps; the Studio then asks
 you to reconnect, and your local work carries on.
 
+## AI features: where your deck goes
+
+Cloud AI is off until you connect a provider. Until you do, nothing in this section happens. AI
+that runs on your device sends nothing anywhere; see the CDN section below for what it downloads.
+
+**Your browser sends the request straight to the provider you chose.** That is
+[OpenRouter](https://openrouter.ai) by default, or OpenAI, Gemini or Anthropic if you paste a key
+from one of them. No Lattice server sits in between. A request carries what the feature needs to
+answer: your message, and the deck or the slides it works on. The provider sees that text, your IP
+address and your key, under its own privacy terms.
+
+**Sign in, or paste a key.** "Connect" signs you in to your own OpenRouter account, which hands the
+Studio a key. Lattice has no account of its own.
+
+## Where your keys are kept
+
+A key you connect or paste stays **in this browser, on this device**. It is never put in a deck, a
+share link or a backup.
+
+- **On disk, it is encrypted.** The browser's storage holds the key sealed with AES-GCM, under a
+  second key the browser keeps and will not hand out. Someone who copies your browser profile's
+  files gets a sealed value they cannot open.
+- **A page on this site can still use it.** Code running on the site can ask the browser to open
+  the key, as the Studio does. A shared deck's markup passes through a sanitizer, so it cannot run
+  code there, and plugins run in a sandbox that cannot reach the key.
+- **Clearing the site's data removes it.** You then connect again.
+
+## Gift links
+
+A gift link gives you a spend-capped OpenRouter key, carried whole in the part of the link after the
+`#`. Browsers never send that part to a server, so no server sees the key while the link opens.
+
+When the gift page opens, it takes the key out of the address bar at once, so the history list, a
+screenshot or a shared tab never shows it. Then it saves the key like any other, encrypted in this
+browser. Anyone who has the link can use the key until its cap runs out, so treat the link like
+cash. A PIN-locked link stops someone who only saw the QR code; the spending cap is the real limit.
+
+## Downloads from third-party CDNs
+
+Some features download their code and model files only when you use them:
+
+- **AI models that run on your device** load their code from [jsDelivr](https://www.jsdelivr.com)
+  and their model files from [Hugging Face](https://huggingface.co); one engine also fetches a
+  compiled library from GitHub.
+- **The read-aloud voice** loads the same way.
+
+Each of those servers sees your IP address and which file was asked for. None of them sees your
+deck: the model runs on your device, and your text never leaves it.
+
+## What the installed site keeps on disk
+
+The site keeps working offline once you have opened it online, because a service worker keeps
+copies of the pages you opened, and of the site's code, styles and fonts, on this device. The
+browser also keeps the files of any on-device AI model you downloaded, so it does not fetch them
+again.
+
+The service worker does not keep the address a sign-in returns to, or any other address with a
+query string, and it skips PDFs, slide files and zip files. Your decks are not part of this cache; the Studio keeps them in this
+browser's own storage. Clearing the site's data in your browser removes all of it.
+
 ## Where this comes from
 
 - The wording on the Live start card and the lobby, which link here:
@@ -105,3 +167,12 @@ you to reconnect, and your local work carries on.
   button, `docs/src/components/studio/AccountChip.tsx`.
 - The Drive design and its owner rulings:
   `engineering/decisions/2026-11-22-local-first-drive-storage.md`, §4, §9 and §11.
+- The AI providers: `docs/src/components/studio/ai/mastro-model.js` (OpenRouter and the on-device
+  models) and `docs/src/components/studio/ai/direct-providers.js` (OpenAI, Gemini and Anthropic).
+- Keys: `docs/src/lib/openrouter-key.js`, and
+  `engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md`, §4, §8 and §9.
+- Gift links: `lib/core/gift-link.mjs` and `docs/src/pages/gift.astro`, and
+  `engineering/decisions/2026-11-06-gift-link-cli.md`.
+- The CDN downloads: the list of reviewed runtimes in `docs/scripts/csp.mjs` (`IMPORTED_RUNTIMES`),
+  and `docs/src/playground/voice-model.js`.
+- The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
