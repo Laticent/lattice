@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { pages } from '@laticent/lente';
-import { deckBodyStart, latticeDocAdapter, openDeck } from '../../../lib/core/lente-host.mjs';
+import { deckBodyStart, latticeDocAdapter, openDeck, pageOf } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
@@ -158,5 +158,50 @@ describe('lente-host: pages equal the engine`s shown pages', () => {
   it('the failing arm: with no pane rule, F4 counts its panes slide whole, one page short of the engine', () => {
     const text = fixture('F4-tall-panes.md');
     assert.equal(pages(openDeck(text)).length, shown(text) - 1);
+  });
+});
+
+// `pageOf` against real renders (spine §7, option D; §9 slice 6): every stamp the engine writes maps back to a slide of
+// the source, at wide and at portrait (where panes split), and the map agrees with the render on what is hidden and,
+// for each shown page, on its number: the engine's shown numbers are Lente's `pages`, where nothing auto-splits.
+describe('lente-host: pageOf round-trips every stamp of a render', () => {
+  const require = createRequire(import.meta.url);
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const lintCore = require('../../../lib/authoring/lint-core.js');
+  // The engine's document carries no stamp; the split path stamps it with this call, as every render reader then sees it.
+  const { stampSlideNumbers } = require('../../../lib/engine/split-gate.js');
+  const sections = (text) => (stampSlideNumbers(createEngine().render(text, 'lattice').html).match(/<section\b[^>]*>/g) || []).map((tag) => ({
+    stamp: /\sdata-lattice-slide="([^"]*)"/.exec(tag)?.[1] ?? '',
+    hidden: /\sdata-lattice-hidden\b/.test(tag),
+    number: Number(/\sdata-lattice-pagination="(\d+)"/.exec(tag)?.[1] ?? 0),
+  }));
+  const sized = (text, size) => (text.startsWith('---\n') ? text.replace(/^---\n(?:size: \w+\n)?/, `---\nsize: ${size}\n`) : `---\nsize: ${size}\npagination: true\n---\n\n${text}`);
+  for (const name of Object.keys(FIXTURES)) {
+    for (const size of ['16:9', 'portrait']) {
+      it(`${name} at ${size}`, () => {
+        const text = sized(fixture(name).replace(/^﻿/, ''), size).replace('---\nsize', '---\npagination: true\nsize');
+        const doc = openDeck(text);
+        const pieces = (unit) => (lintCore.paneSplitLine(unit, text) >= 0 ? 2 : 1);
+        const shownPages = pages(doc, { pieces });
+        let shown = 0;
+        for (const s of sections(text)) {
+          const ref = pageOf(doc, s.stamp, { pieces });
+          assert.ok(ref, `${name}: stamp ${JSON.stringify(s.stamp)} maps to a slide`);
+          assert.equal(ref.hidden, s.hidden, `${name}: stamp ${s.stamp} hidden`);
+          if (s.hidden) continue;
+          const page = shownPages[shown++];
+          assert.equal(page.slide, ref.slide, `${name}: shown page ${shown} is the stamp's slide`);
+          if (s.number) assert.equal(s.number, page.number, `${name}: stamp ${s.stamp} shows the page number pages gives`);
+        }
+        assert.equal(shown, shownPages.length, `${name}: every page is rendered`);
+      });
+    }
+  }
+  it('a stamp the deck does not have, or no stamp at all, maps to nothing; `.k` is the render`s own page', () => {
+    const doc = openDeck(fixture('F8-delete-and-edit.md'));
+    assert.equal(pageOf(doc, '9'), null);
+    assert.equal(pageOf(doc, ''), null);
+    assert.equal(pageOf(doc, 'x'), null);
+    assert.deepEqual(pageOf(doc, '2.3'), { slide: doc.units[1].id, part: 0, piece: 0, hidden: false, run: 2 });
   });
 });

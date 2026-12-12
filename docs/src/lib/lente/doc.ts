@@ -914,6 +914,32 @@ export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 	return out;
 }
 
+/** Where one page of a render comes from: part `part` of unit `slide`, piece `piece` of it (spine §7, `pageOf`). */
+export type PageRef = { readonly slide: SlideId; readonly part: number; readonly piece: number; readonly hidden: boolean };
+
+/**
+ * THE RENDER'S OWN ORDER (spine §7, option D): every page a full render makes from the source, in order, HIDDEN ones
+ * included, because a render keeps a hidden slide in its document (marked) and numbers its stamps over it. A unit the
+ * source says renders nothing is not here. A host maps a render's stamp to its index here, and `pageOf` is that lookup:
+ * the spine keeps no render map, so no render can be folded into the wrong revision. What only a render makes (Lattice:
+ * the measured and structural splits) is the host's suffix on the stamp, never a page here.
+ */
+export function rendered<S>(doc: Doc<S>, o: Pick<PagesOptions, 'pieces'> = {}): PageRef[] {
+	const out: PageRef[] = [];
+	const renders = doc.adapter.source.renders;
+	for (let i = 0; i < doc.units.length; i++) {
+		if (renders && !renders(doc.state, i)) continue;
+		const u = doc.units[i];
+		const hidden = doc.hidden(i);
+		const k = o.pieces ? Math.max(1, Math.trunc(o.pieces(doc.unitText(i))) || 1) : 1;
+		for (let p = 0; p < u.parts.length; p++) {
+			const n = p === u.parts.length - 1 ? k : 1;
+			for (let q = 0; q < n; q++) out.push({ slide: u.id, part: p, piece: q, hidden });
+		}
+	}
+	return out;
+}
+
 /** Open a Doc on `text` with this host's adapter. Every Doc in this process shares one session nonce, minted at load, and
  *  one id counter, so no two units in the process ever share an id. A nonce is never restored from outside: a restored
  *  nonce would meet a restarted counter and reissue an old id. */
