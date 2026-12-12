@@ -134,6 +134,10 @@ const MODES = [
 
 		<script>
 			import { CARTIGLIO_CSS, cellName, layout, lumaOf, overlaySvg, pickInk, place, readAddress, sampler, snap, steer } from '@laticent/cartiglio';
+			import { graphLayoutKernel } from '@laticent/trama';
+
+			// Leaders are routed by Trama's fixed-positions router, as the engine routes them.
+			const router = graphLayoutKernel();
 
 			const PICTURES = JSON.parse(document.getElementById('pics').dataset.pictures);
 			const $ = (id) => document.getElementById(id);
@@ -249,6 +253,7 @@ const MODES = [
 					style: mode === 'pin' ? 'pin' : undefined,
 					lanes,
 					callouts: sized,
+					router,
 				});
 
 				const d = placement.drawn;
@@ -298,7 +303,7 @@ const MODES = [
 				const said = [...problems];
 				for (const dr of out.dropped) said.push(`Callout ${Number(dr.id) + 1} is not drawn: the crop hides it.`);
 				if (out.fallback) {
-					const why = { crowded: 'there are more than five callouts', 'long-leader': 'a leader would run too far across the picture', 'no-lane': 'there is no margin beside the picture', 'no-room': 'the labels do not fit beside the picture' }[out.fallback.reason];
+					const why = { crowded: 'there are more than five callouts', 'long-leader': 'a leader would run too far across the picture', 'no-lane': 'there is no margin beside the picture', 'no-room': 'the labels do not fit beside the picture', 'no-route': 'no leader could run clear of the other marks and labels' }[out.fallback.reason];
 					said.push(`${out.fallback.from === 'leader' ? 'Leaders' : 'Chips'} would not fit: ${why}. The picture took numbered pins and a key.`);
 				}
 				if (said.length) $('status').textContent = said.join(' ');

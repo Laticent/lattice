@@ -27,10 +27,10 @@ test('the record words: style=, spotlight and snap, each checked', () => {
   assert.equal(r.style, 'chip');
   assert.equal(r.callouts[0].spotlight, true);
   assert.equal(r.callouts[0].snap, true);
-  // One spotlight per slide, and snap fits a region only: both said, neither drawn twice.
-  assert.equal(r.callouts[1].spotlight, undefined);
+  // Every callout marked `spotlight` is lit (owner, 2026-12-12); snap fits a region only.
+  assert.equal(r.callouts[1].spotlight, true);
   assert.equal(r.callouts[1].snap, undefined);
-  assert.deepEqual(r.diagnostics.map((d) => d.code).sort(), ['picture-callout/snap-point', 'picture-callout/spotlight-twice']);
+  assert.deepEqual(r.diagnostics.map((d) => d.code).sort(), ['picture-callout/snap-point']);
   assert.equal(readPictureCallouts('@callout{{A, for=C3}, style=arrow}').diagnostics[0].code, 'picture-callout/style');
 });
 
@@ -39,7 +39,7 @@ test('an address that names no spot is kept with its problem, never drawn', () =
   assert.deepEqual(r.callouts.map((c) => c.problem ?? 'ok'), ['unknown-spot', 'missing-axis', 'ok']);
   const html = applyPictureCallouts(slide('@callout{[{Gone, for=J9}, {Here, for=B2}]}'));
   assert.deepEqual(modelOf(html).callouts.map((c) => c.n), [1], 'the drawn callouts are numbered 1..N');
-  assert.match(html, /data-n="1"[^>]*><span class="picture-callout-n" aria-hidden="true">1<\/span><span class="picture-callout-text">Here</);
+  assert.match(html, /data-n="1"[^>]*><span class="picture-callout-n" aria-hidden="true"><span class="picture-callout-digit">1<\/span><\/span><span class="picture-callout-text">Here</);
 });
 
 test('the paragraph leaves the slide, and the list sits right after the panel', () => {
@@ -155,4 +155,182 @@ test('a snap that finds no subject says so, and a picture it cannot read leaves 
   assert.match(said[0], /callout 2 .*snap/);
   const doc = exportDoc();
   assert.equal(await stampPictureCallouts(doc, { readPhoto: () => null, samplePixels: async () => null }), doc);
+});
+
+// ── mark= and opacity= (the marker styles, 2026-12-11) ────────────────────────────────────────────────────────────────
+const { MARKS } = require('../../../lib/core/picture-callouts.js');
+
+test('mark= and opacity= read per callout and per record, and a callout’s own value wins', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, mark=dot, opacity=40}, {B, for=C3-E4}, {C, x=50, y=50, mark=Underline}], mark=brackets, opacity=60}');
+  assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
+  assert.equal(r.diagnostics.length, 0);
+  assert.deepEqual(r.callouts.map((c) => [c.mark, c.opacity]), [['dot', 40], ['brackets', 60], ['underline', 60]]);
+  const model = modelOf(applyPictureCallouts(slide('@callout{[{A, for=C3, mark=ring, opacity=55}, {B, for=D4, opacity=100}]}')));
+  assert.deepEqual(model.callouts.map((c) => [c.mark, c.opacity]), [['ring', 55], [undefined, undefined]], 'full strength writes nothing');
+  // An existing deck, with neither word, writes the same model as before.
+  assert.deepEqual(Object.keys(modelOf(applyPictureCallouts(slide('@callout{{A, for=C3}}'))).callouts[0]), ['n', 'spot']);
+});
+
+test('a bad mark= or opacity= is a diagnostic, and the callout still draws with the default', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, mark=star}, {B, for=D4, opacity=5}, {C, for=E5, opacity=60.5}], mark=circle, opacity=120}');
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.diagnostics.map((d) => [d.code, d.args.word]), [
+    ['picture-callout/mark', 'star'],
+    ['picture-callout/opacity', '5'],
+    ['picture-callout/opacity', '60.5'],
+    ['picture-callout/mark', 'circle'],
+    ['picture-callout/opacity', '120'],
+  ]);
+  assert.deepEqual(r.callouts.map((c) => [c.mark, c.opacity]), [[undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+});
+
+test('the engine’s marks are Cartiglio’s, and the page keeps a mark and an opacity only from their sets', async () => {
+  const { MARK_STYLES } = await import('@laticent/cartiglio');
+  assert.deepEqual([...MARKS], [...MARK_STYLES]);
+  const m = sanitizeModel(JSON.stringify({
+    v: 1,
+    callouts: [
+      { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: 'brackets', opacity: 40 },
+      { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: 'star', opacity: 4 },
+      { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, mark: '<script>', opacity: '50' },
+      { n: 4, spot: { kind: 'point', x: 0.5, y: 0.5 }, opacity: 100 },
+    ],
+  }));
+  assert.deepEqual(m.callouts.map((c) => [c.mark, c.opacity]), [['brackets', 40], [undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+});
+
+test('lint names a mark= or an opacity= the render cannot draw, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, mark=star}, {B, for=D4, opacity=5}], opacity=101}`'));
+  assert.equal(found.length, 3);
+  assert.match(found[0].message, /`mark=star` is not a callout mark/);
+  assert.match(found[0].fix, /mark=brackets/);
+  assert.match(found[1].message, /`opacity=5` is not a percent from 10 to 100/);
+  assert.match(found[2].message, /`opacity=101`.*each callout/);
+  assert.match(found[2].fix, /opacity=60/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, mark=underline, opacity=10}, {B, for=D4-E5, mark=ring}], mark=brackets, opacity=100}`')), []);
+});
+
+// ── color= (the theme's primary, or a categorical color) ─────────────────────────────────────────────────────────────
+test('color= reads per callout and per record, primary is accent, and the badge and model carry it', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, color=cat-2}, {B, for=D4, color=Primary}, {C, for=E5}], color=cat-12}');
+  assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
+  assert.deepEqual(r.callouts.map((c) => c.color), ['cat-2', 'accent', 'cat-12']);
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, color=cat-5}, {B, for=D4}, {C, for=E5, color=accent}]}'));
+  assert.deepEqual(modelOf(html).callouts.map((c) => c.color), ['cat-5', undefined, undefined], 'the primary is the default and writes nothing');
+  assert.deepEqual([...html.matchAll(/<li class="picture-callout" data-n="(\d)"( data-color="[^"]+")?/g)].map((m) => m[2] || ''), [' data-color="cat-5"', '', '']);
+  const m = sanitizeModel(JSON.stringify({ v: 1, callouts: [
+    { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'cat-7' },
+    { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'cat-13' },
+    { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, color: 'red' },
+  ] }));
+  assert.deepEqual(m.callouts.map((c) => c.color), ['cat-7', undefined, undefined]);
+});
+
+test('lint names a color= the theme does not have, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, color=red}, {B, for=D4}], color=cat-13}`'));
+  assert.equal(found.length, 2);
+  assert.match(found[0].message, /`color=red` is not a callout color, so "A" draws in the theme's primary color/);
+  assert.match(found[0].fix, /color=cat-1/);
+  assert.match(found[1].message, /`color=cat-13`/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, color=cat-1}, {B, for=D4, color=primary}], color=accent}`')), []);
+});
+
+// ── weight= (how heavy every stroke draws) and label= (how a lane label or a key entry sets its words) ───────────────
+test('weight= and label= read per callout and per record, and only a word off the default reaches the model', () => {
+  const r = readPictureCallouts('@callout{[{A, for=C3, weight=Bold}, {B, for=D4, label=tag}, {C, for=E5}], weight=fine, label=plain}');
+  assert.equal(r.diagnostics.length, 0, JSON.stringify(r.diagnostics));
+  assert.deepEqual(r.callouts.map((c) => [c.weight, c.label]), [['bold', 'plain'], ['fine', 'tag'], ['fine', 'plain']]);
+  const html = applyPictureCallouts(slide('@callout{[{A, for=C3, weight=bold, label=tag}, {B, for=D4, weight=regular}]}'));
+  assert.deepEqual(modelOf(html).callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined]], 'the defaults write nothing');
+});
+
+test('the page keeps a weight= and a label= only from their sets', () => {
+  const m = sanitizeModel(JSON.stringify({ v: 1, callouts: [
+    { n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 'bold', label: 'tag' },
+    { n: 2, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 9, label: '"><b>' },
+    { n: 3, spot: { kind: 'point', x: 0.5, y: 0.5 }, weight: 'fine', label: 'plain' },
+  ] }));
+  assert.deepEqual(m.callouts.map((c) => [c.weight, c.label]), [['bold', 'tag'], [undefined, undefined], ['fine', 'plain']]);
+});
+
+test('lint names a weight= or a label= the render cannot draw, with a fix', () => {
+  const found = findLegendSpans(deck('`@callout{[{A, for=C3, weight=heavy}, {B, for=D4, label=bubble}], weight=2}`'));
+  assert.equal(found.length, 3);
+  assert.match(found[0].message, /`weight=heavy` is not a callout weight, so "A" draws its mark and leader at the regular weight/);
+  assert.match(found[0].fix, /weight=bold/);
+  assert.match(found[1].message, /`label=bubble` is not a label look, so "B" sets its label on a plate/);
+  assert.match(found[1].fix, /label=tag/);
+  assert.match(found[2].message, /`weight=2`.*each callout/);
+  assert.deepEqual(rules(deck('`@callout{[{A, for=C3, weight=fine, label=plain}, {B, for=D4, label=tag}], weight=bold, label=plate}`')), []);
+});
+
+test('the model carries the picture’s texture as digits only, and the page refuses any other shape', async () => {
+  const stamped = modelOf(await stampPictureCallouts(exportDoc(), host(128)));
+  assert.match(stamped.texture, /^32:16:[0-9]{512}$/);
+  const keep = sanitizeModel(JSON.stringify({ v: 1, texture: '2:1:09', callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }] }));
+  assert.deepEqual(keep.texture, { cols: 2, rows: 1, cells: [0, 9] });
+  for (const texture of ['2:1:0x', '2:2:09', '<b>', 99, '1:1:9:9']) {
+    assert.equal(sanitizeModel(JSON.stringify({ v: 1, texture, callouts: [{ n: 1, spot: { kind: 'point', x: 0.5, y: 0.5 } }] })).texture, undefined, String(texture));
+  }
+});
+
+test('a phone screenshot’s texture fits the shape the page reads', async () => {
+  const { textureOf } = await import('@laticent/cartiglio');
+  const { writeTexture, readTexture } = require('../../../lib/transformers/picture-callouts-place.js');
+  const w = 118;
+  const h = 256; // 390x844, sampled to a 256px long side, as the export reads it
+  const t = textureOf({ w, h, data: new Float32Array(w * h).fill(0.5) }, 32);
+  assert.ok(readTexture(writeTexture(t)), `${t.cols}x${t.rows} must read back`);
+});
+
+// A list waiting on the router carries `data-routing`, and the CLI waits for it to clear before any capture. A list no
+// answer is coming for must leave that state, or every capture waits out the full deadline and the list is never placed
+// (checker finding, PR #4053). FALSIFIABLE: without `unroute`, both lists below keep `data-routing`.
+test('a list no routing answer is coming for leaves the routing state', () => {
+  const { _routing } = require('../../../lib/transformers/picture-callouts-place.js');
+  const fakeList = () => {
+    const attrs = new Map([['data-routing', '']]);
+    return {
+      isConnected: true,
+      ownerDocument: { defaultView: null }, // no window, so no worker: the answer is null at once
+      __pcAsked: null,
+      __pcGiven: {},
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: (k) => attrs.delete(k),
+      hasAttribute: (k) => attrs.has(k),
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    };
+  };
+  // The worker's answer lands, and placing the list again throws (this stand-in is no element).
+  const asked = fakeList();
+  _routing.ask(asked, [{ shapes: [], edges: [] }, {}, {}, { probe: 'unroute' }]);
+  assert.equal(asked.hasAttribute('data-routing'), false, 'a failed re-place after the answer leaves the list routing');
+  assert.equal(asked.__pcAsked, null);
+  // A placing pass that measured nothing, or threw.
+  const job = { list: fakeList(), art: null, items: [], prior: [], priorStyle: null };
+  job.list.__pcAsked = 'k';
+  _routing.abandon(job);
+  assert.equal(job.list.hasAttribute('data-routing'), false, 'an abandoned pass leaves the list routing');
+  assert.equal(job.list.__pcAsked, null);
+});
+
+// Every label look an author asks for reaches the page, and an all-plain record is told apart from an unset one, so the
+// key can drop its plate (grader finding, PR #4053). FALSIFIABLE: the page's label set lacked `plate`, and the engine
+// wrote nothing for `plain`, so `plate` drew plain and an all-plain key kept its plate.
+test('each label look the author asks for reaches the page', () => {
+  const look = (rec) => sanitizeModel(JSON.stringify(modelOf(applyPictureCallouts(slide(rec))))).callouts.map((c) => c.label);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plate}'), ['plate', 'plate']);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plain}'), ['plain', 'plain']);
+  assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4, label=tag}]}'), [undefined, 'tag'], 'unset writes nothing');
+});
+
+// A callout reads in the deck's chart voice (owner, 2026-12-12): its words in `--chart-text-face`, its numbers in
+// `--chart-figure-face` with tabular lining figures, and Cartiglio's faces pointed at the same tokens.
+// FALSIFIABLE: the labels and numbers inherited the section's face and Cartiglio's digits the page's.
+test('callouts take the deck chart faces', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/base/base.media.css'), 'utf8');
+  assert.match(css, /--cartiglio-font: var\(--chart-text-face\);/);
+  assert.match(css, /--cartiglio-number-font: var\(--chart-figure-face\);/);
+  assert.match(css, /section > \.picture-callouts \{[^}]*font-family: var\(--chart-text-face\);/);
+  assert.match(css, /\.picture-callout-n \{[^}]*font-family: var\(--chart-figure-face\);[^}]*tabular-nums lining-nums;/);
 });
