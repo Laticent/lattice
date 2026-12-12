@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   Lente answers every question about a deck, today's and tomorrow's, from one place. Facts come in four tiers (deck, slide
   and pane, derived, render-only). A slide's facts split into its own (cached on its text) and its resolved ones (cached on
@@ -30,7 +30,8 @@ has a closing slide. The flagship use: build or download the CSS for exactly the
 It "needs to withstand the test of time", including an older Lente reading a newer deck. Then: "does lente have the ability
 to register listeners for specific facts? we want people to get notified and react to change."
 
-**Docs only.** This note builds nothing. It comes back to the owner for approval before any slice starts. Plan: the revised
+**Docs only.** This note builds nothing. **Approved by the owner on 2026-12-12** (§8): it is built as PR 7 on session B,
+after S8, once this note merges. Plan: the revised
 `lente-build` plan, approved 2026-12-12 (#4063, comment 7643347200), slice S6f.
 
 **Revised after the adversarial trio** the owner asked for (#4073, comment 7644501519, graded MEDIUM at `c83bba1`). Every one
@@ -213,7 +214,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | docs/src/components/studio/slide-provenance.ts:40 | deckDefaults | class, finish, drawing | whole deck | getFrontMatter + registerValue | SlideContext | — |
 | lib/core/legend.js:274 | (inline) | deck class | front matter | FMK | legend | — |
 | tools/chart-authoring-census.mjs:125 | deckClass | front-matter class | whole deck | RX, **first** match | census | last match everywhere else |
-| tools/style-needs-audit.mjs:96 | markdownTokens (part) | the same | whole deck | RX, first match | audit | — |
+| tools/style-needs-audit.mjs:95 | markdownTokens (part) | the same | whole deck | RX, first match | audit | — |
 
 #### Plugins needed and admitted
 | Where | Function | Question | Input | How | Callers | Also answered by |
@@ -303,7 +304,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Structure: title, closing, agenda, ask, dividers, sections
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| docs/src/components/studio/coach/coach-core.ts:187 / 171 / 50 | structureCheck / theAsk / hasContent | a title slide, an ask, a closing slide; any classed slide | deck | classEntries + RX | Coach | review-core |
+| docs/src/components/studio/coach/coach-core.ts:187 / 171 / 50 | structureCheck / theAsk / hasContent | a cover (the `title` component), an ask, a closing slide; any classed slide | deck | classEntries + RX | Coach | review-core |
 | lib/authoring/review-core.js:212 | reviewText (hasAsk, hasAgenda) | an ask, an agenda | deck | splitTopLevel + slideClassDirectives | lint-deck, Coach | scorecard |
 | lib/authoring/scorecard.js:245 | parseDeckShape `has()` | has a component, a data slide | deck | the same | scoreDeck | review-core |
 | lib/authoring/lint-core.js:9660 | agendaLintPlan | agenda slides without a list; divider count | deck | MS + RX | findAgendaIssues | agenda-autofill |
@@ -388,7 +389,7 @@ An edit that leaves the front matter alone reuses every deck fact.
 | `deck.size` | as written | `{ name, width, height, family }` | `lib/core/sizes.js` `sizeFor`, as the engine resolves `size:` |
 | `deck.colorMode` | as written | the mode the engine applies, preset fallback and `-dark` theme included | `lib/core/resolve-color-mode.js` `deckColorModeValue` |
 | `deck.theme` | as written | the theme after the preset | `lib/core/resolve-palette.js` `readFrontMatterTheme` |
-| `deck.title` | `title:` as written | `title:`, else the first heading of the first shown slide | the engine's own rule, after §8 question 1 settles which one |
+| `deck.title` | `title:` as written | `title:`, else the first heading of the first shown slide | the first heading of the first **shown** slide (owner, §8 question 1) |
 | `deck.lang` | as written | `lang:`, the deck default when absent | `lib/core/resolve-narration.mjs` `frontMatterLang` |
 | `deck.lenses` | the `lenses:` registry, parsed | n/a | Lente's `parseLensRegistry` |
 | `deck.plugins` | the `plugins:` list | n/a | `lib/core/deck-plugins.mjs` `deckPluginList` |
@@ -422,7 +423,7 @@ Two identical slides share one **own** entry, rightly; their **resolved** entrie
 | Fact | Part | Slide | Pane | From |
 |---|---|---|---|---|
 | `classWords` | own | the record's class words as written | the marker's words | the record, read once through the door's memoized `readRecord` |
-| `title` | own | defined by reference to `slide-facts.mjs`'s `title` (the first h1 or h2), else the record's `title` (S6); §8 question 5 settles slides whose only heading is h3 to h6 | the `###`, else the pane record's `title` | `lib/core/slide-facts.mjs`, S6 |
+| `title` | own | the slide's first heading at any level, else the record's `title` (S6); `slide-facts.mjs`'s `title` (today the first h1 or h2) follows at its next version (owner, §8 question 5) | the `###`, else the pane record's `title` | `lib/core/slide-facts.mjs`, S6 |
 | `words` | own | words of the visible text, by the linter's own counter | same | `lib/authoring/review-core.js` `proseWordCount`, one copy |
 | `media` | own | each image, video or audio `{ kind, src, alt }` | same | the model's tokens |
 | `notes` | own | which of `@note`, `@say`, `@alt`, `@handout` it carries, and each one's words | n/a | `lib/core/note-grammar.mjs` |
@@ -450,7 +451,7 @@ the lens's members, in author order (2026-12-11 §3.2). Position-dependent answe
 | `words.written`, `words.shown` | sums, with and without hidden slides |
 | `components` | the sorted set of slide and pane components |
 | `uses(component)` | `true`, `false`, or `unknown` when a slide carries a class word the catalog does not know (§3.1) |
-| `has.closing`, `has.title`, `has.agenda` | any shown slide of that component |
+| `has.closing`, `has.title`, `has.agenda` | any shown slide of that **component** (`has.title` asks for a cover, the `title` component that carries the deck's h1; it never means a slide's own title, which is the `title` fact of §2.2) |
 | `sections` | the section list and each slide's section (S7) |
 | `media`, `fences`, `plugins` | sorted unions |
 | `cssModules` | §5: an estimate, computed on request only |
@@ -656,29 +657,34 @@ With no watcher, facts cost nothing on the typing path.
 
 All six go in **one PR on session B** (a 7th PR in the plan, §8 question 6), one commit each, so nothing waits on another
 session's PR. Each names what it deletes, and each proof has a failing arm, a repeat-green run and a run under load (#34).
-A slice that would settle a reader disagreement waits for the owner's answer to it (§8).
+The owner answered every reader disagreement on 2026-12-12 (§8), so F3 settles each one as answered.
 
 | # | Slice | Deletes (each caller moves to `deck-facts`) | Proof |
 |---|---|---|---|
 | F1 | **The catalog, the lockfile and the answer states**: `FactDef`, the five states, `catalog` and `catalogHash`, `deck.setting(key)` from the registries, version pinning | nothing (new) | a new settings key answers through `setting()` with no Lente code; removing a locked name fails `build:check`; an older catalog answers `{ unknown, catalog }`; `size: 8k-future` answers `unrecognized`; a pinned unknown version is refused |
 | F2 | **Own and resolved slide facts, deck facts from `context()`**, behind #4077's fixed hook | `slideClassDirectives` in `lib/core/class-directive-scan.mjs:109` (the unmemoized copy; lint keeps its memoized one until F3); `commentClassReader` in `docs/src/lib/lente/suggest.ts:21` (a removed syntax) | every own and resolved fact equals today's reader on the 440-deck corpus; the trio's `carry` repro answers `divider` on slides 2 and 3; one-slide recompute ≤ 0.2 ms p95 |
-| F3 | **Derived folds per lens, with `shown` and `written`** | `slideCount` in `docs/src/components/studio/ai/mastro-edits.js:339`; `countSlides` in `docs/src/components/studio/coach/coach-core.ts:145`; `slideWords` in `docs/src/components/studio/mastro-agent.ts:147` and `wordsOf` in `docs/src/components/studio/present/rehearsal.js:77` (to the linter's one counter); after §8's answers, the losing side of each disagreement | each fold equals today's answer where today's readers agree; per-lens folds hold only members; `shown` and `written` differ exactly by the hidden slides |
+| F3 | **Derived folds per lens, with `shown` and `written`** | `slideCount` in `docs/src/components/studio/ai/mastro-edits.js:339`; `countSlides` in `docs/src/components/studio/coach/coach-core.ts:145`; `slideWords` in `docs/src/components/studio/mastro-agent.ts:147` and `wordsOf` in `docs/src/components/studio/present/rehearsal.js:77` (to the linter's one counter); and, by the owner's answers (§8): the `.lattice` title rule at `lattice.js:2328` (to the first shown slide, as `:3540`); `divider light` counted as a section opener in `lib/core/agenda-autofill.js:163` and `lib/authoring/lint-core.js:9679`; empty slides dropped by `parseSlides` in `docs/src/components/studio/present/rehearsal.js:68`; the first-match `class:` reads in `tools/chart-authoring-census.mjs:125` and `tools/style-needs-audit.mjs:95`, and lint's any-line `splitsOnHeadings` (`lint-core.js:7498`) | each fold equals today's answer where today's readers agree; per-lens folds hold only members; `shown` and `written` differ exactly by the hidden slides |
 | F4 | **The host API and `watch()`** with §4.1's semantics | `slideCount`'s 64-entry memo in `docs/src/components/studio/studio-store.ts:267` (the deck chips read `slides.shown`) | fires only on a move; once per revision; baseline not delivered; a re-entrant edit queued in order; a deleted lens moves to `absent`; no work for an unwatched name; `type()` gate held |
 | F5 | **The CSS path**: `lattice css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
 | F6 | **`lattice facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
 
-## 8. Questions for the owner
+## 8. Questions for the owner, answered
 
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| 1 | **Deck title with hidden slides.** `lattice.js:3540` takes the first heading of the first **shown** slide; `lattice.js:2328` takes the first heading anywhere, hidden slides included. Which is the deck's title? | A. First shown slide. B. First slide, hidden or not | **A**: a reader never sees a hidden slide, so its heading should not name the deck |
-| 2 | **Does `divider light` open a section?** `present-sections.ts:22` says no; `agenda-autofill.js:163` and `lint-core.js:9684` count it | A. No (only dark dividers). B. Yes | **A**: `divider.docs.md` calls `light` "a narrower re-focus within a section", and the state-machine note already chose it (2026-12-11 §2.1) |
-| 3 | **Empty slides.** `splitSlides` drops only a blank first chunk; `parseSlides` drops every empty slide; the kernel renders them | A. Count what the engine renders. B. Drop empties | **A**: the count should match the PDF |
-| 4 | **The front matter's `class:` when repeated.** Most readers take the last line; `chart-authoring-census.mjs:125` and `style-needs-audit.mjs:96` take the first, and lint's `splitsOnHeadings` lets any `split: rule` line win | A. The last line wins everywhere, as the engine reads it. B. Leave the tools | **A**: one rule; the tools are wrong today |
-| 5 | **A slide whose only heading is h3 to h6.** `slide-facts.mjs` gives it no title (h1 or h2 only); S6's `title-missing` treats any heading as a title | A. Any heading is a title (S6). B. h1 or h2 only (`slide-facts`) | **A**, and `slide-facts.mjs` follows at its next version: a `### Findings` slide is titled to a reader |
-| 6 | **Where do F1 to F6 go?** | A. A 7th PR on session B, one more card checker (13 agents). B. Fold them into PR 5 | **A**: PR 5 is Fuoco's renames and the outliner glue; a facts PR reviews on its own |
-| 7 | **Does `lattice css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does |
-| 8 | **Approve this design?** | A. Yes, build §7 after the slices already planned. B. Yes, after 1.0. C. Revise | **A**: none of it changes exported bytes; S1's hook is already built |
+The owner answered all eight on 2026-12-12, in the Lente desk's session by the question tool (Q6 to Q8 recorded on #4063,
+comment 7645522254; Q1 to Q5 recorded on #4073). Each took the recommendation. On Q5 the owner first asked whether only a
+slide with an h1 is a title slide; it was settled that the **title slide** is the cover (the `title` component, carrying the
+deck's h1), a different thing from a **slide's title** (its first heading, §2.2). This note uses the two words that way.
+
+| # | Question | Options | Recommendation | Owner's answer |
+|---|---|---|---|---|
+| 1 | **Deck title with hidden slides.** `lattice.js:3540` takes the first heading of the first **shown** slide; `lattice.js:2328` takes the first heading anywhere, hidden slides included. Which is the deck's title? | A. First shown slide. B. First slide, hidden or not | **A**: a reader never sees a hidden slide, so its heading should not name the deck | **A** |
+| 2 | **Does `divider light` open a section?** `present-sections.ts:22` says no; `agenda-autofill.js:163` and `lint-core.js:9679` count it | A. No (only dark dividers). B. Yes | **A**: `divider.docs.md` calls `light` "a narrower re-focus within a section", and the state-machine note already chose it (2026-12-11 §2.1) | **A** |
+| 3 | **Empty slides.** `splitSlides` drops only a blank first chunk; `parseSlides` drops every empty slide; the kernel renders them | A. Count what the engine renders. B. Drop empties | **A**: the count should match the PDF | **A** |
+| 4 | **The front matter's `class:` when repeated.** Most readers take the last line; `chart-authoring-census.mjs:125` and `style-needs-audit.mjs:95` take the first, and lint's `splitsOnHeadings` lets any `split: rule` line win | A. The last line wins everywhere, as the engine reads it. B. Leave the tools | **A**: one rule; the tools are wrong today | **A** |
+| 5 | **A slide whose only heading is h3 to h6.** `slide-facts.mjs` gives it no title (h1 or h2 only); S6's `title-missing` treats any heading as a title | A. Any heading is a title (S6). B. h1 or h2 only (`slide-facts`) | **A**, and `slide-facts.mjs` follows at its next version: a `### Findings` slide is titled to a reader | **A** |
+| 6 | **Where do F1 to F6 go?** | A. A 7th PR on session B, one more card checker (13 agents). B. Fold them into PR 5 | **A**: PR 5 is Fuoco's renames and the outliner glue; a facts PR reviews on its own | **A** |
+| 7 | **Does `lattice css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does | **A** |
+| 8 | **Approve this design?** | A. Yes, build §7 after the slices already planned. B. Yes, after 1.0. C. Revise | **A**: none of it changes exported bytes; S1's hook is already built | **A** |
 
 ## 9. The trio's eleven items, answered
 
@@ -693,7 +699,7 @@ A slice that would settle a reader disagreement waits for the owner's answer to 
 | 7 | One API, placed; no `Change.facts` | §4 |
 | 8 | Listener semantics | §2 (canonical data), §4.1 |
 | 9 | `shown` and `written` | §2.3 |
-| 10 | All slices in one PR, deletions named, #34 proofs, disagreements to the owner | §7, §8 questions 1–5 |
+| 10 | All slices in one PR, deletions named, #34 proofs, disagreements to the owner | §7, §8 questions 1–5 (answered) |
 | 11 | Counts (159 rows; always-needed modules), the hook quoted exactly at `b9a91b7`, author text and a null-prototype `deck.raw`, the content hash, title by reference, a real future key | §1, §5, "What it builds on", §2, §2.1, §3 rule 3, §2.2, §3.1 |
 
 ## Appendix A. The bench prototype
