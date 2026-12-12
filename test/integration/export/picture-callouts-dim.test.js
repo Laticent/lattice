@@ -159,3 +159,22 @@ test('an opening that runs past the picture paints nothing outside it, on the pa
   assert.ok(Math.abs(pa - pb) < 3, `the PDF's mat beside a corner spotlight dimmed: ${pa.toFixed(1)} against ${pb.toFixed(1)} unlit`);
   assert.ok(unlit.dim === null, 'no spotlight, no dim');
 });
+
+// The composer keeps back only the picture the callouts sit on (checker, #4124): another raster on a spotlit slide keeps
+// its own bytes. FALSIFIABLE: the first rule matched every raster in a section that held a spotlight dim, so the inline
+// image below joined the photo too (two images kept back, none embedded).
+test('a spotlit slide keeps back only the callouts\' picture; another image keeps its own bytes', () => {
+  // A 4x4 opaque blue PNG, well formed, so the export's metadata cleaner keeps it (export-formats.test.js).
+  fs.writeFileSync(path.join(tmp, 'blue.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGNgYPiPhIjiAACOsw/xs6MvMwAAAABJRU5ErkJggg==', 'base64'));
+  const src = path.join(tmp, 'mixed.md');
+  fs.writeFileSync(
+    src,
+    '---\ntheme: indaco\nhtml: true\npagination: false\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n<img src="blue.png" style="width:40px;height:40px">\n\n![A shore](sample:photo-square.jpg)\n\n`@callout{[{The figure, x=24-34, y=30-62, spotlight}]}`\n',
+  );
+  const report = path.join(tmp, 'mixed-report.json');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, path.join(tmp, 'mixed.pdf'), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report } });
+  assert.equal(r.status, 0, r.stderr);
+  const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
+  assert.equal(rep.refusedImages.covered, 1, `only the callouts' picture stays in the photo: ${JSON.stringify(rep.refusedImages)}`);
+  assert.ok(rep.images >= 1, `the inline image is embedded at its own bytes: ${rep.images} embedded`);
+});
