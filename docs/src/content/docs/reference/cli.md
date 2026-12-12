@@ -177,7 +177,7 @@ The first of these that is set wins:
 1. The palette on the command line (`-p`, or the positional argument)
 2. The `LATTICE_PALETTE` environment variable
 3. The deck's `theme:` front-matter key
-4. `indaco`
+4. The default palette, `cuoio`
 
 List the palettes you can name with `npx lattice packages list --type theme`.
 
