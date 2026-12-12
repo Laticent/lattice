@@ -79,11 +79,11 @@ test('a rename that fails once mid-swap is resumed, and dist/ ends as the new bu
   };
   try {
     installStaging(staging, dist);
+    assert.deepEqual(Object.fromEntries(readTree(dist)), { 'index.d.ts': 'new', 'index.mjs': 'new', [path.join('sub', 'a.d.ts')]: 'new' });
   } finally {
     fs.renameSync = real;
+    fs.rmSync(root, { recursive: true, force: true });
   }
-  assert.deepEqual(Object.fromEntries(readTree(dist)), { 'index.d.ts': 'new', 'index.mjs': 'new', [path.join('sub', 'a.d.ts')]: 'new' });
-  fs.rmSync(root, { recursive: true, force: true });
 });
 
 test('a path that changed kind between builds swaps in, and dist/ stays present throughout', () => {
@@ -100,10 +100,10 @@ test('a path that changed kind between builds swaps in, and dist/ stays present 
   };
   try {
     installStaging(staging, dist);
+    assert.equal(sawDist, true, 'dist/ existed at every rename');
+    assert.deepEqual(Object.fromEntries(readTree(dist)), { [path.join('flat.d.ts', 'inner.d.ts')]: 'now a dir', types: 'now a file' });
   } finally {
     fs.renameSync = real;
+    fs.rmSync(root, { recursive: true, force: true });
   }
-  assert.equal(sawDist, true, 'dist/ existed at every rename');
-  assert.deepEqual(Object.fromEntries(readTree(dist)), { [path.join('flat.d.ts', 'inner.d.ts')]: 'now a dir', types: 'now a file' });
-  fs.rmSync(root, { recursive: true, force: true });
 });

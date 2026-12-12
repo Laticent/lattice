@@ -81,33 +81,6 @@ function diffTrees(want, have) {
   return drift;
 }
 
-/**
- * @param {object} spec
- * @param {string} spec.name       the folder under docs/src/lib/, e.g. 'tavola'
- * @param {{ entry: string, out: string }[]} spec.entries  source path (relative to the
- *   library) and output basename, e.g. { entry: 'adapters/trystero.ts', out: 'trystero' }
- * @param {string[]} [spec.external]  bare packages left as imports (peer dependencies)
- * @param {string[]} [spec.exclude]  source paths (relative to the library) left out of the declarations:
- *   a test helper with a non-test name, which imports node: modules the library itself may not
- * @param {'node'|'neutral'|'browser'} [spec.platform]
- * @param {string} [spec.script]   the npm script that rebuilds it, named in messages
- * @param {string} [spec.target]   esbuild's target (default es2022). A library whose functions
- *   ship as `fn.toString()` source (calco, trama) needs es2022 so nothing is lowered into a
- *   helper outside a function.
- * @param {Record<string, string>} [spec.alias]  esbuild aliases: a sibling library inlined
- *   from SOURCE, so this build never waits on that library's dist/ (builders run in parallel)
- * @param {(entry: string) => string} [spec.banner]  the banner for one entry's bundles
- *   (default: one banner naming docs/src/lib/<name>/*.ts)
- * @param {{ module: string, moduleResolution: string, lib?: string | null }} [spec.types]
- *   tsc's module settings for the declarations (default nodenext, with lib es2022,dom;
- *   `lib: null` passes no --lib)
- * @param {boolean} [spec.outfile]  write each bundle with esbuild's `outfile`, as the eight
- *   older copies did. The bytes differ only in a name: esbuild calls a CJS bundle's export
- *   object after the FILE that way (`index_exports`) and after the folder otherwise
- *   (`tavola_exports`). Kept so those eight dists stay byte-identical.
- * @param {() => Promise<void> | void} [spec.preflight]  runs before anything is built; it
- *   exits the process itself to refuse (segno refuses a stale generated grammar)
- */
 // dist/ is never absent. It used to be removed and the staging tree renamed in its place, and an import of the
 // package in that window failed ERR_MODULE_NOT_FOUND (a prepack rebuild under an `npm pack` while a test imported it:
 // test/unit/core/lente-host.test.js, 4 rounds in 25 under load). A directory cannot be renamed over a non-empty one,
@@ -162,6 +135,33 @@ function installStaging(staging, distDir) {
   }
 }
 
+/**
+ * @param {object} spec
+ * @param {string} spec.name       the folder under docs/src/lib/, e.g. 'tavola'
+ * @param {{ entry: string, out: string }[]} spec.entries  source path (relative to the
+ *   library) and output basename, e.g. { entry: 'adapters/trystero.ts', out: 'trystero' }
+ * @param {string[]} [spec.external]  bare packages left as imports (peer dependencies)
+ * @param {string[]} [spec.exclude]  source paths (relative to the library) left out of the declarations:
+ *   a test helper with a non-test name, which imports node: modules the library itself may not
+ * @param {'node'|'neutral'|'browser'} [spec.platform]
+ * @param {string} [spec.script]   the npm script that rebuilds it, named in messages
+ * @param {string} [spec.target]   esbuild's target (default es2022). A library whose functions
+ *   ship as `fn.toString()` source (calco, trama) needs es2022 so nothing is lowered into a
+ *   helper outside a function.
+ * @param {Record<string, string>} [spec.alias]  esbuild aliases: a sibling library inlined
+ *   from SOURCE, so this build never waits on that library's dist/ (builders run in parallel)
+ * @param {(entry: string) => string} [spec.banner]  the banner for one entry's bundles
+ *   (default: one banner naming docs/src/lib/<name>/*.ts)
+ * @param {{ module: string, moduleResolution: string, lib?: string | null }} [spec.types]
+ *   tsc's module settings for the declarations (default nodenext, with lib es2022,dom;
+ *   `lib: null` passes no --lib)
+ * @param {boolean} [spec.outfile]  write each bundle with esbuild's `outfile`, as the eight
+ *   older copies did. The bytes differ only in a name: esbuild calls a CJS bundle's export
+ *   object after the FILE that way (`index_exports`) and after the folder otherwise
+ *   (`tavola_exports`). Kept so those eight dists stay byte-identical.
+ * @param {() => Promise<void> | void} [spec.preflight]  runs before anything is built; it
+ *   exits the process itself to refuse (segno refuses a stale generated grammar)
+ */
 function defineLibraryBuild(spec) {
   const LIB_DIR = path.join(ROOT, 'docs', 'src', 'lib', spec.name);
   const DIST_DIR = path.join(LIB_DIR, 'dist');
