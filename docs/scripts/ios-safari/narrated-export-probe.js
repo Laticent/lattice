@@ -1,7 +1,7 @@
 /**
  * THE NARRATED EXPORT PROBE (PROBE=narrated-export), run INSIDE the Studio page by WebDriver (run.mjs) on Mobile Safari
  * in the iOS Simulator, and by the Playwright self-test (probe.selftest.mjs) on WebKit. It exports a 30-slide deck as a
- * narrated Webpage (.html) three times, in Safari's own engine, while three busy workers keep the CPU loaded, and checks
+ * narrated Webpage (.html) three times, in Safari's own engine, under load (three busy workers in the self-test; the macOS runner is loaded already), and checks
  * every export finished and shipped a voice clip for every sentence.
  *
  * Why: on 2026-12-12 the same export failed under load on Playwright's WebKit. `deckLtt` (lib/core/ltt-deck.mjs) built
@@ -160,7 +160,7 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 
 /** Start one narrated Webpage export: open Share, Webpage, turn narration on, wait for the bill, press Download. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportRound = async function latticeNarratedExportRound(round) {
+globalThis.latticeNarratedExportRound = async function latticeNarratedExportRound(round, { load = true } = {}) {
 	const st = globalThis.__latticeNE;
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
@@ -214,7 +214,9 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 		}, 30000, 'Download webpage to be ready');
 		// THE LOAD, started now so it falls on the export itself: busy workers that keep the CPU loaded, as it was when the
 		// export failed. Started once, kept until latticeNarratedExportFinish.
-		if (!st.workers.length) {
+		// Off on the macOS runner, which is already loaded far past this (load average 300-770, #3523): run.mjs passes
+		// `load: false` there, and the self-test keeps it on.
+		if (load && !st.workers.length) {
 			try {
 				const src = URL.createObjectURL(new Blob(['for(;;){}'], { type: 'text/javascript' }));
 				for (let i = 0; i < NE_WORKERS; i++) st.workers.push(new Worker(src));
@@ -241,6 +243,10 @@ globalThis.latticeNarratedExportAwait = async function latticeNarratedExportAwai
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
 	const got = await neUntil(() => st.saved[before] || (st.errors.length > errorsBefore ? 'error' : null), NE_EXPORT_MS, `export ${round} to finish`).catch((e) => e);
 	const secs = Math.round((Date.now() - t0) / 1000);
+	// Still working, no error and no file: say so, and run.mjs asks again. A slow export is not the failure this looks for.
+	if (got instanceof Error && !st.errors.slice(errorsBefore).length) {
+		return { ok: false, pending: true, error: `export ${round} still running after ${secs} s (${new Set(st.asked).size} sentences asked)`, steps: [], ua: navigator.userAgent, width: innerWidth };
+	}
 	if (!(got instanceof Blob)) {
 		step(`export ${round} finished`, false, got === 'error' ? st.errors.slice(errorsBefore).join(' | ') : String(got?.message || got));
 		return neResult(steps);
