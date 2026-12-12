@@ -291,8 +291,15 @@ function cruise(fresh = false) {
   // own builder, check again; the second check still failed, with either cache strategy). So a cached run that reports
   // an unresolved local import runs once more from an empty cache. A passing run never pays for it.
   // A first run with no cache is already a full read: re-running it would only read everything twice.
-  const cached = !fresh && fs.existsSync(cache);
-  if (fresh) fs.rmSync(cache, { recursive: true, force: true });
+  // The cache's change detection is git's, and git does not see a gitignored file come or go. So the build-made
+  // bundles present (`*.generated.*` files git ignores, listed by git in about 10 ms) are a key kept beside the cache:
+  // a bundle deleted after a build would otherwise pass from a warm cache, and one written would keep failing.
+  const keyFile = path.join(cache, 'build-made-bundles.txt');
+  const listed = spawnSync('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', 'docs/src/playground', 'lib'], { cwd: ROOT, encoding: 'utf8' });
+  const key = listed.status === 0 ? listed.stdout.split('\n').filter((f) => /\.generated\./.test(f)).sort().join('\n') : null;
+  const keyMoved = key !== null && fs.existsSync(cache) && (!fs.existsSync(keyFile) || fs.readFileSync(keyFile, 'utf8') !== key);
+  if (fresh || keyMoved) fs.rmSync(cache, { recursive: true, force: true });
+  const cached = !fresh && !keyMoved && fs.existsSync(cache);
   const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'lattice.js', 'docs/src', 'tools'], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -301,6 +308,7 @@ function cruise(fresh = false) {
   if (r.error) throw r.error;
   if (!r.stdout) throw new Error(`dependency-cruiser produced no output:\n${r.stderr}`);
   const graph = JSON.parse(r.stdout);
+  if (key !== null && fs.existsSync(cache)) fs.writeFileSync(keyFile, key);
   // The same test `analyze` applies to `unresolved`, so the tolerated root-relative specifiers in tools/ never trigger it.
   const unresolvedLocal = graph.modules.some((m) => partOf(m.source) && !/\/dist\//.test(m.source) && m.dependencies.some((d) => d.couldNotResolve && /^(\.{1,2}|@)\//.test(d.module || '') && !d.module.includes('node_modules') && !rootRelative(d.module)));
   if (unresolvedLocal && cached) return cruise(true);
