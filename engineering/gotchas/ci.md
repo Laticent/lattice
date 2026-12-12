@@ -1152,3 +1152,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
   and the command center archives it once the flag catches up (`engineering/workflow/fleet.md` §Desks,
   "Pinned desks, self-archiving workers").
+
+## A flaky test was green on main with no cause found, and its follow-up note is gone
+
+- **What it is:** a witness-on-main claim. The 🧪 flake desk holds a test that went red once (often only under a
+  whole-suite load), then passed every run on main, alone and under load, with no cause found. There is nothing to
+  fix without a failure body, so the desk keeps watching it: the next red on main gets its trace read before anything
+  else, and then an owner (HARD RULE #33). It is not a follow-up note; `followups.d/3043-p2` held these until #4070
+  retired it, with every item 0 red in 13 nightlies and in loaded local runs.
+- **Keep the trace on the next red** (a later run overwrites `test-results/`): copy the failing run's trace,
+  screenshot and `error-context.md` before anything reruns the file. Two items had no cause when the note closed:
+  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): read the heading 64 px right of its
+    `top` position right after the class became `spectrum-left`. It may be a real jump on screen
+    (`engineering/jank.md`), so it wants a root cause, never a poll that waits it out.
+  - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
+    been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
