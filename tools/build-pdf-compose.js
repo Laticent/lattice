@@ -25,10 +25,14 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
 const ENTRY = path.join(ROOT, 'lib', 'core', 'pdf-compose', '.bundle-entry.tmp.mjs');
+// The CLI's page has no policy, so its glyph subsetter runs in the page, built from the HarfBuzz wasm lattice.js hands in
+// (`host.harfbuzzWasm`). compose.mjs takes the subsetter from its host, because the Studio's must run in a worker.
 const ENTRY_SRC = `
-import { composeDeckPdf, makeHtmlToImageCamera } from './compose.mjs';
+import { composeDeckPdf as compose, makeHtmlToImageCamera } from './compose.mjs';
+import { createFontSubsetter } from './font-subset.mjs';
 import { captureSlide, captureSlideCanvas, encodeCanvas } from '../slide-camera.mjs';
 import { toCanvas, toJpeg, getFontEmbedCSS } from 'html-to-image';
+const composeDeckPdf = (sections, host) => compose(sections, { subsetter: () => createFontSubsetter(host.harfbuzzWasm), ...host });
 globalThis.LatticePdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
 `;
 

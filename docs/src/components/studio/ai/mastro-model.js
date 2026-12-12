@@ -32,11 +32,12 @@ export { loadOpenRouterKey, loadProviderKey } from '../../../lib/openrouter-key.
 import { withCachedSystem, withCachedTail } from './or-cache.js';
 import { readCachingEnabled, setChatRouteReader } from './spend.js';
 
-// CDN entrypoints for the heavy, opt-in runtimes. Swap these for bundled
-// import()s if a future deployment needs self-hosted weights — the adapter
-// interface is unchanged.
-const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm';
-const TRANSFORMERS_URL = 'https://esm.run/@huggingface/transformers';
+// CDN entrypoints for the heavy, opt-in runtimes, PINNED: the page's policy admits exactly the
+// package paths each was measured to load (docs/scripts/csp.mjs IMPORTED_RUNTIMES, keyed by these
+// URLs; a bump re-measures them). Swap these for bundled import()s if a future deployment needs
+// self-hosted weights — the adapter interface is unchanged.
+const WEBLLM_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
+const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
 // OpenRouter — the cloud tier (Converse). The user connects their own OpenRouter
 // account once via one-click OAuth (PKCE — no key to copy-paste) and their credits
 // cover usage; free to us, no backend. OpenAI-compatible, so complete() mirrors the
