@@ -478,3 +478,58 @@ test('approvals: each approval of a PR carries the event id it came from, and a 
   // A group word covers the PRs of the latest merge question, under its own event id.
   assert.deepEqual(g.approvals([...question(LEVELS3), at('merge all', 'g1', T1)], 3810).map((a) => a.uuid), ['g1']);
 });
+
+/**
+ * Owner, 2026-12-12, "fix the hold gate": an answer to a question that names one PR stops only that PR.
+ * Case 1: one round, Q1 about #4055 answered "merge #4055", Q2 about #4060 answered "Hold for iPhone
+ * check". Case 2: an earlier "merge #4069" answer, then the same hold on a later question about #4060.
+ */
+test('a stop answering a question about one PR stops only that PR (owner, 2026-12-12)', () => {
+  const at = (m) => `2026-12-12T10:${String(m).padStart(2, '0')}:00.000Z`;
+  const ask2 = (id, qs, timestamp) => ({ type: 'assistant', timestamp, message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id, input: { questions: qs.map((question) => ({ question, options: [] })) } }] } });
+  const ans = (id, answers, timestamp, uuid) => ({ type: 'user', uuid, timestamp, toolUseResult: { answers, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: id }] } });
+  const Q1 = '#4055 fixes the export footer. Merge it?';
+  const Q2 = "#4060 touches the Studio phone layout. Merge now, or hold until you've checked on your phone?";
+  const Q3 = '#4069 is VERY HIGH. Merge it?';
+  const hold = 'Hold for iPhone check';
+  // Case 1: the same answer event.
+  const one = [ask2('a', [Q1, Q2], at(0)), ans('a', { [Q1]: 'merge #4055', [Q2]: hold }, at(1), 'e1')];
+  assert.deepEqual(g.approvals(one, 4055).map((x) => x.uuid), ['e1']);
+  // Case 2: a later answer.
+  const two = [ask2('b', [Q3], at(0)), ans('b', { [Q3]: 'merge #4069' }, at(1), 'e2'), ask2('c', [Q2], at(2)), ans('c', { [Q2]: hold }, at(3), 'e3')];
+  assert.deepEqual(g.approvals(two, 4069).map((x) => x.uuid), ['e2']);
+  // The PR the question named is still stopped.
+  assert.equal(approved([typed('merge #4060', at(0)), ask2('d', [Q2], at(1)), ans('d', { [Q2]: hold }, at(2), 'e4')], 4060), false);
+  assert.equal(approved([typed('merge #4060', at(0)), ask2('d', [Q2], at(1)), ans('d', { [Q2]: 'hold them' }, at(2), 'e4')], 4060), false);
+});
+
+test('an answer stop still reaches every PR when it, or its question, names none or says all', () => {
+  const at = (m) => `2026-12-12T11:${String(m).padStart(2, '0')}:00.000Z`;
+  const run = (question, text) => [
+    typed('merge #4055', at(0)),
+    { type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'z', input: { questions: [{ question, options: [] }] } }] } },
+    { type: 'user', timestamp: at(2), toolUseResult: { answers: { [question]: text }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'z' }] } },
+  ];
+  assert.equal(approved(run('Ready to go on?', 'hold'), 4055), false, 'a question that names no PR');
+  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold everything'), 4055), false, 'the answer says everything');
+  assert.equal(approved(run('#4060 broke main. Stop all merges?', 'yes, stop'), 4055), false, 'the question says all');
+  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold #4055 too'), 4055), false, 'the answer names the PR');
+  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold'), 4055), true, 'scoped to #4060');
+  assert.equal(g.answerScope('Merge "#4060"?', 'hold'), null, 'a quoted number names nothing');
+  for (const t of ['not yet', 'no, wait until I have looked', 'Hold for iPhone check', 'stop.']) assert.equal(approved(run('#4060 needs a phone check. Merge it?', t), 4055), true, `a bare stop is scoped: ${t}`);
+  // Checker, 2026-12-12: a number that is not a `#N`, a question about more than its PR, or an answer
+  // about more than the question, stops everything as before.
+  for (const [question, text] of [
+    ['Main went red at head 9d41270. Keep the queue going?', 'No, stop'],
+    ['CI has been red for 300 minutes. Keep it going?', 'stop'],
+    ['The 2026 roadmap deck is done. Keep going?', 'hold'],
+    ['Main is red since #4050 landed. Keep merging the queue?', 'No, stop. Main is broken.'],
+    ['#4060 needs a phone check. Merge it?', 'stop the whole queue'],
+    ['#4060 needs a phone check. Merge it?', 'Stop merging, main is broken'],
+    ['#4060 needs a phone check. Merge it?', "don't merge them"],
+    // Checker regrade: the answer side is an allowlist, so other words for "more" stop everything too.
+    ...['stop any PR', 'stop every PR for now', 'pause the rest too', 'hold, and the others too', 'hold both', 'nothing else today, stop', 'No. Halt. Something is badly wrong.', 'freeze deploys', 'stop the train'].map((t) => ['#4060 needs a phone check. Merge it?', t]),
+    ['#4050 broke the export. Keep going with the rest?', 'stop'],
+    ...['hold because production is down', 'pause, since we are in a freeze', 'stop until the incident is over'].map((t) => ['#4060 needs a phone check. Merge it?', t]),
+  ]) assert.equal(approved(run(question, text), 4055), false, `${question} / ${text}`);
+});

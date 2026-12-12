@@ -102,7 +102,14 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
-     A free-text answer to a question can stop too. A new `merge #N` after a stop approves again.
+     A free-text answer to a question can stop too, and a short bare stop answers only its question:
+     `hold`, `wait`, `stop`, `not yet`, or one with a reason ("Hold for iPhone check", "no, wait until
+     I've looked") reaches only the `#N` PRs the question names, so it never takes back a `merge #N`
+     given for another PR in the same round or before it (owner, 2026-12-12, "fix the hold gate"). Any
+     other answer reaches every PR, as does any answer when the question names no `#N` or speaks of more
+     than its PRs ("the rest", "the queue", "main", "merging"); a PR the answer names is stopped wherever
+     it sits; and a bare stop in an answer still ends `afk`, scoped or not. A typed stop is unchanged. A new
+     `merge #N` after a stop approves again.
      The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
      the command center runs `node tools/stop-merges.mjs <N…>` in the same turn (owner, 2026-12-06,
      Workflow 1.0). It asks GitHub to take a queued PR out of the queue with `dequeuePullRequest`, turns
