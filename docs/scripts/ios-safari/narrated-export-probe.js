@@ -46,7 +46,8 @@ async function neUntil(test, ms, what) {
 }
 
 /** The first half: a fake OpenRouter key and the cloud voice, stored before the reload that reads them. */
-async function latticeNarratedExportSeed() {
+// A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
+globalThis.latticeNarratedExportSeed = async function latticeNarratedExportSeed() {
 	const steps = [];
 	try {
 		localStorage.setItem('lattice-db-or-key', 'sk-ios-probe-mock-not-a-real-key');
@@ -77,7 +78,8 @@ const neResult = (steps) => {
 	return { ok, error: ok ? undefined : steps.filter((s) => !s.pass).map((s) => `${s.name}${s.detail ? `: ${s.detail}` : ''}`).join('; '), steps, ua: navigator.userAgent, width: innerWidth };
 };
 
-async function latticeNarratedExportSetup() {
+// A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
+globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetup() {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
 	const st = { asked: [], leaked: 0, saved: [], errors: [], workers: [], restore: [] };
@@ -119,7 +121,7 @@ async function latticeNarratedExportSetup() {
 		/* the anchor path is then the browser's own choice; the Blob hook below still sees it */
 	}
 	const createObjectURL0 = URL.createObjectURL;
-	URL.createObjectURL = function (obj) {
+	URL.createObjectURL = (obj) => {
 		const url = createObjectURL0.call(URL, obj);
 		if (obj instanceof Blob && /html/.test(obj.type)) st.saved.push(obj);
 		return url;
@@ -166,7 +168,8 @@ async function latticeNarratedExportSetup() {
 }
 
 /** One narrated Webpage export: open Share, Webpage, turn narration on, wait for the bill, download, check the file. */
-async function latticeNarratedExportRound(round) {
+// A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
+globalThis.latticeNarratedExportRound = async function latticeNarratedExportRound(round) {
 	const st = globalThis.__latticeNE;
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
@@ -207,7 +210,8 @@ async function latticeNarratedExportRound(round) {
 }
 
 /** The totals, then the page put back: the workers stopped, the hooks removed. */
-async function latticeNarratedExportFinish() {
+// A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
+globalThis.latticeNarratedExportFinish = async function latticeNarratedExportFinish() {
 	const st = globalThis.__latticeNE;
 	const steps = [];
 	steps.push(st.errors.length ? { name: 'no export error logged', pass: false, detail: st.errors.join(' | ') } : { name: 'no export error logged', pass: true });
