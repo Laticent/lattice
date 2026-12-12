@@ -54,6 +54,14 @@ One name for each part, in this README, the code's classes and Lattice's docs:
 The three placement styles are **leader** (labels in a lane beside the picture, each joined by a leader),
 **pin** (numbers on the picture and a key) and **chip** (each label on the picture near its mark).
 
+
+### Fonts
+
+Fonts are input, like colors. Set `--cartiglio-font` (the grid's cell names) and `--cartiglio-number-font` (a number's
+digit, drawn in tabular lining figures) on the page. With neither set, both use the system sans-serif
+(`system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`). Lattice sets them to the deck's chart
+faces, `--chart-text-face` and `--chart-figure-face`, so a callout follows the deck's typography set as a chart does.
+
 ## Install
 
 ```sh

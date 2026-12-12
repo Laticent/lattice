@@ -363,6 +363,10 @@ section > .picture-callouts-art {
   pointer-events: none;
   /* Cartiglio's colors from the deck's palette: its own defaults are system colors, for a host with no tokens. */
   --cartiglio-accent: var(--accent);
+  /* And its faces from the deck's chart voice (engineering/typography.md § Three voices), so a callout's words and
+   * numbers read like a chart's labels and figures in every typography set. */
+  --cartiglio-font: var(--chart-text-face);
+  --cartiglio-number-font: var(--chart-figure-face);
   --cartiglio-on-accent: var(--on-accent);
   --cartiglio-leader: var(--text-muted);
 }
@@ -413,6 +417,7 @@ section > .picture-callouts > .picture-callout[data-color] > .picture-callout-n 
 section > .picture-callouts {
   list-style: none;
   padding: 0;
+  font-family: var(--chart-text-face);
   font-size: var(--fs-body-compact);
   line-height: 1.25;
   color: var(--text-body);
@@ -444,8 +449,18 @@ section > .picture-callouts > .picture-callout[data-drawn="false"] { display: no
   background: var(--accent);
   color: var(--on-accent);
   font-size: var(--fs-meta);
+  font-family: var(--chart-figure-face);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* CENTERED ON THE LETTERS, not the line box (owner, 2026-12-12). Flex and grid center a line box, and every face seats
+ * its baseline in that box differently (engineering/gotchas/fonts.md, "Flex-centered caps read high"), so a label's
+ * words and a number's digit are trimmed to cap height and baseline: measured on the demo deck, the words went from up
+ * to 2.7px off to within 0.7px, the digits from 1.5px high to 0.3px, in both Outfit and Inter. A browser without
+ * `text-box` keeps today's line-box centering. */
+section > .picture-callouts > .picture-callout > .picture-callout-text,
+.picture-callout-n > .picture-callout-digit {
+  text-box: trim-both cap alphabetic;
 }
 /* `detail=` is the hover card's and the speaker's, not the label's (§ 4.5). */
 .picture-callout-detail { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }

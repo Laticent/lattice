@@ -12,13 +12,18 @@
 // Every width is a `--cartiglio-*-width` token, and a callout's group may set `--cartiglio-weight` (0.5 to 2, the
 // `weight` on a callout) to multiply all of them. Widths are in the overlay's own units, which are the box's pixels;
 // a host that scales its slides sets the tokens against the slide (Lattice does, in container units).
+//
+// FONTS are input too: `--cartiglio-font` (the grid's cell names) and `--cartiglio-number-font` (a number's digit,
+// set in tabular lining figures), defaulting to the system sans-serif. A host sets them to its own faces (Lattice
+// gives them the deck's chart faces, so a callout reads in the chart's voice).
 
 export const CARTIGLIO_CSS = `
 :where(:root,:host){--cartiglio-ink-light:rgb(255 255 255);--cartiglio-ink-dark:rgb(17 17 17);
 --cartiglio-edge-light:rgb(0 0 0/.45);--cartiglio-edge-dark:rgb(255 255 255/.7);
 --cartiglio-ink-width:1.75px;--cartiglio-edge-width:3.5px;--cartiglio-leader-width:1.25px;--cartiglio-leader-edge-width:3px;--cartiglio-weight:1;
 --cartiglio-leader:GrayText;--cartiglio-accent:Highlight;--cartiglio-on-accent:HighlightText;
---cartiglio-number-rim:rgb(255 255 255/.9);--cartiglio-tone:var(--cartiglio-accent);--cartiglio-tone-edge:rgb(255 255 255/.85);--cartiglio-on-tone:var(--cartiglio-on-accent);--cartiglio-dim:rgb(10 14 18/.58);--cartiglio-grid-size:13px;--cartiglio-grid-line-width:1px}
+--cartiglio-number-rim:rgb(255 255 255/.9);--cartiglio-tone:var(--cartiglio-accent);--cartiglio-tone-edge:rgb(255 255 255/.85);--cartiglio-on-tone:var(--cartiglio-on-accent);--cartiglio-dim:rgb(10 14 18/.58);--cartiglio-grid-size:13px;--cartiglio-grid-line-width:1px;
+--cartiglio-font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--cartiglio-number-font:var(--cartiglio-font)}
 :where(svg.cartiglio){position:absolute;inset:0;overflow:visible;pointer-events:none}
 :where(.cartiglio .cartiglio-edge,.cartiglio .cartiglio-ink){fill:none;stroke-linejoin:round;stroke-linecap:round}
 :where(.cartiglio .cartiglio-edge){stroke-width:calc(var(--cartiglio-edge-width) * var(--cartiglio-weight))}
@@ -36,7 +41,7 @@ export const CARTIGLIO_CSS = `
 
 :where(.cartiglio .cartiglio-number-rim){fill:var(--cartiglio-number-rim)}
 :where(.cartiglio .cartiglio-number){fill:var(--cartiglio-accent)}
-:where(.cartiglio .cartiglio-number-digit){fill:var(--cartiglio-on-accent);font-weight:700;font-family:inherit}
+:where(.cartiglio .cartiglio-number-digit){fill:var(--cartiglio-on-accent);font-weight:700;font-family:var(--cartiglio-number-font);font-variant-numeric:tabular-nums lining-nums}
 :where(.cartiglio .cartiglio-dim){fill:var(--cartiglio-dim)}
 :where(.cartiglio .cartiglio-tone .cartiglio-ink,.cartiglio .cartiglio-tone .cartiglio-leader){stroke:var(--cartiglio-tone)}
 :where(.cartiglio .cartiglio-tone .cartiglio-edge){stroke:var(--cartiglio-tone-edge)}
@@ -44,5 +49,5 @@ export const CARTIGLIO_CSS = `
 :where(.cartiglio .cartiglio-tone .cartiglio-number){fill:var(--cartiglio-tone)}
 :where(.cartiglio .cartiglio-tone .cartiglio-number-digit){fill:var(--cartiglio-on-tone)}
 :where(.cartiglio .cartiglio-grid-line){stroke-width:var(--cartiglio-grid-line-width);opacity:.85}
-:where(.cartiglio .cartiglio-grid-name){fill:var(--cartiglio-ink-light);stroke:var(--cartiglio-edge-light);stroke-width:.22em;paint-order:stroke;font-weight:700;font-size:min(var(--cartiglio-grid-size),var(--cartiglio-grid-cap,999px));font-family:inherit}
+:where(.cartiglio .cartiglio-grid-name){fill:var(--cartiglio-ink-light);stroke:var(--cartiglio-edge-light);stroke-width:.22em;paint-order:stroke;font-weight:700;font-size:min(var(--cartiglio-grid-size),var(--cartiglio-grid-cap,999px));font-family:var(--cartiglio-font)}
 `;

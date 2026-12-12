@@ -39,7 +39,7 @@ test('an address that names no spot is kept with its problem, never drawn', () =
   assert.deepEqual(r.callouts.map((c) => c.problem ?? 'ok'), ['unknown-spot', 'missing-axis', 'ok']);
   const html = applyPictureCallouts(slide('@callout{[{Gone, for=J9}, {Here, for=B2}]}'));
   assert.deepEqual(modelOf(html).callouts.map((c) => c.n), [1], 'the drawn callouts are numbered 1..N');
-  assert.match(html, /data-n="1"[^>]*><span class="picture-callout-n" aria-hidden="true">1<\/span><span class="picture-callout-text">Here</);
+  assert.match(html, /data-n="1"[^>]*><span class="picture-callout-n" aria-hidden="true"><span class="picture-callout-digit">1<\/span><\/span><span class="picture-callout-text">Here</);
 });
 
 test('the paragraph leaves the slide, and the list sits right after the panel', () => {
@@ -322,4 +322,15 @@ test('each label look the author asks for reaches the page', () => {
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plate}'), ['plate', 'plate']);
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4}], label=plain}'), ['plain', 'plain']);
   assert.deepEqual(look('@callout{[{A, for=C3}, {B, for=D4, label=tag}]}'), [undefined, 'tag'], 'unset writes nothing');
+});
+
+// A callout reads in the deck's chart voice (owner, 2026-12-12): its words in `--chart-text-face`, its numbers in
+// `--chart-figure-face` with tabular lining figures, and Cartiglio's faces pointed at the same tokens.
+// FALSIFIABLE: the labels and numbers inherited the section's face and Cartiglio's digits the page's.
+test('callouts take the deck chart faces', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/base/base.media.css'), 'utf8');
+  assert.match(css, /--cartiglio-font: var\(--chart-text-face\);/);
+  assert.match(css, /--cartiglio-number-font: var\(--chart-figure-face\);/);
+  assert.match(css, /section > \.picture-callouts \{[^}]*font-family: var\(--chart-text-face\);/);
+  assert.match(css, /\.picture-callout-n \{[^}]*font-family: var\(--chart-figure-face\);[^}]*tabular-nums lining-nums;/);
 });

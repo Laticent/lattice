@@ -218,3 +218,16 @@ describe('overlaySvg weight and widths', () => {
 		expect(CARTIGLIO_CSS).toContain(':where(.cartiglio .cartiglio-leader){fill:none;stroke:var(--cartiglio-leader);stroke-width:calc(var(--cartiglio-leader-width) * var(--cartiglio-weight))}');
 	});
 });
+
+// Fonts are input (owner, 2026-12-12): the host passes its faces as `--cartiglio-font` and `--cartiglio-number-font`,
+// and a host with none gets the system sans-serif. FALSIFIABLE: the digit and the grid names inherited the page's font.
+describe('fonts are input, with a sensible default', () => {
+	it('declares both font tokens with a system default, and the drawing reads them', async () => {
+		const { CARTIGLIO_CSS } = await import('./styles.js');
+		expect(CARTIGLIO_CSS).toMatch(/--cartiglio-font:system-ui,[^;]*sans-serif;/);
+		expect(CARTIGLIO_CSS).toContain('--cartiglio-number-font:var(--cartiglio-font)');
+		expect(CARTIGLIO_CSS).toMatch(/cartiglio-number-digit\)\{[^}]*font-family:var\(--cartiglio-number-font\)[^}]*tabular-nums lining-nums/);
+		expect(CARTIGLIO_CSS).toMatch(/cartiglio-grid-name\)\{[^}]*font-family:var\(--cartiglio-font\)/);
+		expect(CARTIGLIO_CSS).not.toContain('font-family:inherit');
+	});
+});
