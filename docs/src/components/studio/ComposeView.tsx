@@ -59,6 +59,7 @@ import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
 import { mathInlineNodeView, rawBlockNodeView } from './raw-node-view';
 import { blurToDoorbell, undoChord, undoOwner } from './studio-filo';
 import { TableControls } from './table-controls';
+import { loadTitleWriter } from './title-writer';
 import { tourChromeOverlap } from './tour-chrome';
 import { useRailLayout, useVisualViewport } from './use-visual-viewport';
 
@@ -754,12 +755,14 @@ function formatSyncPlugin() {
 	});
 }
 
-// THE LINT CORE, for the title row's guess and writer (lib/authoring/slide-titles.js). Loaded on demand, as StudioShell
+// THE LINT CORE, for the title row's guess (lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
 // loads ./deck-lint: the core is 256 KB the first slide does not need. Null until it arrives.
 // biome-ignore lint/suspicious/noExplicitAny: the lint core's own CJS shape.
 let titleCore: any = null;
 // biome-ignore lint/suspicious/noExplicitAny: as above.
 let titleCoreLoading: Promise<any> | null = null;
+// The title writer, once its first Done has loaded it (./title-writer).
+let titleWriter: Awaited<ReturnType<typeof loadTitleWriter>> = null;
 const loadTitleCore = () =>
 	(titleCoreLoading ??= import('./deck-lint')
 		.then((m) => m.loadLintCore())
@@ -1330,11 +1333,18 @@ class SlideView {
 		const pos = this.getPos();
 		const node = this.view.state.doc.nodeAt(pos);
 		if (!node || node.type.name !== 'slide') return;
-		const core = titleCore;
-		if (!core?.setTitleField) return;
+		const writer = titleWriter;
+		if (!writer) {
+			// The writer (docs/src/components/studio/slide-title-edit.mjs) loads on the first Done, then this writes the title.
+			void loadTitleWriter().then((w) => {
+				titleWriter = w;
+				if (w && !this.ac.signal.aborted) this.commitTitle();
+			});
+			return;
+		}
 		const directives = [...((node.attrs.directives as string[]) || [])];
 		const at = directives.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
-		const written = core.setTitleField(at >= 0 ? directives[at] : '', value);
+		const written = writer.setTitleField(at >= 0 ? directives[at] : '', value);
 		if (!written) return;
 		if (at >= 0) directives[at] = written;
 		else directives.unshift(written);

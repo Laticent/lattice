@@ -49,8 +49,9 @@ describe('ComposeView — the title row', () => {
 		fireEvent.input(input, { target: { value: 'Customer voice' } });
 		expect(onChange).not.toHaveBeenCalled();
 		fireEvent.click(row.querySelector('.cs-title-done') as HTMLButtonElement);
+		// The writer (docs/src/components/studio/slide-title-edit.mjs) loads on the first Done, so the title lands when it arrives.
+		await vi.waitFor(() => expect((view.state.doc.child(1).attrs.directives as string[]).join('\n')).toContain('title=Customer voice'), { timeout: 15000 });
 		const dirs = view.state.doc.child(1).attrs.directives as string[];
-		expect(dirs.join('\n')).toContain('title=Customer voice');
 		expect(dirs.join('\n')).toContain('layout=quote');
 		// Saved: the field shows the recorded title, no longer a guess, and Done waits for a change.
 		expect((rowOf(view, 1).querySelector('.cs-title-tag') as HTMLElement).hidden).toBe(true);

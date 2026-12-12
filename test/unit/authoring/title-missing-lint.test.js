@@ -12,7 +12,11 @@ const { buildVocab } = require('../../../lib/authoring/lint');
 const { loadAll } = require('../../../lib/components');
 
 const { findTitleMissing, titleGuess, lintTextWith, fixAllDetailed } = core;
-const { applyTitle, setTitleField } = core;
+// The writer lives outside the lint core (docs/src/components/studio/slide-title-edit.mjs, loaded by the Studio on Done); it reads the
+// lint's pane catalog, as the Studio hands it in.
+const edit = require('../../../docs/src/components/studio/slide-title-edit.mjs');
+const applyTitle = (src, f, title) => edit.applyTitle(src, f, title, { specs: core.PANE_SPEC });
+const { setTitleField } = edit;
 const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
 const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 const lint = (src) => lintTextWith(src, vocab).filter((f) => f.rule === 'title-missing');
