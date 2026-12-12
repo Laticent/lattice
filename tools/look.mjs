@@ -65,9 +65,10 @@ export function takeFlag(args, flag) {
 }
 
 function run(cmd, args) {
-  const r = spawnSync(cmd, args, { stdio: 'inherit', env: captureEnv() });
+  const r = spawnSync(cmd, args, { stdio: ['inherit', 'inherit', 'pipe'], encoding: 'utf8', env: captureEnv() });
   if (r.error) throw r.error;
-  if (r.status === 2 && args[0] === CAPTURE && captureHint()) console.error(captureHint());
+  process.stderr.write(r.stderr ?? '');
+  if (r.status === 2 && /needs Playwright/.test(r.stderr ?? '') && captureHint()) console.error(captureHint());
   return r.status ?? 1;
 }
 

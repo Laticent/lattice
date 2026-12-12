@@ -32,11 +32,13 @@ import math
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+import threading
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 DEFAULTS = {"max_edge": 1920, "widths": [1440, 820, 390], "modes": ["light", "dark"], "zoom": [1], "delay": 0}
@@ -50,6 +52,13 @@ flags for both: --chrome PATH (a Chrome or Chromium to use instead of Playwright
 
 class UsageError(Exception):
     pass
+
+
+class Interrupted(Exception):
+    """A capture stopped by a signal; `code` is the exit status (130 for Ctrl-C, 143 for SIGTERM)."""
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
 
 
 # The PDF engines both scripts name; each runs auto, poppler and its own fallback (mupdf here, pdfjs in capture.mjs).
@@ -264,18 +273,44 @@ def pdf_poppler(file, opts, stem):
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     pages = parse_pages(opts["pages"], count)
     workers = min(4, os.cpu_count() or 1)
+    # Ctrl-C or SIGTERM stops the workers at once and cleans up, as capture.mjs does. The handler only
+    # sets a flag and kills: a KeyboardInterrupt raised mid-thread-start breaks threading's own state.
+    # One lock covers "stopped?" and "start a pdftoppm", so a stop cannot slip between them.
+    procs, lock, stopped = [], threading.Lock(), []
+
+    def on_signal(signum, _frame):
+        with lock:
+            stopped.append(signum)
+            for p in procs:
+                p.kill()
+
     tmp = tempfile.mkdtemp(prefix=".capture-", dir=opts["out"])
+    saved = {sig: signal.signal(sig, on_signal) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
         def worker(i, runs):
             for first, last in runs:
-                r = subprocess.run(["pdftoppm", "-f", str(first), "-l", str(last), "-png", "-scale-to",
-                                    str(opts["max_edge"]), file, os.path.join(tmp, f"w{i}")],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-                if r.returncode != 0:  # report pdftoppm's own words, as capture.mjs does
-                    raise RuntimeError(r.stderr.strip() or f"pdftoppm exited {r.returncode}")
+                with lock:
+                    if stopped:
+                        return
+                    p = subprocess.Popen(["pdftoppm", "-f", str(first), "-l", str(last), "-png", "-scale-to",
+                                          str(opts["max_edge"]), file, os.path.join(tmp, f"w{i}")],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                    procs.append(p)
+                err = p.communicate()[1]
+                if p.returncode != 0 and not stopped:  # report pdftoppm's own words, as capture.mjs does
+                    raise RuntimeError(err.strip() or f"pdftoppm exited {p.returncode}")
         batches = poppler_batches(pages, workers)
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
-            list(pool.map(lambda job: worker(*job), enumerate(batches)))  # list() re-raises a worker's error
+            futures = [pool.submit(worker, i, runs) for i, runs in enumerate(batches)]
+            # Wait in short steps: the OS may hand a signal to a worker thread, and Python runs the
+            # handler only when the main thread wakes.
+            pending = set(futures)
+            while pending:
+                _, pending = wait(pending, timeout=0.2)
+        if stopped:
+            raise Interrupted(130 if stopped[0] == signal.SIGINT else 143)
+        for f in futures:
+            f.result()  # re-raises a worker's error
         # pdftoppm names its files <prefix>-<page>, zero-padded to its own width; rename to ours, in page order.
         made = {int(re.search(r"-(\d+)\.png$", f).group(1)): f for f in os.listdir(tmp)}
         for p in pages:
@@ -283,6 +318,8 @@ def pdf_poppler(file, opts, stem):
             os.replace(os.path.join(tmp, made[p]), out)
             wrote(out)
     finally:
+        for sig, handler in saved.items():
+            signal.signal(sig, handler)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -303,6 +340,7 @@ def capture_pdf(opts):
     file = opts["target"]
     if not os.path.exists(file):
         raise UsageError(f"no such file: {file}")
+    os.makedirs(opts["out"], exist_ok=True)  # only once the target exists: a typo makes no folder
     stem = stem_of(file)
     poppler = has("pdftoppm") and has("pdfinfo")
     engine = opts["engine"]
@@ -324,6 +362,7 @@ STORAGE_SEED = """pairs => { try { for (const [k, v] of pairs) localStorage.setI
 def capture_web(opts):
     if not is_url(opts["target"]) and not os.path.exists(opts["target"]):
         raise UsageError(f"no such file: {opts['target']} (a URL needs its scheme, such as http://)")
+    os.makedirs(opts["out"], exist_ok=True)
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -408,9 +447,12 @@ def main(argv):
         opts = parse_args(argv)
         if opts["command"] == "doctor":
             return doctor()
-        os.makedirs(opts["out"], exist_ok=True)
         (capture_pdf if opts["command"] == "pdf" else capture_web)(opts)
         return 0
+    except Interrupted as err:
+        return err.code
+    except KeyboardInterrupt:
+        return 130
     except UsageError as err:
         # A usage error prints whole (it may be the usage text); anything else, its first line.
         print(f"capture: {err}", file=sys.stderr)

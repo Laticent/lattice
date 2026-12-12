@@ -356,6 +356,7 @@ async function pdfPdfjs(file, opts, stem) {
 async function capturePdf(opts) {
   const file = opts.target;
   if (!fs.existsSync(file)) throw new UsageError(`no such file: ${file}`);
+  fs.mkdirSync(opts.out, { recursive: true }); // only once the target exists: a typo makes no folder
   const stem = stemOf(file);
   const poppler = has('pdftoppm') && has('pdfinfo');
   const engine = opts.engine === 'auto' ? (poppler ? 'poppler' : 'pdfjs') : opts.engine;
@@ -370,6 +371,7 @@ async function capturePdf(opts) {
 
 async function captureWeb(opts) {
   if (!isUrl(opts.target) && !fs.existsSync(opts.target)) throw new UsageError(`no such file: ${opts.target} (a URL needs its scheme, such as http://)`);
+  fs.mkdirSync(opts.out, { recursive: true });
   const target = isUrl(opts.target) ? opts.target : fileUrl(path.resolve(opts.target));
   const stem = stemOf(opts.target);
   const browser = await launch(opts);
@@ -454,7 +456,6 @@ export async function main(argv) {
     }
     const opts = parseArgs(argv);
     if (opts.command === 'doctor') return await doctor();
-    fs.mkdirSync(opts.out, { recursive: true });
     if (opts.command === 'pdf') await capturePdf(opts);
     else await captureWeb(opts);
     return 0;

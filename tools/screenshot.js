@@ -69,7 +69,7 @@ function main() {
     const r = spawnSync(process.execPath, [CAPTURE, ...a.args, '--out', tmp], { encoding: 'utf8', env: captureEnv() });
     if (r.status !== 0) {
       process.stderr.write(r.stderr || r.stdout);
-      if (r.status === 2 && captureHint()) console.error(captureHint());
+      if (r.status === 2 && /needs Playwright/.test(r.stderr) && captureHint()) console.error(captureHint());
       console.error('screenshot failed');
       return r.status ?? 1;
     }

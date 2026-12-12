@@ -189,8 +189,12 @@ test('the shared cases hold what the skill promises', async () => {
 // usage errors. Same stdout, same stderr, same exit code.
 const RUNS = [[], ['--help'], ['pdf'], ['pdf', 'missing.pdf'], ['web', 'missing.html'], ['web', 'localhost:3000'], ['web', 'http://x', '--widths', '2560'], ['web', 'http://x', '--zoom', ''], ['pdf', 'a.pdf', '--engine', 'gs'], ['bogus', 'x']];
 
+// Run from an empty temp folder, never the scripts' own (published) folder.
+const RUN_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-runs-'));
+test.after(() => fs.rmSync(RUN_DIR, { recursive: true, force: true }));
+
 function runBoth(args) {
-  const opts = { encoding: 'utf8', cwd: DIR };
+  const opts = { encoding: 'utf8', cwd: RUN_DIR };
   const node = spawnSync(process.execPath, [NODE, ...args], opts);
   const py = spawnSync('python3', ['-I', '-B', PY, ...args], opts);
   return [node, py].map((r) => ({ status: r.status, stdout: r.stdout, stderr: r.stderr }));
@@ -206,6 +210,7 @@ test('both scripts, run as commands, print the same text and exit the same way',
   const [bad] = runBoth(['web', 'missing.html']);
   assert.equal(bad.status, 2, 'a missing file is bad usage, exit 2');
   assert.match(bad.stderr, /^capture: no such file: missing\.html/);
+  assert.deepEqual(fs.readdirSync(RUN_DIR), [], 'a bad target makes no output folder');
 });
 
 /** The flags a script's usage text names. */
@@ -233,7 +238,7 @@ function fakePoppler() {
   fs.writeFileSync(path.join(bin, 'pdfinfo'), '#!/bin/sh\necho "Pages:          8"\n', { mode: 0o755 });
   // fail: print pdftoppm's own error. slow: mark the start in the temp folder, then hang.
   // Only a render call (-png) acts; the scripts' `pdftoppm -v` probe just succeeds.
-  const toppm = '#!/bin/sh\ncase " $* " in *" -png "*) ;; *) exit 0 ;; esac\nfor a; do prefix=$a; done\nif [ "$FAKE_PDFTOPPM" = fail ]; then echo "Syntax Error: boom" >&2; exit 1; fi\n: > "$prefix-started.png"\nexec sleep 3\n';
+  const toppm = '#!/bin/sh\ncase " $* " in *" -png "*) ;; *) exit 0 ;; esac\nfor a; do prefix=$a; done\nif [ "$FAKE_PDFTOPPM" = fail ]; then echo "Syntax Error: boom" >&2; exit 1; fi\n: > "$prefix-started.png"\nexec sleep 30\n';
   fs.writeFileSync(path.join(bin, 'pdftoppm'), toppm, { mode: 0o755 });
   const out = path.join(dir, 'out');
   fs.mkdirSync(out);
@@ -261,7 +266,7 @@ test('a pdftoppm failure prints its own words from both scripts, exits 1 and lea
 });
 
 /** Resolves once `check()` is true, polling a file-system condition; rejects after `ms`. */
-function until(check, ms = 10000) {
+function until(check, ms = 15000) {
   const end = Date.now() + ms;
   return new Promise((resolve, reject) => {
     const tick = () => (check() ? resolve() : Date.now() > end ? reject(new Error('timed out waiting')) : setTimeout(tick, 20));
@@ -276,13 +281,23 @@ for (const [name, cmd, pre] of [
   test(`Ctrl-C during a PDF capture leaves no temp folder in the output folder (${name})`, async () => {
     const f = fakePoppler();
     try {
-      const child = spawn(cmd, [...pre, 'pdf', path.join(f.dir, 'a.pdf'), '--engine', 'poppler', '--out', f.out], { env: f.env, stdio: 'ignore' });
-      const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
+      const child = spawn(cmd, [...pre, 'pdf', path.join(f.dir, 'a.pdf'), '--engine', 'poppler', '--out', f.out], { env: f.env, stdio: ['ignore', 'ignore', 'pipe'] });
+      let stderr = '';
+      child.stderr.on('data', (d) => (stderr += d));
+      const exited = new Promise((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
       // Wait until a worker is writing into the temp folder, then interrupt the script alone.
       await until(() => f.leftovers().some((d) => fs.readdirSync(path.join(f.out, d)).length > 0));
       child.kill('SIGINT');
-      const { code, signal } = await exited;
-      assert.ok(code === 130 || signal === 'SIGINT', `stopped by the interrupt (code ${code}, signal ${signal})`);
+      // The fake pdftoppm hangs 30s: a script that waited for its workers would miss this deadline.
+      const late = new Promise((_, reject) =>
+        setTimeout(() => {
+          child.kill('SIGKILL'); // a red run must not leave the script behind
+          reject(new Error('still running 15s after Ctrl-C: it waited for its workers'));
+        }, 15000).unref(),
+      );
+      const { code, signal } = await Promise.race([exited, late]);
+      assert.equal(code, 130, `exits 130 on the interrupt (signal ${signal})`);
+      assert.equal(stderr, '', 'a quiet stop, no traceback');
       assert.deepEqual(f.leftovers(), []);
     } finally {
       fs.rmSync(f.dir, { recursive: true, force: true });
