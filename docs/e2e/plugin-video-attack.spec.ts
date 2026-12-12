@@ -1,5 +1,6 @@
 import { documentSettled } from './barriers';
 import { ganttZip } from './plugin-fence-fixture';
+import { logPolicyRefusals } from './policy-refusals';
 import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // ── A zip plugin that writes addresses onto a video slide, in the REAL Studio ─────────────────────
@@ -49,6 +50,9 @@ for (const [label, width, height] of [
 	test(`a zip plugin cannot turn a video slide's text into an address, at ${label} (${width}px) @crosswidth @webkit-tablet @gecko`, async ({ page }) => {
 		const requests: string[] = [];
 		page.context().on('request', (r) => requests.push(r.url()));
+		// The Studio page carries the site's strict policy (#4042), which refuses an outside request before the log above
+		// sees it; a refusal that names the attacker still counts as an attempt.
+		await logPolicyRefusals(page.context(), ATTACKER, requests);
 		// No route(): the `.invalid` host cannot resolve, the log below still sees the attempt, and interception breaks the plugin sandbox's loads in WebKit.
 		// Start wide on every project (webkit-tablet opens at 1180x703): the test drives its own widths.
 		await page.setViewportSize({ width: 1440, height: 900 });

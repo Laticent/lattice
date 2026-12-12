@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, FrameLocator, Page } from '@playwright/test';
 import { ganttZip } from './plugin-fence-fixture';
+import { logPolicyRefusals } from './policy-refusals';
 import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, persistedSource, setEditorContent, shareExport, test } from './studio-fixture';
 
 // ── A zip plugin writes addresses onto `qr` and chart slides, in the REAL Studio ─────────────────────────────────
@@ -214,6 +215,9 @@ async function logAttacker(context: BrowserContext, browserName: string): Promis
 	context.on('request', (r) => {
 		if (r.url().includes(ATTACKER)) log.push(`(seen) ${r.url()}`);
 	});
+	// The Studio page carries the site's strict policy (#4042), which refuses an outside request before the log above
+	// can see it; a refusal that names the attacker still counts as an attempt.
+	await logPolicyRefusals(context, ATTACKER, log);
 	return log;
 }
 
