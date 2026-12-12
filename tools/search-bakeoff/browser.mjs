@@ -16,7 +16,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { deckCorpus, docsCorpus, FIELDS, WEIGHTS } from './corpora.mjs';
@@ -87,7 +87,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const served = { bytes: 0, files: new Set() };
 const server = createServer((rq, rs) => {
 	try {
-		const p = join(work, decodeURIComponent(rq.url.split('?')[0]));
+		// Serve only files inside the scratch folder: a path that resolves outside it is refused.
+		const p = resolve(work, `.${decodeURIComponent(new URL(rq.url, 'http://x').pathname)}`);
+		if (p !== work && !p.startsWith(work + sep)) throw new Error('outside the served folder');
 		const body = readFileSync(p.endsWith('/') ? join(p, 'index.html') : p);
 		if (rq.url.startsWith('/pf-')) served.bytes += body.length;
 		served.files.add(rq.url.split('?')[0]);
@@ -97,7 +99,8 @@ const server = createServer((rq, rs) => {
 		rs.writeHead(404);
 		rs.end();
 	}
-}).listen(0);
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 // ── 4. timings in Chromium ───────────────────────────────────────────────────
