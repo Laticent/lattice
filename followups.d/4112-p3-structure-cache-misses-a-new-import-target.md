@@ -23,4 +23,6 @@ fix       — key the cache on the existence of each `docs/src/playground/*.gene
             the cache when one is newer than it), or re-resolve `couldNotResolve` edges with
             `fs.existsSync` before reporting them. Add a failing arm: a cached run, then create the
             target, then the check must pass.
+done when — a failing arm proves it: run the check with a cached graph, create the missing
+            target, and the next check passes without deleting the cache.
 workaround — `rm -rf node_modules/.cache/dependency-cruiser-structure`, then rerun.
