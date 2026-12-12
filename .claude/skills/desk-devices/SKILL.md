@@ -13,7 +13,7 @@ argument-hint: "[unverified | suites | harness | followups]"
 # 📱 Devices Desk
 
 Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
-your lane first") and §The raise loop, `engineering/development.md` §Platform suites (macOS and Windows) and its
+your lane first") and §The raise loop, `engineering/development/platform-suites.md` §Platform suites (macOS and Windows) and its
 `/harness` commands, and `engineering/gotchas/` for iOS and Windows
 (`grep -rln -iE 'ios|safari|windows' engineering/gotchas/`). Tag this session `desk:devices`
 and `ui:pinned`.

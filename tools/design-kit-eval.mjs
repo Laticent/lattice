@@ -68,6 +68,8 @@ export const ROUTES = [
   { slug: 'real-data', text: 'Our product card looks fine in the mockup. Make sure it holds up with real data before launch.', expect: ['review-break-it'], ok: ['review-jank', 'review-screen'] },
   { slug: 'jumping-toolbar', text: 'The toolbar jumps down whenever the document title wraps to a second line.', expect: ['review-jank'], ok: ['web-layout', 'design-space', 'review-break-it'] },
   { slug: 'hero-ship', text: 'I designed a landing page hero. Is it good enough to ship?', expect: ['design-taste', 'review-screen'], ok: ['design-type', 'design-color', 'design-space'] },
+  { slug: 'pdf-visual-qa', text: 'Do a visual QA pass on this exported PDF report before I send it to the board.', expect: ['review-screen'], ok: ['design-taste', 'review-a11y', 'design-type'] },
+  { slug: 'site-visual-qa', text: 'Run visual QA on our marketing site at desktop, tablet and phone, light and dark.', expect: ['review-screen'], ok: ['design-taste', 'review-a11y', 'review-jank', 'web-layout'] },
   { slug: 'dashboard-shot', text: 'Here is a screenshot of our dashboard. Review it and fix what looks off.', expect: ['review-screen'], ok: ['design-taste', 'review-a11y', 'design-space', 'design-type', 'design-color'] },
   { slug: 'designer-notes', text: 'Our designer keeps rejecting my UI changes with the same comments. Write down what they want so I stop repeating the mistakes.', expect: ['review-learn-taste'], ok: ['design-taste'] },
   { slug: 'fluid-type', text: "Make our blog's font sizes scale smoothly between phone and desktop without media queries.", expect: ['web-type'], ok: ['design-type'] },

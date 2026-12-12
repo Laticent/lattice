@@ -128,6 +128,8 @@ export function WebpageOptionsPanel({
 	// is opened (ShareSheet renders it conditionally), so this mount-time default already
 	// re-syncs — no effect needed, so an explicit user pick is never silently clobbered.
 	const [scheme, setScheme] = React.useState<Scheme>(defaultScheme);
+	// Held while the narration quote is measured: the bill comes before the button (NarrationExportOptions).
+	const [narrationPending, setNarrationPending] = React.useState(false);
 
 	const SCHEMES: { value: Scheme; label: string; icon: React.ReactNode }[] = [
 		{ value: 'light', label: 'Light', icon: <Sun className="size-3.5" /> },
@@ -276,6 +278,7 @@ export function WebpageOptionsPanel({
 							: null
 					}
 					onExportAnyway={() => launch({ ...narration, allowPartial: true })}
+					onPendingChange={setNarrationPending}
 				/>
 			</section>
 
@@ -283,12 +286,12 @@ export function WebpageOptionsPanel({
 				<button
 					type="button"
 					data-demo="html-download"
-					disabled={busy}
+					disabled={busy || narrationPending}
 					onClick={() => launch(narration)}
 					className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-[13.5px] font-semibold text-[var(--on-accent,#fff)] hover:opacity-90 disabled:opacity-60"
 				>
-					{busy ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}
-					{busy ? status || 'Exporting…' : 'Download webpage'}
+					{busy || narrationPending ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}
+					{busy ? status || 'Exporting…' : narrationPending ? 'Measuring narration…' : 'Download webpage'}
 				</button>
 				{/* Cancel exists because a bake can run for minutes on an unrehearsed deck, and the
 				    only thing worse than a long wait is one you cannot stop. Everything already

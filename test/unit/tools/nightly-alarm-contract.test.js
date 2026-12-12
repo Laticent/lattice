@@ -113,7 +113,7 @@ const COMMENTS_ONLY = {
   'overflow-nightly.yml::overflow':
     'baseline-scored — the tool calls itself a RATCHET against committed per-deck clip counts, ' +
     'and overflow:bless raises the floor',
-  'fit-nightly.yml::fit':
+  'fit-nightly.yml::fit-report':
     'baseline-scored — a ratchet against committed per-component clip, unreadable and lost counts in ' +
     'test/fit/baseline.json, and --bless raises the floor',
   // The suite runs in `e2e` legs (eight from 2026-10-29, twelve from 2026-12-04); `e2e-report` joins them and owns the issue.
@@ -129,8 +129,8 @@ const COMMENTS_ONLY = {
     'absolute per run, but the cause it guards is the runner\'s network, which can pass one night ' +
     'and fail the next on the same image',
   'studio-e2e-nightly.yml::player-parity':
-    'absolute per run, but the gap it guards depends on the deck: three decks matching tonight do ' +
-    'not prove a new runtime stamp is absent from a fourth',
+    'absolute per run, but the gap it guards depends on the deck: the 27 corpus decks matching tonight ' +
+    'do not prove a new runtime stamp is absent from a deck outside it',
   'webkit-baselines-nightly.yml::audit':
     'absolute per run, but its tolerance lives in the workflow and the tool, and widening it ' +
     'turns a night green without moving a label — the same shape as a re-bless',

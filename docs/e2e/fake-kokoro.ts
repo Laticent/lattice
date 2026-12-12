@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-// A STAND-IN FOR kokoro-js, served at https://esm.run/kokoro-js by the specs that load the on-device voice. It has the
+// A STAND-IN FOR kokoro-js, served at https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm by the specs that load the on-device voice. It has the
 // one surface the voice worker (src/playground/kokoro-worker.js) calls, and its `from_pretrained` waits until the TEST
 // says the "download" is done, so a spec decides when the voice arrives.
 //

@@ -109,6 +109,10 @@ const STEPS = [
   // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
   // loads lib/core.
   { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
+  // Lente, the deck's state machine (2026-12-11-lente-deck-state-machine.md): lib/core/lente-host.mjs imports
+  // `@laticent/lente`, and the deck outliner reaches it from every editor, so it builds in the FOREGROUND, before anything
+  // that loads lib/core.
+  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   // Mosaico, the box-packing library (2026-10-16-mosaico-layout-library.md). FOREGROUND and this
   // early because the collage transform requires `@laticent/mosaico` at load time, so any step
   // that loads the component transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
@@ -117,6 +121,11 @@ const STEPS = [
   // layout's shape (lib/core/image-dimensions.js, which the transformer registry loads) requires `@laticent/lastra`,
   // and the PDF writer, player-core and CLI bundles inline it through the export spine.
   { label: 'Lastra library dist (ESM + .d.ts)', script: 'build-lastra-lib.js', uncommitted: true },
+  // Cartiglio, callouts on pictures (2026-12-09-image-callouts.md §9). FOREGROUND and early for the same reason: the
+  // picture-callouts kernel requires `@laticent/cartiglio/address` and the runtime pass `@laticent/cartiglio`. The
+  // export page has no modules, so the placer is then bundled as an IIFE string from that dist.
+  { label: 'Cartiglio library dist (ESM + .d.ts)', script: 'build-cartiglio-lib.js', uncommitted: true },
+  { label: 'Cartiglio export-page bundle', script: 'build-cartiglio-bundle.js', uncommitted: true },
   // Fluido, the fit-policy core (2026-10-27-fluid-layout-library.md). FOREGROUND and early for the
   // same reason: the split kernels require `@laticent/fluido` at load time.
   { label: 'Fluido library dist (ESM + .d.ts)', script: 'build-fluido-lib.js', uncommitted: true },
@@ -282,9 +291,6 @@ const STEPS = [
   // Cenno has no byte budget; its README carries a per-module size table instead, kept current here.
   { label: 'Cenno size table (README)', script: 'build-cenno-sizes.js' },
   { label: 'Filo library dist (ESM + .d.ts)', script: 'build-filo-lib.js', uncommitted: true },
-  // Lente has no root consumer today, but its package.json promises ./dist/index.mjs
-  // and it is a workspace member, so it must build like its siblings or publish breaks.
-  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   { label: 'Suono library dist (ESM + .d.ts)', script: 'build-suono-lib.js', uncommitted: true },
   // Tavola is a browser library (the Studio's live collaboration); nothing at the root
   // requires it, but it publishes ./dist like its siblings, so it builds like them.
@@ -372,7 +378,6 @@ const BACKGROUND_LABELS = new Set([
   'Battuta library dist (ESM + .d.ts)',
   'Cadenza library dist (ESM + .d.ts)',
   'Vetrina library dist (ESM + .d.ts)',
-  'Lente library dist (ESM + .d.ts)',
   'Suono library dist (ESM + .d.ts)',
 ]);
 
@@ -519,6 +524,9 @@ async function main(argv) {
     'docs/src/lib/mosaico/dist/index.mjs',
     // …and the image layout's shape reads picture headers through `@laticent/lastra` (2026-11-13-image-library.md).
     'docs/src/lib/lastra/dist/index.mjs',
+    // …and picture callouts read addresses through `@laticent/cartiglio/address` (2026-12-09-image-callouts.md).
+    'docs/src/lib/cartiglio/dist/index.mjs',
+    'docs/src/lib/cartiglio/dist/address.mjs',
     // …and the split kernels require `@laticent/fluido` (2026-10-27-fluid-layout-library.md).
     'docs/src/lib/fluido/dist/index.mjs',
     // …and lint-core's fix path requires `@laticent/squadra/driver` (2026-10-26-squadra-lint-library.md).

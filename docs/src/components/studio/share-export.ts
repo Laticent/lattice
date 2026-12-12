@@ -676,7 +676,17 @@ export async function shareHtmlPlayer(
 			import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()),
 		]),
 	);
-	const fontCss = await fontMod.buildFontEmbedCss(`${out.html}\n${getFrontMatter(source, 'title') || ''}`, fontSetting);
+	// The symbol slices come from the CLI's own text (lib/fonts/symbol-faces.js `exportSymbolText`): the slides, the title, the
+	// deck's `style:` CSS and the glyphs its sheet draws on these slides, so a theme's CSS ✓ ships here as it does there.
+	const fmText = (source.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] ?? '';
+	const titleText = getFrontMatter(source, 'title') || '';
+	const symbolText = fontMod.exportSymbolText({
+		slidesHtml: out.html,
+		title: titleText,
+		globalCss: coreMod.exportGlobalCss(fmText, ''),
+		sheetCss: unwrapFlatSheet(out.flatCss ?? out.css),
+	});
+	const fontCss = await fontMod.buildFontEmbedCss(`${out.html}\n${titleText}`, fontSetting, { symbolText });
 	const notesCore = (authoringMod as unknown as { notesCore: NotesCore }).notesCore;
 	const splitSectionsCore = (authoringMod as unknown as { splitSectionsCore: SplitSectionsCore }).splitSectionsCore;
 	// THE FOUR NOTES, LIFTED ONCE, BEFORE ANYTHING TOUCHES THE MARKUP. `@note`, `@say`, `@alt`
@@ -713,7 +723,11 @@ export async function shareHtmlPlayer(
 	onStatus?.('Embedding images…');
 	const { inlineUrlMedia, browserFetchDataUri, describeMissingMedia, sourceHasWebPictures } = await import('../../../../lib/export/inline-url-media.mjs');
 	const mediaCache = new Map();
-	const fetchDataUri = browserFetchDataUri(fetch.bind(globalThis), { ownOrigin: location.origin, followRedirects: embedWebPictures });
+	// Another site's picture comes through the sealed picture frame (lib/packages/image-fetch-shell.mjs): the
+	// Studio's own policy admits no other site, by the owner's ruling (#3581, 2026-12-11). This site's own pictures
+	// still come through the page's fetch.
+	const fetchImpl = embedWebPictures ? (await import('@/lib/web-image-fetch')).framedFetch(location.origin) : fetch.bind(globalThis);
+	const fetchDataUri = browserFetchDataUri(fetchImpl, { ownOrigin: location.origin, followRedirects: embedWebPictures });
 	const withMedia = (html: string) => inlineUrlMedia(html, { baseUrl: document.baseURI, origins: [location.origin], anyWebOrigin: embedWebPictures, fetchDataUri, cache: mediaCache });
 	const media = await withMedia(out.html);
 	const placed = remoteRef.blockWebImages(media.html, []);
@@ -1039,7 +1053,6 @@ export async function shareHtmlPlayer(
 	// engine bundle that predates the `styles` option exporting what it did before.
 	const deckCss = unwrapFlatSheet(out.flatCss ?? out.css);
 	const css = deckCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '');
-	const fmText = (source.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] ?? '';
 	const deckStyle = sanitizeStyleText(coreMod.exportDeckStyleText({ w, h, deckCss: css, globalCss: coreMod.exportGlobalCss(fmText, slides) }));
 	const docHtml = buildSelfContainedDoc({
 		lang,

@@ -2933,6 +2933,7 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
   { file: 'lib/components/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
+  { file: 'lib/base/base.media.css', role: 'body-compact', count: 1, why: 'E4 callout labels on a picture, the chart callouts\' size (2026-12-09-image-callouts.md)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
   { file: 'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css', role: 'body-compact', count: 3, why: 'E4 chart text (grid cells are a chart, not a table)' },
   { file: 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css', role: 'body-compact', count: 1, why: 'E4 chart key (the legend)' },
@@ -4273,6 +4274,12 @@ function listRepoTextFiles(dir = ROOT, out = []) {
       // chunks. Their words are third-party identifiers (a formatter's own option
       // names, a DOM property), which no one here can rename.
       if (rel === 'docs/public/playground/fmt') continue;
+      // The desktop app's Rust build output (desktop/.gitignore). Cargo and Tauri write
+      // thousands of generated files here, including a copy of every docs/dist asset
+      // (`tauri-codegen-assets`), so one local desktop build turned this walk red on
+      // minified vendor code while a clean checkout and CI stayed green (#2354). `gen/` is
+      // Tauri's generated schema folder, also gitignored.
+      if (rel === 'desktop/src-tauri/target' || rel === 'desktop/src-tauri/gen') continue;
       // Same class, different producer: `release/` is the gitignored output of
       // a release run (tools/release.js). `notes-v<x.y.z>.md` is a verbatim
       // copy of a CHANGELOG section, so counting it double-charges a source that is
@@ -7636,6 +7643,13 @@ const SANCTIONED_EOL_BOUNDARIES = [
  */
 const SANCTIONED_EOL_NON_BOUNDARIES = [
   {
+    file: 'docs/src/lib/lente/doc.ts',
+    why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
+       + 'one normalization (2026-11-28-slide-spine-on-segno.md §3, §4), so the same deck hashes the same on every host. '
+       + 'The folded text is hashed and dropped; nothing reads it as markdown or writes it back. Lente is zero-dependency '
+       + '(checkLenteBoundary), so it cannot import normalizeSourceText.',
+  },
+  {
     file: 'tools/changesets.js',
     why: 'reads `.changeset/*.md`, which are committed text (LF by .gitattributes), and is itself the gate for them: '
        + '`changesetProblems` REJECTS a CR or a BOM by name before it parses, so normalizing at the read would hide the '
@@ -10734,7 +10748,7 @@ function checkMediaSourceCensus(errors, rows = require('../lib/core/media-source
   }
 }
 
-// ── Platform suites: the registry the macOS / Windows workflow runs (engineering/development.md § Platform suites) ──
+// ── Platform suites: the registry the macOS / Windows workflow runs (engineering/development/platform-suites.md § Platform suites) ──
 // `.github/platform-suites.json` lists checks that need a real macOS or Windows runner. A malformed entry would make the
 // planner drop a suite silently, and a `run` that names a deleted file fails only on the runner, a day later, so the gate reads
 // the registry on every build: each suite has a unique kebab-case name, a non-empty `os` from the runner labels we allow, a
@@ -11880,6 +11894,23 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
       );
     }
   }
+}
+
+// ── Cartiglio (docs/src/lib/cartiglio) — callouts on pictures ───────────────
+// Cartiglio reads callout addresses, maps them through a crop, picks ink and lays labels out, and
+// knows nothing about Lattice: the engine's glue (lifting the callout paragraph, decoding pixels,
+// the page's draw pass) lives OUTSIDE the folder (engineering/decisions/2026-12-09-image-callouts.md
+// §9). So the core imports nothing outside it, not even `node:`.
+const CARTIGLIO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cartiglio');
+function checkCartiglioBoundary(errors, dir = CARTIGLIO_DIR) {
+  checkStrictPackageImports(errors, dir, {
+    allowNode: false,
+    allowBare: new Set(),
+    describe: (rel, spec) =>
+      `${rel} imports '${spec}', which escapes the Cartiglio folder. Cartiglio has no dependencies and knows ` +
+      `nothing about Lattice, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
+      `lives outside it (engineering/decisions/2026-12-09-image-callouts.md §9).`,
+  });
 }
 
 // ── Filo (docs/src/lib/filo) — one undo history per document ────────────────
@@ -14589,6 +14620,8 @@ const NUL_TEXT_EXTENSIONS = [
   '.ignore',
   // Peggy grammar source (tools/parser-bakeoff/grammars/peggy/) — plain text.
   '.peggy',
+  // The desktop app (desktop/src-tauri): Rust source, and Cargo.lock, which is TOML.
+  '.rs', '.lock',
   // A vendored library's license text, beside its copy (lib/plugins/<name>/vendor/*.LICENSE).
   '.license',
   // The Open XML SDK checker (tools/office-conformance/openxml-check) and the vendored Office schemas
@@ -14614,6 +14647,7 @@ const NUL_BINARY_EXTENSIONS = [
   // Compressed audio containers: the narration codec bake-off's fixtures (docs/scripts/ios-safari/codec-fixtures/),
   // one 2 s sentence in every codec and container the iOS probe decodes.
   '.aac', '.caf', '.flac', '.m4a', '.ogg', '.webm',
+  '.icns', // the desktop app's macOS icon (desktop/src-tauri/icons)
 ];
 
 // Binary extensions that hold only inside one folder: a corpus whose files take a name no other part of
@@ -16924,6 +16958,7 @@ function run() {
   checkTavolaBoundary(errors);
   checkFuocoBoundary(errors);
   checkVedutaBoundary(errors);
+  checkCartiglioBoundary(errors);
   checkCennoBoundary(errors);
   checkFiloBoundary(errors);
   checkOrditoBoundary(errors);
@@ -17014,6 +17049,7 @@ module.exports = {
   checkTavolaBoundary,
   checkFuocoBoundary,
   checkVedutaBoundary,
+  checkCartiglioBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
   checkOrditoBoundary,

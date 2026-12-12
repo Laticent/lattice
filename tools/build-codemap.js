@@ -86,6 +86,7 @@ const FOLDERS = {
   '.changeset/': 'One changeset per PR (HARD RULE #10). `changeset version` writes each package CHANGELOG.md at release.',
   'release-notes/': 'Curated GitHub Release notes for a milestone release, one file per version (release-notes/1.0.0.md).',
   'design/': 'The design system, the deck-authoring contract, design principles and the authoring skills.',
+  'desktop/': 'Lattice Studio Desktop: the Tauri 2 shell (Rust, `src-tauri/`) that wraps the Studio from `docs/dist`. Build steps in its README.',
   'docs/': 'The public docs site, Playground and Studio: a separate Astro package.',
   'engineering/': 'Engineering references, decision notes (`decisions/`) and gotcha topics (`gotchas/`).',
   'examples/': 'Per-feature demo decks (HARD RULE #9) and the galleries; CI renders their PDFs.',

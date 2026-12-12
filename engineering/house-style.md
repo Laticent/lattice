@@ -148,7 +148,7 @@ stopping point moves.
 There is a cost argument underneath, and it points the same way. Measured on this
 repo's own sessions, a turn is billed for what ENTERS the conversation plus what the
 model writes, at roughly the same weight for each — the prefix re-sent every turn is
-close to free (`engineering/development.md` §Context cost). So a padded reply is paid
+close to free (`engineering/development/context-cost.md` §Context cost). So a padded reply is paid
 once, in full, on the turn that writes it, and a doc is paid once by whoever opens it.
 That is a reason to cut filler from a reply, never a reason to under-answer: a gate you
 skipped, a caveat you dropped, or a surface you did not verify (HARD RULE #23) is not
@@ -220,6 +220,29 @@ in the sentence. The owner called long toasts an antipattern (2026-12-07), and
 `checkNoticeCopy` in `tools/check-ownership.js` fails a literal message over the
 limit. It cannot see text held in a variable or a `${…}` part, so keep those
 short by hand: a `${…}` that holds a fixed sentence is still a sentence.
+
+---
+
+## Notation — how a record spells its values
+
+A record (`@callout{…}`, `@image{…}`, `@meta{…}`) and a front-matter register are words an
+author types, so one character does one job everywhere. These were habits until the
+image-callouts audit wrote them down (`decisions/2026-12-09-image-callouts.md` §8). A new
+record word follows them; one that cannot says why in its design note.
+
+| Job | Write | Examples |
+|---|---|---|
+| Separate the words of a record | `,` | `@callout{{Peak, tag, c4}}`. A comma inside a value means quotes. |
+| Bind a word to its value | `=` | `focus=3-5`, `side=beside` |
+| Walk into a member | `/` | `for=Q2/North`, `for=Feb 2026/M2` (row, then column) |
+| A range, first to last | `-` | `focus=3-5`, `for=C3-E4` |
+| A list | a space | `focus=3-5 9` |
+| A percentage in a record | a bare number | `nimbus=40`, `duotone=60`, `x=62` |
+| A two-axis position, long form | two words | `row=…, col=…`, `x=62, y=38` |
+| A scheme, an aspect ratio | `:` | `sample:photo-wide.svg`, `16:9` |
+| A dimension in prose | `×` | a 2×2 grid. An identifier keeps its spelling: `matrix-2x2`. |
+
+Never give a character a second job: `:` is not a range, `/` is not a coordinate pair.
 
 ---
 

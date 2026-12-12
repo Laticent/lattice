@@ -44,7 +44,7 @@
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3604
+      "tokens": 3634
     },
     {
       "name": "component-showcase",
@@ -53,7 +53,7 @@
       "description": "Use when writing the gallery slides that teach one component: word budgets per slide form, sized before you render.",
       "kind": "make",
       "studio": false,
-      "tokens": 2138
+      "tokens": 2137
     },
     {
       "name": "component",
@@ -170,7 +170,7 @@
       "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1434
+      "tokens": 1447
     },
     {
       "name": "speaker-notes",

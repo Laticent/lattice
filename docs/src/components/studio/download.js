@@ -1,4 +1,5 @@
-// The ONE way the Studio hands a file to the browser (HARD RULE #15). Plain JS with JSDoc
+// The ONE way the Studio hands a file to the browser, or in the desktop app to the OS save
+// dialog through lib/platform.js (HARD RULE #15). Plain JS with JSDoc
 // types, not TS: deck-export.js imports it, and Node's own test runner loads deck-export.js
 // directly, where an extensionless `.ts` import does not resolve. Every export —
 // PDF, PPTX, HTML, Markdown, zips, the workspace backup, the Library — saves through here.
@@ -17,6 +18,8 @@
 // WHY THE DEFERRED REVOKE. Revoking in the same tick as the click relies on the browser
 // having read the URL already. A save dialog can hold the download open, so the URL
 // lives for a minute instead; a minute of one export's bytes is cheap.
+
+import { isDesktop, saveFile } from '../../lib/platform.js';
 
 const REVOKE_AFTER_MS = 60_000;
 
@@ -47,7 +50,8 @@ export function revokeLater(url) {
 
 /** Point an existing link at `blob`, named `filename` — for a link the user clicks
  *  themselves rather than one we click for them. Returns the URL so the caller can
- *  revoke it when the link is re-armed. */
+ *  revoke it when the link is re-armed. BROWSER ONLY: a desktop webview ignores the link,
+ *  so nothing inside the Studio uses this; its one caller is the Vetrina demo page. */
 /** @param {HTMLAnchorElement} a @param {string} filename @param {Blob} blob @returns {string} */
 export function armDownloadLink(a, filename, blob) {
 	const url = namedFileUrl(blob, filename);
@@ -98,9 +102,20 @@ export function clearPendingSave() {
 	pendingSave = null;
 }
 
-/** iPhone, iPod or iPad — iPadOS 13+ reports as a Mac, so touch points disambiguate. */
+/** Does the save itself tell the author how it went, so the caller must not toast "ready"?
+ *  True where a sheet or dialog stands between the click and the file: the iOS share sheet
+ *  (download-ios.js) and the desktop app's native save dialog, where the author may still
+ *  cancel, and where a failure raises its own toast. A plain browser download is handed over
+ *  at once, so the caller's "ready" toast is the confirmation there. */
+export function saveReportsItself() {
+	return isDesktop() || iosNeedsShareSheet();
+}
+
+/** iPhone, iPod or iPad. iPadOS 13+ reports as a Mac, so touch points disambiguate. A desktop mode
+ *  can rewrite the user agent to a Mac's but leave `platform` as the device's own: Firefox for iOS
+ *  (161, desktop site on) sends `Macintosh` with platform `iPhone`, measured on the owner's iPhone. */
 export function isIOSLike(ua = nav()?.userAgent || '', platform = nav()?.platform || '', touchPoints = nav()?.maxTouchPoints || 0) {
-	return /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && touchPoints > 1);
+	return /iPad|iPhone|iPod/.test(ua) || /^(iPhone|iPad|iPod)/.test(platform) || (platform === 'MacIntel' && touchPoints > 1);
 }
 
 /**
@@ -121,8 +136,27 @@ export function needsPdfToPrint(ua = nav()?.userAgent || '', platform = nav()?.p
 }
 
 /** Save an already-made URL (from `namedFileUrl`) as `filename`. The caller owns the URL.
+ *  In the desktop app a link click is dropped, so the bytes are read back from the URL and
+ *  saved through `downloadBlob`, which hands them to the native dialog.
  *  @param {string} url @param {string} filename */
 export function downloadUrl(url, filename) {
+	if (isDesktop()) {
+		void fetch(url)
+			.then((r) => r.blob())
+			.then(
+				(blob) => downloadBlob(filename, blob),
+				// No Try again: the caller owns the URL and may have revoked it, so a retry would
+				// fetch the same dead URL forever. The author saves again from the same button.
+				() => reportSaveFailure(filename),
+			);
+		return;
+	}
+	clickLink(url, filename);
+}
+
+/** Click a link to `url` as `filename`. BROWSER ONLY: every caller checks for the app first.
+ *  @param {string} url @param {string} filename */
+function clickLink(url, filename) {
 	if (typeof document === 'undefined') return;
 	const a = document.createElement('a');
 	a.href = url;
@@ -135,7 +169,7 @@ export function downloadUrl(url, filename) {
 /** @param {string} filename @param {Blob} blob */
 function saveWithAnchor(filename, blob) {
 	const url = namedFileUrl(blob, filename);
-	downloadUrl(url, filename);
+	clickLink(url, filename);
 	revokeLater(url);
 }
 
@@ -154,6 +188,24 @@ export function lastDownloadBytes() {
 
 export function downloadBlob(filename, blob, opts = {}) {
 	lastBytes = blob?.size ?? 0;
+	// THE DESKTOP APP (Lattice Studio): the native save dialog, through the platform seam. A
+	// desktop webview has no download manager behind a link click (WebKitGTK and WKWebView
+	// drop it), so this is checked first. `onSaved` runs only for a file that was written:
+	// the dialog can be dismissed. A STATIC import of the seam, not `import()`: a dynamic one
+	// brings Vite's preload helper, which marks this module as having side effects, and the
+	// Studio's first-paint importers would then load all of download.js at startup (#2354
+	// measured +2.1KB gz on the studio route).
+	if (isDesktop()) {
+		const retry = () => downloadBlob(filename, blob, opts);
+		saveFile(filename, blob).then(
+			(result) => {
+				if (result === 'saved') opts.onSaved?.();
+				else if (result === 'failed') reportSaveFailure(filename, retry);
+			},
+			() => reportSaveFailure(filename, retry),
+		);
+		return;
+	}
 	if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
 	if (isIOSLike()) {
 		import('./download-ios.js').then(
@@ -168,6 +220,21 @@ export function downloadBlob(filename, blob, opts = {}) {
 	}
 	saveWithAnchor(filename, blob);
 	opts.onSaved?.();
+}
+
+/** The one toast for a save that did not happen (a disk error, a denied write), with a
+ *  Try again button when there is something to retry. A dismissed dialog is a choice, not a
+ *  failure, and says nothing. Raised through notify.ts's NOTIFY_ACTION_EVENT by its string, as
+ *  download-ios.js does: importing notify here would split it into a first-paint chunk of its
+ *  own (#2354 measured +575 B gz on the Playground). The listener cancels the event when it
+ *  shows the toast; uncancelled, nobody showed it, so the failure is at least logged.
+ *  @param {string} filename @param {() => void} [retry] */
+function reportSaveFailure(filename, retry) {
+	if (typeof window === 'undefined') return;
+	const message = `Could not save ${filename}.`;
+	const detail = { message, opts: retry ? { label: 'Try again', onClick: retry } : {} };
+	const shown = !window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	if (!shown) console.error(`[download] ${message} (no toast listener to say so)`);
 }
 
 // Trigger a client-side file download for a text blob (the Share "hand off the

@@ -1297,6 +1297,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
 	// across every transition — that flicker would be a new jank the beat itself introduced.
 	const [holding, setHolding] = React.useState(false);
+	// Read by `togglePresentation`, which is memoized: whether the transport reads Pause because a beat holds the deck.
+	const holdingRef = React.useRef(holding);
+	holdingRef.current = holding;
 	// The pending between-slide beat, so a transport tap can CANCEL it rather than race it.
 	const beatTimerRef = React.useRef(0);
 	// The pace prefs, re-read on change so a Workspace switch takes effect on the live deck.
@@ -2033,6 +2036,20 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			setHolding(false);
 			setBookendGap(false); // a canceled greeting gap must not hold the empty-slide skip forever
 			silentHoldRef.current = false; // nor a canceled silent-slide hold
+			setAutoplay(false);
+			return;
+		}
+		// PAUSED IN THE HAND-OFF: autoplay has moved the deck on, and the new slide's arrival beat is not armed yet (it
+		// arms in the effect the move's commit runs). No timer is pending and no reader is playing, but the deck is
+		// mid-delivery and the transport reads Pause, so a tap here pauses. Without this branch it took the Play branch
+		// below and started a slide early. Across this span `autoAdvanceRef` is set and `holding` is on: the leave beat
+		// keeps it on through the move. `autoAdvanceRef` alone is not enough, because a move that changed nothing (Home on
+		// slide 1) can leave it armed with no beat holding, and there the tap must still Play. Clearing it stops the
+		// arrival effect from starting the beat.
+		if (autoAdvanceRef.current && holdingRef.current && autoplayRef.current && !readerRef.current.playing) {
+			autoAdvanceRef.current = false;
+			manualArrivalRef.current = false;
+			setHolding(false);
 			setAutoplay(false);
 			return;
 		}

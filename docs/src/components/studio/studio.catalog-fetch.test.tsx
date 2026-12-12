@@ -118,12 +118,15 @@ describe('StudioShell — the fetched component catalog', () => {
 		// re-render → effect → fetch → rejection → next timer, so a fixed advance can sample
 		// mid-cycle and read one call short. Loop until the count stops moving; the property
 		// under test is that it stops at all.
+		// Count only the catalog's own fetches: the Studio's warm-up also fetches the export frame shells once the
+		// timers run (studio-warm.ts `shellWarmFor`), and those are not retries.
+		const catalogCalls = () => spy.mock.calls.filter((c) => String(c[0]).includes(CATALOG_URL)).length;
 		let previous = -1;
-		let settled = spy.mock.calls.length;
+		let settled = catalogCalls();
 		for (let i = 0; i < 20 && settled !== previous; i++) {
 			previous = settled;
 			await vi.advanceTimersByTimeAsync(30_000);
-			settled = spy.mock.calls.length;
+			settled = catalogCalls();
 		}
 		expect(settled).toBe(previous); // converged — retries are bounded
 		// …and bounded SMALL. An unbounded retry on a dead network would run away here.

@@ -63,7 +63,7 @@ import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, us
 import { cn } from '@/lib/utils';
 import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
-import { type SingleSlideOptions, suspendScaleObservers } from '@/playground/single-slide-render';
+import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
@@ -2027,7 +2027,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// panel immediately (the sheet writes via saveSettings, which fires SETTINGS_EVENT; we re-read here).
 	const [lensDefaults, setLensDefaults] = React.useState(() => loadSettings().lensDefaults);
 	React.useEffect(() => {
-		const sync = () => setLensDefaults(loadSettings().lensDefaults);
+		// The callout grid (Workspace → General) reaches every live preview frame through the renderer's one switch.
+		setCalloutGrid(loadSettings().calloutGrid);
+		const sync = () => {
+			setLensDefaults(loadSettings().lensDefaults);
+			setCalloutGrid(loadSettings().calloutGrid);
+		};
 		window.addEventListener(SETTINGS_EVENT, sync);
 		return () => window.removeEventListener(SETTINGS_EVENT, sync);
 	}, []);
@@ -2365,6 +2370,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const viewSlides = React.useMemo(() => (composeLens === 'full' ? slides : viewChunks.map((i) => slides[i])), [slides, composeLens, viewChunks]);
 	const viewChunksRef = React.useRef(viewChunks);
 	viewChunksRef.current = viewChunks;
+	// The outline `viewChunks` was computed from: its positions are positions in THIS snapshot, so they turn into ids here.
+	const lensOutlineRef = React.useRef(deckIndex);
+	lensOutlineRef.current = deckIndex;
 	// THE FOCUSED SLIDE, as the hub has it. Selected narrowly: this shell re-renders when the
 	// focused chunk, heading section or page run changes, and never for the caret alone.
 	const liveChunk = useFocus(hub, (f) => f.unitIndex);
@@ -2616,10 +2624,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			window.clearTimeout(t);
 		};
 	}, [source, deck.id]);
-	const allowWebOrigins = React.useCallback((origins: string[]) => {
-		setDeckWebOrigins(deck.id, [...new Set([...deckWebOrigins(deck.id), ...origins])]);
-		setWebAllowedFor({ id: deck.id, origins: deckWebOrigins(deck.id) });
-	}, [deck.id]);
+	// "Import them" (the owner's ruling on #3581, 2026-12-11): the Studio's policy admits no other site's picture, so
+	// each one is fetched once through the sealed picture frame, kept in the Library, and the deck points at the copy
+	// (web-image-import.ts). The rewrite lands only in the deck it was asked for, as one undoable step.
+	const [webImporting, setWebImporting] = React.useState(false);
+	const importWebPictures = React.useCallback((origins: string[]) => {
+		const refs = webSummary.urls ?? [];
+		if (!refs.length) return;
+		const forDeck = deck.id;
+		// Remembered for this deck and these sites, as "Load them" was: a diagram's link draws once its site is allowed.
+		setDeckWebOrigins(forDeck, [...new Set([...deckWebOrigins(forDeck), ...origins])]);
+		setWebAllowedFor({ id: forDeck, origins: deckWebOrigins(forDeck) });
+		setWebImporting(true);
+		void import('./web-image-import')
+			.then(async (m) => {
+				const result = await m.importWebPictures(refs, origins);
+				if (result.imported.length && deckIdRef.current === forDeck) setSource((s) => m.withImportedPictures(s, result.imported), { label: 'Import web pictures', origin: 'studio' });
+				const { title, detail } = m.describeImport(result);
+				if (title) notify(title, { description: detail || undefined, duration: result.failed.length ? 12_000 : 6_000 });
+			})
+			.catch(() => notify('Pictures could not be imported.', { description: 'Try again, or download them and drop them into the Library.', duration: 8_000 }))
+			.finally(() => setWebImporting(false));
+	}, [webSummary, deck.id, setSource]);
 	const blockWebOrigins = React.useCallback(() => {
 		setDeckWebOrigins(deck.id, []);
 		setWebAllowedFor({ id: deck.id, origins: [] });
@@ -4362,12 +4388,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 	}, []);
 	React.useEffect(() => () => { for (const t of Object.values(fixTimersRef.current)) clearInterval(t); }, []);
-	// On return from the OpenRouter OAuth redirect (?code=), finish the exchange.
+	// A finished OpenRouter sign-in: on the web, the return from the OAuth redirect (?code=) on
+	// load; in the desktop app, the sign-in window's result (mastro.ts AUTH_RESULT_EVENT, by its
+	// string so this listener does not pull mastro into the startup bundle). Both answer alike.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on load, which is when the sign-in returns; setActiveAssistant is stable.
 	React.useEffect(() => {
-		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
-		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
-		Mastro().then((m) => m.resumePendingAuth()).then((r) => {
+		const answer = (r: { status: string; note?: string; retry?: string } | undefined) => {
 			if (r?.status === 'connected') {
 				notify('OpenRouter connected — Mastro can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
@@ -4375,14 +4401,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			}
 			// A failed return used to say nothing, so Connect looked like it did nothing.
 			else if (r?.status === 'failed')
-				notifyAction(r.note, {
+				notifyAction(r.note ?? 'OpenRouter did not connect.', {
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
 						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' }));
 					},
 				});
-		});
+		};
+		const onDesktopResult = (e: Event) => answer((e as CustomEvent).detail);
+		window.addEventListener('lattice:openrouter-auth', onDesktopResult);
+		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
+		if (/[?&](?:code|error)=/.test(window.location.search)) Mastro().then((m) => m.resumePendingAuth()).then(answer);
+		return () => window.removeEventListener('lattice:openrouter-auth', onDesktopResult);
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
 	// this origin's storage persistent, and read its answer (storage-durability.ts):
@@ -4936,7 +4967,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// which a render report releases, rather than here on a 1.5 s clock.
 	function stepDeck(action: string, opts: { focus?: boolean } = {}) {
 		if (action !== 'next' && action !== 'prev' && action !== 'first' && action !== 'last') return; // an action this surface does not implement
-		hub.step('keys', action, { view: viewChunksRef.current, pages: previewShownRef.current, grab: opts.focus ?? hasFinePointer() });
+		// The lens's slides go to the hub as IDS, read off the outline the lens was computed from: the hub may hold this
+		// step until a render lands, and an id still names the same slide after an edit in between, where a position may not.
+		const units = lensOutlineRef.current.units;
+		const only = composeLens === 'full' ? null : viewChunksRef.current.flatMap((i) => (units[i] ? [units[i].id] : []));
+		hub.step('keys', action, { only, pages: previewShownRef.current, grab: opts.focus ?? hasFinePointer() });
 	}
 	const stepDeckRef = React.useRef(stepDeck);
 	stepDeckRef.current = stepDeck;
@@ -8261,7 +8296,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<Button size="xs" variant="ghost" onClick={() => live.actions.follow(null)}>Stop</Button>
 				</div>
 			)}
-			<WebImagesNotice summary={webSummary} allowed={webAllowed} onLoad={allowWebOrigins} onBlock={blockWebOrigins} />
+			<WebImagesNotice summary={webSummary} allowed={webAllowed} busy={webImporting} onImport={importWebPictures} onBlock={blockWebOrigins} />
 			{codeStamp && (
 				<React.Suspense fallback={null}>
 					<CodePackagesNotice source={source} stamp={codeStamp} onApproved={onCodeApproved} onWrite={outsideWrite} />

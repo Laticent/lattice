@@ -164,6 +164,7 @@ These apply to `.zip` output only, except `--image-mode`, which also sets the co
 |---|---|
 | `--notes` | Also write the notes to `<output>.notes.txt`, one block per slide |
 | `--notes-icon` | Show a clickable note icon on each slide with a note. Notes are embedded but hidden by default |
+| `--grid` | Draw the A1–H8 grid over every picture, so a render shows which cell `@callout{for=C3}` names. Every output rendered with it carries the grid (PDF, images, PowerPoint, the player): leave it off for a deck you ship |
 | `--strip-notes` | Remove every `@note` and every plain comment from every copy: the HTML, the PDF annotations, the PowerPoint notes pane and any embedded source. `@say`, `@alt` and `@handout` stay. Without it, an export that keeps notes prints a warning saying so |
 | `--captions` | Also write WebVTT captions: `<output>.vtt` for the deck and `<output>.NN.vtt` per slide |
 | `--strip-say` | Remove the spoken lines you wrote (`<!-- @say{…} -->`), keeping the generated narration. Replaces the retired `--strip-captions` |

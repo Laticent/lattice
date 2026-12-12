@@ -112,7 +112,8 @@ test('@crosswidth @webkit-phone High fidelity is a labeled switch that reports i
 	// A person must SEE the state, in both states: a drawn track and thumb, not a mark that appears only when on.
 	await expect(sw).toBeVisible();
 	await expect(sw).toHaveAttribute('data-state', 'unchecked');
-	expect(await sw.boundingBox()).toMatchObject({ width: 38, height: 22 });
+	// Polled, not read once: the panel that holds the switch may still be scaling in when it opens (F3).
+	await expect.poll(() => sw.boundingBox()).toMatchObject({ width: 38, height: 22 });
 	await sw.click();
 	expect((await calls(page)).filter((c) => c[0] === 'setHighFidelity')).toEqual([['setHighFidelity', true]]);
 	// The model, not the click, owns the state: it shows on only once the controller says so.
@@ -322,7 +323,7 @@ test('@crosswidth @webkit-phone Your settings is on your row, always, and what o
 		await expect(sw).toHaveRole('switch');
 		await expect(sw).toHaveAccessibleName(label);
 		await expect(sw).toHaveAttribute('aria-checked', 'true'); // all on to begin with
-		expect(await sw.boundingBox()).toMatchObject({ width: 38, height: 22 });
+		await expect.poll(() => sw.boundingBox()).toMatchObject({ width: 38, height: 22 });
 		await expect(sw).toHaveAttribute('aria-describedby', `${id}-note`);
 	}
 	await page.locator('#live-share-slide').click();

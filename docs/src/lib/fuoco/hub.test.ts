@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createFocusHub, type Focus, type FocusHub, revealOffset, type Scheduler, type Unsafe } from './hub.js';
-import { flatPart, partAt, partCount } from './outline.js';
+import { flatPart, partAt, partCount, type UnitId } from './outline.js';
 import { createTextOutliner } from './text-outline.js';
 
 // The hub is tested on a plain-text outline, the way any host would use it: a unit begins after
@@ -39,6 +39,9 @@ function manualScheduler() {
 	};
 	return s;
 }
+
+/** The ids of the units at these positions, as a host hands a reader lens to `step`. */
+const idsAt = (hub: FocusHub, ...at: number[]): UnitId[] => at.map((i) => hub.outline()!.units[i].id);
 
 const DECK = '# One\n\ntext\n\n---\n\n# Two\n\n## Two b\n\nmore\n\n---\n\n# Three\n\n---\n\n# Four\n';
 
@@ -167,8 +170,25 @@ describe('hub — basics', () => {
 		hub.go('rail', { unitIndex: 0 });
 		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
 		hub.go('shell', { unitIndex: 1 }); // a slide the lens below hides
-		hub.step('keys', 'next', { view: [0, 3] });
+		hub.step('keys', 'next', { only: idsAt(hub, 0, 3) });
 		expect(hub.get().unitIndex).toBe(3);
+	});
+
+	it('a lens step held for a render still lands on the lens\'s slide after an insert above it (ids, not positions)', () => {
+		const hub = createFocusHub({ outliner: OUTLINER, scheduler: manualScheduler() });
+		hub.update(DECK);
+		const only = idsAt(hub, 0, 3); // a reader lens of "One" and "Four"
+		hub.go('rail', { unitIndex: 0 });
+		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
+		hub.step('keys', 'next', { only });
+		expect(hub.get().unitIndex).toBe(3); // on "Four", whose render has not reported
+		hub.step('keys', 'prev', { only }); // held until "Four" renders
+		// A slide is inserted before "Three" while the render is pending: "Three" and "Four" each move one position on.
+		hub.update(DECK.replace('# Three', '# Extra\n\n---\n\n# Three'));
+		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
+		// By id the held step lands on "One"; by position ([0, 3]) it would have landed on "Three", now at 3.
+		const ol = hub.outline()!;
+		expect(ol.source.slice(ol.units[hub.get().unitIndex].from).trimStart().slice(0, 5)).toBe('# One');
 	});
 
 	it('a waiting step is dropped when its surface goes away', () => {
@@ -206,7 +226,7 @@ describe('hub — basics', () => {
 		hub.step('keys', 'prev');
 		expect([hub.get().unitIndex, hub.get().part]).toEqual([1, 0]);
 		// A reader lens that shows only slides 0 and 3.
-		hub.step('keys', 'next', { view: [0, 3] });
+		hub.step('keys', 'next', { only: idsAt(hub, 0, 3) });
 		expect(hub.get().unitIndex).toBe(3);
 	});
 
@@ -317,7 +337,7 @@ function makeWorld(unsafe?: Unsafe): World {
 	hub.subscribe(
 		(f) => `${f.unit}:${f.part}:${f.page}`,
 		(_v, f) => {
-			const count = f.unit === null ? 1 : (f.unit % 3) + 1;
+			const count = f.unit === null ? 1 : (Number(f.unit) % 3) + 1;
 			hub.pages('preview', { unit: f.unit, part: f.part, count, shown: f.page === null ? 0 : Math.min(f.page, count - 1), canSplit: true });
 		},
 	);

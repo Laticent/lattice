@@ -231,13 +231,22 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    about 2 minutes.** The `prompt` is dropped when the new session starts as a warm spare (three times
    on 2026-11-29, three of four on 2026-12-06; `engineering/gotchas/ci.md`), while every brief resent
    by message landed. So call `create_session` with no `prompt`, wait until `get_session` on the id it
-   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, so a worker
-   never gets its brief twice. A brief sent while the new session still reads `PENDING` and
+   returns reads `connection_status: "connected"`, then `send_message` the brief: one path, not a `prompt` and a
+   message both. A brief sent while the new session still reads `PENDING` and
    `disconnected` is lost the same way (the Workflow Desk's start probe, 2026-12-06: sent seconds
    after the create, it never became a turn; resent once connected, it landed, and a dry-run push
-   from its checkout succeeded). About 2 minutes later, read
-   `list_events(kinds: ["user"])` on the new session; with no brief there, send it again, and report
-   the session started only once it has one. This holds for the command center and for a desk. The
+   from its checkout succeeded). **The brief confirms itself:** its last line is
+   `First act: send_message @parent "ack"`, so a brief that became a turn reports back in one
+   inbound line, which names its sender. **Only the ack confirms it.** No ack about 2 minutes after
+   the send: send the brief once more, opening with this line: `If you already have this brief, reply
+   "ack" and keep working; do not restart.` A second copy is harmless (probe for #4036, 2026-12-11:
+   a worker that got the brief twice acked once, ran the task once and did not restart). Do not read
+   `get_session` for a turn: a new session reads `status_bucket` WORKING before any brief, and
+   `task_summary` was absent or empty on every session read that day. No ack about 2 minutes after
+   the resend: report the session stuck. Report it started only once it has acked. Never confirm with
+   `list_events(kinds: ["user"], limit: 100)`: the filter runs after the page is read and a tool
+   result counts as a `user` event, so one such read cost 40k–370k characters (the command center,
+   2026-12-10). This holds for the command center and for a desk. The
    owner's decision, 2026-12-06: "only by send_message" (event `2bb740c8-eef3-4a65-8f96-1f18472a3a9b`).
 4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
    plus `source_revision: <branch>` for a session that continues a pushed branch (a rotation, a

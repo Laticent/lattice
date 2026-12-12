@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate dist/engineering/capabilities.md — the single index of what this repo
+ * Generate dist/engineering/capabilities.md (+ capabilities/) — the single index of what this repo
  * already HAS: every npm script, every tool in tools/, and the frameworks we
  * build on.
  *
@@ -39,6 +39,7 @@
 
 const fs   = require('node:fs');
 const path = require('node:path');
+const { writeSplitIndex, areaTable, runs, rootProblems } = require('./lib/split-index');
 
 const ROOT      = path.resolve(__dirname, '..');
 const TOOLS_DIR = path.join(ROOT, 'tools');
@@ -56,11 +57,13 @@ const FRAMEWORKS = [
   ['Benchmarking', '`tinybench` render benchmark — the owned lattice-engine over time, on-demand (NOT in `npm test`). A committed baseline (`test/benchmark/baseline.json`) is the perf ratchet: `bench:bless` writes it, `bench:check` compares within a variance band (HARD RULE #19).', '`npm run bench` (`-- --export` adds rasterize · `-- --json` machine-readable) · `npm run bench:bless` / `bench:check` · `test/benchmark/engine-bench.mjs`'],
   ['Lint / format', 'Biome (linter on, formatter off). The registry `biome` is the WRONG package — always go through npm.', '`npm run lint` / `lint:fix` · never `npx biome`'],
   ['Rendering', 'The owned lattice-engine renders every shipping path (the CLI + the docs playground).', '`node lattice.js deck.md deck.pdf` (set `CHROME_PATH`)'],
-  ['Browser automation', 'puppeteer with the cached Chromium (screenshots, export, DOM checks).', '`tools/screenshot.js` · custom scripts from repo root'],
+  ['Browser automation', 'puppeteer with the cached Chromium (export, DOM checks); Playwright for visual QA captures.', '`npm run look` (screenshots) · custom scripts from repo root'],
+  ['Visual QA', 'Deck, PDF or URL to PNGs at most 1920px, light and dark, three widths: the design kit\'s capture script.', '`npm run look -- <deck|pdf|url>` · `engineering/visual-review.md`'],
   ['Bundling', 'esbuild — every `dist/` JS bundle and docs-site core is an esbuild build.', '`npm run build` (orchestrates all generators behind the ownership gate)'],
   ['Docs site', 'Astro + Starlight + React 19 + Tailwind v4 + shadcn/ui (new-york) + CodeMirror — a SEPARATE npm package under docs/. shadcn maps onto the 14-palette Lattice theme via the token bridge (`docs/src/styles/tailwind.css`); React islands are tested with Vitest + Testing Library. House additions to `docs/src/components/ui/` beyond stock shadcn: `split.tsx` — the pane splitter (pointer-captured drag, rail collapse, ARIA window-splitter, persisted ratio) shared by the Playground and Studio; don\'t hand-roll another.', '`cd docs && npm run dev` (runs the sync steps + astro; see CLAUDE.md § Cloud sandbox)'],
   ['Quality assessment', '`dependency-cruiser` (structural coupling, circular deps, custom architectural-boundary rules — `.dependency-cruiser.cjs`), `jscpd` (duplication — `.jscpd.json`), and `knip` (dead files/exports/packages — `knip.jsonc`, held at 0 by the `dead-code` pre-push job), plus two bespoke scripts (git change-coupling, acorn-based complexity). On-demand diagnostic, NOT a blocking CI gate — mirrors `bench`/`scorecard`\'s baseline-ratchet pattern.', '`npm run quality` · `quality:bless` · `quality:check` · `engineering/quality-assessment.md`'],
   ['Self-driving walkthroughs', 'Vetrina — the framework-free "fake cursor drives the real app, seamlessly interruptible" engine (`docs/src/lib/vetrina/`). Powers the Studio demo; reusable for help tours, auto-presenters, narrated edits. Author with `storyboard()` / `scene()` / a raw `Walkthrough`; drive from React via the `useWalkthrough` adapter (`./react`). CSS-first `--vt-*` theming, a 5-gesture alphabet, `drag`, `awaitUser`. Two ownership gates keep it decoupled + the alphabet frozen. Do NOT hand-roll a tour — reuse this.', '`docs/src/lib/vetrina/README.md` · `import { scene, run } from \'…/lib/vetrina\'` · `npm run check:vetrina` (standalone typecheck)'],
+  ['Callouts on pictures', 'Cartiglio — the zero-dependency callout library (`docs/src/lib/cartiglio/`). `readAddress()` reads an 8×8 grid cell (`C3`), a span (`C3-E4`), a named point (`top-left`) or percentages (`x=62, y=38`, ranges for a region); `place()`/`steer()` do `object-fit` and `object-position` arithmetic and keep every callout in the crop; `pickInk()` picks light or dark ink from the pixels under a mark; `snap()` fits a ring to the subject; `layout()` places leaders, chips or numbered pins without collisions, or falls back with a reason; `overlaySvg()` draws it, colored by `--cartiglio-*` tokens. Do NOT hand-roll image annotation geometry — reuse this.', '`docs/src/lib/cartiglio/README.md` · `import { readAddress, place, layout, overlaySvg } from \'@laticent/cartiglio\'` · `npm run check:cartiglio` (standalone typecheck)'],
   ['Popovers, tooltips and detail cards', 'Cenno — the zero-dependency popover library (`docs/src/lib/cenno/`). `place()` is pure placement arithmetic that matches Floating UI (offset + flip + shift + size + arrow); `createCenno().open(anchor, content)` puts a card in the top layer (above every z-index and inside fullscreen), places it in the same frame it measures, keeps its size on screen under pinch zoom, and tracks scroll, resize, iframes and clipping; `attach()` adds hover (with a grace corridor), press, focus, Escape and the ARIA wiring. Skinned by `--cenno-*` tokens and named parts; an optional card anatomy. Do NOT hand-roll a popover or add another positioning library — reuse this.', '`docs/src/lib/cenno/README.md` · `import { createCenno, attach, place } from \'@laticent/cenno\'` · `npm run check:cenno` (standalone typecheck)'],
 ];
 
@@ -135,7 +138,7 @@ const TOOL_GROUP = {
   'emulator-engine-parity.mjs': 'Render / visual',
   'regression-gate.mjs': 'Render / visual',
   'preview.js': 'Render / visual', 'screenshot.js': 'Render / visual', 'screenshot-slides.js': 'Render / visual',
-  'rasterize-for-review.sh': 'Render / visual',
+  'rasterize-for-review.sh': 'Render / visual', 'look.mjs': 'Render / visual',
   // Release
   'release.js': 'Release', 'build-release-zip.js': 'Release', 'changelog.js': 'Release',
   // Scaffold
@@ -246,11 +249,39 @@ function rowCostProblems(rows) {
   return problems;
 }
 
-function table(rows) {
-  return ['| Name | What it does |', '|---|---|', ...rows].join('\n');
+const GENERATED = `<!-- Auto-generated by tools/build-capabilities.js — DO NOT EDIT.
+     Rebuilt by npm install and npm run build; never committed (dist/ is ignored). -->`;
+
+// One page holds about this many bytes of rows (~4k tokens); a bigger group is cut into
+// A–Z runs of at most that size, so reading any one page whole stays cheap.
+const PAGE_CAP = 16000;
+
+const slug = (group) => group.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** One page: a title, a pointer back, and a table of `rows` under the `head` lines. */
+function page(name, title, rows, head = ['| Name | What it does |', '|---|---|']) {
+  const body = `${GENERATED}
+
+# Capabilities — ${title}
+
+Other pages: [the index](../capabilities.md).
+
+${[...head, ...rows].join('\n')}
+`;
+  return { slug: name, title, rows: rows.length, body };
 }
 
-function render() {
+/** A group's pages: one, or A–Z runs of at most `PAGE_CAP` bytes when it is over it. */
+function pages(name, title, rows) {
+  const cut = runs(rows, PAGE_CAP);
+  if (cut.length === 1) return [page(name, title, rows)];
+  return cut.map((run, i) => {
+    const range = `${run[0].split('`')[1]} … ${run[run.length - 1].split('`')[1]}`;
+    return page(`${name}-${i + 1}`, `${title} · ${range}`, run);
+  });
+}
+
+function render({ rootCap } = {}) {
   const scripts = require(path.join(ROOT, 'package.json')).scripts || {};
   const missing = [];
   const catalogRows = [];
@@ -267,13 +298,15 @@ function render() {
     if (!meta) { missing.push(`script: ${name}`); (byGroupS.Meta ??= []).push([name, TODO_SCRIPT(name)]); continue; }
     (byGroupS[meta[0]] ??= []).push([name, meta[1]]);
   }
-  let scriptSections = '';
+  const parts = [
+    page('frameworks', 'Frameworks & libraries we build on', fwRows, ['| Area | What | How to invoke |', '|---|---|---|']),
+  ];
   for (const g of GROUP_ORDER_SCRIPTS) {
     const rows = (byGroupS[g] || []).sort((a, b) => a[0].localeCompare(b[0]));
     if (!rows.length) continue;
     const rendered = rows.map(([n, d]) => `| \`${n}\` | ${d} |`);
     catalogRows.push(...rendered);
-    scriptSections += `\n### ${g}\n\n${table(rendered)}\n`;
+    parts.push(...pages(`scripts-${slug(g)}`, `\`npm run\` · ${g}`, rendered));
   }
 
   // Tools grouped (description from header / override)
@@ -287,58 +320,45 @@ function render() {
     const group = TOOL_GROUP[f] || 'Misc';
     (byGroupT[group] ??= []).push([f, desc || TODO_TOOL(f)]);
   }
-  let toolSections = '';
   for (const g of GROUP_ORDER_TOOLS) {
     const rows = (byGroupT[g] || []).sort((a, b) => a[0].localeCompare(b[0]));
     if (!rows.length) continue;
     const rendered = rows.map(([n, d]) => `| \`tools/${n}\` | ${d} |`);
     catalogRows.push(...rendered);
-    toolSections += `\n### ${g}\n\n${table(rendered)}\n`;
+    parts.push(...pages(`tools-${slug(g)}`, `\`tools/\` · ${g}`, rendered));
   }
 
-  const body = `<!-- Auto-generated by tools/build-capabilities.js — DO NOT EDIT.
-     Rebuilt by npm install and npm run build; never committed (dist/ is ignored). -->
+  const root = `${GENERATED}
 
 # Capabilities — what this repo already has
 
 **Before building any tool, harness, test, or framework, look here first —
-we almost certainly already have it.** This catalog is past the size where
-reading it top-to-bottom pays, so **\`grep\` it for the thing you were about to
-build** (\`grep -i contrast\`, \`grep -i bench\`, \`grep -i render\`), then open the
-script or tool the row names — its own header is the long form. A zero-hit grep
-means try another word, not that nothing exists.
+we almost certainly already have it.** The rows live in one page per purpose under
+\`dist/engineering/capabilities/\`, so **\`grep -rni\` them for the thing you were about to
+build** (\`grep -rni contrast dist/engineering/capabilities/\`), then open the script or tool
+the row names — its own header is the long form. A zero-hit grep means try another word, not
+that nothing exists. To browse, open ONE page below.
 
-It is generated from \`package.json\` scripts and the \`tools/\` headers (so it
-can't drift) and is gated by \`capabilities:check\` (so a new **script or tool**
-can't land uncataloged). The live source lists never lie either: \`npm run\`
-prints every script, \`ls tools/\` every tool.
+It is generated from \`package.json\` scripts and the \`tools/\` headers (so it can't drift)
+and gated by \`capabilities:check\` (so a new script or tool can't land uncataloged). The live
+source lists never lie either: \`npm run\` prints every script, \`ls tools/\` every tool.
 
-To add: a new npm script → describe it in a new file,
-\`tools/script-docs/<script>.md\` (\`:\` is written \`+\`); a new \`tools/\` file → give it a one-line
-header description. Either way, \`npm run capabilities:check\` tells you whether
-you did; skipping it fails the gate. This file is rebuilt, never committed. The **Frameworks** list below is
-the one curated-by-hand section — it is NOT gated, so when you add a library or
-harness the index can't infer, add it to \`FRAMEWORKS\` in the generator.
+To add: a new npm script → describe it in a new file, \`tools/script-docs/<script>.md\` (\`:\`
+is written \`+\`); a new \`tools/\` file → give it a one-line header description. The
+**Frameworks** page is the one curated-by-hand list — it is NOT gated, so when you add a
+library or harness the index can't infer, add it to \`FRAMEWORKS\` in the generator.
 
-## Frameworks & libraries we build on
+${areaTable('capabilities', parts)}
+`;
 
-| Area | What | How to invoke |
-|---|---|---|
-${fwRows.join('\n')}
-
-## Commands — \`npm run …\` by purpose
-${scriptSections}
-## Tools — \`tools/\`
-${toolSections}`;
-
-  return { body, missing, rowProblems: rowCostProblems(catalogRows) };
+  return { root, parts, missing, rowProblems: rowCostProblems(catalogRows), rootProblems: rootProblems('capabilities', root, rootCap) };
 }
 
 function main() {
-  const { body, missing, rowProblems } = render();
+  const { root, parts, missing, rowProblems, rootProblems: rootIssues } = render();
 
   if (check) {
-    if (!missing.length && !rowProblems.length) process.exit(0);
+    if (!missing.length && !rowProblems.length && !rootIssues.length) process.exit(0);
     if (missing.length) {
       console.error('✗ undescribed capabilities — each must be documented (a tools/script-docs/ file, or the tool\'s header):');
       for (const m of missing) console.error(`    - ${m}`);
@@ -347,16 +367,17 @@ function main() {
       console.error(`✗ ${rowProblems.length} catalog row(s) over the ${ROW_CAP}-character budget:`);
       for (const p of rowProblems) console.error(`    - ${p}`);
     }
+    for (const p of rootIssues) console.error(`✗ ${p}`);
     process.exit(1);
   }
 
   // Write never fails (see the header): it runs inside `npm install`.
-  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-  fs.writeFileSync(OUT_FILE, body);
+  writeSplitIndex(OUT_FILE, root, parts);
   if (!silent) {
     console.log(`[build-capabilities] ${path.relative(ROOT, OUT_FILE)}`);
     if (missing.length) console.log(`  ⚠ ${missing.length} undescribed (rendered as TODO): ${missing.join(', ')}`);
     for (const p of rowProblems) console.log(`  ⚠ over the ${ROW_CAP}-character budget: ${p}`);
+    for (const p of rootIssues) console.log(`  ⚠ ${p}`);
   }
 }
 
@@ -364,4 +385,4 @@ function main() {
 // same shape tools/build-decisions-index.js uses for `rowCostProblems`.
 if (require.main === module) main();
 
-module.exports = { rowCostProblems, ROW_CAP, loadScriptMeta, parseScriptDoc, scriptFileName };
+module.exports = { render, rowCostProblems, ROW_CAP, PAGE_CAP, loadScriptMeta, parseScriptDoc, scriptFileName };

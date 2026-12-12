@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  mermaidKindLabel, labelDiagramSvg, finishSankeySvg, DIAGRAM_STAGE_WIDTH, STAGE_TEXT_RESET,
+  mermaidKindLabel, labelDiagramSvg, finishSankeySvg, DIAGRAM_STAGE_WIDTH, DIAGRAM_STAGE_OFFSET, STAGE_TEXT_RESET,
 } = require('../../../lib/plugins/mermaid/shared/baked-figure.js');
 const { bakedFigureOpenTag, stampFigureIndex } = require('../../../lib/plugins/mermaid/shared/baked-figure-tag.mjs');
 
@@ -69,19 +69,22 @@ test('every path takes these pieces from the one module', () => {
   assert.match(bake, /svg = stampNaturalSize\(labelDiagramSvg\(svg, definition\)\);/);
   assert.match(bake, /bakedFigureOpenTag\(\{ name: ctx\.name/);
   assert.doesNotMatch(bake, /const MERMAID_KINDS/, 'the kind table lives in baked-figure.js only');
-  assert.match(read('lib/plugins/mermaid/shared/render-worker.js'), /#container\{width:\$\{DIAGRAM_STAGE_WIDTH\}px\}/);
+  assert.match(read('lib/plugins/mermaid/shared/render-worker.js'), /body\{margin:\$\{DIAGRAM_STAGE_OFFSET\}px\}#container\{width:\$\{DIAGRAM_STAGE_WIDTH\}px\}/);
   // The Studio's export takes the wrapper through the plugin's `figure` (lib/plugins/figures.generated.mjs), never by name.
   assert.match(read('lib/plugins/mermaid/mermaid.figure.mjs'), /openTag: \(\{ source, idx \}\) => bakedFigureOpenTag\(\{ name: 'mermaid'/);
   assert.match(read('lib/plugins/figures.generated.mjs'), /import \{ figure as figure\d+ \} from '\.\/mermaid\/mermaid\.figure\.mjs';/);
   assert.match(read('docs/src/components/studio/export/deck-export.js'), /plugin\.openTag\(\{ source: pre\.textContent \|\| '', idx \}\)/);
   assert.equal(DIAGRAM_STAGE_WIDTH, 784, 'the box the CLI has always drawn in: 800 px viewport less 8 px margins');
+  // Where it sits, too: an xychart measures its labels in page coordinates, so a box at the corner rounded them a few
+  // millionths off the CLI's (player-host-parity, `xychart-narration`).
+  assert.equal(DIAGRAM_STAGE_OFFSET, 8, 'the CLI page\'s default body margin');
 });
 
 test('the export stage starts from a bare page\'s text styles, and keeps its own box (followups.d/2739-p9)', () => {
   // `all` leaves `direction` out by spec, so it is named; `display` goes back to the stage's block box.
   assert.equal(STAGE_TEXT_RESET, 'all:initial;direction:ltr;display:block;');
   const hydrate = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.hydrate.js'), 'utf8');
-  assert.match(hydrate, /cssText = `\$\{STAGE_TEXT_RESET\}position:absolute;left:0;top:0;width:\$\{DIAGRAM_STAGE_WIDTH\}px;visibility:hidden;pointer-events:none;`/, 'the reset comes first, so the stage\'s own box and hiding win');
+  assert.match(hydrate, /cssText = `\$\{STAGE_TEXT_RESET\}position:absolute;left:\$\{DIAGRAM_STAGE_OFFSET\}px;top:\$\{DIAGRAM_STAGE_OFFSET\}px;width:\$\{DIAGRAM_STAGE_WIDTH\}px;visibility:hidden;pointer-events:none;`/, 'the reset comes first, so the stage\'s own box and hiding win');
 });
 
 test.describe('spacePieLegend: a pie\'s key rows fit the text the design voice hands it (#3829)', () => {
@@ -91,6 +94,20 @@ test.describe('spacePieLegend: a pie\'s key rows fit the text the design voice h
     Array.from({ length: n }, (_, i) => `<g class="legend" transform="translate(${layout(i)})"><rect width="18" height="18" style="fill: red;"/><text x="22" y="14">K${i}</text></g>`).join('')}</svg>`;
   const rowsOf = (svg) => [...svg.matchAll(/translate\(([-\d.]+),([-\d.]+)\)"><rect width="([\d.]+)"/g)].map((m) => ({ y: Number(m[2]), swatch: Number(m[3]) }));
 
+  // THE TWO HOSTS SERIALIZE THE KEY DIFFERENTLY. The CLI worker's XMLSerializer writes the empty swatch `<rect …/>`; Mermaid's
+  // own string, which the Studio's export passes on, writes `<rect …></rect>`. Both must be re-spaced the same, each keeping
+  // its own closer: the pattern read only `/>`, so the Studio's a11y key kept the 22-unit rows (player-host-parity, `a11y`).
+  test('a key in Mermaid\'s HTML form is re-spaced exactly as the XML form, each keeping its own closer', () => {
+    const xml = pie(21.4, 5);
+    const html = xml.replaceAll('style="fill: red;"/>', 'style="fill: red;"></rect>');
+    assert.notEqual(html, xml);
+    const outXml = spacePieLegend(xml);
+    const outHtml = spacePieLegend(html);
+    assert.notEqual(outHtml, html, 'the HTML form is re-spaced, not passed through');
+    assert.equal(outHtml.replaceAll('></rect>', '/>'), outXml);
+    assert.match(outXml, /style="fill: red;"\/><text/);
+    assert.match(outHtml, /style="fill: red;"><\/rect><text/);
+  });
   test('a key that fits Mermaid\'s row is left byte for byte', () => {
     for (const px of [14, 16, 18]) assert.equal(spacePieLegend(pie(px)), pie(px), `${px}px`);
   });

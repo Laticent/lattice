@@ -1042,15 +1042,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A session started with `create_session` sits idle and never gets its brief
 
 - **Symptom:** `create_session` returns a session id and its status reads running, but the new
-  session never starts the work. `list_events` on it shows no user turn.
+  session never starts the work: it sends no `ack`.
 - **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
   (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
   2026-11-29, for both workers of one line of work and once more after, and three of four starts
   on 2026-12-06.
-- **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
-  `create_session`. No user turn means the brief never arrived.
-- **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one. To prevent it, never pass the brief as `prompt`: call
+- **How to tell:** no `ack` from it about 2 minutes after the brief. `get_session` cannot tell you:
+  a warm spare reads running, and `task_summary` stays absent or empty even on a worker with a turn
+  (`engineering/workflow/communication.md` §Briefs, rule 3). Do
+  not read its transcript with `list_events(kinds: ["user"])`: that page is billed in full.
+- **Fix:** send the brief again with `send_message`, opening with `If you already have this brief,
+  reply "ack" and keep working; do not restart.`, then wait for its ack. Report the worker started
+  only once it acks; no ack after the resend either means it is stuck. To prevent it, never pass the brief as `prompt`: call
   `create_session` without one, wait until `get_session` reads it `connected`, and only then send the
   brief by `send_message` (one sent while it still reads `PENDING` and `disconnected` is lost too)
   (`engineering/workflow/communication.md` §Briefs, rule 3).
@@ -1149,3 +1152,24 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
   and the command center archives it once the flag catches up (`engineering/workflow/fleet.md` §Desks,
   "Pinned desks, self-archiving workers").
+
+## A flaky test was green on main with no cause found, and its follow-up note is gone
+
+- **Symptom:** a test went red once, often only under a whole-suite load, then passed every run on main, alone and
+  under load, and no one found a cause. Its `followups.d/` note is gone: #4070 retired `followups.d/3043-p2`, which
+  held these, with every item 0 red in 13 nightlies and in loaded local runs.
+- **What it is:** a witness-on-main claim. With no failure body there is nothing to fix, so the 🧪 flake desk keeps
+  watching the test: the next red on main gets its trace read before anything else, and then an owner (HARD RULE #33).
+  It is not a follow-up note. The tests 3043-p2 held this way: `deck-register-gap.spec.ts:21` and `:108`,
+  `compose-layout-button.spec.ts:85` (gecko) and the avatar tap, `compose-avatar-icon-editor.spec.ts:245`
+  (mobile-touch).
+- **Mitigation:** on the next red, copy the failing run's trace, screenshot and `error-context.md` before anything
+  reruns the file (a later run overwrites `test-results/`). Two items had no cause when the note closed:
+  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): read the heading 64 px right of its
+    `top` position right after the class became `spectrum-left`. It may be a real jump on screen
+    (`engineering/jank.md`), so it wants a root cause, never a poll that waits it out. **Red again 2026-12-12** under
+    load on webkit-tablet; the flake desk gave it to the home-bake blocker session (`session_015KSkL7qNz7k9hzAnqqAiYx`),
+    which was asked to keep that run's trace.
+  - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
+    been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
+- **Removable when:** the flake desk tracks these claims somewhere a session can read.

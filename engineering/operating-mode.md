@@ -186,9 +186,8 @@ disposition and a gate collide, the gate wins.
 For anything a human sees — themes, `lattice.css`, layouts, the docs site,
 UI/UX — **"it renders" is the floor.** The target is the boardroom 10/10 rubric
 (`engineering/decisions/2026-06-06-layout-audit/`). Before handing visual work
-back: rebuild and **actually look at it** (`SendUserFile` /
-`tools/rasterize-for-review.sh` for PDFs; build the docs site +
-`tools/screenshot.js` for web), run `tools/pixel-check.js`, and fix what's short
+back: rebuild and **actually look at it** (`npm run look -- <deck|pdf|url>`, then
+`Read` / `SendUserFile` every image; for web, build and serve the docs site first), run `tools/pixel-check.js`, and fix what's short
 of excellent without being told. For a *large* sweep (whole gallery, a theme
 across all components, a responsive pass over many pages), **fan out parallel
 reviewer agents**, each viewing *whole* slides — see `engineering/visual-review.md`.
@@ -199,7 +198,7 @@ emulation, a synthetic harness, and "CI green" are **not** verification (HARD RU
 **Website / responsive UI** ships to desktop (~1440px), tablet (~820px), and
 mobile (~390px) — all first-class. Keep one visual language across them; favor
 icon-only controls where space is tight; no layout jank. **No website change is
-done without `tools/screenshot.js` evidence at all three widths.** Details:
+done without screenshot evidence at all three widths** (`npm run look -- <url>` takes all three). Details:
 `engineering/development.md`.
 
 **Export changes are the one exception to "act without being asked" — STOP and
