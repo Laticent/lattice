@@ -552,6 +552,17 @@ test('init writes a desk handoff with its desk tag', (t) => {
   assert.equal(meta.role, 'desk');
 });
 
+test('restore reads only sessions-N.json and session_<id>.json, so an empty plan.json beside them breaks nothing', (t) => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'restore-dir-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'sessions-1.json'), JSON.stringify({ ccr: { data: [row('a', 'SESSION_STATUS_IDLE')], has_more: false } }));
+  fs.writeFileSync(path.join(dir, 'session_x.json'), JSON.stringify({ ccr: row('session_x', 'SESSION_STATUS_ARCHIVED') }));
+  fs.writeFileSync(path.join(dir, 'plan.json'), '');
+  const { pages, reads } = h.readSessionsDir(dir);
+  assert.equal(pages.length, 1);
+  assert.deepEqual(Object.keys(reads), ['session_x']);
+});
+
 test('slugFor drops claude/ and turns / into -', () => {
   assert.equal(h.slugFor('claude/presets-wave-1'), 'presets-wave-1');
   assert.equal(h.slugFor('feat/cabina-handoffs'), 'feat-cabina-handoffs');

@@ -661,8 +661,16 @@ function record({ cwd, env, api, out, pr: given = null, note = null }) {
   return 0;
 }
 
+/**
+ * The saved session reads in `dir`: `sessions-N.json` pages and `session_<id>.json` reads. Nothing else is
+ * read, so a plan written into the same folder (`--json > dir/plan.json`, which the shell creates empty
+ * first) cannot break the next run.
+ */
 function readSessionsDir(dir) {
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => /^sessions-\d+\.json$/.test(f) || /^session_[A-Za-z0-9]+\.json$/.test(f))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const pages = [];
   const reads = {};
   for (const f of files) {
@@ -802,7 +810,7 @@ module.exports = {
   DIR, REASONS, STATES, ROLES, SUBFOLDERS, REQUIRED, SECTIONS, FILE_CAP, FOLDER_CAP,
   HandoffError, slugFor, parseHandoff, renderFrontMatter, setMeta, skeleton, parseSteps, shapeProblems,
   scanSecrets, folderProblems, committedFiles, freshness, handoffProblems, recordCard, recordLines,
-  handoffPath, openQuestions, parseRecord, deskConflict, restoreCandidates, restoreReads, restorePlan, recordExtra, run,
+  handoffPath, openQuestions, parseRecord, deskConflict, restoreCandidates, restoreReads, restorePlan, recordExtra, readSessionsDir, run,
 };
 
 if (require.main === module) {
