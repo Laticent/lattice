@@ -180,7 +180,10 @@ Both are one masked rect: the mask is white over the picture as it paints (the p
 bars left clear) or over the whole slide, and black in each opening, so an opening that runs past the picture paints
 nothing outside it. The PDF composer used to draw a gallery's picture as its own image over its captured photo, so a
 masked dim there never darkened it, on `main` too; it now keeps a picture in the photo when a spotlight dims it, as it
-does for a media tone layer (`lib/core/pdf-compose/read-slide.mjs`, `paintedAboveAt`).
+does for a media tone layer (`lib/core/pdf-compose/read-slide.mjs`, `paintedAboveAt`). The cost: that photo is capped at
+2560px on its long edge, so a spotlit screenshot lands in the PDF a little softer than an unlit one (a 1440px screenshot on
+a gallery slide: 262 ppi drawn alone, 192 ppi in the photo). Only the callouts' own picture is kept back, and only when a
+callout has `spotlight`.
 
 ### 4.5 Accessibility
 
