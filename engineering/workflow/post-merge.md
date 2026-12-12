@@ -161,7 +161,7 @@ THREAD
 The brief holds **everything this session leaves pending, ticketed or not**, as a
 complete instruction for a session that has never seen this one.
 
-**On a relay branch the living handoff comment is the brief** (`engineering/workflow/relay.md` §Relay): build it with
+**On a relay branch the living record is the brief** (`engineering/workflow/relay.md` §Relay): build it with
 `npm run card -- --living <PR> card.yml` at every checkpoint, and do not post a
 second 🎯 card when you go idle.
 

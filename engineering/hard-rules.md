@@ -433,7 +433,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 
 - **#31 — A branch belongs to its line of work; the baton holder pushes.** Any session, either person's,
   may continue a branch, but only while it holds the baton: the newest commit's `Relay-Actor:` / `Claude-Session:`
-  trailers name the holder, and it is free only when the living handoff comment says `baton: released`
+  trailers name the holder, and it is free only when the living record says `baton: released`
   or the owner frees it ("take over `<branch>`" in that session, or `release #N` in the command center, or for a PR parked at the merge gate `finish|raise|go #N`, checked at its source),
   or the holder's session is archived (`take --sessions`); no clock frees it. A merge-queue ejection of a parked head lifts the merge-gate park. Take it with `npm run baton -- take`; a rejected push means someone else holds it, so stop and
   read. Push fast-forward only. On a branch two sessions pushed, merge the remote or a conflicting `main` in, and never rebase or force-push (this overrides #16 there); on a branch only you pushed, #16 applies. One line of work per
@@ -500,14 +500,18 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   The other shapes and their fixes are #32's note. *(partly gated — `checkPlaywrightRetries` holds `retries: 0`; the
   evidence is discipline.)*
 
-### #35 — Checkpoint and sign
+### #35 — Checkpoint, hand off, and sign
 
-- **#35 — Checkpoint and sign.** Push and edit the PR's one living handoff comment at every checkpoint
-  (`workflow/relay.md` §Relay), so the handoff exists before a session stops. Every PR body, comment
-  and commit carries the actor read from `LATTICE_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
-  trailer `Relay-Actor:`); with it unset, sign nothing and say so.
-  *(discipline; `npm run card` signs and refuses an actor `.github/actors.json` lacks; `--living <PR>`
-  writes the comment; `npm run relay -- sign` / `-- trailer` print the lines.)*
+- **#35 — Checkpoint, hand off, and sign.** Checkpoint at every checkpoint (`npm run checkpoint`: rewrite
+  `handoffs.d/<slug>/HANDOFF.md`, push, and the PR's one living record is generated from it), so the handoff
+  exists before a session stops; hand off when you stop (`npm run handoff -- <usage|gate|rotate|done|person>`
+  releases the baton with that reason) (`workflow/relay.md` §Relay, `handoffs.d/README.md`). Every PR body,
+  comment and commit carries the actor read from `LATTICE_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
+  trailer `Relay-Actor:`); with it unset, sign nothing and say so. Owner, 2026-12-12 (command center event
+  `49fe8259-1c5f-48c1-8913-02425dd04ef1`, the amendment to slice H on #4058).
+  *(discipline; `checkHandoffs` in `build:check` fails a handoff that did not move with the work;
+  `npm run card` signs and refuses an actor `.github/actors.json` lacks; `--living <PR>` writes the record;
+  `npm run relay -- sign` / `-- trailer` print the lines.)*
 
 ### #36 — Engine CSS is optimized and correct
 

@@ -1196,3 +1196,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   reads `merge`.
 - **Removable when:** never; history does not change.
 - **Commits:** moved here from `merging.md` §Merging by cabina-core K1 (PR #4112).
+
+## Pre-push `build:check` fails: "import resolves to no file … player-fonts.generated.js"
+
+- **Status:** WORKS around it. A checkout made before #4042 merged has no
+  `player-fonts.generated.js`, a file `npm run build` writes; the pre-push `build:check` then fails
+  on the import that names it (the command center's brief to cabina-core K1b, 2026-12-12).
+- **Fix:** run `npm run build`, then push again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** a branch cut from an old checkout, or a sandbox that never ran `npm run build`.
+- **Removable when:** the file is committed or `build:check` builds it first.
+- **Commits:** recorded at close of `handoffs.d/feat-cabina-handoffs/` (PR #4126).

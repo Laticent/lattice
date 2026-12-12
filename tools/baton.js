@@ -4,7 +4,7 @@
  *
  * A relay branch belongs to its line of work, not to a session. Whoever holds the baton pushes:
  * the holder is the session in the newest first-parent commit (merges included) that carries a
- * `Claude-Session:` trailer. The baton is free only when the PR's living handoff comment says
+ * `Claude-Session:` trailer. The baton is free only when the PR's living record says
  * `baton: released` (under the holder's own name, and while the tip is still the `head:` it names), or
  * when a person typed "take over <branch>" in this session (`--override`, which only a person's words
  * license), or when the holder's session is archived (`--sessions`: an archived session pushes nothing
@@ -203,7 +203,7 @@ function claim(branch, me, head, { gitRun, env, out }) {
     out(`  The claim push failed. Do no work yet: run npm run baton -- status to see whether it landed\n  (a dropped connection can fail after GitHub accepted it):\n${text.trim().split('\n').slice(-8).map((l) => `    ${l}`).join('\n')}`);
     return 3;
   }
-  out(`  TAKEN: ${sha.slice(0, 7)} is the tip of ${branch}, carrying your trailers. Say so in the living comment (npm run card -- --living).`);
+  out(`  TAKEN: ${sha.slice(0, 7)} is the tip of ${branch}, carrying your trailers. Say so in the living record: npm run checkpoint.`);
   // Bring a checked-out branch up to the claim, but only by fast-forward from the old tip.
   const here = gitRun(['branch', '--show-current']);
   if (here.status === 0 && here.stdout.trim() === branch) {
@@ -308,7 +308,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
       out(`baton for ${where}: ${v.state.toUpperCase()} — ${v.reason}`);
       if (comment) out(`  living comment last edited ${relay.ago(at - comment.updatedAt)} ago`);
       if (exists && !open) out(`  no open PR for ${branch}${pr ? ` (#${pr} is closed)` : ''}: a relay line always has one (rule 6), so it is not on the board`);
-      if (!comment && pr) out(`  PR #${pr} has no living handoff comment yet: npm run card -- --living ${pr} <card.yml>`);
+      if (!comment && pr) out(`  PR #${pr} has no living record yet: npm run card -- --living ${pr} <card.yml>`);
       if (parsed?.pause && v.reason.startsWith('the living comment says baton: released')) out(`  paused: ${parsed.pause} (the next session takes it with take; nothing here is finished)`);
       const ls = o.fetch ? gitRun(['ls-remote', 'origin', `refs/heads/${relay.rescueRef(branch, '')}*`]) : null;
       for (const r of ls && ls.status === 0 ? relay.parseRescueRefs(ls.stdout, branch) : []) {
@@ -371,7 +371,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
       return 1;
     }
     if (!comment) {
-      out(`baton for ${where}: not released: there is no living handoff comment to write it in${pr ? '' : ' (no open PR)'}. Write one with npm run card -- --living <PR>, then release.`);
+      out(`baton for ${where}: not released: there is no living record to write it in${pr ? '' : ' (no open PR)'}. Write one with npm run card -- --living <PR>, then release.`);
       return 1;
     }
     // The release names the tip it was written at: any later push re-takes the baton.

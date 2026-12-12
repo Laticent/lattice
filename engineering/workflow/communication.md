@@ -21,7 +21,7 @@ question) live with their tools.
 1. **It counts wherever the owner types it** (command center, desk or worker); that session acts on it
    if it concerns its own work.
 2. **It is recorded once, where the line's memory lives**: about one PR, in its living comment's `relay:`
-   `answers` list with the event id and the words verbatim (`relay.md` §The living handoff comment); about a
+   `answers` list with the event id and the words verbatim (`relay.md` §The living record); about a
    line's plan, in its plan issue. Desks and successors learn it there; nobody forwards copies.
 3. **To cross sessions, it is relayed verbatim, only to the one session it is for**:
    `[owner, via <role> <session id> event <uuid>] <the owner's words>` (`<role>`: `command center`,
