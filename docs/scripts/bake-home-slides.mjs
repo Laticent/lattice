@@ -113,15 +113,37 @@ async function captureLive(browser, base, palette, mode) {
 	// What went wrong on the page, quoted when a wait runs out: a script that threw, a chunk that did not load.
 	const trouble = [];
 	page.on('pageerror', (e) => trouble.push(`error: ${String(e?.message ?? e).split('\n')[0]}`));
-	page.on('requestfailed', (r) => trouble.push(`failed: ${r.url().replace(base, '')} (${r.failure()?.errorText ?? 'no reason'})`));
+	// Each failed request says what asked for it and from where: an aborted `prefetch` hint is not the module the engine
+	// imports, and a request from a frame dies with that frame. Two Studio E2E nightly runs (48372987235, 48959480105) logged
+	// only "net::ERR_ABORTED", with no way to tell those apart.
+	page.on('requestfailed', (r) => {
+		const f = r.frame();
+		const from = !f ? 'no frame' : f === page.mainFrame() ? 'page' : `frame ${f.url().replace(base, '').slice(0, 40) || 'about:blank'}`;
+		trouble.push(`failed: ${r.url().replace(base, '')} (${r.failure()?.errorText ?? 'no reason'}; ${r.resourceType()} from ${from})`);
+	});
+	// A page that navigates drops every request in flight as ERR_ABORTED, and a renderer that dies drops all of them.
+	page.on('framenavigated', (f) => {
+		if (f === page.mainFrame() && !f.url().startsWith(`${base}/?slides=source`)) trouble.push(`the page navigated to ${f.url().replace(base, '')}`);
+	});
+	page.on('error', (e) => trouble.push(`the page crashed: ${String(e?.message ?? e).split('\n')[0]}`));
 	// An HTTP error is a finished response, so `requestfailed` does not always name it, and Chrome reports a module that got
 	// one as `net::ERR_ABORTED`. Name its status, which serveDist sets apart: 404 for a missing file, 500 for a failed read.
 	page.on('response', (r) => {
 		if (r.status() >= 400) trouble.push(`HTTP ${r.status()}${r.headers()['x-serve-dist-error'] ? ` ${r.headers()['x-serve-dist-error']}` : ''}: ${r.url().replace(base, '')}`);
 	});
-	const why = () => (trouble.length ? `\n  on the page:\n    ${[...new Set(trouble)].slice(-8).join('\n    ')}` : '');
+	// The first lines are the cause and the rest its echoes, so the quote keeps the first and counts the others.
+	const why = () => {
+		const all = [...new Set(trouble)];
+		return all.length ? `\n  on the page:\n    ${all.slice(0, 12).join('\n    ')}${all.length > 12 ? `\n    … and ${all.length - 12} more` : ''}` : '';
+	};
 	page.on('console', (msg) => {
 		if (/theme CSS vars not resolved/.test(msg.text())) fallback = msg.text();
+		// The preview's card says "the slide engine did not load"; the error behind it goes only to the console.
+		// Puppeteer prints an Error argument as `JSHandle@error`, so read each argument's message from the page.
+		else if (/^\[preview\]/.test(msg.text()))
+			Promise.all(msg.args().map((a) => a.evaluate((v) => (v instanceof Error ? `${v.name}: ${v.message}` : String(v))).catch(() => '?')))
+				.then((parts) => trouble.push(`console: ${parts.join(' ').split('\n')[0].slice(0, 240)}`))
+				.catch(() => {});
 	});
 	// The live sheet reaches each frame as a `blob:` URL the page's CSP will not let us fetch back, and
 	// reading it through CSSOM re-serializes it (lossy for some shorthands). So keep the text of every CSS
