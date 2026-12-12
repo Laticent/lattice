@@ -218,7 +218,7 @@ With scripts turned off, the `--player` HTML file still shows one whole slide, m
 
 #### <span id="fr-exp-007">FR-EXP-007</span> Every PDF names its language and title
 
-Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English and the first heading).
+Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English, and the first heading or the file name).
 
 - **Value:** PDF `/Lang` and title (WCAG 2.4.2, 3.1.1)
 - **Enforced:** Gated
@@ -453,7 +453,7 @@ What leaves your machine, and what doesn't.
 
 #### <span id="nfr-priv-001">NFR-PRIV-001</span> Outside servers are on a reviewed list
 
-On website pages, the code can only contact outside servers on a reviewed list, and a new one fails the build. Pages left without a policy because they build an inline frame or evaluate code, the Studio among them, are not checked.
+On website pages with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. The two pages that import from an open CDN have no policy, so that code can reach hosts no scan lists. Pages left without a policy because they build an inline frame or evaluate code, the Studio among them, are not checked.
 
 - **Value:** OpenRouter, Gemini, four video hosts, and one CDN for on-device models.
 - **Enforced:** Gated
@@ -506,9 +506,9 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 
 #### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
-Text in the exported HTML player is checked for contrast: nightly for the component galleries, weekly for a sample of example decks. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
+Text in the exported HTML player is checked for contrast: nightly for the component galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
 
-- **Value:** 66 known misses frozen
+- **Value:** 66 known misses recorded
 - **Enforced:** Nightly
 - **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json)
 
