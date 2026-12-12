@@ -584,7 +584,12 @@ class DocImpl<S> implements Doc<S> {
 			units = mid = up.units.map((r, i) => unit(r, ids[i]));
 		}
 		const doc = new DocImpl<S>({ adapter: this.adapter, session: this.session, text: next, state: up.state, units, fm: this.#fm, factsMemo: this.#factsMemo });
-		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo) };
+		// A splice that replaced its run one for one, with every opener the same unit as before, leaves the groups as they
+		// were: the units around it are shared or shifted with their `opens` and ids. A key in a deck of sections then
+		// derives no group list.
+		let groupsSame = up.kind === 'splice' && I.length === mid.length;
+		for (let k = 0; groupsSame && k < I.length; k++) groupsSame = I[k].opens === mid[k].opens && (!I[k].opens || I[k].id === mid[k].id);
+		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo, groupsSame) };
 	}
 }
 
@@ -706,7 +711,9 @@ function lensesChanged<S>(a: DocImpl<S>, b: DocImpl<S>, s: Change['slides'], lo:
 	return { invalidated: [...invalid], deapproved: [...deapproved] };
 }
 
-function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typed: boolean, lo: number | undefined): Change {
+/** `groupsSame`: the caller knows the groups did not change (a splice that kept every opener where it was), so they are
+ *  not derived and compared. */
+function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typed: boolean, lo: number | undefined, groupsSame = false): Change {
 	const same = a === b;
 	let land: SlideId | undefined;
 	if (slides.removed.length) {
@@ -723,7 +730,7 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 			return a.revision;
 		},
 		slides,
-		sections: { changed: typed && !same && !sameGroups(a.groups, b.groups) },
+		sections: { changed: typed && !same && !groupsSame && !sameGroups(a.groups, b.groups) },
 		context: { changed: !same && (a.adapter.source.frontMatter?.(a.state, a.text) ?? '') !== (b.adapter.source.frontMatter?.(b.state, b.text) ?? '') },
 		get lenses() {
 			lenses ??= same ? { invalidated: [], deapproved: [] } : lensesChanged(a, b, slides, lo);

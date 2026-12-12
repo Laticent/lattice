@@ -5,6 +5,7 @@
 // Each screen renders live in the reader's palette: the deck's `theme:` is dropped, its header is
 // kept, and `motion: on` lets a diagram build in as its screen powers on.
 import { readFileSync } from 'node:fs';
+import { deckFrontMatter, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
 import { sourceHasDrawnFence } from '../../../../lib/plugins/drawn-probe.mjs';
 
 export type CloseScreen = { file: string; room: string; deck: string; drawn: boolean };
@@ -25,12 +26,13 @@ export function closeScreens(): CloseScreen[] {
 	return PICKS.map(([file, src, room, n]) => {
 		// The tree is LF by .gitattributes, so our own exemplars need no line-ending fold.
 		const text = readFileSync(new URL(`../../../../exemplars/${src}.md`, import.meta.url), 'utf8');
-		const m = text.match(/^---\n([\s\S]*?)\n---\n/);
-		if (!m) throw new Error(`close-slides: ${src}.md has no front matter`);
-		const slides = text.slice(m[0].length).split(/\n---\n/);
+		// The deck's front matter and slides as the engine cuts them (lib/core/slide-boundaries.mjs, spine slice 3).
+		const fm = deckFrontMatter(text);
+		if (!fm) throw new Error(`close-slides: ${src}.md has no front matter`);
+		const slides = splitSlideChunks(text.slice(fm.end)).chunks;
 		const slide = slides[n - 1];
 		if (!slide?.includes('@meta{')) throw new Error(`close-slides: ${src}.md has no slide ${n}; pick again on purpose`);
-		const front = m[1].split('\n').filter((l) => KEEP.test(l));
+		const front = fm.yaml.split('\n').filter((l) => KEEP.test(l));
 		const deck = `---\n${[...front, 'motion: on'].join('\n')}\n---\n${slide.trimEnd()}\n`;
 		return { file, room, deck, drawn: sourceHasDrawnFence(deck) };
 	});

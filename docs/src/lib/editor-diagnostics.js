@@ -10,6 +10,10 @@
 // Kept dependency-free (it takes a CodeMirror `Text` doc and plain finding
 // objects, returns plain diagnostic objects) so it unit-tests without a DOM and
 // without the authoring-core bundle.
+//
+// Its one import is the slide-boundary kernel, which every editor already loads
+// (through the deck outline): slide starts come from the same cut as the lint's.
+import { chunkBoundaryLines, fmChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // THE PLUGINS A DECK LEAVES OFF, from a host's admission (`LatticePlayground.pluginAdmission`, the
 // plugins a whole deck loads under the host's defaults; null on the shipped default set) and every
@@ -31,26 +35,16 @@ export function deckPluginsOffFor(deck, admission, names) {
 // matching lint-core / review-core's numbering. `starts[0]` = 1 (deck top) for
 // deck-level findings (slide 0). This is the SINGLE copy: the Coach imports
 // it from here so the panel's "Reveal" and the editor's underline land on the
-// same line.
-// KNOWN EDGE (pre-existing, low-frequency): a malformed front-matter CLOSE fence
-// with trailing whitespace (`--- `) is tolerated by lint-core's `fmChunks` regex
-// but NOT by its `source.split(/^---$/m)`, so a finding on slide 1 can be numbered
-// `slide: 0`; here that anchors the underline to the deck top rather than the real
-// line. The root cause is lint-core's slide numbering, not this mapper — left as
-// is rather than reshaping the shared kernel for a rare malformed fence.
+// same line. The lines are the kernel's (`chunkBoundaryLines`, the line model of
+// `splitTopLevel`, spine slice 3): a deck written with `***`, `--- ` or a fenced
+// `---` gets its underlines on the slide the lint numbered (Lente F12). This used
+// to cut on `lines[i] === '---'` of its own.
 export function chunkStartLines(src) {
-	const text = String(src || '');
-	const lines = text.split('\n');
-	let i = 0;
-	if (/^---\r?\n/.test(text) && lines[0].trim() === '---') {
-		i = 1;
-		while (i < lines.length && lines[i].trim() !== '---') i++;
-		i++; // step past the closing front-matter delimiter
-	}
-	const starts = [1, i + 1]; // [deck top, slide 1]
-	for (; i < lines.length; i++) {
-		if (lines[i] === '---') starts.push(i + 2);
-	}
+	const cuts = chunkBoundaryLines(String(src || ''));
+	const fm = fmChunks(String(src || ''));
+	// With front matter, the first two cuts are its fences, so slide 1 starts after the closer; without, at line 1.
+	const starts = [1, fm ? cuts[1] + 2 : 1];
+	for (let k = fm ? 2 : 0; k < cuts.length; k++) starts.push(cuts[k] + 2);
 	return starts;
 }
 

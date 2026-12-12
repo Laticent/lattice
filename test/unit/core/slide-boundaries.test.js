@@ -26,7 +26,7 @@ const path = require('node:path');
 const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const { boundaryParser: md, FRONT_MATTER, normalizeSource } = require('../../../lib/core/boundary-parser.js');
-const { slideBoundaries, splitSlideChunks, separatorRanges, normalizeSourceText, dropLeadingEmpty, boundaryParseCount, resetBoundaryMemo } = require('../../../lib/core/slide-boundaries.mjs');
+const { slideBoundaries, splitSlideChunks, separatorRanges, normalizeSourceText, dropLeadingEmpty, boundaryParseCount, resetBoundaryMemo, deckFrontMatter, deckBody, fmChunks, splitTopLevel } = require('../../../lib/core/slide-boundaries.mjs');
 const engine = require('../../../lib/engine/index.js');
 
 const ROOT = path.join(__dirname, '../../..');
@@ -463,3 +463,28 @@ test('splitSlideChunks cuts a text once, and a caller cannot change the next ans
 	assert.equal(chunkCutCount(), 2, 'a changed text cuts once');
 	assert.deepEqual(splitSlideChunks(deck).chunks, first, 'the earlier text still answers right after another was cut');
 });
+
+// ── One front-matter rule and one written-slide splitter (spine slice 3) ─────────────────────────────────────────
+
+test('splitTopLevel: the empty chunk and the YAML, then the written slides, as the engine cuts them', () => {
+  assert.deepEqual(splitTopLevel('---\ntitle: x\n---\n\n# A\n\n***\n\n# B\n'), ['', 'title: x', '\n# A\n', '\n# B\n']);
+  assert.deepEqual(splitTopLevel('# A\n\n---\n\n# B\n'), ['# A\n', '\n# B\n']);
+  assert.equal(fmChunks('---\ntitle: x\n---\n# A\n'), 2);
+  assert.equal(fmChunks('# A\n'), 0);
+});
+
+test('F5: front matter after a BOM, closed by `---   `, is where the engine finds it', () => {
+  const deck = '\ufeff---\ntitle: BOM\n---   \n\n# One\n\n---\n\n# Two\n';
+  const fm = deckFrontMatter(deck);
+  assert.equal(fm.yaml, 'title: BOM');
+  // The engine ends the block at the closing `---`; what follows on its line is body text, here blank.
+  assert.equal(deckBody(deck), '   \n\n# One\n\n---\n\n# Two\n');
+  assert.equal(engine.createEngine().render(deck).html.match(/<section\b/g).length, 2);
+  assert.deepEqual(splitTopLevel(deck).slice(fmChunks(deck)).map((c) => c.trim()), ['# One', '# Two']);
+});
+
+test('the front-matter rule is the engine fence: `--- ` with a trailing blank opens no block, as in the engine', () => {
+  assert.equal(deckFrontMatter('--- \ntitle: x\n---\n# A\n'), null);
+  assert.equal(deckFrontMatter('---\r\ntitle: x\r\n---\r\n# A\r\n').yaml, 'title: x');
+});
+

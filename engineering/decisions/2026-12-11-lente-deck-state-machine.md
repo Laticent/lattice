@@ -749,10 +749,10 @@ comment #3287 quotes ("the index spaces STILL do not line up") is gone.
 
 | Function | Where | Rule | Effect |
 |---|---|---|---|
-| `chunkStartLines` | `docs/src/lib/editor-diagnostics.js:41`, `:52` | `lines[i] === '---'` | a deck with `***`, `--- ` or a fenced `---` gets lint underlines on the wrong slide |
+| `chunkStartLines` | `docs/src/lib/editor-diagnostics.js:41`, `:52` | `lines[i] === '---'` | a deck with `***`, `--- ` or a fenced `---` gets lint underlines on the wrong slide (gone 2026-12-12: reads the kernel's `chunkBoundaryLines`) |
 | `slideCount` (galleries) | `docs/src/playground/galleries.mjs:98-101` | `/^---[ \t]*$/gm` | miscounts a gallery with a fenced `---` or `***` |
-| `splitDeck` (tier filter, build time) | `lib/exemplars/tier-filter.js:65` | `split(/\n-{3}\n/)` | as above |
-| `close-slides` | `docs/src/components/landing/close-slides.ts:30` | `split(/\n---\n/)` | landing-page decks only |
+| `splitDeck` (tier filter, build time) | `lib/exemplars/tier-filter.js:65` | `split(/\n-{3}\n/)` | as above (keeps its cut: it runs in the 4 KB `exemplar-core` browser bundle on our own LF exemplars; spine §9 slice 3) |
+| `close-slides` | `docs/src/components/landing/close-slides.ts:30` | `split(/\n---\n/)` | landing-page decks only (gone 2026-12-12: the kernel's `deckFrontMatter` and `splitSlideChunks`) |
 | `chat-figures` | `docs/src/components/studio/chat-figures.ts:52` | first chunk only | reads a model's code sample, not a deck; keeps its cut (spine §9 slice 6) |
 
 **Fixtures**, one per disagreement. The spine's F1 to F10 (spine §10) stay. This note adds:

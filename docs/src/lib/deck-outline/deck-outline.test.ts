@@ -20,6 +20,7 @@ const SKIP_CLOSING_CHECK = makeLatticeDocAdapter({ skipClosingCheck: true });
 const REBUILD = makeLatticeDocAdapter({ rebuild: true });
 const SKIP_CARRY_WALK = makeLatticeDocAdapter({ skipCarryWalk: true });
 const PARSE_SLIDES = makeLatticeDocAdapter({ parseSlides: true });
+const TRUST_EVERY_KEY = makeLatticeDocAdapter({ trustEveryKey: true });
 
 const { splitSourceToSections } = sectionSplit as { splitSourceToSections: (s: string) => string[] };
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -222,6 +223,41 @@ describe('DeckIndex — incremental update', () => {
 				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
 			);
 		expect(run).toThrow();
+	});
+
+	it('FAILING ARM: trusting every one-slide key to keep its settings makes sections go wrong', () => {
+		const run = () =>
+			fc.assert(
+				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
+					let ix = buildDeckIndex(deck, TRUST_EVERY_KEY);
+					let src = deck;
+					for (const e of edits) {
+						src = apply(src, e);
+						ix = updateDeckIndex(ix, src);
+						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
+					}
+				}),
+				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
+			);
+		expect(run).toThrow();
+	});
+
+	it('typing prose in a slide with records parses nothing for its sections; typing in a record does', () => {
+		const src = '<!-- @meta{class=divider, carry} -->\n\n# Results\n\nRevenue grew in every region.\n\n---\n\n# Next\n';
+		let ix = buildDeckIndex(src);
+		const before = indexStats.settingsParses;
+		let at = ix.source.indexOf('every') + 2;
+		for (const ch of 'quickly ') {
+			const next = `${ix.source.slice(0, at)}${ch}${ix.source.slice(at)}`;
+			ix = updateDeckIndex(ix, next, { span: { from: at, toA: at, toB: at + 1 } });
+			at++;
+		}
+		expect(indexStats.settingsParses).toBe(before);
+		at = ix.source.indexOf('carry');
+		const next = `${ix.source.slice(0, at)}x${ix.source.slice(at)}`;
+		ix = updateDeckIndex(ix, next, { span: { from: at, toA: at, toB: at + 1 } });
+		expect(indexStats.settingsParses).toBe(before + 1);
+		expect(shape(ix)).toEqual(shape(buildDeckIndex(ix.source)));
 	});
 
 	it('FAILING ARM: without re-reading the slides a carried class reaches, sections go wrong', () => {
