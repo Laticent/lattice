@@ -21,15 +21,3 @@ export function tauri() {
 export function isDesktop() {
 	return tauri() !== null;
 }
-
-/**
- * Can this host play a provider's embedded video player (YouTube, Vimeo) in the page? Not in
- * the desktop app: the app is served from `tauri://localhost`, so YouTube's player gets no web
- * Referer and refuses to play (error 153), and Vimeo's player opens frames of its own that the
- * app's navigation lock sends to the browser as stray tabs. There a poster tap opens the
- * video's page in the default browser instead. Measured in the Linux app, 2026-12-12.
- * @returns {boolean}
- */
-export function playsEmbeddedVideo() {
-	return !isDesktop();
-}

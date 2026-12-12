@@ -171,3 +171,19 @@ describe('play (through installVideoBridge): the desktop app hands the video to 
 		assert.deepEqual(made, ['div']);
 	});
 });
+
+describe('playsEmbeddedVideo agrees with lib/host.js isDesktop', () => {
+	test('false exactly where isDesktop is true: in the app, on the web, and with no window', async () => {
+		const { playsEmbeddedVideo } = await load();
+		const { isDesktop } = await import('../../../docs/src/lib/host.js');
+		const saved = globalThis.window;
+		try {
+			for (const win of [{ __TAURI_INTERNALS__: { invoke: async () => null } }, {}, undefined]) {
+				globalThis.window = win;
+				assert.equal(playsEmbeddedVideo(), !isDesktop());
+			}
+		} finally {
+			globalThis.window = saved;
+		}
+	});
+});

@@ -44,6 +44,6 @@ cannot do, and add its JavaScript half to `docs/src/lib/platform.js` in the same
 The engine (WebKitGTK) shows itself only where an outside website needs it:
 OpenRouter's sign-in, in its own window. A video poster opens the video's page in the
 default browser, because YouTube and Vimeo players refuse to play inside the app
-(`playsEmbeddedVideo` in `docs/src/lib/host.js`). The main window never navigates away from the
+(`playsEmbeddedVideo` in `docs/src/playground/video-overlay.js`). The main window never navigates away from the
 Studio, and the engine's right-click menu keeps only the editing actions. WebKitGTK binds no
 browser shortcuts of its own, so the Studio's Ctrl+F and Ctrl+P are the only ones.

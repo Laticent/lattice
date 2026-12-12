@@ -47,7 +47,6 @@
 export { embedSrc, isEmbeddable, providerShape } from '../../../lib/core/video-providers.mjs';
 
 import { embedSrc, PROVIDERS, providerFor, providerShape } from '../../../lib/core/video-providers.mjs';
-import { playsEmbeddedVideo } from '../lib/host.js';
 import { frameGeom } from './frame-geom.js';
 
 /** A row by key — the async TikTok path and the Instagram origin check read theirs. */
@@ -155,7 +154,6 @@ function play(poster) {
 	try {
 		// The guard in the frame already checks, but the frame is page code: ask again here, in the parent, before an embed is built.
 		if (!ownPoster(poster)) return false;
-		// The desktop app cannot host a provider's player (host.js says why): the caller opens the video's page in a tab, which the app hands to the browser.
 		if (!playsEmbeddedVideo()) return false;
 		const href = poster?.getAttribute ? poster.getAttribute('href') : null;
 		const direct = embedSrc(href); // YouTube/Vimeo: id is in the URL (sync)
@@ -339,6 +337,22 @@ function play(poster) {
 	} catch (_e) {
 		return false;
 	}
+}
+
+/**
+ * Can this host play a provider's embedded player? Not in the Lattice Studio desktop app: it is
+ * served from `tauri://localhost`, so YouTube's player gets no web Referer and refuses to play
+ * (error 153), and Vimeo's player opens frames of its own that the app's navigation lock sends to
+ * the browser as stray tabs. There `play` declines, and the caller opens the video's page in a
+ * tab, which the app hands to the default browser. Measured in the Linux app, 2026-12-12.
+ *
+ * This reads the app's marker itself rather than importing `isDesktop` from `lib/host.js`: the
+ * import would put host.js in every route's eager bundle for one property read. A unit test holds
+ * the two to the same answer.
+ * @returns {boolean}
+ */
+export function playsEmbeddedVideo() {
+	return typeof window === 'undefined' || !window.__TAURI_INTERNALS__;
 }
 
 /** The poster anchor under `el` when it belongs to the video plugin's own figure (not a plugin's drawing), else null. */
