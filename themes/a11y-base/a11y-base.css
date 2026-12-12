@@ -261,6 +261,18 @@
   --cat-10-texture: url(#latt-a11y-dual-tex-10);
   --cat-11-texture: url(#latt-a11y-dual-tex-11);
   --cat-12-texture: url(#latt-a11y-dual-tex-12);
+
+  /* Native-chart textures (pie, funnel, bars, …), routed through a token so a pinned slide can
+   * swap the set: both schemes at the page; the dark side on a dark slide; the literal light set on
+   * a light or printed slide (print's own rules name it too, lib/base/base.print-textures.css). */
+  --a11y-chart-tex-1: url(#latt-a11y-dual-chart-tex-1);
+  --a11y-chart-tex-2: url(#latt-a11y-dual-chart-tex-2);
+  --a11y-chart-tex-3: url(#latt-a11y-dual-chart-tex-3);
+  --a11y-chart-tex-4: url(#latt-a11y-dual-chart-tex-4);
+  --a11y-chart-tex-5: url(#latt-a11y-dual-chart-tex-5);
+  --a11y-chart-tex-6: url(#latt-a11y-dual-chart-tex-6);
+  --a11y-chart-tex-7: url(#latt-a11y-dual-chart-tex-7);
+  --a11y-chart-tex-8: url(#latt-a11y-dual-chart-tex-8);
 }
 
 /* (The texture <defs> no longer read any token — they paint LITERAL grayscale
@@ -320,31 +332,31 @@ section .chart-status[data-s="deferred"]::before { content: "\2013\00a0"; conten
 section .chart-status::before { font-weight: 700; }
 /* Native chart-family (SVG) — texture the categorical fills (chart-cat set,
  * which paints --chart-cat-N-fill so value + legend stay matched). */
-section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }
-section.piechart .wedge:nth-of-type(6n+2) { fill: url(#latt-a11y-chart-tex-2) !important; }
-section.piechart .wedge:nth-of-type(6n+3) { fill: url(#latt-a11y-chart-tex-3) !important; }
-section.piechart .wedge:nth-of-type(6n+4) { fill: url(#latt-a11y-chart-tex-4) !important; }
-section.piechart .wedge:nth-of-type(6n+5) { fill: url(#latt-a11y-chart-tex-5) !important; }
-section.piechart .wedge:nth-of-type(6n)   { fill: url(#latt-a11y-chart-tex-6) !important; }
+section.piechart .wedge:nth-of-type(6n+1) { fill: var(--a11y-chart-tex-1) !important; }
+section.piechart .wedge:nth-of-type(6n+2) { fill: var(--a11y-chart-tex-2) !important; }
+section.piechart .wedge:nth-of-type(6n+3) { fill: var(--a11y-chart-tex-3) !important; }
+section.piechart .wedge:nth-of-type(6n+4) { fill: var(--a11y-chart-tex-4) !important; }
+section.piechart .wedge:nth-of-type(6n+5) { fill: var(--a11y-chart-tex-5) !important; }
+section.piechart .wedge:nth-of-type(6n)   { fill: var(--a11y-chart-tex-6) !important; }
 /* Legend swatches carry the SAME texture as their wedge (data-hue = the 1-based
  * slot from the chart-family legend), so the key matches by pattern, not just value. */
-section.piechart .chart-key-swatch[data-hue="1"] { fill: url(#latt-a11y-chart-tex-1) !important; }
-section.piechart .chart-key-swatch[data-hue="2"] { fill: url(#latt-a11y-chart-tex-2) !important; }
-section.piechart .chart-key-swatch[data-hue="3"] { fill: url(#latt-a11y-chart-tex-3) !important; }
-section.piechart .chart-key-swatch[data-hue="4"] { fill: url(#latt-a11y-chart-tex-4) !important; }
-section.piechart .chart-key-swatch[data-hue="5"] { fill: url(#latt-a11y-chart-tex-5) !important; }
-section.piechart .chart-key-swatch[data-hue="6"] { fill: url(#latt-a11y-chart-tex-6) !important; }
+section.piechart .chart-key-swatch[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+section.piechart .chart-key-swatch[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+section.piechart .chart-key-swatch[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+section.piechart .chart-key-swatch[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+section.piechart .chart-key-swatch[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+section.piechart .chart-key-swatch[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
 /* tower: each reinsurer's share and its key swatch take the slot's texture, so a
  * reinsurer's line still reads up the program without hue. The share figure sits ON the
  * segment, so over a texture it takes heading ink with a canvas halo instead of the
  * fill-derived ink, which was solved against a flat color, not a pattern. The Open
  * segment and the retention are outlines with no fill, so they need nothing. */
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="1"] { fill: url(#latt-a11y-chart-tex-1) !important; }
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="2"] { fill: url(#latt-a11y-chart-tex-2) !important; }
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="3"] { fill: url(#latt-a11y-chart-tex-3) !important; }
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="4"] { fill: url(#latt-a11y-chart-tex-4) !important; }
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="5"] { fill: url(#latt-a11y-chart-tex-5) !important; }
-:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="6"] { fill: url(#latt-a11y-chart-tex-6) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
 :is(section.tower, figure.chart-frame) .tower-share-value { fill: var(--text-heading) !important; stroke: var(--bg); stroke-width: 1.8; paint-order: stroke fill; stroke-linejoin: round; }
 
 /* hub-spoke: only a GROUPED satellite (or a tiered branch and its leaves) carries a
@@ -352,17 +364,17 @@ section.piechart .chart-key-swatch[data-hue="6"] { fill: url(#latt-a11y-chart-te
  * and its key swatch match by pattern. Neutral satellites stay one solid gray (one hue,
  * one texture — spend-rules.md §1c), and the hub and the connectors carry none: the hub
  * carries text, and a connector is presence, not a category. */
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="1"] { fill: url(#latt-a11y-chart-tex-1) !important; }
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="2"] { fill: url(#latt-a11y-chart-tex-2) !important; }
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="3"] { fill: url(#latt-a11y-chart-tex-3) !important; }
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="4"] { fill: url(#latt-a11y-chart-tex-4) !important; }
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="5"] { fill: url(#latt-a11y-chart-tex-5) !important; }
-section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="6"] { fill: url(#latt-a11y-chart-tex-6) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
 /* funnel is ONE hue, so it is one texture. The hue count IS the texture count
  * (engineering/decisions/2026-09-07-chart-design-language/spend-rules.md §1c):
  * six patterns across the bands would claim six categories in grayscale while
  * the color channel says one. Slot 1, matching a single-series bar. */
-section.funnel .funnel-band { fill: url(#latt-a11y-chart-tex-1) !important; }
+section.funnel .funnel-band { fill: var(--a11y-chart-tex-1) !important; }
 /* ── The Cartesian members (bar, stacked-bar, line, waterfall, scatter, slope,
  * bullet) ──────────────────────────────────────────────────────────────────
  * Seven charts landed together against one substrate, so unlike the members
@@ -377,30 +389,30 @@ section.funnel .funnel-band { fill: url(#latt-a11y-chart-tex-1) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="1"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="1"],
 :is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="1"],
-:is(section.scatter, figure.chart-frame) :is(.scatter-dot, .scatter-bubble, .scatter-size-ring)[data-hue="1"] { fill: url(#latt-a11y-chart-tex-1) !important; }
+:is(section.scatter, figure.chart-frame) :is(.scatter-dot, .scatter-bubble, .scatter-size-ring)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="2"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="2"],
-:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="2"] { fill: url(#latt-a11y-chart-tex-2) !important; }
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="3"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="3"],
-:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="3"] { fill: url(#latt-a11y-chart-tex-3) !important; }
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="4"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="4"],
-:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="4"] { fill: url(#latt-a11y-chart-tex-4) !important; }
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="5"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="5"],
-:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="5"] { fill: url(#latt-a11y-chart-tex-5) !important; }
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
 :is(section.bar, figure.chart-frame) .bar-mark[data-hue="6"],
 :is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="6"],
-:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="6"] { fill: url(#latt-a11y-chart-tex-6) !important; }
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
 
 /* The WATERFALL is semantic, not categorical: its three registers are direction
  * and reference, so they take the first three textures by MEANING. Direction
  * also rides the geometry and the printed sign, so texture is the third channel
  * here rather than the only one. */
-:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="up"] { fill: url(#latt-a11y-chart-tex-1) !important; }
-:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="down"] { fill: url(#latt-a11y-chart-tex-3) !important; }
-:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="total"] { fill: url(#latt-a11y-chart-tex-5) !important; }
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="up"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="down"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="total"] { fill: var(--a11y-chart-tex-5) !important; }
 
 /* Line-style variation — the STROKED series marks. Grayscale collapses six
  * overlapping strokes to one gray, so the dash pattern is what carries the
@@ -434,12 +446,12 @@ section.funnel .funnel-band { fill: url(#latt-a11y-chart-tex-1) !important; }
  * keySvg, and slope's only mention of it is a comment saying it draws
  * its two-entry key in its own coordinate system instead. Both arms were carried
  * here for years, dead. */
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="1"] { fill: url(#latt-a11y-chart-tex-1) !important; }
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="2"] { fill: url(#latt-a11y-chart-tex-2) !important; }
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="3"] { fill: url(#latt-a11y-chart-tex-3) !important; }
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="4"] { fill: url(#latt-a11y-chart-tex-4) !important; }
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="5"] { fill: url(#latt-a11y-chart-tex-5) !important; }
-:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="6"] { fill: url(#latt-a11y-chart-tex-6) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
 
 /* BULLET is deliberately untextured. Its three layers are separated by VALUE,
  * not hue — a light band wash, a solid measure bar, a dark target tick — and
@@ -471,6 +483,30 @@ section.radar .radar-poly[data-series="5"] { stroke-dasharray: 11 4 1 4 !importa
  * is not hypothetical: when onyx's pins briefly carried an extra `:not()` this rule
  * did not, and lost. texture-polarity.test.js resolves the real cascade (specificity
  * first, source order as tie-break) and fails if they drift apart. */
+section.dark:not(.print) {
+  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-dark-1);
+  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-dark-2);
+  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-dark-3);
+  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-dark-4);
+  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-dark-5);
+  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-dark-6);
+  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-dark-7);
+  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-dark-8);
+}
+
+section.print,
+section.light:not(.print),
+section.color-light:not(.print) {
+  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-1);
+  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-2);
+  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-3);
+  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-4);
+  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-5);
+  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-6);
+  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-7);
+  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-8);
+}
+
 section.light:not(.print),
 section.color-light:not(.print) {
   --cat-1-texture: url(#latt-a11y-tex-1);
