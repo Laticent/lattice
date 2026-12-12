@@ -598,15 +598,15 @@ the owner; this note changes no label.
 ## Follow-up pass 2 (2026-12-12)
 
 The desk checked 180 more notes against `main`: all 34 high-severity notes and the 146 oldest medium ones. The
-write-back session re-checked each claim on `main` 0cf9ce4 before acting, and changed three outcomes the desk had
+write-back session re-checked each claim on `main` 0cf9ce4 before acting, and changed four outcomes the desk had
 proposed (marked below).
 
 | outcome | count | where it went |
 |---|---:|---|
 | done on `main` | 5 | deleted: 2595-p1, 2327-p3, 2929-p1, 2992-p2, 2743-p1, each with its proof in the PR body |
 | superseded | 1 | deleted: 2466-p2 (both Dependabot groups landed by later PRs) |
-| duplicate | 2 | deleted: 2899-p2 (folded into 3021-p14) and 2540-p1 (issue #2843 covers it) |
-| partly done | 6 | narrowed to what is left: 2962-p5, 2378-p2, 2376-p3, 2361-p3, 2328-p2, and 2868-p1 |
+| duplicate | 1 | deleted: 2899-p2 (folded into 3021-p14) |
+| partly done | 7 | narrowed to what is left: 2962-p5, 2378-p2, 2376-p3, 2361-p3, 2328-p2, 2868-p1 and 2540-p1 |
 | flaky test | 7 | sent to the 🧪 flake desk (#33), not changed here |
 | needs a real device | about 26 | kept |
 | waits on an owner decision | about 25 | kept |
@@ -618,6 +618,8 @@ proposed (marked below).
   export at all; 2852-p2 asks for a lifted tag to be one shape that holds its text and resizes with it. Both are kept.
 - **2868-p1 is narrowed, not deleted.** Issue #3644 owns the Studio's startup, but not the Playground's Lighthouse 60
   bar, the home page's 90, or the CI time-budget decision. The note keeps those three.
+- **2540-p1 is narrowed, not deleted.** Issue #2843 owns the iPhone voice pass, but does not list a deep-linked
+  lesson speaking after the first tap or the `@webkit-phone` lessons tests. The note keeps those two.
 - **Two narrowed notes keep more than the desk expected.** In 2962-p5, topic's eyebrow is fixed, but its basis line
   still prints over the footer note at hall, and the fit probe scores that page readable. In 2376-p3, the waterfall
   gallery still truncates a name: "Attritional" on the lower-is-better slide.
