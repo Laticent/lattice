@@ -23,7 +23,9 @@ import { ADD_ATTR, ADD_TAGS, FORBID_ATTR, FORBID_TAGS } from '../../lib/core/san
 // byte-identical output today, and that agreement is exactly the kind of thing that is true until
 // it isn't — the shipped surface is a browser, so the pin is taken there.
 test('the guard keeps what choreography addresses and deletes what silently blanks a drawing', async ({ page }) => {
-	await page.goto('/studio/');
+	// A blank page: the probe needs a browser, not the Studio, and the Studio's strict policy (#4042) refuses an injected
+	// inline script.
+	await page.goto('about:blank');
 	await page.addScriptTag({ path: 'node_modules/dompurify/dist/purify.min.js' });
 
 	const out = await page.evaluate(

@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
 /**
- * Count every preview DOCUMENT the page creates: each `<iframe>` made and each `srcdoc` written.
+ * Count every preview DOCUMENT the page creates: each `<iframe>` made, each `srcdoc` written, and each `src` set (a
+ * capture shell: Print loads `lattice-capture-frame.html` and writes its document into it, docs/src/lib/capture-shell-open.js).
  * Call before the first navigation.
  *
  * Counting `iframe.live` elements cannot see the failure that matters on WebKit, which never frees
@@ -32,9 +33,23 @@ export async function countDocuments(page: Page): Promise<void> {
 				},
 			});
 		}
+		const srcD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+		if (srcD?.set) {
+			const set = srcD.set;
+			Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+				...srcD,
+				set(this: HTMLIFrameElement, v: string) {
+					if (v && v !== 'about:blank') {
+						w.__latticeDocs++;
+						note(this);
+					}
+					set.call(this, v);
+				},
+			});
+		}
 		const setAttr = Element.prototype.setAttribute;
 		Element.prototype.setAttribute = function (name: string, value: string) {
-			if (this instanceof HTMLIFrameElement && name.toLowerCase() === 'srcdoc') {
+			if (this instanceof HTMLIFrameElement && (name.toLowerCase() === 'srcdoc' || (name.toLowerCase() === 'src' && value && value !== 'about:blank'))) {
 				w.__latticeDocs++;
 				note(this);
 			}

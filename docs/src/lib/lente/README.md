@@ -153,11 +153,38 @@ what each rung projects, not declared — `order` is a picker position and
 deliberately not this. Design note:
 [`2026-08-25-lens-view-defaults-and-depth.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md) §4.
 
+## The Doc — one open document, kept current
+
+Lente also holds **one `Doc` per open document**: its units (a deck's slides), the parts inside them, the groups above
+them, and an id for every unit that survives edits. A host plugs in a `DocAdapter` that cuts its text into units;
+Lente knows nothing about Markdown or slides.
+
+```ts
+import { openDoc } from '@laticent/lente';
+
+let doc = openDoc(adapter, text);                 // ids: s<n>~<session nonce>, valid for this session
+const { doc: next, change } = doc.type(edited);   // one keystroke, paste or cut
+change.slides;   // { added, removed, moved, edited }: ids, so no caller diffs two outlines
+change.lenses;   // { invalidated, deapproved }: the lenses the edit touched
+change.land;     // where a reader on a removed unit should go
+next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
+```
+
+- **One writer.** A host keeps one `Doc` per document and advances it from one place; every reader reads it.
+- **Typing guesses ids; a deleted unit's id is retired.** A unit retyped in place keeps its id. A unit whose whole content
+  an edit deleted hands its id to no one, so its neighbor keeps its own.
+- **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
+
+Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane). The package's own tests
+hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
+[`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
+
 ## Where things live
 
 | File | Role |
 |---|---|
 | `types.ts` | the shared type surface |
+| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints |
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |

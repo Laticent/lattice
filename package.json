@@ -312,6 +312,7 @@
     "test:docs": "node --test --test-reporter=dot 'test/unit/docs/*.test.js'",
     "test:css": "node --test --test-reporter=dot 'test/unit/css/*.test.js'",
     "test:export": "node --test --test-reporter=dot 'test/unit/export/*.test.js'",
+    "test:packages": "node --test --test-reporter=dot 'test/unit/packages/*.test.js'",
     "test:release": "node --test --test-reporter=dot 'test/unit/release/*.test.js'",
     "test:theme": "node --test --test-reporter=dot 'test/unit/theme/*.test.js'",
     "test:tokens": "node --test --test-reporter=dot 'test/unit/tokens/*.test.js'",

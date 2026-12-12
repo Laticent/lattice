@@ -8,6 +8,7 @@
  *   PROBE=undo node scripts/ios-safari/probe.selftest.mjs   # the undo probe: edit, WebKit undo command, reload
  *   PROBE=media-vault node scripts/ios-safari/probe.selftest.mjs    # the Studio's photo move and move-back across two reloads
  *   PROBE=chat-storage node scripts/ios-safari/probe.selftest.mjs   # chats move to IndexedDB across a reload; the allowance
+ *   PROBE=narrated-export node scripts/ios-safari/probe.selftest.mjs   # three narrated Webpage exports under load, fake voice
  *   PROBE=font-cache node scripts/ios-safari/probe.selftest.mjs   # the font cache probe, against font-cache-server.mjs
  *   PROBE=codec-support node scripts/ios-safari/probe.selftest.mjs   # the narration codec probe, in Chromium, WebKit and Firefox
  *   PROBE=present-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Present on a photo deck
@@ -111,6 +112,38 @@ if (process.env.PROBE === 'media-vault') {
 				await load(true);
 				report(label, 'media-vault-probe.js after the move-back', await page.evaluate((seed) => globalThis.latticeMediaVaultAfterMoveBack(seed), first.seed));
 			}
+		}
+		await context.close();
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'narrated-export') {
+	// The narrated export probe, as run.mjs runs it: store the fake key and cloud voice, a real reload, then the setup,
+	// three exports and the totals, each its own call. iPhone-sized only, as the harness runs it.
+	const NE = withEditorHelper(fs.readFileSync(path.join(here, 'narrated-export-probe.js'), 'utf8'));
+	for (const { label, options } of shapes.filter((s) => s.label === 'iPhone-sized')) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		await page.addScriptTag({ content: NE });
+		const first = await page.evaluate(() => globalThis.latticeNarratedExportSeed());
+		report(label, 'narrated-export seed', first);
+		if (first.ok) {
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await page.addScriptTag({ content: NE });
+			const setup = await page.evaluate(() => globalThis.latticeNarratedExportSetup());
+			report(label, 'narrated-export setup', setup);
+			if (setup.ok) for (let n = 1; n <= 3; n++) {
+				const started = await page.evaluate((k) => globalThis.latticeNarratedExportRound(k), n);
+				report(label, `narrated-export round ${n}`, started);
+				if (!started.ok) break;
+				const done = await page.evaluate(() => globalThis.latticeNarratedExportAwait());
+				report(label, `narrated-export round ${n} file`, done);
+				if (!done.ok) break;
+			}
+			report(label, 'narrated-export finish', await page.evaluate(() => globalThis.latticeNarratedExportFinish()));
 		}
 		await context.close();
 	}
