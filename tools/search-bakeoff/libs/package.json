@@ -1,0 +1,16 @@
+{
+  "name": "search-bakeoff-libs",
+  "private": true,
+  "description": "Pinned candidates for tools/search-bakeoff. Install with: npm --prefix tools/search-bakeoff/libs install",
+  "dependencies": {
+    "@leeoniya/ufuzzy": "1.0.19",
+    "@lumosearch/search": "1.0.2",
+    "@orama/orama": "3.1.18",
+    "flexsearch": "0.8.212",
+    "fuse.js": "7.5.0",
+    "fuzzysort": "4.0.2",
+    "lunr": "2.3.9",
+    "minisearch": "7.2.0",
+    "pagefind": "1.6.0"
+  }
+}

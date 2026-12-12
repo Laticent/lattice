@@ -1,0 +1,725 @@
+[
+ {
+  "q": "phage antibiotic resistance grant",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/grant-proposal": 3
+  }
+ },
+ {
+  "q": "smartwatch atrial fibrillation",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/journal-club": 3
+  }
+ },
+ {
+  "q": "coral bleaching lecture",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/lecture": 3
+  }
+ },
+ {
+  "q": "cooling cities literature review",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/literature-review": 3
+  }
+ },
+ {
+  "q": "self healing polymer poster",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/poster-walkthrough": 3
+  }
+ },
+ {
+  "q": "quizzes vs rereading exam scores",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/research-findings": 3
+  }
+ },
+ {
+  "q": "dark matter galaxies",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/seminar": 3
+  }
+ },
+ {
+  "q": "gut antibiotics thesis defense",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/thesis-defense": 3
+  }
+ },
+ {
+  "q": "rumor cascades viral",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/conference-talk": 3
+  }
+ },
+ {
+  "q": "computational neuroscience course",
+  "kind": "known",
+  "rel": {
+   "exemplars/academic/course-overview": 3
+  }
+ },
+ {
+  "q": "meridian freight board update",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/board-update": 3,
+   "exemplars/general-team/all-hands": 1
+  }
+ },
+ {
+  "q": "mainframe modernization budget",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/budget-request": 3
+  }
+ },
+ {
+  "q": "pinewood case study",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/customer-case-study": 3
+  }
+ },
+ {
+  "q": "accounts payable automation pitch",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/investor-pitch": 3
+  }
+ },
+ {
+  "q": "okr review supplier liquidity",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/okr-goals-review": 3
+  }
+ },
+ {
+  "q": "lumen trace launch",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/product-launch": 3,
+   "exemplars/general-team/status-update": 1
+  }
+ },
+ {
+  "q": "provider retention quarterly review",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/quarterly-business-review": 3
+  }
+ },
+ {
+  "q": "reinsurance renewal retention",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/reinsurance-renewal": 3
+  }
+ },
+ {
+  "q": "revenue forecasting sales deck",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/sales-deck": 3
+  }
+ },
+ {
+  "q": "europe joint venture expansion",
+  "kind": "known",
+  "rel": {
+   "exemplars/corporate/strategy-proposal": 3
+  }
+ },
+ {
+  "q": "data warehouse decision",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/decision-memo": 3
+  }
+ },
+ {
+  "q": "consolidate sales tools into one crm",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/project-kickoff": 3
+  }
+ },
+ {
+  "q": "atlas project status amber risk",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/project-status": 3,
+   "exemplars/corporate/customer-case-study": 1
+  }
+ },
+ {
+  "q": "customer success team proposal",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/proposal": 3
+  }
+ },
+ {
+  "q": "payments outage retrospective",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/retrospective": 3
+  }
+ },
+ {
+  "q": "h1 roadmap review shipped slipped",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/roadmap-review": 3,
+   "exemplars/general-team/workshop": 1
+  }
+ },
+ {
+  "q": "checkout migration status",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/status-update": 3
+  }
+ },
+ {
+  "q": "design system migration sync",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/team-meeting": 3
+  }
+ },
+ {
+  "q": "first support ticket training",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/training-onboarding": 3,
+   "exemplars/nonprofit/volunteer-onboarding": 1
+  }
+ },
+ {
+  "q": "q3 roadmap workshop ranking ideas",
+  "kind": "known",
+  "rel": {
+   "exemplars/general-team/workshop": 3,
+   "exemplars/general-team/roadmap-review": 1
+  }
+ },
+ {
+  "q": "benefits claims modernisation",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/agency-program-update": 3
+  }
+ },
+ {
+  "q": "transit repair backlog budget",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/budget-proposal": 3,
+   "exemplars/corporate/budget-request": 1
+  }
+ },
+ {
+  "q": "grants management audit",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/compliance-audit-report": 3,
+   "exemplars/nonprofit/grant-report": 1
+  }
+ },
+ {
+  "q": "coastal flood joint command",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/inter-agency-briefing": 3
+  }
+ },
+ {
+  "q": "wildfire defensible space policy",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/policy-briefing": 3
+  }
+ },
+ {
+  "q": "rezoning public hearing",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/public-hearing": 3
+  }
+ },
+ {
+  "q": "permitting system rfp",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/rfp-response": 3
+  }
+ },
+ {
+  "q": "where tax dollars went town hall",
+  "kind": "known",
+  "rel": {
+   "exemplars/government-public/town-hall": 3
+  }
+ },
+ {
+  "q": "third graders reading donors",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/donor-pitch": 3
+  }
+ },
+ {
+  "q": "health clinic capital campaign",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/fundraising-capital-campaign": 3
+  }
+ },
+ {
+  "q": "workforce training grant report",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/grant-report": 3
+  }
+ },
+ {
+  "q": "food rescue annual impact",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/impact-annual-report": 3
+  }
+ },
+ {
+  "q": "shelter beds board meeting",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/nonprofit-board-meeting": 3
+  }
+ },
+ {
+  "q": "youth corps green jobs river",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/program-overview": 3
+  }
+ },
+ {
+  "q": "animal shelter volunteer orientation",
+  "kind": "known",
+  "rel": {
+   "exemplars/nonprofit/volunteer-onboarding": 3
+  }
+ },
+ {
+  "q": "the agenda writes itself",
+  "kind": "known",
+  "rel": {
+   "examples/agenda-autofill": 3
+  }
+ },
+ {
+  "q": "flip the paper print",
+  "kind": "known",
+  "rel": {
+   "examples/print-fast-flip": 3
+  }
+ },
+ {
+  "q": "european numbers in a chart",
+  "kind": "known",
+  "rel": {
+   "examples/chart-european-numbers": 3
+  }
+ },
+ {
+  "q": "logo on every canvas",
+  "kind": "known",
+  "rel": {
+   "examples/deck-logo-canvas": 3
+  }
+ },
+ {
+  "q": "ship the deck as images",
+  "kind": "known",
+  "rel": {
+   "examples/image-set-export": 3
+  }
+ },
+ {
+  "q": "budget the words prose density",
+  "kind": "known",
+  "rel": {
+   "examples/prose-density": 3
+  }
+ },
+ {
+  "q": "hub and spoke satellites",
+  "kind": "known",
+  "rel": {
+   "examples/hub-spoke": 3
+  }
+ },
+ {
+  "q": "state machine that branches",
+  "kind": "known",
+  "rel": {
+   "examples/state-chart-branching": 3
+  }
+ },
+ {
+  "q": "pigment etch tone chart finishes",
+  "kind": "known",
+  "rel": {
+   "examples/chart-finishes": 3
+  }
+ },
+ {
+  "q": "editable export edge cases",
+  "kind": "known",
+  "rel": {
+   "examples/calco-edge-cases": 3
+  }
+ },
+ {
+  "q": "reinsurence renewal",
+  "kind": "typo",
+  "rel": {
+   "exemplars/corporate/reinsurance-renewal": 3
+  }
+ },
+ {
+  "q": "atrail fibrilation",
+  "kind": "typo",
+  "rel": {
+   "exemplars/academic/journal-club": 3
+  }
+ },
+ {
+  "q": "mainfrme budget",
+  "kind": "typo",
+  "rel": {
+   "exemplars/corporate/budget-request": 3
+  }
+ },
+ {
+  "q": "defensable space",
+  "kind": "typo",
+  "rel": {
+   "exemplars/government-public/policy-briefing": 3
+  }
+ },
+ {
+  "q": "rezonning hearing",
+  "kind": "typo",
+  "rel": {
+   "exemplars/government-public/public-hearing": 3
+  }
+ },
+ {
+  "q": "volunter orientation",
+  "kind": "typo",
+  "rel": {
+   "exemplars/nonprofit/volunteer-onboarding": 3
+  }
+ },
+ {
+  "q": "payments outgae",
+  "kind": "typo",
+  "rel": {
+   "exemplars/general-team/retrospective": 3
+  }
+ },
+ {
+  "q": "capitol campaign clinic",
+  "kind": "typo",
+  "rel": {
+   "exemplars/nonprofit/fundraising-capital-campaign": 3
+  }
+ },
+ {
+  "q": "neuroscence course",
+  "kind": "typo",
+  "rel": {
+   "exemplars/academic/course-overview": 3
+  }
+ },
+ {
+  "q": "phgae grant",
+  "kind": "typo",
+  "rel": {
+   "exemplars/academic/grant-proposal": 3
+  }
+ },
+ {
+  "q": "accounts payble",
+  "kind": "typo",
+  "rel": {
+   "exemplars/corporate/investor-pitch": 3
+  }
+ },
+ {
+  "q": "heatmpa labels",
+  "kind": "typo",
+  "rel": {
+   "examples/heatmap-label-sets": 3,
+   "examples/heatmap": 2,
+   "examples/heatmap-row-names": 2
+  }
+ },
+ {
+  "q": "gnatt lanes",
+  "kind": "typo",
+  "rel": {
+   "examples/gantt-lane-packing": 3,
+   "examples/gantt-component-redesign": 1
+  }
+ },
+ {
+  "q": "mermiad pie",
+  "kind": "typo",
+  "rel": {
+   "examples/mermaid-pie-legibility": 3
+  }
+ },
+ {
+  "q": "sankye bands",
+  "kind": "typo",
+  "rel": {
+   "examples/mermaid-sankey-bands": 3
+  }
+ },
+ {
+  "q": "reinsu",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/corporate/reinsurance-renewal": 3
+  }
+ },
+ {
+  "q": "smartw",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/academic/journal-club": 3
+  }
+ },
+ {
+  "q": "coral bl",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/academic/lecture": 3
+  }
+ },
+ {
+  "q": "mainfr",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/corporate/budget-request": 3
+  }
+ },
+ {
+  "q": "rezon",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/government-public/public-hearing": 3
+  }
+ },
+ {
+  "q": "town ha",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/government-public/town-hall": 3
+  }
+ },
+ {
+  "q": "capital camp",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/nonprofit/fundraising-capital-campaign": 3
+  }
+ },
+ {
+  "q": "pinew",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/corporate/customer-case-study": 3
+  }
+ },
+ {
+  "q": "volunt",
+  "kind": "prefix",
+  "rel": {
+   "exemplars/nonprofit/volunteer-onboarding": 3
+  }
+ },
+ {
+  "q": "kanb",
+  "kind": "prefix",
+  "rel": {
+   "examples/kanban-chart-redesign": 3
+  }
+ },
+ {
+  "q": "sank",
+  "kind": "prefix",
+  "rel": {
+   "examples/mermaid-sankey-bands": 3
+  }
+ },
+ {
+  "q": "budget",
+  "kind": "topic",
+  "rel": {
+   "exemplars/corporate/budget-request": 3,
+   "exemplars/government-public/budget-proposal": 3,
+   "exemplars/government-public/town-hall": 2
+  }
+ },
+ {
+  "q": "onboarding",
+  "kind": "topic",
+  "rel": {
+   "exemplars/general-team/training-onboarding": 3,
+   "exemplars/nonprofit/volunteer-onboarding": 3
+  }
+ },
+ {
+  "q": "grant",
+  "kind": "topic",
+  "rel": {
+   "exemplars/academic/grant-proposal": 3,
+   "exemplars/nonprofit/grant-report": 3,
+   "exemplars/government-public/compliance-audit-report": 2
+  }
+ },
+ {
+  "q": "roadmap",
+  "kind": "topic",
+  "rel": {
+   "exemplars/general-team/roadmap-review": 3,
+   "exemplars/general-team/workshop": 3,
+   "examples/portrait-roadmap": 2,
+   "examples/roadmap-label-sets": 2
+  }
+ },
+ {
+  "q": "funnel",
+  "kind": "topic",
+  "rel": {
+   "examples/funnel": 3
+  }
+ },
+ {
+  "q": "radar chart",
+  "kind": "topic",
+  "rel": {
+   "examples/panes-radar": 3,
+   "examples/radar-narration": 3
+  }
+ },
+ {
+  "q": "gantt",
+  "kind": "topic",
+  "rel": {
+   "examples/gantt-component-redesign": 3,
+   "examples/gantt-lane-packing": 3,
+   "examples/gantt-status-key": 3,
+   "examples/mermaid-gantt-status": 2,
+   "examples/portrait-gantt-statechart": 2
+  }
+ },
+ {
+  "q": "heatmap",
+  "kind": "topic",
+  "rel": {
+   "examples/heatmap": 3,
+   "examples/heatmap-label-sets": 3,
+   "examples/heatmap-row-names": 3,
+   "examples/anima-heatmap": 2
+  }
+ },
+ {
+  "q": "narration",
+  "kind": "topic",
+  "rel": {
+   "examples/chart-explain-narration": 3,
+   "examples/chart-narration": 3,
+   "examples/diagram-narration": 3,
+   "examples/emphasis-narration": 3,
+   "examples/narration-bookends": 3,
+   "examples/present-narration-delivery": 3,
+   "examples/radar-narration": 3,
+   "examples/sequence-narration": 3,
+   "examples/typed-diagram-narration": 3,
+   "examples/xychart-narration": 3,
+   "examples/read-along-captions": 2
+  }
+ },
+ {
+  "q": "read aloud captions",
+  "kind": "topic",
+  "rel": {
+   "examples/read-along-captions": 3,
+   "examples/xychart-narration": 1
+  }
+ },
+ {
+  "q": "math equation",
+  "kind": "topic",
+  "rel": {
+   "examples/math-bare-equation": 3,
+   "examples/math-form-frame": 2,
+   "examples/math-split-structure": 2
+  }
+ },
+ {
+  "q": "light dark toggle",
+  "kind": "topic",
+  "rel": {
+   "examples/light-dark-scheme-fixes": 3
+  }
+ },
+ {
+  "q": "logo dark theme",
+  "kind": "topic",
+  "rel": {
+   "examples/deck-logo-dark-theme": 3,
+   "examples/deck-logo-canvas": 2
+  }
+ },
+ {
+  "q": "fundraising donors",
+  "kind": "topic",
+  "rel": {
+   "exemplars/nonprofit/donor-pitch": 3,
+   "exemplars/nonprofit/fundraising-capital-campaign": 3,
+   "exemplars/nonprofit/impact-annual-report": 1
+  }
+ },
+ {
+  "q": "incident outage",
+  "kind": "topic",
+  "rel": {
+   "exemplars/general-team/retrospective": 3
+  }
+ },
+ {
+  "q": "board meeting",
+  "kind": "topic",
+  "rel": {
+   "exemplars/corporate/board-update": 3,
+   "exemplars/nonprofit/nonprofit-board-meeting": 3
+  }
+ }
+]
