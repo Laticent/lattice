@@ -16,12 +16,13 @@
  * the values its own copy used, so its dist/ is byte-for-byte what that copy built.
  * What every library shares:
  *
- * - Build into a scratch folder in the OS temp directory. Only output that differs from `dist/`
- *   is copied into a pid-suffixed sibling staging directory and swapped in, so a failed build
- *   never leaves `dist/` deleted, and two concurrent runs never write into each other's tree
- *   (#2117). A dead run's staging is swept by pid on every build.
- * - Losing the final swap to a concurrent run is not a failure when what landed is what we
- *   built: the build is deterministic, so equal trees mean the job is done.
+ * - Build into a scratch folder in the OS temp directory. When anything differs from `dist/`,
+ *   the whole build is copied into a pid-suffixed sibling staging directory and its files are
+ *   renamed into `dist/` one by one (`swapInto`), so `dist/` is never deleted or absent, and two
+ *   concurrent runs never write into each other's staging (#2117). A dead run's staging is swept
+ *   by pid on every build.
+ * - Losing the swap to a concurrent run is not a failure when what landed is what we built: the
+ *   build is deterministic, so equal trees mean the job is done.
  * - A rebuild that would change nothing touches nothing. The build goes to a scratch folder
  *   outside the repo first, and only output that differs from `dist/` is staged in the tree
  *   and swapped in. `npm pack` runs this through `prepack`, and test/unit/tools/
@@ -107,6 +108,60 @@ function diffTrees(want, have) {
  * @param {() => Promise<void> | void} [spec.preflight]  runs before anything is built; it
  *   exits the process itself to refuse (segno refuses a stale generated grammar)
  */
+// dist/ is never absent. It used to be removed and the staging tree renamed in its place, and an import of the
+// package in that window failed ERR_MODULE_NOT_FOUND (a prepack rebuild under an `npm pack` while a test imported it:
+// test/unit/core/lente-host.test.js, 4 rounds in 25 under load). A directory cannot be renamed over a non-empty one,
+// so each staged file is renamed over its old copy instead: a reader sees either file whole. Files the build no
+// longer writes go last. During the swap a reader can meet one new file beside an old one, never a missing one.
+//
+// A retry resumes where the last attempt stopped: a staged file already moved is skipped (it is in dist/ now), so one
+// failed rename (EBUSY from a scanner on Windows) does not leave every later attempt failing on the first file. A path
+// that changed kind between builds (a file where a folder was, or the reverse) is cleared before the rename lands.
+function swapInto(staging, distDir, want) {
+  fs.mkdirSync(distDir, { recursive: true });
+  for (const rel of want.keys()) {
+    const from = path.join(staging, rel);
+    if (!fs.existsSync(from)) continue;
+    const to = path.join(distDir, rel);
+    clearWay(distDir, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.renameSync(from, to);
+  }
+  for (const rel of readTree(distDir).keys()) if (!want.has(rel)) fs.rmSync(path.join(distDir, rel), { force: true });
+}
+
+/** Remove what stands in a file's way under `distDir`: a folder at its path, or a file where one of its parent folders goes. */
+function clearWay(distDir, rel) {
+  const parts = rel.split(path.sep);
+  for (let i = 1; i < parts.length; i++) {
+    const dir = path.join(distDir, ...parts.slice(0, i));
+    if (fs.existsSync(dir) && !fs.statSync(dir).isDirectory()) fs.rmSync(dir, { force: true });
+  }
+  const to = path.join(distDir, rel);
+  if (fs.existsSync(to) && fs.statSync(to).isDirectory()) fs.rmSync(to, { recursive: true, force: true });
+}
+
+/** Move `staging`'s files into `distDir` (see `swapInto`), retrying a failed attempt up to four times. */
+function installStaging(staging, distDir) {
+  const want = readTree(staging);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      swapInto(staging, distDir, want);
+      return;
+    } catch (e) {
+      let installed;
+      try {
+        installed = readTree(distDir);
+      } catch {
+        installed = null;
+      }
+      // Losing to a concurrent run that installed the same tree is not a failure: the build is deterministic.
+      if (installed && !diffTrees(want, installed).length) return;
+      if (attempt >= 4 || !fs.existsSync(staging)) throw e;
+    }
+  }
+}
+
 function defineLibraryBuild(spec) {
   const LIB_DIR = path.join(ROOT, 'docs', 'src', 'lib', spec.name);
   const DIST_DIR = path.join(LIB_DIR, 'dist');
@@ -190,40 +245,6 @@ function defineLibraryBuild(spec) {
     }
   }
 
-  // dist/ is never absent. It used to be removed and the staging tree renamed in its place, and an import of the
-  // package in that window failed ERR_MODULE_NOT_FOUND (a prepack rebuild under an `npm pack` while a test imported it:
-  // test/unit/core/lente-host.test.js, 4 rounds in 25 under load). A directory cannot be renamed over a non-empty one,
-  // so each staged file is renamed over its old copy instead: a reader sees either file whole. Files the build no
-  // longer writes go last. During the swap a reader can meet one new file beside an old one, never a missing one.
-  function swapInto(staging, want) {
-    fs.mkdirSync(DIST_DIR, { recursive: true });
-    for (const rel of want.keys()) {
-      const to = path.join(DIST_DIR, rel);
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.renameSync(path.join(staging, rel), to);
-    }
-    for (const rel of readTree(DIST_DIR).keys()) if (!want.has(rel)) fs.rmSync(path.join(DIST_DIR, rel), { force: true });
-  }
-
-  function installStaging(staging) {
-    const want = readTree(staging);
-    for (let attempt = 0; ; attempt++) {
-      try {
-        swapInto(staging, want);
-        return;
-      } catch (e) {
-        let installed;
-        try {
-          installed = readTree(DIST_DIR);
-        } catch {
-          installed = null;
-        }
-        if (installed && !diffTrees(want, installed).length) return;
-        if (attempt >= 4 || !fs.existsSync(staging)) throw e;
-      }
-    }
-  }
-
   async function main(argv = process.argv.slice(2)) {
     const check = argv.includes('--check');
     const silent = argv.includes('--silent') || check;
@@ -261,7 +282,7 @@ function defineLibraryBuild(spec) {
       // Staging stays in LIB_DIR, beside dist/, so the final rename never crosses filesystems.
       fs.rmSync(staging, { recursive: true, force: true });
       fs.cpSync(scratch, staging, { recursive: true });
-      installStaging(staging);
+      installStaging(staging, DIST_DIR);
     } finally {
       fs.rmSync(scratch, { recursive: true, force: true });
       fs.rmSync(staging, { recursive: true, force: true });
@@ -282,4 +303,4 @@ function defineLibraryBuild(spec) {
   };
 }
 
-module.exports = { defineLibraryBuild, diffTrees, readTree };
+module.exports = { defineLibraryBuild, diffTrees, readTree, installStaging };
