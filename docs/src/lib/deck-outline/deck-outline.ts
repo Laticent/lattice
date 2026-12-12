@@ -23,7 +23,7 @@
 // duplicating a slide gives the copy a new one. Parts are addressed as (unit id, ordinal), since a heading split only
 // exists as part of its slide. The test suite holds every incremental result to the full build of the same text.
 
-import type { Change, Doc, DocAdapter } from '@laticent/lente';
+import { type Change, type Doc, type DocAdapter, pages } from '@laticent/lente';
 import { boundaryRulesGeneration } from '../../../../lib/core/boundary-parser.mjs';
 import { deriveFromNearest } from '../../../../lib/core/deck-model.mjs';
 import { type DeckState, deckSourceStats, latticeDocAdapter, openDeck } from '../../../../lib/core/lente-host.mjs';
@@ -137,6 +137,19 @@ export function updateDeckIndex(prev: DeckIndex | null | undefined, next: string
 	// read as stale (found by the checker: caret moves went dead until the next keystroke).
 	return view(doc, prev.source === text ? prev.rev : nextRevision(), change);
 }
+
+/** How many pages the deck renders from its source (Lente's `pages` view, spine §7): every heading split, hidden slides
+ *  left out, a panes slide whole (its split waits for the pane rule, which loads on demand). The count the deck chip and
+ *  the deck list show; a render's own pages (a measured or structural split) can add more. Remembered per Doc. */
+export function deckPageCount(ix: Pick<DeckIndex, 'doc'>): number {
+	let n = pageCounts.get(ix.doc);
+	if (n === undefined) {
+		n = pages(ix.doc).length;
+		pageCounts.set(ix.doc, n);
+	}
+	return n;
+}
+const pageCounts = new WeakMap<Doc<DeckState>, number>();
 
 /** The Lattice deck outliner, for `createFocusHub({ outliner: deckOutliner })`. */
 export const deckOutliner: Outliner<DeckIndex> = {

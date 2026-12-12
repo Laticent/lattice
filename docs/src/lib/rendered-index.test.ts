@@ -314,3 +314,17 @@ describe('the rendered index over the example decks', () => {
 		}, 240_000);
 	}
 });
+
+// A leading chunk holding only a link reference definition is source an edit keeps (a unit of the outline) and renders no
+// engine slide (`leadingEmpty`). The pages map through Lente's `rendered` order (spine §7), so the engine's slide 1 is the
+// first slide that renders. Until 2026-12-12 slide 1 was given to the definition and every page sat one slide early.
+describe('a leading link definition owns no engine slide', () => {
+	it('slides 1 and 2 are the two slides that render', () => {
+		const md = '[a]: https://example.com\n\n---\n\n# One [a]\n\n---\n\n# Two\n';
+		const deck = buildDeckIndex(md);
+		expect(deck.units).toHaveLength(3);
+		const ix = buildRenderedIndex(['1', '2'], deck);
+		expect(ix.pages.map((p) => p.unit)).toEqual([1, 2]);
+		expect(ix.unexplainedPages).toEqual([]);
+	});
+});

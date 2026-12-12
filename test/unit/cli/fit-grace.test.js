@@ -171,7 +171,7 @@ describe('fit-grace: reads the deck the way the engine does', () => {
   });
   test('pages map onto the SHOWN slides, and a claim-framed slide gets no claim', () => {
     // Slide 1 is hidden, so the export's page 1 is slide 2. Slide 2 is claim-framed, so nothing is rendered.
-    const deck = '---\ntheme: indaco\n---\n\n<!-- hide -->\n\n# Hidden\n\n---\n\n<!-- @meta{class=list claim-framed} -->\n\n## Framed\n';
+    const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{hide} -->\n\n# Hidden\n\n---\n\n<!-- @meta{class=list claim-framed} -->\n\n## Framed\n';
     const p = g.plan(deck, { dir: '/nonexistent-fit-grace-dir', exportVerdict: { pages: 1, overflow: [1], clipped: [], footerOnly: [] } });
     assert.deepEqual(p.clipped, [2]);
     assert.equal(p.perSlide[0].framed, true);

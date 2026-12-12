@@ -13,6 +13,12 @@
 // gate reads the MEDIAN of five runs' p95. The work count beside the time, deck models parsed from nothing per key, is
 // deterministic: it must stay 0 (spine slice 1).
 //
+// THE APPLY GATE (§7, slice 2): `applyOps` through the Lattice writer (docs/src/lib/lente-write.mjs `applyDeck`), one op
+// per call, timed whole: the plan, the writer, the re-cut, the result check, the change record read whole and the
+// receipts. At most 2 ms at 100 slides and 8 ms at 1,000, p95, the median of five runs of 200 ops (after 40 to warm): a
+// cycle of a move from the middle to the front, a move back, a replace, a copy and a delete, so the long moves are in
+// the p95. Measured 0.41 and 5.15 ms here on 2026-12-12.
+//
 // TWO ROWS ARE REPORTED, NOT GATED. §7's 8,000-unclosed-`<div>` row (target ≤ 3 ms): its cost is the deck model
 // re-reading one 8,000-block slide per key, Segno's work, and it measured 2.4 to 4.0 ms here, so a gate at 3 ms would
 // fail on noise (HARD RULE #32); the owner's gate for this slice is the two `type()` rows. And a STRUCTURAL key (a
@@ -29,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** §7's gates, in ms. */
-export const LENTE_BUDGETS = Object.freeze({ 'lente · type() · 100 slides': 2, 'lente · type() · 1,000 slides': 4.5 });
+export const LENTE_BUDGETS = Object.freeze({ 'lente · type() · 100 slides': 2, 'lente · type() · 1,000 slides': 4.5, 'lente · apply() one op · 100 slides': 2, 'lente · apply() one op · 1,000 slides': 8 });
 
 const RUNS = 5;
 const KEYS = 500; // per position, per run
@@ -42,8 +48,8 @@ const pct = (a, p) => {
 
 async function load() {
   try {
-    const [host, sb, segno] = await Promise.all([import('../../lib/core/lente-host.mjs'), import('../../lib/core/slide-boundaries.mjs'), import('@laticent/segno-languages/markdown')]);
-    return { openDeck: host.openDeck, sb, stats: segno.deckModelStats };
+    const [host, sb, segno, write] = await Promise.all([import('../../lib/core/lente-host.mjs'), import('../../lib/core/slide-boundaries.mjs'), import('@laticent/segno-languages/markdown'), import('../../docs/src/lib/lente-write.mjs')]);
+    return { openDeck: host.openDeck, sb, stats: segno.deckModelStats, applyDeck: write.applyDeck };
   } catch (e) {
     return { error: e };
   }
@@ -116,6 +122,33 @@ function structural(openDeck, text0) {
   return pct(out, 0.95);
 }
 
+const OPS = 200; // per run, after the warm-up
+
+/** One run of `applyDeck`, one op each, timed whole (plan, write, re-cut, check, change record, receipts): a cycle of
+ *  a move to the front, a move back, a replace, a copy and a delete of the copy, at the deck's middle. */
+function applyRun(openDeck, applyDeck, text0) {
+  let doc = openDeck(text0);
+  const out = [];
+  for (let k = 0; k < WARM + OPS; k++) {
+    const mid = doc.units[doc.units.length >> 1].id;
+    const step = k % 5;
+    let op;
+    if (step === 0) op = { kind: 'slide.move', target: { slide: mid }, after: null };
+    else if (step === 1) op = { kind: 'slide.move', target: { slide: doc.units[0].id }, after: { slide: doc.units[doc.units.length >> 1].id } };
+    else if (step === 2) op = { kind: 'slide.replace', target: { slide: mid }, body: `## Replaced ${k}\n\nA line.` };
+    else if (step === 3) op = { kind: 'slide.copy', target: { slide: mid } };
+    else op = { kind: 'slide.delete', target: { slide: doc.units[(doc.units.length >> 1) + 1].id } };
+    const t = performance.now();
+    const r = applyDeck(doc, [op]);
+    if (r.ok) void r.change.lenses;
+    const ms = performance.now() - t;
+    if (!r.ok) throw new Error(`bench op ${op.kind} refused: ${r.reason}`);
+    if (k >= WARM) out.push(ms);
+    doc = r.doc;
+  }
+  return pct(out, 0.95);
+}
+
 /** The group: rows `{ dataset, slides, work, p95, runs, budget, verdict }`. */
 export async function lenteTier({ quiet = false } = {}) {
   const m = await load();
@@ -123,7 +156,7 @@ export async function lenteTier({ quiet = false } = {}) {
     if (!quiet) console.log(`\n(lente rows skipped: ${m.error.message})`);
     return { summary: [], skipped: String(m.error.message) };
   }
-  const { openDeck, sb, stats } = m;
+  const { openDeck, sb, stats, applyDeck } = m;
   const gallery = readFileSync(join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
   const decks = [
     ['lente · type() · 100 slides', tiled(sb, gallery, 100)],
@@ -149,6 +182,15 @@ export async function lenteTier({ quiet = false } = {}) {
     const p95 = pct(runs, 0.5);
     summary.push({ dataset: 'lente · structural key · 1,000 slides', slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget: null, verdict: 'reported' });
   }
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const dataset = `lente · apply() one op · ${n === 100 ? '100' : '1,000'} slides`;
+    const text = decks[i][1];
+    const runs = [];
+    for (let r = 0; r < RUNS; r++) runs.push(applyRun(openDeck, applyDeck, text));
+    const p95 = pct(runs, 0.5);
+    const budget = LENTE_BUDGETS[dataset];
+    summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+  }
   if (!quiet) {
     console.log("\n=== LENTE · one keystroke through the deck's Doc (median of 5 runs' p95, 1,000 keys each) ===");
     console.log(`${'dataset'.padEnd(40)}${'slides'.padStart(7)}${'mid p95'.padStart(9)}${'top p95'.padStart(9)}${'gate p95'.padStart(10)}${'budget'.padStart(8)}${'parses/key'.padStart(12)}  verdict`);
@@ -169,5 +211,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   else if (over.length) {
     console.error(`\nLente over its §7 budget: ${over.join(', ')}.`);
     process.exitCode = 1;
-  } else console.log('\nWithin both §7 type() gates (the reported rows are not gated).');
+  } else console.log('\nWithin every §7 gate: type() and apply() (the reported rows are not gated).');
 }

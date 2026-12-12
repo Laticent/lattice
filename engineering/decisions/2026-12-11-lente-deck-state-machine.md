@@ -530,6 +530,15 @@ interface Doc {
 }
 ```
 
+**As built (slice 2, 2026-12-12).** `doc.apply` is the free function `applyOps(doc, ops, { base, anchors, writer })`
+(`docs/src/lib/lente/doc.ts`, planner in `apply.ts`), so a host that only types loads none of it: the planner and the
+Lattice writer cost about 4.7 KB gzip, which the Studio loads on the first slide op. An op is `{ kind, target, after?,
+body? }` (`slide.move` with `target: { slide }` and `after: { slide } | null`). The adapter's `write` is a `DocWriter`
+that lays units out one primitive at a time (insert, copy, remove, move, replace) and hides a unit; Lattice's is
+`docs/src/lib/lente-write.mjs` (`applyDeck`), beside its one user until the use-case layer's `edit_slides` is its second.
+`base` is required only for a number or a fingerprint; ids need none. The result is re-cut and checked: exactly the
+planned units with exactly their planned text, the settings bytes held, an approval never minted.
+
 **What stays.** Today's pure functions (`docs/src/lib/lente/index.ts:17-41`) keep their behavior and become thin calls
 into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lenses (#3449); none of that API breaks.
 
@@ -812,8 +821,8 @@ and carries its bench numbers.
 | Order | Slice | Replaces | Proof it owes |
 |---|---|---|---|
 | 1 | **Spine slice 1, building the `Doc` shape** (built 2026-12-12, `feat/lente-doc-shape`) (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
-| 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
-| 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
+| 2 | **Spine slice 5**: `applyOps` (built 2026-12-12, `feat/lente-apply-ops`; as built in §8.1) | as spine §9 slice 5 | as spine §9 slice 5 |
+| 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here (slice 2, counts and `pages`, built 2026-12-12 on `feat/lente-apply-ops`) | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
 | 5 | **Sections, the outline, titles, section and pane ops**: the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |

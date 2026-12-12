@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { slideRanges, splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
-import { addSlideAfter, deleteSlide, deleteTargetName, duplicateSlide, moveSlide, NEW_SLIDE, replaceSlide } from './deck-ops';
+import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from './deck-apply';
+import { deleteTargetName, NEW_SLIDE, replaceSlide } from './deck-ops';
 import { canSplitSlide, splitSlideInHalf } from './split-slide';
 
 const DECK = '<!-- @meta{layout=title} -->\n\n# A\n\n---\n\n<!-- @meta{layout=kpi} -->\n\n## B\n\n---\n\n<!-- @meta{layout=closing} -->\n\n## C';
@@ -264,12 +265,20 @@ describe('deck-ops — edits only the slides involved', () => {
 				if (op === 'delete' && l.length > 1) l.splice(a, 1);
 				if (op === 'dup' && l.length) l.splice(a + 1, 0, l[a]);
 				if (op === 'add') l.splice(Math.min(a + 1, l.length), 0, NEW_SLIDE);
-				return lead(l);
+				return l;
 			};
-			expect(got(moveSlide(src, a, b).source), `move ${a}->${b} of ${JSON.stringify(src)}`).toEqual(want('move'));
-			expect(got(deleteSlide(src, a).source), `delete ${a} of ${JSON.stringify(src)}`).toEqual(want('delete'));
-			expect(got(duplicateSlide(src, a).source), `dup ${a} of ${JSON.stringify(src)}`).toEqual(want('dup'));
-			expect(got(addSlideAfter(src, a).source), `add after ${a} of ${JSON.stringify(src)}`).toEqual(want('add'));
+			// EXACT OR REFUSED (spine §5): where the list model puts a blank slide first, the engine drops it unless a
+			// separator already sits above it, which the list cannot see. The op either lands (the blank kept) or is refused
+			// (the deck as it was); until 2026-12-12 the blank was dropped silently, taking a slide nobody named.
+			const check = (op: string, out: string, what: string) => {
+				const l = want(op);
+				const ok = [lead(l), ...(!l[0] && list[0] ? [lead(list)] : [])];
+				expect(ok, what).toContainEqual(got(out));
+			};
+			check('move', moveSlide(src, a, b).source, `move ${a}->${b} of ${JSON.stringify(src)}`);
+			check('delete', deleteSlide(src, a).source, `delete ${a} of ${JSON.stringify(src)}`);
+			check('dup', duplicateSlide(src, a).source, `dup ${a} of ${JSON.stringify(src)}`);
+			check('add', addSlideAfter(src, a).source, `add after ${a} of ${JSON.stringify(src)}`);
 		}
 	});
 });
@@ -369,7 +378,8 @@ describe('delete lands on the slide that takes the deleted one’s place', () =>
 describe('ops on a rendered slide inside a heading-split block (§6)', async () => {
 	const fs = await import('node:fs');
 	const path = await import('node:path');
-	const { addAfterAt, addBeforeAt, deleteAt, duplicateAt, moveAt, renderedCount } = await import('./deck-ops');
+	const { addAfterAt, addBeforeAt, deleteAt, duplicateAt, moveAt } = await import('./deck-apply');
+	const { renderedCount } = await import('./deck-ops');
 	const { buildDeckIndex } = await import('@/lib/deck-outline');
 	const sectionSplit = (await import('../../../../lib/core/section-source-split.js')).default as { splitSourceToSections: (s: string) => string[] };
 	// The ENGINE's slides, trimmed: what a cut must leave exactly as it was.
@@ -416,7 +426,8 @@ describe('ops on a rendered slide inside a heading-split block (§6)', async () 
 	});
 
 	it('a drag’s move to any position gives the list model’s order, in one write, landing on the moved slide', async () => {
-		const { moveToAt, flatOfSlide, slideAtFlat } = await import('./deck-ops');
+		const { moveToAt } = await import('./deck-apply');
+		const { flatOfSlide, slideAtFlat } = await import('./deck-ops');
 		for (const src of [example, outline]) {
 			const before = engine(src);
 			const n = before.length;

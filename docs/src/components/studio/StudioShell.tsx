@@ -38,7 +38,7 @@ import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages
 
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
-import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
+import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
@@ -100,7 +100,7 @@ import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
-import { addAfterAt, addBeforeAt, deleteAt, deleteTargetName, duplicateAt, flatOfSlide, isHiddenAt, moveAt, moveToAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
+import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { DECKS, deckSource, type StudioDeck } from './decks';
@@ -2414,6 +2414,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return n + viewSection;
 	}, [deckIndex, viewChunks, viewIndex, viewSection]);
 	const viewFlatTotal = React.useMemo(() => viewChunks.reduce((n, c) => n + (deckIndex.units[c]?.parts.length ?? 1), 0), [deckIndex, viewChunks]);
+	// The status strip's caption counts PAGES in view, as the deck chip does (Lente's `pages`: hidden slides out); the
+	// navigator above it counts every slide the editor can step to, hidden ones included.
+	const viewPageTotal = React.useMemo(() => viewChunks.reduce((n, c) => n + (deckIndex.doc.hidden(c) ? 0 : (deckIndex.units[c]?.parts.length ?? 1)), 0), [deckIndex, viewChunks]);
 	/** Move the focus to FULL-deck chunk `chunkIndex` — once the hub holds `after`, when given: the
 	 *  text a deck switch or a slide operation is about to put in place. No frame to wait for. */
 	const goToChunk = React.useCallback(
@@ -6093,26 +6096,33 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Each op takes the slide it acts on: the current one, or the slide whose menu is open (fixed when it opened). It
 	// reads the LATEST text (`sourceRef`), never the rendered `source`, which can trail typing in flight: a click that
 	// fires no pointerdown (a tour's `el.click()`, a screen reader's activation) gets no catch-up.
-	// Hide slide / Show slide (2026-11-06-hidden-slides.md): one step of the undo history, like every strip op.
-	// The write half loads on the click (./hide-ops): it parses the slide, and the route's startup JavaScript is at its ceiling.
-	// The deck is read at the click: should it change while the code loads (a keystroke, a Live peer), `at` may no longer
-	// name the same block, so the click does nothing rather than hide the wrong slide.
-	const opHide = (at: SlideAt = hereAt) => {
+	// THE SLIDE OPS LOAD ON THE CLICK (./deck-apply, warmed at idle by ./studio-warm): they run through Lente's `applyOps`,
+	// exact or refused, and its planner and writer stay out of the route's startup JavaScript. The deck is read at the
+	// click: should it change while the code loads (a keystroke, a Live peer), `at` may no longer name the same slide, so
+	// the click does nothing rather than act on the wrong one. Each op is one step of the undo history.
+	const withDeckApply = (run: (m: typeof import('./deck-apply'), clicked: string) => void) => {
 		const clicked = sourceRef.current;
-		void import('./hide-ops').then(
-			({ setHiddenAt }) => {
-				if (sourceRef.current !== clicked) { notify('The deck changed while Hide loaded. Try again.'); return; }
-				const hide = !isHiddenAt(clicked, at);
-				applyDeckOp(setHiddenAt(clicked, at, hide), hide
-					? { label: 'Hide slide', note: 'Slide hidden. Present and exports leave it out.', say: () => 'Slide hidden. Present and exports leave it out. Undo available.' }
-					: { label: 'Show slide', note: 'Slide shown.', say: () => 'Slide shown. Present and exports include it again.' });
+		void import('./deck-apply').then(
+			(m) => {
+				if (sourceRef.current !== clicked) { notify('The deck changed while the slide tools loaded. Try again.'); return; }
+				run(m, clicked);
 			},
-			() => notify('Hide and Show could not load.', { tone: 'error' }),
+			() => notify('The slide tools could not load.', { tone: 'error' }),
 		);
 	};
-	const opDuplicate = (at: SlideAt = hereAt) => applyDeckOp(duplicateAt(sourceRef.current, at), { label: 'Duplicate slide', note: 'Slide duplicated.', say: (n, of) => `Duplicated. The copy is slide ${n} of ${of}. Undo available.` });
-	const opDelete = (at: SlideAt = hereAt) => { if (renderedSlides <= 1) { notify('A deck needs at least one slide.'); return; } applyDeckOp(deleteAt(sourceRef.current, at), { label: 'Delete slide', note: 'Slide deleted.', say: (n, of) => `Deleted. Now on slide ${n} of ${of}. Undo available.` }); };
-	const opMove = (dir: -1 | 1, at: SlideAt = hereAt) => applyDeckOp(moveAt(sourceRef.current, at, dir), { label: dir < 0 ? 'Move slide before' : 'Move slide after', note: 'Slide moved.', say: (n, of) => `Moved to position ${n} of ${of}.` });
+	// Hide slide / Show slide (2026-11-06-hidden-slides.md).
+	const opHide = (at: SlideAt = hereAt) =>
+		withDeckApply(({ setHiddenAt }, clicked) => {
+			const hide = !isHiddenAt(clicked, at);
+			applyDeckOp(setHiddenAt(clicked, at, hide), hide
+				? { label: 'Hide slide', note: 'Slide hidden. Present and exports leave it out.', say: () => 'Slide hidden. Present and exports leave it out. Undo available.' }
+				: { label: 'Show slide', note: 'Slide shown.', say: () => 'Slide shown. Present and exports include it again.' });
+		});
+	const opDuplicate = (at: SlideAt = hereAt) => withDeckApply(({ duplicateAt }, clicked) => applyDeckOp(duplicateAt(clicked, at), { label: 'Duplicate slide', note: 'Slide duplicated.', say: (n, of) => `Duplicated. The copy is slide ${n} of ${of}. Undo available.` }));
+	const opDelete = (at: SlideAt = hereAt) => { if (renderedSlides <= 1) { notify('A deck needs at least one slide.'); return; } withDeckApply(({ deleteAt }, clicked) => applyDeckOp(deleteAt(clicked, at), { label: 'Delete slide', note: 'Slide deleted.', say: (n, of) => `Deleted. Now on slide ${n} of ${of}. Undo available.` })); };
+	const opMove = (dir: -1 | 1, at: SlideAt = hereAt) => withDeckApply(({ moveAt }, clicked) => applyDeckOp(moveAt(clicked, at, dir), { label: dir < 0 ? 'Move slide before' : 'Move slide after', note: 'Slide moved.', say: (n, of) => `Moved to position ${n} of ${of}.` }));
+	// A gallery's or a library's slide, inserted after the slide in view.
+	const opInsert = (skeleton: string) => withDeckApply(({ addAfterAt }, clicked) => applyDeckOp(addAfterAt(clicked, hereAt, skeleton), { label: 'Insert slide' }));
 	// THE CLIP NOTICE — warn, plus a one-click fix, when the shown slide is too full for the deck's
 	// venue (owner ruling 2026-09-27). The preview reports the runtime's own overflow ring
 	// (`onOverflow`); nothing is measured for it. Only a deck at a venue above laptop gets the
@@ -6291,7 +6301,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return !othersLive;
 	};
 	// A drag's drop (components/studio/strip-actions/drag.ts): the whole move is one write, so one step of the undo history.
-	const opMoveTo = (at: SlideAt, to: number) => applyDeckOp(moveToAt(sourceRef.current, at, to), { label: 'Move slide', note: 'Slide moved.', say: (n, of) => `Moved to position ${n} of ${of}.` });
+	const opMoveTo = (at: SlideAt, to: number) => withDeckApply(({ moveToAt }, clicked) => applyDeckOp(moveToAt(clicked, at, to), { label: 'Move slide', note: 'Slide moved.', say: (n, of) => `Moved to position ${n} of ${of}.` }));
 	const stripLatest = React.useRef({ open: openStripMenu, run: runStripAction, shortcut: runStripShortcut, move: opMoveTo, addFirst: () => opAddSlide('after') });
 	stripLatest.current = { open: openStripMenu, run: runStripAction, shortcut: runStripShortcut, move: opMoveTo, addFirst: () => opAddSlide('after') };
 	const stripStateKey = JSON.stringify(stripMenuState);
@@ -6311,8 +6321,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// skeleton), via the same deck-op the toolbar uses. Uses the FULL-deck index
 	// (`activeFullIndex`), NOT the viewed `curIndex`: `addAfterAt` splices the full
 	// deck array, so under a filtering reader lens the viewed index would land the new
-	// slide after the wrong slide. The empty-deck case is handled by addAfterAt's
-	// clamp; a Blank tile carries the NEW_SLIDE body.
+	// slide after the wrong slide. On an empty deck the insert lands first; a Blank tile
+	// carries the NEW_SLIDE body.
 	const onInsertComponent = (c: ComponentEntry) => {
 		// Take the index from the OP, not from a second derivation of it. `addAfterAt`
 		// already returns the clamped `active`, and re-computing `activeFullIndex + 1` here
@@ -6321,13 +6331,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// said 0, so `revealSlide` silently returned past the end of the doc.
 		const t = insertTarget ?? { side: 'after' as const, at: hereAt, name: deleteTargetName(hereTitle(hereAt), 1) };
 		const startsDeck = isBlankDeck(sourceRef.current);
-		const r = (t.side === 'before' ? addBeforeAt : addAfterAt)(source, t.at, c.skeleton);
-		// GO TO THE SLIDE YOU JUST ADDED, caret and keyboard focus included: the next thing an
-		// author types fills in the skeleton they just chose, not the OLD slide. The door says what it did, in the door.
-		applyDeckOp(r, { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` });
 		setInsertTarget(null);
-		setAddedNote(startsDeck ? `Added ${c.label ?? c.name} as slide 1` : `Added ${t.side} ${t.name}`);
-		if (c.bucket) setRecentComponents((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
+		withDeckApply(({ addAfterAt, addBeforeAt }, clicked) => {
+			const r = (t.side === 'before' ? addBeforeAt : addAfterAt)(clicked, t.at, c.skeleton);
+			// GO TO THE SLIDE YOU JUST ADDED, caret and keyboard focus included: the next thing an
+			// author types fills in the skeleton they just chose, not the OLD slide. The door says what it did, in the door.
+			applyDeckOp(r, { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` });
+			setAddedNote(startsDeck ? `Added ${c.label ?? c.name} as slide 1` : `Added ${t.side} ${t.name}`);
+			if (c.bucket) setRecentComponents((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
+		});
 	};
 
 	// ── Version history (checkpoints) ────────────────────────────────────────
@@ -8510,7 +8522,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    DECK_CAPTIONS). Keep the two on deckCaption: Lighthouse takes this span as the
 				    page's largest paint on a phone when the shell's copy is missing, and that moved
 				    mobile LCP from about 5 s to 14 s (issue #2085). */}
-				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, viewFlatTotal)}</span>
+				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, viewPageTotal)}</span>
 			</div>
 			)}
 		</section>
@@ -8827,7 +8839,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckIndex.partBase.at(-1) ?? 0)}</span>
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckPageCount(deckIndex))}</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
@@ -8843,7 +8855,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
 						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckIndex.partBase.at(-1) ?? 0) : <DeckSwitcherMeta id={d.id} />}</span>
+							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}
@@ -9387,7 +9399,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    the heading would be page content sitting in no landmark. */}
 					<h1 className="sr-only">Lattice Studio</h1>
 					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Loading the Foundry studio…</div>}>
-						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedComponents={localComponents} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); }} onInsert={(skeleton) => applyDeckOp(addAfterAt(sourceRef.current, hereAt, skeleton), { label: 'Insert slide' })} onOpenWorkspace={() => setWorkspaceOpen(true)} />
+						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedComponents={localComponents} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
 				</main>
 			) : landscapePhone ? (
@@ -9599,7 +9611,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									)}
 									{libraryOpen && (
 										<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} shell={(body) => <LibraryShell docked open onOpenChange={(v) => (v ? setLibraryOpen(true) : collapsePane())}>{body}</LibraryShell>}>
-											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyPalette} onApplyFinish={(name) => { const token = `finish-${name}`; setFinish(token); notify(`Applied ${token}.`); }} onInsert={(skeleton) => applyDeckOp(addAfterAt(sourceRef.current, hereAt, skeleton), { label: 'Insert slide' })} onEditTheme={editTheme} onEditComponent={editComponent} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
+											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyPalette} onApplyFinish={(name) => { const token = `finish-${name}`; setFinish(token); notify(`Applied ${token}.`); }} onInsert={opInsert} onEditTheme={editTheme} onEditComponent={editComponent} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
 										</PanelLoader></PanelDrillBack>
 									)}
 								</ResizablePanel>
@@ -9795,7 +9807,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							activeDeckSource={source} onReplaceSource={replaceDeckSource}
 							onApplyTheme={applyPalette}
 							onApplyFinish={(name) => { const token = `finish-${name}`; setFinish(token); notify(`Applied ${token}.`); }}
-							onInsert={(skeleton) => applyDeckOp(addAfterAt(sourceRef.current, hereAt, skeleton), { label: 'Insert slide' })}
+							onInsert={opInsert}
 							onEditTheme={editTheme}
 							onEditComponent={editComponent}
 							onEditFinish={editFinish}
