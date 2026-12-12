@@ -14,11 +14,12 @@ import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
 import { Badge } from '@/components/ui/badge';
-import { Button, FireOnceButton } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 	DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { FireOnceButton } from '@/components/ui/fire-once-button';
 import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
 import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/components/ui/keep-mounted';

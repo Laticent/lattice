@@ -1,7 +1,6 @@
 import { Check, X } from 'lucide-react';
 import * as React from 'react';
 import { diffLines } from '@/components/studio/ai/mastro-edits.js';
-import { FireOnceButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { DiffRow } from './mastro';
 
@@ -58,10 +57,10 @@ export function DiffCard({ before, after, rows, onApply, onDiscard }: { before?:
 			{(onApply || onDiscard) && (
 				<div className="flex items-center gap-1.5 border-t border-border px-2 py-1.5">
 					{onApply && (
-						<FireOnceButton onClick={onApply} className="disabled:opacity-60 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground">
+						<button type="button" onClick={onApply} className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground">
 							<Check className="size-3" />
 							Apply
-						</FireOnceButton>
+						</button>
 					)}
 					{onDiscard && (
 						<button type="button" onClick={onDiscard} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground">
