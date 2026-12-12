@@ -362,7 +362,9 @@ function askedByUs(rows) {
 /**
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
  * 2026-12-12, event 50f93592: "the goal is to stop only the prs i say hold. everything else have their own
- * answer ... the question too provides you all the answers i have"). An answer that says hold
+ * answer ... the question too provides you all the answers i have"). Only a merge pick merges: any other
+ * answer to a merge question (a merge verb and a `#N` in its text, header or options) holds that
+ * question's PRs (event b1334f9d: "Yes, any non-merge answer holds"). On any question, an answer that says hold
  * (`ANSWER_HOLD` or a deferral, `ANSWER_LATER`, anywhere: "Hold for iPhone check", "Not now", "Yes, hold", "I want to check first, so not
  * yet"; or `ANSWER_NO`, "no" / "don't", when the question is about a merge) stops the PRs its question
  * names (`#N` in the question, its header or its option labels) and any it names itself, less any it
@@ -382,21 +384,57 @@ const NOT_A_HOLD = /\b(?:do\s*n[o']?t|don'?t|dont)\s+(?:understand|know|see|get|
 const ANSWER_ALL = /\b(?:stop|hold|wait|pause|halt|cancel|freeze|abort)\s+(?:off\s+)?(?:(?:on|with|for)\s+)?(?:all|everything|anything|every\s+(?:merge|pr)|the\s+(?:whole\s+)?(?:queue|rest|others|lot|train)|merging|merges)\b|\b(?:stop|hold|wait|pause|halt|cancel|freeze|abort)\b[^.!?\n]*\b(?:them\s+all|all\s+of\s+them)\b|\b(?:don'?t|do\s+not)\s+merge\s+(?:anything|any)\b|\bno\s+more\s+(?:merges|merging)\b/i;
 /** A question that asks for a merge, in any words: "Merge it?", "Good to go?", "Ready to land?", "OK to proceed?". */
 const MERGE_ASK = new RegExp(String.raw`${VERB}|\b(?:go|ready|proceed|ok(?:ay)?\s+to|approve|green[- ]?light|release)\b`, 'i');
+/**
+ * An answer split into the options it picked and the text typed around them: { picks, rest }. A piece is
+ * a pick when it is exactly one of the question's labels, or a label followed by ", " and typed text
+ * ("merge #4060 phone layout, HIGH, hold #4055"). PURE.
+ */
+function splitAnswer(qo, answer) {
+  const labels = (qo?.options || []).map((o) => String(o?.label ?? '').trim()).filter((l) => /^(?:merge|revert)\s+#\d/i.test(l));
+  const picks = [];
+  const rest = [];
+  for (const piece of String(answer).split(/,\s+(?=(?:merge|revert)\b)/i)) {
+    const p = piece.trim();
+    const label = labels.find((l) => p === l || p.startsWith(`${l}, `));
+    if (!label) rest.push(piece);
+    else {
+      picks.push(label);
+      if (p !== label) rest.push(p.slice(label.length + 2));
+    }
+  }
+  return { picks, rest };
+}
+/** A sentence that asks for a merge: it opens with the verb (after "ok to", "should I"…) and ends in "?". */
+const MERGE_QUESTION = /(?:^|[.!?]\s+|\n)\s*(?:(?:so|ok(?:ay)?\s+to|should\s+(?:i|we)|can\s+(?:i|we)|shall\s+(?:i|we))\s+)?(?:merg(?:e|ing)|ship|land)\b[^.!?\n]*\?/i;
 export function answerStop(q, answer) {
-  const a = unquoted(clean(answer));
+  // Only a merge pick merges, and a pick's label is a PR title, not the owner's words: hold words in it
+  // ("fix the hold gate") hold nothing. Read only what is left once the pick pieces are taken out.
+  const qo = typeof q === 'string' ? { question: q } : q || {};
+  const split = splitAnswer(qo, answer);
+  const a = unquoted(clean(split.rest.join(', ')));
+  // Typed "merge #N" that approves (rule 1) is a merge answer too; with a condition or a hedge it is not.
+  // A PR the answer approves is never held by it ("merge #4060, hold #4055" holds only #4055).
+  const approved = new Set([...split.picks.map((l) => Number(/#(\d+)/.exec(l)[1])), ...namedPrs(a), ...namedPrs(a, REVERT_WORD)]);
+  const picked = approved.size > 0;
   const r = revocations(a);
   const none = { all: false, group: false, prs: new Set(), keep: new Set() };
-  const qo = typeof q === 'string' ? { question: q } : q || {};
   const said = unquoted(clean([qo.question, qo.header, ...(qo.options || []).map((o) => o?.label)].filter(Boolean).join('\n')));
   const plain = a.replace(NOT_A_HOLD, ' ');
-  const holds = ANSWER_HOLD.test(plain) || ANSWER_LATER.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
-  if (!holds) return { ...none, prs: r.prs };
+  // Any other answer to a merge question holds its PRs (owner, 2026-12-12, event b1334f9d: "Yes, any
+  // non-merge answer holds"); "None yet" holds too. A merge question offers a "merge #N" option or asks
+  // for one ("Merge #4114, the release setup?", "#4060 needs a check. Merge it?"); a side question that
+  // only mentions a merge ("Dropping it after the merge breaks saving.") is not one.
+  const offers = (qo.options || []).some((o) => /^\s*merge\s+#\d/i.test(String(o?.label || '')));
+  const asks = MERGE_QUESTION.test(unquoted(clean(qo.question || '')));
+  const mergeQuestion = (offers || asks) && /#\d{3,}(?![\d-])/.test(said);
+  const holds = (mergeQuestion && !picked) || ANSWER_HOLD.test(plain) || ANSWER_LATER.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
+  if (!holds) return { ...none, prs: new Set([...r.prs].filter((n) => !approved.has(n))) };
   const keep = KEEP.exec(a);
   const kept = new Set(keep ? PR_NUMBERS(keep[1]) : []);
-  if (ANSWER_ALL.test(keep ? a.slice(0, keep.index) : a)) return { ...none, all: true, prs: r.prs, keep: kept };
-  const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n)));
+  if (ANSWER_ALL.test(keep ? a.slice(0, keep.index) : a)) return { ...none, all: true, prs: r.prs, keep: new Set([...kept, ...approved]) };
+  const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n) && !approved.has(n)));
   // "don't merge them" keeps its 2026-12-05 reading: the latest merge question's PRs too (`approvals`).
-  return prs.size || kept.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
+  return prs.size || kept.size || approved.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
 }
 
 /** The questions of the session's AskUserQuestion call `id`, from its input. PURE. */
@@ -426,17 +464,26 @@ export function ownerTexts(rows) {
       for (const [question, a] of Object.entries(r.toolUseResult.answers)) {
         // A pick that includes "None yet" merges nothing; only options that START with "merge #N" count
         // (tools/merge-question.mjs builds them so), never "Raise #N first, then merge #N".
-        if (/\bNone yet\b/i.test(String(a))) continue;
+        const noneYet = /\bNone yet\b/i.test(String(a));
         // A free-text answer is the owner's own words: it can stop a merge, never approve one, and it
         // answers its own question (`answerStop`; owner, 2026-12-12: "Hold for iPhone check" on a question
         // about #4060 had stopped the "merge #4055" picked in the same round).
-        const stop = answerStop(asks?.find((x) => x?.question === question) || question, a);
+        const qobj = asks?.find((x) => x?.question === question);
+        const stop = answerStop(qobj || question, a);
         out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true, uuid, stop });
+        if (noneYet) continue;
         // Merge picks split exactly as before; revert picks are their own entry, so a revert piece never
         // carries a merge word (card grader F2, 2026-12-06).
-        const merges = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
+        const split = splitAnswer(qobj, a);
+        const merges = split.rest.join(', ').split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
         const reverts = String(a).split(/,\s+(?=revert\b)/i).filter((p) => /^\s*revert\s+#\d/i.test(p));
-        if (merges.length) out.push({ text: merges.join('\n'), at: asked.get(id), msgAt: at, kind: 'merge', uuid });
+        // A piece that is one of the question's labels (`splitAnswer`) is a pick: it approves the PR its label leads
+        // with, and the title after it is no hedge ("later builds"). Typed text that reads "merge #N" is read
+        // as typed, so "merge #N once CI is green" approves nothing (checker, 2026-12-12).
+        const picks = split.picks.filter((l) => /^merge\b/i.test(l));
+        const typedMerges = merges;
+        if (picks.length) out.push({ text: picks.join('\n'), at: asked.get(id), msgAt: at, kind: 'merge', uuid, picks: new Set(picks.map((p) => Number(/#(\d+)/.exec(p)[1]))) });
+        if (typedMerges.length) out.push({ text: typedMerges.join('\n'), at: asked.get(id), msgAt: at, kind: 'merge', uuid });
         if (reverts.length) out.push({ text: reverts.join('\n'), at: asked.get(id), msgAt: at, kind: 'revert', uuid });
       }
     }
@@ -482,7 +529,7 @@ export function approvals(rows, pr, kind = 'merge') {
     if (o.stopOnly) continue;
     if (o.kind && o.kind !== kind) continue;
     if (stopped > Number.NEGATIVE_INFINITY && !(o.msgAt > stopped)) continue;
-    if (namedPrs(o.text, kind === 'revert' ? REVERT_WORD : MERGE_WORD).has(pr)) out.push({ uuid: o.uuid, at: o.at });
+    if ((o.picks || namedPrs(o.text, kind === 'revert' ? REVERT_WORD : MERGE_WORD)).has(pr)) out.push({ uuid: o.uuid, at: o.at });
     if (!o.typed || kind === 'revert') continue;
     for (const g of groupApprovals(o.text)) {
       const q = latestQuestion(o.at);

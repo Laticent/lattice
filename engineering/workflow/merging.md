@@ -104,7 +104,14 @@
        everything).
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
-     An answer that says hold anywhere ("Hold for iPhone check", "Not now", "Yes, hold", "…, so not
+     Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`
+     option or asks "Merge #N…?", not one that only mentions a merge), "None yet" and "later"
+     included, holds that question's PRs (owner, 2026-12-12, event `b1334f9d`: "Yes, any non-merge
+     answer holds"). A pick (an answer piece that is exactly an option's label) approves the PR its
+     label leads with, and the title after it is never read as a hold or a hedge; typed "merge #N …"
+     is read as typed, so "merge #N once CI is green" approves nothing. An answer never holds a PR it
+     approves ("merge #N, hold #M" holds only #M). On any question, an answer that
+     says hold anywhere ("Hold for iPhone check", "Not now", "Yes, hold", "…, so not
      yet"), defers ("Need to see them first", "let me check", "after I look"), or says "no" / "don't" to a question that asks for a merge in any words ("Merge it?", "Good
      to go?", "Ready to land?"), stops the `#N` PRs its question names
      (in its text, header or option labels) and any it names itself, less any it keeps ("hold, but

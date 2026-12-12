@@ -546,6 +546,44 @@ test('an answer stops only the PRs its question or it names (owner, 2026-12-12, 
   const mqDone = { type: 'user', timestamp: at(0), toolUseResult: { answers: { 'Which PRs should merge?': 'see chat' }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'mq' }] } };
   assert.equal(approved([mq, mqDone, ...run(q4060, "don't merge them")], 4055), false, 'them reaches the merge question');
   assert.equal(approved(run(q4060, 'hold, but merge #4055'), 4055), true, 'a kept PR stays approved');
+  // Only a merge pick merges: any other answer to a merge question holds its PRs (owner, event b1334f9d).
+  for (const t of ['later', 'let me think', 'Sure, but tomorrow', 'when I get a chance', 'None yet', 'see it first']) {
+    assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, t).slice(1)], 4060), false, `merge question, non-merge answer: ${t}`);
+    assert.equal(approved(run(q4060, t), 4055), true, `scoped to #4060: ${t}`);
+  }
+  assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, 'merge #4060').slice(1)], 4060), true, 'a merge pick holds nothing');
+  assert.equal(approved(run('Which PRs should merge?', 'not today', [{ label: 'merge #4055 x' }, { label: 'merge #4070 y' }]), 4055), false, 'a merge question listed in options');
+  assert.equal(approved(run('Which PRs should merge?', 'merge #4070 y', [{ label: 'merge #4055 x' }, { label: 'merge #4070 y' }]), 4055), true, 'a pick of another PR leaves #4055 alone');
+  assert.equal(approved(run('Ready to go on?', 'Sure'), 4055), true, 'a question that names no PR: only a hold word holds');
+  // A pick's label is a title, not the owner's words; a side question that mentions a merge is not a merge question (checker).
+  const opts = (title) => [{ label: `merge #4108 ${title}, HIGH` }, { label: 'merge #4055 x, HIGH' }, { label: 'None yet' }];
+  for (const title of ['fix the hold gate', 'stop answers about one PR', "don't cancel picks", 'wait for fonts', 'not now banner', 'no-op cleanup', 'later builds']) {
+    const rows = run('Which PRs should merge?', `merge #4108 ${title}, HIGH`, opts(title));
+    assert.equal(approved(rows, 4108), true, `picked: ${title}`);
+  }
+  const P = 'Merge #4114, the release setup?';
+  const S = '#4114: keep ipc.localhost? Dropping it after the merge breaks Windows saving.';
+  const round = [
+    { type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'r', input: { questions: [{ question: P, options: [{ label: 'merge #4114 release, MEDIUM' }] }, { question: S, options: [] }] } }] } },
+    { type: 'user', uuid: 'rr', timestamp: at(2), toolUseResult: { answers: { [P]: 'merge #4114 release, MEDIUM', [S]: 'Keep it' }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'r' }] } },
+  ];
+  assert.equal(approved(round, 4114), true, 'a side question that mentions a merge');
+  // Typed text that reads "merge #N" with a condition, hedge or "?" is not a pick: it approves nothing and holds #4060.
+  const Q = 'Merge #4060, the phone layout?';
+  const qopts = [{ label: 'merge #4060 phone layout, HIGH' }, { label: 'None yet' }];
+  for (const t of ['merge #4060 once CI is green', 'merge #4060 later', 'merge #4060 maybe', 'merge #4060 jk', 'merge #4060?', 'merge #4060 if the phone check passes', 'merge #4060 after I check on my phone']) {
+    assert.equal(approved(run(Q, t, qopts), 4060), false, `typed: ${t}`);
+    assert.equal(approved([typed('merge #4060', at(0)), ...run(Q, t, qopts).slice(1)], 4060), false, `holds: ${t}`);
+  }
+  assert.equal(approved(run(Q, 'merge #4060', qopts), 4060), true, 'typed merge #4060 alone approves (rule 1)');
+  assert.equal(approved(run(Q, 'merge #4060 phone layout, HIGH', qopts), 4060), true, 'the exact label is a pick');
+  // A PR the answer approves is never held by it; a label followed by typed text is still a pick (checker).
+  for (const t of ['merge #4060, hold #4055', 'merge #4060 phone layout, HIGH, hold #4055', 'merge #4060 phone layout, HIGH, wait on #4055']) {
+    const rows = [typed('merge #4055', at(0)), ...run(Q, t, qopts).slice(1)];
+    assert.equal(approved(rows, 4060), true, `approves #4060: ${t}`);
+    assert.equal(approved(rows, 4055), false, `holds #4055: ${t}`);
+  }
+  assert.equal(approved(run('#4060: keep ipc.localhost?', 'later'), 4055), true, 'not a merge question');
   // A deferral holds the question's PR (card grader, 2026-12-12, on the real "Need to see them first").
   for (const t of ['Need to see them first', 'let me check on my phone', 'after I look at the renders']) {
     assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, t).slice(1)], 4060), false, `defers #4060: ${t}`);
