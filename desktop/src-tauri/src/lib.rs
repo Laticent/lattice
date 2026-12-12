@@ -32,7 +32,7 @@ const FILENAME_HEADER: &str = "x-lattice-filename";
 /// the user answers, and blocking the main thread would freeze the event loop that
 /// has to draw that very dialog.
 #[tauri::command]
-async fn save_file(app: tauri::AppHandle, request: Request<'_>) -> Result<bool, String> {
+async fn save_file(app: tauri::AppHandle, window: tauri::Window, request: Request<'_>) -> Result<bool, String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("save_file expects a raw byte body".into());
     };
@@ -43,7 +43,9 @@ async fn save_file(app: tauri::AppHandle, request: Request<'_>) -> Result<bool, 
         .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
         .unwrap_or_else(|| "untitled".into());
 
-    let mut dialog = app.dialog().file().set_file_name(safe_file_name(&name));
+    // Owned by the window that asked: without an owner, Windows opened Save As behind the app
+    // window (found on the windows-2025 runner, plan #4024 D1), where a person may never see it.
+    let mut dialog = app.dialog().file().set_parent(&window).set_file_name(safe_file_name(&name));
     if let Some(ext) = extension_of(&name) {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]);
     }
@@ -255,7 +257,13 @@ fn is_callback(nav: &Url, callback: &Url) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // macOS shows a menu bar for every app; Tauri's default adds File, View and Help. The
+    // Studio is the whole app, so the bar keeps only what macOS itself expects (see
+    // `studio_menu`). Linux and Windows show no menu bar.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(studio_menu);
+    builder
         .plugin(tauri_plugin_dialog::init())
         // The opener is called from Rust only (the navigation and new-window handlers
         // below). Its default build also injects a page script that cancels every
@@ -265,7 +273,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .invoke_handler(tauri::generate_handler![save_file, sign_in])
         .setup(|app| {
-            let config = app
+            let mut config = app
                 .config()
                 .app
                 .windows
@@ -273,6 +281,10 @@ pub fn run() {
                 .find(|w| w.label == "main")
                 .cloned()
                 .ok_or("tauri.conf.json has no main window")?;
+            if let Ok(Some(monitor)) = app.primary_monitor() {
+                let area = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
+                fit_to_screen(&mut config, area.width, area.height);
+            }
             let dev_url = if cfg!(debug_assertions) { app.config().build.dev_url.clone() } else { None };
             let nav_app = app.handle().clone();
             let popup_app = app.handle().clone();
@@ -302,6 +314,82 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("Lattice Studio failed to start");
+}
+
+/// The share of the screen's work area (the screen less the dock or taskbar) the first
+/// window may take, so its edges and title bar never open off-screen.
+const SCREEN_SHARE: f64 = 0.92;
+
+/// Shrink the configured window (1440 x 900, tauri.conf.json) to fit a smaller screen. On a
+/// 1024 x 768 display the full size opened with its left edge off-screen (macOS runner, plan
+/// #4024 D1). The minimum size shrinks with it, so the window can still be resized smaller.
+fn fit_to_screen(config: &mut tauri::utils::config::WindowConfig, screen_w: f64, screen_h: f64) {
+    if screen_w <= 0.0 || screen_h <= 0.0 {
+        return;
+    }
+    config.width = config.width.min(screen_w * SCREEN_SHARE).floor();
+    config.height = config.height.min(screen_h * SCREEN_SHARE).floor();
+    config.min_width = config.min_width.map(|m| m.min(config.width));
+    config.min_height = config.min_height.map(|m| m.min(config.height));
+}
+
+/// The macOS menu bar, cut to what macOS itself expects of every app: the app menu (About,
+/// Hide, Quit), Edit and Window. Edit stays because WKWebView takes Cmd+C, Cmd+V, Cmd+Z and
+/// Cmd+A only through it. File (Close Window), View (Full Screen) and Help, Tauri's default
+/// extras, go: Close and Full Screen stay under Window, and the Studio has its own help.
+#[cfg(target_os = "macos")]
+fn studio_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem as P, Submenu};
+    let info = app.package_info();
+    let about = AboutMetadata {
+        name: Some(info.name.clone()),
+        version: Some(info.version.to_string()),
+        copyright: app.config().bundle.copyright.clone(),
+        ..Default::default()
+    };
+    let app_menu = Submenu::with_items(
+        app,
+        info.name.clone(),
+        true,
+        &[
+            &P::about(app, None, Some(about))?,
+            &P::separator(app)?,
+            &P::services(app, None)?,
+            &P::separator(app)?,
+            &P::hide(app, None)?,
+            &P::hide_others(app, None)?,
+            &P::show_all(app, None)?,
+            &P::separator(app)?,
+            &P::quit(app, None)?,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &P::undo(app, None)?,
+            &P::redo(app, None)?,
+            &P::separator(app)?,
+            &P::cut(app, None)?,
+            &P::copy(app, None)?,
+            &P::paste(app, None)?,
+            &P::select_all(app, None)?,
+        ],
+    )?;
+    let window = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &P::minimize(app, None)?,
+            &P::maximize(app, None)?,
+            &P::fullscreen(app, None)?,
+            &P::separator(app)?,
+            &P::close_window(app, None)?,
+        ],
+    )?;
+    Menu::with_items(app, &[&app_menu, &edit, &window])
 }
 
 /// The right-click menu keeps only the editing actions: cut, copy, paste, select all and
@@ -339,13 +427,79 @@ fn hide_the_engine(window: &tauri::WebviewWindow) {
     });
 }
 
-// Windows (WebView2) and macOS (WKWebView) get their own trim when their slices land (#4024).
-#[cfg(not(target_os = "linux"))]
+/// The same trim on WebView2 (Windows). Its items carry names, not stock actions.
+#[cfg(windows)]
+const MENU_KEEP_WEBVIEW2: &[&str] = &[
+    "cut", "copy", "paste", "pasteAndMatchStyle", "selectAll", "undo", "redo", "emoji", "spellCheck",
+];
+
+/// WebView2 (Windows) answers Ctrl+F, Ctrl+P, F5, Ctrl+R and friends with Edge's own UI.
+/// The Studio owns those keys, so the engine's are switched off, and the right-click menu
+/// is trimmed (see `MENU_KEEP_WEBVIEW2`). WebKitGTK binds none of those keys.
+#[cfg(windows)]
+fn hide_the_engine(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| unsafe {
+        use webview2_com::ContextMenuRequestedEventHandler;
+        use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Settings3, ICoreWebView2_11};
+        use windows::core::{Interface, PWSTR};
+        let Ok(core) = webview.controller().CoreWebView2() else { return };
+        if let Ok(settings) = core.Settings() {
+            if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
+                let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+            }
+        }
+        let Ok(core11) = core.cast::<ICoreWebView2_11>() else { return };
+        let handler = ContextMenuRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let items = args.MenuItems()?;
+            let mut count = 0u32;
+            items.Count(&mut count)?;
+            for i in (0..count).rev() {
+                let item = items.GetValueAtIndex(i)?;
+                let mut name = PWSTR::null();
+                item.Name(&mut name)?;
+                let name = webview2_com::take_pwstr(name);
+                if !MENU_KEEP_WEBVIEW2.contains(&name.as_str()) {
+                    items.RemoveValueAtIndex(i)?;
+                }
+            }
+            items.Count(&mut count)?;
+            if count == 0 {
+                args.SetHandled(true)?;
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core11.add_ContextMenuRequested(&handler, &mut token);
+    });
+}
+
+// macOS (WKWebView) gets its own trim once the app has run on a Mac (#4024).
+#[cfg(not(any(windows, target_os = "linux")))]
 fn hide_the_engine(_window: &tauri::WebviewWindow) {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_window_fits_a_small_screen_and_keeps_its_size_on_a_big_one() {
+        let window = |w: f64, h: f64| {
+            let mut c = tauri::utils::config::WindowConfig {
+                width: 1440.0,
+                height: 900.0,
+                min_width: Some(820.0),
+                min_height: Some(560.0),
+                ..Default::default()
+            };
+            fit_to_screen(&mut c, w, h);
+            (c.width, c.height, c.min_width, c.min_height)
+        };
+        assert_eq!(window(2560.0, 1415.0), (1440.0, 900.0, Some(820.0), Some(560.0)));
+        assert_eq!(window(1024.0, 743.0), (942.0, 683.0, Some(820.0), Some(560.0)));
+        assert_eq!(window(800.0, 575.0), (736.0, 529.0, Some(736.0), Some(529.0)));
+        assert_eq!(window(0.0, 0.0), (1440.0, 900.0, Some(820.0), Some(560.0)));
+    }
 
     #[test]
     fn a_slash_in_a_deck_title_cannot_become_a_folder() {
