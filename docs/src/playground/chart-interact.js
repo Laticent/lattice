@@ -589,6 +589,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
   function rebind() {
     unbindDoc();
     curSection = null; chartEl = detailsEl = null; openSlice = -1;
+    delete stage.dataset.chartDetail; // no chart is bound until the next setChart
     // A full srcdoc write tears down the iframe's realm, so the per-chart chartRO (built from THAT
     // realm's ResizeObserver, watching a now-detached node) is dead — drop it rather than let it linger
     // until the next setChart. Re-arm the frame `style` observer too: the element usually persists across

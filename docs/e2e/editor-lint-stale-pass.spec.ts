@@ -23,7 +23,7 @@ const UNKNOWN_SLIDE = '\n\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n'
  *  when the fit hides it (`data-out`, CSS only), so its `disabled` is the answer for either form. Reading it needs no
  *  press: the old version opened the ⋯ menu and retried when the bar re-fit between the read and the press (F9). */
 async function expectFixAllDisabled(page: Page): Promise<void> {
-	await expect(page.locator('[data-slot="edit-bar"] button[aria-label="Fix all issues"]').first()).toBeDisabled();
+	await expect(page.locator('#studio-pane-editor [data-slot="edit-bar"] button[aria-label="Fix all issues"]')).toBeDisabled();
 }
 
 test('@webkit-tablet @gecko a lint pass still loading when validation goes off never brings an underline back', async ({ page }) => {
