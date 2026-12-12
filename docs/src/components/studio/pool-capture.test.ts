@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The shared slide camera, stood in: these tests are about whether a capture starts and what it is handed.
 const camera = vi.hoisted(() => ({
-	shoot: vi.fn(async (_section: unknown, _opts: unknown) => {
+	shoot: vi.fn(async (_section: unknown, _opts: unknown): Promise<HTMLCanvasElement> => {
 		throw new Error('stop after the camera starts: this test is about whether it starts');
 	}),
 }));
@@ -28,7 +28,7 @@ vi.mock('../../playground/font-embed.js', () => ({
 }));
 vi.mock('../../../../lib/core/slide-camera.mjs', () => ({ pseudoContentText: () => '', captureSlideCanvas: camera.shoot }));
 
-import { captureSlot, facesOf, SCROLLED, slideTextOf } from './pool-capture';
+import { captureSlot, drawnBySlide, facesOf, SCROLLED, slideTextOf } from './pool-capture';
 
 function slot() {
 	const s = document.createElement('div');
@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 describe('captureSlot asks once more whether the reader is scrolling, after its code has loaded', () => {
-	it('clones nothing and answers SCROLLED when a scroll landed while it loaded', async () => {
+	it('draws nothing and answers SCROLLED when a scroll landed while it loaded', async () => {
 		let asked = 0;
 		const got = await captureSlot(slot(), () => true, () => {
 			asked++;
@@ -62,10 +62,10 @@ describe('captureSlot asks once more whether the reader is scrolling, after its 
 		expect(asked).toBe(1);
 		expect(shoot).not.toHaveBeenCalled();
 	});
-	it('starts the clone when the scroller is still quiet', async () => {
+	it('starts the camera when the scroller is still quiet', async () => {
 		const got = await captureSlot(slot(), () => true, () => true);
 		expect(shoot).toHaveBeenCalledTimes(1);
-		expect(got).toBe(null); // the mocked clone throws, which a capture answers with null
+		expect(got).toBe(null); // the stood-in camera throws, which a capture answers with null
 	});
 });
 
@@ -136,5 +136,36 @@ describe('a poster carries the slide\'s own fonts, or is not taken', () => {
 			spy.mockRestore();
 			sec.remove();
 		}
+	});
+});
+
+// A poster is kept for good (StudioMap.tsx), so one drawn without a picture the live tile shows (an allowed web picture,
+// which the reader refuses) would be a different slide: no poster, and the live frame keeps drawing it.
+describe('a picture the slide shows and the camera cannot read means no poster', () => {
+	const canvas = () => ({ toBlob: (cb: (b: Blob | null) => void) => cb(new Blob(['x'], { type: 'image/jpeg' })) }) as unknown as HTMLCanvasElement;
+	it('takes no poster when the slide\'s own <img> could not be read', async () => {
+		const s = slot();
+		const section = s.querySelector('iframe')?.contentDocument?.querySelector('section') as HTMLElement;
+		section.insertAdjacentHTML('beforeend', '<img src="https://photos.example.com/a.jpg">');
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			(opts as { onImageError: (u: string) => void }).onImageError('https://photos.example.com/a.jpg');
+			return canvas();
+		});
+		expect(await captureSlot(s, () => true, () => true)).toBeNull();
+	});
+	it('still takes it when the address is only named by the page\'s stylesheet', async () => {
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			(opts as { onImageError: (u: string) => void }).onImageError('https://theme.example.com/unused.png');
+			return canvas();
+		});
+		const got = await captureSlot(slot(), () => true, () => true);
+		expect(got).toBeInstanceOf(Blob);
+	});
+	it('reads the slide\'s pictures from <img>, SVG <image> and inline styles', () => {
+		const sec = document.createElement('section');
+		sec.innerHTML = '<img src="https://a.example.com/1.png"><svg><image href="https://a.example.com/2.png"></image></svg><div style="background-image:url(https://a.example.com/3.png)"></div>';
+		document.body.appendChild(sec);
+		for (const n of [1, 2, 3]) expect(drawnBySlide(sec, `https://a.example.com/${n}.png`)).toBe(true);
+		expect(drawnBySlide(sec, 'https://a.example.com/4.png')).toBe(false);
 	});
 });

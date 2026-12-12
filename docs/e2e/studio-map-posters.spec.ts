@@ -235,9 +235,9 @@ test('@webkit-tablet on WebKit, every poster shows its own slide', async ({ page
 // slide as the Studio's live preview draws it, so it is palette-blind. Two checks per poster, each against the preview's
 // picture of the same slide brought to the poster's size:
 //   · CELLS: both averaged onto a coarse grid, where a black fill or an oversized label moves a cell and text antialiasing
-//     at two sizes does not. Measured at 1440, 390 and on the iPhone 15 Pro, at 4 workers: 0.015 to 0.048 of cells off
-//     with the camera; html-to-image 0.125 to 0.173 in light. In dark a black mark on a dark slide moves few cells (0.018
-//     to 0.098), so the color check carries dark.
+//     at two sizes does not. Measured at 1440, 390 and in WebKit at the iPhone 15 Pro descriptor, at 4 workers: 0.015 to 0.048 of cells off
+//     with the camera, the same on every repeat; html-to-image 0.080 (WebKit's line chart) to 0.173 in light. In dark a
+//     black mark on a dark slide moves few cells (0.018 to 0.098), so the color check carries dark.
 //   · COLOR, for the filled charts: the share of strongly colored pixels. html-to-image: none at all, in every mode; the
 //     camera: 0.8 to 1.05 times the preview's. A line's strokes are thinner than a pixel at a tile's size, so its color
 //     washes out in both pictures, and only the cells check, in light, holds the line chart.
@@ -252,20 +252,23 @@ const FILLED = [false, true, true];
 const chartDeck = (mode: 'light' | 'dark') => `---\ntheme: ardesia\ncolor-mode: ${mode}\n---\n\n${CHARTS.join('\n\n---\n\n')}`;
 /** The cells grid and how far apart (summed over RGB) a cell may be; how colored a pixel must be (max minus min channel). */
 const CHECK = { w: 24, h: 14, levels: 80, chroma: 30 };
-/** The share of cells a poster may have off: above the camera's worst (0.048), below html-to-image's best in light (0.125). */
-const CELLS_OFF = 0.08;
+/** The share of cells a poster may have off: midway between the camera's worst (0.048) and html-to-image's best in light
+ *  (0.080, WebKit's line chart). */
+const CELLS_OFF = 0.064;
 
 type Likeness = { cells: number; color: number; previewColor: number };
 
 /** How a tile's poster compares with the preview's picture of the same slide (see the note above). */
 async function posterVersusPreview(page: Page, unit: number): Promise<Likeness> {
+	const chart = ['line', 'waterfall', 'funnel'][unit];
 	const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice > section').first();
 	await page.locator(`${RAIL} button[data-unit="${unit}"]`).click();
 	await expect(slide.locator('h2')).toContainText(CHART_TITLES[unit]);
 	const shot = await slide.screenshot({ animations: 'disabled' });
-	return page.evaluate(
+	const got = await page.evaluate(
 		async ({ b64, unit, check }) => {
-			const img = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${unit}"] img`) as HTMLImageElement;
+			const img = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${unit}"] img`);
+			if (!img) return null;
 			const preview = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
 			const pixels = (src: CanvasImageSource, w: number, h: number) => {
 				const c = document.createElement('canvas');
@@ -291,6 +294,8 @@ async function posterVersusPreview(page: Page, unit: number): Promise<Likeness> 
 		},
 		{ b64: shot.toString('base64'), unit, check: CHECK },
 	);
+	expect(got, `the ${chart} tile lost its poster before it was compared`).not.toBeNull();
+	return got as Likeness;
 }
 
 async function chartPostersLookLikeTheSlide(page: Page, mode: 'light' | 'dark') {
@@ -315,7 +320,9 @@ async function chartPostersLookLikeTheSlide(page: Page, mode: 'light' | 'dark') 
 	const verdict = got.map((g, i) => ({ chart: ['line', 'waterfall', 'funnel'][i], cells: g.cells <= CELLS_OFF, color: !FILLED[i] || (g.previewColor > 0.01 && g.color >= 0.5 * g.previewColor) }));
 	expect(verdict, `chart posters that do not look like their slide (${mode}: ${said})`).toEqual(verdict.map((v) => ({ chart: v.chart, cells: true, color: true })));
 }
-// @crosswidth: the desktop rail at 1440 and the phone strip at 390. On WebKit, the iPhone 15 Pro where it was reported.
+// @crosswidth: the desktop rail at 1440 and the phone strip at 390. On WebKit, Playwright's iPhone 15 Pro descriptor (an
+// emulation, not a device), where it was reported; in light too, where the cells check holds the line chart.
 test('@crosswidth chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
 test('@crosswidth chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
-test('@webkit-phone on WebKit, chart posters look like their slide', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
+test('@webkit-phone on WebKit, chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
+test('@webkit-phone on WebKit, chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));

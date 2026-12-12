@@ -84,6 +84,19 @@ async function embedCssFor(section: HTMLElement): Promise<{ css: string; vendore
 	}
 }
 
+/** Whether the slide itself draws `url`: an `<img>` or SVG `<image>` in it, or its inline styles (a Marp background,
+ *  an author's `style`). Exported for pool-capture.test.ts. */
+export function drawnBySlide(section: HTMLElement, url: string): boolean {
+	for (const img of section.querySelectorAll('img')) if (img.currentSrc === url || img.src === url) return true;
+	const base = section.ownerDocument.baseURI;
+	for (const el of section.querySelectorAll('image')) {
+		const href = el.getAttribute('href') || el.getAttribute('xlink:href');
+		if (href && new URL(href, base).href === url) return true;
+	}
+	for (const el of [section, ...section.querySelectorAll<HTMLElement>('[style]')]) if ((el.getAttribute('style') || '').includes(url)) return true;
+	return false;
+}
+
 /** `captureSlot`'s answer when the reader scrolled while its code loaded: nothing was captured; queue it again. */
 export const SCROLLED = 'scrolled' as const;
 
@@ -95,8 +108,14 @@ export const SCROLLED = 'scrolled' as const;
  * THE SHARED SLIDE CAMERA (lib/core/slide-camera.mjs), the one every export and the CLI use: it lays the slide out again
  * with the page's own stylesheet, so nothing is copied and nothing can drift. The poster used html-to-image until
  * 2026-12-11, which copies computed styles onto HTML elements only: it clones an `<svg>` whole and never styles its
- * children, so every chart drew with black fills and unscaled, overlapping labels (the export left html-to-image for the
- * same reason on 2026-10-25, deck-export.js). It never writes the live tile: the camera draws a clone.
+ * children, so every chart drew with black fills and oversized, overlapping labels (engineering/gotchas/charts.md). The
+ * export already took its pictures with this camera. It never writes the live tile: the camera draws a clone.
+ *
+ * A PICTURE THE SLIDE SHOWS AND THE CAMERA CANNOT READ MEANS NO POSTER, as a missing face does. The reader takes
+ * same-origin, `blob:` and `data:` addresses only (export/studio-data-uri.js), and a live tile can show an allowed web
+ * picture, so a poster drawn without it would be a different slide, kept for good. The live frame keeps drawing the slide.
+ * Only the slide's own pictures count (`drawnBySlide`): the camera also reports every address the page's stylesheet
+ * names, most of which this slide never draws.
  *
  * THE SLIDE'S OWN FONTS ARE EMBEDDED: the faces it draws (family, weight, style), out of the export's vendored faces
  * (playground/font-embed.js), plus its icon faces and emoji slices, so a capture carries a few faces, not the whole
@@ -135,15 +154,19 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 		// so the camera leaves out the page's vendored rules for those families, as the chat's one-slide look does
 		// (deck-export.js `rasterizeSlidePreview`). `settle`: WebKit decodes a picture nested in the slide's SVG only
 		// after the first draw (settled-canvas.js).
+		let missing = false;
 		const canvas = await captureSlideCanvas(section, {
 			scale: (box.width * dpr) / w,
 			face: 'screen',
 			fontCss: fonts.css,
 			hostFamilies: fonts.vendored,
 			toDataUri: readDataUri,
+			onImageError: (url: string) => {
+				if (drawnBySlide(section, url)) missing = true;
+			},
 			settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide),
 		});
-		const blob = still() ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
+		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
 		performance.measure('lattice-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });
 		return blob;
 	} catch {

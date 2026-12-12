@@ -2,9 +2,10 @@
 // to a `data:` URI. Two callers: the exports (deck-export.js, memoized per export) and the slide map's posters
 // (pool-capture.ts, unmemoized: a poster is one slide, and a memo kept between exports would hold megabytes of photos).
 //
-// It reads same-origin, `blob:` and `data:` addresses only. A web image outside the deck's allow-list is never fetched
-// from the author's machine: the export's sweep has already swapped it for a placeholder, and a capture frame's policy
-// refuses it, so a live tile never drew it either.
+// It reads same-origin, `blob:` and `data:` addresses only, and throws for any web address, the deck's allowed web
+// origins included. The export draws an unreadable picture as hidden (its sweep has already swapped a refused one for the
+// placeholder). A poster is never taken of a slide that shows a picture this cannot read (pool-capture.ts `captureSlot`):
+// the live tile may show an allowed web picture, and a poster without it would be kept for good.
 
 /** @param {Blob} blob @returns {Promise<string>} */
 export function blobToDataUri(blob) {
