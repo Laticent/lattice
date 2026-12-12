@@ -424,17 +424,17 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
   for (const bin of shells('fish', 'COMPLETION_TEST_FISH')) {
     test(`fish (${bin}): through fish's own engine`, () => {
       const f = script('fish');
-      const run = (line) => {
+      const complete = (line) => {
         const r = run(bin, ['--no-config', '-c', `source ${f}; complete -C${JSON.stringify(line)}`], { cwd: dir });
         assert.equal(r.status, 0, r.stderr);
         return r.stdout.split('\n').filter(Boolean).map((l) => l.split('\t')[0]).sort();
       };
-      assert.deepEqual(run('lattice --pa'), ['--packages', '--palette', '--paper']);
-      assert.deepEqual(run('lattice --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
-      assert.deepEqual(run('lattice de'), ['deck.md', 'decks/']);
-      assert.deepEqual(run('lattice --output=o'), ['--output=out.pdf']);
-      assert.deepEqual(run('lattice my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
-      assert.deepEqual(run('lattice packages un'), ['untrust']);
+      assert.deepEqual(complete('lattice --pa'), ['--packages', '--palette', '--paper']);
+      assert.deepEqual(complete('lattice --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
+      assert.deepEqual(complete('lattice de'), ['deck.md', 'decks/']);
+      assert.deepEqual(complete('lattice --output=o'), ['--output=out.pdf']);
+      assert.deepEqual(complete('lattice my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
+      assert.deepEqual(complete('lattice packages un'), ['untrust']);
     });
   }
 
