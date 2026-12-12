@@ -16,7 +16,15 @@ export const DESKTOP_SIGN_IN_CALLBACK = 'http://localhost:3000/lattice-studio/oa
  *  - `navigated`: the WEB host sent this page to the service; it comes back on a new load.
  *  - `returned`: the DESKTOP sign-in window reached the callback; `url` is where it was sent.
  *  - `closed`: the desktop window was closed first, or there was no URL to open.
- *  @typedef {{ kind: 'navigated' } | { kind: 'returned', url: string } | { kind: 'closed' }} SignInResult */
+ *  - `busy`: a desktop sign-in is already open; that one answers. Nothing was started or cleared.
+ *  @typedef {{ kind: 'navigated' } | { kind: 'returned', url: string } | { kind: 'closed' } | { kind: 'busy' }} SignInResult */
+
+// ONE DESKTOP SIGN-IN AT A TIME. A second Connect (five buttons can start one) must not call
+// `begin` again: that writes a new PKCE verifier over the one the open window's challenge was
+// made from, and the first window's code would then be refused. It must not report `closed`
+// either, which drops the verifier altogether. So a second call answers `busy` and touches nothing.
+/** @type {Promise<SignInResult> | null} */
+let desktopPending = null;
 
 /**
  * Sign in to an external service (today, OpenRouter's OAuth PKCE).
@@ -37,10 +45,19 @@ export const DESKTOP_SIGN_IN_CALLBACK = 'http://localhost:3000/lattice-studio/oa
 export async function signIn(begin, webCallback) {
 	const host = tauri();
 	if (host) {
-		const url = await begin(DESKTOP_SIGN_IN_CALLBACK);
-		if (!url) return { kind: 'closed' };
-		const back = await host.invoke('sign_in', { url, callback: DESKTOP_SIGN_IN_CALLBACK });
-		return typeof back === 'string' ? { kind: 'returned', url: back } : { kind: 'closed' };
+		if (desktopPending) return { kind: 'busy' };
+		const run = (async () => {
+			const url = await begin(DESKTOP_SIGN_IN_CALLBACK);
+			if (!url) return /** @type {SignInResult} */ ({ kind: 'closed' });
+			const back = await host.invoke('sign_in', { url, callback: DESKTOP_SIGN_IN_CALLBACK });
+			return /** @type {SignInResult} */ (typeof back === 'string' ? { kind: 'returned', url: back } : { kind: 'closed' });
+		})();
+		desktopPending = run;
+		try {
+			return await run;
+		} finally {
+			desktopPending = null;
+		}
 	}
 	const url = await begin(webCallback);
 	if (url) location.href = url;

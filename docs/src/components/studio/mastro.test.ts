@@ -1106,7 +1106,11 @@ describe('connectOpenRouter — in the desktop app', () => {
 	it('opens the sign-in window on the localhost callback, stores the key and reports connected, without leaving the page', async () => {
 		invoke.mockImplementation(async (_cmd: string, args: { url: string; callback: string }) => `${args.callback}?code=good`);
 		vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('/auth/keys') ? new Response('{"key":"sk-or-desk"}', { status: 200 }) : new Response('{"data":[]}', { status: 200 }))));
-		await connectOpenRouter();
+		const replace = vi.spyOn(history, 'replaceState');
+		expect(await connectOpenRouter(), 'the desktop answers in place').toBe(true);
+		// The code never touched this page's URL, so there is nothing to scrub.
+		expect(replace).not.toHaveBeenCalled();
+		replace.mockRestore();
 		const [cmd, args] = invoke.mock.calls[0];
 		expect(cmd).toBe('sign_in');
 		expect(args.callback).toBe(CALLBACK);
@@ -1124,6 +1128,21 @@ describe('connectOpenRouter — in the desktop app', () => {
 		expect(invoke).toHaveBeenCalledTimes(1);
 		expect(results).toEqual([{ status: 'none' }]);
 		expect(localStorage.getItem(VERIFIER)).toBeNull();
+	});
+
+	it('a second Connect while the window is open reports nothing and keeps the open window\'s verifier', async () => {
+		let answer: (v: string | null) => void = () => {};
+		invoke.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+		const first = connectOpenRouter();
+		await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+		const verifier = localStorage.getItem(VERIFIER);
+		expect(verifier).toBeTruthy();
+		expect(await connectOpenRouter()).toBe(true);
+		expect(results, 'the second click reported a result for a sign-in still open').toEqual([]);
+		expect(localStorage.getItem(VERIFIER), 'the second click replaced or dropped the verifier').toBe(verifier);
+		answer(null);
+		await first;
+		expect(results).toEqual([{ status: 'none' }]);
 	});
 
 	it('a network failure after the window offers a new sign-in, never a reload (the code is not in this page)', async () => {

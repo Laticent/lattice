@@ -75,7 +75,7 @@ fn extension_of(name: &str) -> Option<String> {
 
 // THE STUDIO IS THE WHOLE APP (engineering/decisions/2026-09-24-lattice-studio-desktop.md,
 // "The owner's direction"). The user should never meet the browser engine underneath: no
-// Edge find bar, no Back to a page that is not the Studio, no browser shortcuts. So the
+// engine find bar, no Back to a page that is not the Studio, no browser menus. So the
 // main window only ever shows the app's own pages, everything outside opens in the default
 // browser, and the one external site the app must show (OpenRouter sign-in) gets its own
 // window that closes itself.

@@ -31,7 +31,7 @@ For live reload, start the docs dev server (`npm --prefix docs run dev`), then r
 
 | Path | What |
 |---|---|
-| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `sign_in`), plus the main window's navigation policy and the code that hides the engine's own shortcuts and menus |
+| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `sign_in`), plus the main window's navigation policy and the trim of the engine's right-click menu |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, bundle and identity (`com.laticent.studio`) |
 | `src-tauri/icons/` | Generated from `docs/public/icons/icon-512.png` (`npm run icons`) |
@@ -43,4 +43,5 @@ cannot do, and add its JavaScript half to `docs/src/lib/platform.js` in the same
 
 The engine (WebKitGTK) shows itself only where an outside website needs it:
 OpenRouter's sign-in, in its own window. The main window never navigates away from the
-Studio, and the engine's own find bar, print shortcut and right-click menu stay hidden.
+Studio, and the engine's right-click menu keeps only the editing actions. WebKitGTK binds no
+browser shortcuts of its own, so the Studio's Ctrl+F and Ctrl+P are the only ones.

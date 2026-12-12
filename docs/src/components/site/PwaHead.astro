@@ -23,6 +23,10 @@
 // by a preview session would otherwise keep serving stale-while-revalidate
 // assets under the dev server. See engineering/gotchas.md.
 const prod = import.meta.env.PROD;
+// No service worker inside the Lattice Studio desktop app (the `__TAURI_INTERNALS__` check below): it
+// bundles every asset, and its tauri:// origin is not one a service worker can register on. The note
+// lives here, not in the inline script, because every byte of that script ships in every page's HTML
+// (the Studio's htmlRaw sits at its route-budget ceiling).
 ---
 
 <link rel="manifest" href="/site.webmanifest" />
@@ -32,8 +36,6 @@ const prod = import.meta.env.PROD;
 {
 	prod ? (
 		<script is:inline>
-			// Not inside the Lattice Studio desktop app: it bundles every asset, and its
-			// tauri:// origin is not one a service worker can register on.
 			if ('serviceWorker' in navigator && !window.__TAURI_INTERNALS__) {
 				addEventListener('load', function () {
 					navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });

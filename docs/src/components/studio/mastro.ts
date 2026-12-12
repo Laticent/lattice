@@ -2224,21 +2224,34 @@ export async function mastroAccount(): Promise<ORAccount | null> {
  *  instead (`resumePendingAuth`), and StudioShell answers both the same way. */
 export const AUTH_RESULT_EVENT = 'lattice:openrouter-auth';
 
-/** Start the OpenRouter one-click OAuth (PKCE). On the web this navigates to the auth page. In
- *  the desktop app the sign-in runs in its own window (lib/sign-in.js) and this resolves once it
- *  has finished, with the result on `AUTH_RESULT_EVENT`. */
-export async function connectOpenRouter(): Promise<void> {
+/** Start the OpenRouter one-click OAuth (PKCE). On the web this navigates to the auth page and
+ *  resolves `false` (the page is leaving). In the desktop app the sign-in runs in its own window
+ *  (lib/sign-in.js); this resolves `true` once it has finished, with the result on
+ *  `AUTH_RESULT_EVENT`, or `true` at once when a sign-in window is already open. */
+export async function connectOpenRouter(): Promise<boolean> {
 	const m = await mastroModel();
 	if (!m) throw new Error('AI model unavailable in this environment.');
-	const { signIn } = await import('@/lib/sign-in.js');
-	const done = await signIn((cb) => m.beginOpenRouterAuth(cb), location.href.split('?')[0]);
-	if (done.kind === 'navigated') return;
+	const callback = location.href.split('?')[0];
+	// Loaded on the click, off the startup bundle. If the chunk cannot load (a stale tab after a deploy),
+	// sign in the web way, as before the desktop app existed: the app bundles every chunk, so only
+	// the web can land here.
+	const signIn = await import('@/lib/sign-in.js').then((mod) => mod.signIn, () => null);
+	if (!signIn) {
+		const url = await m.beginOpenRouterAuth(callback);
+		if (url) location.href = url;
+		return false;
+	}
+	const done = await signIn((cb) => m.beginOpenRouterAuth(cb), callback);
+	if (done.kind === 'navigated') return false;
+	// A sign-in window is already open; it answers when it closes. Report nothing, clear nothing.
+	if (done.kind === 'busy') return true;
 	let result: AuthResume = { status: 'none' };
 	if (done.kind === 'returned') result = await finishAuthReturn(new URL(done.url).searchParams, false);
 	// Closed before the callback: drop the PKCE verifier, so a later page load cannot mistake
 	// a stray ?code= for this sign-in.
 	else m.clearPendingOpenRouterAuth?.();
 	window.dispatchEvent(new CustomEvent(AUTH_RESULT_EVENT, { detail: result }));
+	return true;
 }
 
 /**

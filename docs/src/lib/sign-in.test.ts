@@ -34,6 +34,23 @@ describe('signIn — the Studio never leaves the screen on desktop', () => {
 		expect(await signIn(async () => 'https://openrouter.ai/auth', 'x')).toEqual({ kind: 'closed' });
 	});
 
+	it('a second sign-in while one is open answers busy, and never begins a new one', async () => {
+		let answer: (v: string | null) => void = () => {};
+		invoke.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+		const begin = vi.fn(async (cb: string) => `https://openrouter.ai/auth?callback_url=${encodeURIComponent(cb)}`);
+		const first = signIn(begin, 'x');
+		await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+		expect(await signIn(begin, 'x')).toEqual({ kind: 'busy' });
+		expect(begin, 'a second begin overwrites the open window\'s PKCE verifier').toHaveBeenCalledTimes(1);
+		expect(invoke).toHaveBeenCalledTimes(1);
+		answer(`${DESKTOP_SIGN_IN_CALLBACK}?code=abc`);
+		expect(await first).toEqual({ kind: 'returned', url: `${DESKTOP_SIGN_IN_CALLBACK}?code=abc` });
+		// Once it has answered, the next Connect starts a new sign-in.
+		invoke.mockResolvedValueOnce(null);
+		expect(await signIn(begin, 'x')).toEqual({ kind: 'closed' });
+		expect(begin).toHaveBeenCalledTimes(2);
+	});
+
 	it('opens no window when there is no URL to open', async () => {
 		expect(await signIn(async () => null, 'x')).toEqual({ kind: 'closed' });
 		expect(invoke).not.toHaveBeenCalled();
