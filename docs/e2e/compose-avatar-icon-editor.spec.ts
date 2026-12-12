@@ -195,11 +195,13 @@ test.describe('compose avatar and icon editors', () => {
 				return { pos: getComputedStyle(row).position, bottomGap: innerHeight - row.getBoundingClientRect().bottom, onTop: hit === el || el.contains(hit) };
 			});
 		await expect.poll(async () => (await pin()).pos, 'the row is pinned while typing').toBe('fixed');
-		// The pin follows `--kb`, which follows the visual viewport, and that can still be settling as the row pins (a focus
-		// zoom, a resize). The claim is about where the row rests, so wait for it to rest there (HARD RULE #32): one read
-		// right after the pin once caught it 8.73px above the line in an 843-test run.
+		// The claim is about where the row rests, so wait for it to rest there (HARD RULE #32): one read right after the pin
+		// once caught it 8.73px above the line in an 843-test run. Not reproduced (0 of 80 loaded runs) and not `--kb`, which is
+		// whole pixels; whatever moved it settles. The read after the wait checks the line again, so a row that only passes
+		// through it still fails.
 		await expect.poll(async () => Math.abs((await pin()).bottomGap), 'the row sits on the keyboard line (the screen bottom here)').toBeLessThanOrEqual(1);
 		const p = await pin();
+		expect(Math.abs(p.bottomGap), 'and stays there').toBeLessThanOrEqual(1);
 		expect(p.onTop, 'nothing covers the field').toBe(true);
 		await page.keyboard.press('Tab');
 		await expect.poll(async () => (await pin()).pos, 'and lets go when the author leaves it').not.toBe('fixed');
