@@ -846,8 +846,8 @@ jobs:
     # No `spec` filter, like `security`: it runs on every dispatch, so a hand-run on a branch
     # proves this job as well. Its issue steps file only for `main`.
     #
-    # TWO PARTS, one runner each. `system-design-foundations` (234 slides) alone takes 5.6 to 8+
-    # minutes, ten times any other deck; in one job with the other 26 it hit the test's limit and
+    # TWO PARTS, one runner each. `system-design-foundations` (234 slides) alone takes 4 to 8+
+    # minutes, about ten times a typical deck and six times the slowest other one; in one job with the other 26 it hit the test's limit and
     # pushed the run to 17.3 of the step's 20 minutes. Owner's call, 2026-12-12 (PR 4075's decision
     # card): the big deck gets its own part, so it cannot sink the other 26. Each part files its own
     # rolling issue, so the two never race to open one.
