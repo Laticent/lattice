@@ -102,13 +102,19 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
-     A free-text answer to a question can stop too, and a short bare stop answers only its question:
-     `hold`, `wait`, `stop`, `not yet`, or one with a reason ("Hold for iPhone check", "no, wait until
-     I've looked") reaches only the `#N` PRs the question names, so it never takes back a `merge #N`
-     given for another PR in the same round or before it (owner, 2026-12-12, "fix the hold gate"). Any
-     other answer reaches every PR, as does any answer when the question names no `#N` or speaks of more
-     than its PRs ("the rest", "the queue", "main", "merging"); a PR the answer names is stopped wherever
-     it sits; and a bare stop in an answer still ends `afk`, scoped or not. A typed stop is unchanged. A new
+     An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
+     `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
+     An answer that says hold anywhere ("Hold for iPhone check", "Not now", "Yes, hold", "…, so not
+     yet"), or says "no" / "don't" to a question that asks for a merge in any words ("Merge it?", "Good
+     to go?", "Ready to land?"), stops the `#N` PRs its question names
+     (in its text, header or option labels) and any it names itself, less any it keeps ("hold, but
+     merge #N"). So it never takes back a `merge #N` given for another PR in the same round or before
+     it. It stops every PR when what it holds is all of them ("hold everything", "stop all merges",
+     "pause the rest", "no more merges", with `except #N` keeping that PR) or when the question names
+     no PR; "don't merge them" also reaches the latest merge question's PRs, as typed. Any other
+     answer ("i don't understand", "No, drop it" to a question that is not about a merge) stops only a
+     PR it names next to a stop ("skip #N"). An answer that stops every PR ends `afk`; one that stops
+     some PRs keeps `afk` on and holds those PRs. A typed stop is unchanged. A new
      `merge #N` after a stop approves again.
      The gate refuses a merge the owner stopped, but a PR already armed merges without asking it, so
      the command center runs `node tools/stop-merges.mjs <N…>` in the same turn (owner, 2026-12-06,

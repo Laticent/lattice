@@ -503,35 +503,54 @@ test('a stop answering a question about one PR stops only that PR (owner, 2026-1
   assert.equal(approved([typed('merge #4060', at(0)), ask2('d', [Q2], at(1)), ans('d', { [Q2]: 'hold them' }, at(2), 'e4')], 4060), false);
 });
 
-test('an answer stop still reaches every PR when it, or its question, names none or says all', () => {
+test('an answer stops only the PRs its question or it names (owner, 2026-12-12, event 50f93592)', () => {
   const at = (m) => `2026-12-12T11:${String(m).padStart(2, '0')}:00.000Z`;
-  const run = (question, text) => [
+  const run = (question, text, options = []) => [
     typed('merge #4055', at(0)),
-    { type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'z', input: { questions: [{ question, options: [] }] } }] } },
+    { type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'z', input: { questions: [{ question, options }] } }] } },
     { type: 'user', timestamp: at(2), toolUseResult: { answers: { [question]: text }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'z' }] } },
   ];
-  assert.equal(approved(run('Ready to go on?', 'hold'), 4055), false, 'a question that names no PR');
-  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold everything'), 4055), false, 'the answer says everything');
-  assert.equal(approved(run('#4060 broke main. Stop all merges?', 'yes, stop'), 4055), false, 'the question says all');
-  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold #4055 too'), 4055), false, 'the answer names the PR');
-  assert.equal(approved(run('#4060 needs a phone check. Merge it?', 'hold'), 4055), true, 'scoped to #4060');
-  assert.equal(g.answerScope('Merge "#4060"?', 'hold'), null, 'a quoted number names nothing');
-  for (const t of ['not yet', 'no, wait until I have looked', 'Hold for iPhone check', 'stop.']) assert.equal(approved(run('#4060 needs a phone check. Merge it?', t), 4055), true, `a bare stop is scoped: ${t}`);
-  // Checker, 2026-12-12: a number that is not a `#N`, a question about more than its PR, or an answer
-  // about more than the question, stops everything as before.
-  for (const [question, text] of [
-    ['Main went red at head 9d41270. Keep the queue going?', 'No, stop'],
-    ['CI has been red for 300 minutes. Keep it going?', 'stop'],
-    ['The 2026 roadmap deck is done. Keep going?', 'hold'],
-    ['Main is red since #4050 landed. Keep merging the queue?', 'No, stop. Main is broken.'],
-    ['#4060 needs a phone check. Merge it?', 'stop the whole queue'],
-    ['#4060 needs a phone check. Merge it?', 'Stop merging, main is broken'],
-    ['#4060 needs a phone check. Merge it?', "don't merge them"],
-    // Checker regrade: the answer side is an allowlist, so other words for "more" stop everything too.
-    ...['stop any PR', 'stop every PR for now', 'pause the rest too', 'hold, and the others too', 'hold both', 'nothing else today, stop', 'No. Halt. Something is badly wrong.', 'freeze deploys', 'stop the train'].map((t) => ['#4060 needs a phone check. Merge it?', t]),
-    ['#4050 broke the export. Keep going with the rest?', 'stop'],
-    ...['hold because production is down', 'pause, since we are in a freeze', 'stop until the incident is over'].map((t) => ['#4060 needs a phone check. Merge it?', t]),
-  ]) assert.equal(approved(run(question, text), 4055), false, `${question} / ${text}`);
+  const q4060 = '#4060 needs a phone check. Merge it?';
+  // A stop answer about another PR leaves #4055 alone, whatever reason it gives.
+  for (const t of ['not yet', 'no, wait until I have looked', 'Hold for iPhone check', 'stop.', 'No, stop. Main is broken.', 'hold because production is down']) {
+    assert.equal(approved(run(q4060, t), 4055), true, `scoped to #4060: ${t}`);
+  }
+  // A non-PR number in the question is not a PR: the stop reaches every PR, as no PR is in sight.
+  for (const q of ['Main went red at head 9d41270. Keep the queue going?', 'CI has been red for 300 minutes. Keep it going?', 'Ready to go on?']) {
+    assert.equal(approved(run(q, 'hold'), 4055), false, q);
+  }
+  // It reaches #4055 when the question, its options or the answer names it, or the answer says all.
+  assert.equal(approved(run('#4055 and #4060 both touch export. Merge?', 'hold'), 4055), false, 'question names it');
+  assert.equal(approved(run('Which PRs should merge?', 'hold', [{ label: 'merge #4055 export fix' }]), 4055), false, 'an option names it');
+  assert.equal(approved(run(q4060, 'hold #4055 too'), 4055), false, 'answer names it');
+  for (const t of ['hold everything', 'pause the rest too', 'wait on all of them', 'no more merges today', 'hold off on everything', 'hold them all', 'stop all merges', 'stop the whole queue', "don't merge anything"]) assert.equal(approved(run(q4060, t), 4055), false, `answer holds all: ${t}`);
+  assert.equal(approved(run(q4060, 'the goal is to stop only the prs i say hold. everything else have their own answer'), 4055), true, '"everything" that is not what is held');
+  assert.equal(approved(run(q4060, 'stop all merges except #4055'), 4055), true, 'except keeps it');
+  assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, 'stop all merges except #4055').slice(1)], 4060), false);
+  // An answer that is not a stop stops nothing, unless it names a PR next to a stop.
+  for (const t of ["i don't understand", 'Need to see them first', 'Keep it (Recommended)']) {
+    assert.equal(approved(run(q4060, t), 4055), true, `not a stop: ${t}`);
+  }
+  assert.equal(approved(run(q4060, 'looks fine. skip #4055 for now'), 4055), false, 'names #4055 next to a stop');
+  // The question's own PR is stopped by any hold the owner gives about it (checker, 2026-12-12).
+  for (const t of ['not yet', 'Not now', 'Not ready', 'Yes, hold', "Let's hold for the iPhone check", "I'd wait until I check", 'I want to check on my phone first, so not yet', "Don't merge it yet", 'No']) {
+    assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, t).slice(1)], 4060), false, `holds #4060: ${t}`);
+  }
+  assert.equal(approved([typed('merge #4060', at(0)), ...run(q4060, 'hold, but merge #4055').slice(1)], 4060), false);
+  // A merge ask in other words: "Good to go?" answered "No" holds #4060 (checker, 2026-12-12).
+  for (const t of ['No', 'Nope, let me look first']) {
+    assert.equal(approved([typed('merge #4060', at(0)), ...run('#4060 needs a phone check. Good to go?', t).slice(1)], 4060), false, `good to go: ${t}`);
+  }
+  // "don't merge them" still reaches the latest merge question's PRs.
+  const mq = { type: 'assistant', timestamp: at(0), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'mq', input: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #4055' }, { label: 'merge #4070' }] }] } }] } };
+  const mqDone = { type: 'user', timestamp: at(0), toolUseResult: { answers: { 'Which PRs should merge?': 'see chat' }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'mq' }] } };
+  assert.equal(approved([mq, mqDone, ...run(q4060, "don't merge them")], 4055), false, 'them reaches the merge question');
+  assert.equal(approved(run(q4060, 'hold, but merge #4055'), 4055), true, 'a kept PR stays approved');
+  // "No" or "don't" to a question that is not about a merge, and "don't know", hold nothing.
+  const side = '#4060: keep ipc.localhost in the policy? Dropping it breaks Windows saving.';
+  for (const t of ['No, drop it', 'Nope, drop it', "Don't know", 'No idea', "Don't drop it"]) {
+    assert.equal(approved([typed('merge #4060', at(0)), ...run(side, t).slice(1)], 4060), true, `side question: ${t}`);
+  }
 });
 
 test('the real 2026-12-12 answer row arms #4055 and still holds #4060 (armDecision, as arm-batch calls it)', () => {
@@ -540,4 +559,25 @@ test('the real 2026-12-12 answer row arms #4055 and still holds #4060 (armDecisi
   const pushedAt = () => Date.parse('2026-12-12T11:00:00.000Z');
   assert.equal(g.armDecision({ rows, pr: 4055, words: [word], pushedAt }), '');
   assert.notEqual(g.armDecision({ rows, pr: 4060, words: [word], pushedAt }), '');
+});
+
+test('the real 2026-12-12 free-text answers leave the owner\'s merge #4114 in the same round standing', () => {
+  const { rows } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'merge-gate-free-text-answers-4114.json'), 'utf8'));
+  const word = '50f93592-dab8-46d4-86ae-525535e2807a';
+  assert.equal(g.armDecision({ rows, pr: 4114, words: [word], pushedAt: () => Date.parse('2026-12-12T14:00:00.000Z') }), '');
+});
+
+test('a hold answer about one PR keeps afk on and stops that PR under afk; a hold of everything ends afk', () => {
+  const at = (m) => `2026-12-12T12:${String(m).padStart(2, '0')}:00.000Z`;
+  const q = '#4060 needs a phone check. Merge it?';
+  const rows = (text) => [
+    typed('afk', at(0)),
+    { type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'k', input: { questions: [{ question: q, options: [] }] } }] } },
+    { type: 'user', timestamp: at(2), toolUseResult: { answers: { [q]: text }, questions: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'k' }] } },
+  ];
+  const now = Date.parse(at(10));
+  assert.notEqual(g.afkSince(rows('Hold for iPhone check'), now), null);
+  assert.match(g.afkRefusal('Laticent/lattice', 4060, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
+  assert.doesNotMatch(g.afkRefusal('Laticent/lattice', 4055, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
+  assert.equal(g.afkSince(rows('hold everything'), now), null);
 });

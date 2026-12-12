@@ -20,8 +20,8 @@
  *      a tool result is not the owner, and a subagent's own merge call is refused.
  *   5. Stops: a later "don't merge #N", "hold #N", "stop", "not yet", "stop all merges (except #N)",
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
- *      A stop in an answer to a question that names PRs, and names none itself, reaches only those PRs
- *      (`answerScope`; owner, 2026-12-12, "fix the hold gate").
+ *      A stop in an answer to a question reaches only the PRs that question or answer names, and an
+ *      answer that does not open with a stop stops only a PR it names (`answerStop`; owner, 2026-12-12).
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
  *      "the merge #N failed").
@@ -360,25 +360,51 @@ function askedByUs(rows) {
 }
 
 /**
- * The PRs a stop in an answer reaches when it names none itself: the `#N` PRs its question names, or null
- * (every PR). Only a short bare stop is scoped (`SCOPED_ANSWER`: "Hold for iPhone check", "not yet",
- * "no, wait until I've looked"), and only when neither it nor the question speaks of more than the
- * question's PRs (`BEYOND_ANSWER`, `BEYOND_QUESTION`: "all", "the rest", "the queue", "main", "merging", "both", a group word, a
- * merge verb, a bare number). A question with no `#N` scopes nothing (a SHA fragment, a count or a year is
- * not a PR). An allowlist, so a stop that errs, errs toward stopping more (checker, 2026-12-12). PURE.
+ * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
+ * 2026-12-12, event 50f93592: "the goal is to stop only the prs i say hold. everything else have their own
+ * answer ... the question too provides you all the answers i have"). An answer that says hold
+ * (`ANSWER_HOLD` anywhere: "Hold for iPhone check", "Not now", "Yes, hold", "I want to check first, so not
+ * yet"; or `ANSWER_NO`, "no" / "don't", when the question is about a merge) stops the PRs its question
+ * names (`#N` in the question, its header or its option labels) and any it names itself, less any it
+ * keeps ("hold, but merge #4055"). It stops every PR when it says so ("hold everything") or when no PR is
+ * in sight. Any other answer ("i don't understand", "No, drop it" to a question that is not about a
+ * merge) stops only a PR it names next to a stop ("skip #4060"). A group word ("don't merge them") also
+ * reaches the latest merge question's PRs, as typed. `q` is the question object
+ * ({ question, header, options }) or its text alone. PURE.
  */
-const SCOPED_ANSWER = /^\s*(?:(?:no|nope|nah|ok(?:ay)?|actually|please)[\s,!.]+)?(?:stop|hold(?:\s+(?:off|on|it))?|wait|pause|not\s+(?:yet|now)|hang\s+on)(?:\s*[,:\u2013\u2014-]?\s*(?:for|until|till|while|so|because|since|pending)\b[^.!?\n]*)?\s*[.!]*\s*$/i;
-const MORE = String.raw`all|everything|anything|any|every|each|rest|others?|both|else|nothing|none|too|also|queue|train|main|deploy\w*|PRs|them|these|those|'?em|keep\s+going|prod\w*|incident|freeze|outage|broken|down`;
-/** An answer may not speak of more, name a merge verb or carry a number. */
-const BEYOND_ANSWER = new RegExp(String.raw`\b(?:${MORE}|merg\w*|ship\w*|land\w*)\b|\d{3,}`, 'i');
-/** A question may say "merge" (it asks about its own PR's merge), but not "merging", "merges" or more. */
-const BEYOND_QUESTION = new RegExp(String.raw`\b(?:${MORE}|merging|merges|shipping|landing)\b`, 'i');
-export function answerScope(question, answer) {
-  const q = unquoted(clean(question));
+const ANSWER_HOLD = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now|today)|hang\s+on|scratch\s+that|nvm|never\s*mind)\b/i;
+const ANSWER_NO = /\b(?:no|nope|nah|do\s*n[o']?t|don'?t|dont)\b/i;
+/** Words with a stop in them that hold nothing: "don't understand", "don't know", "no idea". */
+const NOT_A_HOLD = /\b(?:do\s*n[o']?t|don'?t|dont)\s+(?:understand|know|see|get|follow|care|mind)\b|\bno\s+(?:idea|clue|problem|worries)\b/gi;
+/** A hold of every PR: the stop's object is all of them ("hold everything", "stop all merges", "stop the queue"). */
+const ANSWER_ALL = /\b(?:stop|hold|wait|pause|halt|cancel|freeze|abort)\s+(?:off\s+)?(?:(?:on|with|for)\s+)?(?:all|everything|anything|every\s+(?:merge|pr)|the\s+(?:whole\s+)?(?:queue|rest|others|lot|train)|merging|merges)\b|\b(?:stop|hold|wait|pause|halt|cancel|freeze|abort)\b[^.!?\n]*\b(?:them\s+all|all\s+of\s+them)\b|\b(?:don'?t|do\s+not)\s+merge\s+(?:anything|any)\b|\bno\s+more\s+(?:merges|merging)\b/i;
+/** A question that asks for a merge, in any words: "Merge it?", "Good to go?", "Ready to land?", "OK to proceed?". */
+const MERGE_ASK = new RegExp(String.raw`${VERB}|\b(?:go|ready|proceed|ok(?:ay)?\s+to|approve|green[- ]?light|release)\b`, 'i');
+export function answerStop(q, answer) {
   const a = unquoted(clean(answer));
-  if (!SCOPED_ANSWER.test(a) || BEYOND_ANSWER.test(a) || BEYOND_QUESTION.test(q)) return null;
-  const prs = new Set([...q.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1])));
-  return prs.size ? prs : null;
+  const r = revocations(a);
+  const none = { all: false, group: false, prs: new Set(), keep: new Set() };
+  const qo = typeof q === 'string' ? { question: q } : q || {};
+  const said = unquoted(clean([qo.question, qo.header, ...(qo.options || []).map((o) => o?.label)].filter(Boolean).join('\n')));
+  const plain = a.replace(NOT_A_HOLD, ' ');
+  const holds = ANSWER_HOLD.test(plain) || (ANSWER_NO.test(plain) && MERGE_ASK.test(said));
+  if (!holds) return { ...none, prs: r.prs };
+  const keep = KEEP.exec(a);
+  const kept = new Set(keep ? PR_NUMBERS(keep[1]) : []);
+  if (ANSWER_ALL.test(keep ? a.slice(0, keep.index) : a)) return { ...none, all: true, prs: r.prs, keep: kept };
+  const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n)));
+  // "don't merge them" keeps its 2026-12-05 reading: the latest merge question's PRs too (`approvals`).
+  return prs.size || kept.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
+}
+
+/** The questions of the session's AskUserQuestion call `id`, from its input. PURE. */
+function askInput(rows, id) {
+  for (const r of rows) {
+    if (r?.type !== 'assistant' || !Array.isArray(r.message?.content)) continue;
+    const c = r.message.content.find((x) => x?.type === 'tool_use' && x.id === id);
+    if (c) return c.input?.questions || [];
+  }
+  return [];
 }
 
 /** Every text the owner gave in the session, with when: typed turns, queued messages, picked answers. PURE. */
@@ -394,15 +420,16 @@ export function ownerTexts(rows) {
     else if (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers && r.permissionDecision?.decision !== 'deny') {
       const id = r.message.content.find((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id))?.tool_use_id;
       if (!id) continue;
+      const asks = r.toolUseResult.questions?.length ? r.toolUseResult.questions : askInput(rows, id);
       for (const [question, a] of Object.entries(r.toolUseResult.answers)) {
         // A pick that includes "None yet" merges nothing; only options that START with "merge #N" count
         // (tools/merge-question.mjs builds them so), never "Raise #N first, then merge #N".
         if (/\bNone yet\b/i.test(String(a))) continue;
-        // A free-text answer is the owner's own words: it can stop a merge, never approve one. It answers
-        // its own question, so a stop that names nothing reaches only the PRs that question names (owner,
-        // 2026-12-12, "fix the hold gate": "Hold for iPhone check" on a question about #4060 stopped the
-        // "merge #4055" picked in the same round). See `answerScope`.
-        out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true, uuid, scope: answerScope(question, a) });
+        // A free-text answer is the owner's own words: it can stop a merge, never approve one, and it
+        // answers its own question (`answerStop`; owner, 2026-12-12: "Hold for iPhone check" on a question
+        // about #4060 had stopped the "merge #4055" picked in the same round).
+        const stop = answerStop(asks?.find((x) => x?.question === question) || question, a);
+        out.push({ text: String(a), at: Number.NaN, msgAt: at, stopOnly: true, uuid, stop });
         // Merge picks split exactly as before; revert picks are their own entry, so a revert piece never
         // carries a merge word (card grader F2, 2026-12-06).
         const merges = String(a).split(/,\s+(?=merge\b)/i).filter((p) => /^\s*merge\s+#\d/i.test(p));
@@ -440,14 +467,10 @@ export function approvals(rows, pr, kind = 'merge') {
   let stopped = Number.NEGATIVE_INFINITY;
   for (const o of texts) {
     if (!o.typed && !o.stopOnly) continue;
-    const r = revocations(o.text);
+    const r = o.stop || revocations(o.text);
     const question = latestQuestion(o.msgAt);
-    // An answer's bare stop that names no PR ("Hold for iPhone check") reaches only its
-    // question's PRs (`o.scope`); a PR the answer names is stopped wherever it sits.
-    // (`answerScope` never scopes an answer with a group word, so `inGroup` reads as before.)
     const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
-    const blanket = r.all && !r.keep.has(pr) && (!o.scope || o.scope.has(pr));
-    const hit = blanket || inGroup || r.prs.has(pr);
+    const hit = (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
     if (!hit) continue;
     if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
     else if (o.msgAt > stopped) stopped = o.msgAt;
@@ -698,7 +721,7 @@ function afkState(rows, now) {
         else if (BACK.test(x)) state = null;
       }
     }
-    if (revocations(o.text).all) state = null;
+    if ((o.stop || revocations(o.text)).all) state = null;
   }
   if (state === null || Number.isNaN(state.since) || !(now - state.since < AFK_HOURS * 3_600_000)) return null;
   return state;
@@ -755,7 +778,7 @@ export function afkRefusal(repo, pr, rows, newestCard) {
   let stopped = false;
   for (const o of ownerTexts(rows)) {
     if (!o.typed && !o.stopOnly) continue;
-    const r = revocations(o.text);
+    const r = o.stop || revocations(o.text);
     const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
     // "hold them" with no merge question asked yet stops everything, as `approvals` reads it (red team, 2026-12-07).
     if (r.prs.has(pr) || (r.group && (q ? q.prs.some((x) => x.pr === pr) : true))) stopped = true;
