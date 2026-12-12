@@ -211,6 +211,12 @@ describe('lente-host: the Lattice deck as a Doc', () => {
       bare.groups[0].units.map((u) => u.hidden),
       [false, false],
     );
+    // A block shorter than a comment, or one whose first `-->` is not its end, is no record (CodeQL's suffix check).
+    const short = openDeck('# A\n\n---\n\n<!-- @meta{class=divider} --> x\n\n# B\n');
+    assert.deepEqual(
+      short.units.map((u) => u.opens),
+      [false, false],
+    );
     const pair = openDeck('# A\n\n---\n\n<!-- @meta{class=divider} --><!-- @meta{class=content} -->\n\n# B\n');
     assert.deepEqual(
       pair.units.map((u) => u.opens),
