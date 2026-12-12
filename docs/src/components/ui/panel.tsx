@@ -1157,8 +1157,10 @@ export function PanelSection({
 		// Stack's own classes, not `space-y-2`: space-y is margin, and landing.css resets every
 		// h1-h3 to `margin: 0` outside any layer, so the head sat flush on the first row (see
 		// stack.tsx). Written inline, not as <Stack>, because this file ships in the eager chunk
-		// on every docs route and the import cost 98 gzip bytes there.
-		<section className={cn('flex min-w-0 flex-col gap-2', className)}>
+		// on every docs route and the import cost 98 gzip bytes there. `[&>p]:m-0`: Preflight is
+		// off, so a direct <p> keeps the browser's 1em margin and it would add to the gap (Share's
+		// blurb sat 20px under its head, not 8).
+		<section className={cn('flex min-w-0 flex-col gap-2 [&>p]:m-0', className)}>
 			{label ? (
 				<h3
 					className={cn(
