@@ -2036,6 +2036,18 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			setAutoplay(false);
 			return;
 		}
+		// PAUSED IN THE HAND-OFF: autoplay has moved the deck on, and the new slide's arrival beat is not armed yet (it
+		// arms in the effect the move's commit runs). No timer is pending and no reader is playing, but the deck is
+		// mid-delivery and the transport reads Pause, so a tap here pauses. Without this branch it took the Play branch
+		// below and started a slide early. `autoAdvanceRef` is true across exactly this span; clearing it stops the
+		// arrival effect from starting the beat.
+		if (autoAdvanceRef.current && autoplayRef.current && !readerRef.current.playing) {
+			autoAdvanceRef.current = false;
+			manualArrivalRef.current = false;
+			setHolding(false);
+			setAutoplay(false);
+			return;
+		}
 		if (readerRef.current.playing) {
 			readerRef.current.pause();
 			setAutoplay(false); // pausing stops the chain; resume re-enables it. Prevents the empty-slide
