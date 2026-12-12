@@ -200,6 +200,8 @@ test.describe('Present — the between-slide beat', () => {
 		// Past the 4000 ms arrival beat: a beat that survived the tap has fired, and a slide the tap started is speaking.
 		for (let t = 0; t < 4_500; t += CHUNK_MS) await runAndCommit(page, CHUNK_MS);
 		expect(await transport.getAttribute('aria-label'), 'a tap in the hand-off pauses the deck').toBe('Play the presentation');
+		// The move the leave beat made still lands: proof the tap came after THAT timer, not some other 700 ms one mid-slide.
+		expect(await position(), 'the leave beat had moved the deck on when the tap came').not.toBe(start);
 	});
 
 	test('the rail marks the current slide at rest and advances its progress fill during playback', async ({ page }) => {
