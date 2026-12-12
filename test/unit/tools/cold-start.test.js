@@ -131,7 +131,7 @@ describe('cc:boot', () => {
     assert.match(text, /^SCHEDULED TASKS not read: add list_triggers/m);
     assert.doesNotMatch(text, /the check-in is not running/);
     assert.match(text, /^OWNER QUESTIONS \(0 found, more not read\)$/m);
-    assert.match(text, /not read for 5 session\(s\)/);
+    assert.match(text, /not read for 3 session\(s\)/);
     assert.match(text, /not read: the ❓ items sent to the command center/);
     assert.doesNotMatch(text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES')), /^ {2}none$/m);
     assert.match(text, /^NEXT read what OWNER QUESTIONS marks not read/m);
@@ -149,6 +149,29 @@ describe('cc:boot', () => {
     assert.doesNotMatch(owner(core.boot(snap)), /rebase later/);
     snap.asks = [{ from: '🧹 Stale Desk', ask: 'close #3523?' }];
     assert.match(core.boot(snap), /^ {2}🧹 Stale Desk: close #3523\?$/m);
+  });
+
+  test('live-row shapes (2026-12-12 run): a BLOCKED row with needs_action is a question; a working row with no summary is not unread', () => {
+    const snap = planted();
+    const owner = (text) => text.slice(text.indexOf('OWNER QUESTIONS'), text.indexOf('READY MERGES'));
+    snap.sessions.push({ id: 'session_LIVE1', title: 'Stale Desk', tags: ['desk:stale'], session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'close #3523' } });
+    snap.sessions.push({ id: 'session_LIVE2', title: 'Flake audit', tags: [], session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_WORKING' });
+    const text = owner(core.boot(snap));
+    assert.match(text, /^ {2}Stale Desk: close #3523$/m);
+    assert.match(text, /not read for 1 session\(s\)/, 'session_DESK only; the working row hides no question');
+  });
+
+  test('scheduled tasks: only those bound to the command center, the rest counted', () => {
+    const snap = planted();
+    snap.triggers = [
+      { name: 'Command center check-in', enabled: true, next_run_at: 'x', persistent_session_id: 'session_CC' },
+      { name: 'Re-check PR #9 CI', enabled: true, next_run_at: 'y', persistent_session_id: 'session_W2' },
+      { name: 'old check-in', enabled: false, persistent_session_id: 'session_CC' },
+    ];
+    const text = core.boot(snap);
+    assert.match(text, /^SCHEDULED TASKS \(1\)\n {2}Command center check-in: next x\n {2}and 1 bound to other sessions$/m);
+    snap.triggers = [snap.triggers[1]];
+    assert.match(core.boot(snap), /^ {2}none: the check-in is not running/m, "a worker's check-in is not the command center's");
   });
 
   test('NEXT reads unread owner questions before any round, the merge question included', () => {

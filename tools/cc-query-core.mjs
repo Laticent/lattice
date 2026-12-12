@@ -812,12 +812,15 @@ export function boot(snap) {
     });
   const asks = [
     ...others
-      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input')
+      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no
+      // `status_category` (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted).
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || (/BLOCKED/.test(s.status_bucket || '') && summaryOf(s).needs_action))
       .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
     ...cards,
     ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
   ];
-  const unreadRows = others.filter((s) => !s.post_turn_summary && !s.external_metadata?.post_turn_summary);
+  // A working session is not waiting on anyone, so its missing summary hides no question (14 of 24 live rows had none).
+  const unreadRows = others.filter((s) => !s.post_turn_summary && !s.external_metadata?.post_turn_summary && !isWorking(s));
   const unread = [
     ...(unreadRows.length ? [`  not read for ${unreadRows.length} session(s): their rows carry no post_turn_summary; read each with get_session`] : []),
     ...(snap.asks ? [] : ['  not read: the ❓ items sent to the command center; add them to the snapshot as `asks`']),
@@ -839,9 +842,19 @@ export function boot(snap) {
   out.push(`STALE CLAIMS (${stale.length})`, ...(stale.length ? stale.map((c) => `  ${c.kind}: ${c.text}`) : ['  none']));
 
   // Scheduled tasks
-  const tasks = (snap.triggers || []).filter((t) => t.enabled !== false);
+  // The command center's own tasks: those bound to the role's holder (or this session). Workers' check-ins are theirs.
+  const owner = holders.length === 1 ? holders[0].id : snap.me;
+  const enabled = (snap.triggers || []).filter((t) => t.enabled !== false);
+  const tasks = enabled.filter((t) => !t.persistent_session_id || t.persistent_session_id === owner);
+  const elsewhere = enabled.length - tasks.length;
   if (!Array.isArray(snap.triggers)) out.push('SCHEDULED TASKS not read: add list_triggers to the snapshot as `triggers` before you create any');
-  else out.push(`SCHEDULED TASKS (${tasks.length})`, ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']));
+  else {
+    out.push(
+      `SCHEDULED TASKS (${tasks.length})`,
+      ...(tasks.length ? tasks.map((t) => `  ${clip(t.name || t.id, 40)}: next ${t.next_run_at || 'never'}`) : ['  none: the check-in is not running (.claude/skills/fleet/SKILL.md, "Auto-archive")']),
+      ...(elsewhere ? [`  and ${elsewhere} bound to other sessions`] : []),
+    );
+  }
 
   // Budgets: sessions started today, the command center's own and each desk's (fleet.md §Desks)
   const today = dayOf(snap.now);
