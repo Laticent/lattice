@@ -908,7 +908,9 @@ the CLI's `--player` write identical bytes for one deck, apart from three things
 the record's `generatedAt`, its `host` field (`cli` or `studio`), and the policy's script hashes.
 `docs/e2e/player-host-parity.spec.ts` asserts it from markdown in both hosts (nightly, in its own
 `player-parity` job in `studio-e2e-nightly.yml`, which also runs on every dispatch) over the whole 27-deck corpus: `PARITY_CORPUS=1`, the 25 example decks §11.9
-measured (all byte-identical on 2026-10-20) plus two added since. Without the variable it runs five decks, and `PARITY_DECKS=a,b` runs a named list: run the corpus before shipping a change to the
+measured (all byte-identical on 2026-10-20) plus two added since. The job runs in two parts on two runners: the 234-slide
+`system-design-foundations` alone, and the other 26 (`PARITY_SKIP`), so the big deck cannot run the others out of time.
+Without the variable the spec runs five decks, and `PARITY_DECKS=a,b` runs a named list: run the corpus before shipping a change to the
 Studio's bake or to a runtime pass its bake frame runs, because a new runtime stamp is a byte only the Studio's file carries. **The claim is per browser build:** both hosts read computed styles, and two Chromium
 versions spell some computed colors differently, so the spec runs the CLI on the Chromium the suite
 uses, and a Studio export made in Safari or Firefox will differ. **It is also per font

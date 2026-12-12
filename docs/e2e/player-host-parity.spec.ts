@@ -29,10 +29,10 @@ const DECKS = ['html-player', 'carbone-curation', 'inventory-split-portrait', 'm
 
 // THE 27-DECK CORPUS: `PARITY_CORPUS=1 npx playwright test e2e/player-host-parity.spec.ts
 // --project=player-parity`. These are the decks §11.9 measured identical when parity landed, plus two
-// added since. The nightly runs the whole corpus (its `player-parity` job sets PARITY_CORPUS=1, about
-// 10 minutes), and a change to the Studio's bake or to a runtime pass the bake frame runs (a new stamp
+// added since. The nightly runs the whole corpus in two parts (its `player-parity` job: the corpus without the
+// 234-slide deck, and that deck alone), and a change to the Studio's bake or to a runtime pass the bake frame runs (a new stamp
 // on a slide or inside one) runs it before it ships. Without the variable the spec runs the five above.
-// `PARITY_DECKS=a,b` runs a named list instead.
+// `PARITY_DECKS=a,b` runs a named list instead, and `PARITY_SKIP=a,b` leaves decks out.
 const CORPUS = [
 	...DECKS,
 	'marp-export-fidelity',
@@ -58,7 +58,16 @@ const CORPUS = [
 	'plugin-system-phase-b',
 	'card-tag-placements',
 ];
-const RUN = process.env.PARITY_DECKS ? process.env.PARITY_DECKS.split(',') : process.env.PARITY_CORPUS ? CORPUS : DECKS;
+// `PARITY_SKIP=a,b` leaves named decks out of whichever list runs: the nightly's corpus part skips
+// the 234-slide deck, which runs alone in its own part (studio-e2e-nightly.yml, `player-parity`).
+const SKIP = new Set((process.env.PARITY_SKIP || '').split(',').filter(Boolean));
+const RUN = (process.env.PARITY_DECKS ? process.env.PARITY_DECKS.split(',') : process.env.PARITY_CORPUS ? CORPUS : DECKS).filter(
+	(deck) => !SKIP.has(deck),
+);
+
+// Per-side time budgets, in ms (see the test body).
+const CLI_MS = 400_000;
+const STUDIO_MS = 400_000;
 
 // The only normalization: the three exclusions, nothing else.
 function comparable(html: string): string {
@@ -81,7 +90,10 @@ function firstDifference(a: string, b: string): string {
 
 for (const deck of RUN) {
 	test(`${deck}: the Studio's Webpage export is the CLI's --player, byte for byte @player-parity`, async ({ page }, testInfo) => {
-		test.setTimeout(480_000);
+		// Each side gets its own budget: the CLI up to CLI_MS, the Studio's download up to STUDIO_MS, plus
+		// a minute to open the Studio and load the deck. One shared 480 s cap was less than the two
+		// sides' own 400 s limits, and the 234-slide deck ran out of it on a slow runner (PR 4075).
+		test.setTimeout(CLI_MS + STUDIO_MS + 60_000);
 		const source = await readFile(path.join(REPO, 'examples', `${deck}.md`), 'utf8');
 
 		// The CLI, in its own folder so the deck's relative assets resolve as they do for an author.
@@ -93,7 +105,7 @@ for (const deck of RUN) {
 			cwd: dir,
 			env: { ...process.env, CHROME_PATH: browser, PUPPETEER_EXECUTABLE_PATH: browser, SOURCE_DATE_EPOCH: '0' },
 			encoding: 'utf8',
-			timeout: 400_000,
+			timeout: CLI_MS,
 		});
 		expect(cli.status, `the CLI failed:\n${cli.stderr}`).toBe(0);
 		const fromCli = await readFile(path.join(dir, `${deck}.html`), 'utf8');
@@ -104,7 +116,7 @@ for (const deck of RUN) {
 		await page.getByRole('button', { name: 'Share', exact: true }).click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('button', { name: SHARE_EXPORTS.webpage.row }).click();
-		const download = page.waitForEvent('download', { timeout: 400_000 });
+		const download = page.waitForEvent('download', { timeout: STUDIO_MS });
 		await dialog.getByRole('button', { name: SHARE_EXPORTS.webpage.confirm }).click();
 		const file = path.join(testInfo.outputDir, `${deck}.studio.html`);
 		await (await download).saveAs(file);
