@@ -115,25 +115,31 @@ export async function hydrate(): Promise<void> {
 	let live = false;
 	const onChange = (id: string) => {
 		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
+		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
+		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
+		const seen = S.shelf.get(id)?.text;
 		void dv
 			.readDeck(id)
 			.then((t) => {
+				if (chains.has(id) || S.shelf.get(id)?.text !== seen) return;
 				if (t !== null && S.isVaultDeck(id) && !S.hasLegacySource(id)) heardDeck(id, t);
 			})
 			.catch(() => {});
 	};
 	stopWatch?.();
-	stopWatch = dv.watch((id) => {
+	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
+	const stop = dv.watch((id) => {
 		if (live) onChange(id);
 		else heardEarly.add(id);
 	});
+	stopWatch = stop;
 	let read: Awaited<ReturnType<typeof dv.readAll>>;
 	try {
 		read = await dv.readAll();
 	} catch (err) {
 		// No shelf was built, so nothing will drain `heardEarly`: stop the watch rather than leave it buffering.
-		stopWatch?.();
-		stopWatch = null;
+		stop();
+		if (stopWatch === stop) stopWatch = null;
 		throw err;
 	}
 	const { texts, unreadable } = read;

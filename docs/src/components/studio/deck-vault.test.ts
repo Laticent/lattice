@@ -144,6 +144,78 @@ describe('another tab saves while this tab reads the vault (#33, deck-vault.spec
 	});
 });
 
+describe('a read that was out while the person typed does not roll the editor back (checker finding 1)', () => {
+	it('keeps the local edit and the other tab\'s line when the replayed read lands after the edit', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-rollback-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const tabB = new DeckVault({ vault: b, slot: 1 });
+		const v1 = '# D\n\n- one\n';
+		await tabB.save('d', '', v1);
+		pinStudioVault(a as never);
+		reload();
+		let releasedRead = false;
+		let releaseRead!: () => void;
+		const readGate = new Promise<void>((r) => {
+			releaseRead = () => {
+				releasedRead = true;
+				r();
+			};
+		});
+		let readOut!: () => void;
+		const readStarted = new Promise<void>((r) => {
+			readOut = r;
+		});
+		const readAll = DeckVault.prototype.readAll;
+		const allSpy = vi.spyOn(DeckVault.prototype, 'readAll').mockImplementation(async function (this: DeckVault) {
+			const out = await readAll.call(this);
+			readOut();
+			await readGate;
+			return out;
+		});
+		// The replay's readDeck is held, so the person's edit lands while it is out.
+		let releaseDeck!: () => void;
+		const deckGate = new Promise<void>((r) => {
+			releaseDeck = r;
+		});
+		let deckOut!: () => void;
+		const deckStarted = new Promise<void>((r) => {
+			deckOut = r;
+		});
+		const readDeck = DeckVault.prototype.readDeck;
+		let gated = false;
+		const deckSpy = vi.spyOn(DeckVault.prototype, 'readDeck').mockImplementation(async function (this: DeckVault, id: string) {
+			const out = await readDeck.call(this, id);
+			// Only the shelf's first read after hydrate (the replay) is held; tab B's own saves read freely.
+			if (this === tabB || gated || !releasedRead) return out;
+			gated = true;
+			deckOut();
+			await deckGate;
+			return out;
+		});
+		try {
+			const ready = decksReady();
+			await readStarted;
+			const heard = new Promise<void>((r) => a.watch((cs) => cs.some((c) => c.origin === 'remote') && r()));
+			await tabB.save('d', v1, `${v1}- from tab B\n`);
+			await heard;
+			releaseRead();
+			await ready;
+			await deckStarted; // the replay's read is out, holding tab B's text
+			expect(saveSource('d', `${v1}- typed here\n`)).toBe(true);
+			releaseDeck();
+			await deckVaultSettled();
+			await vi.waitFor(() => expect(loadSource('d')).toBe(`${v1}- typed here\n- from tab B\n`));
+		} finally {
+			allSpy.mockRestore();
+			deckSpy.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		}
+	});
+});
+
 describe('a move that leaves decks behind says why (#33)', () => {
 	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
