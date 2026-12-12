@@ -2,8 +2,7 @@
 //
 //   · bundle bytes: each library's own import, minified and gzipped by esbuild;
 //   · index build and search time in Chromium, at full speed and at 4x CPU throttle
-//     (Lighthouse's phone-class setting), on the deck corpus and on ten copies of it (5,010
-//     decks, a large vault);
+//     (Lighthouse's phone-class setting), on the deck corpus and on ten copies of it (a large vault);
 //   · Pagefind, which only runs in a browser: its ranking on the deck and docs sets, its
 //     first-search time and the bytes its first search downloads.
 //
@@ -163,7 +162,7 @@ const timeLib = async ({ lib, corpus }) => {
 };
 
 const timings = {};
-const SLOW_SEARCH = new Set(['fuse', 'fuzzysort']); // ~0.3 s a search on 501 decks: skip the 5,010-deck pass
+const SLOW_SEARCH = new Set(['fuse', 'fuzzysort']); // ~0.3 s a search on ~500 decks: skip the 10x pass
 for (const rate of process.env.BAKEOFF_ONLY === 'pagefind' ? [] : [1, 4]) {
 	for (const corpus of ['decks', 'big']) {
 		for (const lib of Object.keys(IMPORTS)) {
@@ -175,7 +174,7 @@ for (const rate of process.env.BAKEOFF_ONLY === 'pagefind' ? [] : [1, 4]) {
 				(timings[key] ??= {})[lib] = { error: String(err.message).slice(0, 160) };
 			}
 		}
-		console.log(`\n## ${corpus === 'big' ? '5,010' : '501'} decks, CPU ${rate}x`);
+		console.log(`\n## ${corpus === 'big' ? big.length : decks.length} decks, CPU ${rate}x`);
 		for (const [lib, t] of Object.entries(timings[`${corpus}@${rate}x`]))
 			console.log(`| ${lib} | build ${t.buildMs} ms | search ${t.searchMs} ms | worst keystroke ${t.worstKeyMs} ms | restore ${t.restoreMs ?? '–'} ms | saved ${t.savedKB ?? '–'} KB ${t.error ?? ''}|`);
 	}

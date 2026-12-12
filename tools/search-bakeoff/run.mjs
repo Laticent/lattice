@@ -150,6 +150,18 @@ async function measure(lib, suite) {
 	return { buildMs: Math.round(median(builds) * 10) / 10, searchMs: Math.round(median(passes) * 1000) / 1000, heapMB: Math.round(heapMB * 10) / 10, indexKB, quality: score(rankings, queries) };
 }
 
+// ── child mode: one library's index heap at ten copies of the deck corpus ────
+const heapOne = process.argv.indexOf('--heap-one');
+if (heapOne > 0) {
+	const lib = process.argv[heapOne + 1];
+	const big = Array.from({ length: 10 }, (_, i) => SUITES.decks.docs.map((d) => ({ ...d, id: `${d.id}#${i}` }))).flat();
+	const h0 = heap();
+	const engine = await ADAPTERS[lib](big, FIELDS, WEIGHTS);
+	console.log(Math.round((heap() - h0) / 1048576));
+	void engine;
+	process.exit(0);
+}
+
 // ── run ──────────────────────────────────────────────────────────────────────
 const results = {};
 for (const [name, suite] of Object.entries(SUITES)) {
@@ -180,5 +192,15 @@ for (const [name, suite] of Object.entries(SUITES)) {
 			`| ${lib} | ${q.all.ndcg} | ${q.all.mrr} | ${q.all.hit1} | ${kinds.map((k) => q[k]?.ndcg ?? '–').join(' | ')} | ${r.buildMs} | ${r.searchMs ?? '–'} | ${r.heapMB ?? '–'} | ${r.indexKB ?? '–'} |`,
 		);
 	}
+}
+// ── heap at vault scale: ten copies of the deck corpus, index heap only ─────
+// Each library in its own process, so memory freed from an earlier suite cannot skew the reading.
+// The copies repeat one vocabulary, so a real vault of this size holds a larger index.
+results.scale = {};
+console.log(`\n## index heap at ${SUITES.decks.docs.length * 10} decks (MB, one process each)`);
+for (const lib of ['minisearch', 'flexsearch', 'orama', 'lunr', 'lumosearch']) {
+	const out = execFileSync(process.execPath, ['--expose-gc', '--max-old-space-size=4096', fileURLToPath(import.meta.url), '--heap-one', lib], { encoding: 'utf8' });
+	results.scale[lib] = Number(out.trim());
+	console.log(`| ${lib} | ${results.scale[lib]} |`);
 }
 if (outArg > 0) writeFileSync(process.argv[outArg + 1], JSON.stringify(results, null, 1));

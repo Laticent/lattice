@@ -48,7 +48,7 @@ function toDoc(id, src, fallbackTitle) {
 export function deckCorpus(root) {
 	const files = [
 		...walk(join(root, 'exemplars'), (f) => f.endsWith('.md') && f !== 'README.md'),
-		...walk(join(root, 'examples'), (f) => f.endsWith('.md')),
+		...walk(join(root, 'examples'), (f) => f.endsWith('.md') && f !== 'README.md'),
 		join(root, 'test/integration/baseline-decks/gallery.md'),
 	];
 	return files.map((f) => {
