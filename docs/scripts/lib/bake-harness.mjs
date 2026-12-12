@@ -90,18 +90,32 @@ export async function importEngine(dist, engineUrl, win) {
 	if (!win.LatticePlayground) throw new Error('bake: the engine did not register window.LatticePlayground');
 }
 
+/**
+ * The file a Vite module id names, in POSIX form, when it sits under `libRoot`; otherwise null.
+ * Vite ids use forward slashes on every OS, so both sides are compared in that shape. Compared
+ * with `path.sep`, the prefix never matched on Windows: every CommonJS kernel was then evaluated
+ * as ESM and the bake died on `require is not defined` (windows-2025, #4114). The dev-server
+ * plugin `src/plugins/vite-cjs-lib-dev.mjs` hit and fixed the same thing.
+ * @param {string} id  @param {string} libRoot  @param {string} [sep]
+ */
+export function fileUnderLib(id, libRoot, sep = path.sep) {
+	const posix = (p) => p.split(sep).join('/');
+	const file = posix(id.split('?')[0]);
+	return file.startsWith(`${posix(libRoot)}/`) ? file : null;
+}
+
 /** The kernels under `lib/` mix CommonJS and ESM. Vite's SSR loader evaluates every source file
  *  as ESM, so a CommonJS one dies on `module`. Node loads CommonJS natively: each such file is
  *  served as a two-line ESM shim over Node's own `require`, with its exports re-exported by name. */
 function nativeCjs() {
-	const lib = path.join(DOCS, '..', 'lib') + path.sep;
+	const lib = path.join(DOCS, '..', 'lib');
 	const req = createRequire(import.meta.url);
 	return {
 		name: 'bake:native-cjs',
 		enforce: 'pre',
 		load(id) {
-			const file = id.split('?')[0];
-			if (!file.startsWith(lib) || !/\.c?js$/.test(file)) return null;
+			const file = fileUnderLib(id, lib);
+			if (!file || !/\.c?js$/.test(file)) return null;
 			const src = fs.readFileSync(file, 'utf8');
 			if (!file.endsWith('.cjs') && (/^\s*(?:export|import)\s/m.test(src) || !/\bmodule\.exports\b|\bexports\.\w+\s*=/.test(src))) return null;
 			const names = Object.keys(req(file)).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default');
