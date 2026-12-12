@@ -99,7 +99,10 @@ const editorTooltips = tooltips({
 	tooltipSpace: (view) => {
 		const r = view.scrollDOM.getBoundingClientRect();
 		const win = view.dom.ownerDocument.defaultView;
-		return { top: Math.max(r.top, 0), left: Math.max(r.left, 0), bottom: Math.min(r.bottom, win?.innerHeight ?? r.bottom), right: Math.min(r.right, win?.innerWidth ?? r.right) };
+		// The visual viewport, where there is one: iOS Safari shrinks it, not the window, when the keyboard comes up.
+		const vv = win?.visualViewport;
+		const bottom = vv ? vv.offsetTop + vv.height : (win?.innerHeight ?? r.bottom);
+		return { top: Math.max(r.top, 0), left: Math.max(r.left, 0), bottom: Math.min(r.bottom, bottom), right: Math.min(r.right, win?.innerWidth ?? r.right) };
 	},
 });
 

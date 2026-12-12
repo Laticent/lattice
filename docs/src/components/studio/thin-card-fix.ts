@@ -185,10 +185,12 @@ export function inkFixNode(message: string, h: Handles): HTMLElement {
 	let settled = false;
 	if (h.onScreen()) {
 		const words = reserveMessage(text, text.textContent ?? message);
-		const t0 = Date.now();
+		// As long as the tooltip is open, however late: a phone reads the photo far slower than a desktop, and on the owner's
+		// iPhone a watch that gave up after ten seconds left lint's words on screen beside the Coach's finding (2026-12-12).
+		// It stops when the verdict lands or the tooltip closes.
 		const watch = setInterval(() => {
 			const m = measuredFor(h, slideIndex);
-			if (m || !root.isConnected || Date.now() - t0 > 10_000) clearInterval(watch);
+			if (m || !root.isConnected) clearInterval(watch);
 			if (!m || !root.isConnected) return;
 			settled = true;
 			words.textContent = m.low ? m.message : message;

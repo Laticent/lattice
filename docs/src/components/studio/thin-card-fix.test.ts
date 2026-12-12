@@ -133,6 +133,24 @@ describe('inkFixNode: the measured words land in room already reserved for them'
 			vi.useRealTimers();
 		}
 	});
+	it('takes the measured words however late they land while the tooltip is open (a phone reads the photo slowly)', () => {
+		vi.useFakeTimers();
+		try {
+			let measured: MeasuredPhoto = null;
+			const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => measured });
+			document.body.append(node);
+			const text = node.firstElementChild as HTMLElement;
+			// Twelve seconds and no measure: on the owner's iPhone the words never changed, and the watch had given up at ten.
+			vi.advanceTimersByTime(12_000);
+			expect(text.textContent).toBe('Lint says the card is thin.');
+			measured = { slideIndex: 0, verdict };
+			vi.advanceTimersByTime(250);
+			expect(text.textContent).toBe(verdict.message);
+			node.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it('reserves nothing when the measured words are there on the first frame', () => {
 		const node = inkFixNode('Lint says the card is thin.', { slideOf: () => 0, partOf: () => 0, source: () => DECK, onApply: () => {}, onScreen: () => true, measured: () => ({ slideIndex: 0, verdict }) });
 		const text = node.firstElementChild as HTMLElement;
