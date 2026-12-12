@@ -197,7 +197,7 @@ export function CrashReportSheet({
 						    issue is visible here first, or the invitation to review it is a
 						    fiction. */}
 						<PanelSection label="What gets shared">
-							<dl className="space-y-1 rounded-lg border border-border bg-card p-2 text-[11.5px]">
+							<dl className="m-0 space-y-1 rounded-lg border border-border bg-card p-2 text-[11.5px]">
 								{[['Page', report.record.page], ['Browser', report.record.ua], ...Object.entries(report.record.context)].map(([k, v]) =>
 									v ? (
 										<div key={k} className="flex gap-2">

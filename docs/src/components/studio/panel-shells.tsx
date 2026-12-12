@@ -74,7 +74,7 @@ export function ShareShell({ open, onOpenChange, deckTitle, children }: { open: 
 						<Inert className="space-y-6">
 							{SHARE_MENU.map((section) => (
 								<PanelSection key={section.label} label={section.label}>
-									<p className="text-xs text-muted-foreground">{section.blurb}</p>
+									<p className="m-0 text-xs text-muted-foreground">{section.blurb}</p>
 									{section.rows.map((r) => (
 										<ShareRow key={r.id} icon={r.icon} title={r.title} desc={r.desc} dev={r.dev} pending />
 									))}
