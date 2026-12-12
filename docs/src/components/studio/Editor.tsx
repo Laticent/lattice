@@ -1366,10 +1366,6 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
 		viewRef.current?.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
-		// The ready signal: the host says whether Ctrl-Space still waits on the component catalog. It flips in the same
-		// effect that hands the catalog to the completion, and only when a view took it. "ready" means "no longer
-		// loading": the catalog arrived, or the shell stopped retrying it (StudioShell `catalogLoading`).
-		if (hostRef.current && viewRef.current) hostRef.current.dataset.completion = completionLoading ? 'loading' : 'ready';
 	}, [compsKey, finishKey, classKey, paletteKey, modifierKey, registersKey, completionVocab, completionLoading]);
 
 	// Reconfigure the linter when the vocab set changes, so a freshly-saved finish

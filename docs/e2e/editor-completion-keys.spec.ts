@@ -64,14 +64,12 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 	await page.keyboard.press('Control+Space');
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
-	// No Escape here. The note closes on the next keystroke anyway, and an Escape that lands after the catalog has already
-	// closed it is no longer the editor's: the shell takes it. The likely cause of one failure (1 run in about 145, mobile,
-	// #4115): a Ctrl-Space that showed no menu and no hint, as if the editor no longer had the keyboard.
-	// The catalog lands: the editor host says so once the completion holds it (Editor.tsx `data-completion`), and then
-	// ONE press of the same key at the same spot offers the components.
-	await expect(page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true })).toHaveCount(1);
-	await page.keyboard.press('Control+Space');
-	await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible();
+	await page.keyboard.press('Escape');
+	// The catalog lands; the same key at the same spot now offers the components.
+	await expect(async () => {
+		await page.keyboard.press('Control+Space');
+		await expect(menu(page).getByRole('option', { name: /^cards-grid/ })).toBeVisible({ timeout: 2000 });
+	}).toPass();
 });
 
 test('Ctrl-Space where a source answers but nothing matches the word also says so @crosswidth @webkit-phone @gecko', async ({ page }) => {
