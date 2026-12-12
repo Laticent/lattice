@@ -86,12 +86,15 @@ export function buildSnapshot(files, { now, me = null } = {}) {
 
   // get_session reads, from summaries.json and summaries-N.json, one result or an array each.
   const filled = new Map();
-  for (const n of ['summaries.json', ...numbered(files, 'summaries').map((x) => x.n)]) {
-    for (const g of [].concat(files[n] ?? [])) {
-      const s = g?.ccr ?? g;
-      if (s?.id) filled.set(s.id, s);
-    }
+  const summaryFiles = numbered(files, 'summaries');
+  for (const n of ['summaries.json', ...summaryFiles.map((x) => x.n)]) {
+    if (files[n] === undefined) continue;
+    const reads = [].concat(files[n]).map((g) => g?.ccr ?? g);
+    if (!reads.some((r) => r?.id)) missing.push(`${n}: not a get_session result (no id); save each result as returned`);
+    for (const r of reads) if (r?.id) filled.set(r.id, r);
   }
+  // Each read still needed gets its own new file, numbered after the last one saved.
+  let nextSummary = (summaryFiles[summaryFiles.length - 1]?.i || 0) + 1;
   for (const s of sessions) {
     const g = filled.get(s.id);
     // get_session is newer than the list row: its status wins (live, 2026-12-12: a row read as review-ready
@@ -103,7 +106,7 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     if (summary) s.post_turn_summary = summary;
     else if (g && /BLOCKED/.test(s.status_bucket || '')) s.post_turn_summary = { needs_action: 'blocked, and its get_session holds no summary: ask it what it needs' };
     else if (g) s.post_turn_summary = {}; // read, not blocked, and it holds no summary: nothing waits there
-    else missing.push(`summaries-${filled.size + 1}.json (or any summaries-N.json): get_session(${s.id}) (${s.title || 'untitled'}: ${s.status_bucket || s.session_status || '?'}, no summary on its row)`);
+    else missing.push(`summaries-${nextSummary++}.json: get_session(${s.id}) (${s.title || 'untitled'}: ${s.status_bucket || s.session_status || '?'}, no summary on its row)`);
   }
 
   if (missing.length) return { snapshot: null, missing };

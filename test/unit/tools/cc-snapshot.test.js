@@ -151,6 +151,30 @@ describe('cc-snapshot', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  test('round 2: each missing read is named in a new file after the last saved; a malformed one is named', () => {
+    const f = whole();
+    f['sessions-2.json'].data.push(row('A', 'REVIEW_READY'), row('B', 'REVIEW_READY'), row('C', 'REVIEW_READY'));
+    f['summaries-2.json'] = { ccr: { id: 'session_A', post_turn_summary: { status_detail: 'x' } } };
+    const m = buildSnapshot(f, { now: NOW }).missing;
+    assert.deepEqual(m.map((x) => x.split(':')[0]), ['summaries-3.json', 'summaries-4.json'], 'B and C each get a new file; summaries-2.json keeps A');
+    f['summaries-3.json'] = { unreadable: 'Unexpected token' };
+    assert.match(buildSnapshot(f, { now: NOW }).missing.join(), /summaries-3\.json: not a get_session result \(no id\)/);
+  });
+
+  test('the raw envelopes the session tools returned in this session (2026-12-12) parse as they are', () => {
+    // list_sessions: {ccr: {data, has_more, first_id, last_id}}; list_triggers: {data, has_more} with no ccr;
+    // get_session: {ccr: {id, …, post_turn_summary, external_metadata: {post_turn_summary}}}. Rows trimmed to the fields read.
+    const f = {
+      'sessions-1.json': { ccr: { data: [row('CC', 'WORKING', { tags: ['command-center'] }), row('DEPS', 'REVIEW_READY')], has_more: false, first_id: 'session_CC', last_id: 'session_DEPS' } },
+      'triggers.json': { data: [{ id: 'trig_1', name: 'Command center check-in + auto-archive', enabled: true, persistent_session_id: 'session_CC' }], has_more: false },
+      'asks.json': [],
+      'summaries-1.json': { ccr: { id: 'session_DEPS', session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_REVIEW_READY', post_turn_summary: { status_category: 'review_ready', status_detail: 'next check 18:00 UTC' }, external_metadata: { post_turn_summary: { needs_action: '', status_category: 'review_ready' } } } },
+    };
+    const { snapshot, missing } = buildSnapshot(f, { now: NOW });
+    assert.deepEqual(missing, []);
+    assert.equal(snapshot.sessions.find((s) => s.id === 'session_DEPS').post_turn_summary.status_category, 'review_ready');
+  });
+
   test('staleInputs names each file over the limit', () => {
     assert.deepEqual(staleInputs({ 'a.json': 0, 'b.json': 50 * 60_000 }, 60 * 60_000, 30), ['a.json: saved 60 min ago (over 30); empty cc-in/ and read it again']);
   });
