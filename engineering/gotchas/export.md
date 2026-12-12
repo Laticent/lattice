@@ -26,11 +26,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   empty values, `background-image: ;` or `border-top-color: ;`, when other declarations in the rule set some of the same
   longhands. Re-parsed, those are invalid and dropped. Measured on 2026-12-12: the Studio frame's engine sheet (5,763
   rules) serializes 314 empty declarations, and 29 rules change in a round trip, the slide's own section rule among them.
-- **Mitigation:** read a `<style>` by its `textContent`, never by its rules, as `lib/core/slide-camera.mjs` `pageSource`
-  does, and cut a subset from the source text, as `slideCss` does. A `<link>`ed sheet is still read through `cssText`
-  there, which is why the Studio's captures carry the lossy text (`followups.d/4067-p1-camera-linked-sheet-lossy.md`).
+- **Mitigation:** read a `<style>` by its `textContent`, never by its rules, and a `blob:` sheet by its source, as
+  `lib/core/slide-camera.mjs` `pageSource` and `readLinkedSources` do; cut a subset from the source text, as `slideCss`
+  does. The Studio links the engine sheet as a `blob:`, so its captures carry the source since 2026-12-12 (on 97 Studio
+  slides the pictures were byte-identical either way: no engine rule depended on a dropped shorthand). A linked sheet the
+  camera cannot read as source (not a `blob:`, or revoked) still falls back to its rules' text.
 - **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and
-  failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide.
+  failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide. Guarded by
+  `test/integration/export/slide-camera-linked-source.test.js`, a `blob:` sheet whose `var()` shorthand only the source keeps.
 - **Removable when:** Chrome serializes pending-substitution shorthands losslessly.
 
 ## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
