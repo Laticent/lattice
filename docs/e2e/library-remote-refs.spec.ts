@@ -25,7 +25,7 @@ async function openLibrary(page: Parameters<typeof gotoStudio>[0]) {
 test('a remote reference in a gallery or in motion art never leaves the Studio', async ({ page }) => {
 	test.slow();
 	const hits: string[] = [];
-	await page.route(`**://${BEACON}/**`, (route) => {
+	await page.context().route(`**://${BEACON}/**`, (route) => {
 		hits.push(route.request().url());
 		return route.fulfill({ status: 204, body: '' });
 	});
@@ -48,12 +48,16 @@ test('a remote reference in a gallery or in motion art never leaves the Studio',
 	zip.file('probe-route/probe-route.art.svg', art);
 
 	await gotoStudio(page);
-	// CONTROL: the log does see a fetch to the beacon host from this page. Without it, an empty
-	// log could mean the route never matched rather than that nothing asked.
-	await page.evaluate((host) => {
+	// CONTROL: the log does see a fetch to the beacon host. Without it, an empty log could mean the
+	// route never matched rather than that nothing asked. It fires from a blank page in the same
+	// context: the Studio page carries the site's strict policy (#4042), which refuses the request
+	// before the route could see it.
+	const probe = await page.context().newPage();
+	await probe.evaluate((host) => {
 		new Image().src = `https://${host}/control.png`;
 	}, BEACON);
 	await expect.poll(() => hits.length).toBe(1);
+	await probe.close();
 	const control = hits.splice(0);
 	await openLibrary(page);
 	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'probes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
