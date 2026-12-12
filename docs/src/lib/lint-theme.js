@@ -344,6 +344,13 @@ export const lintTheme = {
 		outline: '2px solid color-mix(in srgb, var(--text-heading) 55%, transparent)',
 		outlineOffset: '2px',
 	},
+	// SPENT: a fix button fires once (fire-once.js) and is disabled after its first press. It dims and drops the halo,
+	// so it reads as done rather than as a button that ignored the tap. After hover and active, which it must override.
+	'.cm-tooltip-lint .cm-diagnosticAction:disabled': {
+		opacity: '0.6',
+		cursor: 'default',
+		boxShadow: 'none',
+	},
 	// Reserved SECONDARY, for an action given `markClass: 'cm-diagnosticAction-quiet'`
 	// — FindingCard's own secondary pill. Nothing sets it today; it exists so a
 	// second action never has to invent one.

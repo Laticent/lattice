@@ -238,6 +238,22 @@ describe('findingsToDiagnostics', () => {
 		expect(whole.every((x) => x.actions?.length === 1)).toBe(true);
 	});
 
+	it('a card\'s buttons share one shot: a second press, of either, applies nothing (fire-once.js)', () => {
+		const fixes: unknown[] = [];
+		const rules: string[] = [];
+		const two = doc('# One\n\n<!-- say: a -->\n\n<!-- say: b -->\n');
+		const say = (line: string) => ({ slide: 1, rule: 'note-key-retired', severity: 'error', line, message: 'm', autofixable: true });
+		const [first, second] = findingsToDiagnostics(two, [say('<!-- say: a -->'), say('<!-- say: b -->')], { onFix: (_v: unknown, f: unknown) => fixes.push(f), onFixRule: (_v: unknown, r: string) => rules.push(r) });
+		first.actions?.[0].apply({} as never, first.from, first.to);
+		first.actions?.[0].apply({} as never, first.from, first.to);
+		first.actions?.[1].apply({} as never, first.from, first.to);
+		expect([fixes.length, rules.length]).toEqual([1, 0]);
+		// One press held past CodeMirror's 100 ms reaches the action on mousedown AND click; the second is a no-op here too.
+		// Another card keeps its own shot.
+		second.actions?.[1].apply({} as never, second.from, second.to);
+		expect(rules).toEqual(['note-key-retired']);
+	});
+
 	it('names the button after what it will do, and drops the prose fix it replaces', () => {
 		// #1658: a tooltip that prints "Fix: set it to one of: …" underneath a button that
 		// already does it reads as the tool knowing the answer and making you type it.

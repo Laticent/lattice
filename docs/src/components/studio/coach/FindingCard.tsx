@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, Info, OctagonAlert, Sparkles, X } from 'lucide-react';
 import type * as React from 'react';
+import { FireOnceButton } from '@/components/ui/fire-once-button';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { DiffCard } from '../diff-card';
@@ -82,9 +83,11 @@ export function FindingCard({
 				<p className="mt-1 text-[12px] leading-snug text-foreground">{finding.message}</p>
 				{pin && pinLabel && onPin && (
 					<div className="mt-2 flex flex-wrap items-center gap-1.5">
-						<button type="button" onClick={() => onPin(pin)} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+						{/* Spent until the finding changes: a new reading (another ratio, another fix) is a fresh button. Pressing an unchanged
+						    one again would write the same pin, so a dead button there is honest (lib/fire-once.js). */}
+						<FireOnceButton key={`pin-${pin}-${finding.message}`} onClick={() => onPin(pin)} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 							{pinLabel}
-						</button>
+						</FireOnceButton>
 					</div>
 				)}
 				{/* Row 3 — the action, its own row so the rule label never shares space with the pill. */}
@@ -97,10 +100,10 @@ export function FindingCard({
 							</span>
 						) : proposed ? (
 							<>
-								<button type="button" onClick={onApply} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
+								<FireOnceButton key="apply" onClick={onApply} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)]">
 									<Check className="size-3" />
 									Apply
-								</button>
+								</FireOnceButton>
 								<button type="button" onClick={onDiscard} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
 									<X className="size-3" />
 									Discard
@@ -109,14 +112,14 @@ export function FindingCard({
 						) : stale ? (
 							<>
 								<span className="text-[11px] font-medium text-[var(--warn,#9a6a00)]">Slide changed — the draft is out of date.</span>
-								<button type="button" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+								<FireOnceButton key="redraft" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 									Re-draft
-								</button>
+								</FireOnceButton>
 							</>
 						) : (
-							<button type="button" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+							<FireOnceButton key="fix" onClick={onFix} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
 								{costLabel}
-							</button>
+							</FireOnceButton>
 						)}
 					</div>
 				)}

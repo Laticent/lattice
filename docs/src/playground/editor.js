@@ -27,6 +27,7 @@ import { tags as t } from '@lezer/highlight';
 import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } from '../lib/editor-chrome.js';
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
+import { guardFireOnce } from '../lib/fire-once.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
 import { latticeAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
@@ -682,6 +683,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	/** The module's plugin once this editor has it, and the range the host last asked for (the latest request wins). */
 	let bandPlugin = null;
 	let bandWanted = null;
+	// Every lint fix button in this page fires once (fire-once.js), the same guard the Studio's editor installs.
+	guardFireOnce(parent.ownerDocument);
 	const view = new EditorView({
 		parent,
 		state: EditorState.create({
