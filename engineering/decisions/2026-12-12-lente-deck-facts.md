@@ -51,7 +51,7 @@ facts live inside its slide's record (`panes: [...]`).
 
 ## The answer in eight lines
 
-1. **Yes.** Every question in today's code (§1, about 230 readers) is a fact of one deck, one slide or one pane, or a fold of those per lens.
+1. **Yes.** Every question in today's code (§1: about 270 functions in 177 rows) is a fact of one deck, one slide or one pane, or a fold of those per lens.
    Lente can answer all of them from the `Doc` it already holds, with no second parse.
 2. **Four tiers** (§2): deck facts (front matter, declared and effective), slide and pane facts (component, variant,
    modifiers, title, words, media, notes, plugins, fences, tokens), derived answers folded on request, and render-only answers
@@ -73,7 +73,7 @@ facts live inside its slide's record (`panes: [...]`).
 
 A read-only census of `main` at `0cf9ce4` (2026-12-12), walked the way the spine census was (2026-11-28 §0): every place in
 `lib/`, `docs/src` (tests and generated bundles left out) and the deck-reading `tools/` that works out a fact about a deck
-from its text. About 230 readers, grouped by the question they answer. Line numbers are from the files as opened; "approx"
+from its text: 177 table rows naming about 270 functions, grouped by the question they answer. Line numbers are from the files as opened; "approx"
 marks the few that are not exact. The per-slide rules inside `lib/authoring/lint-core.js` (12,800 lines) are left out except
 where they read the front matter or the whole deck.
 
@@ -85,17 +85,19 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 ### 1.1 What the census found
 
 - **Every question the owner named is asked today, most of them several times.** Where the front matter ends: one canonical
-  fence and about 14 regex copies. Splitting into slides: 7 readers, with 3 different rules for an empty slide. Slide count:
-  10. Component per slide: about 10. `size:`: 7, two of them both named `deckSizeOf`. Theme: 7. Color mode: 4. Title: 4
+  fence, about 40 regex copies outside `lint-core.js` and about 50 more inside it (one per front-matter rule). Splitting into
+  slides: 8 readers (9 with a copy), with 3 different rules for an empty slide. Slide count:
+  10. Component per slide: about 10. `size:`: 7, two of them both named `deckSizeOf`. Theme: at least 9. Color mode: at least 8 (the tables list the main ones). Title: 4
   deck-title readers, and the two in `lattice.js` disagree about hidden slides, plus 6 "first heading" heuristics. Word count:
   4 source tokenizers and 1 DOM reader. Sections: 4 source readers and 3 DOM readers, which disagree on `divider light`.
   Hidden: 3 source spellings and 1 DOM reader. Asset references: 5. CSS modules: 4.
 - **Some re-read the whole deck on every call.** `scanMetaSource` has no memo of its own, and everything built on it without
   one (`slideClassDirectives` in `class-directive-scan.mjs`, `classEntries`, `slideClassValue`, `slidesStep`) re-walks every
   comment; the Studio reaches it from `reviewText`, the scorecard, `usedComponents` and `unknownComponents` (twice, at
-  `StudioShell.tsx:2469` and `:2470`). `slideSourceHidden` runs a markdown-it parse per slide per call. `agenda-autofill`
+  `StudioShell.tsx:2469` and `:2470`). `slideSourceHidden` runs a markdown-it parse per call on any slide whose text contains `hide`. `agenda-autofill`
   `readDeck` and `pluginFences` each parse the whole body per call. `deckWebImages` and `galleryRemoteRefs` render the whole
-  deck to answer one question. `deck-ops` `read`, `slideCount`, `renderedCount` and `isHiddenAt` rebuild the deck index per call.
+  deck to answer one question. `deck-ops` `read`, `slideCount`, `renderedCount` and `isHiddenAt` rebuild the deck index per call (`isHiddenAt` unless
+  handed one); the boundary model under it is memoized.
 - **A shared base exists and is memoized**: `slideBoundaries` (LRU), `splitSlideChunks`, lint-core's `metaScan`, `readMetaField`
   (LRU), `studio-store.slideCount` (64 entries). The facts catalog sits on that base, so the readers above can become reads of
   one cached answer (F2, F3).
@@ -113,7 +115,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/deck-model.mjs:107 | deriveFromNearest | the model from the nearest memo entry, one slide re-read | deck + memo | SDM, incremental | deck-outline | — |
 | lib/core/slide-boundaries.mjs:226 | slideBoundaries | separator lines, leading empty chunk | body | SDM, LRU | chunkBoundaryLines:451, mastro-edits.js:125, golden-bless:88 | parseSlideBoundaries:307 (no memo) |
 | lib/core/meta-scan.mjs:144 | scanMetaSource | every record per slide and the winning value per key | whole deck | MS, **no memo** | class-directive-scan, class-entries, meta-edit, export-options, lint-core:177 | lint-core metaScan (memoized wrapper) |
-| lib/core/meta-scan.mjs:27 | hasMarker | does this slide carry marker X | one slide | substring, then bodyModel | lint-core:6076/6398/6443/6736 | pagination.transform.js:108 (DOM) |
+| lib/core/meta-scan.mjs:27 | hasMarker | does this slide carry marker X | one slide | substring, then bodyModel | lint-core:6076/6398/6443/6736 | lib/forms/tile/pagination/pagination.transform.js:108 (DOM) |
 | lib/authoring/lint-core.js:175 | metaScan | the same scan, cached per source | whole deck | MS, one-entry memo | ~20 lint rules | — |
 | lib/authoring/squadra/lattice-deck.js:75 | (memo) | the deck model for Squadra | whole deck | SDM, one-entry memo | Squadra rules | — |
 | lib/core/meta-edit.mjs:47 | readMetaField | one slide's record field | one slide | record reader, LRU | lens-carrier, present-sections | readSettingEntries, readDirectiveComment |
@@ -121,7 +123,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Where the front matter ends
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/front-matter-fence.mjs:117 | frontMatterFence | where the front matter starts and ends (LF, CRLF, CR) | whole deck | the canonical char scan | deck-plugins:57, frontMatterBlockOf, engine parseFrontMatter, fit-grace:61 | ~14 regex copies below |
+| lib/core/front-matter-fence.mjs:117 | frontMatterFence | where the front matter starts and ends (LF, CRLF, CR) | whole deck | the canonical char scan | deck-plugins:57, frontMatterBlockOf, engine parseFrontMatter, fit-grace:61 | about 40 regex copies outside lint-core (e.g. marp-bundle.js:421, squadra/bridge.js:31, remote-ref.js:117, lattice.js:1662), about 50 inside it |
 | lib/core/slide-boundaries.mjs:107 | frontMatterBlockOf | the front-matter text | whole deck | FMF | chunkBoundaryLines, meta-scan, rehearsal, golden-bless | — |
 | docs/src/lib/front-matter.ts:52/61/67 | frontMatterBlock / innerFrontMatter / stripFrontMatter | block, body of the block, deck body | whole deck | RX (fmExec:38) | StudioShell:2257, deck-ops, coach, deck-empty, motion-sheet | FMF |
 | lib/authoring/review-core.js:72 | firstSlideIndex | are the first two chunks front matter | whole deck | RX | reviewText | lint-core fmChunks:3427; scorecard:252 (looser) |
@@ -134,9 +136,9 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 |---|---|---|---|---|---|---|
 | lib/core/slide-boundaries.mjs:364 | splitSlideChunks | each slide's text | body | SDM + chunk memo | splitTopLevel, rehearsal, share-export:223, lattice.js:3537 | — |
 | lib/core/slide-boundaries.mjs:440 | chunkBoundaryLines | chunk boundary lines | whole deck | FMF + slideBoundaries | meta-scan, slide-split separatorLines | — |
-| lib/authoring/slide-split.js:64 | splitTopLevel | `['', yaml, ...slides]` | whole deck | RX + splitSlideChunks | review-core, scorecard, lint-core, fit-grace:49 | **verbatim copy** docs/src/components/studio/ai/mastro-edits.js:78 |
+| lib/authoring/slide-split.js:64 | splitTopLevel | `['', yaml, ...slides]` | whole deck | RX + splitSlideChunks | review-core, scorecard, lint-core, fit-grace:49 | **a copy** (same logic and regex) docs/src/components/studio/ai/mastro-edits.js:78 |
 | docs/src/lib/deck-lint.ts:46 | splitSlides | trimmed slides, blank first chunk dropped | body | kernel separators | coach:143, motion-sheet, library-deck-ref:234 | splitSlideChunks (another leading-empty rule) |
-| docs/src/lib/deck-outline/deck-outline.ts:287 | buildDeckIndex | written slides and heading-split parts | whole deck | slideBoundaryModel + MD-IT per chunk | deck-ops, studio-store, the focus hub | updateDeckIndex:349 (incremental) |
+| docs/src/lib/deck-outline/deck-outline.ts:287 | buildDeckIndex | written slides and heading-split parts | whole deck | slideBoundaryModel; MD-IT per chunk only under `split: headings` | deck-ops, studio-store, the focus hub | updateDeckIndex:349 (incremental) |
 | docs/src/components/studio/deck-ops.ts:38 | read | slots and separators | whole deck | buildDeckIndex | every deck op | — |
 | docs/src/components/studio/present/rehearsal.js:68 | parseSlides | non-empty slides | whole deck | splitSlideChunks, empties dropped | rehearsal | splitSlides keeps them |
 | docs/src/components/studio/mastro-agent.ts:136 | deckSlides | slides 1..n | whole deck | splitTopLevel | deckBrief:352 | — |
@@ -245,7 +247,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/authoring/front-matter-scans.js:68; lint-core.js:9196 / 11425 | lastFrontMatterMatch; engineFrontMatterKey / findUnknownSettingKeys | a key, last wins; keys written, repeated, unknown | front matter | RX | lint | — |
 | lib/core/resolve-venue.js:191; lint-core.js:1874; docs/src/components/studio/venue.ts:69 | readFrontMatterVenue; venueClassFromFrontMatter; deckVenue | `venue:` | deck | RX / FMK | three hosts | each other |
 | docs/src/components/studio/typography.ts:29 | deckTypography | the type set | deck | registerValue | panel | — |
-| lib/core/resolve-split.mjs:52 / 74; lint-core.js:7498 | readFrontMatterSplit / resolveSplitMode; splitsOnHeadings | split mode | deck | RX (lint takes the **first** match) | buildDeckIndex, engine; lint | each other |
+| lib/core/resolve-split.mjs:52 / 74; lint-core.js:7498 | readFrontMatterSplit / resolveSplitMode; splitsOnHeadings | split mode | deck | RX (lint: any `split: rule` line wins, not the last) | buildDeckIndex, engine; lint | each other |
 | lib/core/resolve-motion.mjs:46 / 94 / 109; motion-sheet.ts:189 | deckMotionScalars / deckPlaysMotion / sourceHasSlideOptIn; deckMotionOf | motion keys; plays; a slide opts in | deck | RX | export, Studio | each other |
 | docs/src/components/studio/export/images-override.js:38; deck-export.js:2331/2337; lattice.js:2402/2406 | deckPolicyOf; deckFontSetting / deckImageSetting; IMAGE_SETTING / FONT_SETTING | image and font policy | deck | RX + FMK | Studio export; CLI export | four readers, plus lint:11508/11528 |
 | lattice.js:1261 | (lfm block) | an LFM version the CLI reads | deck | FMK + readLfmVersion | CLI refusal | lfm-version.js:59, lint findLfmVersion |
@@ -286,15 +288,15 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | lattice.js:7587, ltt-deck:156 | coach closing regex |
 | docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
 | lib/diagnostics/slice-equivalence-core.mjs:448 / 582 | dividerDerivation / deckSectionFor | divider flags; a slide's section | deck | RX, one-entry memo | single-slide-render | progress.transform (DOM) |
-| lib/transformers/topic-track.js:320; section-index.js:106; progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |
+| lib/transformers/topic-track.js:320; lib/core/section-index.js:106; lib/forms/tile/progress/progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |
 
 #### Hidden slides
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/diagnostics/slice-equivalence-core.mjs:405 | slideSourceHidden | is this slide hidden | one slide | **MD-IT parse per call** | share-export, PresentOverlay (twice per slide), SlideRail (cached), PrintOptionsPanel, hide-ops, lattice.js:3537, fit-grace:264 | agenda-autofill tokensHide, lint hideOfComment |
+| lib/diagnostics/slice-equivalence-core.mjs:405 | slideSourceHidden | is this slide hidden | one slide | MD-IT parse per call when the text contains `hide` | share-export, PresentOverlay (twice per slide), SlideRail (cached), PrintOptionsPanel, hide-ops, lattice.js:3537, fit-grace:264 | agenda-autofill tokensHide, lint hideOfComment |
 | lib/diagnostics/slice-equivalence-core.mjs:413 | everySlideHidden | are all slides hidden | deck | callerChunks | CLI and Marp export refusal | — |
 | docs/src/components/studio/share-export.ts:222 | hiddenAuthoredSlides | indexes of hidden slides | deck | splitSlideChunks + slideSourceHidden | Share | — |
-| docs/src/components/studio/deck-ops.ts:352 | isHiddenAt | is page s hidden | deck + index | buildDeckIndex per call | strip, map | — |
+| docs/src/components/studio/deck-ops.ts:352 | isHiddenAt | is page s hidden | deck + index | buildDeckIndex per call unless handed one (the model under it is memoized) | strip, map | — |
 | lib/core/hidden-slides.mjs:36 / 52 | isHiddenSection / withoutHiddenSlides | the hidden mark | rendered HTML | DOM | section-index, topic-track, lattice.js | — |
 
 #### Lens tags and the registry
@@ -529,8 +531,9 @@ slide facts (tokens, per slide, cached)  ──fold per deck or lens──►  s
   and a module it over-asks for costs bytes only. Slice F5 measures the facts path against the rendered scan on the whole corpus
   before anything relies on it.
 - **The floor.** On 2026-12-01 the always-needed floor was 335 KB of a 1,213 KB sheet, two thirds of it three modules the
-  scan matched on every deck (2026-12-01 §3.4). Slices 1 and 2 of that note re-keyed them. **Today the floor is 42 modules,
-  106 KB of the 1,272 KB sheet** (`buildLatticeIndex()`, `tools/style-needs-lattice.js`, recomputed for this note at `0cf9ce4`).
+  scan matched on every deck (2026-12-01 §3.4). Slice 1 of that note (#3722) re-keyed them. **Today the floor is 42 modules,
+  104 KB of the 1,242 KB sheet** (KiB, as 2026-12-01 counts: 106,302 and 1,271,700 bytes), plus 13 always-needed modules
+  (44 KB), from `buildLatticeIndex()` in `tools/style-needs-lattice.js`, recomputed for this note at `0cf9ce4`.
   A per-deck bundle is that floor plus the deck's modules.
 - **First visit is not where it pays.** That note's slice 3 measured a cut sheet on the Studio's first visit: the slide was
   clear 0.12 s sooner against a 0.30 s bar, and the first tap 0.59 s slower, so the runtime loader stays opt-in (2026-12-01 §7).
