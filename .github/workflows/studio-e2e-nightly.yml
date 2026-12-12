@@ -875,6 +875,9 @@ jobs:
 
       # Same shape as the `security` job's run step: keep the STEP green on a spec failure so the
       # alarm always runs, carry the verdict in an output, and time the step out below the job.
+      # PARITY_CORPUS=1 runs the whole 27-deck corpus, not the 5-deck default: four corpus decks
+      # (a11y, auto-split, cover-paginate, xychart-narration) drifted unseen while the nightly ran
+      # five. Owner's call, 2026-12-12 (PR 4055's decision card). About 10 minutes on 4 cores.
       - name: Run the host-parity spec on Chromium
         id: parity
         timeout-minutes: 20
@@ -889,6 +892,7 @@ jobs:
         working-directory: docs
         env:
           CI: 'true'
+          PARITY_CORPUS: '1'
 
       - name: Upload Playwright report + trace/video artifacts
         if: always()

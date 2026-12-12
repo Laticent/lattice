@@ -27,11 +27,12 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 const REPO = path.resolve(process.cwd(), '..');
 const DECKS = ['html-player', 'carbone-curation', 'inventory-split-portrait', 'mermaid-nested-fences', 'mermaid-quoted-fence'];
 
-// THE 25-DECK CORPUS, on demand: `PARITY_CORPUS=1 npx playwright test e2e/player-host-parity.spec.ts
-// --project=player-parity`. These are the decks §11.9 measured identical when parity landed. A change
-// to the Studio's bake or to a runtime pass the bake frame runs (a new stamp on a slide or inside one)
-// re-runs this before it ships; the nightly keeps the five above, because 25 decks do not fit its
-// job. `PARITY_DECKS=a,b` runs a named list instead.
+// THE 27-DECK CORPUS: `PARITY_CORPUS=1 npx playwright test e2e/player-host-parity.spec.ts
+// --project=player-parity`. These are the decks §11.9 measured identical when parity landed, plus two
+// added since. The nightly runs the whole corpus (its `player-parity` job sets PARITY_CORPUS=1, about
+// 10 minutes), and a change to the Studio's bake or to a runtime pass the bake frame runs (a new stamp
+// on a slide or inside one) runs it before it ships. Without the variable the spec runs the five above.
+// `PARITY_DECKS=a,b` runs a named list instead.
 const CORPUS = [
 	...DECKS,
 	'marp-export-fidelity',
