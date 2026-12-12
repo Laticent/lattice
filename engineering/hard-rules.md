@@ -98,7 +98,7 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
 ### #15 — Don't reinvent — reuse, for tooling AND UI
 
 - **#15 — Don't reinvent — reuse, for tooling AND UI.** Tooling: consult
-  `dist/engineering/capabilities.md` before building any script/harness (the
+  `dist/engineering/capabilities.md` (grep its pages, `dist/engineering/capabilities/`) before building any script/harness (the
   `capabilities:check` gate enforces it). Docs-site UI: extend the shadcn
   primitives in `docs/src/components/ui/` and the shared chrome
   (`PaletteControls`, `site-chrome.ts`) — don't fork a widget per surface.

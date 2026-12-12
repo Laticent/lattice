@@ -46,7 +46,12 @@ here, so nothing is published twice. A print adapter is not built yet.
 - **Sources:** `design/kit/src/<name>.md`, short and rule-dense, citing their canonical docs. Directives
   the build resolves: `kit:include <path>#<heading>` (a canonical section verbatim), `kit:type-ratios`
   (from `lib/typography/scale.js`), `kit:web-type` (rem + `clamp()` from the same scales), `kit:web-space`
-  (the `--sp-*` coefficients from `lib/base/base.tokens.css`, in rem), `kit:web-z` (the web z-index planes, each with the core plane it implements), `kit:web-radius` (the `--radius-*` coefficients, in rem). `tokens.css` also carries `--shadow-card`, blur 12px at opacity 0.05, inside `design/design-principles.md` §1.8's 8–16px and 0.03–0.06.
+  (the `--sp-*` coefficients from `lib/base/base.tokens.css`, in rem), `kit:web-z` (the web z-index planes, each with the core plane it implements), `kit:web-radius` (the `--radius-*` coefficients, in rem). `kit:flags` declares the command-line flags a skill names, so the token check skips them. `tokens.css` also carries `--shadow-card`, blur 12px at opacity 0.05, inside `design/design-principles.md` §1.8's 8–16px and 0.03–0.06.
+- **Bundled files:** a skill may carry a folder, `design/kit/src/<name>/`, copied verbatim beside its
+  `SKILL.md` in `dist/design-kit/` and so into Laticent/skills. `review-screen` carries `scripts/`:
+  `capture.mjs` and `capture.py`, one capture tool (PDF pages and web pages to PNG) in Node and Python,
+  held identical by `test/unit/tools/capture-scripts.test.js` (owner's call, 2026-12-11: both
+  languages). The committed `design/kit/skills/` keeps only `SKILL.md`, which is all the Studio chat reads.
 - **Build:** `tools/build-design-kit.mjs`, a step of `npm run build` gated by `build:check`. It writes the
   committed `design/kit/skills/<name>/SKILL.md` and `design/kit/index.json`, and `dist/design-kit/`
   (plugin manifests, skills, `tokens.css`, `LICENSE`, `NOTICE`, `README.md`). It fails on an unresolved

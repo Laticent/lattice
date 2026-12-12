@@ -30,6 +30,31 @@ const C = require('../../../lib/cli/complete.js');
 const O = require('../../../lib/cli/options.js');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
+/**
+ * Every child in this file has a budget, and a call past it fails with its own message, so a stall anywhere is named
+ * here instead of running into the unit shard's 120 s file limit, where the watchdog stops the file and names nothing
+ * (job 150463265701). Sizes (F4 in engineering/decisions/2026-11-06-flaky-tests.md), measured 2026-12-12 over 36
+ * runs of this file, 12 at a time beside 4 CPU burners on 4 cores, more load than a unit shard puts on one file:
+ *   - SPAWN_BUDGET_MS, 5 s: the slowest test that spawns node or bash here took 1.1 s in all, for several calls.
+ *   - PWSH_BUDGET_MS, 30 s: PowerShell took 8.6 s at the slowest (1.1 s alone); it starts a runtime per call.
+ *   - LOOKUP_BUDGET_MS, 2 s: `command -v`, a shell builtin.
+ *   - DRIVE_BUDGET_S, the pty drives: in the note above PTY_DRIVER.
+ * A test stops at its first stalled call. On CI the file holds five lookups (bash, fish, zsh, python3, pwsh), five
+ * tests that run node or bash here, the PowerShell test and three pty drives, so even if every one of them stalled the
+ * file ends by 5 x 2 + 5 x 5 + 30 + 3 x 17 = 116 s.
+ */
+const SPAWN_BUDGET_MS = 5_000;
+const PWSH_BUDGET_MS = 30_000;
+const LOOKUP_BUDGET_MS = 2_000;
+function run(cmd, args, opts = {}, budgetMs = SPAWN_BUDGET_MS) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts, timeout: budgetMs, killSignal: 'SIGKILL' });
+  if (r.error?.code === 'ETIMEDOUT') {
+    const tail = String(r.stdout ?? '').slice(-300);
+    throw new Error(`${path.basename(cmd)} ${String(args[0] ?? '')} did not finish within ${budgetMs / 1000} s; its output ended ${JSON.stringify(tail)}`);
+  }
+  return r;
+}
+
 const FLAG = /'(--?[A-Za-z][\w-]*)'/g;
 /** Flags parseArgs may still name itself: the retired ones it refuses with a pointer. */
 const PARSEARGS_OWN = new Set(['--strip-captions', '--fonts']);
@@ -282,7 +307,7 @@ describe('values', () => {
   test('lattice completion: a script per shell, an error for any other', () => {
     for (const s of C.SHELLS) assert.match(C.script(s), /lattice __complete/);
     assert.equal(C.script('cmd'), null);
-    const ok = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'bash'], { encoding: 'utf8' });
+    const ok = run(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'bash']);
     assert.equal(ok.status, 0);
     assert.match(ok.stdout, /complete -F _lattice_complete lattice/);
     // `lat` is the short bin (package.json). Each shell's script registers it beside `lattice`,
@@ -293,13 +318,18 @@ describe('values', () => {
     assert.match(C.script('zsh'), /compdef _lattice lattice lat\n/);
     assert.match(C.script('fish'), /complete -c lat -f -a/);
     assert.match(C.script('powershell'), /-CommandName lattice, lat /);
-    const bad = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'cmd'], { encoding: 'utf8' });
+    const bad = run(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'cmd']);
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /pick one of bash, zsh, fish, powershell/);
   });
 });
 
-const has = (bin) => spawnSync('sh', ['-c', `command -v ${bin}`]).status === 0;
+const found = new Map();
+/** Whether `bin` is on PATH, asked once per name so the lookups stay a fixed few in the file's budget. */
+const has = (bin) => {
+  if (!found.has(bin)) found.set(bin, run('sh', ['-c', 'command -v "$1"', 'sh', bin], {}, LOOKUP_BUDGET_MS).status === 0);
+  return found.get(bin);
+};
 /**
  * The shells to drive: the one on PATH, plus any binaries named in COMPLETION_TEST_BASH /
  * COMPLETION_TEST_FISH (colon lists), e.g. a bash 3.2 build, macOS's default, or fish 4.
@@ -335,7 +365,7 @@ COMP_LINE="$2"; COMP_POINT=\${#COMP_LINE}
 shift 2; COMP_WORDS=("$@"); COMP_CWORD=$((\${#COMP_WORDS[@]}-1))
 _lattice_complete
 for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
-    const r = spawnSync(bin, ['--norc', '--noprofile', '-c', drive, 'drive', file, line, ...words], { cwd: dir, encoding: 'utf8', env });
+    const r = run(bin, ['--norc', '--noprofile', '-c', drive, 'drive', file, line, ...words], { cwd: dir, env });
     assert.equal(r.status, 0, r.stderr);
     // bash 3.2 has no compopt, so the script escapes file replies and ends each reply with a
     // space or '/' itself; bash 4+ leaves that to readline. Compare the bare names.
@@ -394,17 +424,17 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
   for (const bin of shells('fish', 'COMPLETION_TEST_FISH')) {
     test(`fish (${bin}): through fish's own engine`, () => {
       const f = script('fish');
-      const run = (line) => {
-        const r = spawnSync(bin, ['--no-config', '-c', `source ${f}; complete -C${JSON.stringify(line)}`], { cwd: dir, encoding: 'utf8' });
+      const complete = (line) => {
+        const r = run(bin, ['--no-config', '-c', 'source $argv[1]; complete -C$argv[2]', f, line], { cwd: dir });
         assert.equal(r.status, 0, r.stderr);
         return r.stdout.split('\n').filter(Boolean).map((l) => l.split('\t')[0]).sort();
       };
-      assert.deepEqual(run('lattice --pa'), ['--packages', '--palette', '--paper']);
-      assert.deepEqual(run('lattice --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
-      assert.deepEqual(run('lattice de'), ['deck.md', 'decks/']);
-      assert.deepEqual(run('lattice --output=o'), ['--output=out.pdf']);
-      assert.deepEqual(run('lattice my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
-      assert.deepEqual(run('lattice packages un'), ['untrust']);
+      assert.deepEqual(complete('lattice --pa'), ['--packages', '--palette', '--paper']);
+      assert.deepEqual(complete('lattice --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
+      assert.deepEqual(complete('lattice de'), ['deck.md', 'decks/']);
+      assert.deepEqual(complete('lattice --output=o'), ['--output=out.pdf']);
+      assert.deepEqual(complete('lattice my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
+      assert.deepEqual(complete('lattice packages un'), ['untrust']);
     });
   }
 
@@ -415,8 +445,11 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
       'lattice --output=o', 'lattice --css=st', "lattice 'my deck.md' out.pdf ind",
       'lattice --output=it', 'lattice pack',
     ];
-    const ps = `. '${f}'\n${lines.map((l) => `(TabExpansion2 -inputScript '${l.replace(/'/g, "''")}' -cursorColumn ${l.length}).CompletionMatches.CompletionText -join ' '`).join('\n')}`;
-    const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', ps], { cwd: dir, encoding: 'utf8' });
+    // A fixed script, with the completion script's path and each line passed as arguments, so no value is spliced into
+    // a command string (a temp folder with a quote in it would otherwise break the quoting).
+    const drive = path.join(dir, 'drive.ps1');
+    fs.writeFileSync(drive, "param($f)\n. $f\nforeach ($l in $args) { (TabExpansion2 -inputScript $l -cursorColumn $l.Length).CompletionMatches.CompletionText -join ' ' }\n");
+    const r = run('pwsh', ['-NoProfile', '-NonInteractive', '-File', drive, f, ...lines], { cwd: dir }, PWSH_BUDGET_MS);
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.stdout.trim().split(/\r?\n/), [
       '--palette --paper --packages',
@@ -438,7 +471,18 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
  * drops keys typed while a completion runs, which a loaded CI box makes likely), then wraps
  * whatever the line now holds in a printf (Ctrl-A, Ctrl-E) and reads it back. This is the real
  * completion path end to end: the shell's own word splitting, quoting and insertion.
+ *
+ * Every wait in one drive shares ONE deadline, `budget` (DRIVE_BUDGET_S), and the driver enforces it itself, so a shell
+ * that stops answering fails here with the case, the awaited token and the screen's tail, not with a kill that says
+ * nothing. The spawn's own `timeout` is only a backstop, just above it. Size (F4 in
+ * engineering/decisions/2026-11-06-flaky-tests.md): this whole file weighs 2 s on CI (test/unit/shard-weights.json),
+ * and the slowest of 108 clean drives took 2.9 s (zsh; 12 copies at once beside 4 CPU burners on 4 cores, 2026-12-12),
+ * so 15 s is five times the slowest run seen, under more load than a unit shard puts on its files. The backstop sits
+ * 2 s above it. Before, a drive could take 60 s and CI's three 180 s, so a stalled shell outran the shard's watchdog,
+ * which stopped the file at 124 s and named nothing (job 150463265701). The whole file's sum is in the note at `run`.
  */
+/** One drive's whole budget, in seconds: every wait in it shares this deadline. Sized in the note above. */
+const DRIVE_BUDGET_S = 15;
 const PTY_DRIVER = String.raw`import json, os, pty, re, select, sys, time
 cfg = json.loads(sys.argv[1])
 pid, fd = pty.fork()
@@ -446,26 +490,31 @@ if pid == 0:
     os.chdir(cfg['cwd'])
     os.execvpe(cfg['argv'][0], cfg['argv'], dict(os.environ, TERM='dumb', **cfg.get('env', {})))
 buf = b''
-def until(token, timeout=15):
+deadline = time.time() + cfg['budget']
+step = 'setup'
+def until(token):
     global buf
-    end = time.time() + timeout
-    while time.time() < end:
+    why = 'did not answer within the %d s drive budget' % cfg['budget']
+    while time.time() < deadline:
         if token in buf:
             i = buf.index(token) + len(token); out = buf[:i]; buf = buf[i:]; return out
         r, _, _ = select.select([fd], [], [], 0.05)
         if r:
             try: buf += os.read(fd, 65536)
-            except OSError: break
-    raise SystemExit('timeout waiting for %r; got %r' % (token, buf[-400:]))
+            except OSError: why = 'exited'; break
+    try: os.kill(pid, 9)
+    except OSError: pass
+    raise SystemExit('the shell %s: at %s, waiting for %r; the screen ended %r' % (why, step, token, buf[-400:]))
 def send(s): os.write(fd, s.encode())
 for line in cfg['setup']:
     send(line + '\r')
 send("PS1=READY'> '\r"); until(b'READY> ')
 results = []
 for typed in cfg['cases']:
+    step = 'case %r' % typed
     send(typed + '\t')
     if cfg.get('marker'):
-        until(b'TABDONE', 60)
+        until(b'TABDONE')
     # Wrap whatever the line now holds in a printf, run it, and read it back.
     send("\x01printf '%s%s%s\\n' '@''@' '\x05' '@''@'\r")
     out = until(b'@@\r\n')
@@ -525,8 +574,8 @@ describe('interactive shells, through a pty', () => {
   }
 
   function drive(argv, setup, cases = CASES, marker = true) {
-    const cfg = JSON.stringify({ argv, cwd: dir, setup, marker, env: { HOME: path.join(dir, 'home') }, cases: cases.map(([typed]) => typed) });
-    const r = spawnSync('python3', ['-c', PTY_DRIVER, cfg], { encoding: 'utf8', timeout: 60000 });
+    const cfg = JSON.stringify({ argv, cwd: dir, setup, marker, budget: DRIVE_BUDGET_S, env: { HOME: path.join(dir, 'home') }, cases: cases.map(([typed]) => typed) });
+    const r = spawnSync('python3', ['-c', PTY_DRIVER, cfg], { encoding: 'utf8', timeout: (DRIVE_BUDGET_S + 2) * 1000 });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     return JSON.parse(r.stdout).map((line) => line.replace(/\s+$/, '').replace(/\/$/, ''));
   }

@@ -90,6 +90,17 @@ describe('policyFor', () => {
 	});
 });
 
+describe('the desktop app', () => {
+	it('lets every policy page reach the desktop save channel (ipc:) and nothing else of the app', () => {
+		const p = policyFor(page(''));
+		const connect = p.match(/connect-src ([^;]*)/)[1].split(' ');
+		expect(connect).toContain('ipc:');
+		expect(connect).not.toContain('http://ipc.localhost');
+		// connect-src only: no other directive names the scheme.
+		expect(p.split('; ').filter((d) => d.includes('ipc:'))).toEqual([expect.stringMatching(/^connect-src /)]);
+	});
+});
+
 describe('withPolicy', () => {
 	it('puts one policy right after <meta charset>, and is idempotent', () => {
 		const once = withPolicy(page('<script>z()</script>'));
