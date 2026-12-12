@@ -1,6 +1,6 @@
 ---
 title: 🧊 Cabina core K1b · H (rotated from K1)
-owner: James Tiberius Kirk · session_015KSkL7j6iZqPDd1NTAJ6d2
+owner: James Tiberius Kirk · session_015KSkL7HwNkdcMtaD7eKaU8
 branch: feat/cabina-handoffs
 pr: 4126
 role: worker
@@ -12,10 +12,8 @@ tags:
   - plan:issue-4058
   - pr:4126
 line: cabina-core
-state: handed off
-reason: person
-taker: a colleague, by npm run handoff -- restore
-updated: 2026-12-12T18:44:05Z
+state: working
+updated: 2026-12-12T18:59:22Z
 budget: 8 of 11 agent runs (Opus)
 goal: a colleague restores every session by name
 waits_on: none
