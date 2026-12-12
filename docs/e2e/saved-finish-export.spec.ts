@@ -149,26 +149,48 @@ test('a spotlight finish saved in Foundry is painted in the Studio image export'
 // Chromium's own print pipeline (`page.pdf()`, print media), rasterizes page 2 and compares it
 // with the same path on `finish: none`. That is the dialog's engine, not the dialog itself.
 async function printSlideTwo(page: Page, context: BrowserContext, testInfo: TestInfo, tag: string): Promise<string> {
+	// Count each print the frame makes: an init script runs in the srcdoc print frame too, and wraps its `print()`.
+	await page.addInitScript(() => {
+		const w = window as Window & { __printWrapped?: boolean };
+		if (w === w.top || w.__printWrapped) return;
+		w.__printWrapped = true;
+		const real = w.print.bind(w);
+		w.print = () => {
+			real();
+			const top = w.top as Window & { __prints?: number };
+			top.__prints = (top.__prints ?? 0) + 1;
+		};
+	});
+	const printsBefore = await page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0);
+	// Print writes its document into a same-origin capture shell (docs/src/lib/capture-shell-open.js), not `srcdoc`: record
+	// the one `write` the shell receives, which is the exact document `print()` prints.
+	await page.addInitScript(() => {
+		const write = Document.prototype.write;
+		Document.prototype.write = function (this: Document, ...html: string[]) {
+			if (window !== window.top) (window.top as unknown as { __latticePrintDoc?: string }).__latticePrintDoc = html.join('');
+			return write.apply(this, html);
+		};
+	});
+	await page.evaluate(() => { delete (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc; });
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
 	await dialog.getByRole('button', { name: 'Print', exact: true }).click();
 	const frame = page.locator('iframe[style*="-10000px"][style*="width: 1024px"]'); // the print frame, not the draw host's (1200px)
 	await expect(frame).toBeAttached({ timeout: 60_000 });
-	const srcdoc = (await frame.getAttribute('srcdoc')) as string;
+	await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc))).toBe(true);
+	const srcdoc = (await page.evaluate(() => (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc)) as string;
 	expect(srcdoc, 'the offscreen print document').toBeTruthy();
-	// The print frame took focus to print, so an Escape must start from the sheet itself; the
-	// Print drawer is a sub-view, so it can take one Escape to leave it and one to close.
-	// Press only while the sheet is still open. Under load the sheet is often already closing (`data-state="closed"`,
-	// animating out) when the 1 s check runs out, and clicking a closing sheet's heading and pressing Escape again
-	// fought its close (2 of 22 loaded runs).
-	await expect(async () => {
-		if ((await dialog.getAttribute('data-state')) !== 'closed') {
-			await dialog.getByRole('heading').first().click();
-			await page.keyboard.press('Escape');
-		}
-		await expect(dialog).toBeHidden({ timeout: 1_000 });
-	}).toPass({ timeout: 15_000 });
+	// The print runs once the frame's fonts and measure are ready (PrintOptionsPanel `printWhenReady`, up to 3 s), and it
+	// focuses the frame to print. Wait for the print itself (the frame's `print()` has returned, counted below), then
+	// press Escape as a person would, with no click to bring focus back first: the panel must have given focus back to
+	// the sheet. Before it did, that Escape went to the hidden frame and the sheet stayed open, which the old toPass
+	// loop hid by clicking the sheet and pressing again (F9, F10). On desktop (this spec's one project) ONE Escape closes
+	// the sheet from the Print view, and its "All formats" back button goes.
+	await expect.poll(() => page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0), { message: 'the print frame printed' }).toBeGreaterThan(printsBefore);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'All formats', exact: true }), 'the Escape leaves the Print view').toHaveCount(0);
+	await expect(dialog).toBeHidden();
 
 	const printer = await context.newPage();
 	await printer.goto('/');

@@ -63,6 +63,7 @@ export function NarrationExportOptions({
 	blockedReason,
 	failures,
 	onExportAnyway,
+	onPendingChange,
 }: {
 	source: string;
 	/** Render + project the deck to per-slide narration. Called ONLY once a switch is on —
@@ -78,6 +79,9 @@ export function NarrationExportOptions({
 	/** Re-run the export accepting those sentences as silent. Rendered only alongside a
 	 *  refusal that already named them. */
 	onExportAnyway?: () => void;
+	/** True while narration is on and its quote is still being measured. The panel holds its
+	 *  export button until the bill is shown, so the bill always comes before the button. */
+	onPendingChange?: (pending: boolean) => void;
 }) {
 	const on = value.captions || value.audio;
 	const [models, setModels] = React.useState<OrVoiceModel[] | null>(null);
@@ -226,6 +230,15 @@ export function NarrationExportOptions({
 	}, [on, blockedReason, source, project, value.voice, pricePerM]);
 
 	const blocked = !!blockedReason;
+	// PENDING: on, and the bill is not in yet. The bill lands seconds after the switch on a busy
+	// machine and pushes the export button about 270 px down, so a press that started on the
+	// button ended beside it and no export ran (share-narration-rate-limit.spec.ts, 2026-12-12).
+	// Reported in a LAYOUT effect, so the parent holds its button before the browser paints: it
+	// is never pressable while the bill can still arrive and move it.
+	const pending = on && !blocked && !measureError && (measuring || !measure);
+	React.useLayoutEffect(() => {
+		onPendingChange?.(pending);
+	}, [pending, onPendingChange]);
 	const nothingToSay = !!measure && measure.total === 0;
 	const fullyOnDevice = useOnDevice && !!measure?.total && measure.missing === 0;
 	// Can this export actually produce audio? The on-device rung can now SYNTHESIZE what is

@@ -107,7 +107,7 @@ the agent's.** Below `VERY HIGH`, before any merge ask:
    macOS, Windows or iOS device stays **UNVERIFIED** (#23) unless a dispatched suite went
    green, and the card says so under `left behind`. If you do dispatch one and it needs more
    than one round, use the **warm harness** rather than re-dispatching: it builds once and
-   takes `/harness` commands from the PR (`engineering/development.md` §Platform suites).
+   takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
 3. **If it is below `VERY HIGH`, do the `raise it` line**: drive the surface, add the
    test, fix the gap. Then grade again.

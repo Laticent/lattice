@@ -73,6 +73,10 @@ export type MediaRecord = {
 	/** The file carried a GPS location when it was added. Only the fact is kept; the location was removed from the
 	 *  stored bytes and is not stored anywhere. */
 	hadLocation?: true;
+	/** The web address the picture was imported from (web-image-import.ts): it came from ANOTHER SITE, through the
+	 *  sealed picture frame, re-encoded. Kept so the Library can say so and credit the site. Absent on a photo the
+	 *  person added from their own device. */
+	webSource?: string;
 	addedAt: number;
 	/** Where the bytes live in the storage vault. Set on every photo saved where the vault opens; `blob` is
 	 *  then read from that file. Absent on a row that holds its own bytes. */

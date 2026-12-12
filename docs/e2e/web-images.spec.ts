@@ -1,24 +1,22 @@
 import http from 'node:http';
 import { expect, gotoStudio, livePreview, setEditorContent, shareExport, test } from './studio-fixture';
 
-// ── A deck's web images stay blocked until the reader loads them (trio follow-up 11) ──────
+// ── A deck's web images stay blocked; importing brings each in once (trio follow-up 11; #3581) ──────
 //
-// The owner's rule (2026-09-25): a deck you did not write shows placeholders until you choose
-// to load its web images, because each one tells its server who opened the deck and when; the
-// exports follow the same choice. Driven on the REAL Studio (HARD RULE #23), against a REAL
-// local server standing in for the tracker, so every assertion about "no request" is a network
-// log, not a claim about a string:
+// The owner's rule (2026-09-25): a deck you did not write shows placeholders, because each web image tells its
+// server who opened the deck and when; the exports follow the same choice. Since the Studio carries the site's strict
+// policy, the owner's ruling (#3581, 2026-12-11) is that "load them" becomes IMPORT: the picture is fetched ONCE,
+// through a sealed frame (lib/packages/image-fetch-shell.mjs), kept in the Library, and the deck points at the copy.
+// Driven on the REAL Studio (HARD RULE #23), against a REAL local server standing in for the site, so every assertion
+// about "no request" is a network log, not a claim about a string:
 //
-//   1. BLOCKED — the preview shows the placeholder, the strip names the site, and the server
-//      sees nothing. A PDF exported now sees nothing either: the Studio's capture frame used to
-//      pass `csp: false` and fetch every web image at export, on the author's machine.
-//   2. CONTROL — after "Load them" the preview DOES fetch from that server, so the empty log
-//      above is a refusal, not a probe that could not see. The export fetches too.
-//   3. The choice is remembered for this deck across a reload, and "Block again" takes it back.
+//   1. BLOCKED — the preview shows the placeholder, the strip names the site, and the server sees nothing. A PDF
+//      exported now sees nothing either.
+//   2. CONTROL — "Import them" DOES fetch the picture, exactly once, so the empty log above is a refusal, not a probe
+//      that could not see. The deck now names the Library copy, and the preview draws it from this browser.
+//   3. After the import nothing contacts the site again: not the preview, not an export, not a reload.
 //
-// A loopback server, not a routed `.invalid` host: the export's capture frame and the preview
-// are both same-origin srcdoc frames of the page, so `page.route` would see them too, but a
-// real listener also proves the request left the browser.
+// A loopback server, not a routed `.invalid` host: a real listener proves the request left the browser.
 
 test.describe.configure({ timeout: 300_000 });
 
@@ -29,7 +27,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 // per playwright.config.ts: `@gecko` runs on the desktop (Chromium) project AND the gecko one, and
 // the `@webkit-tablet` twin runs on WebKit only (the desktop project skips a title naming @webkit).
 for (const tag of [' @gecko', ' @webkit-tablet']) {
-	test(`a deck’s web images stay blocked until the reader loads them, in the preview and the PDF${tag}`, async ({ page }) => {
+	test(`a deck’s web images stay blocked until the author imports them, in the preview and the PDF${tag}`, async ({ page }) => {
 		const hits: string[] = [];
 		const server = http.createServer((req, res) => {
 			hits.push(req.url || '');
@@ -69,27 +67,23 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			expect(hits, `the blocked PDF export fetched: ${hits.join(', ')}`).toEqual([]);
 			await page.keyboard.press('Escape');
 
-			// 2. CONTROL.
-			await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
-			await expect(notice).toHaveAttribute('data-state', 'loaded');
-			await expect(preview.locator(`img[src="${origin}/team.png"]`)).toHaveCount(1, { timeout: 30_000 });
-			await expect.poll(() => hits.length, { timeout: 30_000 }).toBeGreaterThan(0);
-			await expect(preview.locator('meta[http-equiv="Content-Security-Policy"]').first()).toHaveAttribute('content', new RegExp(`img-src 'self' data: blob:(?: ${own})? ${origin.replace(/[.*+?^${}()|[\]\\:/]/g, '\\$&')};`));
-			const previewHits = hits.length;
+			// 2. CONTROL: the import fetches the picture once, from the sealed frame, and the deck points at the copy.
+			await notice.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
+			await expect.poll(() => hits.filter((h) => h === '/team.png').length, { timeout: 30_000 }).toBe(1);
+			await expect(page.getByLabel('Deck source')).toContainText('![team photo](asset:team)', { timeout: 30_000 });
+			await expect(preview.locator('img[alt="team photo"][src^="blob:"]')).toHaveCount(1, { timeout: 30_000 });
+			await expect(preview.locator(`img[src^="${origin}"]`)).toHaveCount(0);
+			const afterImport = hits.length;
 
+			// 3. Nothing contacts the site again: an export, a reload.
 			await page.getByRole('button', { name: 'Share', exact: true }).click();
 			download = page.waitForEvent('download', { timeout: 180_000 });
 			await shareExport(page, 'pdf');
 			await (await download).path();
-			expect(hits.length, 'the export of an allowed deck loads its image').toBeGreaterThan(previewHits);
 			await page.keyboard.press('Escape');
-
-			// 3. Remembered, and reversible.
 			await page.reload();
-			await expect(notice).toHaveAttribute('data-state', 'loaded', { timeout: 60_000 });
-			await notice.getByRole('button', { name: /Block this deck's web images again/ }).click();
-			await expect(notice).toHaveAttribute('data-state', 'blocked');
-			await expect(preview.locator(`img[data-lattice-web-src="${origin}/team.png"]`)).toHaveCount(1, { timeout: 30_000 });
+			await expect(livePreview(page).locator('img[alt="team photo"][src^="blob:"]')).toHaveCount(1, { timeout: 60_000 });
+			expect(hits.slice(afterImport), 'the deck contacted the site after the import').toEqual([]);
 		} finally {
 			// `close()` waits for every open connection, and the browser can still hold one to this
 		// server (an image it loaded): the nightly's first desktop run spent 290 s here after every

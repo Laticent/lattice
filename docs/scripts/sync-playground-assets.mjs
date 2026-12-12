@@ -380,6 +380,19 @@ generated.push([FRAME_AGENTS_FILE, frameAgentsSource()]);
 // (lib/packages/sandbox-shell.mjs).
 const { SANDBOX_SHELL_FILE, sandboxShellHtml } = await import('../../lib/packages/sandbox-shell.mjs');
 generated.push([SANDBOX_SHELL_FILE, sandboxShellHtml()]);
+// …and the shell the Webpage export's prune opens the assembled player in: a srcdoc would inherit the page's policy and
+// refuse the player's own per-deck script (lib/export/player-frame-shell.mjs).
+const { PLAYER_FRAME_FILE, playerFrameShellHtml } = await import('../../lib/export/player-frame-shell.mjs');
+generated.push([PLAYER_FRAME_FILE, playerFrameShellHtml()]);
+// …and the shell the Studio's export capture frame opens in: a srcdoc would inherit the page's policy and refuse the
+// `new Function` function-plot compiles each formula with (lib/export/capture-frame-shell.mjs).
+const { CAPTURE_FRAME_FILE, captureFrameShellHtml } = await import('../../lib/export/capture-frame-shell.mjs');
+generated.push([CAPTURE_FRAME_FILE, captureFrameShellHtml()]);
+// …and the sealed frame that fetches a picture from another site for the Studio, whose own policy admits none
+// (lib/packages/image-fetch-shell.mjs; the owner's ruling on #3581, 2026-12-11).
+const { IMAGE_FETCH_FILE, imageFetchShellHtml } = await import('../../lib/packages/image-fetch-shell.mjs');
+// `http:` only for the e2e build (package.json build:e2e sets LATTICE_E2E_HTTP_FETCH=1): its stand-in sites are plain http.
+generated.push([IMAGE_FETCH_FILE, imageFetchShellHtml((t) => `'sha256-${createHash('sha256').update(t, 'utf8').digest('base64')}'`, { allowHttp: process.env.LATTICE_E2E_HTTP_FETCH === '1' })]);
 generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 'floor.css', bundleBase: 'bundle?m=' })]);
 
 // The Galleries sheet's "All examples" list: one static deck per examples/*.md plus a

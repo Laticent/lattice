@@ -110,8 +110,8 @@ qualify** (the lists in `nightly-alarm-contract.test.js` are the count). This is
   runner's network (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md), which can pass one night and fail the next, so it
   comments and leaves the thread open.
 - **Absolute but deck-dependent** — `studio-e2e`'s `player-parity` job compares the Studio's and the
-  CLI's player files for three decks. Three matching decks do not prove a new runtime stamp is
-  absent from a fourth, so it comments and leaves the thread open.
+  CLI's player files for the 27-deck corpus, in two parts (the 234-slide deck runs alone). Matching decks do not prove a new runtime stamp is
+  absent from a deck outside it, so it comments and leaves the thread open.
 - **Differential** — `perf-nightly` compares head against a base ~24h old, so a regression landing
   on day 0 fires on night 1 (the base predates it) and comes back clean on night 2 (the base
   carries it too), on a still-broken site. `engine-perf` closes only a thread whose LATEST FIRING

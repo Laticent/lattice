@@ -500,7 +500,8 @@ interface DocAdapter {
   kinds: { group: string; unit: string; part: string; piece: string };   // Lattice: section, slide, part, pane
   source: DeckSource;                     // spine §1: parse and incremental update (Lattice: deckModel, updateDeckModel)
   rules: SlideRules & {                   // spine §1: parts, pieces, hidden …
-    opensGroup(u): boolean;               // Lattice: an effective divider
+    // opens: on each unit the source cuts, not a rule over one unit's text: an effective divider depends on carried
+    // settings and the deck's class, so the adapter, which holds the model, decides and re-cuts a range it changes
     tags: LensTagCarrier;                 // replaces the global carrier
     address(u): string | null;            // Lattice: [section title ›] slide title [› pane title]; null when untitled, §3.4
     inputs(u): string;                    // what other units pass into u (carried settings, link definitions)
@@ -810,7 +811,7 @@ and carries its bench numbers.
 
 | Order | Slice | Replaces | Proof it owes |
 |---|---|---|---|
-| 1 | **Spine slice 1, building the `Doc` shape** (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
+| 1 | **Spine slice 1, building the `Doc` shape** (built 2026-12-12, `feat/lente-doc-shape`) (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
 | 2 | **Spine slice 5**: `applyOps` | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
