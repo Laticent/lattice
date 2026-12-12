@@ -327,7 +327,7 @@ describe('values', () => {
 const found = new Map();
 /** Whether `bin` is on PATH, asked once per name so the lookups stay a fixed few in the file's budget. */
 const has = (bin) => {
-  if (!found.has(bin)) found.set(bin, run('sh', ['-c', `command -v ${bin}`], {}, LOOKUP_BUDGET_MS).status === 0);
+  if (!found.has(bin)) found.set(bin, run('sh', ['-c', 'command -v "$1"', 'sh', bin], {}, LOOKUP_BUDGET_MS).status === 0);
   return found.get(bin);
 };
 /**
@@ -425,7 +425,7 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
     test(`fish (${bin}): through fish's own engine`, () => {
       const f = script('fish');
       const complete = (line) => {
-        const r = run(bin, ['--no-config', '-c', `source ${f}; complete -C${JSON.stringify(line)}`], { cwd: dir });
+        const r = run(bin, ['--no-config', '-c', 'source $argv[1]; complete -C$argv[2]', f, line], { cwd: dir });
         assert.equal(r.status, 0, r.stderr);
         return r.stdout.split('\n').filter(Boolean).map((l) => l.split('\t')[0]).sort();
       };
@@ -445,8 +445,11 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
       'lattice --output=o', 'lattice --css=st', "lattice 'my deck.md' out.pdf ind",
       'lattice --output=it', 'lattice pack',
     ];
-    const ps = `. '${f}'\n${lines.map((l) => `(TabExpansion2 -inputScript '${l.replace(/'/g, "''")}' -cursorColumn ${l.length}).CompletionMatches.CompletionText -join ' '`).join('\n')}`;
-    const r = run('pwsh', ['-NoProfile', '-NonInteractive', '-Command', ps], { cwd: dir }, PWSH_BUDGET_MS);
+    // A fixed script, with the completion script's path and each line passed as arguments, so no value is spliced into
+    // a command string (a temp folder with a quote in it would otherwise break the quoting).
+    const drive = path.join(dir, 'drive.ps1');
+    fs.writeFileSync(drive, "param($f)\n. $f\nforeach ($l in $args) { (TabExpansion2 -inputScript $l -cursorColumn $l.Length).CompletionMatches.CompletionText -join ' ' }\n");
+    const r = run('pwsh', ['-NoProfile', '-NonInteractive', '-File', drive, f, ...lines], { cwd: dir }, PWSH_BUDGET_MS);
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.stdout.trim().split(/\r?\n/), [
       '--palette --paper --packages',
