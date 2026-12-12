@@ -573,7 +573,7 @@ async function main(argv) {
   // regenerates the copy the arm is complaining about. Blocked in both modes, a drifted
   // kit is unfixable: the guard aborts the build that would fix it, which is exactly what
   // happened the first time this arm was wired in. Every other arm is mode-blind — traced:
-  // check-ownership.js reads `process.argv` in exactly two places, `--json` and this arm's
+  // check-ownership.js reads `process.argv` in exactly three places, `--json`, checkHandoffs' default and this arm's
   // default — and
   // ignores the flag; the PREFLIGHT gates below stay plain, as their own comment says.
   if (!runStep(GUARD, check)) {

@@ -1,5 +1,5 @@
 /**
- * Unit: the living handoff comment and the relay board (tools/relay-core.js postLiving /
+ * Unit: the living record and the relay board (tools/relay-core.js postLiving /
  * buildLivingBody, tools/relay.js, `npm run card -- --living`). Decision:
  * engineering/decisions/2026-11-22-two-person-relay.md, Tensions 3 and 6.
  *

@@ -77,7 +77,7 @@ Every brief for `create_session` or `send_message` repeats this rule for the wor
 | `/fleet 🔴` or `/fleet loud` | only the 🔴 and 🟠 cards, for a quick check |
 | `/fleet <name or #PR>` | one card for that line of work, with its transcript read |
 | `/fleet <an action, in the board's words>` | carry out that action from the last board, nothing else |
-| `/fleet desk <lane>` | start a standing desk session from the registry, `engineering/fleet/desks.json` (`flaky`, `merge`, `stale`, `deps-nightly`, `backlog`, `security`, `optimize`, `jank`, `polish`, `a11y`, `docs`, `devices`, `release`, `feedback`, `stress`, `torture`) running `/desk-<lane>`, or message the one already running |
+| `/fleet desk <lane>` | start a standing desk session from the registry, `engineering/fleet/desks.json` (`flaky`, `merge`, `stale`, `deps-nightly`, `backlog`, `security`, `optimize`, `jank`, `polish`, `a11y`, `docs`, `devices`, `release`, `feedback`, `stress`, `torture`) running `/desk-<lane>`, or message the one already running. One desk per lane: the `create_session` hook (`.claude/hooks/desk-guard.mjs`) refuses a second while `desk/<lane>`'s living record says `state: working`; a desk that handed off comes back with `npm run handoff -- restore` (`handoffs.d/README.md` §Desks and restore) |
 
 Anything else after `/fleet` is a question about the fleet: answer it from the same sources.
 

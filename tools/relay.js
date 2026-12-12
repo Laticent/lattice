@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The relay board: every open PR's living handoff comment in one table, across both people's
+ * The relay board: every open PR's living record in one table, across both people's
  * accounts (session tags are invisible between accounts; a PR comment is not). Decision:
  * engineering/decisions/2026-11-22-two-person-relay.md, Tension 6.
  *
@@ -93,7 +93,7 @@ function board({ api = relay.ghApi, now = Date.now() } = {}) {
       `| [#${pr.number}](${comment.url}) | ${cell(pr.head.ref)} | ${cell(holder)} | ${state} | ${updated} ago | ${cell(next)} | ${cell(claimText)} | ${rescueText} |`,
     );
   }
-  if (!rows.length) return ['No open PR has a living handoff comment (`<!-- relay-handoff -->`).'];
+  if (!rows.length) return ['No open PR has a living record (`<!-- relay-handoff -->`).'];
   return ['| PR | branch | holder | baton | last update | next | claims | rescues |', '|---|---|---|---|---|---|---|---|', ...rows];
 }
 

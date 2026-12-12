@@ -140,6 +140,7 @@ const { fragmentProblems: changelogFragmentProblems } = require('./changelog');
 const { changesetProblems } = require('./changesets');
 const { publishSetProblems } = require('./release-packages');
 const { followupProblems } = require('./followups');
+const { handoffProblems } = require('./handoff');
 // #1595: the contrast floor a token's value must meet, read off its role-based name.
 // One source — the floors live there, not here (reused, not reinvented).
 const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib/tokens/contracts');
@@ -4246,6 +4247,9 @@ function listRepoTextFiles(dir = ROOT, out = []) {
     if (/^examples[/\\].*\.html$/.test(rel)) continue;
     if (e.isDirectory()) {
       if (US_SKIP_DIRS.has(e.name)) continue;
+      // A handoff folder (handoffs.d/<slug>/) is transient: it lives on its work branch, is removed before
+      // merge, and quotes the owner verbatim (an external string, house-style §1). Its README stays in scope.
+      if (/^handoffs\.d\/[^/]+$/.test(rel)) continue;
       // Hidden dirs (.git/.vscode/.claude) are skipped; .github is kept because its
       // workflow and template text is house prose. `.claude/**` was briefly added here
       // for the US-English scan and reverted with it: the only surviving consumer is
@@ -7642,6 +7646,13 @@ const SANCTIONED_EOL_BOUNDARIES = [
  * question ("is this a boundary?") instead of a blanket exemption. Stale entries fail.
  */
 const SANCTIONED_EOL_NON_BOUNDARIES = [
+  {
+    file: 'tools/handoff.js',
+    why: 'reads `handoffs.d/<slug>/HANDOFF.md`, committed text (LF by .gitattributes), and is itself the gate for it: '
+       + '`shapeProblems` REJECTS a CR or a BOM by name, the same shape as tools/changesets.js, so `checkHandoffs` '
+       + 'reports the bytes. `parseHandoff` also strips both before anchoring on `^---`, for its other callers.',
+  },
+
   {
     file: 'docs/src/lib/lente/doc.ts',
     why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
@@ -15866,6 +15877,20 @@ function checkFollowups(errors) {
   for (const problem of followupProblems()) errors.push(problem);
 }
 
+/**
+ * A handoff folder (`handoffs.d/<slug>/`) lives on its work branch and never reaches `main`
+ * (engineering/decisions/2026-11-23-handoff-folder.md §The build:check rule). The format is defined once,
+ * in tools/handoff.js; this gate only surfaces it. Secrets and size fail everywhere; layout and presence
+ * fail only in the merge queue (`GITHUB_EVENT_NAME=merge_group`); freshness fails under `--check` with full
+ * history. Everything else prints as a notice, so a checkpoint push is never blocked by its own folder.
+ */
+function checkHandoffs(errors, { check = process.argv.includes('--check'), env = process.env, out = process.stderr } = {}) {
+  const { errors: found, notices } = handoffProblems({ check, env });
+  const prefix = env.GITHUB_ACTIONS === 'true' ? '::warning::' : 'notice: ';
+  for (const n of notices) out.write(`${prefix}${n}\n`);
+  for (const e of found) errors.push(e);
+}
+
 // ─── Every spec declares its four parts (spec audit §2, §6 step 5) ───────────────
 // A spec is a document, a schema, a reference implementation and shared test cases
 // (engineering/decisions/2026-10-08-spec-audit.md §2). Each spec/*.md says where its other three
@@ -17000,6 +17025,7 @@ function run() {
   checkChangelogFragments(errors);
   checkChangesets(errors);
   checkFollowups(errors);
+  checkHandoffs(errors);
   checkSpecParts(errors);
   checkVerbatimDistCopies(errors);
   checkLockfileOptionalPeers(errors);
@@ -17111,6 +17137,7 @@ module.exports = {
   definedPlaneTokens,
   collectZIndexDeclarations,
   checkCommittedPdfs,
+  checkHandoffs,
   checkNulBytes,
   findNulBytes,
   auditNulBytes,
