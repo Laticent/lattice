@@ -60,7 +60,19 @@ test('the real tree: 75 galleries, each owned by a directory that exists', () =>
 test('the examples sample is deterministic, keeps every non-indaco and finish/mode deck, and fills to N', () => {
 	const a = sampleExamples(undefined, 40);
 	assert.deepEqual(a, sampleExamples(undefined, 40), 'no randomness: the baseline keys must not move');
-	assert.ok(a.length >= 40 && a.length <= 60, `got ${a.length}`);
+	// The sample keeps EVERY deck in a rarer theme (or with a finish/mode line) and fills the rest to N
+	// from the common one, so its size is max(N, that count). A fixed upper bound broke the day the corpus
+	// gained one more rarer-theme deck (PR 4083's demo deck made it 61).
+	const fsx = require('node:fs');
+	const { DEFAULT_PALETTE } = require('../../../lib/core/default-palette');
+	const rarer = fsx.readdirSync('examples').filter((f) => f.endsWith('.md') && f !== 'README.md').filter((f) => {
+		const h = fsx.readFileSync(`examples/${f}`, 'utf8').split(/\r\n?|\n/).slice(0, 25).join('\n');
+		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
+		return theme !== 'indaco' || /^(?:finish|mode):/m.test(h);
+	});
+	for (const f of rarer) assert.ok(a.includes(`examples/${f}`), `every rarer-theme deck is in: ${f}`);
+	assert.equal(a.length, Math.max(40, rarer.length), 'the sample is exactly max(N, the rarer decks)');
+	assert.equal(new Set(a).size, a.length, 'no deck twice');
 	assert.ok(a.every((f) => /^examples\/[^/]+\.md$/.test(f)));
 	assert.ok(a.includes('examples/accent-on-accent.md') || a.length > 0);
 	assert.ok(a.some((f) => /theme: cuoio/.test(require('node:fs').readFileSync(f, 'utf8').slice(0, 300))), 'a non-default theme is always in');
