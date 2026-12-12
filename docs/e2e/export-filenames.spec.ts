@@ -1,5 +1,5 @@
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
-import { expect, expectNotice, gotoStudio, noNotice, notices, pressNotice, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, noNotice, notices, pressNotice, test } from './studio-fixture';
 
 // EXPORTS KEEP THE DECK'S NAME — on every engine, and natively on iOS.
 //
@@ -158,6 +158,31 @@ test('@mobile @webkit-phone iOS, the tap still counts: an export opens the share
 	const shared = await page.evaluate(() => (window as unknown as { __shared: { names: string[]; keys: string[] }[] }).__shared);
 	expect(shared[0].names).toHaveLength(1);
 	expect(shared[0].names[0]).toMatch(/^[a-z0-9-]+\.pdf$/);
+	expect(shared[0].keys).toEqual(['files']);
+	expect(await openSaves(page), 'a Save notice waited although the sheet opened directly').toHaveLength(0);
+	expect(downloads, 'an iOS export must not fall back to a link download').toEqual([]);
+	await page.context().close();
+});
+
+// The direct path with several files: Foundry's component Export saves three in one loop, and the
+// owner's friction case was exactly this one. Every file of the tap opens in ONE sheet.
+test('@mobile @webkit-phone iOS, the tap still counts: a Foundry component export opens its three files in one share sheet', async ({ browser }) => {
+	test.setTimeout(240_000);
+	const page = await iosPage(browser, IOS_AGENTS.firefox, true);
+	const downloads: string[] = [];
+	page.on('download', (d) => downloads.push(d.suggestedFilename()));
+	await gotoStudio(page);
+	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
+	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	// Icon-only at phone width: its name comes from aria-label (it had none before this test).
+	await page.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length), { timeout: 60_000 })
+		.toBe(1);
+	const shared = await page.evaluate(() => (window as unknown as { __shared: { names: string[]; keys: string[] }[] }).__shared);
+	expect(shared[0].names, 'the three files did not land in one sheet').toHaveLength(3);
+	expect(shared[0].names.map((n) => n.split('.').slice(1).join('.')).sort()).toEqual(['manifest.json', 'skeleton.md', 'styles.css']);
 	expect(shared[0].keys).toEqual(['files']);
 	expect(await openSaves(page), 'a Save notice waited although the sheet opened directly').toHaveLength(0);
 	expect(downloads, 'an iOS export must not fall back to a link download').toEqual([]);
