@@ -105,6 +105,8 @@ export interface LayoutInput {
   readonly texture?: Texture;
   /** Where a line may run: the slide. No leader leaves it. */
   readonly bounds?: Rect;
+  /** The slide's safe area (inside its padding). Chips and numbers stay inside it when it leaves room. */
+  readonly safe?: Rect;
   /**
    * The router that draws leaders (Trama's: `graphLayoutKernel()` from `@laticent/trama`). Cartiglio imports none, as
    * Trama imports no dagre. Without one, a slide that would take leaders takes pins (`no-route`).
@@ -313,6 +315,8 @@ export function pickStyle(composition: Composition, count: number, hasLanes: boo
 }
 
 const GAP = 10;
+/** How far into its lane a leader's label column sits, as a share of the slide's width. */
+const BREATHE = 0.03;
 
 export function layout(input: LayoutInput): Layout {
   const { placement } = input;
@@ -340,12 +344,18 @@ export function layout(input: LayoutInput): Layout {
   const wanted: Style = input.style ?? picked;
   const spotlight = spotlightOf(drawn, marks, ring);
   const base = { marks, dropped, clipped, spotlight };
+  // THE SLIDE IS THE EDGE. A full-bleed or cropped picture's box can run past the slide; a chip or a number is placed
+  // only in the part of it the slide shows (owner, 2026-12-11).
+  const frame = input.bounds ? intersect(box, input.bounds) : box;
+  // And inside the slide's safe area (its padding, where its own words stay) when that leaves room: a chip or a number
+  // goes to the slide's outer margin only when nothing fits inside.
+  const safe = input.safe ? intersect(frame, input.safe) : frame;
 
   if (wanted !== 'pin') {
-    if (drawn.length > MAX_DRAWN_LABELS) return pin(base, drawn, ring, { from: wanted, reason: 'crowded' });
+    if (drawn.length > MAX_DRAWN_LABELS) return pin(base, drawn, ring, { from: wanted, reason: 'crowded' }, safe, frame);
     const busy = input.texture ? (r: Rect) => busyness(input.texture as Texture, placement, r) : null;
-    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes, obstacles, input.bounds ?? null, input.router ?? null) : chips(drawn, marks, box, obstacles, ring, busy);
-    if ('reason' in tried) return pin(base, drawn, ring, { from: wanted, reason: tried.reason });
+    const tried = wanted === 'leader' ? leaders(drawn, marks, box, lanes, obstacles, input.bounds ?? null, input.router ?? null) : chipsWithin(safe, frame, (f) => chips(drawn, marks, f, obstacles, ring, busy));
+    if ('reason' in tried) return pin(base, drawn, ring, { from: wanted, reason: tried.reason }, safe, frame);
     return {
       ...base,
       style: wanted,
@@ -359,15 +369,21 @@ export function layout(input: LayoutInput): Layout {
       ...('routed' in tried && tried.routed ? { routed: true } : {}),
     };
   }
-  return pin(base, drawn, ring, null);
+  return pin(base, drawn, ring, null, safe, frame);
 }
 
 type Base = Pick<Layout, 'marks' | 'dropped' | 'clipped' | 'spotlight'>;
 
-function pin(base: Base, drawn: readonly CalloutInput[], ring: number, fallback: Layout['fallback']): Layout {
+function pin(base: Base, drawn: readonly CalloutInput[], ring: number, fallback: Layout['fallback'], safe: Rect, frame: Rect): Layout {
   const r = Math.max(9, ring * 0.62);
+  // A number on a mark at the slide's edge moves in until the whole number is on the slide (its rim included), inside
+  // the safe area along each axis that has room for it, else inside the slide.
+  const room = r + 4;
+  const within = (v: number, lo: number, len: number) => (len > 2 * room ? clamp(v, lo + room, lo + len - room) : null);
   const badges = base.marks.map((m) => {
-    const [x, y] = badgeAt(m, r);
+    const [bx, by] = badgeAt(m, r);
+    const x = within(bx, safe.x, safe.w) ?? within(bx, frame.x, frame.w) ?? bx;
+    const y = within(by, safe.y, safe.h) ?? within(by, frame.y, frame.h) ?? by;
     return { id: m.id, n: m.n, x, y, r, ...(m.tone ? { tone: m.tone } : {}) };
   });
   const key = drawn
@@ -394,6 +410,17 @@ function badgeAt(m: Mark, r: number): Pt {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Chips inside the safe area first; only when none fit there, inside the whole visible frame. */
+function chipsWithin(safe: Rect, frame: Rect, run: (f: Rect) => Placed): Placed {
+  const first = run(safe);
+  return 'reason' in first && (safe.w !== frame.w || safe.h !== frame.h) ? run(frame) : first;
+}
+/** The part of `a` inside `b` (empty when they do not meet). */
+function intersect(a: Rect, b: Rect): Rect {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
+}
 /** An underline's distance below its target: the edge's half-width and a hair of air. */
 const UNDER_GAP = 5;
 
@@ -755,9 +782,14 @@ function leaders(
     }
     if (ys[0] < lane.y - 0.5) return { reason: 'no-room' };
     const right = lane.side === 'right';
+    // BREATHING ROOM (owner, 2026-12-11): the label column sits 3% of the slide's width into its lane, so every leader
+    // shows a clear run before its number, instead of the shortest leader hugging the picture. Never more than half the
+    // lane, never so far the widest label leaves the lane, and never closer than the old inset. One column per lane.
+    const widest = Math.max(...order.map((i) => drawn[i].label.w));
+    const inset = Math.max(GAP + 6, Math.min(bounds ? bounds.w * BREATHE : 0, lane.w / 2, lane.w - widest - GAP));
     order.forEach((i, k) => {
       const c = drawn[i];
-      const lx = right ? lane.x + GAP + 6 : lane.x + lane.w - GAP - 6 - c.label.w;
+      const lx = right ? lane.x + inset : lane.x + lane.w - inset - c.label.w;
       labelAt[i] = { id: c.id, n: c.n, x: lx, y: ys[k], w: c.label.w, h: c.label.h, align: right ? 'start' : 'end' };
       sideAt[i] = lane.side;
     });

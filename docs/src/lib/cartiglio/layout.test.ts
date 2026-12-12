@@ -465,3 +465,61 @@ describe('checker fixes', () => {
 		expect(t.cells).toHaveLength(t.cols * t.rows);
 	});
 });
+
+describe('the slide is the edge', () => {
+	const slide = { x: 0, y: 0, w: 1600, h: 900 };
+
+	// FALSIFIABLE: the old column sat 16px into its lane (GAP + 6), hugging the picture.
+	it('a leader label column sits 3% of the slide width into its lane', () => {
+		const gallery = place({ w: 1440, h: 900 }, { x: 400, y: 200, w: 880, h: 550 }, { mode: 'contain' });
+		const out = layout({
+			placement: gallery,
+			composition: 'gallery',
+			lanes: [{ side: 'right', x: 1300, y: 200, w: 280, h: 550 }],
+			bounds: slide,
+			callouts: [callout('a', 1, { kind: 'point', x: 0.9, y: 0.4 }, 160, 40)],
+		});
+		expect(out.style).toBe('leader');
+		expect(out.labels[0].x).toBeGreaterThanOrEqual(1300 + 0.03 * 1600 - 0.01);
+		expect(out.labels[0].x + out.labels[0].w).toBeLessThanOrEqual(1300 + 280);
+	});
+
+	// A cover picture cropped by the slide: its box runs past the slide's foot. FALSIFIABLE: chips were kept inside the
+	// box only, so the first choice, below the mark, landed off the slide.
+	it('a chip on a full-bleed picture stays on the slide', () => {
+		const bleed = place({ w: 3200, h: 2000 }, { x: 0, y: 0, w: 1600, h: 1000 }, { mode: 'cover' });
+		const out = layout({
+			placement: bleed,
+			composition: 'full-bleed',
+			bounds: slide,
+			callouts: [callout('a', 1, { kind: 'region', x0: 0.3, y0: 0.8, x1: 0.45, y1: 0.86 }, 200, 40)],
+		});
+		expect(out.style).toBe('chip');
+		const c = out.chips[0];
+		expect(c.y + c.h, `chip foot at ${c.y + c.h}`).toBeLessThanOrEqual(900);
+		expect(c.x).toBeGreaterThanOrEqual(0);
+	});
+
+	// The slide's safe area (inside its padding) is preferred: a chip near the slide's foot goes up into it rather than
+	// sitting in the outer margin. FALSIFIABLE: without `safe`, the chip below the mark sits in the bottom margin.
+	it('a chip prefers the slide safe area when it fits there', () => {
+		const bleed = place({ w: 3200, h: 1800 }, slide, { mode: 'cover' });
+		const safe = { x: 64, y: 48, w: 1472, h: 804 };
+		const spot = { kind: 'region', x0: 0.3, y0: 0.87, x1: 0.45, y1: 0.9 } as const;
+		const loose = layout({ placement: bleed, composition: 'full-bleed', bounds: slide, callouts: [callout('a', 1, spot, 200, 40)] });
+		expect(loose.chips[0].y + loose.chips[0].h, 'witness: with no safe area the chip sits in the margin').toBeGreaterThan(852);
+		const out = layout({ placement: bleed, composition: 'full-bleed', bounds: slide, safe, callouts: [callout('a', 1, spot, 200, 40)] });
+		const c = out.chips[0];
+		expect(c.y + c.h, `chip foot at ${c.y + c.h}`).toBeLessThanOrEqual(852);
+		expect(c.y).toBeGreaterThanOrEqual(48);
+	});
+
+	// FALSIFIABLE: a frame at the slide's top-right corner put its number's center on the corner, half off the slide.
+	it('a number on a mark at the slide edge moves in until it is on the slide', () => {
+		const bleed = place({ w: 3200, h: 1800 }, slide, { mode: 'cover' });
+		const out = layout({ placement: bleed, composition: 'full-bleed', bounds: slide, style: 'pin', callouts: [callout('a', 1, { kind: 'region', x0: 0.9, y0: 0, x1: 1, y1: 0.08 })] });
+		const b = out.badges[0];
+		expect(b.x + b.r, `number reaches x=${b.x + b.r}`).toBeLessThanOrEqual(1600);
+		expect(b.y - b.r, `number reaches y=${b.y - b.r}`).toBeGreaterThanOrEqual(0);
+	});
+});
