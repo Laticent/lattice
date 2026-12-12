@@ -237,7 +237,8 @@ function validate({ data, ledger }, io = realFs) {
 
 // ---------------------------------------------------------------- rendering
 
-const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
+// Escape backslashes BEFORE pipes, so a `\|` in the YAML can't turn into an unescaped pipe that splits a table row.
+const cell = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
 const fileLink = (f) => `[${f.replace(/#.*$/, '').split('/').pop()}](${REPO}${f})`;
 const sourceLink = (s) => (s.startsWith('/') ? `[${s.replace(/^\/|\/$/g, '')}](${s})` : fileLink(s));
 const anchor = (c) => `${c.id}-${c.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
@@ -335,4 +336,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { generated, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT };
+module.exports = { cell, generated, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT };

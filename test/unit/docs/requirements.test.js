@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { generated, validate, load, enforcementOf, lanes, OUT } = require('../../../tools/build-requirements.js');
+const { cell, generated, validate, load, enforcementOf, lanes, OUT } = require('../../../tools/build-requirements.js');
 
 test('the live requirements YAML validates with no problems', () => {
   assert.deepEqual(validate(load()), []);
@@ -190,4 +190,11 @@ test('fails when a nightly workflow loses its schedule', () => {
     problems({ files: { '.github/workflows/studio-e2e-nightly.yml': 'on:\n  workflow_dispatch: {}\njobs:\n  a:\n    steps:\n      - run: npm run test:e2e\n' } }),
     /lane e2e-nightly: studio-e2e-nightly\.yml has no schedule/,
   );
+});
+
+test('a table cell escapes backslashes before pipes, so YAML text never splits a row', () => {
+  assert.equal(cell('a | b'), 'a \\| b');
+  // A literal backslash-pipe: escaping only the pipe would give `\\|`, which Markdown reads as an
+  // escaped backslash followed by a bare pipe, a new column.
+  assert.equal(cell('a \\| b'), 'a \\\\\\| b');
 });
