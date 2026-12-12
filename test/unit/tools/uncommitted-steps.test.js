@@ -214,6 +214,9 @@ const EXPECTED_PR_OWNED = new Set([
   'build-component-docs.js', // lib/components/**/*.docs.md
   'build-landing-tokens.js', // docs/src/styles
   'build-spec-docs.js', // docs/src/content/docs/spec
+  // Its whole write set is docs/src/content/docs/reference/requirements.md, which git tracks: the
+  // requirements page, which build:check compares and validates (issue #4109).
+  'build-requirements.js', // docs/src/content/docs/reference
   'build-anima-player.js', // lib/export
   'build-guide-player.js', // lib/export — the Guide for narrated exports (committed, like Anima's)
   // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
