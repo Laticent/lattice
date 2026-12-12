@@ -1173,3 +1173,25 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
     been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
 - **Removable when:** the flake desk tracks these claims somewhere a session can read.
+
+## `git rev-list --count --merges origin/main` says 33 (or 0), though every PR lands as a squash
+
+- **Symptom:** `git rev-list --count --merges origin/main` answers `33` in a full clone, or `0` in the
+  sandbox, and seems to contradict `merging.md` §Merging ("never a merge commit"), or makes a stored
+  `auto_merge.merge_method: "merge"` look like a pending violation.
+- **Cause:** the 33 are all pre-queue, 2026-05-12 to 2026-05-27 under the old SlideWright org, ending at
+  `440cf0ec`: 28 are `Merge pull request` commits (PRs #1–#30 less #10 and #11, which never landed as merge
+  commits) and 5 are `main` merged INTO a feature branch, back when that was how a branch caught up. Since
+  the queue went live, `git rev-list --count --merges --since=2026-06-30 origin/main` is `0`, including PR
+  #1613, whose `auto_merge.merge_method` read `"merge"` for weeks. The sandbox's shallow clone truncates
+  history, so the unscoped count reads `0` there for an unrelated reason.
+- **Mitigation:** keep the `--since=2026-06-30`; check `git rev-parse --is-shallow-repository` and run
+  `git fetch --unshallow origin main` before trusting either number. To read the field after anything
+  arms auto-merge: `curl -sS -H "Authorization: Bearer $GITHUB_TOKEN"
+  https://api.github.com/repos/Laticent/lattice/pulls/<N> | python3 -c "import json,sys;
+  print(json.load(sys.stdin)['auto_merge'])"`. Read it, but do not act on it alone (`merging.md`
+  §Merging, the `auto_merge` note).
+- **Triggered by:** auditing whether the merge queue squashes, or a PR whose `auto_merge.merge_method`
+  reads `merge`.
+- **Removable when:** never; history does not change.
+- **Commits:** moved here from `merging.md` §Merging by cabina-core K1 (PR #4112).
