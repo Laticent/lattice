@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
+import { logPolicyRefusals } from './policy-refusals';
 import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A STRANGER'S PACKAGE NEVER REACHES THE NETWORK FROM THE STUDIO ORIGIN (HARD RULE #22 + #23;
@@ -47,6 +48,9 @@ test('a remote reference in a gallery or in motion art never leaves the Studio',
 	zip.file('probe-route/probe-route.scene.json', JSON.stringify(spec));
 	zip.file('probe-route/probe-route.art.svg', art);
 
+	// Under the Studio's strict policy (#4042) a request is refused before the route sees it; a refusal that names the
+	// beacon still counts as one.
+	await logPolicyRefusals(page.context(), BEACON, hits);
 	await gotoStudio(page);
 	// CONTROL: the log does see a fetch to the beacon host. Without it, an empty log could mean the
 	// route never matched rather than that nothing asked. It fires from a blank page in the same

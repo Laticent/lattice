@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
 import type { Notice } from './notices';
+import { logPolicyRefusals } from './policy-refusals';
 import { expect, expectNotice, gotoStudio, openSection, pressNotice, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP FROM SOMEONE ELSE MEETS THE SAME GATES AS A LIBRARY ZIP (HARD RULE #22 +
@@ -62,6 +63,9 @@ test('a hostile workspace backup restores everything else and names what it refu
 		return route.fulfill({ status: 204, body: '' });
 	});
 
+	// Under the Studio's strict policy (#4042) a request is refused before the route sees it; a refusal that names the
+	// beacon still counts as one.
+	await logPolicyRefusals(page.context(), BEACON, hits);
 	await gotoStudio(page);
 	// CONTROL: the log does see a fetch to the beacon host. It fires from a blank page in the same
 	// context: the Studio page carries the site's strict policy (#4042), which refuses the request
