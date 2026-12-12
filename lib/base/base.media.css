@@ -455,9 +455,9 @@ section > .picture-callouts > .picture-callout[data-drawn="false"] { display: no
 }
 /* CENTERED ON THE LETTERS, not the line box (owner, 2026-12-12). Flex and grid center a line box, and every face seats
  * its baseline in that box differently (engineering/gotchas/fonts.md, "Flex-centered caps read high"), so a label's
- * words and a number's digit are trimmed to cap height and baseline: measured on the demo deck, the words went from up
- * to 2.7px off to within 0.7px, the digits from 1.5px high to 0.3px, in both Outfit and Inter. A browser without
- * `text-box` keeps today's line-box centering. */
+ * words and a number's digit are trimmed to cap height and baseline: measured on the demo deck, the words (Outfit,
+ * Inter) went from up to 2.7px off center to within 0.7px; the digits from about 1.5px high to 0.3px in Outfit, and to
+ * about 0.7px in Newsreader (the editorial set's figure face). A browser without `text-box` keeps line-box centering. */
 section > .picture-callouts > .picture-callout > .picture-callout-text,
 .picture-callout-n > .picture-callout-digit {
   text-box: trim-both cap alphabetic;
