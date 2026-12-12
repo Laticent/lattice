@@ -10,6 +10,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
 import { deckBodyStart, latticeDocAdapter, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
@@ -202,5 +203,41 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     const [unit] = openDeck(text).outline().groups[0].units;
     assert.equal(unit.title, 'Q3 at a glance');
     assert.deepEqual(unit.pieces, ['Pipeline by region', 'Bookings']);
+  });
+
+  it('reads settings as the engine does: a bare <!-- hide --> hides nothing, and two records on one line apply nothing', () => {
+    const bare = openDeck('# A\n\n---\n\n<!-- hide -->\n\n# B\n').outline();
+    assert.deepEqual(
+      bare.groups[0].units.map((u) => u.hidden),
+      [false, false],
+    );
+    const pair = openDeck('# A\n\n---\n\n<!-- @meta{class=divider} --><!-- @meta{class=content} -->\n\n# B\n');
+    assert.deepEqual(
+      pair.units.map((u) => u.opens),
+      [false, false],
+    );
+  });
+
+  it('a change of plugin rules re-reads every slide: a record inside a $$ block is text only while math is off', () => {
+    const text = '# A\n\n---\n\n$$\n<!-- @meta{class=divider, hide} -->\n$$\n\n# B\n\n---\n\n# C\n';
+    try {
+      setBoundaryPluginsOff(['math']);
+      assert.deepEqual(
+        openDeck(text).outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        [false, true, false],
+      );
+      setBoundaryPluginsOff([]);
+      const doc = openDeck(text);
+      assert.deepEqual(
+        doc.units.map((u) => u.opens),
+        [false, false, false],
+      );
+      assert.deepEqual(
+        doc.outline().groups.flatMap((g) => g.units.map((u) => u.hidden)),
+        [false, false, false],
+      );
+    } finally {
+      setBoundaryPluginsOff([]);
+    }
   });
 });

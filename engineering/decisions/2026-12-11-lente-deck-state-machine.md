@@ -98,7 +98,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -518,7 +518,8 @@ interface Doc {
   readonly revision: string;
   type(text: string, span?: EditSpan): { doc: Doc; change: Change };
   apply(ops: Op[], o: { base: string }): { doc: Doc; change: Change; receipts: OpReceipt[] } | Refusal;
-  outline(lensId?: LensId): OutlineTree;            // sections → slides → parts, panes; ids, addresses, titles
+  outline(o?: { reader?: boolean }): Outline;      // sections → slides → parts, panes; ids, titles (built, slice 5);
+                                                    // per lens and with addresses when select (slice 6) and Compose (slice 9) land
   lenses(): LensDef[];                              // built-ins first
   lens(id: LensId, o?: { author?: boolean }): Projection;   // reader path fails closed; author path previews
   eligible(id: LensId): { ok: true } | { ok: false; reason: Reason };
