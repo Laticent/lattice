@@ -256,4 +256,77 @@ describe('cc-snapshot', () => {
     assert.match(text, /^ {2}DESK: close #3523$/m);
     assert.match(text, /^ROLE yours$/m);
   });
+  // STOP (owner via command center, 2026-12-12): the whole history costs 30-40k tokens a page. Pages
+  // run newest-CREATED first, so a long-lived session can sit below an all-archived page: the backstop.
+  const archived = (id) => row(id, 'COMPLETED', { session_status: 'SESSION_STATUS_ARCHIVED' });
+  const stopped = (extra = {}) => ({
+    ...whole(),
+    'sessions-2.json': { data: [archived('A1'), archived('A2')], has_more: true },
+    ...extra,
+  });
+
+  test('stop: a read may end at the first page whose rows are all archived', () => {
+    const { snapshot, missing } = buildSnapshot(stopped(), { now: NOW, me: 'session_CC' });
+    assert.deepEqual(missing, []);
+    assert.equal(snapshot.sessions_stop, 'all-archived');
+    assert.deepEqual(snapshot.read_below_stop, []);
+  });
+
+  test('stop: has_more=false on the last page still builds, and records no stop', () => {
+    const { snapshot, missing } = buildSnapshot(whole(), { now: NOW, me: 'session_CC' });
+    assert.deepEqual(missing, []);
+    assert.equal(snapshot.sessions_stop, undefined);
+  });
+
+  test('stop: a page with a live row is no stop, and the next page is asked for', () => {
+    const files = stopped({ 'sessions-2.json': { data: [archived('A1'), row('LIVE', 'IDLE', { post_turn_summary: {} })], has_more: true } });
+    const { snapshot, missing } = buildSnapshot(files, { now: NOW, me: 'session_CC' });
+    assert.equal(snapshot, null);
+    assert.match(missing.join(), /sessions-3\.json: list_sessions.*session_LIVE on it is live, so it is no stop/);
+    // A JSON page cannot claim a stop its own rows disprove.
+    files['sessions-2.json'].stop = 'all-archived';
+    assert.match(buildSnapshot(files, { now: NOW, me: 'session_CC' }).missing.join(), /session_LIVE on it is live/);
+    // An empty page proves nothing either.
+    assert.match(buildSnapshot(stopped({ 'sessions-2.json': { data: [], has_more: true } }), { now: NOW, me: 'session_CC' }).missing.join(), /sessions-3\.json/);
+  });
+
+  test('stop: a known session on no page read must be read, and a live one below the stop joins the board', () => {
+    const files = stopped({ 'triggers.json': { data: [{ name: 'Desk check-in', persistent_session_id: 'session_OLDDESK' }], has_more: false } });
+    const first = buildSnapshot(files, { now: NOW, me: 'session_ME' });
+    assert.equal(first.snapshot, null, 'fails loudly: never a board without them');
+    assert.match(first.missing.join('\n'), /summaries-1\.json: get_session\(session_ME\) \(this session: below the stop/);
+    assert.match(first.missing.join('\n'), /summaries-2\.json: get_session\(session_OLDDESK\) \(scheduled task Desk check-in: below the stop/);
+    files['summaries-1.json'] = [
+      { ccr: { id: 'session_ME', title: 'ME', session_status: 'SESSION_STATUS_RUNNING', status_bucket: 'SESSION_STATUS_BUCKET_WORKING' } },
+      { id: 'session_OLDDESK', title: '🧹 Stale Desk', session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'close #3523' } },
+    ];
+    const { snapshot, missing } = buildSnapshot(files, { now: NOW, me: 'session_ME' });
+    assert.deepEqual(missing, []);
+    assert.ok(snapshot.sessions.some((s) => s.id === 'session_OLDDESK' && s.post_turn_summary.needs_action === 'close #3523'));
+    assert.deepEqual(snapshot.read_below_stop.sort(), ['session_ME', 'session_OLDDESK']);
+    // Read and archived: accounted for, kept off the board.
+    files['summaries-1.json'][1].session_status = 'SESSION_STATUS_ARCHIVED';
+    const gone = buildSnapshot(files, { now: NOW, me: 'session_ME' }).snapshot;
+    assert.ok(!gone.sessions.some((s) => s.id === 'session_OLDDESK'));
+  });
+
+  test('stop: cc:boot refuses while an open PR\'s baton holder is on no page read', async () => {
+    const { unseenHolders, boot } = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+    const { snapshot } = buildSnapshot(stopped(), { now: NOW, me: 'session_CC' });
+    const prs = { 4084: { state: 'open', holder: { session: 'session_LONGAGO' } }, 4000: { state: 'merged', holder: { session: 'session_X' } }, 4001: { state: 'open', holder: { session: 'session_DESK' } } };
+    assert.deepEqual(unseenHolders({ ...snapshot, prs }), [{ pr: 4084, session: 'session_LONGAGO' }]);
+    assert.deepEqual(unseenHolders({ ...snapshot, prs, read_below_stop: ['session_LONGAGO'] }), []);
+    assert.deepEqual(unseenHolders({ ...snapshot, sessions_stop: undefined, prs }), [], 'a whole read needs no backstop');
+    const free = boot({ ...snapshot, sessions: [], prs: {} });
+    assert.match(free, /^ROLE free as far as read/m, 'an early stop never claims the role is certainly free');
+  });
+
+  test('stop: the digest says stop=all-archived, and a wrong or doubled stop is refused', () => {
+    const d = DIGEST.replace('has_more=false rows=3', 'stop=all-archived rows=3');
+    const { files, missing } = parseDigest(d);
+    assert.deepEqual(missing, []);
+    assert.equal(buildSnapshot(files, { now: NOW, me: 'session_CC' }).snapshot.sessions_stop, 'all-archived');
+    assert.match(parseDigest(DIGEST.replace('has_more=false rows=3', 'stop=page3 rows=3')).missing.join(), /the only stop is stop=all-archived/);
+    assert.match(parseDigest(DIGEST.replace('has_more=false rows=3', 'stop=all-archived has_more=false rows=3')).missing.join(), /both stop= and has_more=/);
+  });
 });

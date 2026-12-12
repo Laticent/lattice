@@ -772,6 +772,22 @@ const dayOf = (iso) => String(iso || '').slice(0, 10);
  * the rules stay in engineering/roles/command-center.md and the docs it links. Ends with NEXT: the one
  * action to take first.
  */
+/**
+ * The open PRs whose baton holder no session read saw, when the read stopped early (`sessions_stop`,
+ * tools/cc-snapshot.mjs STOP). Pages run newest-created first, so a holder created long ago can sit
+ * below the stop; cc:boot refuses until each has a get_session read. PURE.
+ * @returns {{pr: number, session: string}[]}
+ */
+export function unseenHolders(snap) {
+  if (!snap.sessions_stop) return [];
+  const seen = new Set((snap.sessions || []).map((s) => s.id));
+  if (snap.me) seen.add(snap.me);
+  const read = new Set(snap.read_below_stop || []);
+  return Object.entries(snap.prs || {})
+    .filter(([, p]) => p.state === 'open' && p.holder?.session && !seen.has(p.holder.session) && !read.has(p.holder.session))
+    .map(([n, p]) => ({ pr: Number(n), session: p.holder.session }));
+}
+
 export function boot(snap) {
   const live = (snap.sessions || []).filter(isLive);
   const open = new Set(Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open').map(([n]) => Number(n)));
@@ -781,7 +797,8 @@ export function boot(snap) {
   const holders = live.filter((s) => tagsOf(s).commandCenter);
   const mine = holders.length === 1 && snap.me && holders[0].id === snap.me;
   let role;
-  if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
+  if (!holders.length && snap.sessions_stop) role = 'free as far as read: the read stopped at an all-archived page, and a command center bound to no scheduled task below it would not show';
+  else if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
   else if (mine) role = 'yours';
   else if (holders.length > 1) role = `held by ${holders.length} live sessions (${holders.map((s) => s.id).join(', ')}): ask the owner which one is the command center`;
   else role = `held by ${clip(nameOf(holders[0]), 34)} [${holders[0].id}]${snap.me ? '' : ' (this session\'s id is unknown)'}`;

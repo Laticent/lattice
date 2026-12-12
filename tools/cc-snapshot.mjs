@@ -8,7 +8,8 @@
  *
  * The command center empties .scratch/cc-in/, then saves each tool result there as returned:
  *   sessions-1.json, sessions-2.json, …  every list_sessions(mine: true, limit: 100) page, following
- *                                         after_id until has_more is false; numbered 1..N, no gaps
+ *                                         after_id until has_more is false, or until a page whose rows
+ *                                         are all archived (STOP below); numbered 1..N, no gaps
  *   triggers.json                         list_triggers (limit 100)
  *   asks.json                             the ❓ items sent to it that have no card on a PR: [] when none
  *   summaries-1.json, summaries-2.json, … (when asked for) one get_session result per file, or several in
@@ -16,11 +17,18 @@
  * A result may be the raw tool output ({ccr: {data, has_more, …}}) or {data, has_more}; `has_more` must
  * be there, true or false, on every page and on the triggers, or the list may have been cut short.
  *
+ * STOP. The whole history costs 30-40k tokens a page (command center, 2026-12-12), so the read may stop
+ * at the first page whose rows are all archived. Pages run newest-CREATED first, not newest-active, so
+ * a live session created long ago can still sit below that page. The backstop: every session you know
+ * of (this session, each scheduled task's session, and in cc:boot each open PR's baton holder) must be
+ * on a page read or have a get_session read in summaries; a missing one is named and the build refuses.
+ * A session a get_session read finds live below the stop joins the snapshot.
+ *
  * Or, the cheap way, one `digest.txt` the command center writes from what it read: a line per live
  * session, about 51 tokens each (owner, 2026-12-12: the command center showed that retyping the raw
  * results costs tens of thousands of output tokens per cold start). Four sections, each header stating
  * its count so a dropped line is caught (DIGEST below):
- *   ## sessions pages=2 has_more=false rows=25
+ *   ## sessions pages=2 has_more=false rows=25      (or stop=all-archived in place of has_more=false)
  *   session_…|title|tag tag …|IDLE|BLOCKED|2026-12-12|what it needs, or empty, or ?
  *   ## triggers has_more=false rows=2
  *   name|persistent session_…|next run ISO
@@ -30,7 +38,8 @@
  *   session_…|IDLE|REVIEW_READY|what it needs, or empty
  * The last session field is the row's post_turn_summary.needs_action, or its status_detail when its
  * status_category is need_input; empty means the row had a summary that needs nothing; `?` means the
- * row carried no summary (the builder then asks for a summaries line). A `|` inside a field is written
+ * row carried no summary (the builder then asks for a summaries line). A summaries line may name a
+ * session no page listed: that is a get_session read from below the stop. A `|` inside a field is written
  * as `/`. The counts are the writer's own: they catch a line dropped between header and body, not a row
  * left out of both, so the digest is only as complete as the command center's reading of its pages.
  *
@@ -58,7 +67,21 @@ export const MAX_AGE_MIN = 30;
 /** The rows and paging of one saved tool result, raw or unwrapped. `hasMore` is null when the field is missing. */
 function page(json) {
   const p = json?.ccr ?? json;
-  return { data: Array.isArray(p?.data) ? p.data : null, hasMore: typeof p?.has_more === 'boolean' ? p.has_more : null };
+  return {
+    data: Array.isArray(p?.data) ? p.data : null,
+    hasMore: typeof p?.has_more === 'boolean' ? p.has_more : null,
+    // A digest's page holds only the live rows, so its stop is the writer's claim, like its counts.
+    digestStop: p?.digest === true && p?.stop === 'all-archived',
+  };
+}
+
+/** The stop a read's last page proves, or why it does not. A JSON page proves it by its own rows. */
+function stopOf(p) {
+  if (!p?.data || p.hasMore !== true) return { stop: null };
+  if (p.digestStop) return { stop: 'all-archived' };
+  const live = p.data.find((s) => s && isLive(s));
+  if (!p.data.length || live) return { stop: null, live };
+  return { stop: 'all-archived' };
 }
 
 const hasSummary = (s) => Boolean(s.post_turn_summary || s.external_metadata?.post_turn_summary);
@@ -117,7 +140,10 @@ export function parseDigest(text) {
     });
   }
   const ses = sections.sessions?.attrs || {};
-  if (sections.sessions && ses.has_more !== 'false') missing.push('digest.txt: "## sessions" must say has_more=false (read every page first)');
+  const stopped = ses.stop === 'all-archived';
+  if (sections.sessions && ses.stop !== undefined && !stopped) missing.push(`digest.txt: "## sessions" says stop=${ses.stop}; the only stop is stop=all-archived`);
+  if (sections.sessions && stopped && ses.has_more !== undefined) missing.push('digest.txt: "## sessions" says both stop= and has_more=; write one');
+  if (sections.sessions && !stopped && ses.has_more !== 'false') missing.push('digest.txt: "## sessions" must say has_more=false, or stop=all-archived at the first page whose rows are all archived');
   if (sections.sessions && !(Number(ses.pages) >= 1)) missing.push('digest.txt: "## sessions" must say pages=N, the list_sessions pages read');
   if (sections.triggers && sections.triggers.attrs.has_more !== 'false') missing.push('digest.txt: "## triggers" must say has_more=false');
   const files = {
@@ -131,7 +157,8 @@ export function parseDigest(text) {
         created_at: r.created,
         ...(summaryOf(r.needs) ? { post_turn_summary: summaryOf(r.needs) } : {}),
       })),
-      has_more: ses.has_more === 'false' ? false : null,
+      has_more: stopped ? true : ses.has_more === 'false' ? false : null,
+      ...(stopped ? { digest: true, stop: 'all-archived' } : {}),
     },
     'triggers.json': { data: (rows.triggers || []).map((r) => ({ name: r.name, enabled: true, persistent_session_id: r.session, next_run_at: r.next })), has_more: sections.triggers?.attrs.has_more === 'false' ? false : null },
     'asks.json': (rows.asks || []).map((r) => r.ask),
@@ -159,7 +186,11 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     else if (p.hasMore === null) missing.push(`${p.n}: no has_more field, so the list may be cut short; save the tool result as returned`);
   }
   const last = pages[pages.length - 1];
-  if (last?.data && last.hasMore) missing.push(`sessions-${last.i + 1}.json: list_sessions(mine: true, limit: 100, after_id: the last_id of ${last.n}); has_more is still true`);
+  const { stop, live: liveOnLast } = stopOf(last);
+  if (last?.data && last.hasMore && !stop)
+    missing.push(
+      `sessions-${last.i + 1}.json: list_sessions(mine: true, limit: 100, after_id: the last_id of ${last.n}); has_more is still true${liveOnLast ? ` and ${liveOnLast.id} on it is live, so it is no stop` : ''}`,
+    );
   for (const p of pages.slice(0, -1)) if (p.data && p.hasMore === false) missing.push(`${p.n} says has_more: false, but a later page follows: remove the extra page or re-read the list`);
 
   const seen = new Map();
@@ -199,8 +230,23 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     else missing.push(`summaries-${nextSummary++}.json: get_session(${s.id}) (${s.title || 'untitled'}: ${s.status_bucket || s.session_status || '?'}, no summary on its row)`);
   }
 
+  // Below the stop: each known session needs a page row or a get_session read. A read finds it live or
+  // archived; a live one joins the snapshot, so a desk created long ago is never silently dropped.
+  if (stop) {
+    const known = new Map();
+    if (me) known.set(me, 'this session');
+    for (const r of t.data || []) if (r?.persistent_session_id && !known.has(r.persistent_session_id)) known.set(r.persistent_session_id, `scheduled task ${r.name || '?'}`);
+    for (const [id, why] of known) {
+      if (seen.has(id)) continue;
+      const g = filled.get(id);
+      if (!g) missing.push(`summaries-${nextSummary++}.json: get_session(${id}) (${why}: below the stop, on no page read)`);
+      else if (isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
+    }
+    for (const [id, g] of filled) if (!seen.has(id) && !known.has(id) && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
+  }
+
   if (missing.length) return { snapshot: null, missing };
-  return { snapshot: { now, ...(me ? { me } : {}), sessions, triggers: t.data, asks }, missing: [] };
+  return { snapshot: { now, ...(me ? { me } : {}), ...(stop ? { sessions_stop: stop, read_below_stop: [...filled.keys()].filter((id) => !seen.has(id)) } : {}), sessions, triggers: t.data, asks }, missing: [] };
 }
 
 /** The input files older than `maxAgeMin` minutes at `nowMs`, by modification time. PURE given `mtimes`. */
