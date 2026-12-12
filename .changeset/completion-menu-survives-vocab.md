@@ -1,4 +1,4 @@
 ---
 ---
 
-In the Studio, a suggestion menu opened just after the editor finishes loading its suggestions now stays open. Before, the list of modifiers arriving a moment later closed it, with no message, so a Ctrl-Space seemed to do nothing.
+In the Studio, a suggestion menu you open with Ctrl-Space while the editor is still loading its vocabulary now stays open. Before, the list of modifiers arriving a moment after the components closed it, with no message, so the Ctrl-Space seemed to do nothing.
