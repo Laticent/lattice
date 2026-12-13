@@ -199,13 +199,13 @@ describe('erasing and failing', () => {
 	});
 
 	it('erasing tells other tabs, so a tab\'s pending save cannot write the index back', async () => {
-		const ended: string[] = [];
 		const other = new BroadcastChannel(DECK_SEARCH_DB);
-		other.onmessage = (e) => ended.push(String(e.data));
+		const heard = new Promise<string>((resolve) => {
+			other.onmessage = (e) => resolve(String(e.data));
+		});
 		studioDeckSearch();
 		await clearDeckSearchIndex(new IDBFactory());
-		await new Promise((r) => setTimeout(r, 20));
+		expect(await heard).toBe('cleared');
 		other.close();
-		expect(ended).toEqual(['cleared']);
 	});
 });
