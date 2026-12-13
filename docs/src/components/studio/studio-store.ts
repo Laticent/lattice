@@ -1,4 +1,4 @@
-import { buildDeckIndex } from '@/lib/deck-outline';
+import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
@@ -263,11 +263,12 @@ export function newDeckSource(title = 'Untitled deck'): string {
 // build is a parse, so remember the last answers by text.
 const META_MAX = 64;
 const countMemo = new Map<string, number>();
-/** The deck's RENDERED slide count (the PDF's), remembered by text. */
+/** The deck's page count (Lente's `pages` view: heading splits in, hidden slides out), remembered by text. A version
+ *  saved before 2026-12-12 stored its count with hidden slides in; `checkpointMeta` shows the stored number as it was. */
 export function slideCount(source: string): number {
 	let n = countMemo.get(source);
 	if (n === undefined) {
-		n = buildDeckIndex(source).partBase.at(-1) ?? 0;
+		n = deckPageCount(buildDeckIndex(source));
 		if (countMemo.size >= META_MAX) countMemo.delete(countMemo.keys().next().value as string);
 		countMemo.set(source, n);
 	}
@@ -284,8 +285,7 @@ export function checkpointMeta(cp: Checkpoint): string {
 	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
 }
 
-/** "N slides", counting RENDERED slides — the PDF's count, heading splits included, so the deck
- *  chip agrees with the rail and the counter (docs/src/lib/fuoco). */
+/** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
 export function slideCountLabel(rendered: number): string {
 	// An empty deck has none, and says so: it used to read "1 slide" beside a status bar's "0 slides"
 	// (2026-11-17-compose-empty-deck.md).

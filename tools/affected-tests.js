@@ -72,6 +72,7 @@ function isSkippable(rel) {
       || rel.startsWith('design/')
       || rel.startsWith('examples/')
       || rel.startsWith('.scratch/')
+      || rel.startsWith('handoffs.d/')
       || rel.startsWith('.github/')
       || rel.endsWith('.md')
       || rel.endsWith('.pdf')

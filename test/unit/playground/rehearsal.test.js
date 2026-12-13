@@ -294,3 +294,29 @@ describe('metasFromSections (engine-authoritative split — the big-deck fix)', 
     assert.equal(metas[0].comp, 'verdict-grid'); // catalog-known beats the leading non-component class
   });
 });
+
+// The fallback plan's slides are the deck's PAGES (Lente's `pages` view, spine §7, slice 4): the engine's shown sections,
+// in order. Spine fixtures F1 (a heading split and a hidden slide), F3 (an empty slide, which the engine renders) and F7
+// (a hidden slide that splits). Until 2026-12-12 the fallback dropped F3's empty slide and kept F1's hidden one.
+describe('parseSlides: the pages the engine shows', () => {
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const shown = (text) => (createEngine().render(text, 'lattice').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s)).length;
+  const F = {
+    F1: '# One\n\nOpening.\n\n---\n\n## Two, part A\n\nFirst half.\n\n## Two, part B\n\nSecond half.\n\n---\n\n# Three\n\nMiddle.\n\n---\n\n<!-- @meta{hide} -->\n\n# Four\n\nHidden.\n\n---\n\n# Five\n\nClose.\n',
+    F3: '# One\n\n---\n\n---\n\n# Three\n',
+    F7: '# One\n\n---\n\n<!-- @meta{hide} -->\n\n## Two, part A\n\nx\n\n## Two, part B\n\ny\n\n---\n\n# Three\n',
+  };
+  for (const [name, text] of Object.entries(F)) {
+    test(`${name}: one plan slide per shown page`, async () => {
+      const { parseSlides } = await load();
+      const got = parseSlides(text);
+      assert.equal(got.length, shown(text), name);
+      assert.ok(!got.some((s) => /Hidden\.|part A\n\nx/.test(s)), `${name} keeps no hidden page`);
+    });
+  }
+  test('F1: the heading split gives each part its own text; F3 keeps its empty slide', async () => {
+    const { parseSlides } = await load();
+    assert.deepEqual(parseSlides(F.F1).map((s) => s.split('\n')[0]), ['# One', '## Two, part A', '## Two, part B', '# Three', '# Five']);
+    assert.deepEqual(parseSlides(F.F3), ['# One', '', '# Three']);
+  });
+});

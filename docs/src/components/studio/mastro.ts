@@ -2,7 +2,7 @@
 // + a ramp strategy via askMessages; deriveTheme fans it into the full ~80-token
 // contract (AA-repaired both modes); auditBoth confirms. The model never authors
 // the derived tokens — so the delivered palette is always AA-clean.
-import Fuse from 'fuse.js';
+import MiniSearch from 'minisearch';
 import * as React from 'react';
 import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
 import { requestSlideFix } from '@/components/studio/ai/mastro-fix.js';
@@ -957,10 +957,13 @@ type DedupCatalog = { name: string; bucket?: string; description?: string; purpo
 // (`name` recurs on slots; using it would skew the vector). §5.
 const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description || ''} ${c.purpose || ''} ${(Array.isArray(c.tags) ? c.tags : []).join(' ')}`.trim();
 
+/** Words too common to say anything about a layout (the dedup fallback drops them). */
+const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
+
 /**
  * Dedup ranking (§5), best signal first: (1) bge-small EMBEDDINGS — embed the
  * request + each component's docstring and cosine-rank (the real semantic signal);
- * (2) the SHIPPED fuse.js lexical path when the embedder is unavailable
+ * (2) the shipped MiniSearch lexical path when the embedder is unavailable
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
@@ -985,10 +988,18 @@ async function dedupComponents(prompt: string, catalog: DedupCatalog, model: Mas
 	} catch {
 		/* embedder unavailable — fall through to lexical */
 	}
-	// 2. The shipped fuse.js lexical path.
+	// 2. The shipped MiniSearch lexical path (2026-12-12-search-library-bakeoff.md). The request is prose, so
+	// any term may match (OR) and BM25 ranks; the score is relative to the best hit, 0–1, as Fuse's was.
 	try {
-		const fuse = new Fuse(catalog, { keys: ['name', 'description', 'tags'], threshold: 0.4, ignoreLocation: true });
-		const hits = fuse.search(prompt, { limit }).map((r) => toSimilar(r.item, 1 - (r.score ?? 0)));
+		const ms = new MiniSearch<{ id: number; name: string; description: string; tags: string }>({
+			fields: ['name', 'description', 'tags'],
+			// Words under 3 letters and a few fillers are dropped: "a" and "and" otherwise matched `q-and-a`.
+			searchOptions: { boost: { name: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: (t: string) => (t.length >= 3 && !FILLER.has(t.toLowerCase()) ? t.toLowerCase() : null) },
+		});
+		ms.addAll(catalog.map((c, id) => ({ id, name: c.name.replace(/-/g, ' '), description: c.description || '', tags: (Array.isArray(c.tags) ? c.tags : []).join(' ') })));
+		const found = ms.search(prompt).slice(0, limit);
+		const top = found[0]?.score || 1;
+		const hits = found.map((r) => toSimilar(catalog[r.id as number], r.score / top));
 		if (hits.length) return hits;
 	} catch {
 		/* fall through to the pure floor */
@@ -1173,7 +1184,7 @@ export async function generateComponent(
 		if (blk) return { status: 'blocked', note: blk };
 	}
 	// Dedup-first (§5/§8): unless the author turned it off, rank the request against
-	// the catalog (embeddings → fuse → lexical), surface near neighbors, and hand
+	// the catalog (embeddings → MiniSearch → lexical), surface near neighbors, and hand
 	// them to the model as reuse hints.
 	const similar = readDedupEnabled() ? await dedupComponents(prompt, catalog, model) : [];
 	// Ground in the user's reference doc (#640) — prepended to the user turn as

@@ -170,6 +170,8 @@
     "queue:precheck": "bash tools/queue-precheck.sh",
     "regex:census": "node tools/regex-census.js",
     "baton": "node tools/baton.js",
+    "handoff": "node tools/handoff.js",
+    "checkpoint": "node tools/handoff.js checkpoint",
     "branch:owner": "bash tools/branch-owner.sh",
     "pr:park": "node tools/pr-draft.mjs park",
     "pr:ready": "node tools/pr-draft.mjs ready",

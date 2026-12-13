@@ -406,14 +406,14 @@ describe('Studio — every top-bar control responds', () => {
 		// names for one door was the defect; this assertion is what stops it drifting apart again.
 		const addDialog = await findPopup('dialog', { name: 'New slide' });
 		await user.click(within(addDialog).getByRole('button', { name: /Insert Blank/i }));
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		// Duplicate → grows again.
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		// Delete takes one tap: the one undo history can put it back (2026-10-27-slide-structure-strip.md §7). It asks
 		// first only in a Live session with others, which this one is not.
 		await stripAction(user, /^Delete/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 	});
 
 	it('after typing elsewhere the strip’s Undo goes away, and ⌘Z walks back the typing, then the delete (one history)', async () => {
@@ -424,7 +424,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		const before: string = view().state.doc.toString();
 		await stripAction(user, /^Delete/);
-		expect(railCount()).toBe(start - 1);
+		await waitFor(() => expect(railCount()).toBe(start - 1));
 		expect(within(document.querySelector('[data-strip-note]') as HTMLElement).getByRole('button', { name: 'Undo' })).toBeTruthy();
 		// Type at the very end of the deck, in a slide the delete did not touch.
 		const v = view();
@@ -475,7 +475,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		expect(droppedFades, 'the strip-note fade filter matched nothing: its delay or caller changed').toContain(6000);
 		fireEvent.click(within(document.querySelector('[data-strip-note]') as HTMLElement).getByRole('button', { name: 'Undo' }));
 		await waitFor(() => expect(railCount()).toBe(start + 1));
@@ -488,7 +488,7 @@ describe('Studio — every top-bar control responds', () => {
 		const railCount = () => document.querySelector('nav[aria-label="Slide navigator"]')?.querySelectorAll('button[data-unit]').length ?? 0;
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
 		await stripAction(user, /^Move Before/);
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
@@ -521,7 +521,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		// The current slide's pill, looked up each time: an undo re-renders the strip.
 		const rail = () => document.querySelector('nav[aria-label="Slide navigator"] button[data-unit][aria-current="true"]') as HTMLElement;
 		// Each event carries the creation time the test gives it: the Shell judges a pair by `timeStamp` alone, so the
@@ -554,7 +554,7 @@ describe('Studio — every top-bar control responds', () => {
 		const railCount = () => document.querySelector('nav[aria-label="Slide navigator"]')?.querySelectorAll('button[data-unit]').length ?? 0;
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		await stripAction(user, /^Move After/);
 		(document.querySelector('nav[aria-label="Slide navigator"] button[data-unit][aria-current="true"]') as HTMLElement).focus();
 		await user.keyboard('{Control>}z{/Control}');

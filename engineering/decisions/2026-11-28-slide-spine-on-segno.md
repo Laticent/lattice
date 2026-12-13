@@ -204,7 +204,8 @@ The Studio's numeric `rev` (`fuoco/outline.ts:44`) stays as an in-page memo key 
 ## 5. `applyOps`
 
 `applyOps(spine, ops, { base })` returns the next spine (text and ids) and a receipt per op, or refuses
-the whole changeset.
+the whole changeset. (Built 2026-12-12 as Lente's `applyOps(doc, ops, { base })`, with Lattice's writer in
+`docs/src/lib/lente-write.mjs`; the state machine note §8.1 says what was built.)
 
 - **Spine ops.** §5.2's five (`slide.replace`, `slide.insert`, `slide.delete`, `slide.move`,
   `slide.copy`), plus **`slide.hide` and `slide.show`, an extension**: the palette's verbs, today in

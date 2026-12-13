@@ -112,11 +112,13 @@ export const CORPUS = {
     'engineering/operating-mode.md',
     'engineering/orchestration.md',
     'engineering/owner-profile.md',
+    'handoffs.d/README.md',
     ...['fleet', 'queue', 'merge', 'meter', 'progress', 'confidence', 'raise', 'checkpoint', 'rotate', 'archive', 'oracle'].map((w) => `.claude/skills/${w}/SKILL.md`),
   ],
   tools: [
     '.claude/hooks/owner-merge-gate.mjs',
-    ...['arm-batch.mjs', 'arm-batch-core.mjs', 'merge-question.mjs', 'merge-eligible.mjs', 'stop-merges.mjs', 'revert.mjs', 'baton.js', 'relay-core.js', 'relay.js', 'card.js', 'agent-card.js', 'cc-query.mjs', 'cc-query-core.mjs', 'oracle-core.mjs', 'fleet-meta.js', 'pickup.js'].map((n) => `tools/${n}`),
+    '.claude/hooks/desk-guard.mjs',
+    ...['arm-batch.mjs', 'arm-batch-core.mjs', 'merge-question.mjs', 'merge-eligible.mjs', 'stop-merges.mjs', 'revert.mjs', 'baton.js', 'relay-core.js', 'relay.js', 'card.js', 'agent-card.js', 'cc-query.mjs', 'cc-query-core.mjs', 'oracle-core.mjs', 'fleet-meta.js', 'pickup.js', 'handoff.js', 'session-pages.js'].map((n) => `tools/${n}`),
   ],
 };
 

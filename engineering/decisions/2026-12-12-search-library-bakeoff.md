@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   A bake-off of nine search libraries plus Pagefind on Lattice's own content (499 committed decks, 115 docs pages,
   the 80-component catalog) with graded queries. MiniSearch ranks within about a point of the best on decks, beats
@@ -160,4 +160,22 @@ one letter at a time. Heap is the index alone, in Node, one process per library 
 
 ## Decision
 
-Pending: the owner picks the library, and picks between MiniSearch and Pagefind for docs ⌘K.
+The owner, 2026-12-12, in the 🔍 Search Desk session: "minisearch for both makes sense". MiniSearch is the one
+library, and the docs ⌘K moves to it too (no Pagefind).
+
+**S2, the Studio swap.** Fuse is gone. MiniSearch is the spelling pass in `component-search.ts` and the lexical
+fallback in `mastro.ts`. The spelling pass needs every term to match; a term may be a prefix, one edit away (two from
+eight letters) or have one adjacent pair swapped. A 2-edit budget from six letters let "budget" find `bullet` and
+"decline" find `redline`, so the swap is matched as its own slip instead. Measured with `npm run intent:bakeoff`,
+before and after:
+
+| set | top-1 before / after | ms per query before / after |
+|---|---|---|
+| misspelled names (643) | 99.4% / 99.4% | 0.05 / 0.05 |
+| everyday (75) | 92.0% / 92.0% | 0.58 / 0.17 |
+| everyday, held-out (32) | 68.8% / 68.8% | 0.91 / 0.24 |
+| authored intent (50) | 92.0% / 92.0% | 4.17 / 0.56 |
+| adversarial (25) | 84.0% / 84.0% | 3.09 / 0.69 |
+| slide headings (414) | 20.8% / 20.8% | 3.09 / 0.61 |
+
+S3 (search every deck in the vault) and S4 (docs ⌘K) follow after the 2026-12-18 usage reset.

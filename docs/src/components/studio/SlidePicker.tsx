@@ -200,7 +200,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	const q = query.trim().toLowerCase();
 	const searching = q.length >= 2;
 
-	// Compose FILTER → SEARCH → GROUP on the shared core. The Fuse index is built over
+	// Compose FILTER → SEARCH → GROUP on the shared core. The spelling index is built over
 	// the FACET-FILTERED pool (not the whole catalog) so the fuzzy-typo fallback can't
 	// leak in results from other functions while a filter chip is active.
 	const pool = React.useMemo(() => (facet ? catalogItems.filter((c) => c.function === facet) : catalogItems), [catalogItems, facet]);

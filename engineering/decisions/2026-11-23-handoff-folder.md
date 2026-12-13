@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 summary: >
   Design for a durable handoff folder. Each line of work keeps handoffs.d/<slug>/HANDOFF.md plus
   artifacts/ on its own work branch. The baton holder updates it, it travels with every handover,
@@ -14,8 +14,10 @@ summary: >
 
 # Handoff folder: `handoffs.d/<slug>/` on the work branch, removed before merge
 
-**Status:** proposed; the build has not started. This note is docs only: no tool, gate or workflow
-rule changes until the follow-up PR in §Implementation slices.
+**Status:** shipped in slice H of the cabina-core plan (#4058), with the owner's 2026-12-12
+amendment: `state: working | handed off | closing` replaces `status: active | released | closing`, and
+`npm run checkpoint` / `npm run handoff -- <reason>` replace `checkpoint [pct]` and `release`. The live contract
+is `handoffs.d/README.md`; where this note and the README differ, the README wins.
 
 **Where each decision comes from.** This session read every owner answer below in the session where
 the owner typed it.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { writeMeta } from '../../../../lib/core/meta-edit.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
+import { setHiddenAt, withHidden } from './deck-apply';
 import { isHiddenAt } from './deck-ops';
-import { setHiddenAt, withHidden } from './hide-ops';
 
 const deck = '---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\nBody.\n\n---\n\n# Three\n';
 
