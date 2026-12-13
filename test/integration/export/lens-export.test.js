@@ -83,6 +83,54 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stderr, /page 2: h1: .*after: "CONFIDENTIAL - INTERNAL ONLY" → none/);
   });
 
+  test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
+    const { approvalHashV2, openDoc } = await import('@laticent/lente');
+    const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+    const body = [
+      '# One',
+      '<!-- @meta{lens=-brief} -->\n# Left out',
+      '## Two, part A\n\nx\n\n## Two, part B\n\ny',
+      '## Q3 pipeline by region\n\n<!-- @meta{pane=list} -->\n\n- EMEA leads the quarter\n- APAC holds steady\n\n<!-- @meta{pane=table} -->\n\n| Region | Q2 | Q3 |\n|---|---|---|\n| EMEA | 4.1 | 4.8 |\n| APAC | 3.0 | 3.1 |',
+    ].join('\n\n---\n\n');
+    const front = (extra) => `---\nsize: portrait\nlenses:\n  brief: { label: Brief, base: all${extra} }\n---\n\n`;
+    const h = approvalHashV2(openDoc(latticeCutAdapter, `${front('')}${body}\n`), 'brief');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+    const file = path.join(dir, 'deck.md');
+    fs.writeFileSync(file, `${front(`, approved: "${h}"`)}${body}\n`);
+    const r = exportLens(file, path.join(dir, 'deck.html'));
+    assert.equal(r.status, 0, r.stderr);
+    // One, the two heading parts, and the panes slide split in two at portrait: five pages.
+    assert.match(r.stdout, /lens check: 5 slide\(s\) compared/);
+  });
+
+  test('--player --lenses all (#1854): one file, every approved view behind a picker, each its own deck', async () => {
+    const { file, dir } = await deck('section.hushed p { display: none }');
+    // A second view that is never approved: it must not be in the file at all.
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('lenses:\n', 'lenses:\n  draft: { label: Draft view, base: none }\n'));
+    const out = path.join(dir, 'deck.html');
+    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /left out: view "draft" \(unapproved\)/);
+    assert.match(r.stdout, /2 view\(s\)/);
+    const html = fs.readFileSync(out, 'utf8');
+    assert.match(html, /<option value="0">Full deck<\/option><option value="1">For the board<\/option><\/select>/);
+    assert.doesNotMatch(html, /Draft view/);
+    const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
+    assert.equal(docs.length, 2);
+    assert.match(docs[0], /Backstage/, 'the full deck holds every slide');
+    assert.doesNotMatch(docs[1], /Backstage|Not for the board/, 'the board view holds only its own slides');
+    assert.match(docs[1], /Board summary/);
+  });
+
+  test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
+    const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
+    const out = path.join(dir, 'deck.html');
+    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /view "brief" did not export/);
+    assert.equal(fs.existsSync(out), false);
+  });
+
   test('an unapproved lens refuses before anything renders', async () => {
     const { file, dir } = await deck('');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/, approved: "[^"]*"/, ''));

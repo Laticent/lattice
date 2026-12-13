@@ -304,6 +304,19 @@ deck's CSS picks a slide by its position (`section:nth-of-type(3)`), dropping sl
 moves that styling onto another slide, so the export refuses and names the page.
 Select the slide by a class instead.
 
+### Send one file with every reader view
+
+`--lenses` builds one player that holds every approved view behind a view picker, so
+each reader picks their own. Name the views, or say `all`:
+
+```sh
+npx lattice deck.md deck.html --player --lenses all
+npx lattice deck.md deck.html --player --lenses full,board
+```
+
+A view that is not approved and unchanged is left out and named. Each view is its own
+deck, but the file holds them all: send it only to people who may read every view in it.
+
 ### Keep the source inside the PDF
 
 `--embed-source` attaches the deck's Markdown to the PDF. Anyone with the PDF

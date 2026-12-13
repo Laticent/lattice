@@ -359,6 +359,9 @@ lattice deck.md board.pdf --lens brief
   earlier slides pass into them, the deck's settings and every `<style>` block, and the view's resolved size. A
   plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
   A view approved before this reads "approved under the old rule" and offers Approve again.
+- **One file, every view.** `lattice deck.md deck.html --player --lenses all` holds every approved view
+  behind a view picker; each view is its own deck. The file holds them all, so send it only to people who may
+  read every view in it.
 - **Select a slide by a class, never by its position.** Dropping slides renumbers the rest, so
   `section:nth-of-type(3)` lands on a different slide in the file: a hidden sentence shows, a confidential mark
   vanishes. Put a class on the slide (`<!-- @meta{class=hushed} -->`) and select `section.hushed`. The export checks

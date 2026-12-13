@@ -231,6 +231,8 @@ OPTIONS
                           restyle a kept slide once the others are gone. Notes and
                           say lines are removed
       --lens-notes        With --lens, keep notes and say lines (the presenter's copy)
+      --lenses IDS        With --player and a .html output: one file with every approved
+                          view (all) or the ids named, behind a view picker
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
       --grid              Draw the A1-H8 grid over every picture, the cells
@@ -1237,6 +1239,70 @@ function readFileOrDie(p, label) {
     else console.error(`error: failed to read ${label} (${p}): ${e.message}`);
     process.exit(1);
   }
+}
+
+if (flags.lenses) handOverExport();
+/**
+ * `--player --lenses <all|ids>` (#1854; the state machine note §5.1): one `.html` holding every approved reader view,
+ * or the ids named, behind a view picker. Lente's `handOver` decides which lenses go (only reader-eligible ones; the
+ * rest are named and left out). Each goes through this same CLI as `--lens <id> --player`, so each is its own
+ * materialized document, passes the #2053 check and the page rule on its own, and drops notes as `--lens` does; a lens
+ * that fails stops the whole file. lib/export/lens-handover.js wraps the players. Exits when done.
+ */
+function handOverExport() {
+  const fail = (why) => {
+    console.error(`error: --lenses: nothing exported, because ${why}.`);
+    process.exit(1);
+  };
+  if (flags.lens) fail('it cannot be combined with --lens (one view) — pick one');
+  if (!flags.player || !String(outFile || '').toLowerCase().endsWith('.html')) fail('it builds a player: add --player and write a .html file');
+  if (!mdFile || mdFile === '-' || LATTICE_INPUT) fail('it reads a Markdown deck file');
+  const { handOver, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const ids = String(flags.lenses).trim() === 'all' ? undefined : String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
+  const doc = openDoc(latticeCutAdapter, readFileOrDie(mdFile, 'source markdown'));
+  const plan = handOver(doc, ids);
+  for (const l of plan.left) if (!QUIET || ids) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
+  if (!plan.lenses.length) fail('no view named is approved and current');
+  // Each view through this CLI, `--lens <id>`, into a scratch file. Every other argument is passed as given.
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
+  const args = process.argv.slice(2);
+  const lenses = [];
+  try {
+    for (const lens of plan.lenses) {
+      const out = path.join(scratch, `${lens.id}.html`);
+      const childArgs = [];
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === '--lenses') { i++; continue; }
+        if (a.startsWith('--lenses=')) continue;
+        if (a === outFile) childArgs.push(out);
+        else if (a === `--output=${outFile}` || a === `-o=${outFile}`) childArgs.push(`--output=${out}`);
+        else childArgs.push(a);
+      }
+      const r = spawnSync(process.execPath, [__filename, ...childArgs, '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      if (r.status !== 0) {
+        process.stderr.write(r.stderr || '');
+        fail(`view "${lens.id}" did not export (above)`);
+      }
+      lenses.push({ id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') });
+    }
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  const { handOverHtml } = require('./lib/export/lens-handover.js');
+  const { directives } = require('./lib/engine/directives').parseFrontMatter(doc.text);
+  const html = handOverHtml({ title: String(directives.title || path.basename(outFile, '.html')), lang: String(directives.lang || 'en'), lenses });
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  fs.writeFileSync(outFile, html);
+  if (!QUIET) {
+    for (const l of lenses) console.log(`  view "${l.id}": ${(Buffer.byteLength(l.html) / 1024).toFixed(0)} KB`);
+    console.log(`HTML: ${outFile} · ${lenses.length} view(s) · ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
+    console.log('  Each view is its own document, but the file holds every view in it: anyone who has the file can read them all.');
+  }
+  process.exit(0);
 }
 
 // Under `--lens`: the deck as written and the lens's deck, for the #2053 check (`checkLensStyle`).
@@ -4046,6 +4112,18 @@ async function checkLensStyle(browser) {
   const r = await lensStyleDrift(browser, decks);
   if (!QUIET) console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
   if (r.unpaired.length && !QUIET) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
+  // THE PAGE RULE (the state machine note §9.5): the lens deck renders exactly the pages its slides make, panes split as
+  // the engine splits them at this size. The render's own split pages (`N.k`) are the render's, so one stamp counts once.
+  const { openDoc, pages } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const { paneSplitLine } = require('./lib/authoring/lint-core.js');
+  const want = pages(openDoc(latticeCutAdapter, LENS_DECKS.cut), { pieces: (u) => (paneSplitLine(u, LENS_DECKS.cut) >= 0 ? 2 : 1) }).length;
+  const got = new Set(decks.cut.map((sec) => (/data-lattice-slide="(\d+)/.exec(sec) || [])[1]).filter(Boolean)).size;
+  if (got !== want) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because the lens deck renders ${got} page(s) where its slides make ${want}. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
   lensStyleVerdict = r.drift.length === 0;
   if (!lensStyleVerdict) {
     console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. The deck's CSS probably selects slides by position (\`section:nth-of-type(3)\`); select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`).`);

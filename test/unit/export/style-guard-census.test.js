@@ -70,6 +70,13 @@ const CENSUS = {
 			'the #2053 check (lens export) renders the deck and the lens deck in the export\'s browser to compare computed ' +
 			'style; its page embeds the export\'s own stylesheet, which carries author CSS, so the one sheet is guarded.',
 	},
+	'lib/export/lens-handover.js': {
+		guards: 1,
+		why:
+			'the hand-over page (--player --lenses) carries one fixed sheet of its own; it is a constant, guarded where it is ' +
+			'embedded anyway, so a later change that threads a value into it is already covered. The players it holds are ' +
+			'finished player documents in a sandboxed frame, each sanitized by its own export.',
+	},
 	'lib/export/player-core.mjs': {
 		guards: 3,
 		why:

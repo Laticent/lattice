@@ -24,8 +24,8 @@ export { applyOps, openDoc, pages, rendered } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
 // Materialize — one lens out as its own deck, withheld rather than hidden (2026-12-11 note §5.2).
-export type { Materialized, MaterializeReason } from './materialize.js';
-export { lensKeep, materialize } from './materialize.js';
+export type { HandedLens, Materialized, MaterializeReason } from './materialize.js';
+export { handOver, lensKeep, materialize } from './materialize.js';
 // Read path — pure, deterministic, never reaches the suggester.
 export { approvalHash, deeperLens, ladderRungs, lensEligibility, lensEscapees, lensIndices, lensKind, lensPairs, lensSlides, readerLenses } from './project.js';
 // Registry — parse / emit / upsert the front-matter `lenses:` block (Lente is its sole writer).

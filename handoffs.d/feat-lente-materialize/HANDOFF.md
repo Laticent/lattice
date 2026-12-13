@@ -18,7 +18,7 @@ unblocks: PR 5 (S13 Compose waits on S10)
 ---
 
 ## Where it stands
-S9 (554c953), the Marp hide fix (0a59e8e) and S10 (d0defc7) committed. Next: §9.5's page-count check (owed by S9), then S11: Lente `handOver`, and `--player --lenses` wrapping one `--lens <id> --player` export per lens into one offline file with a view picker (iframe srcdoc), size measured.
+S9, the Marp hide fix and S10 are committed (554c953, 0a59e8e, d0defc7). Next: the page-count check, then S11.
 
 ## Open questions
 None open. Answered: the #2053 check runs on every export ("Every export", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event cf1cab73-e64e-43c8-be53-b6124bf2b91e). Answered: the Marp `<!-- hide -->` fix rides PR 4 as its own commit ("Fix it inside PR 4 (Recommended)", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event 8ea9c378-ce9c-460c-a006-7b28c73dbf63; relayed on #4063 issuecomment-7677187279).

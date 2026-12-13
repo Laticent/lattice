@@ -242,6 +242,9 @@ else { r.reason; }                 // unknown, hidden, unapproved, empty, drifte
   strip.
 - **The result is checked, not trusted.** It is cut again and must hold exactly the lens's units, each shown, or the
   answer is `broken`. `lensKeep(doc, lensId)` is the selection alone.
+- **`handOver(doc, ids?)`** is the deck with its lenses, for a receiver that switches lenses itself: every eligible lens
+  named (default: all, `full` first) materialized, and every other one in `left` with its reason. It hides, it does
+  not withhold: whoever holds a hand-over holds every lens in it.
 
 ### Approval v2 and select: `approvalHashV2`, `docLensEligibility`
 

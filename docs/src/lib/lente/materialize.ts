@@ -54,3 +54,34 @@ export function materialize<S>(doc: Doc<S>, lensId: string): Materialized {
 	if (shown !== k.keep.length) return { ok: false, reason: 'broken', detail: `the cut holds ${shown} units, the lens ${k.keep.length}` };
 	return { ok: true, text, members: k.keep.map((i) => doc.units[i].id) };
 }
+
+/** One lens of a hand-over: its id, its label, and its deck as `materialize` writes it. */
+export interface HandedLens {
+	readonly id: string;
+	readonly label: string;
+	readonly text: string;
+	readonly members: readonly SlideId[];
+}
+
+/**
+ * THE HAND-OVER (2026-12-11 note §5.1): the deck with its lenses, for a receiver that switches lenses itself (the HTML
+ * player, #1854). Every lens named (default: every lens in the registry, `full` first) that is reader-eligible comes
+ * back materialized, so each is its own document and positions in a lens are that lens's own; an ineligible lens is left
+ * out, with its reason, never replaced by the full deck. It HIDES, it does not withhold: a reader of one lens holds every
+ * other lens handed over with it, `full` included when it is.
+ */
+export function handOver<S>(doc: Doc<S>, ids?: readonly string[]): { lenses: HandedLens[]; left: { id: string; reason: MaterializeReason }[] } {
+	const want = ids?.length ? [...new Set(ids)] : doc.registry.lenses.map((l) => l.id);
+	const lenses: HandedLens[] = [];
+	const left: { id: string; reason: MaterializeReason }[] = [];
+	for (const id of want) {
+		const r = materialize(doc, id);
+		if (!r.ok) {
+			left.push({ id, reason: r.reason });
+			continue;
+		}
+		const def = doc.registry.lenses.find((l) => l.id === id);
+		lenses.push({ id, label: def?.label ?? id, text: r.text, members: r.members });
+	}
+	return { lenses, left };
+}

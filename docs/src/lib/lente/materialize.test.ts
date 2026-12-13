@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { type DocAdapter, openDoc, type UnitSpan } from './doc.js';
-import { lensKeep, materialize } from './materialize.js';
+import { handOver, lensKeep, materialize } from './materialize.js';
 import { approvalHash } from './project.js';
 import type { LensTagCarrier } from './tags.js';
 
@@ -80,5 +80,23 @@ describe('materialize on a course, with no Lattice code', () => {
 
 	it('`full` keeps every shown lesson, no approval needed', () => {
 		expect(lensKeep(openDoc(course(), course_()), 'full')).toEqual({ ok: true, keep: [0, 1, 3] });
+	});
+});
+
+describe('handOver on a course (note §5.1)', () => {
+	it('hands over every eligible lens materialized, full first, and names the rest with their reasons', () => {
+		const text = approvedCourse().replace('+++\nlenses:\n', '+++\nlenses:\n  draft: { label: Draft, base: none }\n');
+		const h = handOver(openDoc(course(), text));
+		expect(h.lenses.map((l) => [l.id, l.label, l.text])).toEqual([
+			['full', 'Full deck', '# Intro\n====\n# Setup\n====\n# Wrap'],
+			['brief', 'Brief', '# Intro\n====\n# Wrap'],
+		]);
+		expect(h.left).toEqual([{ id: 'draft', reason: 'unapproved' }]);
+	});
+
+	it('takes only the ids named, once each, and an unknown id is left out as unknown', () => {
+		const h = handOver(openDoc(course(), approvedCourse()), ['brief', 'brief', 'nope']);
+		expect(h.lenses.map((l) => l.id)).toEqual(['brief']);
+		expect(h.left).toEqual([{ id: 'nope', reason: 'unknown' }]);
 	});
 });
