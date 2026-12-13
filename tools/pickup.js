@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * `npm run pickup -- <branch>`: what a worker needs to pick a line of work up cold, in one screen.
- * It prints the baton (as `npm run baton -- status` reads it), the PR's living handoff comment (its
+ * It prints the baton (as `npm run baton -- status` reads it), the PR's living record (its
  * BATON block, the 🎯 continuation card, and the TRAPS, UNVERIFIED, CAVEATS, CLAIMS, DECISIONS and OWNER
  * ANSWERS lists), whether the branch moved past the comment's `head:`, and the first action. It
  * replaces reading the relay rules to find out where a line stands; the rules themselves stay in

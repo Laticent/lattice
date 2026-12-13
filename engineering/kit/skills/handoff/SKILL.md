@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Use at every checkpoint and before stopping, waiting on the human or running low on context: keep one living handoff comment on the PR so anyone can continue cold, and leave nothing local.
+description: Use at every checkpoint and before stopping, waiting on the human or running low on context: keep one living record on the PR so anyone can continue cold, and leave nothing local.
 license: Apache-2.0
 ---
 
@@ -10,7 +10,7 @@ A handoff written at the end fails exactly when it is needed: the session crashe
 context, or hit a usage limit first. So the handoff is written continuously, in one place, where the
 next session will look.
 
-## One living handoff comment
+## One living record
 
 Each PR has one comment, edited in place (never a new comment per update), with:
 

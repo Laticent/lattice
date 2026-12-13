@@ -4,7 +4,7 @@ This file is the index. Each topic lives in its own file under `engineering/work
 
 | When you need… | File | Sections |
 |---|---|---|
-| Starting work, the baton, handoff, rotation, checkpoints | [`relay.md`](workflow/relay.md) | Branch naming · Starting a feature · Working on multiple features in parallel · Relay · The living handoff comment · Session rotation · Signatures · Usage checkpoints · Checkpoint rules · The usage watch · The owner's word, relayed from the command center · What the baton does not do |
+| Starting work, the baton, handoff, rotation, checkpoints | [`relay.md`](workflow/relay.md) | Branch naming · Starting a feature · Working on multiple features in parallel · Relay · The living record · Session rotation · Signatures · Usage checkpoints · Checkpoint rules · The usage watch · The owner's word, relayed from the command center · What the baton does not do |
 | Scoping a branch and batching slices into one PR | [`branches.md`](workflow/branches.md) | One feature, one branch · Batch a session's slices into one PR |
 | A change a human can see: galleries, feature decks, sharing renders | [`decks.md`](workflow/decks.md) | The gallery decks · Feature decks · Authoring · Build · Iteration cycle · Share · Link the Cloudflare preview in the PR body · When the deck retires |
 | Committing, changesets, the gates before a PR | [`before-pr.md`](workflow/before-pr.md) | Commit discipline · Changelog entries · Before opening a PR |
