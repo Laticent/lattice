@@ -2,15 +2,19 @@
 title: 📦 Deps · harfbuzzjs 1.6
 owner: John Luke Picard · session_01DPMMjFPbpZvUpaZM6wfU4A
 branch: deps/harfbuzzjs-1.6
-pr: none yet
+pr: 4142
 role: worker
 desk: none
-tags: [claim:pr:4097, claim:pr:4094, desk:deps-nightly, line:harfbuzz-1-6]
+tags:
+  - claim:pr:4097
+  - claim:pr:4094
+  - desk:deps-nightly
+  - line:harfbuzz-1-6
 line: deps-harfbuzzjs-1.6
 state: working
-updated: 2026-12-13T18:09:21Z
+updated: 2026-12-13T18:38:39Z
 budget: 0 agent runs (Opus)
-goal: harfbuzzjs 1.6.4 on main in both lockfiles, superseding Dependabot #4097 and #4094
+goal: harfbuzzjs 1.6.4 on main in both lockfiles, superseding Dependabot
 waits_on: owner export sign-off
 unblocks: Dependabot queue
 ---
