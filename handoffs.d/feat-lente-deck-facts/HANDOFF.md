@@ -2,13 +2,13 @@
 title: 🔭 Lente B2
 owner: John Luke Picard · session_01DPMMjGFvyHBy25SDXrTHwf
 branch: feat/lente-deck-facts
-pr: none yet
+pr: 4141
 role: worker
 desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-13T18:32:36Z
+updated: 2026-12-13T18:34:31Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
