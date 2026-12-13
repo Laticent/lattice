@@ -12,7 +12,7 @@ tags:
   - line:harfbuzz-1-6
 line: deps-harfbuzzjs-1.6
 state: working
-updated: 2026-12-13T18:38:39Z
+updated: 2026-12-13T18:42:20Z
 budget: 0 agent runs (Opus)
 goal: harfbuzzjs 1.6.4 on main in both lockfiles, superseding Dependabot
 waits_on: owner export sign-off
@@ -32,7 +32,7 @@ None.
    - done when: dark and light renders and a page diff are on the PR, and a ❓ card went through the command center
    - evidence: pixel diff count per page; PDF font subset hashes
    - verify: `npm run regress`, `npm run test:integration:pr`
-2. **P2 · Drive CI green, checker, raise loop, 🚦 card, `card ready #N <sha>`**
+2. **P2 · Drive CI green, raise loop, merge card, then send the command center the card-ready line**
    - why: workflow
    - where: the PR
    - done when: queue:precheck exits 0 and the card is posted
