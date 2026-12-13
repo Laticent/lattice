@@ -1,16 +1,16 @@
 ---
-title: 🧪 Flake · #4071 title-lint e2e reds
+title: 🧪 Flake ·
 owner: John Luke Picard · session_01DPMMjEvRgdLLZL6gqE1uxC
 branch: fix/title-lint-e2e-reds
-pr: none yet
+pr: 4150
 role: worker
 desk: none
 tags: []
 line: fix-title-lint-e2e-reds
 state: working
-updated: 2026-12-13T18:58:18Z
+updated: 2026-12-13T19:02:07Z
 budget: 0 agent runs (Opus)
-goal: three docs e2e reds on main since #4071 (5d245d5), each fixed at its root
+goal: three docs e2e reds on main since
 waits_on: owner A/B/C on the compose-empty-deck paste test (asked via the Flake Desk)
 unblocks: none
 ---
