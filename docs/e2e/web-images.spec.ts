@@ -154,6 +154,9 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				return out;
 			});
 			const q = (b: number[]) => jpegQuality(new Uint8Array(b)) ?? 0;
+			// A quality that cannot be read would pass the `<=` checks below as 0: each must be read first.
+			expect(jpegQuality(new Uint8Array(stored.loose?.bytes ?? [])), 'the loose copy\'s quality reads').not.toBeNull();
+			expect(jpegQuality(new Uint8Array(stored.tight?.bytes ?? [])), 'the tight copy\'s quality reads').not.toBeNull();
 			expect(stored.loose?.mime).toBe('image/jpeg');
 			expect(q(stored.loose.bytes), 'a loose JPEG comes down to the cap').toBeLessThanOrEqual(90);
 			expect(stored.loose.bytes.length, 'and shrinks').toBeLessThan(files['/loose.jpg'].length);
