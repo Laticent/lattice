@@ -103,6 +103,7 @@ import { useDeckFileDrop } from './deck-drop';
 import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
+import { deckHitsFor } from './deck-search-palette';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
@@ -8999,17 +9000,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [cmdOpen]);
 	const deckSearch = React.useMemo(
 		() => ({
-			// Each hit carries the line that matched, drawn from the deck's current text.
 			search: (q: string) =>
-				deckSyncRef.current
-					.then(() => import('@/lib/deck-search-client'))
-					.then(async (m) => {
-						const hits = await m.studioDeckSearch().search(q);
-						return hits.map((h) => {
-							const d = deckListRef.current.find((x) => x.id === h.id);
-							return { ...h, line: d ? m.matchLine(deckTextRef.current(d), h.terms) : null };
-						});
-					}),
+				deckHitsFor(q, deckSyncRef.current, () => import('@/lib/deck-search-client'), (id) => {
+					const d = deckListRef.current.find((x) => x.id === id);
+					return d ? deckTextRef.current(d) : null;
+				}),
 		}),
 		[],
 	);

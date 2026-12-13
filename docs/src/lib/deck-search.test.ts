@@ -208,4 +208,12 @@ describe('erasing and failing', () => {
 		expect(await heard).toBe('cleared');
 		other.close();
 	});
+
+	it('a tab that hears another tab erase ends its own deck search, so its pending save dies with it', async () => {
+		const mine = studioDeckSearch();
+		const other = new BroadcastChannel(DECK_SEARCH_DB);
+		other.postMessage('cleared');
+		other.close();
+		await vi.waitFor(() => expect(studioDeckSearch()).not.toBe(mine));
+	});
 });
