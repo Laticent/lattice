@@ -12,7 +12,7 @@ tags:
   - line:harfbuzz-1-6
 line: deps-harfbuzzjs-1.6
 state: working
-updated: 2026-12-13T18:46:30Z
+updated: 2026-12-13T21:37:04Z
 budget: 0 agent runs (Opus)
 goal: harfbuzzjs 1.6.4 on main in both lockfiles, superseding Dependabot
 waits_on: owner export sign-off
@@ -20,7 +20,7 @@ unblocks: Dependabot queue
 ---
 
 ## Where it stands
-harfbuzzjs 0.10.3 → 1.6.4 in root and docs lockfiles; every call site moved to `harfbuzzjs/dist/harfbuzz-subset.wasm`; `tools/build-symbol-font.js` on the 1.x object API. All 35 text-face subsets are sha256-identical to 0.10.3.
+PR #4142 is ready and CI is green on 0783a12. Exports are byte-identical to main (subsets, PDF, PPTX, player). integration:pr, Studio e2e (Chromium, Gecko, WebKit), player-parity and regress all show no change. The export sign-off ❓ is with the command center; the card grader is running.
 
 ## Open questions
 None.
@@ -28,19 +28,20 @@ None.
 ## Next steps, in order
 1. **P1 · Export sign-off**
    - why: export changes stop for the owner
-   - where: PR #4142
-   - done when: renders on the PR, ❓ card sent
-   - evidence: byte diff, before vs after
-   - verify: npm run regress
-2. **P2 · Green, raise, merge card**
+   - where: PR #4142, ❓ card posted
+   - done when: the owner answers
+   - evidence: renders comment on the PR
+   - verify: answers block in this record
+2. **P2 · Merge card**
    - why: the workflow
    - where: PR #4142
-   - done when: queue:precheck exits 0
-   - evidence: the CI run
+   - done when: card posted, card-ready sent
+   - evidence: the checker's grade
    - verify: npm run queue:precheck
 
 ## Gotchas met
-None.
+- regress drifts 150 entries here against runner goldens; the same 150 drift on main, byte for byte.
+- --control does not apply to a dependency bump.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
