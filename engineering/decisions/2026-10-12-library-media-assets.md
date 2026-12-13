@@ -134,8 +134,13 @@ shows its file dialog and a drag-and-drop onto the Library accepts the same type
   when that is smaller, so a photo is never made bigger; a turned one takes the re-encode, which bakes the turn in.
   The cleaner keeps only the turn, so a phone's GPS goes either way. HEIC and AVIF have no readable JPEG quality and are
   written at 90. "Keep original" still keeps the file as it is. **GIF is refused** (`gifRefusal`), before it decodes;
-  a GIF already in a Library or a backup is kept (restore does not call the importer). Safari encodes through ImageIO,
-  whose 0 to 1 quality is not the libjpeg scale: measured exact in Chromium and Firefox only.
+  a GIF already in a Library or a backup is kept (restore does not call the importer). **The quality is measured, not
+  trusted** (`encodeAtMostQuality`): Safari encodes through ImageIO, whose 0 to 1 setting is not the libjpeg scale, and
+  an iPad simulator (iPadOS Safari 26.5) wrote tables that read q96 for 0.9 (harness run 49165753972 on #4153). The
+  importer reads each JPEG it writes back with `jpegQuality` and, only when it reads high, searches the setting down to
+  the highest that reads at or under the target; the same simulator then stored a q98 import at exactly q90. Chromium
+  and Firefox read back exact (q1 to q100) and encode once. The probe is `docs/scripts/ios-safari/import-quality-probe.js`
+  (`PROBE=import-quality`, run on the warm macOS harness).
 - **Photos are re-encoded on import (before 2026-12-13).** JPEG and HEIC always go through a canvas: capped to a
   2560 px long edge, written as JPEG at quality 0.88, record marked `original: false`. The
   re-encode is what removes the phone's GPS and EXIF from the stored bytes, and it bakes the EXIF
