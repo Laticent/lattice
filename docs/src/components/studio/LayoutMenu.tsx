@@ -499,12 +499,12 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		if (visit.current) visit.current.reshaped = true;
 		compose.current?.applyLayout(menu.index, { tokens, skeleton: starts ? target.skeleton : null });
 	};
-	const announce = (said: string, undo: () => boolean) =>
+	const announce = (said: string, what: 'title' | 'layout', undo: () => boolean) =>
 		notifyAction(said, {
 			label: 'Undo',
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
-				if (!undo()) notify("That slide changed, so the layout wasn't undone.");
+				if (!undo()) notify(`That slide changed, so the ${what} wasn't undone.`);
 			},
 		});
 	// Say what the visit changed: a title alone is not a new layout.
@@ -526,14 +526,14 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 				const info = c?.layoutOf(done.index);
 				if (!c || !info || (!done.titled && !done.reshaped)) return;
 				const node = info.original;
-				announce(wording(done, info.current), () => c.layoutOf(done.index)?.original === node && c.restoreLayout(done.index, done.original));
+				announce(wording(done, info.current), done.reshaped ? 'layout' : 'title', () => c.layoutOf(done.index)?.original === node && c.restoreLayout(done.index, done.original));
 			});
 			return;
 		}
 		const end = slidesNow.current[done.index];
 		if (end === undefined || end === done.start) return;
 		const cls = getClassTokens(end)[0] ?? 'content';
-		announce(wording(done, cls), () => slidesNow.current[done.index] === end && !!compose.current?.restoreLayout(done.index, done.original));
+		announce(wording(done, cls), done.titled && !done.reshaped ? 'title' : 'layout', () => slidesNow.current[done.index] === end && !!compose.current?.restoreLayout(done.index, done.original));
 	};
 
 	const s = shown.current;
