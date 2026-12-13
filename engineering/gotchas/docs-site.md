@@ -678,12 +678,12 @@ owe nothing here. See
   poster, a backup download) fails with `TypeError: Vitest cannot read the bytes of a jsdom Blob`, or
   times out waiting for a URL that never arrives (#4092: 23 tests in five Studio files).
 - **Cause:** vitest 5 swaps the global `URL` for one whose `createObjectURL` copies a jsdom `Blob` into a
-  Node `Blob`. To read the bytes it requires `jsdom/lib/generated/idl/utils.js` first (jsdom ≥ 28.1),
-  then `jsdom/lib/jsdom/living/generated/utils.js`. With `docs/` on jsdom 25 the first path is missing
-  from `docs/node_modules`, so Node climbs to the repository root's jsdom 29 and returns ITS
+  Node `Blob`. To read the bytes it requires `jsdom/lib/generated/idl/utils.js` by bare id (jsdom ≥ 28.1)
+  before `jsdom/lib/jsdom/living/generated/utils.js`. The docs run jsdom 25, so the first id is missing
+  from `docs/node_modules`; Node climbs to the repository root's jsdom 29 and returns ITS
   `implForWrapper`, which knows nothing of the docs copy's blobs.
-- **Fix:** keep `docs/` on the same jsdom line as the root (29.1.1 since the vitest 5 bump), so the first
-  path resolves inside `docs/`. A second jsdom copy in the tree brings this back.
+- **Fix:** `docs/patches/vitest+5.1.2.patch` resolves both ids from the jsdom copy vitest loaded. Its row
+  in `docs/patches/README.md` says when to drop it.
 - **To check by hand:** `cd docs && node -p "require('module').createRequire(require.resolve('vitest/package.json')).resolve('jsdom/lib/generated/idl/utils.js')"`
-  must print a path under `docs/node_modules`.
+  prints a path under the ROOT `node_modules`: the trap is still there, and only the patch keeps it shut.
 - **Found:** 2026-12-13, upgrading the docs to vitest 5.1.2.
