@@ -32,6 +32,7 @@ restore is), `putSyncedRow` (one name, one asset), the engine's `LibraryHooks`, 
 (`media-remote.ts`), "In your Google Drive" on the card. e2e `drive-sync.spec.ts` "a photo added on one device…"
 green on desktop, webkit-phone and gecko.
 P3 one file, many names is committed: `saveMedia` reuses a file holding the same bytes; delete and move-back remove it with the last record.
+P4 copy is committed: `storage-copy.ts`; screenshots still owed (one build with P5).
 
 ## Open questions
 None.

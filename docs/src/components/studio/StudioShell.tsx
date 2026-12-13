@@ -3,6 +3,7 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
 import { samplesBaseFor } from '@/lib/samples-base';
+import { backupNudgeLine } from './storage-copy';
 import './asset-render-hook';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -4462,7 +4463,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (shouldNudgeBackup(now)) {
 			markBackupNudged(now);
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
-			notifyAction(`${edited} decks live only in this browser.`, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
+			// With Drive connected the decks are in Drive too, so "only in this browser" would be false (§9.1).
+			const line = backupNudgeLine(edited);
+			if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
 		}
 	}, []);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
