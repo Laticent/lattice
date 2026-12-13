@@ -92,7 +92,9 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function destructuredNames(importer, spec) {
   const src = fs.readFileSync(importer, 'utf8');
   const q = `['"]${escapeRe(spec)}['"]`;
-  const all = src.match(new RegExp(`require\\(\\s*${q}\\s*\\)`, 'g')) || [];
+  // Every mention counts, a backtick one included: esbuild reads `require(\`x\`)` with no substitution as the same
+  // static require, so an uncounted one would share this proxy and read a name it never re-exports.
+  const all = src.match(new RegExp(`require\\(\\s*[\`'"]${escapeRe(spec)}[\`'"]\\s*\\)`, 'g')) || [];
   const plain = [...src.matchAll(new RegExp(`(?:const|let|var)\\s*\\{([^{}]*)\\}\\s*=\\s*require\\(\\s*${q}\\s*\\)`, 'g'))];
   const member = [...src.matchAll(new RegExp(`require\\(\\s*${q}\\s*\\)\\.([A-Za-z_$][\\w$]*)`, 'g'))];
   if (!all.length || plain.length + member.length !== all.length) return null;
@@ -127,7 +129,8 @@ const shareEsm = {
       const [rel, list] = args.path.split('?');
       const spec = JSON.stringify(specifierFor(path.join(ROOT, rel)));
       if (list !== undefined) return { contents: `export { ${list.split(',').join(', ')} } from ${spec};\n`, loader: 'js', resolveDir: OUT_DIR };
-      const hasDefault = /\bexport\s+default\b|\bas\s+default\b/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+      // `export default …`, `export { x as default }` and `export { default } from …` all give the module a default.
+      const hasDefault = /\bexport\s+default\b|\bas\s+default\b|\bexport\s*\{[^}]*\bdefault\b/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
       return { contents: `export * from ${spec};${hasDefault ? `\nexport { default } from ${spec};` : ''}\n`, loader: 'js', resolveDir: OUT_DIR };
     });
   },
