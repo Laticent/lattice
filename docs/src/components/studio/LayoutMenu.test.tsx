@@ -31,6 +31,8 @@ function setup() {
 		starterEditable: () => true,
 		applyLayout: vi.fn(() => true),
 		restoreLayout: vi.fn(() => true),
+		titleOf: vi.fn(async () => ({ heading: true, recorded: '', guess: null })),
+		setTitle: vi.fn(async () => false),
 	} as unknown as ComposeHandle;
 	const compose = { current: handle };
 	const anchor = document.createElement('button');
@@ -55,5 +57,58 @@ describe('the layout menu keeps its open question through a render where the sli
 		deck.echo(false);
 		deck.echo(true);
 		expect(screen.getByRole('button', { name: 'Replace text' })).toBeTruthy();
+	});
+});
+
+// THE TITLE FIELD (lente §3.4; moved here from a row on the slide's top edge, owner 2026-12-13): a slide with no heading names
+// itself in the menu. The guess is tagged and nothing is written until Save; a slide with a heading shows no field.
+describe('the layout menu’s title field', () => {
+	function open(title: { heading: boolean; recorded: string; guess: string | null }) {
+		const info = { current: 'stats', fit: () => 'keeps', original: {} };
+		const setTitle = vi.fn(async () => true);
+		const handle = {
+			layoutOf: () => info,
+			starterEditable: () => true,
+			applyLayout: vi.fn(() => true),
+			restoreLayout: vi.fn(() => true),
+			titleOf: vi.fn(async () => title),
+			setTitle,
+		} as unknown as ComposeHandle;
+		const anchor = document.createElement('button');
+		document.body.append(anchor);
+		render(<LayoutMenuHost req={{ slideIndex: 0, anchor }} onDone={vi.fn()} compose={{ current: handle }} slides={[STATS]} components={components} frontMatter="" axes={{}} phone={false} preview={{ options: {} as never }} />);
+		return { setTitle };
+	}
+
+	it('shows the guess, tagged, and writes it only on Save', async () => {
+		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
+		expect(field.value).toBe('By the numbers');
+		expect(screen.getByText('Guess')).toBeTruthy();
+		expect(setTitle).not.toHaveBeenCalled();
+		fireEvent.change(field, { target: { value: 'Figures that matter' } });
+		expect(screen.queryByText('Guess')).toBeNull();
+		expect(setTitle).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(setTitle).toHaveBeenCalledWith(0, 'Figures that matter');
+	});
+
+	it('Enter saves; a recorded title waits for a change', async () => {
+		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
+		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
+		expect(field.value).toBe('Figures');
+		expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.keyDown(field, { key: 'Enter' });
+		expect(setTitle).not.toHaveBeenCalled();
+		fireEvent.change(field, { target: { value: 'Figures, 2026' } });
+		fireEvent.keyDown(field, { key: 'Enter' });
+		expect(setTitle).toHaveBeenCalledWith(0, 'Figures, 2026');
+	});
+
+	it('shows no field on a slide with a heading', async () => {
+		open({ heading: true, recorded: '', guess: null });
+		await screen.findByRole('button', { name: 'Done' });
+		await act(async () => {});
+		expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
 	});
 });

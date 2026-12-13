@@ -7,6 +7,10 @@
 //   · Closing it, any way at all, keeps what was chosen. StudioShell then offers one Undo for the whole visit.
 //   · A layout that cannot read the slide's text starts from its example instead, and says so: it is its own group, and a pick
 //     there asks before it replaces anything.
+//   · A slide with no heading shows a Title field (lente §3.4): its record's title, or a guess from its own words marked as one.
+//     Nothing is written until Save (or Enter), and the title goes into the slide's record, never drawn. It lived in a row on the
+//     slide's top edge in Compose until the owner moved it here (2026-12-13): out of the way, and a blank deck's reserved bar no
+//     longer carries its height, so nothing on the page jumps for it.
 //   · A box under the button off the phone; the Studio's standard sheet on it (the one height every phone panel shares,
 //     components/ui/panel.tsx MOBILE_HEIGHT), with the same preview leading it.
 //
@@ -36,6 +40,8 @@ import { applyVariant, componentLooks, variantActive } from './slide-variants';
 export type LayoutChoice = { name: string; when: string; sample: string };
 /** One look of the current layout: its token ('' is the default look), its label, and whether it is the one in effect. */
 export type LayoutLook = { token: string; label: string; on: boolean };
+/** The slide's title as the menu reads it (`ComposeHandle.titleOf`): with a heading, the menu shows no field. */
+export type LayoutTitle = { heading: boolean; recorded: string; guess: string | null };
 
 export type LayoutMenuProps = {
 	open: boolean;
@@ -53,6 +59,10 @@ export type LayoutMenuProps = {
 	onLook: (token: string) => void;
 	onPick: (name: string, fresh: boolean) => void;
 	onClose: () => void;
+	/** The slide's title, or null while it is read (or when the menu has none to offer). */
+	title?: LayoutTitle | null;
+	/** Write a confirmed title into the slide's record. */
+	onTitle?: (title: string) => void;
 };
 
 
@@ -128,8 +138,21 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 	);
 }
 
-function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose }: LayoutMenuProps) {
+function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle }: LayoutMenuProps) {
 	const [confirm, setConfirm] = React.useState<string | null>(null);
+	// The title field's words, and whether the author has typed in it: an untouched guess is never written.
+	const [draft, setDraft] = React.useState('');
+	const [edited, setEdited] = React.useState(false);
+	const shownTitle = title && !title.heading ? title.recorded || title.guess || '' : '';
+	const [titleFrom, setTitleFrom] = React.useState(shownTitle);
+	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
+	if (titleFrom !== shownTitle) {
+		setTitleFrom(shownTitle);
+		if (!edited || (!!title?.recorded && title.recorded === draft.replace(/\s+/g, ' ').trim())) {
+			setDraft(shownTitle);
+			setEdited(false);
+		}
+	}
 	// How many previews the pool has given a frame since this open (`PreviewPool` onSettle), as `data-pool-held` on the menu: the
 	// signal a test waits on before it counts frames, instead of a guessed delay.
 	const [held, setHeld] = React.useState(0);
@@ -140,6 +163,8 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 		if (open) {
 			setConfirm(null);
 			setHeld(0);
+			setDraft(shownTitle);
+			setEdited(false);
 		}
 	}
 	const root = React.useRef<HTMLDivElement>(null);
@@ -147,6 +172,8 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 	const onKeyDown = (e: React.KeyboardEvent) => {
 		const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowLeft', 'ArrowRight'];
 		if (!keys.includes(e.key)) return;
+		// In the title field, the caret keys move the caret; Up and Down still walk the menu.
+		if ((e.target as HTMLElement).tagName === 'INPUT' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 		const items = [...(root.current?.querySelectorAll<HTMLElement>('[data-nav]') ?? [])];
 		const at = items.indexOf(document.activeElement as HTMLElement);
 		const inLooks = (document.activeElement as HTMLElement | null)?.hasAttribute('data-look');
@@ -238,6 +265,21 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 						<span className="block text-[12px] text-muted-foreground">Slide {slideNumber}</span>
 					</span>
 				</div>
+				{title && !title.heading && (
+					<TitleField
+						draft={draft}
+						guess={!edited && !title.recorded && !!title.guess && draft === title.guess}
+						saved={title.recorded}
+						onDraft={(t) => {
+							setDraft(t);
+							setEdited(true);
+						}}
+						onSave={() => {
+							const t = draft.replace(/\s+/g, ' ').trim();
+							if (t && t !== title.recorded) onTitle?.(t);
+						}}
+					/>
+				)}
 				{looks.length > 1 && (
 					<div className="px-1 pb-2">
 						<div id="lm-looks" className="pb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
@@ -288,13 +330,50 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 	);
 }
 
+/** The Title field: a slide with no heading names itself here. Save, or Enter, writes it; a guess is tagged until edited. */
+function TitleField({ draft, guess, saved, onDraft, onSave }: { draft: string; guess: boolean; saved: string; onDraft: (t: string) => void; onSave: () => void }) {
+	const value = draft.replace(/\s+/g, ' ').trim();
+	const canSave = !!value && value !== saved;
+	return (
+		<div className="px-1 pb-2">
+			<label htmlFor="lm-title" className="block pb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+				Title
+			</label>
+			<div className="flex items-center gap-1.5">
+				<input
+					id="lm-title"
+					type="text"
+					data-nav=""
+					value={draft}
+					placeholder="Name this slide"
+					aria-describedby="lm-title-note"
+					onChange={(e) => onDraft(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key !== 'Enter') return;
+						e.preventDefault();
+						if (canSave) onSave();
+					}}
+					className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-transparent px-3 text-[13px] font-semibold text-[var(--text-heading)] placeholder:font-medium placeholder:text-muted-foreground focus-visible:border-[var(--accent)] focus-visible:outline-none"
+				/>
+				{guess && <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">Guess</span>}
+				<button type="button" data-nav="" disabled={!canSave} onClick={onSave} className="min-h-11 shrink-0 rounded-lg border border-border px-3 text-[12.5px] font-medium text-[var(--accent)] disabled:opacity-40">
+					Save
+				</button>
+			</div>
+			<span id="lm-title-note" className="block pt-1 text-[12px] leading-snug text-muted-foreground">
+				{guess ? 'A guess from its own words. Check it, then Save.' : 'Never drawn: it names the slide in the outline, a lens and the chat.'}
+			</span>
+		</div>
+	);
+}
+
 // ── THE HOST — everything between Compose's request and the menu, in this lazy chunk rather than the shell ───────────────
 // What the menu offers for one slide, what each pick writes (through Compose, `applyLayout`: its own history step, shown at
 // once), and the one Undo for the whole visit on close (`restoreLayout`). The family on offer is the one the slide STARTED the
 // visit with, so the list does not reshuffle under the author's finger after each pick. It lived in StudioShell first, and put
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
-type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string };
+type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string; titled?: string };
 
 export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
@@ -362,6 +441,29 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const anyOn = looks.some((l) => variantActive(present, l.token));
 		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
 	}, [v, slides, components, axes, frontMatter, compose]);
+	// THE SLIDE'S TITLE, read for the open slide and again whenever its text changes (a new layout changes the guess, a save the record).
+	const [title, setTitle] = React.useState<{ index: number; chunk: string; value: LayoutTitle | null } | null>(null);
+	const titleKey = menu ? `${menu.index}\u0000${menu.chunk}` : '';
+	// biome-ignore lint/correctness/useExhaustiveDependencies: titleKey stands for the slide and its text.
+	React.useEffect(() => {
+		if (!menu) return;
+		const { index, chunk } = menu;
+		let live = true;
+		void compose.current?.titleOf(index).then((value) => {
+			if (live) setTitle({ index, chunk, value });
+		});
+		return () => {
+			live = false;
+		};
+	}, [titleKey, compose]);
+	const titleNow = title && menu && title.index === menu.index ? title.value : null;
+	const onTitle = (t: string) => {
+		const index = menu?.index;
+		if (index === undefined) return;
+		void compose.current?.setTitle(index, t).then((ok) => {
+			if (ok && visit.current?.index === index) visit.current.titled = t;
+		});
+	};
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
 	const shown = React.useRef<{ menu: NonNullable<typeof menu>; anchor: HTMLElement } | null>(null);
 	if (menu && req) shown.current = { menu, anchor: req.anchor };
@@ -384,7 +486,11 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const end = slidesNow.current[done.index];
 		if (end === undefined || end === done.start) return;
 		const cls = getClassTokens(end)[0] ?? 'content';
-		notifyAction(`Slide ${done.index + 1} is now ${cls}.`, {
+		// Say what the visit changed: a title alone is not a new layout.
+		const named = done.titled ? `titled “${done.titled}”` : '';
+		const sameLayout = end.replace(/<!--[\s\S]*?-->/g, '') === done.start.replace(/<!--[\s\S]*?-->/g, '') && cls === (getClassTokens(done.start)[0] ?? 'content') && getClassTokens(end).join(' ') === getClassTokens(done.start).join(' ');
+		const said = named && sameLayout ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
+		notifyAction(said, {
 			label: 'Undo',
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
@@ -414,6 +520,8 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			onLook={onLook}
 			onPick={onPick}
 			onClose={onClose}
+			title={titleNow}
+			onTitle={onTitle}
 		/>
 	);
 }

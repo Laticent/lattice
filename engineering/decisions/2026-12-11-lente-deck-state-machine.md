@@ -286,9 +286,13 @@ untitled panes the guess comes mostly from the pane's opening words (71), which 
 ("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
 four have no text to guess from. The rough ones are why a person still confirms each.
 
-- **In Compose**, the slide editor shows the slide's title at its top, editable, where the author also picks the
-  slide's variant; an untitled slide shows the guess there, marked as a guess. Editing it writes the heading when the
-  slide shows one, and the `title` field when it does not.
+- **In Compose**, the layout menu (the slide's layout button, where the author picks its look and layout) shows a
+  **Title** field on a slide with no heading: its `title` field, or the guess, marked as a guess. **Save** (or Enter)
+  writes the `title` field, never drawn; a slide with a heading shows no field, since its heading is its title, edited
+  where it stands. It was first built as a row on each slide's top edge. The owner moved it into the menu on
+  2026-12-13 (command center event `6310818d-01a0-4b76-afef-cb0c76c62913`: "move it into the slide editor popup where
+  you select variants and modifiers… better option and out of the way"). The row's 30px sat in the hidden bar a blank
+  deck reserves, so a pasted deck and the phone's start grid jumped (PR #4150).
 - **In the source editor**, the `title-missing` finding carries a text field, prefilled with the guess, and a **Done**
   button in place of a fix button. Done writes the `title` field into the slide's or pane's metadata record, through the one metadata writer
   (`lib/core/meta-edit.mjs`, `writeMeta`).

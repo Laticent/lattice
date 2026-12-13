@@ -755,13 +755,13 @@ function formatSyncPlugin() {
 	});
 }
 
-// THE LINT CORE, for the title row's guess (lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
+// THE LINT CORE, for the layout menu's title guess (`titleOf`; lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
 // loads ./deck-lint: the core is 256 KB the first slide does not need. Null until it arrives.
 // biome-ignore lint/suspicious/noExplicitAny: the lint core's own CJS shape.
 let titleCore: any = null;
 // biome-ignore lint/suspicious/noExplicitAny: as above.
 let titleCoreLoading: Promise<any> | null = null;
-// The title writer, once its first Done has loaded it (./title-writer).
+// The title writer, once the first title written has loaded it (./title-writer).
 let titleWriter: Awaited<ReturnType<typeof loadTitleWriter>> = null;
 const loadTitleCore = () =>
 	(titleCoreLoading ??= import('./deck-lint')
@@ -822,16 +822,6 @@ class SlideView {
 	private layoutBtn: HTMLButtonElement;
 	private ghostBtn: HTMLButtonElement;
 	private layoutSig = '';
-	// THE TITLE ROW — at the top of a slide that has no heading: its record title, or a guess from its own words marked as
-	// one, editable, with Done. A slide with a heading shows no row: its heading is its title, edited where it stands. Done
-	// writes `title=` into the slide's record, never drawn (engineering/decisions/2026-12-11-lente-deck-state-machine.md
-	// §3.4; the owner, 2026-12-11: "editable at the top of the slide editor where one could choose slide variants").
-	private titleRow: HTMLElement;
-	private titleInput: HTMLInputElement;
-	private titleTag: HTMLElement;
-	private titleDone: HTMLButtonElement;
-	private titleSig = '';
-	private titleSaved = '';
 	constructor(
 		node: PMNode,
 		public view: EditorView,
@@ -925,44 +915,8 @@ class SlideView {
 		// nothing to show takes its divider with it, no sibling rule needed.
 		pill.append(fixed, this.fmtGroup);
 
-		this.titleRow = document.createElement('div');
-		this.titleRow.className = 'cs-sb-title';
-		this.titleRow.setAttribute('role', 'group');
-		this.titleRow.setAttribute('aria-label', 'Slide title');
-		this.titleInput = document.createElement('input');
-		this.titleInput.type = 'text';
-		this.titleInput.className = 'cs-title-input';
-		this.titleInput.placeholder = 'Name this slide';
-		this.titleInput.setAttribute('aria-label', 'Slide title');
-		this.titleTag = document.createElement('span');
-		this.titleTag.className = 'cs-title-tag';
-		this.titleTag.textContent = 'Guess';
-		this.titleDone = document.createElement('button');
-		this.titleDone.type = 'button';
-		this.titleDone.className = 'cs-title-done';
-		this.titleDone.textContent = 'Done';
-		this.titleInput.addEventListener('input', () => this.syncTitleDone(), { signal: this.ac.signal });
-		this.titleInput.addEventListener('keydown', (e) => {
-			if (e.key === 'Enter') {
-				e.preventDefault();
-				this.commitTitle();
-			} else if (e.key === 'Escape') {
-				e.preventDefault();
-				this.titleSig = '';
-				this.syncTitle();
-				this.view.focus();
-			}
-		}, { signal: this.ac.signal });
-		this.titleDone.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
-		this.titleDone.addEventListener('click', (e) => {
-			e.preventDefault();
-			this.commitTitle();
-		}, { signal: this.ac.signal });
-		this.titleRow.append(this.titleInput, this.titleTag, this.titleDone);
-
-		bar.append(line, pill, this.ghostBtn, this.titleRow);
+		bar.append(line, pill, this.ghostBtn);
 		this.syncLayout();
-		this.syncTitle();
 		const content = document.createElement('div');
 		content.className = 'cs-slide-content';
 		dom.append(bar, content);
@@ -1285,75 +1239,6 @@ class SlideView {
 		// The quiet copy is a second way to the same menu: one tab stop per slide is the pill's button.
 		this.ghostBtn.tabIndex = -1;
 	}
-	/** Show the title row on a slide with no heading: the record's title, else the guess (tagged), else an empty field. */
-	private syncTitle() {
-		const node = this.node;
-		let heading = false;
-		node.descendants((n) => {
-			if (heading) return false;
-			if (n.type.name === 'heading') heading = true;
-			return !heading;
-		});
-		const directives = (node.attrs.directives as string[]) || [];
-		const recorded = heading ? '' : String(readMetaField(directives.join('\n'), 'title').value ?? '').trim();
-		const sig = heading ? 'h' : `${recorded}\u0000${node.textContent}\u0000${directives.join('\n')}`;
-		if (sig === this.titleSig) return;
-		// Never replace what the author is typing in the field.
-		if (document.activeElement === this.titleInput && this.titleSig && !heading) return;
-		this.titleSig = sig;
-		this.titleRow.hidden = heading;
-		if (heading) return;
-		// The row is on screen: fetch the writer now, so Done writes at once (./title-writer).
-		if (!titleWriter) void loadTitleWriter().then((w) => (titleWriter ??= w));
-		// The guess comes from the lint core (lib/authoring/slide-titles.js), the same one `lattice lint` prints. Until it has
-		// loaded the field shows the record's title or stays empty, and it fills in once the core arrives.
-		const core = titleCore;
-		if (!core && !recorded) {
-			void loadTitleCore().then((c) => {
-				if (!c || this.ac.signal.aborted) return;
-				this.titleSig = '';
-				this.syncTitle();
-			});
-		}
-		const guess = recorded || !core ? null : core.titleGuess(serializeSlideNode(node), { layout: slideComponent(node) });
-		this.titleSaved = recorded;
-		this.titleInput.value = recorded || guess || '';
-		this.titleTag.hidden = !(!recorded && guess);
-		this.titleInput.disabled = this.locked;
-		this.syncTitleDone();
-	}
-	private syncTitleDone() {
-		const v = this.titleInput.value.trim();
-		this.titleDone.disabled = this.locked || !v || v === this.titleSaved;
-		// Once edited, the words are the author's, not a guess.
-		if (this.titleSaved === '' && !this.titleTag.hidden && document.activeElement === this.titleInput) this.titleTag.hidden = true;
-	}
-	/** Write the field's title into the slide's record (`title=`), adding a record when the slide has none. One undo step. */
-	private commitTitle() {
-		const value = this.titleInput.value.replace(/\s+/g, ' ').trim();
-		if (!value || value === this.titleSaved || this.locked) return;
-		const pos = this.getPos();
-		const node = this.view.state.doc.nodeAt(pos);
-		if (!node || node.type.name !== 'slide') return;
-		const writer = titleWriter;
-		if (!writer) {
-			// The writer (docs/src/components/studio/slide-title-edit.mjs) loads on the first Done, then this writes the title.
-			void loadTitleWriter().then((w) => {
-				titleWriter = w;
-				if (w && !this.ac.signal.aborted) this.commitTitle();
-			});
-			return;
-		}
-		const directives = [...((node.attrs.directives as string[]) || [])];
-		const at = directives.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
-		const written = writer.setTitleField(at >= 0 ? directives[at] : '', value);
-		if (!written) return;
-		if (at >= 0) directives[at] = written;
-		else directives.unshift(written);
-		this.titleSig = '';
-		this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }));
-		this.view.focus();
-	}
 	private toggleCollapse() {
 		// Folding or unfolding closes an open note: its pill may be one the fold hides, and a panel with no visible pill is a dead end.
 		// Its words are written first (`btn` does it on every control, and asks again here for the answer), because the panel leaves the page
@@ -1372,7 +1257,6 @@ class SlideView {
 		this.dom.classList.toggle('cs-slide-locked', this.locked);
 		this.dom.dataset.directives = JSON.stringify((node.attrs.directives as string[]) || []);
 		this.syncLayout();
-		this.syncTitle();
 		this.applyDecos(decorations);
 		return true;
 	}
@@ -2786,6 +2670,13 @@ export type ComposeHandle = {
 	applyLayout: (index: number, choice: { tokens: string[]; skeleton: string | null }) => boolean;
 	/** Put slide `index` back as `layoutOf` read it: the layout menu's Undo, one step for a whole visit. */
 	restoreLayout: (index: number, original: unknown) => boolean;
+	/** The layout menu's title field for slide `index` (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4): whether
+	 *  the slide has a heading (then its heading is its title, and the menu shows no field), the title in its record, and a guess
+	 *  from its own words (the lint core's `titleGuess`, loaded on demand). Null when the slide is gone or locked. */
+	titleOf: (index: number) => Promise<{ heading: boolean; recorded: string; guess: string | null } | null>;
+	/** Write `title` into slide `index`'s record (`title=`, never drawn), adding a record when it has none, as its own history step.
+	 *  False when nothing changed. */
+	setTitle: (index: number, title: string) => Promise<boolean>;
 	/** The selected text, whatever block it is in ('' when nothing is selected): what ⌘F seeds the find bar with. */
 	selectedText: () => string;
 	/** The find bar's way into Compose (lib/compose/find-target.ts): ProseMirror's search, highlighting in the slides. */
@@ -3188,6 +3079,50 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			const tr = restoreSlide(v.state, pos, original as PMNode);
 			if (!tr) return false;
 			v.dispatch(tr.setMeta(STEP_LABEL, 'Undo layout change'));
+			return true;
+		},
+		async titleOf(index: number) {
+			const read = () => {
+				const v = viewRef.current;
+				if (!v || index < 0 || index >= v.state.doc.childCount) return null;
+				const slide = v.state.doc.child(index);
+				return layoutBlocker(slide) ? null : slide;
+			};
+			const first = read();
+			if (!first) return null;
+			let heading = false;
+			first.descendants((n) => {
+				if (n.type.name === 'heading') heading = true;
+				return !heading;
+			});
+			if (heading) return { heading, recorded: '', guess: null };
+			const recorded = String(readMetaField(((first.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
+			if (recorded) return { heading, recorded, guess: null };
+			// The guess comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide again once
+			// it has loaded, since the author may have typed meanwhile.
+			const core = titleCore ?? (await loadTitleCore());
+			const slide = read();
+			if (!slide) return null;
+			return { heading, recorded, guess: core ? core.titleGuess(serializeSlideNode(slide), { layout: slideComponent(slide) }) || null : null };
+		},
+		async setTitle(index: number, title: string) {
+			const value = title.replace(/\s+/g, ' ').trim();
+			if (!value) return false;
+			// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
+			const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
+			const v = viewRef.current;
+			if (!writer || !v || index < 0 || index >= v.state.doc.childCount) return false;
+			let pos = 0;
+			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
+			const node = v.state.doc.child(index);
+			if (layoutBlocker(node)) return false;
+			const directives = [...((node.attrs.directives as string[]) || [])];
+			const at = directives.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
+			const written = writer.setTitleField(at >= 0 ? directives[at] : '', value);
+			if (!written || (at >= 0 && written === directives[at])) return false;
+			if (at >= 0) directives[at] = written;
+			else directives.unshift(written);
+			v.dispatch(v.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Name slide'));
 			return true;
 		},
 		applyHistory(text: string) {
@@ -4326,17 +4261,6 @@ function ComposeStyles() {
 			.cs-sb-layout[aria-expanded="true"]{color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
 			.cs-sb-layout:disabled{opacity:.5;cursor:default}
 			.cs-sb-layout:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
-			/* The title row (§3.4): only on a slide with no heading. A quiet field on the slide's top edge; the Guess tag says the words are the
-			   rule's, not the author's, until Done. Tokens only. */
-			.cs-sb-title{grid-column:1/-1;justify-self:stretch;display:flex;align-items:center;gap:6px;min-width:0;margin:4px 0 0;padding:0;font-family:var(--font-sans,system-ui,sans-serif)}
-			.cs-sb-title[hidden]{display:none}
-			.cs-title-input{flex:1 1 auto;min-width:0;height:26px;padding:0 8px;border:1px dashed var(--border,#e4eaf2);border-radius:6px;background:transparent;color:var(--text-heading,#0a1628);font:inherit;font-size:13px;font-weight:600;text-overflow:ellipsis}
-			.cs-title-input:focus{outline:none;border-style:solid;border-color:var(--accent,#2563eb)}
-			.cs-title-input::placeholder{color:var(--text-muted,#6b7f9a);font-weight:500}
-			.cs-title-tag{flex:none;padding:1px 6px;border-radius:999px;background:var(--accent-soft,rgba(37,99,235,.1));color:var(--accent,#2563eb);font-size:10px;font-weight:600;letter-spacing:.02em}
-			.cs-title-tag[hidden]{display:none}
-			.cs-title-done{flex:none;height:24px;padding:0 9px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:transparent;color:var(--accent,#2563eb);font-size:11px;font-weight:600;cursor:pointer}
-			.cs-title-done:disabled{opacity:.4;cursor:default}
 			.cs-sb-ghost{grid-area:1/1;justify-self:center;z-index:1;background:var(--bg,#fff);color:var(--text-muted,#6b7f9a);font-weight:500;padding:0 6px 0 9px}
 			.cs-sb-ghost:hover:not(:disabled){border-color:var(--border,#e4eaf2)}
 			.cs-slide-active > .cs-slide-bar > .cs-sb-ghost{visibility:hidden}
