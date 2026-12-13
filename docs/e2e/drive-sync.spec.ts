@@ -229,7 +229,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await expect(a.locator('[data-media-card="site-plan"]')).toBeVisible();
 		// Its record and its bytes reach Drive.
 		const record = () => drive.files().find((f) => /^Lattice\/\.lattice\/media\/[^/]+\.json$/.test(f.path) && !f.trashed);
-		await expect.poll(() => (record() ? new TextDecoder().decode(record()?.bytes) : ''), CADENCE).toContain('"name":"site-plan"');
+		await expect.poll(() => (record() ? new TextDecoder().decode(record()?.bytes ?? new Uint8Array()) : ''), CADENCE).toContain('"name":"site-plan"');
 		await expect.poll(() => drive.files().some((f) => /^Lattice\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed), CADENCE).toBe(true);
 
 		// B connects: the card appears in B's Library, and its picture draws.
