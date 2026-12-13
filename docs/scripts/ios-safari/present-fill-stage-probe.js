@@ -5,6 +5,7 @@
  * the Stage's "Tap or click to fill the screen" hint and one tap there?
  *
  * Console window (the Studio, Present open):
+ *   latticeFillPresentAt()         once the Studio has hydrated: where the driver's real click opens Present
  *   latticeFillPresentOpen(ms)     Present is open; the Stage launcher is offered (an iPad is at or above `md`)
  *   latticeFillButton(ms)          the console's Fill Stage once the Stage has reported: `data-stage-fill` and `aria-pressed`
  *   latticeFillNotice()            the console's notices (the "Tap or click the Stage once" line on the hint path)
@@ -30,11 +31,24 @@ function latticeFillHelpers() {
 		}
 	};
 	const dialog = () => document.querySelector('[role="dialog"][aria-label="Present"]');
-	const button = (label, within = dialog() || document) => [...within.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || '') === label);
-	const presentButton = () => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent || '').trim() === 'Present');
+	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+	const button = (label, within = dialog() || document) => [...within.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') || '') === label);
+	/** The Studio's own Present button: the visible one (the pre-paint skeleton and a phone's bar keep other copies). */
+	const presentButton = () => [...document.querySelectorAll('button')].find((b) => visible(b) && (b.textContent.trim() === 'Present' || b.getAttribute('aria-label') === 'Present'));
 	const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 	const fsOn = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-	return { sleep, until, dialog, button, presentButton, fsEl, fsOn };
+	return { sleep, until, dialog, visible, button, presentButton, fsEl, fsOn };
+}
+
+/** Where the driver's real click or touch opens Present, once the Studio has hydrated. Before its first render the header
+ * is the pre-paint skeleton, whose Present button has no handler (present-keepalive-probe.js waits on the same signal). */
+async function latticeFillPresentAt() {
+	const h = latticeFillHelpers();
+	await h.until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render");
+	const b = await h.until(() => h.presentButton(), 30000, 'the Present button');
+	b.scrollIntoView({ block: 'center' });
+	const r = b.getBoundingClientRect();
+	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
 }
 
 async function latticeFillPresentOpen(ms = 30000) {
@@ -91,4 +105,4 @@ function latticeFillChecks(r) {
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillChecks });

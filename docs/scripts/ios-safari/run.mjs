@@ -1565,9 +1565,16 @@ async function runPresentFillStageProbe(id) {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await call("latticeFillHelpers().until(() => latticeFillHelpers().presentButton(), 150000, 'the Present button')");
-		await elementClick('latticeFillHelpers().presentButton()');
-		r.present = await call('latticeFillPresentOpen(30000)');
+		// Present opens from a real click; a touch at the button is the fallback, as the keep-alive probe does.
+		const at = await call('latticeFillPresentAt()');
+		try {
+			await elementClick('latticeFillHelpers().presentButton()');
+			r.present = await call('latticeFillPresentOpen(30000)');
+		} catch (e) {
+			console.log(`${LABEL}: the Present click did not open Present (${String(e.message).slice(0, 160)}); a touch instead`);
+			await touchTap(at.x, at.y);
+			r.present = await call('latticeFillPresentOpen(30000)');
+		}
 		const consoleHandle = await wd('GET', `/session/${id}/window`);
 		const before = await wd('GET', `/session/${id}/window/handles`);
 		await elementClick("latticeFillHelpers().button('Stage')");
@@ -1593,9 +1600,14 @@ async function runPresentFillStageProbe(id) {
 		shot('stage-after-press');
 		const taps = [];
 		if (!r.afterPress.full && r.afterPress.hint) {
-			await elementClick('document.body');
-			let st = await call('latticeFillStageState(5000)');
-			taps.push(st.full ? 'an element click filled it' : 'an element click did not');
+			let st = r.afterPress;
+			try {
+				await elementClick('document.body');
+				st = await call('latticeFillStageState(5000)');
+				taps.push(st.full ? 'an element click filled it' : 'an element click did not');
+			} catch (e) {
+				taps.push(`an element click failed (${String(e.message).slice(0, 80)})`);
+			}
 			if (!st.full) {
 				const at = await call('latticeFillStageTapAt()');
 				await touchTap(at.x, at.y);

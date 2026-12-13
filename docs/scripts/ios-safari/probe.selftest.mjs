@@ -435,7 +435,7 @@ if (process.env.PROBE === 'present-fill-stage') {
 		let error = '';
 		try {
 			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await call(page, "latticeFillHelpers().until(() => latticeFillHelpers().presentButton(), 150000, 'the Present button')");
+			await call(page, 'latticeFillPresentAt()');
 			await page.getByRole('button', { name: 'Present', exact: true }).click();
 			r.present = await call(page, 'latticeFillPresentOpen(30000)');
 			const popup = context.waitForEvent('page');
