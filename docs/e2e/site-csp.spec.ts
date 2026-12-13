@@ -11,8 +11,8 @@ import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 // that admits nothing else. What no build step can see is code that builds a script or a
 // style AT RUN TIME, or loads something from another origin. The browser reports each of
 // those as a `securitypolicyviolation` event, and this spec fails on any. It also drives the
-// two features a policy most easily breaks while they still look fine: the search (Pagefind
-// loads a module and WebAssembly, and CommandMenu swallows a load failure into "no doc
+// two features a policy most easily breaks while they still look fine: the search (⌘K loads a
+// module and fetches the index, and CommandMenu swallows a load failure into "no doc
 // results") and the palette/mode controls (their label rules were a runtime <style> until
 // this change).
 //

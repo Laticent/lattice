@@ -56,6 +56,7 @@ describe('the docs index and the menu', () => {
 		expect(search.search('watrefall')[0]?.url).toBe('/components/chart/waterfall/');
 		expect(search.search('bridge total')[0]).toMatchObject({ url: '/components/chart/waterfall/', line: 'Bridge a total' });
 		expect(search.search('w')).toEqual([]);
+		expect(search.search('wa')[0]?.url, 'the word being typed is a prefix from two letters').toBe('/components/chart/waterfall/');
 	});
 
 	it('refuses an index from another version, or one that is missing', async () => {

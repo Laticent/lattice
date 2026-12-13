@@ -223,6 +223,9 @@ Measured on the built site, both engines over the same 190 pages and the 44 grad
   1.5–3.
 - **One download.** The index is 951 KB, fetched once and cached; Pagefind fetched 211 KB on the first search and
   more on each new query (684 KB over the 44 queries, §Cost).
+- **The word being typed is a prefix from two letters**, every other word from three: "wa" shows the waterfall
+  page. A two-letter prefix anywhere in the query cost half a point ("of", "in" expand to noise).
+- The index starts loading when ⌘K opens, not on the first keystroke: its parse is about 120 ms in Node.
 - A result row shows the first heading holding a matched word, else the page's description.
 
 The 75 pages built beyond the bake-off's 115 (plugin Learn pages, specs) compete for the same queries, and the

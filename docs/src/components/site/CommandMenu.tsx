@@ -128,8 +128,14 @@ export function CommandMenu({
 		onOpenChange(false);
 	};
 
-	// The docs index loads once, on the first query: the module (MiniSearch, about 6 KB gzipped) and the index (fetched,
-	// then cached by the browser). A failed load leaves the menu without document results until the next page.
+	// Start the load when the menu opens, so the parse lands while the visitor is still reaching for the keys rather
+	// than on their first keystroke (about 120 ms for the 951 KB index in Node; more on a phone).
+	React.useEffect(() => {
+		if (open) index.current ??= loadIndex(searchIndexUrl);
+	}, [open, searchIndexUrl]);
+	// The docs index loads once, when the menu opens or on its first query: the module (MiniSearch, about 6 KB gzipped)
+	// and the index (fetched, then cached by the browser). A failed load leaves the menu without document results until
+	// the next page.
 	React.useEffect(() => {
 		const q = query.trim();
 		if (!q) {
@@ -137,7 +143,7 @@ export function CommandMenu({
 			return;
 		}
 		let canceled = false;
-		index.current ??= import('../../lib/docs-search-client').then((m) => m.loadDocsSearch(searchIndexUrl));
+		index.current ??= loadIndex(searchIndexUrl);
 		index.current.then(
 			(search) => {
 				if (!canceled) setDocs(search.search(q));
@@ -318,6 +324,8 @@ export function CommandMenu({
 		</CommandDialog>
 	);
 }
+
+const loadIndex = (url: string) => import('../../lib/docs-search-client').then((m) => m.loadDocsSearch(url));
 
 // Render the present groups with a separator before every group after the first.
 function joinGroups(groups: (React.ReactElement | false)[]): React.ReactNode {

@@ -13,9 +13,11 @@ export const DOCS_INDEX_PATH = 'search/docs-index.json';
 /** Bumped when the fields or the extraction change; the menu ignores an index from another version. */
 export const DOCS_SEARCH_VERSION = 1;
 
-/** One edit, two from eight letters: the Studio's budget. A word is a prefix from three letters. */
+/** One edit, two from eight letters: the Studio's budget. A word is a prefix from three letters, and the word being
+ *  typed (the last) from two, so "wa" already shows "waterfall". A two-letter prefix in the middle of a query ("of",
+ *  "in") only adds noise: allowing it cost half a point on the graded set. */
 const fuzzy = (term) => (term.length >= 8 ? 2 : term.length >= 4 ? 1 : 0);
-const prefix = (term) => term.length >= 3;
+const prefix = (term, i, terms) => term.length >= 3 || (term.length === 2 && i === terms.length - 1);
 
 // MiniSearch's own word split (SPACE_OR_PUNCTUATION), plus each hyphenated word joined: a page about `front-matter`
 // is also found by "frontmatter", which is how people type it.
