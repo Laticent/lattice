@@ -7,9 +7,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { notifyAction } from '@/lib/notify';
 import type { ComposeHandle } from './ComposeView';
 import { LayoutMenuHost } from './LayoutMenu';
 import type { ComponentEntry } from './SlidePicker';
+
+vi.mock('@/lib/notify', () => ({ notify: vi.fn(), notifyAction: vi.fn() }));
 
 // The previews are frames; this test is about the menu's state, so they draw nothing.
 vi.mock('./preview-pool', () => ({
@@ -125,5 +128,30 @@ describe('the layout menu’s title field', () => {
 		await screen.findByRole('button', { name: 'Done' });
 		await act(async () => {});
 		expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+	});
+});
+
+describe('the close toast after a title-only visit', () => {
+	it('says the slide is titled, not that it has a new layout', async () => {
+		const info = { current: 'stats', fit: () => 'keeps', original: {} };
+		const handle = {
+			layoutOf: () => info,
+			starterEditable: () => true,
+			applyLayout: vi.fn(() => true),
+			restoreLayout: vi.fn(() => true),
+			titleOf: vi.fn(async () => ({ heading: false, recorded: '', guess: null })),
+			setTitle: vi.fn(async () => true),
+		} as unknown as ComposeHandle;
+		const anchor = document.createElement('button');
+		document.body.append(anchor);
+		const props = { req: { slideIndex: 0, anchor }, onDone: vi.fn(), compose: { current: handle }, components, frontMatter: '', axes: {}, phone: false, preview: { options: {} as never } };
+		const view = render(<LayoutMenuHost {...props} slides={[STATS]} />);
+		const field = await screen.findByRole('textbox', { name: 'Title' });
+		fireEvent.change(field, { target: { value: 'Figures' } });
+		await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+		const titled = STATS.replace('layout=stats', 'layout=stats, title=Figures');
+		view.rerender(<LayoutMenuHost {...props} slides={[titled]} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		expect(notifyAction).toHaveBeenCalledWith('Slide 1 is titled “Figures”.', expect.anything());
 	});
 });

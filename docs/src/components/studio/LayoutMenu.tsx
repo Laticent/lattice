@@ -388,7 +388,7 @@ function TitleField({ draft, guess, saved, onDraft, onSave }: { draft: string; g
 // visit with, so the list does not reshuffle under the author's finger after each pick. It lived in StudioShell first, and put
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
-type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string; titled?: string };
+type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string; titled?: string; reshaped?: boolean };
 
 export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
@@ -486,12 +486,14 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	const onLook = (token: string) => {
 		if (!menu) return;
 		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes, menu.variantRequires);
+		if (visit.current) visit.current.reshaped = true;
 		compose.current?.applyLayout(menu.index, { tokens: getClassTokens(next), skeleton: null });
 	};
 	const onPick = (name: string, starts: boolean) => {
 		const target = components.find((x) => x.name === name);
 		if (!menu || !target) return;
 		const tokens = [name, ...keptModifiers(getClassTokens(menu.chunk), menu.cur)];
+		if (visit.current) visit.current.reshaped = true;
 		compose.current?.applyLayout(menu.index, { tokens, skeleton: starts ? target.skeleton : null });
 	};
 	const onClose = () => {
@@ -504,8 +506,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const cls = getClassTokens(end)[0] ?? 'content';
 		// Say what the visit changed: a title alone is not a new layout.
 		const named = done.titled ? `titled “${done.titled}”` : '';
-		const sameLayout = end.replace(/<!--[\s\S]*?-->/g, '') === done.start.replace(/<!--[\s\S]*?-->/g, '') && getClassTokens(end).join(' ') === getClassTokens(done.start).join(' ');
-		const said = named && sameLayout ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
+		const said = named && !done.reshaped ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
 		notifyAction(said, {
 			label: 'Undo',
 			onClick: () => {
