@@ -422,7 +422,7 @@ describe('checkRelay: relay once (owner, 2026-12-13: "i need the human workload 
       `nobody should fix #${PR}`, `fix #${PR}, it broke things`, `fix #${PR} then roll it back`, `fix #${PR} and enable automerge`, `fix #${PR}, then arm it`, `fix #${PR}, never mind`, `fix #${PR} nevermind`, `fix #${PR} disregard`, `fix #${PR} belay that`, `fix #${PR}, wrong PR, I meant 4000`, `fix #${PR} oops`, `fix #${PR} typo`, `fix #${PR} hang on`, `fix #${PR} one sec`, `fix #${PR} but keep it parked`, `fix #${PR} maybe`];
     for (const w of held) assert.match(problems(said(w)), /holds, stops, merges or approves/, w);
     const remarks = [`who will fix #${PR}?`, `should we fix #${PR}?`, `did anyone fix #${PR}?`, `why did you fix #${PR}`, `#${PR}'s address is wrong`, `see https://x/fix/#${PR}`,
-      `\`fix\` in #${PR} broke`.replace('broke', 'matters'), `Fix #${PR}?`, `fix #${PR}?? ok`, `#${PR} continue? y`, `#${PR} is parked, fix it`, `please fix #${PR}?`, `can we fix #${PR}? then ship`, `fix it, #${PR} is unrelated`, `fix this first, then look at #${PR}`, `fix it\n> #${PR} failed CI`, `get it back to very high, #${PR}`];
+      `\`fix\` in #${PR} broke`.replace('broke', 'matters'), `Fix #${PR}?`, `fix #${PR}?? ok`, `#${PR} continue? y`, `#${PR} is parked, fix it`, `please fix #${PR}?`, `can we fix #${PR}? then ship`, `fix it, #${PR} is unrelated`, `fix this first, then look at #${PR}`, `fix it\n> #${PR} failed CI`, `get it back to very high, #${PR}`, `fix #${PR} is done`, `fix #${PR} was the old plan`, `fix #${PR} is what jr said`, `#${PR}: address is in the card`, `#${PR}'s fix is in`];
     for (const w of remarks) assert.match(problems(said(w)), /does not open by sending|holds, stops/, w);
   });
 

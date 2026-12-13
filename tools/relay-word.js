@@ -65,6 +65,9 @@ function sendsWorkOn(said, pr) {
   const rest = t.slice(ask ? ask[0].length : 0);
   // The order names the PR itself: "fix it — #N is unrelated" must not free #N (checker, 2026-12-13).
   const target = `#${pr}`;
+  // "fix #4134 is done" opens like an order but describes the PR (checker, 2026-12-13): a verb of being
+  // or saying right after #N makes it a remark.
+  if (new RegExp(`#${pr}(?:'s|\\s+(?:is|was|were|are|said|says))\\b|\\b${FREE_VERB}\\s+(?:is|was)\\b`, 'i').test(t)) return false;
   return (
     new RegExp(`^${FREE_VERB}\\s+${target}\\b`, 'i').test(rest) ||
     new RegExp(`^get\\s+${target}(?:\\s+back)?\\s+to\\b`, 'i').test(rest) ||

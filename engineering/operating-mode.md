@@ -58,7 +58,7 @@ least 4 hours out: "→ default: <the call> at HH:MM UTC unless you say no". If 
 then, the command center applies it and names it in one line at its next report; "hold" or any answer
 stops it. The calls: an issue label (no workflow merges or arms on one), a milestone, a board column;
 archiving a session only when it is not the command center, a desk, pinned or `needs:owner`, holds no
-baton and has no unpushed work (`archiveVerdict` checks 1, 3 and 4, read fresh:
+baton and reads `unpushed_work: false` fresh, with no other path (`workflow/fleet.md` archive checks 1, 3 and 4:
 an archive loses unpushed files for good and frees the baton, `workflow/fleet.md`); closing a stale PR,
 a named exception to row 5 because it reopens, only when no live session holds it and it is not a bot's. **Never by silence:** a merge, a revert, a release, `afk`, rows 2-5 above, a security or
 secret change, and anything I said to wait for. Those keep needing my word.
