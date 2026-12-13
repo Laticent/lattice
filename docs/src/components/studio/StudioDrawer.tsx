@@ -426,8 +426,9 @@ export function StudioDrawer({
 				</ScrollFade>
 				{/* THE FOOTER, pinned below the scroller at every level (owner, 2026-12-13): Settings, and the one-tap
 				    light / dark pair. Settings comes after the everyday rows (Material's drawer, macOS's order) but
-				    never scrolls below the fold. The theme is chosen in Settings › Appearance. */}
-				<div className="flex shrink-0 items-stretch gap-2 border-t border-border px-4 pt-2 pb-3">
+				    never scrolls below the fold. The theme is chosen in Settings › Appearance. No rule above it: when the
+				    list fits, a line is noise, and when it scrolls, the ScrollFade above already says there is more. */}
+				<div className="flex shrink-0 items-stretch gap-2 px-4 pt-1 pb-3">
 					<div className="min-w-0 flex-1">
 						<Block>
 							<Row icon={<SettingsCog className="size-[18px]" />} label={STUDIO_MENU_LABEL.settings} onClick={go(onSettings)} />
