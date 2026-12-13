@@ -1,0 +1,72 @@
+---
+title: 🗄️ Storage B4 · S6b sync follow-on
+owner: John Luke Picard · session_01DPMMjFqscnQ2AnXevV8eeX
+branch: feat/vault-sync-follow-on
+pr: 4162
+role: worker
+desk: none
+tags:
+  - line:storage-vault
+  - plan:issue-3581
+  - origin:desk-storage
+line: storage-vault
+state: working
+updated: 2026-12-13T21:25:54Z
+budget: 0 of 2 agent runs (Opus), 1 checker and 1 card grader (owner, event 944037cc)
+goal: the six Drive sync pieces moved out of
+waits_on: none
+unblocks: sync leaving the flag
+shipped: null
+read_first: docs/src/lib/drive-sync/README.md
+claims:
+  - test:docs/e2e/deck-vault.spec.ts#148
+  - pr:4159 post-merge steps
+---
+
+## Where it stands
+P1 compaction is committed (a1c0a72): lease on the deck folder, `compactDoc` + `holds` in deck-doc.ts,
+`DeckVault.syncCompact` / `syncDropCompacted`, Drive format 2, README §Compaction, changeset. Unit tests green,
+failing arms checked (compaction off, drop off, lease ignored each fail).
+
+## Open questions
+None.
+
+## Next steps, in order
+1. **P2 · Photos and videos on other devices, big files on open**
+   - why: a Library photo's bytes sync but its record does not, so another device never lists it
+   - where: components/studio/media-store.ts, media-vault.ts, lib/drive-sync/scope.ts
+   - done when: a photo added on device A is listed on device B; a big one downloads when opened
+   - evidence: unit test over the fake Drive; e2e on three engines
+   - verify: checker
+2. **P3 · One file saved under two names uploads once**
+   - why: the same photo imported twice is two uploads
+   - where: media-store.ts import path, or the engine push
+   - done when: a second import of the same bytes makes no second upload
+   - evidence: unit test counting writes
+   - verify: checker
+3. **P4 · Copy rewrite (§9.1)**
+   - why: strings that say nothing leaves the device
+   - where: the §2.5 list
+   - done when: every string is true with and without Drive
+   - evidence: screenshots at 1440, 820, 390
+   - verify: prose-checker skipped (budget); self-read
+4. **P5 · Per-slide review of an outside edit**
+   - why: design §7, §6.4 review
+   - where: Library / Studio
+   - done when: typed rows, Lattice default, Apply N choices, Undo through Filo
+   - evidence: e2e, screenshots
+   - verify: checker
+5. **P6 · Gates, checker, card; #4159 standup when it merges**
+   - why: the merge gate
+   - where: the PR
+   - done when: card posted, `card ready` sent
+   - evidence: the card
+   - verify: card grader
+
+## Gotchas met
+- The README's measured table had no list row; main already spends 2,000 list units an hour on the 10-minute root
+  check. Fixed in P1.
+
+## Do not
+- Push to a branch another session holds (HARD RULE #31).
+- Push to #4159 (parked at the gate, VERY HIGH).
