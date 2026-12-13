@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "names": {
+    "deck.size": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.colorMode": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.theme": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.lang": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.lenses": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.plugins": {
+      "tier": "deck",
+      "type": "list",
+      "since": 1
+    }
+  }
+}

@@ -1,0 +1,119 @@
+// lib/core/deck-facts.mjs: the catalog, the lockfile, the answer states and the deck facts
+// (engineering/decisions/2026-12-12-lente-deck-facts.md §2.1, §3; slice F1's proofs, §7).
+
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { describe, it } from 'node:test';
+import { CATALOG, CATALOG_HASH, CATALOG_VERSION, canonicalJson, deckFact, deckRaw, deckSetting, lookupIn, pinnedVersion } from '../../../lib/core/deck-facts.mjs';
+
+const require = createRequire(import.meta.url);
+const { DECK_SETTINGS } = require('../../../lib/core/deck-settings.js');
+const { PLUGIN_REGISTERS } = require('../../../lib/plugins/registers.generated.js');
+const { nextLock } = require('../../../tools/build-deck-facts-lock.js');
+const LOCK = require('../../../lib/core/deck-facts.lock.json');
+
+describe('deck facts: the catalog and its lockfile (§3.3)', () => {
+  it('the committed lock holds every catalog name, with its tier and type', () => {
+    const r = nextLock(LOCK, { CATALOG, CATALOG_VERSION });
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.added, []);
+    assert.deepEqual(r.lock, LOCK);
+  });
+  it('FAILING ARM: a catalog that drops a locked name is refused', () => {
+    const r = nextLock(LOCK, { CATALOG: CATALOG.filter((c) => c.name !== 'deck.size'), CATALOG_VERSION });
+    assert.equal(r.errors.length, 1);
+    assert.match(r.errors[0], /"deck\.size" is locked and the catalog no longer has it/);
+  });
+  it('FAILING ARM: a locked name that changes its type is refused; retired, it passes and keeps its lock row', () => {
+    const retyped = CATALOG.map((c) => (c.name === 'deck.lang' ? { ...c, type: 'string' } : c));
+    assert.match(nextLock(LOCK, { CATALOG: retyped, CATALOG_VERSION }).errors.join('\n'), /"deck\.lang" changed from deck\/record to deck\/string/);
+    const retired = [...CATALOG.map((c) => (c.name === 'deck.lang' ? { ...c, type: 'string', retired: 2, use: 'deck.language' } : c)), { name: 'deck.language', tier: 'deck', type: 'record', since: 2, source: 'x' }];
+    const r = nextLock(LOCK, { CATALOG: retired, CATALOG_VERSION: 2 });
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.lock.names['deck.lang'], { tier: 'deck', type: 'record', since: 1, retired: 2, use: 'deck.language' });
+    assert.deepEqual(r.added, ['deck.language']);
+  });
+  it('FAILING ARM: a new name must carry the current version, and the version never goes down', () => {
+    const grown = [...CATALOG, { name: 'deck.pace', tier: 'deck', type: 'number', since: 1, source: 'x' }];
+    assert.match(nextLock(LOCK, { CATALOG: grown, CATALOG_VERSION: 2 }).errors.join('\n'), /"deck\.pace" is new, so its since must be the current CATALOG_VERSION \(2\)/);
+    assert.match(nextLock({ ...LOCK, version: 3 }, { CATALOG, CATALOG_VERSION }).errors.join('\n'), /went down, from 3 to 1/);
+  });
+  it('the content hash moves when any row moves, and only then', () => {
+    assert.match(CATALOG_HASH, /^[0-9a-f]{64}$/);
+    assert.notEqual(canonicalJson({ version: CATALOG_VERSION, rows: CATALOG }), canonicalJson({ version: CATALOG_VERSION, rows: CATALOG.map((c, i) => (i ? c : { ...c, source: 'other' })) }));
+    assert.equal(canonicalJson({ b: 1, a: [2, { d: 3, c: 4 }] }), canonicalJson({ a: [2, { c: 4, d: 3 }], b: 1 }));
+  });
+});
+
+describe('deck facts: the answer states and pinning (§3 rules 4, 6)', () => {
+  it('a name this catalog lacks answers unknown, with the version the reader has', () => {
+    assert.deepEqual(deckFact('', 'deck.narrationVoice'), { unknown: true, catalog: CATALOG_VERSION });
+  });
+  it('an older reader on a newer catalog: a later name is unknown, a retired one says what to use', () => {
+    const newer = new Map([
+      ['deck.size', { name: 'deck.size', tier: 'deck', type: 'record', since: 1, source: 'x' }],
+      ['deck.voice', { name: 'deck.voice', tier: 'deck', type: 'string', since: 4, source: 'x' }],
+      ['deck.lang', { name: 'deck.lang', tier: 'deck', type: 'record', since: 1, retired: 3, use: 'deck.language', source: 'x' }],
+    ]);
+    assert.deepEqual(lookupIn(newer, 'deck.voice', 3), { unknown: true, catalog: 3 });
+    assert.ok('def' in lookupIn(newer, 'deck.voice', 4));
+    assert.deepEqual(lookupIn(newer, 'deck.lang', 3), { retired: true, use: 'deck.language' });
+    assert.ok('def' in lookupIn(newer, 'deck.lang', 2), 'a reader pinned before the retirement still reads the old meaning');
+  });
+  it('a pinned version this catalog does not have is refused in plain words; the current one is honored', () => {
+    assert.equal(pinnedVersion(CATALOG_VERSION), CATALOG_VERSION);
+    assert.throws(() => deckFact('', 'deck.size', { version: CATALOG_VERSION + 1 }), /made for a newer Lattice/);
+    assert.throws(() => deckFact('', 'deck.size', { version: 0 }), /a whole number from 1/);
+    assert.throws(() => deckFact('', 'deck.size', { version: 1.5 }), /a whole number from 1/);
+  });
+});
+
+describe('deck facts: setting(key) and raw (§2.1)', () => {
+  it('every key the registries know answers through setting(), with no code naming it', () => {
+    const keys = [...DECK_SETTINGS.map((r) => r.key), ...PLUGIN_REGISTERS.map((r) => r.key)];
+    assert.ok(keys.length > 80);
+    for (const key of keys) {
+      assert.deepEqual(deckSetting('', key), { absent: true }, key);
+      assert.deepEqual(deckSetting(`${key}: some value  # note`, key), { value: { declared: 'some value', raw: 'some value  # note' } }, key);
+    }
+  });
+  it('FAILING ARM: a key no registry knows is unknown, not absent', () => {
+    assert.deepEqual(deckSetting('narration-voice: ana', 'narration-voice'), { unknown: true, catalog: CATALOG_VERSION });
+  });
+  it('the last column-0 line of a key wins, as the engine reads it', () => {
+    assert.deepEqual(deckSetting('theme: a\n  theme: nested\ntheme: b', 'theme'), { value: { declared: 'b', raw: 'b' } });
+  });
+  it('raw keeps every top-level key as written, unknown ones too, and __proto__ is plain data', () => {
+    const raw = deckRaw('narration-voice: ana\n__proto__: x\nconstructor: y\ntheme: "cuoio"');
+    assert.equal(Object.getPrototypeOf(raw), null);
+    assert.deepEqual(Object.entries(raw), [['narration-voice', 'ana'], ['__proto__', 'x'], ['constructor', 'y'], ['theme', '"cuoio"']]);
+    assert.equal(Object.isFrozen(raw), true);
+  });
+});
+
+describe('deck facts: the named deck facts (§2.1)', () => {
+  it('size: declared, and effective through the engine registry; an unknown size is unrecognized, never the default', () => {
+    assert.deepEqual(deckFact('', 'deck.size'), { value: { declared: null, effective: { name: 'hd', width: 1280, height: 720, family: 'wide' } } });
+    assert.deepEqual(deckFact('size: square', 'deck.size'), { value: { declared: 'square', effective: { name: 'square', width: 1080, height: 1080, family: 'square' } } });
+    assert.deepEqual(deckFact('size: 8k-future', 'deck.size'), { unrecognized: true, raw: '8k-future' });
+  });
+  it('color mode, theme and lang resolve through the engine readers, presets included', () => {
+    assert.deepEqual(deckFact('color-mode: dark', 'deck.colorMode'), { value: { declared: 'dark', effective: 'dark' } });
+    assert.deepEqual(deckFact('theme: cuoio', 'deck.theme'), { value: { declared: 'cuoio', effective: 'cuoio' } });
+    assert.deepEqual(deckFact('lang: FR', 'deck.lang'), { value: { declared: 'FR', effective: 'fr' } });
+    assert.deepEqual(deckFact('', 'deck.lang'), { value: { declared: null, effective: 'en' } });
+  });
+  it('lenses and plugins: absent when unwritten, read through Lente and the plugin reader when written', () => {
+    assert.deepEqual(deckFact('', 'deck.lenses'), { absent: true });
+    assert.deepEqual(deckFact('', 'deck.plugins'), { absent: true });
+    assert.deepEqual(deckFact('plugins: [acme, foo, acme]', 'deck.plugins'), { value: ['acme', 'foo'] });
+    assert.deepEqual(deckFact('lenses:\n  exec: { label: "Exec", base: none }\nlens-default: exec', 'deck.lenses'), { value: { declared: ['exec', 'full'], default: 'exec' } });
+  });
+  it('every answer is plain data that survives structured clone and canonical JSON', () => {
+    for (const { name } of CATALOG) {
+      const a = deckFact('size: 4K\ntheme: cuoio\nplugins: [x]\nlenses:\n  e: { label: "E", base: none }', name);
+      assert.deepEqual(structuredClone(a), a, name);
+      assert.deepEqual(JSON.parse(canonicalJson(a)), a, name);
+    }
+  });
+});
