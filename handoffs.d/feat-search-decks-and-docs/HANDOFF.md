@@ -13,7 +13,7 @@ tags:
   - plan:pr-4118
 line: search-engine
 state: working
-updated: 2026-12-13T19:15:02Z
+updated: 2026-12-13T19:30:41Z
 budget: 0 agent runs (Opus)
 goal: search slices S3 and S4 merged
 waits_on: none
@@ -21,9 +21,9 @@ unblocks: none
 ---
 
 ## Where it stands
-S3 committed (3c7c455): ⌘K finds a deck by its content (MiniSearch in a worker, saved in IndexedDB). S4 committed
-(0581e5c): docs ⌘K on MiniSearch, Pagefind off, NDCG 80.1 vs Pagefind 70.7 on the built site. Both e2e specs green on
-desktop Chromium. Next: push, draft PR, checker, card.
+PR #4154 (draft). S3 3c7c455 + fix 1095250 (Delete everything erases the deck index; dead worker answers). S4 0581e5c +
+fix b0cd81e (2-letter prefix on the last word, load on open, joinBase). Checker: MEDIUM before fixes. Next: #34 repeat
+and load runs, mark ready, CI green, regrade, card.
 
 ## Open questions
 None.
