@@ -25,6 +25,10 @@ why now   — #3137 put list markers back in the vector PDF and said the committ
 where     — examples/social-grid.pdf, examples/split-tone-edge-story.pdf, examples/logo-finish.pdf; the bless's
             drift check (tools/golden-bless.mjs, `regression-gate.mjs --scope all`); the other 11 old PDFs,
             under engineering/decisions/, examples/chart-theme-gallery/ and kit/.
+status    — narrowed 2026-12-13 (backlog pass 3): the three named goldens are re-blessed: social-grid (#4022),
+            split-tone-edge-story (#3604), logo-finish (#3822). Left: the 11 other old PDFs (six under
+            examples/chart-theme-gallery/, kit/Sample-Deck.pdf, four under engineering/decisions/), each re-blessed
+            or named frozen, and why the bless skipped social-grid.
 done when — each of the 16 PDFs is either re-blessed or named as frozen on purpose, and the reason the bless
             skipped social-grid is known.
 evidence  — the comparison above. The renders live in the session's scratchpad only.
