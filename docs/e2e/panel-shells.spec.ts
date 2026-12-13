@@ -188,6 +188,10 @@ test('Escape closes a sheet while its shell is still up @crosswidth @webkit-phon
 	await gotoStudio(page);
 	await openSettings(page);
 	await expect(shell(page)).toHaveCount(1);
+	// On a phone Settings opens from the ☰ drawer. Wait for the drawer to finish closing: an Escape during its
+	// ~200 ms exit is lost (every drawer row has this; followups.d/4130-p3-drawer-exit-escape.md). What this test
+	// checks is the shell's own Escape, not that hand-off.
+	await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// The Settings shell closes. (On a phone Settings opens from the ☰ drawer, and closing a panel opened there
 	// returns to the drawer, so the Menu dialog may be back: that is the drawer return, not the shell staying up.)
