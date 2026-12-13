@@ -1688,17 +1688,18 @@ async function runVaultProbe(id) {
  * harness (`/harness sh`), not a registered suite.
  */
 async function runImportQualityProbe(id) {
-	const { inputs, judge } = await import('./import-quality.mjs');
+	const { inputs, bigInput, judge } = await import('./import-quality.mjs');
 	const ins = inputs();
+	const big = bigInput();
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 	await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 	const probe = fs.readFileSync(path.join(here, 'import-quality-probe.js'), 'utf8');
 	const page = await wd('POST', `/session/${id}/execute/async`, {
-		script: `${probe}\nconst done = arguments[arguments.length - 1];\nlatticeImportQualityProbe(arguments[0]).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-		args: [ins.map(({ name, b64 }) => ({ name, b64 }))],
+		script: `${probe}\nconst done = arguments[arguments.length - 1];\nlatticeImportQualityProbe(arguments[0], arguments[1]).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+		args: [ins.map(({ name, b64 }) => ({ name, b64 })), { name: big.name, b64: big.b64 }],
 	});
-	return judge(page, ins);
+	return judge(page, ins, big);
 }
 
 async function runMediaVaultProbe(id) {

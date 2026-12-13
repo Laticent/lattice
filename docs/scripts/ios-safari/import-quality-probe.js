@@ -13,7 +13,7 @@
  * library-probe.js. Plain browser JS: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeImportQualityProbe(images) {
+async function latticeImportQualityProbe(images, big) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], stored: {}, ok: false };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -130,6 +130,67 @@ async function latticeImportQualityProbe(images) {
 			result.stored[n] = { mime: row.mime, original: !!row.original, bytes: blob.size, b64: await b64(blob) };
 		}
 		step('both photos are stored', true, names.map((n) => `${n}: ${result.stored[n].mime}, ${result.stored[n].bytes} B`).join('; '));
+
+		// 5. TIMING (`big`, #4153's last raise): a slide-sized photo saved loose, imported alone with the JPEG choice, timed
+		// from Add to stored; then ONE canvas encode of the same picture at 0.9, which is what the import cost before the
+		// quality search (the old importer encoded once). Reported, never judged here (HARD RULE #32): run.mjs records both.
+		if (big) {
+			const bin = atob(big.b64);
+			const bytes = new Uint8Array(bin.length);
+			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+			const file = new File([bytes], big.name, { type: 'image/jpeg' });
+			const dt2 = new DataTransfer();
+			dt2.items.add(file);
+			input.files = dt2.files;
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+			const dialog2 = await until('the Add photos dialog, again', () => [...document.querySelectorAll('[role="dialog"]')].find((d) => live(d) && /^Add 1 photo$/.test(nameOf(d))));
+			const jpeg2 = await until('the JPEG choice, again', () => [...dialog2.querySelectorAll('[role="radio"]')].find((r) => live(r) && /^JPEG\b/.test((r.getAttribute('aria-label') || r.textContent || '').trim())));
+			jpeg2.click();
+			await until('the JPEG choice to be checked, again', () => jpeg2.getAttribute('aria-checked') === 'true');
+			const add2 = await until('the Add button, again', () => [...dialog2.querySelectorAll('button')].find((b) => live(b) && /^Add photo/.test(b.textContent.trim()) && !b.disabled));
+			const key = big.name.replace(/\.jpe?g$/i, '').toLowerCase();
+			const t0 = performance.now();
+			add2.click();
+			const row = await until(
+				'the big photo in the Library store',
+				async () => {
+					const db = await open('lattice-workbench');
+					const all = await new Promise((res) => {
+						const q = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
+						q.onsuccess = () => res(q.result);
+						q.onerror = () => res([]);
+					});
+					db.close();
+					return all.find((x) => x.name === key) || null;
+				},
+				120000,
+			);
+			const importMs = Math.round(performance.now() - t0);
+			const blob = await rowBlob(row);
+			result.stored[key] = { mime: row.mime, original: !!row.original, bytes: blob.size, b64: await b64(blob) };
+			const bitmap = await createImageBitmap(file);
+			const canvas = document.createElement('canvas');
+			canvas.width = bitmap.width;
+			canvas.height = bitmap.height;
+			canvas.getContext('2d').drawImage(bitmap, 0, 0);
+			const e0 = performance.now();
+			const one = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.9));
+			const oneEncodeMs = Math.round(performance.now() - e0);
+			// The most the quality search adds where an engine's scale runs high: seven more encodes, at the settings a search
+			// down from 0.9 visits (media-import.ts `encodeAtMostQuality`: 7 halvings of [0.01, 0.9]), timed together.
+			let lo = 0.01;
+			let hi = 0.9;
+			const s0 = performance.now();
+			for (let i = 0; i < 7; i++) {
+				const mid = (lo + hi) / 2;
+				await new Promise((res) => canvas.toBlob(res, 'image/jpeg', mid));
+				if (i % 2) hi = mid;
+				else lo = mid;
+			}
+			const searchMs = Math.round(performance.now() - s0);
+			result.timing = { importMs, oneEncodeMs, searchMs, width: bitmap.width, height: bitmap.height, oneEncodeBytes: one ? one.size : 0 };
+			step('the big photo imports, timed', true, `${bitmap.width}x${bitmap.height}: import ${importMs} ms; one encode at 0.9 ${oneEncodeMs} ms; seven more (the search's most) ${searchMs} ms`);
+		}
 		result.ok = true;
 	} catch (e) {
 		result.error = String(e.message || e);

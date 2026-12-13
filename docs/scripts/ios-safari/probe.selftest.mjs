@@ -92,7 +92,8 @@ if (process.env.PROBE === 'font-cache') {
 }
 if (process.env.PROBE === 'import-quality') {
 	// Two JPEGs through the Library's JPEG choice, read back and judged as run.mjs judges them (import-quality.mjs).
-	const { inputs, judge } = await import('./import-quality.mjs');
+	const { inputs, bigInput, judge } = await import('./import-quality.mjs');
+	const big = bigInput();
 	const IQ = fs.readFileSync(path.join(here, 'import-quality-probe.js'), 'utf8');
 	for (const { label, options } of shapes) {
 		const context = await browser.newContext(options);
@@ -101,8 +102,8 @@ if (process.env.PROBE === 'import-quality') {
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		const ins = inputs();
 		// Evaluated, not a script tag: the Studio's strict policy refuses an injected <script> (#4042).
-		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))})`);
-		report(label, 'import-quality-probe.js', judge(result, ins));
+		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))}, ${JSON.stringify({ name: big.name, b64: big.b64 })})`);
+		report(label, 'import-quality-probe.js', judge(result, ins, big));
 		await context.close();
 	}
 	await browser.close();

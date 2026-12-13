@@ -16,7 +16,7 @@ import { jpegQuality } from '../../src/lib/lastra/read.ts';
 const W = 640;
 const H = 480;
 
-function photoPixels() {
+function photoPixels(W = 640, H = 480) {
 	const px = new Uint8Array(W * H * 4);
 	for (let y = 0; y < H; y++)
 		for (let x = 0; x < W; x++) {
@@ -41,8 +41,16 @@ export function inputs() {
 	});
 }
 
+/** The timing input: a slide-sized photo (2560x1440, the importer's cap) saved loose (q98), as the page wants it. */
+export function bigInput() {
+	const w = 2560;
+	const h = 1440;
+	const buf = Buffer.from(encodeJpeg(photoPixels(w, h), w, h, 98));
+	return { name: 'Big.jpg', q: 98, bytes: buf.length, b64: buf.toString('base64') };
+}
+
 /** The page's result, with the policy steps added and `ok` set from all of them. Strips the bytes from the result. */
-export function judge(result, ins) {
+export function judge(result, ins, big) {
 	const steps = [...(result.steps || [])];
 	const check = (name, pass, detail) => steps.push({ name, pass: !!pass, detail: String(detail ?? '') });
 	if (result.ok) {
@@ -61,6 +69,16 @@ export function judge(result, ins) {
 			check(`${key}: no bigger than it came`, got.bytes <= input.bytes, `${got.bytes} B ≤ ${input.bytes} B`);
 			delete got.b64;
 		}
+	}
+	// The timed big photo: held to the same policy; its times are reported in the step, never judged (HARD RULE #32).
+	if (result.ok && big) {
+		const got = result.stored?.big;
+		const q = got ? jpegQuality(new Uint8Array(Buffer.from(got.b64, 'base64'))) : null;
+		check('big: stored at quality 90 or less', q !== null && q <= 90, `input q98 ${big.bytes} B → stored q${q} ${got?.bytes} B (${got?.original ? 'original kept' : 're-saved'})`);
+		check('big: no bigger than it came', !!got && got.bytes <= big.bytes, `${got?.bytes} B ≤ ${big.bytes} B`);
+		const t = result.timing;
+		check('big: import time (reported, not judged)', !!t, t ? `${t.width}x${t.height}: import ${t.importMs} ms; one encode at 0.9 ${t.oneEncodeMs} ms; the search's most (seven more encodes) ${t.searchMs} ms` : 'no timing came back');
+		if (got) delete got.b64;
 	}
 	const failed = steps.filter((s) => !s.pass);
 	return { ...result, steps, ok: !!result.ok && failed.length === 0, error: result.error || failed.map((s) => s.name).join('; ') || undefined };
