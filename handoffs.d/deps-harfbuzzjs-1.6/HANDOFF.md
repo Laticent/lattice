@@ -12,7 +12,7 @@ tags:
   - line:harfbuzz-1-6
 line: deps-harfbuzzjs-1.6
 state: working
-updated: 2026-12-13T18:42:20Z
+updated: 2026-12-13T18:46:30Z
 budget: 0 agent runs (Opus)
 goal: harfbuzzjs 1.6.4 on main in both lockfiles, superseding Dependabot
 waits_on: owner export sign-off
@@ -26,18 +26,18 @@ harfbuzzjs 0.10.3 → 1.6.4 in root and docs lockfiles; every call site moved to
 None.
 
 ## Next steps, in order
-1. **P1 · Before/after renders + export sign-off**
-   - why: CLAUDE.md §Quality bar: export changes stop for the owner's sign-off
-   - where: scratchpad `before/` worktree at main vs this branch; `npm run look`
-   - done when: dark and light renders and a page diff are on the PR, and a ❓ card went through the command center
-   - evidence: pixel diff count per page; PDF font subset hashes
-   - verify: `npm run regress`, `npm run test:integration:pr`
-2. **P2 · Drive CI green, raise loop, merge card, then send the command center the card-ready line**
-   - why: workflow
-   - where: the PR
-   - done when: queue:precheck exits 0 and the card is posted
-   - evidence: CI run
-   - verify: `npm run queue:precheck`
+1. **P1 · Export sign-off**
+   - why: export changes stop for the owner
+   - where: PR #4142
+   - done when: renders on the PR, ❓ card sent
+   - evidence: byte diff, before vs after
+   - verify: npm run regress
+2. **P2 · Green, raise, merge card**
+   - why: the workflow
+   - where: PR #4142
+   - done when: queue:precheck exits 0
+   - evidence: the CI run
+   - verify: npm run queue:precheck
 
 ## Gotchas met
 None.
