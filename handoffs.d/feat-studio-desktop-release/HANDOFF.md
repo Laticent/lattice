@@ -2,16 +2,19 @@
 title: 🖥️ Studio Desktop Release Desk
 owner: John Luke Picard · session_01DPMMjJ97mSSaeVUXV6uF2R
 branch: feat/studio-desktop-release
-pr: none yet
-role: desk
-desk: desktop-release
-tags: [area:studio, desk:desktop-release, line:studio-desktop-release, plan:issue-4024]
+pr: 4138
+role: worker
+desk: none
+tags:
+  - area:studio
+  - line:studio-desktop-release
+  - plan:issue-4024
 line: studio-desktop-release
 state: working
-updated: 2026-12-13T17:48:57Z
+updated: 2026-12-13T18:31:12Z
 budget: 0 agent runs (Opus)
 goal: Linux Print fits the slide; the app updates itself (D2)
-waits_on: owner — updater public key; CI-run choice (❓ #4024 issuecomment-7677182883)
+waits_on: owner — updater public key; CI-run choice (❓
 unblocks: D3 desktop.yml, first lattice-studio-desktop-v tag
 ---
 
