@@ -40,16 +40,17 @@ runs this one file, so one check covers them all. A formula may use only:
 - numbers and operators;
 - the plot's variables (`x`, `y`, `t`, `theta`, `r`, `n`);
 - the deck's own numeric `scope` names;
-- the math functions and constants the evaluators define (JavaScript's `Math`, plus `ln`, `fmod`, `mod`, `nthRoot`
-  and `factorial`).
+- the math functions and constants the evaluators define (the functions and constants of JavaScript's `Math`, but
+  not `random`, `clz32` or `imul`; plus `ln`, `fmod`, `mod`, `nthRoot` and `factorial`).
 
 The check refuses an assigning `=`, `;`, a `.` outside a number, brackets, braces, quotes and `$`. It also refuses
 any name that every object or function already has. A refused formula shows `functionplot error` on the slide, the
 same way a config the library rejects does.
 
-Every formula in the docs, examples and galleries still draws. CLI exports with and without the check are byte for
-byte the same. `test/unit/plugins/function-plot-formula.test.js` checks both sides: the formula shapes we document
-still draw, and eleven shapes outside the grammar are refused before they reach the library.
+Every formula in the docs, examples and galleries still draws. A CLI export of the function-plot demo deck, as a PDF
+and as a player, is byte for byte the same with and without the check. `test/unit/plugins/function-plot-formula.test.js` checks both sides: the formula shapes we document
+still draw, and thirteen shapes outside the grammar (nine formulas and four `scope` entries) are refused before they
+reach the library.
 
 ## A second layer
 
@@ -61,8 +62,10 @@ could reach.
 
 ## What you need to do
 
-Nothing, on lattice.style. The site served the fixed code on 2026-12-13, checked against the live Studio's chunks. If
-you run the command line, update to a release that includes PR #4052. A deck whose formula used a name outside the
+Nothing, on lattice.style. On 2026-12-13 the site served the fixed code, checked in the Studio's chunks and in the
+runtimes the in-page surfaces load. The command line gets the fix in its next release; no release includes it yet
+(the last is v1.0.0, from 2026-08-09). Until it ships, export only decks you trust with the command line, or run it
+from a checkout of `main`. A deck whose formula used a name outside the
 grammar now shows an error instead of a plot. No deck in this repository does.
 
 ## How we found it
