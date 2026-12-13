@@ -200,7 +200,7 @@ const PALETTES = fs.readdirSync(new URL('../../themes/', import.meta.url), { wit
 	.map((d) => d.name);
 
 /** WCAG contrast of `cell`'s text against the first opaque background at or above it, in each palette and mode. */
-async function worstContrast(page: Page, cell: Locator): Promise<{ ratio: number; where: string }> {
+async function worstContrast(cell: Locator): Promise<{ ratio: number; where: string }> {
 	return cell.evaluate((el, palettes) => {
 		const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 		const rgba = (css: string): number[] => {
@@ -248,7 +248,7 @@ test('@crosswidth @webkit-tablet the selected Compose segment keeps its gold wor
 	// `.first()` read it (a 1:1 ratio on the first palette).
 	const compose = page.locator('[data-edit-seg=compose][aria-pressed]').first();
 	await expect(page.getByRole('button', { name: COMPOSE, exact: true })).toHaveAttribute('aria-pressed', 'true');
-	const worst = await worstContrast(page, compose);
+	const worst = await worstContrast(compose);
 	expect(worst.ratio, `lowest: ${worst.where}`).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -256,7 +256,7 @@ test('@crosswidth @webkit-tablet the unselected Compose segment keeps its gold w
 	test.skip(isPhone(page), 'the phone bar has its own case below');
 	await openFresh(page, { 'lattice-studio-settings': JSON.stringify({ editMode: 'source' }) });
 	await expect(page.getByRole('button', { name: SOURCE, exact: true })).toHaveAttribute('aria-pressed', 'true');
-	const worst = await worstContrast(page, page.locator('[data-edit-seg=compose][aria-pressed]').first());
+	const worst = await worstContrast(page.locator('[data-edit-seg=compose][aria-pressed]').first());
 	expect(worst.ratio, `lowest: ${worst.where}`).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -265,10 +265,10 @@ test('@mobile @webkit-phone the phone bar Compose cell keeps its gold word at AA
 	await openFresh(page);
 	const cell = page.getByRole('button', { name: COMPOSE, exact: true }).first();
 	await expect(cell).toHaveAttribute('aria-pressed', 'false');
-	const idle = await worstContrast(page, cell);
+	const idle = await worstContrast(cell);
 	expect(idle.ratio, `not selected, lowest: ${idle.where}`).toBeGreaterThanOrEqual(4.5);
 	await cell.click();
 	await expect(cell).toHaveAttribute('aria-pressed', 'true');
-	const lit = await worstContrast(page, cell);
+	const lit = await worstContrast(cell);
 	expect(lit.ratio, `selected, lowest: ${lit.where}`).toBeGreaterThanOrEqual(4.5);
 });
