@@ -326,7 +326,7 @@ export function cardField(body, name) {
 
 
 /** An afk sentence: "afk", "going afk", "i'm afk now". Typed as its own sentence, never picked. */
-const AFK = /^\s*(?:(?:ok(?:ay)?|so|alright|i'?m|im|i\s+am|going|gonna)[\s,]+)*afk(?:\s+now)?\s*[.!…]*\s*$/i;
+const AFK = /^\s*(?:(?:ok(?:ay)?|so|alright|i'?m|i\s+am|going|gonna)[\s,]+)*afk(?:\s+now)?\s*[.!…]*\s*$/i;
 /** A sentence that ends afk: "back", "i'm back", "ok back". */
 const BACK = /^\s*(?:(?:ok(?:ay)?|hi|hey|so)[\s,]+)*(?:i'?m\s+|im\s+|i\s+am\s+)?back\b/i;
 export const isAfkWord = (sentence) => AFK.test(sentence);
