@@ -11,7 +11,7 @@ tags:
   - plan:issue-4024
 line: desktop-release
 state: working
-updated: 2026-12-13T18:33:40Z
+updated: 2026-12-13T19:18:10Z
 budget: 0 agent runs (Opus)
 goal: Linux Print fits the slide; the app updates itself (D2)
 waits_on: owner — updater public key; CI-run choice (❓
