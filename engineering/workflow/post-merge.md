@@ -18,7 +18,8 @@ and what to say next.
 
 ### Where the cards go — a comment on the PR, not only the transcript
 
-**Both cards go as one comment on the PR, and in chat, same wording.** HARD
+**Both cards go as one comment on the PR; chat gets one line linking it**
+(owner, 2026-12-13, `engineering/house-style.md` §A message to the owner: three lines). HARD
 RULE #28 sets the same contract for the 🚦 pre-merge card: the transcript is not
 a durable surface; the PR is. The brief needs it most, because it is addressed to a
 session that **does not exist yet**, possibly days out.

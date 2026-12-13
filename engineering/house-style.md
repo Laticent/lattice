@@ -161,6 +161,17 @@ concision, it is an omission.
 **Chat reply.** Answer first. Then evidence. Then, only if there is one, the
 open question. If you ran something and it failed, say so and paste the output.
 
+**A message to the owner: three lines.** Every message the owner reads, in a
+session's chat or relayed by the command center, is at most three lines (owner,
+2026-12-13: "i need the human workload to 10X faster"). Line 1 says what the
+owner must do, or "nothing needed". Lines 2-3 carry the one fact that decides
+it. Everything else (evidence, findings, the plan, what was checked) goes on the
+PR, and the message links it. A fenced card (🚦, 📋, 🎯, ❓) is a PR artifact:
+post it there and name it in one line, never paste it into chat. A question the
+owner must answer goes in one `AskUserQuestion` round, each option standing on
+its own. The owner asking for more ("explain", "why?") lifts the limit for that
+reply only.
+
 **Naming a PR or a session to the owner.** Every time, in every surface the owner
 reads (chat, a relay, a PR or issue comment), a PR goes out as a clickable
 link with the session that works on it right after, its link text the session's
