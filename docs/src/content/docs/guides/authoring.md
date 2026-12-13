@@ -1,11 +1,23 @@
 ---
 title: Authoring decks
-description: How a Lattice deck is structured — front matter, slide separators, components, and the authoring contract.
+description: How a Lattice deck is built — slides, layouts, slots and deck settings in Compose, then the Markdown format underneath for Source view, the CLI and agents.
 ---
 
-A Lattice deck is one Markdown file. You compose it from **named
-components**, one per slide, and the engine assembles each slide against
-the deck's palette. You never set fonts, colors, or positions by hand.
+A Lattice deck is a run of slides, and each slide uses one named
+**layout** (a *component*, in the catalog's vocabulary). In the
+[Studio](/studio/) you write in **Compose**: type a headline and its
+points, and pick the slide's layout from the layout button above it. The
+layout decides the structure, and what you write fills its **slots**: the
+title, the cards, the closing insight. **Deck settings** (palette, finish,
+header, footer, page numbers) apply to every slide. You never set fonts,
+colors, or positions by hand.
+
+## The Markdown underneath
+
+Every deck is stored as one plain-text Markdown file. Compose writes it for
+you and **Source** view shows it; the command line and AI agents read and
+write the same file. The rest of this page documents that format, for power
+users, Source view, the [command line](/guides/cli/) and agents.
 
 ## Anatomy of a deck
 
@@ -377,11 +389,11 @@ only pictures of the slides. Import says so and doesn't guess. Ask the sender fo
 
 ## Deck setup (front matter without the YAML)
 
-The [Playground](/playground/)'s **Deck setup** drawer — the sliders button
-beside the settings chip — edits the deck's front matter through plain controls,
-so you never hand-write the `---` block and the Markdown body stays
-content-only. (In the [Studio](/studio/), the same settings live in the Deck
-inspector.) It
+In the [Studio](/studio/), the **Deck** panel holds the whole-deck settings,
+so you never hand-write the `---` block. The [Playground](/playground/)'s
+**Deck setup** drawer — the sliders button beside the settings chip — does the
+same for a Markdown deck: it edits the front matter through plain controls, and
+the Markdown body stays content-only. It
 covers the whole-deck settings: the **deck name** (see Naming the deck above),
 **theme**, slide **size** (landscape HD / 4K /
 Standard, plus social/mobile Square / Portrait / Story / Mobile),

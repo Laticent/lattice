@@ -1,18 +1,72 @@
 ---
 title: Getting started
-description: Start in the Studio, or install the command line to render decks on your own machine.
+description: Make your first deck in the Studio in a minute, with nothing to install. Developers can install the command line for builds and CI.
 ---
 
-The quickest way in is the [Studio](/studio/): write a deck in your
-browser, with no account and nothing to install. For a tour of the Studio with
-its keyboard shortcuts, open the "Your first deck, in the Studio." sample deck there,
-or [read it as a PDF](/examples/getting-started.pdf). This page is for
-rendering decks on your own machine or in a build. To render locally you need
-**Node 22.17 or newer**; `npm install` pulls in everything else, including a
-headless Chromium for rendering. You won't need an account or any
-configuration.
+There are two ways in. Most people start in the Studio, in the browser. The
+second track is for developers who render decks on their own machine or in a
+build.
 
-## Install
+## Start in the Studio
+
+The [Studio](/studio/) runs in your browser tab. You don't need an account
+or an install, and your decks stay in that browser, on that device.
+
+1. **Open the [Studio](/studio/)** and start a deck: press ⌘K (Ctrl+K on
+   Windows) and choose **New deck**. An empty deck opens in **Compose**, with
+   a line to write on and four starting slides.
+2. **Write like a memo.** Type a headline, then the points under it. Text you
+   paste into Compose arrives as slides.
+3. **Pick a layout.** The layout button above each slide lists the layouts
+   that fit it, each with when to use it. A pick applies at once, and Undo
+   takes it back.
+4. **Ask Chat, if you like.** Open **Chat** and say what you want: draft the
+   slides from your notes, tighten the wording, turn numbers into a chart. In
+   the default Review mode, each change waits for your **Apply**. Chat runs on
+   your own AI account; everything else works without it.
+5. **Choose the look.** The **Deck** panel sets the palette, color mode and
+   finish for the whole deck.
+6. **Check it.** **Coach** flags slides that break a layout's rules or won't
+   fit, and **Fix all issues** applies its fixes.
+7. **Export.** **Share…** gives you a PDF, a PowerPoint, a web page and more.
+
+For a guided tour with the keyboard shortcuts, open the "Your first deck, in
+the Studio." sample deck there, or [read it as a PDF](/examples/getting-started.pdf).
+
+## Supported browsers
+
+The website and the Studio need a browser from 2023 or later:
+
+| Browser | Oldest supported |
+|---|---|
+| Chrome | 111 |
+| Edge | 111 |
+| Firefox | 128 |
+| Safari (Mac) | 16.4 |
+| iPhone and iPad (every browser) | iOS 16.4 |
+| Samsung Internet | 22 |
+| Opera | 97 |
+
+An older browser sees a notice that names what it is missing and how to
+update. Older browsers also stop getting security fixes, so updating protects
+more than Lattice. On an iPhone or iPad every browser runs on Safari's engine,
+so updating iOS is what updates them. Windows 7 and 8 can't run any browser
+this new; Lattice needs Windows 10 or later there. The original Edge (versions 12 to
+18) stopped updating in 2021; Windows Update replaces it with the current Edge. On a
+work computer, your IT team manages these updates.
+
+The command line renders with the Chrome or Chromium installed on your machine
+(`CHROME_PATH`), not with your web browser, so this list does not apply to it.
+
+## For developers and CI
+
+Every deck is a plain-text Markdown file, the same one Source view shows in
+the Studio. The command line renders that file on your own machine or in a
+build. You need **Node 22.17 or newer**; `npm install` pulls in everything
+else, including a headless Chromium for rendering. You won't need an account
+or any configuration.
+
+### Install
 
 ```sh
 git clone https://github.com/Laticent/lattice.git
@@ -20,7 +74,7 @@ cd lattice
 npm install
 ```
 
-## Render the gallery deck
+### Render the gallery deck
 
 The repository ships a gallery deck, a long tour of the layouts, that
 serves as the ground-truth fixture for what the renderer produces. Render it with the bundled `lattice` CLI
@@ -42,9 +96,9 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.pptx   # PowerPoi
 npx lattice test/integration/baseline-decks/gallery.md gallery.png    # → gallery.001.png, gallery.002.png, …
 ```
 
-## Render your own deck
+### Render your own deck
 
-A deck is a Markdown file with a small front-matter block selecting a
+On disk, a deck is a Markdown file with a small front-matter block selecting a
 palette. Each slide is separated by `---`, and a `@meta{NAME}` record picks the layout by its name. You
 write the record inside an HTML comment: `<!-- @meta{NAME} -->`.
 
@@ -90,37 +144,12 @@ show as plain Markdown (`dist/marp-kit/README.md`).
 Every render option — palettes, handouts, the shareable player, speaker notes,
 image sets, packages — is a recipe in [Using the command line](/guides/cli/).
 
-## Supported browsers
-
-The website and the Studio need a browser from 2023 or later:
-
-| Browser | Oldest supported |
-|---|---|
-| Chrome | 111 |
-| Edge | 111 |
-| Firefox | 128 |
-| Safari (Mac) | 16.4 |
-| iPhone and iPad (every browser) | iOS 16.4 |
-| Samsung Internet | 22 |
-| Opera | 97 |
-
-An older browser sees a notice that names what it is missing and how to
-update. Older browsers also stop getting security fixes, so updating protects
-more than Lattice. On an iPhone or iPad every browser runs on Safari's engine,
-so updating iOS is what updates them. Windows 7 and 8 can't run any browser
-this new; Lattice needs Windows 10 or later there. The original Edge (versions 12 to
-18) stopped updating in 2021; Windows Update replaces it with the current Edge. On a
-work computer, your IT team manages these updates.
-
-The command line renders with the Chrome or Chromium installed on your machine
-(`CHROME_PATH`), not with your web browser, so this list does not apply to it.
-
 ## What to read next
 
 - [Using the command line](/guides/cli/) — copy-and-paste commands for
   everyday and advanced tasks.
-- [Authoring decks](/guides/authoring/) — the layout catalog and how to
-  feed each layout.
+- [Authoring decks](/guides/authoring/) — how slides, layouts and deck
+  settings work, and the Markdown underneath.
 - [Themes & palettes](/guides/themes/) — pick a palette, or author your
   own.
 - [Component reference](/components/) — every layout (a *component*, in
