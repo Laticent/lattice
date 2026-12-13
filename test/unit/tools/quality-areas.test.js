@@ -106,3 +106,15 @@ test('complexity-report reads TypeScript and TSX, class fields included', () => 
   assert.equal(by.handle.complexity, 3);
   assert.equal(by.View.complexity, 2);
 });
+
+test('complexFunctionMap keys each complex function by file, name and its place among same-named ones', () => {
+  const { complexFunctionMap } = require('../../../tools/quality-areas.js');
+  const map = complexFunctionMap([
+    { file: 'a.js', name: '(anonymous)', line: 40, complexity: 20 },
+    { file: 'a.js', name: '(anonymous)', line: 10, complexity: 3 },
+    { file: 'a.js', name: 'big', line: 5, complexity: 15 },
+    { file: 'b.ts', name: 'big', line: 1, complexity: 14 },
+  ]);
+  // The simple handler at line 10 still takes #0, so the complex one stays #1 when a line above it moves.
+  assert.deepEqual(map, { 'a.js::(anonymous)#1': 20, 'a.js::big#0': 15 });
+});

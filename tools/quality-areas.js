@@ -132,6 +132,27 @@ function tally({ duplication, functions, cruises }) {
 }
 
 /**
+ * Every function at COMPLEXITY_THRESHOLD or more, by a key that survives edits above it: `file::name#n`, where n
+ * counts the functions of that name in that file in source order (two `(anonymous)` handlers stay apart). The check
+ * holds each one to its own score, so a change that touches a complex function without making it worse passes, and
+ * one that adds a complex function or makes one worse fails (the owner's call, 2026-12-13).
+ * @param {Array<{file: string, name: string, line: number, complexity: number}>} functions
+ * @returns {Record<string, number>}
+ */
+function complexFunctionMap(functions) {
+  const seen = new Map();
+  const out = {};
+  const ordered = [...functions].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  for (const fn of ordered) {
+    const base = `${fn.file}::${fn.name}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    if (fn.complexity >= COMPLEXITY_THRESHOLD) out[`${base}#${n}`] = fn.complexity;
+  }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/**
  * Measure every area. `libCruise` is the main config's run (tools/quality-assessment.js already made it),
  * so lib/ and tools/ are cruised once.
  */
@@ -141,7 +162,7 @@ function measureAreas({ reportDir, libCruise }) {
   const docsCruise = runCruise('.dependency-cruiser.docs.cjs', ['docs/src', 'desktop/scripts']);
   const docsOwns = (src) => /^(docs\/src|desktop\/scripts)\//.test(src);
   const areas = tally({ duplication, functions, cruises: [{ cruise: libCruise, owns: (src) => !docsOwns(src) }, { cruise: docsCruise, owns: docsOwns }] });
-  return { areas, raw: { duplicates: duplication.duplicates?.length ?? 0, docsCycles: (docsCruise.summary.violations || []).filter((v) => v.rule.name === 'no-circular').map((v) => ({ from: v.from, to: v.to })) } };
+  return { areas, complexFunctions: complexFunctionMap(functions), raw: { duplicates: duplication.duplicates?.length ?? 0, docsCycles: (docsCruise.summary.violations || []).filter((v) => v.rule.name === 'no-circular').map((v) => ({ from: v.from, to: v.to })) } };
 }
 
-module.exports = { areaOf, tally, measureAreas, COMPLEXITY_THRESHOLD, HUB_FAN_OUT };
+module.exports = { areaOf, tally, complexFunctionMap, measureAreas, COMPLEXITY_THRESHOLD, HUB_FAN_OUT };

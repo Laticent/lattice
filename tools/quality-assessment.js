@@ -272,7 +272,7 @@ function assess({ changeCoupling = true } = {}) {
     duplication: runDuplication(),
     deadCode: runDeadCode(),
     complexity: runComplexity(),
-    areas: { raw: areas.raw, rows: areas.areas },
+    areas: { raw: areas.raw, rows: areas.areas, complexFunctions: areas.complexFunctions },
     // Not gated (its signal depends on history depth), so --check and --bless skip it.
     ...(changeCoupling ? { changeCoupling: runChangeCoupling() } : {}),
   };
@@ -341,7 +341,8 @@ function printSummary(assessment) {
   console.log('Run with --bless to (re)write the committed baseline, --check to compare against it.');
 }
 
-const AREA_COLUMNS = ['clones', 'duplicatedLines', 'complexOver15', 'worstComplexity', 'cycles', 'hubModules'];
+// worstComplexity is printed but not compared: each complex function is held to its own score (complexFunctions).
+const AREA_COLUMNS = ['clones', 'duplicatedLines', 'complexOver15', 'cycles', 'hubModules'];
 
 function printAreas(rows) {
   console.log('\nBy area                 clones  dup lines  complex≥15  worst  cycles  hubs');
@@ -365,6 +366,7 @@ function blessBaseline(assessment) {
   const previousFile = fs.existsSync(BASELINE_FILE) ? JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')) : {};
   const previous = previousFile.metrics || {};
   const previousAreas = previousFile.areas;
+  const previousFunctions = previousFile.complexFunctions;
   const metrics = assessment.coupling ? toMetrics(assessment) : { ...previous, ...toMetrics(assessment) };
   fs.mkdirSync(path.dirname(BASELINE_FILE), { recursive: true });
   const baseline = {
@@ -380,6 +382,7 @@ function blessBaseline(assessment) {
     stalePct: STALE_PCT,
     metrics,
     areas: assessment.areas ? assessment.areas.rows : previousAreas,
+    complexFunctions: assessment.areas ? assessment.areas.complexFunctions : previousFunctions,
   };
   fs.writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`);
   console.log(`\nBlessed baseline → ${path.relative(ROOT, BASELINE_FILE)}`);
@@ -425,6 +428,28 @@ function checkBaseline(assessment) {
         if (verdict === 'regressed' || !staleWarnsOnly) regressed = true;
         console.log(`  ${`${area} ${col}`.padEnd(34)} ${String(before).padStart(6)} → ${String(after).padStart(6)}  ${verdict === 'regressed' ? 'REGRESSED' : 'STALE (lower the baseline)'}`);
       }
+    }
+  }
+
+  if (assessment.areas) {
+    // Each function at complexity 15 or more against its own recorded score. A new one counts from 0; one that left
+    // (fixed, deleted or renamed) counts as 0, so its entry cannot linger and let it grow back unseen.
+    const recorded = baseline.complexFunctions || {};
+    const now = assessment.areas.complexFunctions;
+    const lines = [];
+    for (const key of [...new Set([...Object.keys(recorded), ...Object.keys(now)])].sort()) {
+      const before = recorded[key] ?? 0;
+      const after = now[key] ?? 0;
+      const verdict = compareMetric(before, after);
+      if (verdict === 'unchanged' || verdict === 'improved') continue;
+      if (verdict === 'regressed' || !staleWarnsOnly) regressed = true;
+      const what = verdict === 'regressed' ? (before ? 'REGRESSED' : 'NEW over 15') : after ? 'STALE (lower the baseline)' : 'GONE (lower the baseline)';
+      lines.push(`  ${key}  ${before} → ${after}  ${what}`);
+    }
+    if (lines.length) {
+      console.log(`\n  complex functions (${lines.length})`);
+      for (const line of lines.slice(0, 40)) console.log(line);
+      if (lines.length > 40) console.log(`  … and ${lines.length - 40} more (npm run quality -- --json)`);
     }
   }
 
