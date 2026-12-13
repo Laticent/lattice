@@ -6,11 +6,10 @@ import { PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { SettingsTierSwitch } from '@/components/ui/settings-view';
 import { Textarea } from '@/components/ui/textarea';
-import { settingsMatch } from '@/lib/settings-search';
 import { useBreakpoint, useIsPhone, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { hydrateChat } from './chat-store';
-import { askedSettingsSection, firstSettingsSection, SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel, storedCloudKeys } from './settings-map';
+import { askedSettingsSection, filterSettingsGroups, firstSettingsSection, SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel, storedCloudKeys } from './settings-map';
 import { SHARE_HEADER, SHARE_MENU, ShareRow } from './share-menu';
 import { loadChat } from './studio-store';
 
@@ -129,9 +128,7 @@ export function SettingsFrame({
 	children?: React.ReactNode;
 }) {
 	const [query, setQuery] = React.useState('');
-	const groups = query
-		? SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => settingsMatch(query, s.label, s.keywords, g.label)) })).filter((g) => g.sections.length)
-		: SETTINGS_GROUPS;
+	const groups = filterSettingsGroups(query);
 	// The Library's own search primitive. On a phone it docks below the list, where the sheet's keyboard inset
 	// keeps it above the keyboard, as the Library's does; a wider screen keeps it at the top of the sidebar.
 	const search = <PanelSearch value={query} onChange={setQuery} onClear={() => setQuery('')} placeholder="Search settings" label="Search settings" size={phone ? 'default' : 'sm'} />;
