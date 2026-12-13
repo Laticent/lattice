@@ -935,9 +935,12 @@ describe('html-player export — a slide link opens a new tab, the deck stays', 
 		await page.waitForSelector('.lp-frame.lp-active a.video-poster', { visible: true });
 		// Registered after the player's own handler, so it reads whether that handler kept the click from navigating.
 		await page.evaluate(() => addEventListener('click', (e) => { window.__linkClick = { prevented: e.defaultPrevented }; }));
-		// Wait for a target that names the clip, not for the first new target: puppeteer 26 fires
-		// `targetcreated` before the new tab's URL is set, so reading `t.url()` there gave ''.
-		const opened = browser.waitForTarget((t) => t.url() === WATCH, { timeout: 4000 }).then((t) => t.url(), () => null);
+		// Wait for a new PAGE target that names the clip, not for the first new target: puppeteer 26
+		// also reports a `tab` target per tab, whose URL is always '', and it arrives first. The
+		// player's own page is excluded, so a player that navigates its own tab cannot pass here.
+		const opened = browser
+			.waitForTarget((t) => t.type() === 'page' && t !== page.target() && t.url() === WATCH, { timeout: 4000 })
+			.then((t) => t.url(), () => null);
 		await page.click('.lp-frame.lp-active a.video-poster');
 		const second = await opened;
 		assert.equal(second, WATCH, 'the clip opened in a new tab');
