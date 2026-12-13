@@ -8,15 +8,15 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-13T18:05:19Z
+updated: 2026-12-13T18:27:15Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
-waits_on: S13 waits on PR 4 (S10) merging
+waits_on: PR 4 (S10) merging, for S13
 unblocks: none
 ---
 
 ## Where it stands
-S12 committed (b1575e8): hub `land`, deck outline carries Lente's land, rail and map picks by id. Fuoco, deck-outline and StudioMap suites green; failing arm proven. Next: the 123-slide bench, main against this branch (tools/studio-sync-bench.mjs).
+S12 done (b1575e8), with its evidence in the PR body: suites green, failing arm shown, 123-slide bench no slower (4 runs each). S13 waits on PR 4 (S10). Meanwhile the session works PR 7 (deck facts) on its own branch.
 
 ## Open questions
 None.
