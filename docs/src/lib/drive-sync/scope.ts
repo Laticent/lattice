@@ -1,7 +1,9 @@
 /**
  * Which vault paths sync to Drive (design §6.1, §6.4; vault README). Pure; no imports.
  *
- * Synced: `Decks/`, `Library/` and each deck's doc files under `.lattice/decks/<id>/` (bases and update files).
+ * Synced: `Decks/`, `Library/`, each deck's doc files under `.lattice/decks/<id>/` (bases and update files), and each
+ * Library photo or video's record, `.lattice/media/<id>.json` (its name, scope and details; the Studio's
+ * `media-sync.ts` writes and reads them).
  * Never synced:
  *   · `.lattice/backups/`: the workspace backup holds a copy of every deck and photo (vault README).
  *   · `.lattice/decks/<id>/pending/`: one tab's edits since its last update file, rewritten on every save.
@@ -18,6 +20,8 @@ export const PENDING_RE = /^\.lattice\/decks\/([^/]+)\/pending\//;
 /** Drive-only: a deck deleted in Lattice. Only this deletes a deck on other devices; a deck.md missing from Drive never does. */
 export const TOMB_RE = /^\.lattice\/deleted\/([^/]+)\.json$/;
 export const tombPath = (id: string) => `.lattice/deleted/${id}.json`;
+/** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
+export const MEDIA_RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 
 /** A local write that starts a cycle: one that can go up now. Not deck.md or a pending file, which wait for the update file. */
 export function triggers(path: string): boolean {
@@ -27,6 +31,7 @@ export function triggers(path: string): boolean {
 export function syncs(path: string): boolean {
 	if (DECK_MD_RE.test(path)) return true;
 	if (path.startsWith('Library/')) return !path.startsWith('Library/Audio/');
+	if (MEDIA_RECORD_RE.test(path)) return true;
 	const m = /^\.lattice\/decks\/[^/]+\/(.+)$/.exec(path);
 	if (!m) return false;
 	return /^base-[0-9a-f]+\.yjs$/.test(m[1]) || /^updates\/[^/]+\.yjsu$/.test(m[1]);

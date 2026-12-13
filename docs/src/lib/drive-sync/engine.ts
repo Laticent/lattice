@@ -44,6 +44,14 @@ export interface DeckHooks {
 	dropCompacted?(id: string, path: string): Promise<boolean>;
 }
 
+/** What the Library does for sync: its photo and video records (`components/studio/media-sync.ts`). */
+export interface LibraryHooks {
+	/** Before each pull: write a record file for every photo or video whose record changed here. */
+	publish(): Promise<void>;
+	/** After a pull: these Library files and records arrived (or stayed in Drive as big files). List them here. */
+	arrived(paths: readonly string[]): Promise<void>;
+}
+
 export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
 
 export type SyncStatus = {
@@ -69,6 +77,7 @@ export type EngineDeps = {
 	token: () => Promise<TokenStatus>;
 	store: SyncStore;
 	decks?: DeckHooks | null;
+	library?: LibraryHooks | null;
 	clock?: Clock;
 	/** Seeds the backoff jitter; printed by tests (HARD RULE #32). */
 	seed?: number;
@@ -307,6 +316,8 @@ export class SyncEngine {
 		const epoch = this.focusEpoch;
 		this.set({ phase: 'syncing', error: null });
 		try {
+			// The Library's records first, so a record changed here counts as changed here when the pull meets Drive's copy.
+			await this.d.library?.publish();
 			await this.ensureRoot(state);
 			if (why === 'poll' || !state.token || this.clock.now() - this.lastPollAt >= POLL_FLOOR_MS) {
 				await this.pull(state);
@@ -512,6 +523,8 @@ export class SyncEngine {
 			if (id && (PENDING_RE.test(p) || (syncs(p) && state.files[p]?.local !== e.sha256))) changedDecks.add(id);
 		}
 		const deleted = new Set<string>();
+		/** Library files and records that arrived, for the Library to list (`LibraryHooks.arrived`). */
+		const arrived: string[] = [];
 		const again = (path: string) => {
 			if (!state.dirty.includes(path)) state.dirty.push(path);
 		};
@@ -588,12 +601,14 @@ export class SyncEngine {
 				const size = Number(f.size ?? 0);
 				if (size > this.bigBytes && !it.path.startsWith('.lattice/')) {
 					state.remote[it.path] = { id: it.id, sha: remoteSha, bytes: size };
+					arrived.push(it.path);
 					continue;
 				}
 				const bytes = await this.api.download(it.id);
 				const e = await this.d.vault.write(it.path, bytes);
 				state.files[it.path] = { id: it.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
 				if (deck) touched.add(deck);
+				else arrived.push(it.path);
 			}
 			for (const m of deckMd) {
 				touched.delete(m.id);
@@ -605,6 +620,7 @@ export class SyncEngine {
 		} finally {
 			this.applying = false;
 		}
+		if (arrived.length) await this.d.library?.arrived(arrived);
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {
@@ -670,7 +686,7 @@ export class SyncEngine {
 	/** The vault's live entries under the synced roots (or one path), by path. */
 	private async localMap(only?: string): Promise<Map<string, Entry>> {
 		const m = new Map<string, Entry>();
-		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks'];
+		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media'];
 		for (const dir of dirs) {
 			const list = await this.d.vault.list(dir, { recursive: !only }).catch(() => [] as Entry[]);
 			for (const e of list) if (!e.deleted && !e.damaged) m.set(e.path, e);

@@ -80,8 +80,27 @@ walk then downloads one base and at most about 32 update files per deck, not a y
 
 ## What syncs
 
-`Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), and each deck's
-`base-*.yjs` and `updates/*.yjsu`. Never: `.lattice/backups/`, `pending/`, `head.json`.
+`Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), each deck's
+`base-*.yjs` and `updates/*.yjsu`, and each Library photo or video's record, `.lattice/media/<id>.json`. Never:
+`.lattice/backups/`, `pending/`, `head.json`.
+
+## Photos and videos on other devices
+
+A photo's bytes are a vault file, but its record (name, scope, size, description) lives in the Workbench `assets`
+store, which does not sync. So the Studio's `components/studio/media-sync.ts` (the engine's `LibraryHooks`) writes each
+record to the vault as `.lattice/media/<id>.json` before every pull, only when it changed, and a device that pulls one
+lists the photo (`media-store.ts` `putSyncedRow`). The record arrives before the bytes (`rank`), so the card can show
+before its picture; the shelf and the deck's photo map read the rows again when either arrives (`onMediaSynced`).
+
+- **A record from Drive is untrusted**: every field is checked as a backup restore checks it (`restoredMeta`), and its
+  `vault` must name a file in its own kind's media folder.
+- **One name, one asset**: a record whose name or alias another photo here holds is not listed, and this shelf is left
+  as it was, because a deck here already means that name.
+- **A photo over 5 MB** stays in Drive (`remoteOnly`). Its record carries a 320 px JPEG thumbnail the sending device
+  draws, so the shelf shows it with "In your Google Drive"; opening it, playing it or a deck that uses it fetches the
+  bytes (`media-remote.ts`, `fetchRemote`). Only the tab that syncs can fetch.
+- **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash;
+  a device that already lists it keeps it, as a file gone from Drive never deletes anything (§Deletes).
 
 ## A cycle
 
@@ -150,9 +169,10 @@ new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update 
 
 ## Known gaps (v1)
 
-- **Library files do not appear on another device yet.** Their bytes go up, but their records (name, size) live in the
-  Workbench `assets` store, which does not sync. The same holds for big files: nothing calls `fetchRemote` until a
-  device lists media it does not hold.
+- **A photo deleted on one device stays on the others** (§Photos and videos on other devices). Spreading it needs a
+  tombstone, as decks have.
+- **A photo whose name another photo holds here is not listed**, and nothing says so yet.
+- **A big file opened in a tab that does not sync** stays in Drive until the syncing tab fetches it.
 - **A first walk is still one cycle.** After compaction a new device downloads one base and up to about 32 update files
   per deck (about 33 × 200 units): 20 decks is about 130,000 units, inside Google's 325,000 per user per minute, but a
   Library of hundreds of decks would need the walk spread over minutes.

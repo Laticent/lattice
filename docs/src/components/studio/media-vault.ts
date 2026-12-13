@@ -42,6 +42,8 @@ const EXT: Record<string, string> = {
 };
 
 export const MEDIA_DIRS = { image: 'Library/Images', video: 'Library/Videos' } as const;
+/** Each photo or video's record, for Drive sync to carry to other devices (media-sync.ts): `<dir>/<id>.json`. */
+export const MEDIA_RECORD_DIR = '.lattice/media';
 
 /** Where a media record's bytes live in the vault. */
 export function mediaPath(id: string, kind: 'image' | 'video', mime: string): string {
@@ -91,7 +93,7 @@ export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise
 export async function clearMediaFolders(): Promise<void> {
 	const v = await studioVault();
 	if (!v) return;
-	for (const dir of Object.values(MEDIA_DIRS)) {
+	for (const dir of [...Object.values(MEDIA_DIRS), MEDIA_RECORD_DIR]) {
 		for (const e of await v.list(dir).catch(() => [])) await v.remove(e.path).catch(() => {});
 	}
 }

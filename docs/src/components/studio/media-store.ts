@@ -30,6 +30,25 @@ export type MediaKind = 'image' | 'video';
 /** `'library'` — every deck — or the id of the one deck that owns the asset. */
 export type MediaScope = string;
 export const LIBRARY_SCOPE: MediaScope = 'library';
+/** Photos arrived from another device through Drive sync (media-sync.ts): a window event in the tab that syncs, and a
+ *  BroadcastChannel of the same name for the others. The shelf and the deck's photo map read the rows again. */
+export const MEDIA_SYNCED_EVENT = 'lattice:media-synced';
+/** Call `fn` whenever photos arrive from another device, in this tab or another. Returns the way to stop. */
+export function onMediaSynced(fn: () => void): () => void {
+	if (typeof window === 'undefined') return () => {};
+	window.addEventListener(MEDIA_SYNCED_EVENT, fn);
+	let ch: BroadcastChannel | null = null;
+	try {
+		ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
+		ch.onmessage = fn;
+	} catch {
+		ch = null;
+	}
+	return () => {
+		window.removeEventListener(MEDIA_SYNCED_EVENT, fn);
+		ch?.close();
+	};
+}
 /** The most one photo may be, on import and on restore. The two must agree, or a photo the Library
  *  accepted would be one a backup could never bring back (workspace-media.ts). Shared with the CLI (lib/packages/limits.js). */
 export const MAX_MEDIA_FILE_BYTES: number = limits.MAX_MEDIA_FILE_BYTES;
@@ -54,6 +73,9 @@ export type MediaRecord = {
 	/** Video only: a small JPEG data URL of an early frame. A string, not a Blob, because it is a few KB and
 	 *  a string stores in every engine, including a Safari private window that refuses a Blob. */
 	poster?: string;
+	/** Image only, and only on a record another device sent (`media-sync.ts`): a small JPEG data URL of a photo too big to
+	 *  download until it is opened (§6.3, big media on open), so the shelf can show it while its bytes stay in Drive. */
+	thumb?: string;
 	/** A one-line description of what the picture shows, written by the chat the first time it
 	 *  looked at the photo (agent-assets.ts). Tied to this record's bytes: replacing a photo is
 	 *  delete-and-add, which makes a new record and so drops the caption. Optional and never
@@ -321,6 +343,50 @@ export async function listMediaRows(): Promise<MediaRow[]> {
 	} catch {
 		return [];
 	}
+}
+
+/**
+ * A record another device sent (`media-sync.ts`, already checked there), put on this shelf. ONE NAME, ONE ASSET holds
+ * here too: a record whose name or alias another record already holds is refused ('clash') and this shelf is left as
+ * it was, because a deck here already means that name. A record already here keeps whatever bytes it has and takes
+ * the sent details. The check and the write share one readwrite transaction (`putMedia`).
+ */
+export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' | 'same' | 'clash'> {
+	const db = await openDB();
+	return new Promise((resolve, reject) => {
+		const t = db.transaction(ASSET_STORE, 'readwrite');
+		const store = t.objectStore(ASSET_STORE);
+		let out: 'added' | 'updated' | 'same' | 'clash' = 'same';
+		t.oncomplete = () => resolve(out);
+		t.onabort = () => (out === 'clash' ? resolve(out) : reject(t.error || new Error('putSyncedRow: rolled back')));
+		t.onerror = () => reject(t.error || new Error('putSyncedRow: failed'));
+		const found: MediaRow[] = [];
+		const read = (i: number) => {
+			const req = store.index('kind').getAll(KINDS[i]);
+			req.onsuccess = () => {
+				found.push(...(req.result as MediaRow[]));
+				if (i + 1 < KINDS.length) return read(i + 1);
+				const mine = found.find((r) => r.id === row.id);
+				if (found.some((r) => r.id !== row.id && namesOf(r).some((n) => namesOf(row).includes(n)))) {
+					out = 'clash';
+					t.abort();
+					return;
+				}
+				if (!mine) {
+					out = 'added';
+					store.put(row);
+					return;
+				}
+				// The bytes stay as this device holds them (a row, or a vault file with its own entry id).
+				const { blob, data, vault, vaultId } = mine;
+				const next: MediaRow = { ...row, ...(blob ? { blob } : {}), ...(data ? { data } : {}), ...(vault ? { vault } : {}), ...(vaultId ? { vaultId } : {}) };
+				if (!blob && !data && !vault && row.vault) next.vault = row.vault;
+				out = 'updated';
+				store.put(next);
+			};
+		};
+		read(0);
+	});
 }
 
 /** Every saved image and video, newest first. IndexedDB unavailable → an empty shelf. */

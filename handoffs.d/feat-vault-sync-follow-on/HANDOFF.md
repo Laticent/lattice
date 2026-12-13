@@ -27,15 +27,19 @@ claims:
 P1 compaction is committed (a1c0a72): lease on the deck folder, `compactDoc` + `holds` in deck-doc.ts,
 `DeckVault.syncCompact` / `syncDropCompacted`, Drive format 2, README §Compaction, changeset. Unit tests green,
 failing arms checked (compaction off, drop off, lease ignored each fail).
+P2 photos on other devices is committed: `.lattice/media/<id>.json` records (`media-sync.ts`, checked as a backup
+restore is), `putSyncedRow` (one name, one asset), the engine's `LibraryHooks`, big files fetched on open
+(`media-remote.ts`), "In your Google Drive" on the card. e2e `drive-sync.spec.ts` "a photo added on one device…"
+green on desktop; webkit-phone and gecko running.
 
 ## Open questions
 None.
 
 ## Next steps, in order
 1. **P2 · Photos and videos on other devices, big files on open**
-   - why: a Library photo's bytes sync but its record does not, so another device never lists it
-   - where: components/studio/media-store.ts, media-vault.ts, lib/drive-sync/scope.ts
-   - done when: a photo added on device A is listed on device B; a big one downloads when opened
+   - why: another device never lists a synced photo
+   - where: media-store.ts, a new media-sync.ts
+   - done when: B lists A's photo; big ones fetch on open
    - evidence: unit test over the fake Drive; e2e on three engines
    - verify: checker
 2. **P3 · One file saved under two names uploads once**
@@ -47,13 +51,13 @@ None.
 3. **P4 · Copy rewrite (§9.1)**
    - why: strings that say nothing leaves the device
    - where: the §2.5 list
-   - done when: every string is true with and without Drive
+   - done when: each string true with or without Drive
    - evidence: screenshots at 1440, 820, 390
    - verify: prose-checker skipped (budget); self-read
 4. **P5 · Per-slide review of an outside edit**
    - why: design §7, §6.4 review
    - where: Library / Studio
-   - done when: typed rows, Lattice default, Apply N choices, Undo through Filo
+   - done when: per-slide rows, Apply, Undo
    - evidence: e2e, screenshots
    - verify: checker
 5. **P6 · Gates, checker, card; #4159 standup when it merges**

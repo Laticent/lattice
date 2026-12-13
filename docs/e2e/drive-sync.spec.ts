@@ -200,4 +200,45 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		}
 		expect(drive.transportErrors).toEqual([]);
 	});
+
+	test('a photo added on one device is listed on the other, with its picture', async ({ devices }) => {
+		const drive = fakeDrive();
+		await stubGoogle(devices.a, drive, undefined, 'a');
+		await stubGoogle(devices.b, drive, undefined, 'b');
+		const a = await devices.a.newPage();
+		await gotoStudio(a);
+		await connect(a);
+		// A photo, added in A's Library (the format dialog's default: library-image-metadata.spec.ts).
+		await a.evaluate(async () => {
+			const c = document.createElement('canvas');
+			c.width = 600;
+			c.height = 400;
+			const g = c.getContext('2d') as CanvasRenderingContext2D;
+			g.fillStyle = '#d02828';
+			g.fillRect(0, 0, 300, 400);
+			g.fillStyle = '#2840d0';
+			g.fillRect(300, 0, 300, 400);
+			const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
+			const dt = new DataTransfer();
+			dt.items.add(new File([blob], 'site-plan.png', { type: 'image/png' }));
+			const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+			input.files = dt.files;
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		await a.getByRole('dialog').getByRole('button', { name: /^Add photo/ }).click();
+		await expect(a.locator('[data-media-card="site-plan"]')).toBeVisible();
+		// Its record and its bytes reach Drive.
+		const record = () => drive.files().find((f) => /^Lattice\/\.lattice\/media\/[^/]+\.json$/.test(f.path) && !f.trashed);
+		await expect.poll(() => (record() ? new TextDecoder().decode(record()?.bytes) : ''), CADENCE).toContain('"name":"site-plan"');
+		await expect.poll(() => drive.files().some((f) => /^Lattice\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed), CADENCE).toBe(true);
+
+		// B connects: the card appears in B's Library, and its picture draws.
+		const b = await devices.b.newPage();
+		await gotoStudio(b);
+		await connect(b);
+		const card = b.locator('[data-media-card="site-plan"]');
+		await expect(card).toBeVisible(CADENCE);
+		await expect.poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), CADENCE).toBeGreaterThan(0);
+		expect(drive.transportErrors).toEqual([]);
+	});
 });

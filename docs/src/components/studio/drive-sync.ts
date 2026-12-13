@@ -80,11 +80,12 @@ function start(): Promise<void> {
 				});
 			}
 			if (!live()) return releaseNow();
-			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }] = await Promise.all([
+			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
 				import('./media-vault'),
 				import('./deck-shelf-io'),
+				import('./media-sync'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
 			if (!live() || engine) {
@@ -101,6 +102,7 @@ function start(): Promise<void> {
 				token: () => tokenContext.status(),
 				store: idbStore(),
 				decks: decks?.syncHooks() ?? null,
+				library: mediaSyncHooks(vault),
 				seed: (Math.random() * 2 ** 31) >>> 0,
 			});
 			engine.subscribe((s) => publish({ ...s, leader: true }));

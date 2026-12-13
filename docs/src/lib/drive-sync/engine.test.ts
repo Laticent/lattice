@@ -12,7 +12,7 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
-import { type Clock, COMPACT_AT, FORMAT, LEASE_PROP, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
+import { type Clock, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
 import { memoryStore } from './store';
 
 type Timer = { at: number; fn: () => void; seq: number };
@@ -67,7 +67,7 @@ async function settle() {
 
 type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
 
-async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string } = {}): Promise<Dev> {
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks } = {}): Promise<Dev> {
 	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
 	let n = 0;
 	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
@@ -86,6 +86,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 		seed: opts.seed ?? 1,
 		visible: () => true,
 		bigBytes: opts.bigBytes,
+		library: opts.library,
 	});
 	engines.add(engine);
 	return { name, vault, decks, engine, core };
@@ -745,5 +746,36 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 		await run(clock, a);
 		expect(a.engine.status().phase).toBe('synced');
 		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+	});
+});
+
+describe('sync engine: Library records (photos on other devices, the follow-on slice)', () => {
+	it('carries a photo record and its bytes, tells the Library what arrived, and leaves a big file in Drive until fetched', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const order: string[] = [];
+		const heard: string[][] = [];
+		const libA: LibraryHooks = { publish: async () => void order.push('publish'), arrived: async () => {} };
+		const libB: LibraryHooks = { publish: async () => {}, arrived: async (p) => void heard.push([...p].sort()) };
+		const a = await device(drive, clock, 'a', { library: libA, bigBytes: 1000 });
+		const b = await device(drive, clock, 'b', { library: libB, bigBytes: 1000 });
+		const pull = drive.calls.length;
+		a.engine.start();
+		await a.vault.write('.lattice/media/p1.json', JSON.stringify({ v: 1, id: 'p1' }));
+		await a.vault.write('Library/Images/p1.png', new Uint8Array(10));
+		await a.vault.write('.lattice/media/p2.json', JSON.stringify({ v: 1, id: 'p2' }));
+		await a.vault.write('Library/Images/p2.png', new Uint8Array(5000));
+		await run(clock, a);
+		expect(order[0]).toBe('publish');
+		expect(drive.calls.slice(pull).findIndex((c) => c.device === 'a'), 'publish ran before any Drive call of the cycle').toBeGreaterThanOrEqual(0);
+		b.engine.start();
+		await run(clock, b);
+		expect(heard.flat().sort()).toEqual(['.lattice/media/p1.json', '.lattice/media/p2.json', 'Library/Images/p1.png', 'Library/Images/p2.png']);
+		expect(await (await b.vault.read('.lattice/media/p2.json')).text()).toContain('"p2"');
+		// The big one stayed in Drive, counted as remote-only, until something fetches it.
+		await expect(b.vault.read('Library/Images/p2.png')).rejects.toThrow();
+		expect(b.engine.status().remoteOnly).toBe(1);
+		expect((await b.engine.fetchRemote('Library/Images/p2.png'))?.bytes).toBe(5000);
+		expect(b.engine.status().remoteOnly).toBe(0);
 	});
 });
