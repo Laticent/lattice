@@ -132,23 +132,12 @@ export function SettingsFrame({
 	const groups = query
 		? SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.filter((s) => settingsMatch(query, s.label, s.keywords, g.label)) })).filter((g) => g.sections.length)
 		: SETTINGS_GROUPS;
-	const search = (
-		<label className={cn(PANEL_SEARCH_BOX, 'py-1.5')}>
-			<Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-			<input
-				type="search"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-				placeholder="Search settings"
-				aria-label="Search settings"
-				disabled={inert}
-				className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground"
-			/>
-		</label>
-	);
+	// The Library's own search primitive. On a phone it docks below the list, where the sheet's keyboard inset
+	// keeps it above the keyboard, as the Library's does; a wider screen keeps it at the top of the sidebar.
+	const search = <PanelSearch value={query} onChange={setQuery} onClear={() => setQuery('')} placeholder="Search settings" label="Search settings" size={phone ? 'default' : 'sm'} />;
 	const list = (
 		<nav aria-label="Settings sections" className={cn('flex flex-col', phone ? 'gap-4' : 'gap-2', inert && 'pointer-events-none')}>
-			{search}
+			{phone ? null : search}
 			{groups.map((g) => (
 				<div key={g.label}>
 					{/* A group of one whose name is its section's ("Advanced") needs no heading: it would say the word twice. */}
@@ -194,7 +183,14 @@ export function SettingsFrame({
 	return (
 		<div className="flex min-h-0 flex-1">
 			{showList ? (
-				<div className={phone ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4' : 'w-[212px] shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-[color-mix(in_srgb,var(--text-heading)_3%,transparent)] p-2.5'}>{list}</div>
+				phone ? (
+					<div className="flex min-h-0 flex-1 flex-col">
+						<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{list}</div>
+						<PanelDock className={inert ? 'pointer-events-none' : undefined}>{search}</PanelDock>
+					</div>
+				) : (
+					<div className="w-[212px] shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-[color-mix(in_srgb,var(--text-heading)_3%,transparent)] p-2.5">{list}</div>
+				)
 			) : null}
 			{showSection ? <PanelBody ref={bodyRef} padded={false} className={phone ? 'p-5' : 'p-6'}>{children}</PanelBody> : null}
 		</div>
