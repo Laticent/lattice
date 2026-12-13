@@ -133,7 +133,11 @@ test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while 
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 60_000 });
 	await fix.click();
-	await fix.click();
+	// The first press disables the button until the run settles (#4064, FireOnceButton `rearm="settled"`). A plain
+	// click() waits for it to be enabled again, so it would land AFTER the run and start a second, legitimate one. The
+	// second press must land while the run goes: `force` presses the spent button where it stands, as a user would.
+	await expect(fix).toBeDisabled();
+	await fix.click({ force: true });
 	// The run's own words, read rather than hard-coded: the count is whatever lint-core finds on LONG, and it grows as
 	// rules land (500 when this test was written; 502 fixed and 1 refused once #3429's legacy-directive-comment began
 	// flagging LONG's `<!-- _class: -->` line). What this test owns is that ONE run speaks, not how many fixes it makes.
