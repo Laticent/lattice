@@ -36,11 +36,12 @@ import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
 import { CODE_APPROVALS_KEY, codePackagesStamp, PREVIEW_PAINTED, setCodePackages, setPlugins, setWaits } from '@/lib/code-packages/entry';
 import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages/wait';
-
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
+import { studioDeckSearch } from '@/lib/deck-search-client';
+import { matchLine } from '@/lib/deck-search-text';
 import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
@@ -8981,6 +8982,32 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	];
 	commandsRef.current = studioCommands;
 
+	// DECK SEARCH (S3 of the search-engine plan, #4118): ⌘K finds a deck by what is in it, not only by its title.
+	// The index lives in a worker and is saved in IndexedDB (`lib/deck-search-host.ts`); each ⌘K open syncs it, which
+	// sends only the decks whose text moved. It waits for the shelf: before it hydrates, a vault deck's text is not here.
+	const deckTextRef = React.useRef<(d: StudioDeck) => string>(() => '');
+	deckTextRef.current = (d) => (d.id === deck.id ? sourceRef.current : deckSourceFor(d));
+	const deckListRef = React.useRef(deckList);
+	deckListRef.current = deckList;
+	// A search waits for this open's sync, so one typed before the shelf hydrated still sees every deck: the palette
+	// asks once per keystroke and would otherwise keep an empty answer until the next one.
+	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
+	React.useEffect(() => {
+		if (!cmdOpen) return;
+		deckSyncRef.current = decksReady()
+			.then(() => studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
+			.catch(() => {});
+	}, [cmdOpen]);
+	const deckSearch = React.useMemo(
+		() => ({
+			search: (q: string) => deckSyncRef.current.then(() => studioDeckSearch().search(q)),
+			lineFor: (id: string, terms: readonly string[]) => {
+				const d = deckListRef.current.find((x) => x.id === id);
+				return d ? matchLine(deckTextRef.current(d), terms) : null;
+			},
+		}),
+		[],
+	);
 	const cmdProps = {
 				open: cmdOpen,
 				onOpenChange: setCmdOpen,
@@ -8992,6 +9019,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				lessons: LESSONS,
 				onLesson: startLesson,
 				decks: deckList,
+				deckSearch,
 				palettes: BUILTIN_PALETTES,
 				onPickDeck: loadDeck,
 				onPalette: applyPalette,

@@ -1,0 +1,177 @@
+/**
+ * The page's side of deck search. It keeps a mirror of the stamps the index holds, so a sync sends only the decks
+ * whose text moved, and remembers each deck's stamp by its text, so a sync with nothing changed hashes nothing.
+ * The index itself lives in a worker (`deck-search-host.ts`); where there is no Worker, the same host runs here.
+ * MiniSearch never loads into the page's own bundle.
+ */
+import type { DeckSearchReply, DeckSearchRequest } from './deck-search-host';
+import { type DeckHit, type DeckInput, deckStamp, MIN_QUERY, type StampedDeck } from './deck-search-text';
+
+export type DeckSearchPort = { post(msg: DeckSearchRequest): void; onReply(fn: (r: DeckSearchReply) => void): void; close(): void };
+
+export type DeckSearchClient = {
+	/** Bring the index in line with `decks`. Cheap when nothing changed; safe to call on every ⌘K open. */
+	sync(decks: readonly DeckInput[]): void;
+	/** The decks whose content matches `q`, best first; empty below two letters or if the index failed. */
+	search(q: string, limit?: number): Promise<DeckHit[]>;
+	close(): void;
+};
+
+export function createDeckSearchClient(makePort: () => DeckSearchPort): DeckSearchClient {
+	let port: DeckSearchPort | null = null;
+	let mirror: Map<string, string> | null = null;
+	let waitingDecks: readonly DeckInput[] | null = null;
+	// Searches wait for `opened`, so one asked before it never runs ahead of the first sync.
+	let opened: () => void = () => {};
+	let ready: Promise<void> = Promise.resolve();
+	const known = new Map<string, { title: string; text: string; stamp: string }>();
+	const waiting = new Map<number, (hits: DeckHit[]) => void>();
+	let seq = 0;
+
+	const stampOf = (d: DeckInput) => {
+		const k = known.get(d.id);
+		if (k && k.text === d.text && k.title === d.title) return k.stamp;
+		const stamp = deckStamp(d.title, d.text);
+		known.set(d.id, { title: d.title, text: d.text, stamp });
+		return stamp;
+	};
+
+	// Stamping hashes each deck's text the first time it is seen: about 300 ms for 5,030 decks on a 4x-throttled CPU.
+	// It runs in slices with a yield between, so the first ⌘K open never holds the page that long. A later sync finds
+	// each unchanged text by identity and hashes nothing. Syncs run one after another.
+	let sending: Promise<void> = Promise.resolve();
+	const SLICE = 250;
+	const yieldToPage = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+	const send = (decks: readonly DeckInput[], m: Map<string, string>, p: DeckSearchPort) => {
+		const run = sending.then(async () => {
+			const keep: string[] = [];
+			const put: StampedDeck[] = [];
+			for (let i = 0; i < decks.length; i++) {
+				if (i && i % SLICE === 0) await yieldToPage();
+				const d = decks[i] as DeckInput;
+				const stamp = stampOf(d);
+				keep.push(d.id);
+				if (m.get(d.id) !== stamp) {
+					put.push({ id: d.id, title: d.title, text: d.text, stamp });
+					m.set(d.id, stamp);
+				}
+			}
+			const live = new Set(keep);
+			let gone = 0;
+			for (const id of [...m.keys()]) {
+				if (live.has(id)) continue;
+				m.delete(id);
+				known.delete(id);
+				gone++;
+			}
+			if ((put.length || gone) && port === p) p.post({ type: 'sync', keep, put });
+		});
+		sending = run.catch(() => {});
+		return sending;
+	};
+
+	const start = (): DeckSearchPort => {
+		if (port) return port;
+		const p = makePort();
+		port = p;
+		ready = new Promise((resolve) => {
+			opened = resolve;
+		});
+		p.onReply((r) => {
+			if (r.type === 'opened') {
+				mirror = new Map(r.stamps);
+				const decks = waitingDecks;
+				waitingDecks = null;
+				if (decks) send(decks, mirror, p);
+				opened();
+			} else if (r.type === 'hits') {
+				waiting.get(r.seq)?.(r.hits);
+				waiting.delete(r.seq);
+			}
+		});
+		p.post({ type: 'open' });
+		return p;
+	};
+
+	return {
+		sync(decks) {
+			const p = start();
+			if (mirror) send(decks, mirror, p);
+			else waitingDecks = decks;
+		},
+		search(q, limit) {
+			if (q.trim().length < MIN_QUERY) return Promise.resolve([]);
+			const p = start();
+			const n = ++seq;
+			return new Promise((resolve) => {
+				waiting.set(n, resolve);
+				void ready
+					.then(() => sending)
+					.then(() => {
+						if (port === p) p.post({ type: 'search', seq: n, q, limit });
+						else resolve([]);
+					});
+			});
+		},
+		close() {
+			port?.close();
+			port = null;
+			mirror = null;
+			for (const resolve of waiting.values()) resolve([]);
+			waiting.clear();
+		},
+	};
+}
+
+/** The worker port, or the host on this thread where there is no Worker. A worker that fails to load (a stale tab
+ *  after a deploy) answers every search with nothing, so ⌘K falls back to matching deck titles. */
+export function defaultDeckSearchPort(): DeckSearchPort {
+	let fns: ((r: DeckSearchReply) => void)[] = [];
+	const reply = (r: DeckSearchReply) => {
+		for (const fn of fns) fn(r);
+	};
+	if (typeof Worker === 'undefined') {
+		const host = import('./deck-search-host').then((m) => m.createDeckSearchHost(typeof indexedDB === 'undefined' ? { load: async () => null, save: async () => {} } : m.idbDeckSearchStore()));
+		return {
+			post: (msg) => void host.then((h) => h.handle(msg)).then(reply, () => {}),
+			onReply: (fn) => void fns.push(fn),
+			close: () => {
+				fns = [];
+			},
+		};
+	}
+	const worker = new Worker(new URL('./deck-search.worker.ts', import.meta.url), { type: 'module', name: 'lattice-deck-search' });
+	const asked = new Set<number>();
+	let dead = false;
+	worker.onmessage = (e: MessageEvent<DeckSearchReply>) => {
+		if (e.data.type === 'hits') asked.delete(e.data.seq);
+		reply(e.data);
+	};
+	worker.onerror = () => {
+		dead = true;
+		for (const seq of asked) reply({ type: 'hits', seq, hits: [] });
+		asked.clear();
+	};
+	return {
+		post: (msg) => {
+			if (dead) {
+				if (msg.type === 'search') queueMicrotask(() => reply({ type: 'hits', seq: msg.seq, hits: [] }));
+				return;
+			}
+			if (msg.type === 'search') asked.add(msg.seq);
+			worker.postMessage(msg);
+		},
+		onReply: (fn) => void fns.push(fn),
+		close: () => {
+			fns = [];
+			worker.terminate();
+		},
+	};
+}
+
+let shared: DeckSearchClient | null = null;
+/** The one deck search a tab runs. */
+export function studioDeckSearch(): DeckSearchClient {
+	shared ??= createDeckSearchClient(defaultDeckSearchPort);
+	return shared;
+}
