@@ -10,7 +10,7 @@ tags:
   - line:lente-build
 line: lente-build
 state: working
-updated: 2026-12-13T17:57:00Z
+updated: 2026-12-13T17:58:49Z
 budget: 13 of 16 agent runs (Opus), line total; this session holds 1 (its card checker)
 goal: PR 4 of
 waits_on: none
@@ -25,7 +25,7 @@ None open. Answered: the Marp `<!-- hide -->` fix rides PR 4 as its own commit (
 
 ## Next steps, in order
 1. **P1 · Measure the #2053 guard (note §12)**
-   - why: §12 says the check runs on every export; over ~1 s per export goes to the owner as a ❓ card
+   - why: §12 checks every export; over ~1 s goes to the owner
    - where: a prototype computed-style diff, full deck vs materialized deck
    - done when: a number per export on a real deck, recorded here
    - evidence: artifacts/measurements/
@@ -33,7 +33,7 @@ None open. Answered: the Marp `<!-- hide -->` fix rides PR 4 as its own commit (
 2. **P1 · S9 materialize and --lens**
    - why: #1853, the owner's export ask
    - where: lib/core/lente-host.mjs, docs/src/lib/lente/, bin/
-   - done when: each refusal reason tested; #2053's two cases against the full deck
+   - done when: refusals and #2053 cases tested
    - evidence: tests + dark/light renders
    - verify: npm test
 3. **P1 · Marp hide fix** (own commit; Marp export ignores old `<!-- hide -->`)
