@@ -1,4 +1,6 @@
-import { expect, gotoStudio, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { readFileSync } from 'node:fs';
+import JSZip from 'jszip';
+import { expect, gotoStudio, openInspector, openSection, persistedSource, setEditorContent, shareExport, test } from './studio-fixture';
 
 // Settings ▸ General ▸ Author writes the deck's `author:` line, the export metadata the CLI and the Studio both carry
 // (PDF Author, the HTML author meta). Signed in, an empty field offers the Google name: Enter keeps it, and leaving the
@@ -50,4 +52,28 @@ test('General: signed in, Author offers the Google name and writes it only on En
 	await expect(field).toHaveValue('Ada Lovelace');
 	await field.press('Enter');
 	await expect.poll(() => persistedSource(page)).toContain('\\nauthor: \\"Ada Lovelace\\"\\n');
+});
+
+// Share → PowerPoint and LibreOffice name the deck's `author:` as the file's creator (deck-export.js `exportPptx` and
+// `exportOffice`, fed `meta.author` by share-export.ts), as the command line's office files do; a deck with none names
+// no creator in the .pptx. The oracle is the file's own metadata part, unzipped.
+async function exportPart(page: import('@playwright/test').Page, format: 'pptx' | 'odp', part: string) {
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const download = page.waitForEvent('download', { timeout: 180_000 });
+	await shareExport(page, format);
+	const file = await (await download).path();
+	await page.keyboard.press('Escape');
+	return (await JSZip.loadAsync(readFileSync(file as string))).file(part)?.async('string') ?? '';
+}
+test.describe('office files', () => {
+	test.describe.configure({ timeout: 300_000 });
+	test('Share → PowerPoint and LibreOffice carry the deck’s author: as the creator', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await gotoStudio(page);
+		await setEditorContent(page, '---\ntitle: Authored\nauthor: "Ada  Lovelace"\n---\n\n# Authored\n\n## One\n\nBody.\n');
+		expect(await exportPart(page, 'pptx', 'docProps/core.xml')).toContain('<dc:creator>Ada Lovelace</dc:creator>');
+		expect(await exportPart(page, 'odp', 'meta.xml')).toContain('<meta:initial-creator>Ada Lovelace</meta:initial-creator>');
+		await setEditorContent(page, DECK);
+		expect(await exportPart(page, 'pptx', 'docProps/core.xml'), 'a deck with no author: names no creator').not.toContain('<dc:creator>');
+	});
 });

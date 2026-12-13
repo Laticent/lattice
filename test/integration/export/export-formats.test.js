@@ -1853,5 +1853,14 @@ describe('export-formats', () => {
     assert.ok(render(src, 'page.html', []).toString('utf8').includes(meta), 'the HTML shell carries the author meta');
     assert.ok(render(src, 'player.html', ['--player']).toString('utf8').includes(meta), 'the player carries the author meta');
     assert.ok(!/<head>[\s\S]*name="author"[\s\S]*<\/head>/.test(render(bare, 'bare.html', ['--player']).toString('utf8').split('<body')[0] + '</head>'), 'no head author meta without author:');
+    // The office files: the picture .pptx (pptx-export.js) and the OpenDocument writer (office-export.js) name the
+    // deck's author as the creator; a deck with none names no creator in the .pptx, and never this author in the .odp.
+    const JSZip = require('jszip');
+    const part = async (bytes, name) => (await JSZip.loadAsync(bytes)).file(name).async('string');
+    const core = await part(render(src, 'deck.pptx', []), 'docProps/core.xml');
+    assert.match(core, /<dc:creator>Ada Lovelace &amp; Co<\/dc:creator>/, 'the .pptx names the deck author as its creator');
+    assert.doesNotMatch(await part(render(bare, 'bare.pptx', []), 'docProps/core.xml'), /<dc:creator>/, 'a .pptx of a deck with no author: names no creator');
+    assert.match(await part(render(src, 'deck.odp', []), 'meta.xml'), /<meta:initial-creator>Ada Lovelace &amp; Co<\/meta:initial-creator>/, 'the .odp names the deck author as its creator');
+    assert.doesNotMatch(await part(render(bare, 'bare.odp', []), 'meta.xml'), /Ada Lovelace/, 'an .odp of a deck with no author: does not name one');
   });
 });
