@@ -11,9 +11,9 @@ tags:
   - pr:4164
 line: cabina-core
 state: working
-updated: 2026-12-13T22:02:19Z
+updated: 2026-12-13T22:04:12Z
 budget: 3 agent runs (Opus); line total 11 of 11
-goal: K2, the approval core and its two adapters, lifted out of the merge gate unchanged in behavior
+goal: K2, the approval core and two adapters, behavior unchanged
 waits_on: none
 unblocks: K3 to K5 (card format, role cards, Cabina runs the extracted core)
 ---
@@ -37,13 +37,13 @@ session_01DPMMjEdJoA1BcdPpUq9DMd): the cabina-core line moved from the other acc
 1. **P1 · CI green and the 🚦 card on PR 4164**
    - why: K2's done-when on #4058
    - where: PR 4164
-   - done when: CI green, queue:precheck exits 0, card posted, "card ready #4164 <sha>" sent to the command center
+   - done when: CI green and the card posted
    - evidence: the resumed checker's grade
    - verify: npm run queue:precheck
 2. **P2 · After merge: one live refusal and one live stop through the real hook**
-   - why: the hook loads the gate from origin/main, so this surface opens only after merge (#23)
+   - why: the hook runs origin/main's gate (#23)
    - where: any open PR, from this session
-   - done when: one merge call refused by the hook for a stale word, one for a stop
+   - done when: two hook refusals, stale and stopped
    - evidence: the two refusals' text
    - verify: they name owner-merge-gate
 
