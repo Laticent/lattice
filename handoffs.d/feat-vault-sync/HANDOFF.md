@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-13T19:17:47Z
+updated: 2026-12-13T19:43:43Z
 budget: 3 agent runs (Opus) of 4 for S6 (trio done; the card grader is the 4th)
 goal: S6 sync v1 behind the flag
 waits_on: none
@@ -33,6 +33,9 @@ on a spec bug (a reloaded tab is paused until the chip is tapped). Second run: d
 edits both ways and the offline edit; they failed only because Drive's deck.md lags a push behind (the spec now polls),
 and webkit-phone left the Library sheet open (now closed the house way, c3d4a5b). Now green: 3/3 on desktop, webkit-phone, gecko; 6/6 with --repeat-each 2 at 6 workers; the failing arm (A never
 reconnects) fails at the poll for A's edit. P1 done.
+drive-auth.spec.ts: Connect now expects the sync line (my regression, fixed). Its quiet-pause test times out on
+webkit-phone only at 6 workers on this 4-core box: a no-sync control test slows 11.3 s to 51-56 s under the same load;
+quiet-pause passes alone (26 s) and 3/3 at 3 workers (41 s). Chip screenshots at 1440, 390, webkit-phone sent.
 Usage level: unknown (no utilization in the transcript's rate_limit events; get_session shows `allowed`).
 
 ## Open questions
