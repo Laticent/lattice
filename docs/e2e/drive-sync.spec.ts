@@ -171,9 +171,16 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await expect.poll(mdText, CADENCE).toContain('- offline on A');
 		await expect.poll(() => deckText(a), CADENCE).toContain('- online on B');
 		await expect.poll(() => deckText(b), CADENCE).toContain('- offline on A');
-		// Drive's deck.md follows each device's doc a push later: wait until it holds every line, each once.
-		const once = () => ['- first line', '- from device B', '- offline on A', '- online on B'].map((line) => mdText().split('\n').filter((l) => l === line).length);
-		await expect.poll(once, CADENCE).toEqual([1, 1, 1, 1]);
+		// Drive's deck.md follows each device's doc a push later: wait until it holds every edit, each on one line, once.
+		// By token, not the whole line: Enter at the end of a list item continues the list, so the editor may write
+		// `- - offline on A` for the typed `- offline on A`.
+		const once = () => ['first line', 'from device B', 'offline on A', 'online on B'].map((tok) => mdText().split('\n').filter((l) => l.includes(tok)).length);
+		try {
+			await expect.poll(once, CADENCE).toEqual([1, 1, 1, 1]);
+		} finally {
+			await test.info().attach('drive deck.md', { body: mdText(), contentType: 'text/plain' });
+			console.log(`drive deck.md at the end:\n${mdText()}`);
+		}
 		expect(drive.transportErrors).toEqual([]);
 	});
 });
