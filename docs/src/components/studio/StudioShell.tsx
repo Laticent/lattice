@@ -49,6 +49,7 @@ import { createFocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
+import { isDesktop } from '@/lib/host.js';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
@@ -545,6 +546,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				if (v && Array.isArray(v.modifierGroups) && v.modifierGroups.length) setCompletionVocab(v as CompletionVocab);
 			})
 			.catch(() => {});
+	}, []);
+	// The desktop app asks its release feed for a newer version once per launch, after the first render has settled.
+	// The prompt loads on demand, so the website never carries it.
+	React.useEffect(() => {
+		if (!isDesktop()) return;
+		const timer = window.setTimeout(() => {
+			import('@/lib/desktop-update.js').then((m) => m.offerUpdate()).catch(() => {});
+		}, 8000);
+		return () => window.clearTimeout(timer);
 	}, []);
 	React.useEffect(() => {
 		if (components.length || !catalogUrl || catalogAttempt > 3) return;

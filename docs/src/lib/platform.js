@@ -120,3 +120,40 @@ export async function openFile(filename, data) {
 		return 'failed';
 	}
 }
+
+/** A newer app release. `installsItself` is false for a Linux deb or rpm install, which the
+ *  updater cannot replace: the prompt links `page` instead.
+ *  @typedef {{ version: string, installsItself: boolean, page: string }} UpdateOffer */
+
+/**
+ * Ask the release feed for a newer version of the desktop app. `null` in a browser, when this
+ * is the newest, or when the feed cannot be reached (offline is not worth a message).
+ * @returns {Promise<UpdateOffer | null>}
+ */
+export async function checkForUpdate() {
+	const host = tauri();
+	if (!host) return null;
+	try {
+		return /** @type {UpdateOffer | null} */ ((await host.invoke('update_check')) ?? null);
+	} catch (err) {
+		console.warn('[platform] update_check failed', err);
+		return null;
+	}
+}
+
+/**
+ * Download the update `checkForUpdate` found, verify its signature, install it and restart
+ * the app. Resolves `false` if any step failed; on success the app restarts before it resolves.
+ * @returns {Promise<boolean>}
+ */
+export async function installUpdate() {
+	const host = tauri();
+	if (!host) return false;
+	try {
+		await host.invoke('update_install');
+		return true;
+	} catch (err) {
+		console.error('[platform] update_install failed', err);
+		return false;
+	}
+}

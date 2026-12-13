@@ -18,8 +18,10 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "~2.5"   # 2.6+ pulls Tauri 2.12; this app is on 2.11
+tauri-plugin-updater = "~2.12" # 2.13+ pulls Tauri 2.12; this app is on 2.11
 tokio = { version = "1", features = ["sync"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"   # generate_context! reads the updater's plugin config with it; Tauri links the same copy
 percent-encoding = "2"
 
 # The WebView2 settings Tauri does not expose (browser shortcuts off, the right-click trim).

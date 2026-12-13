@@ -87,6 +87,55 @@ async fn open_file(app: tauri::AppHandle, request: Request<'_>) -> Result<(), St
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Where a person downloads a release by hand: the deb and rpm installs, which Tauri's
+/// updater cannot replace, get this page instead of a self-update.
+const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/lattice-studio-desktop-v";
+
+/// A newer release, as the Studio's update prompt shows it.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateOffer {
+    version: String,
+    /// True where the updater replaces the app itself (Windows, macOS, the Linux AppImage).
+    /// False for a deb or rpm install: the prompt links `page` instead.
+    installs_itself: bool,
+    page: String,
+}
+
+/// The update `update_check` found, kept for `update_install`, so the page never holds it.
+static PENDING_UPDATE: Mutex<Option<tauri_plugin_updater::Update>> = Mutex::new(None);
+
+/// Ask the release feed (`plugins.updater` in tauri.conf.json) for a newer version.
+/// `None` when this is the newest. The updater checks the release's signature against the
+/// public key in tauri.conf.json before `update_install` runs anything it downloaded.
+#[tauri::command]
+async fn update_check(app: tauri::AppHandle) -> Result<Option<UpdateOffer>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let Some(update) = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let offer = UpdateOffer {
+        page: format!("{RELEASE_PAGE}{}", update.version),
+        version: update.version.clone(),
+        installs_itself: installs_itself(),
+    };
+    *PENDING_UPDATE.lock().map_err(|e| e.to_string())? = Some(update);
+    Ok(Some(offer))
+}
+
+/// Download the update `update_check` found, verify its signature, install it and restart.
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
+    let update = PENDING_UPDATE.lock().map_err(|e| e.to_string())?.take().ok_or("no update to install")?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    app.restart()
+}
+
+/// On Linux, Tauri's updater replaces only an AppImage, which sets `APPIMAGE` to its own path.
+fn installs_itself() -> bool {
+    !cfg!(target_os = "linux") || std::env::var_os("APPIMAGE").is_some()
+}
+
 /// The dialog's suggested name, reduced to a bare file name that every OS accepts. The
 /// Studio builds names from deck titles and upload names, and either can hold a `/` (the
 /// dialog would read it as a folder) or a character Windows refuses in a name
@@ -295,13 +344,15 @@ pub fn run() {
     let builder = builder.menu(studio_menu);
     builder
         .plugin(tauri_plugin_dialog::init())
+        // Called from Rust only (`update_check`, `update_install`), like the opener below.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // The opener is called from Rust only (the navigation and new-window handlers
         // below). Its default build also injects a page script that cancels every
         // target=_blank click and asks the plugin over IPC instead; the page has no
         // plugin permissions (capabilities/default.json), so that call fails silently
         // and the link goes nowhere. Off, so the click reaches `on_new_window`.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
-        .invoke_handler(tauri::generate_handler![save_file, open_file, sign_in])
+        .invoke_handler(tauri::generate_handler![save_file, open_file, sign_in, update_check, update_install])
         .setup(|app| {
             let mut config = app
                 .config()
