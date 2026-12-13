@@ -8,7 +8,9 @@
 // into memory before every edit. With the bytes in the vault, an edit writes a few hundred bytes of
 // metadata and never touches the photo. And the vault is the folder that sync carries to Drive (slice 6).
 //
-// THE PATH IS THE RECORD'S ID: `Library/Images/<id>.<ext>`, `Library/Videos/<id>.<ext>`. A photo's name can
+// THE PATH IS THE FIRST RECORD'S ID: `Library/Images/<id>.<ext>`, `Library/Videos/<id>.<ext>`. The same bytes saved
+// again under another name reuse that file (media-store `saveMedia`), so one file can back two records, and a delete
+// removes it only with the last record that names it (asset-store `deleteAsset`). A photo's name can
 // change (a rename keeps the old one as an alias) and its scope can flip, and neither should move bytes. A
 // vault move rewrites only the index (its blobs are content-addressed), so giving the files human names
 // when sync makes the folder visible is a cheap move, not a second migration.
@@ -87,6 +89,13 @@ export const MEDIA_LOCK = 'lattice-media-move';
 const mediaLocks = defaultLocks();
 export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise<T>): Promise<T> {
 	return mediaLocks.request(MEDIA_LOCK, mode, fn);
+}
+
+/** The lock that keeps a save that reuses a file (the same bytes under a second name, media-store `saveMedia`) and a
+ *  delete that removes one (`deleteAsset`) apart, so a delete never takes a file a new record is about to name. */
+const mediaFileLocks = defaultLocks();
+export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
+	return mediaFileLocks.request('lattice-media-files', 'exclusive', fn);
 }
 
 /** Remove every file in the media folders, whether or not a row names it: Clear Library and Delete everything. */

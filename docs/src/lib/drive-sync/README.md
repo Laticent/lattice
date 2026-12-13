@@ -99,6 +99,9 @@ before its picture; the shelf and the deck's photo map read the rows again when 
 - **A photo over 5 MB** stays in Drive (`remoteOnly`). Its record carries a 320 px JPEG thumbnail the sending device
   draws, so the shelf shows it with "In your Google Drive"; opening it, playing it or a deck that uses it fetches the
   bytes (`media-remote.ts`, `fetchRemote`). Only the tab that syncs can fetch.
+- **The same photo added twice is one file.** A save whose bytes a Library file already holds names that file instead
+  of writing a second (`media-store.ts` `saveMedia`), so sync uploads it once; a delete removes the file only with the
+  last record that names it.
 - **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash;
   a device that already lists it keeps it, as a file gone from Drive never deletes anything (§Deletes).
 
@@ -176,8 +179,6 @@ new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update 
 - **A first walk is still one cycle.** After compaction a new device downloads one base and up to about 32 update files
   per deck (about 33 × 200 units): 20 decks is about 130,000 units, inside Google's 325,000 per user per minute, but a
   Library of hundreds of decks would need the walk spread over minutes.
-- **The same bytes under two names upload twice.** A path whose bytes match what Drive holds is never sent again, but two
-  paths holding the same bytes (the same photo imported twice) are two uploads.
 - **A pending edit in a tab that does not sync** waits until that tab saves again after its minute, or closes; the sync
   tab honestly says Syncing until then.
 - **No per-slide review** of an outside edit, and no copy rewrite (§9.1): both are the next slice.

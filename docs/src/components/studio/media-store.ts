@@ -199,28 +199,34 @@ export async function saveMedia(input: NewMedia, addedAt: number): Promise<Media
 	}
 	const id = newId();
 	const roomless = () => new Error(`${MEDIA_REFUSAL_PREFIX} this browser has no room left to store photos or videos. Delete some photos, videos or other saved items and try again.`);
-	const { mediaDirection, mediaPath, removeVaultFile, studioVault } = await mediaVault();
+	const { mediaDirection, mediaPath, removeVaultFile, studioVault, withMediaFiles } = await mediaVault();
 	// On the way back (`mediaDirection() === 'rows'`, the undo path) a new photo is saved in its row as before slice 2.
 	const vault = mediaDirection() === 'vault' ? await studioVault() : null;
 	if (vault) {
 		// Bytes first, then the row. A tab that dies between the two leaks one file no row names (nothing sweeps
 		// such files: media-vault-move.ts says why); a refused row (a name clash) deletes its file here.
-		const path = mediaPath(id, input.kind, input.mime);
-		let entryId: string;
-		try {
-			entryId = (await vault.write(path, input.blob)).id;
-		} catch (err) {
-			if (isQuota(err)) throw roomless();
-			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
-		}
-		try {
-			return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
-		} catch (err) {
-			await removeVaultFile(path).catch(() => {});
-			if (isRefusal(err)) throw err;
-			if (isQuota(err)) throw roomless();
-			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
-		}
+		// ONE FILE, MANY NAMES: the same bytes already in the Library (the same photo added twice, under two names) are
+		// not stored again; the new record names the file that holds them, so sync uploads them once. Under the media
+		// files lock, so a delete never removes that file between this check and the row (`deleteAsset`).
+		return withMediaFiles(async () => {
+			const twin = await sameBytes(vault, input.kind, input.mime, input.blob);
+			const path = twin?.path ?? mediaPath(id, input.kind, input.mime);
+			let entryId: string;
+			try {
+				entryId = twin?.id ?? (await vault.write(path, input.blob)).id;
+			} catch (err) {
+				if (isQuota(err)) throw roomless();
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+			}
+			try {
+				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
+			} catch (err) {
+				if (!twin) await removeVaultFile(path).catch(() => {});
+				if (isRefusal(err)) throw err;
+				if (isQuota(err)) throw roomless();
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+			}
+		});
 	}
 	try {
 		return await putMedia(input, id, addedAt, 'blob');
@@ -243,6 +249,25 @@ export async function saveMedia(input: NewMedia, addedAt: number): Promise<Media
 			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. A private window often cannot; open Lattice in a normal window and try again.`);
 		}
 	}
+}
+
+/** A vault file in this kind's media folder, of this type, that a record names and that holds exactly these bytes. */
+async function sameBytes(vault: { list(dir: string): Promise<readonly { path: string; id: string; sha256: string; bytes: number; deleted?: true; damaged?: true }[]> }, kind: MediaKind, mime: string, blob: Blob): Promise<{ path: string; id: string } | null> {
+	const { MEDIA_DIRS, mediaPath } = await mediaVault();
+	const ext = mediaPath('x', kind, mime).slice(mediaPath('x', kind, mime).lastIndexOf('.'));
+	const files = (await vault.list(MEDIA_DIRS[kind]).catch(() => [])).filter((e) => !e.deleted && !e.damaged && e.bytes === blob.size && e.path.endsWith(ext));
+	if (!files.length) return null;
+	const named = new Set((await listMediaRows()).map((r) => r.vault).filter(Boolean));
+	const live = files.filter((e) => named.has(e.path));
+	if (!live.length) return null;
+	const sha = await sha256Hex(new Uint8Array(await blob.arrayBuffer()));
+	const hit = live.find((e) => e.sha256 === sha);
+	return hit ? { path: hit.path, id: hit.id } : null;
+}
+
+async function sha256Hex(b: Uint8Array): Promise<string> {
+	const d = await crypto.subtle.digest('SHA-256', b as BufferSource);
+	return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
 const isRefusal = (e: unknown): boolean => e instanceof Error && e.message.startsWith(MEDIA_REFUSAL_PREFIX);

@@ -30,7 +30,8 @@ failing arms checked (compaction off, drop off, lease ignored each fail).
 P2 photos on other devices is committed: `.lattice/media/<id>.json` records (`media-sync.ts`, checked as a backup
 restore is), `putSyncedRow` (one name, one asset), the engine's `LibraryHooks`, big files fetched on open
 (`media-remote.ts`), "In your Google Drive" on the card. e2e `drive-sync.spec.ts` "a photo added on one device…"
-green on desktop; webkit-phone and gecko running.
+green on desktop, webkit-phone and gecko.
+P3 one file, many names is committed: `saveMedia` reuses a file holding the same bytes; delete and move-back remove it with the last record.
 
 ## Open questions
 None.
