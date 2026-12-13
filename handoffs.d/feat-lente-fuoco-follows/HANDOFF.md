@@ -2,13 +2,13 @@
 title: 🔭 Lente B2
 owner: John Luke Picard · session_01DPMMjGFvyHBy25SDXrTHwf
 branch: feat/lente-fuoco-follows
-pr: none yet
+pr: 4136
 role: worker
 desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-13T17:52:51Z
+updated: 2026-12-13T17:54:45Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
 waits_on: S13 waits on PR 4 (S10) merging
