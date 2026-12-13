@@ -3,7 +3,7 @@
 Method: a deck with `<style>section:nth-of-type(3) p { display: none }</style>`; the "cut" keeps every
 other slide (a stand-in for `materialize`). The guard renders both decks in one browser and compares, for
 every element of each kept slide, `display`, `visibility`, `opacity`, the box size, and `::before`/`::after`
-content. Script: `guard-2053-prototype.cjs` (args: full.html cut.html '<map json>' [nojs]).
+content. Script: `guard-2053-prototype.cjs.txt` (rename to .cjs to run) (args: full.html cut.html '<map json>' [nojs]).
 
 | Deck | Full / kept slides | Engine render of the full deck (warm) | Load both + style walk, browser already open | Guard total | The export it guards |
 |---|---:|---:|---:|---:|---:|
