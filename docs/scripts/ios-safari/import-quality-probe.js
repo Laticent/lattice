@@ -69,19 +69,30 @@ async function latticeImportQualityProbe(images, big) {
 		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
 		// 1. Open the Library the way this layout does (library-probe.js).
 		const how = await until('a way into the Library', () => (button('Open Library') ? 'toolbar' : button('Menu') ? 'menu' : button('More controls') ? 'more-controls' : null));
-		if (how === 'toolbar') button('Open Library').click();
-		else if (how === 'menu') button('Menu').click();
-		else {
+		// The menu can open while the Studio is still settling and close on the next render (harness #1 on 6805f27 timed out
+		// on the Library entry at a width four earlier runs passed): open it, wait for the entry, and open it again if the
+		// entry has not shown (#32: wait for the signal, not a fixed time).
+		const openMenu = async () => {
+			if (how === 'menu') return button('Menu')?.click();
 			const trigger = button('More controls');
+			if (!trigger) return;
 			trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true }));
 			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 			if (trigger.getAttribute('aria-expanded') !== 'true') {
 				trigger.focus();
 				trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
 			}
-		}
-		if (how !== 'toolbar') {
-			const entry = await until('the Library entry', () => [...document.querySelectorAll('[role="dialog"][data-state="open"] button, [role="menuitem"]')].find((b) => live(b) && b.textContent.trim().startsWith('Library')));
+		};
+		if (how === 'toolbar') button('Open Library').click();
+		else {
+			const entryNow = () => [...document.querySelectorAll('[role="dialog"][data-state="open"] button, [role="menuitem"]')].find((b) => live(b) && b.textContent.trim().startsWith('Library'));
+			let entry = null;
+			for (let attempt = 1; attempt <= 4 && !entry; attempt++) {
+				await openMenu();
+				entry = await until('the Library entry', entryNow, 8000).catch(() => null);
+				if (!entry) result.steps.push({ name: `the Library entry did not show (attempt ${attempt}); opening the menu again`, pass: true, detail: '' });
+			}
+			if (!entry) throw new Error('timed out waiting for the Library entry after 4 openings');
 			entry.click();
 		}
 		const input = await until("the Library's file input", () => document.querySelector('[data-testid="library-import-input"]'));
