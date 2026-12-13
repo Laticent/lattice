@@ -12,7 +12,7 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
-import { type Clock, POLL_ACTIVE_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
+import { type Clock, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
 import { memoryStore } from './store';
 
 type Timer = { at: number; fn: () => void; seq: number };
@@ -52,15 +52,25 @@ function manualClock(start = Date.UTC(2026, 0, 1)) {
 	return clock;
 }
 
-/** Let every promise chain started so far run to its next timer. */
+/** Every engine in the test, so time moves only once each has finished its work or waits on the clock. */
+const engines = new Set<SyncEngine>();
+
+/** Wait on a signal, not a count (HARD RULE #32): until no engine is working (`busy()`: a cycle running and not asleep
+ *  on the clock). Crypto and IndexedDB-shaped awaits finish on real time, so a fixed number of ticks loses the race
+ *  under load (the checker's finding 2). */
 async function settle() {
-	for (let i = 0; i < 50; i++) await new Promise<void>((r) => setImmediate(r));
+	const tick = () => new Promise<void>((r) => setImmediate(r));
+	await tick();
+	for (let i = 0; i < 100_000 && [...engines].some((e) => e.busy()); i++) await tick();
+	await tick();
 }
 
 type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
 
 async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string } = {}): Promise<Dev> {
-	const vault = await openMemoryVault();
+	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
+	let n = 0;
+	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
 	const decks = new DeckVault({ vault, slot: 0, now: clock.now });
 	const dev = drive.device(name);
 	const core = new TokenCore((u, i) => dev.fetch(u, i), clock.now);
@@ -77,6 +87,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 		visible: () => true,
 		bigBytes: opts.bigBytes,
 	});
+	engines.add(engine);
 	return { name, vault, decks, engine, core };
 }
 
@@ -97,6 +108,10 @@ async function edit(d: Dev, id: string, fn: (t: string) => string) {
 }
 
 const lines = (...l: string[]) => `${l.join('\n')}\n`;
+async function sha(text: string): Promise<string> {
+	const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+	return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 describe('sync engine: two devices on the fake Drive', () => {
 	it('carries a new deck from one device to the other, and edits both ways', async () => {
@@ -295,6 +310,136 @@ describe('sync engine: two devices on the fake Drive', () => {
 	});
 });
 
+describe('sync engine: what the trio found (deletes, chained adoption, honest status, format)', () => {
+	/** Two devices with deck `d` synced to both. */
+	async function pair(text: string) {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.engine.start();
+		b.engine.start();
+		await a.decks.save('d', '', text);
+		await a.decks.promoteAll();
+		await run(clock, a, b);
+		await run(clock, b);
+		return { drive, clock, a, b };
+	}
+	const mdOf = (drive: FakeDrive) => drive.files().find((f) => f.path === 'Lattice/Decks/d.md' && !f.trashed);
+
+	it('adopts two plain-LF edits made in Drive in a row, each once, on both devices', async () => {
+		const { drive, clock, a, b } = await pair(lines('alpha', 'beta'));
+		const id = mdOf(drive)?.id as string;
+		drive.web().update(id, lines('alpha', 'beta', 'gamma'));
+		await run(clock, a, b);
+		// Before either device has re-stamped deck.md (the adoption waits in a pending file), a second edit.
+		drive.web().update(id, lines('alpha', 'beta', 'gamma', 'delta'));
+		await run(clock, a, b);
+		await clock.advance(61_000);
+		await a.decks.promoteAll();
+		await b.decks.promoteAll();
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		const want = lines('alpha', 'beta', 'gamma', 'delta');
+		expect(await a.decks.readDeck('d')).toBe(want);
+		expect(await b.decks.readDeck('d')).toBe(want);
+		expect(new TextDecoder().decode(mdOf(drive)?.bytes ?? new Uint8Array())).toBe(want);
+		// Re-stamped: the next outside edit chains from here.
+		expect(mdOf(drive)?.appProperties.ls).toBe(await sha(want));
+	});
+
+	it('a deck.md trashed or moved out of Lattice/ in Drive deletes nothing; it comes back from the doc', async () => {
+		const { drive, clock, a, b } = await pair(lines('keep me'));
+		drive.web().trash(mdOf(drive)?.id as string);
+		await run(clock, a, b);
+		await run(clock, a, b);
+		expect(await a.decks.readDeck('d')).toBe(lines('keep me'));
+		expect(await b.decks.readDeck('d')).toBe(lines('keep me'));
+		expect(new TextDecoder().decode(mdOf(drive)?.bytes ?? new Uint8Array())).toBe(lines('keep me'));
+	});
+
+	it('a .lattice/ folder trashed in Drive deletes nothing here, and goes up again', async () => {
+		const { drive, clock, a, b } = await pair(lines('doc files'));
+		const meta = drive.files().find((f) => f.path === 'Lattice/.lattice');
+		drive.web().trash(meta?.id as string);
+		await run(clock, a, b);
+		await run(clock, a, b);
+		expect(await a.decks.fullText('d')).toBe(lines('doc files'));
+		expect(await b.decks.fullText('d')).toBe(lines('doc files'));
+		expect(drive.files().some((f) => /^Lattice\/\.lattice\/decks\/d\/base-/.test(f.path) && !f.trashed)).toBe(true);
+	});
+
+	it('a deck.md renamed in Drive stays the same deck: no copy, no endless re-check', async () => {
+		const { drive, clock, a, b } = await pair(lines('one'));
+		const id = mdOf(drive)?.id as string;
+		drive.web().rename(id, 'Renamed in Drive.md');
+		drive.web().update(id, lines('one', 'two'));
+		await run(clock, a, b);
+		await edit(a, 'd', (t) => `${t}three\n`);
+		const before = drive.calls.length;
+		await clock.advance(61_000);
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect(drive.calls.length - before).toBeLessThan(200);
+		expect(await a.decks.readDeck('d')).toBe(lines('one', 'two', 'three'));
+		expect(await b.decks.readDeck('d')).toBe(lines('one', 'two', 'three'));
+		expect(await a.decks.readDeck('Renamed in Drive')).toBeNull();
+	});
+
+	it('a Decks folder trashed in Drive keeps decks made afterwards', async () => {
+		const { drive, clock, a, b } = await pair(lines('old'));
+		drive.web().trash(drive.files().find((f) => f.path === 'Lattice/Decks')?.id as string);
+		await run(clock, a, b);
+		await a.decks.save('fresh', '', 'new deck\n');
+		await a.decks.promoteAll();
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await a.decks.readDeck('fresh')).toBe('new deck\n');
+		expect(await b.decks.readDeck('fresh')).toBe('new deck\n');
+		expect(await a.decks.readDeck('d')).toBe(lines('old'));
+		expect(drive.files().some((f) => f.path === 'Lattice/Decks/fresh.md' && !f.trashed)).toBe(true);
+	});
+
+	it('a deck deleted in Lattice is deleted on the other device through its tombstone', async () => {
+		const { drive, clock, a, b } = await pair(lines('bye'));
+		await a.decks.remove('d');
+		await run(clock, a);
+		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(true);
+		await run(clock, b);
+		expect(await b.decks.readDeck('d')).toBeNull();
+		// A deck made again with that id clears its tombstone.
+		await a.decks.save('d', '', 'again\n');
+		await a.decks.promoteAll();
+		await run(clock, a);
+		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(false);
+		await run(clock, b);
+		expect(await b.decks.readDeck('d')).toBe('again\n');
+	});
+
+	it('is not Synced while an edit waits in a pending file', async () => {
+		const { clock, a } = await pair(lines('x'));
+		expect(a.engine.status().phase).toBe('synced');
+		await edit(a, 'd', (t) => `${t}y\n`);
+		await run(clock, a);
+		expect(a.engine.status().phase).toBe('syncing');
+		expect(a.engine.status().pending).toBeGreaterThan(0);
+		await clock.advance(61_000);
+		await run(clock, a);
+		expect(a.engine.status().phase).toBe('synced');
+	});
+
+	it('stops at a Drive folder a newer Lattice marked, touching nothing', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: '2' } });
+		const root = drive.files().find((f) => f.path === 'Lattice');
+		drive.web().grant(root?.id as string);
+		const a = await device(drive, clock, 'a');
+		a.engine.start();
+		await a.vault.write('Library/Images/p.png', new Uint8Array([1]));
+		await run(clock, a);
+		expect(a.engine.status().phase).toBe('update-required');
+		expect(drive.calls.filter((c) => c.kind === 'write').length).toBe(0);
+	});
+});
+
 describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 	it('polls every 60 s while used, every 5 minutes when idle, never while hidden, and debounces writes', async () => {
 		const drive = fakeDrive();
@@ -324,7 +469,8 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		await clock.advance(0);
 		await a.engine.idle();
 		expect(polls()).toBe(p2 + 1);
-		// Three writes inside the debounce make one cycle.
+		// Three writes inside the debounce make one cycle; past the poll floor it polls once.
+		await clock.advance(POLL_FLOOR_MS + 1);
 		const c0 = polls();
 		await a.vault.write('Library/Images/1.png', new Uint8Array([1]));
 		await clock.advance(500);
@@ -334,6 +480,14 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		await clock.advance(WRITE_DEBOUNCE_MS + 10);
 		await a.engine.idle();
 		expect(polls()).toBe(c0 + 1);
+		expect(['1', '2', '3'].every((n) => drive.files().some((f) => f.path === `Lattice/Library/Images/${n}.png`))).toBe(true);
+		// A write inside the poll floor goes up without a poll (§6.3, quota).
+		const c1 = polls();
+		await a.vault.write('Library/Images/4.png', new Uint8Array([4]));
+		await clock.advance(WRITE_DEBOUNCE_MS + 10);
+		await a.engine.idle();
+		expect(polls()).toBe(c1);
+		expect(drive.files().some((f) => f.path === 'Lattice/Library/Images/4.png')).toBe(true);
 	});
 
 	it('retries a 429 and a 403 rateLimitExceeded with seeded backoff capped at 64 s, honoring Retry-After (seed 7)', async () => {
@@ -394,6 +548,44 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		expect(hour).toBeLessThanOrEqual(400 * 60);
 		expect((await a.decks.readDeck('d'))?.endsWith('line 119\n')).toBe(true);
 	});
+});
+
+describe('sync engine: the cost of real typing (§6.3)', () => {
+	it('measures an hour of bursty typing: a save every 400 ms for 20 s, then 10 s still', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		a.engine.start();
+		await a.decks.save('d', '', 'start\n');
+		await run(clock, a);
+		const u0 = drive.units();
+		const calls0 = drive.calls.length ? drive.calls[drive.calls.length - 1].seq : 0;
+		let n = 0;
+		for (let burst = 0; burst < 120; burst++) {
+			for (let k = 0; k < 50; k++) {
+				const tok = n++;
+				await edit(a, 'd', (t) => `${t}w${tok}\n`);
+				a.engine.noteActivity();
+				await clock.advance(400);
+			}
+			await clock.advance(10_000);
+		}
+		await a.engine.idle();
+		const hour = drive.units() - u0;
+		const by: Record<string, number> = {};
+		for (const c of drive.calls) if (c.seq > calls0) by[c.kind] = (by[c.kind] ?? 0) + c.units;
+		console.log(`quota units, one hour of bursty typing (6,000 saves), one device: ${hour}`, by);
+		// The design's one-tab rate is 150 a minute: one 100-unit poll and at most one 50-unit update file (§6.3). This
+		// device also sends deck.md and its head file with each update file, so allow their 100 a minute on top.
+		expect(hour).toBeLessThanOrEqual(250 * 60);
+		expect((await a.decks.fullText('d'))?.includes(`w${n - 1}\n`)).toBe(true);
+		// Once typing stops, deck.md reaches Drive within the minute's update file and the next poll.
+		await clock.advance(POLL_ACTIVE_MS * 2 + 1_000);
+		await run(clock, a);
+		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		expect(new TextDecoder().decode(md?.bytes ?? new Uint8Array()).endsWith(`w${n - 1}\n`)).toBe(true);
+		expect(a.engine.status().phase).toBe('synced');
+	}, 120_000);
 });
 
 describe('sync engine: seeded merge property test', () => {

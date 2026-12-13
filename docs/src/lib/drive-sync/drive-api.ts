@@ -11,6 +11,10 @@
 export const FOLDER_MIME = 'application/vnd.google-apps.folder';
 /** The `appProperties` key that marks the folder Lattice made as its root. */
 export const ROOT_PROP = 'latticeRoot';
+/** The root's `appProperties` key for the Drive format version (engine `FORMAT`). */
+export const FORMAT_PROP = 'latticeFormat';
+/** A stated `Retry-After` longer than this is held to it: a cycle never sleeps for an hour on one header. */
+export const RETRY_AFTER_MAX_S = 300;
 /** Backoff cap (§6.3). */
 export const BACKOFF_CAP_MS = 64_000;
 /** Attempts per call before the cycle gives up and tries again on the next trigger. */
@@ -35,7 +39,7 @@ export type DriveFile = {
 };
 export type DriveChange = { fileId: string; removed?: boolean; file?: DriveFile };
 
-export type SyncErrorCode = 'quota' | 'offline' | 'auth' | 'folder-missing' | 'http';
+export type SyncErrorCode = 'quota' | 'offline' | 'auth' | 'mismatch' | 'folder-missing' | 'format' | 'http';
 
 export class SyncError extends Error {
 	constructor(
@@ -60,11 +64,19 @@ export function seeded(seed: number): () => number {
 	};
 }
 
-/** The wait before attempt `n` (1-based retry count): full jitter over min(cap, 1 s · 2^(n-1)), never below a stated Retry-After. */
+/** The wait before retry `n` (1-based): equal jitter, between half and all of min(cap, 1 s · 2^(n-1)), never below a stated Retry-After. */
 export function backoffMs(n: number, rand: () => number, retryAfterS: number | null): number {
 	const ceiling = Math.min(BACKOFF_CAP_MS, 1000 * 2 ** (n - 1));
 	const jittered = Math.floor(ceiling / 2 + rand() * (ceiling / 2));
 	return Math.max(jittered, retryAfterS !== null ? retryAfterS * 1000 : 0);
+}
+
+/** `Retry-After` as seconds or as an HTTP date, held to RETRY_AFTER_MAX_S; null when absent or unreadable. */
+export function retryAfterS(h: string | null, now: number): number | null {
+	if (!h) return null;
+	const n = Number(h);
+	const s = Number.isFinite(n) ? n : (Date.parse(h) - now) / 1000;
+	return Number.isFinite(s) && s > 0 ? Math.min(Math.ceil(s), RETRY_AFTER_MAX_S) : null;
 }
 
 export type ApiDeps = {
@@ -100,8 +112,11 @@ export class DriveApi {
 				res = await this.d.call(path, init);
 			} catch (err) {
 				const code = (err as { code?: string } | null)?.code;
-				// The token worker's own refusals: no token, expired, revoked, a different account. None is retried here.
-				if (code && code !== 'network') throw new SyncError('auth', (err as Error).message);
+				// The token worker's own refusals. None is retried here: a lapsed or revoked sign-in pauses (renew on the next
+				// storage tap), a different account asks first (ruling 10), anything else is a fault in this code.
+				if (code === 'no-token' || code === 'expired' || code === 'revoked' || code === 'scope') throw new SyncError('auth', (err as Error).message);
+				if (code === 'mismatch') throw new SyncError('mismatch', (err as Error).message);
+				if (code && code !== 'network') throw new SyncError('http', (err as Error).message);
 				netErr = err;
 			}
 			if (res?.ok) return res;
@@ -111,8 +126,7 @@ export class DriveApi {
 				if (reason === 'storageQuotaExceeded') throw new SyncError('quota', 'Google Drive is full', res.status);
 				const rate = res.status === 429 || (res.status === 403 && /rateLimitExceeded/i.test(reason));
 				if (!rate && res.status < 500) throw new SyncError('http', `${init.method ?? 'GET'} ${path.split('?')[0]}: ${res.status} ${reason}`, res.status);
-				const ra = Number(res.headers.get('retry-after'));
-				retryAfter = Number.isFinite(ra) && ra > 0 ? ra : null;
+				retryAfter = retryAfterS(res.headers.get('retry-after'), Date.now());
 			}
 			if (attempt >= MAX_ATTEMPTS) throw netErr ? new SyncError('offline', 'Drive is unreachable') : new SyncError('http', `${path.split('?')[0]}: ${res?.status}`, res?.status ?? 0);
 			const wait = backoffMs(attempt, this.d.rand, retryAfter);
@@ -180,6 +194,12 @@ export class DriveApi {
 		const path = o.id ? `/upload/drive/v3/files/${encodeURIComponent(o.id)}?uploadType=multipart&fields=${encodeURIComponent(FILE_FIELDS)}` : `/upload/drive/v3/files?uploadType=multipart&fields=${encodeURIComponent(FILE_FIELDS)}`;
 		// Bytes, never a Blob: Playwright's WebKit route drops a Blob body (fake-drive README).
 		return this.json<DriveFile>(path, { method: o.id ? 'PATCH' : 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body });
+	}
+
+	/** A file's revisions, oldest first (Drive keeps them; §6.4 walks every one since the last Lattice wrote). */
+	async revisions(id: string): Promise<{ id: string }[]> {
+		const r = await this.json<{ revisions?: { id: string }[] }>(`/drive/v3/files/${encodeURIComponent(id)}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id)')}`);
+		return r.revisions ?? [];
 	}
 
 	/** To the trash, never a delete: Drive keeps it 30 days (§6.3, Deletes). */

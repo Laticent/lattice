@@ -22,6 +22,8 @@ export type SyncState = {
 	/** Drive's permissionId this state belongs to. */
 	account: string;
 	root: string | null;
+	/** When this device chose the root (the engine's clock): a young root is checked again (engine ROOT_SETTLE_MS). */
+	rootAt?: number;
 	/** The changes feed's page token; null until the first full walk. */
 	token: string | null;
 	/** The vault journal's last seq this engine has read. */
@@ -31,13 +33,15 @@ export type SyncState = {
 	folders: Record<string, string>;
 	/** Drive-only head files (`heads/<device>.json`): path → id. */
 	heads: Record<string, string>;
+	/** Drive-only deck tombstones (`.lattice/deleted/<id>.json`): deck id → file id. */
+	tombs: Record<string, string>;
 	/** Files over the big-media threshold that stay in Drive until opened (§6.3): path → what Drive holds. */
 	remote: Record<string, { id: string; sha: string; bytes: number }>;
 	/** Paths the journal named that are not on Drive yet. Kept, so trimming the journal loses none. */
 	dirty: string[];
 };
 
-export const emptyState = (account: string): SyncState => ({ v: 1, account, root: null, token: null, seq: 0, files: {}, folders: {}, heads: {}, remote: {}, dirty: [] });
+export const emptyState = (account: string): SyncState => ({ v: 1, account, root: null, token: null, seq: 0, files: {}, folders: {}, heads: {}, tombs: {}, remote: {}, dirty: [] });
 
 export interface SyncStore {
 	get(account: string): Promise<SyncState | null>;

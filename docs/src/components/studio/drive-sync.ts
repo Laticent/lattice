@@ -19,6 +19,8 @@ let engine: SyncEngine | null = null;
 let starting: Promise<void> | null = null;
 let wired = false;
 let releaseLock: (() => void) | null = null;
+/** Bumped by every stop: a start that a stop overtook while it awaited the lock or its imports builds nothing. */
+let generation = 0;
 
 function publish(s: StudioSync) {
 	current = s;
@@ -61,6 +63,8 @@ export function wireDriveSync(): void {
 
 function start(): Promise<void> {
 	starting ??= (async () => {
+		const gen = generation;
+		const live = () => gen === generation && driveAccount().get().phase === 'connected';
 		try {
 			const locks = navigator.locks;
 			if (locks?.request) {
@@ -75,7 +79,7 @@ function start(): Promise<void> {
 					});
 				});
 			}
-			if (driveAccount().get().phase !== 'connected') return releaseNow();
+			if (!live()) return releaseNow();
 			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
@@ -83,6 +87,10 @@ function start(): Promise<void> {
 				import('./deck-shelf-io'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
+			if (!live() || engine) {
+				if (!engine) releaseNow(); // the lock this start took; no engine holds it
+				return;
+			}
 			if (!vault) {
 				publish({ ...IDLE, phase: 'error', error: 'This browser cannot keep files for sync' });
 				return releaseNow();
@@ -99,6 +107,8 @@ function start(): Promise<void> {
 			engine.start();
 		} finally {
 			starting = null;
+			// A stop and a reconnect while this start waited: the reconnect's start joined this one, so start again.
+			if (!engine && gen !== generation && driveAccount().get().phase === 'connected') void start();
 		}
 	})();
 	return starting;
@@ -110,6 +120,7 @@ function releaseNow() {
 }
 
 function stop() {
+	generation++;
 	engine?.stop();
 	engine = null;
 	releaseNow();

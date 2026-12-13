@@ -21,16 +21,17 @@
  */
 import type { TokenStatus } from '../drive-auth/protocol';
 import type { Entry, VaultHandle } from '../vault/types';
-import { DriveApi, type DriveCall, type DriveChange, type DriveFile, FOLDER_MIME, ROOT_PROP, SyncError, seeded } from './drive-api';
-import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, nameOf, PENDING_RE, syncs } from './scope';
+import { DriveApi, type DriveCall, type DriveChange, type DriveFile, FOLDER_MIME, FORMAT_PROP, ROOT_PROP, SyncError, seeded } from './drive-api';
+import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, nameOf, PENDING_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
 import { emptyState, type SyncState, type SyncStore } from './store';
 
 /** What the deck engine does for sync. `DeckVault` implements it (`components/studio/deck-vault.ts`). */
 export interface DeckHooks {
 	/** Apply every doc file of `id` and rewrite its deck.md from the merged doc. Creates the deck when it is new here. */
 	refresh(id: string): Promise<void>;
-	/** Adopt an outside edit of deck.md: `head` is the stamp's doc snapshot (base64), or null when it was not found. */
-	adopt(id: string, text: string, head: string | null, key: string): Promise<void>;
+	/** Adopt outside edits of deck.md, oldest first, each keyed by its Drive revision: `head` is the stamp's doc snapshot
+	 *  (base64) the first is diffed from, or null when it was not found. */
+	adopt(id: string, steps: readonly { text: string; key: string }[], head: string | null): Promise<void>;
 	/** Another device deleted the deck: remove its files here. */
 	remove(id: string): Promise<void>;
 	/** This device's `head.json` for `id`, as stored, or null. */
@@ -39,7 +40,7 @@ export interface DeckHooks {
 	promoteDue(): Promise<void>;
 }
 
-export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'error';
+export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
 
 export type SyncStatus = {
 	phase: SyncPhase;
@@ -77,6 +78,14 @@ export const POLL_IDLE_MS = 5 * 60_000;
 export const ACTIVE_WINDOW_MS = 5 * 60_000;
 export const WRITE_DEBOUNCE_MS = 2_000;
 export const BIG_BYTES = 5 * 1024 * 1024;
+/** A cycle a write started polls only when the last poll is at least this old. */
+export const POLL_FLOOR_MS = 30_000;
+/** The Drive format this engine writes. A root marked higher means a newer Lattice wrote it: sync stops and says so. */
+export const FORMAT = 1;
+/** How many Drive revisions back an outside edit's walk goes looking for the one Lattice wrote. */
+export const OUTSIDE_WALK = 20;
+/** For this long after a root is chosen, each cycle checks Drive still names it the oldest. */
+export const ROOT_SETTLE_MS = 10 * 60_000;
 
 const realClock: Clock = { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 const enc = new TextEncoder();
@@ -86,7 +95,12 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
-const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;
+
+/** A root a newer Lattice marked with a higher format: stop rather than fight its files (a compaction, a rename). */
+function checkFormat(root: DriveFile): void {
+	const v = Number(root.appProperties?.[FORMAT_PROP] ?? 1);
+	if (Number.isFinite(v) && v > FORMAT) throw new SyncError('format', 'A newer version of Lattice wrote this Drive folder');
+}
 
 export class SyncEngine {
 	private readonly api: DriveApi;
@@ -112,6 +126,10 @@ export class SyncEngine {
 	private quotaHold = false;
 	private applying = false;
 	private device: string | null = null;
+	/** When `changes.list` last ran: a cycle a write started skips the poll inside POLL_FLOOR_MS of it (§6.3, quota). */
+	private lastPollAt = Number.NEGATIVE_INFINITY;
+	/** Backoff sleeps in progress, so a test can tell a cycle that waits on the clock from one still working. */
+	private sleeping = 0;
 
 	constructor(private readonly d: EngineDeps) {
 		this.clock = d.clock ?? realClock;
@@ -119,7 +137,15 @@ export class SyncEngine {
 		this.visible = d.visible ?? (() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
 		this.bigBytes = d.bigBytes ?? BIG_BYTES;
 		this.lastUsed = this.clock.now();
-		const sleep = (ms: number) => new Promise<void>((r) => this.clock.setTimeout(r, ms));
+		const sleep = (ms: number) => {
+			this.sleeping++;
+			return new Promise<void>((r) =>
+				this.clock.setTimeout(() => {
+					this.sleeping--;
+					r();
+				}, ms),
+			);
+		};
 		this.api = new DriveApi({ call: d.call, sleep, rand: seeded(d.seed ?? 20261213) });
 	}
 
@@ -147,7 +173,10 @@ export class SyncEngine {
 		this.started = true;
 		this.stopWatch = this.d.vault.watch((changes) => {
 			if (this.applying) return; // the engine's own pulls; the journal still names them, and the push skips them by sha
-			if (changes.some((c) => syncs(c.path) || (c.from !== undefined && syncs(c.from)) || PENDING_RE.test(c.path))) this.noteWrite();
+			// Only a write that can go up starts a cycle: an update file, a base, a Library file. A save writes the pending file
+			// and deck.md every 400 ms, and neither can go up until the update file exists (§6.4), so they would only spend
+			// polls; the regular poll promotes pending edits once their minute is up (`promoteDue`).
+			if (changes.some((c) => triggers(c.path) || (c.from !== undefined && triggers(c.from)))) this.noteWrite();
 		});
 		void this.kick();
 	}
@@ -190,6 +219,11 @@ export class SyncEngine {
 		return this.kick();
 	}
 
+	/** True while a cycle is working (not waiting on the clock): tests wait for this to clear before moving time. */
+	busy(): boolean {
+		return this.running !== null && this.sleeping === 0;
+	}
+
 	/** Wait for the running cycle and any it queued. */
 	async idle(): Promise<void> {
 		while (this.running) await this.running;
@@ -200,11 +234,11 @@ export class SyncEngine {
 		if (this.debounce !== null) this.clock.clearTimeout(this.debounce);
 		this.debounce = this.clock.setTimeout(() => {
 			this.debounce = null;
-			void this.kick();
+			void this.kick('write');
 		}, WRITE_DEBOUNCE_MS);
 	}
 
-	private kick(): Promise<void> {
+	private kick(reason: 'poll' | 'write' = 'poll'): Promise<void> {
 		if (!this.started) return Promise.resolve();
 		if (this.running) {
 			this.again = true;
@@ -212,10 +246,15 @@ export class SyncEngine {
 		}
 		this.running = (async () => {
 			try {
+				// At most one cycle more than asked: a cycle that asks for another (a Drive head it has not seen yet) gets one,
+				// then waits for the next trigger, so a changes feed that lags never spins the engine (quota).
+				let rounds = 0;
+				let why = reason;
 				do {
 					this.again = false;
-					await this.cycle();
-				} while (this.again && this.started);
+					await this.cycle(why);
+					why = 'poll';
+				} while (this.again && this.started && ++rounds < 2);
 			} finally {
 				this.running = null;
 				this.schedule();
@@ -240,12 +279,13 @@ export class SyncEngine {
 
 	// ── One cycle ────────────────────────────────────────────────────────────────────────────────────────────
 
-	private async cycle(): Promise<void> {
+	private async cycle(why: 'poll' | 'write'): Promise<void> {
 		const tok = await this.d.token().catch(() => null);
 		if (!tok?.valid) return this.set({ phase: 'paused', error: null });
 		if (!tok.matches || !tok.account) return this.set({ phase: 'mismatch', error: null });
 		if (!this.state || this.state.account !== tok.account) {
 			this.state = (await this.d.store.get(tok.account)) ?? emptyState(tok.account);
+			this.state.tombs ??= {};
 			this.scanned = false;
 		}
 		const state = this.state;
@@ -254,14 +294,20 @@ export class SyncEngine {
 		this.set({ phase: 'syncing', error: null });
 		try {
 			await this.ensureRoot(state);
-			await this.pull(state);
-			this.polledEpoch = epoch;
-			await this.d.store.put(state);
+			if (why === 'poll' || !state.token || this.clock.now() - this.lastPollAt >= POLL_FLOOR_MS) {
+				await this.pull(state);
+				this.lastPollAt = this.clock.now();
+				this.polledEpoch = epoch;
+				await this.d.store.put(state);
+			}
 			await this.decks?.promoteDue();
-			if (!this.quotaHold) await this.push(state);
+			let waiting = 0;
+			if (!this.quotaHold) waiting = await this.push(state);
 			await this.d.store.put(state);
-			const done = state.dirty.length === 0 && this.polledEpoch === this.focusEpoch && !this.quotaHold;
-			this.set({ phase: this.quotaHold ? 'quota' : done ? 'synced' : 'syncing', pending: state.dirty.length, remoteOnly: Object.keys(state.remote).length, lastSyncAt: this.clock.now() });
+			// Honest (§6.3): pending edits in this browser that are not in an update file yet are not synced either.
+			const pending = state.dirty.length + waiting;
+			const done = pending === 0 && this.polledEpoch === this.focusEpoch && !this.quotaHold;
+			this.set({ phase: this.quotaHold ? 'quota' : done ? 'synced' : 'syncing', pending, remoteOnly: Object.keys(state.remote).length, lastSyncAt: this.clock.now() });
 		} catch (err) {
 			await this.d.store.put(state).catch(() => {});
 			this.set({ phase: this.phaseOf(err), pending: state.dirty.length, error: (err as Error)?.message ?? String(err) });
@@ -275,6 +321,8 @@ export class SyncEngine {
 			return 'quota';
 		}
 		if (err.code === 'auth') return 'paused';
+		if (err.code === 'mismatch') return 'mismatch';
+		if (err.code === 'format') return 'update-required';
 		if (err.code === 'offline') return 'offline';
 		if (err.code === 'folder-missing') return 'folder-missing';
 		return 'error';
@@ -282,16 +330,30 @@ export class SyncEngine {
 
 	/** The `Lattice/` root: the stored one, else the oldest Lattice made, else a new one (§6.3). */
 	private async ensureRoot(state: SyncState): Promise<void> {
-		if (state.root) return;
+		if (state.root && this.clock.now() - (state.rootAt ?? 0) >= ROOT_SETTLE_MS) return;
+		if (state.root) {
+			// A young root: Drive's search may not have shown another device's older folder when this one was made. Look
+			// again; on finding an older one, move to it and send everything there (the red team's finding 6).
+			const oldest = await this.api.findRoot();
+			if (oldest && oldest.id !== state.root) {
+				checkFormat(oldest);
+				const seq = state.seq;
+				Object.assign(state, emptyState(state.account), { seq, root: oldest.id, rootAt: this.clock.now(), folders: { '': oldest.id } });
+				this.scanned = false;
+			}
+			return;
+		}
 		let root = await this.api.findRoot();
 		if (!root) {
-			const made = await this.api.createFolder('Lattice', null, { [ROOT_PROP]: '1' });
+			const made = await this.api.createFolder('Lattice', null, { [ROOT_PROP]: '1', [FORMAT_PROP]: String(FORMAT) });
 			// Two devices connecting at once each make one. Both look again, and both keep the oldest (ties by id), so
 			// they agree; the one that lost moves its empty folder to the trash.
 			root = (await this.api.findRoot()) ?? made;
 			if (root.id !== made.id) await this.api.trash(made.id).catch(() => {});
 		}
+		checkFormat(root);
 		state.root = root.id;
+		state.rootAt = this.clock.now();
 		state.folders[''] = root.id;
 	}
 
@@ -367,7 +429,11 @@ export class SyncEngine {
 		const { changes, next } = await this.api.changes(state.token);
 		const byId = this.idToPath(state);
 		for (const c of changes as DriveChange[]) {
-			if (c.fileId === state.root && (c.removed || c.file?.trashed)) throw new SyncError('folder-missing', 'The Lattice folder in Drive is missing or in the trash');
+			if (c.fileId === state.root) {
+				if (c.removed || c.file?.trashed) throw new SyncError('folder-missing', 'The Lattice folder in Drive is missing or in the trash');
+				if (c.file) checkFormat(c.file);
+				continue;
+			}
 			const f = c.file;
 			if (c.removed || !f) {
 				const p = byId.get(c.fileId);
@@ -375,8 +441,19 @@ export class SyncEngine {
 				continue;
 			}
 			if (f.mimeType === FOLDER_MIME) {
-				// A folder: learn its path. A trashed folder's files arrive as their own changes.
-				await this.folderPath(state, f.id, folderIds);
+				// A folder: learn its path. A trashed one is forgotten with everything under it, so what goes up again makes
+				// fresh folders instead of landing in the trash. Its files arrive as their own changes.
+				const known = folderIds.get(f.id);
+				if (f.trashed && known) {
+					for (const [p, id] of Object.entries(state.folders)) {
+						if (p === known || p.startsWith(`${known}/`)) {
+							delete state.folders[p];
+							folderIds.delete(id);
+						}
+					}
+					continue;
+				}
+				if (!f.trashed) await this.folderPath(state, f.id, folderIds);
 				continue;
 			}
 			const parent = f.parents?.[0];
@@ -387,13 +464,16 @@ export class SyncEngine {
 				if (p !== undefined) items.push({ path: p, file: null, id: f.id });
 				continue;
 			}
-			items.push({ path: dir ? `${dir}/${f.name}` : f.name, file: f.trashed ? null : f, id: f.id });
+			// A file Lattice knows keeps its path by id: a rename in Drive is not a new deck or a second copy (the red team's
+			// finding 5). Lattice goes on writing to it under the name Drive shows.
+			const knownPath = byId.get(f.id);
+			items.push({ path: knownPath ?? (dir ? `${dir}/${f.name}` : f.name), file: f.trashed ? null : f, id: f.id });
 		}
 		await this.apply(state, items);
 		state.token = next;
 	}
 
-	/** Bring Drive's files into the vault: doc files, then assets, then each deck. */
+	/** Bring Drive's files into the vault: tombstones, doc files, then assets, then each deck. */
 	private async apply(state: SyncState, items: { path: string; file: DriveFile | null; id: string }[]): Promise<void> {
 		items.sort((a, b) => byRank(a.path, b.path));
 		const local = await this.localMap();
@@ -406,34 +486,54 @@ export class SyncEngine {
 			const id = DECK_MD_RE.exec(p)?.[1] ?? DECK_FILE_RE.exec(p)?.[1];
 			if (id && (PENDING_RE.test(p) || (syncs(p) && state.files[p]?.local !== e.sha256))) changedDecks.add(id);
 		}
+		const deleted = new Set<string>();
+		const again = (path: string) => {
+			if (!state.dirty.includes(path)) state.dirty.push(path);
+		};
 		this.applying = true;
 		try {
 			for (const it of items) {
-				const hm = HEADS_RE.exec(it.path);
-				if (hm) {
+				if (HEADS_RE.test(it.path)) {
 					if (it.file) state.heads[it.path] = it.id;
 					else if (state.heads[it.path] === it.id) delete state.heads[it.path];
+					continue;
+				}
+				const tomb = TOMB_RE.exec(it.path)?.[1];
+				if (tomb) {
+					if (!it.file) {
+						if (state.tombs[tomb] === it.id) delete state.tombs[tomb];
+						continue;
+					}
+					state.tombs[tomb] = it.id;
+					const paths = [...local.keys()].filter((p) => DECK_MD_RE.exec(p)?.[1] === tomb || DECK_FILE_RE.exec(p)?.[1] === tomb);
+					if (changedDecks.has(tomb)) {
+						// Edited here after another device deleted it: it comes back, whole. The tombstone goes, every file goes up again.
+						await this.api.trash(it.id).catch(() => {});
+						delete state.tombs[tomb];
+						for (const p of paths) {
+							delete state.files[p];
+							if (syncs(p)) again(p);
+						}
+						continue;
+					}
+					deleted.add(tomb);
+					for (const p of paths) delete state.files[p];
+					if (paths.length) await this.decks?.remove(tomb);
 					continue;
 				}
 				if (!syncs(it.path)) continue;
 				const mine = state.files[it.path];
 				const cur = local.get(it.path);
 				const deck = DECK_MD_RE.exec(it.path)?.[1] ?? DECK_FILE_RE.exec(it.path)?.[1];
+				if (deck && deleted.has(deck)) continue;
 				if (!it.file) {
 					if (state.remote[it.path]?.id === it.id) delete state.remote[it.path];
 					if (!mine || mine.id !== it.id) continue;
 					delete state.files[it.path];
-					// A local change since the last sync wins: the file comes back on the next push (§6.3, "comes back").
-					if (cur && (cur.sha256 !== mine.local || (deck && changedDecks.has(deck)))) {
-						if (!state.dirty.includes(it.path)) state.dirty.push(it.path);
-						continue;
-					}
-					if (DECK_MD_RE.test(it.path) && deck) {
-						await this.decks?.remove(deck);
-						continue;
-					}
-					if (cur) await this.d.vault.remove(it.path).catch((e) => (codeOf(e) === 'not-found' ? undefined : Promise.reject(e)));
-					if (deck) touched.add(deck);
+					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .lattice/) is never deleted here: the
+					// delete never spreads to the decks (§6.4). A deck's files go up again; a Library file goes up again only if
+					// it changed here, and is otherwise left alone.
+					if (cur && (deck || cur.sha256 !== mine.local)) again(it.path);
 					continue;
 				}
 				const f = it.file;
@@ -447,9 +547,7 @@ export class SyncEngine {
 					delete state.files[it.path];
 				}
 				const known = state.files[it.path];
-				if (known && known.remote === remoteSha) {
-					continue; // our own upload, or nothing new
-				}
+				if (known && known.remote === remoteSha) continue; // our own upload, or nothing new
 				if (DECK_MD_RE.test(it.path)) {
 					deckMd.push({ id: deck as string, path: it.path, file: f });
 					continue;
@@ -471,38 +569,59 @@ export class SyncEngine {
 			}
 			for (const m of deckMd) {
 				touched.delete(m.id);
-				await this.applyDeckMd(state, m.id, m.path, m.file, local.get(m.path));
+				await this.applyDeckMd(state, m.id, m.path, m.file);
 			}
-			for (const id of touched) await this.decks?.refresh(id);
+			// A deck is made here only once its deck.md is live in Drive: doc files that arrive ahead of it (another device's
+			// push in flight) wait, so a half-arrived deck never writes a deck.md of its own (the red team's finding 2).
+			for (const id of touched) if (local.has(`Decks/${id}.md`) || state.files[`Decks/${id}.md`]) await this.decks?.refresh(id);
 		} finally {
 			this.applying = false;
 		}
 	}
 
-	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile, cur: Entry | undefined): Promise<void> {
+	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {
 		const remoteSha = f.sha256Checksum ?? '';
 		const props = f.appProperties ?? {};
-		const latticeWrote = props.ls !== undefined && props.ls === remoteSha;
 		const prev = state.files[path];
-		if (latticeWrote || !this.decks) {
-			// Lattice wrote it from a doc whose files arrived first: refresh from them. With no deck engine, copy the file.
-			if (this.decks) await this.decks.refresh(id);
-			else {
-				const e = await this.d.vault.write(path, await this.api.download(f.id));
-				state.files[path] = { id: f.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
-				return;
-			}
-		} else {
-			// An outside edit (§6.4): adopt it on a fork at the doc state the stamp names.
-			const text = new TextDecoder().decode(await this.api.download(f.id));
-			const head = await this.headFor(id, props);
-			await this.decks.adopt(id, text, head, `drive:${props.lhs ?? 'none'}:${await sha256Hex(enc.encode(text))}`);
+		if (!this.decks) {
+			const e = await this.d.vault.write(path, await this.api.download(f.id));
+			state.files[path] = { id: f.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
+			return;
 		}
-		const after = (await this.localMap(path)).get(path);
-		// Remember Drive's copy, so the same revision is not adopted twice; `local` stays as it was, so a merged text
-		// that differs from Drive's goes up on the next push.
-		state.files[path] = { id: f.id, remote: remoteSha, local: after && after.sha256 === remoteSha ? after.sha256 : (prev?.local ?? cur?.sha256 ?? ''), created: f.createdTime ?? '' };
-		if (after && after.sha256 !== state.files[path].local && !state.dirty.includes(path)) state.dirty.push(path);
+		if (props.ls !== undefined && props.ls === remoteSha) {
+			// Lattice wrote it from a doc whose files arrived first: refresh from them, never copy it in.
+			await this.decks.refresh(id);
+			const after = (await this.localMap(path)).get(path);
+			state.files[path] = { id: f.id, remote: remoteSha, local: after?.sha256 === remoteSha ? remoteSha : (prev?.local ?? ''), created: f.createdTime ?? '' };
+			if (after && after.sha256 !== state.files[path].local) this.markDirty(state, path);
+			return;
+		}
+		// Edited outside Lattice (§6.4): adopt every revision since the one Lattice last wrote, in order, chained from the
+		// stamp's doc state, each keyed by its revision id. Then deck.md goes up again with a fresh stamp, even when its
+		// bytes match Drive's, so the next outside edit chains from here.
+		const steps = await this.outsideSteps(f, props.ls);
+		await this.decks.adopt(id, steps, await this.headFor(id, props));
+		state.files[path] = { id: f.id, remote: remoteSha, local: '', created: f.createdTime ?? '' };
+		this.markDirty(state, path);
+	}
+
+	private markDirty(state: SyncState, path: string) {
+		if (!state.dirty.includes(path)) state.dirty.push(path);
+	}
+
+	/** The revisions of an outside-edited deck.md after the newest one whose bytes Lattice wrote (`ls`), oldest first. At
+	 *  most OUTSIDE_WALK back; with no Lattice revision found, the newest alone. */
+	private async outsideSteps(f: DriveFile, ls: string | undefined): Promise<{ text: string; key: string }[]> {
+		const dec = new TextDecoder();
+		const revs = await this.api.revisions(f.id).catch(() => [] as { id: string }[]);
+		const steps: { text: string; key: string }[] = [];
+		for (let i = revs.length - 1; i >= 0 && steps.length < OUTSIDE_WALK; i--) {
+			const bytes = await this.api.download(f.id, revs[i].id);
+			if (ls && (await sha256Hex(bytes)) === ls) return steps.reverse();
+			steps.push({ text: dec.decode(bytes), key: `drive:${f.id}:${revs[i].id}` });
+		}
+		if (steps.length) return [steps[0]];
+		return [{ text: dec.decode(await this.api.download(f.id)), key: `drive:${f.id}:${f.headRevisionId ?? 'head'}` }];
 	}
 
 	/** The doc snapshot an outside edit is adopted from: the `heads/<device>.json` the deck.md's stamp names, checked by its sha256. */
@@ -533,7 +652,8 @@ export class SyncEngine {
 
 	// ── Push ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-	private async push(state: SyncState): Promise<void> {
+	/** Push what changed. Returns how many pending edit files wait here for their update file (not synced yet). */
+	private async push(state: SyncState): Promise<number> {
 		const recs = await this.d.vault.journal(state.seq);
 		const dirty = new Set(state.dirty);
 		for (const r of recs) {
@@ -547,9 +667,13 @@ export class SyncEngine {
 		}
 		const maxSeq = recs.length ? recs[recs.length - 1].seq : state.seq;
 		const pendingDecks = new Set<string>();
+		let waiting = 0;
 		for (const p of local.keys()) {
 			const m = PENDING_RE.exec(p);
-			if (m) pendingDecks.add(m[1]);
+			if (m) {
+				pendingDecks.add(m[1]);
+				waiting++;
+			}
 		}
 		const left: string[] = [];
 		const order = [...dirty].filter(syncs).sort(byRank);
@@ -571,6 +695,7 @@ export class SyncEngine {
 		this.scanned = true;
 		if (maxSeq > 0) await this.d.vault.trimJournal(maxSeq).catch(() => {});
 		if (failure) throw failure;
+		return waiting;
 	}
 
 	/** One path up. Returns false when it must wait (a deck.md whose doc files are not up yet). */
@@ -579,6 +704,14 @@ export class SyncEngine {
 		if (!e) {
 			if (state.remote[path]) delete state.remote[path];
 			if (!mine) return true;
+			const gone = DECK_MD_RE.exec(path)?.[1];
+			// A deck deleted here: its tombstone first, so another device that sees deck.md go never mistakes it for a file
+			// moved or trashed in Drive (which never deletes a deck), then the file itself to the trash.
+			if (gone && !state.tombs[gone]) {
+				const tp = tombPath(gone);
+				const t = await this.api.upload({ name: nameOf(tp), parent: await this.folderFor(state, dirOf(tp)), bytes: enc.encode(JSON.stringify({ deck: gone, by: this.device })), mime: 'application/json' });
+				state.tombs[gone] = t.id;
+			}
 			await this.api.trash(mine.id).catch((err) => (err instanceof SyncError && err.status === 404 ? undefined : Promise.reject(err)));
 			delete state.files[path];
 			return true;
@@ -587,6 +720,7 @@ export class SyncEngine {
 		if (state.remote[path]?.sha === e.sha256) return true;
 		const deck = DECK_MD_RE.exec(path)?.[1];
 		let props: Record<string, string> | undefined;
+		let stamped: string | null = null;
 		if (deck) {
 			// deck.md goes up only once the doc files hold its text: no pending edits, and a stamp that matches it.
 			if (pendingDecks.has(deck)) return false;
@@ -604,19 +738,35 @@ export class SyncEngine {
 			}
 			props = { ls: e.sha256 };
 			if (head) {
-				const headBytes = enc.encode(head);
-				const hp = `.lattice/decks/${deck}/heads/${this.device}.json`;
-				const hid = state.heads[hp];
-				const up = hid ? await this.api.upload({ id: hid, bytes: headBytes, mime: 'application/json' }) : await this.api.upload({ name: nameOf(hp), parent: await this.folderFor(state, dirOf(hp)), bytes: headBytes, mime: 'application/json' });
-				state.heads[hp] = up.id;
+				stamped = head;
 				props.lh = this.device as string;
-				props.lhs = await sha256Hex(headBytes);
+				props.lhs = await sha256Hex(enc.encode(head));
 			}
+		}
+		if (deck && state.tombs[deck]) {
+			// The deck exists here again (made anew, or brought back): its tombstone goes.
+			await this.api.trash(state.tombs[deck]).catch(() => {});
+			delete state.tombs[deck];
 		}
 		const bytes = await bytesOf(await this.d.vault.read(path));
 		const cur = state.files[path];
 		const res = cur ? await this.api.upload({ id: cur.id, bytes, props }) : await this.api.upload({ name: nameOf(path), parent: await this.folderFor(state, dirOf(path)), bytes, props });
 		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? e.sha256, local: e.sha256, created: res.createdTime ?? cur?.created ?? '' };
+		if (deck && stamped !== null) {
+			// The head file AFTER deck.md (the red team's finding 7): a deck.md that failed to go up never leaves a head
+			// file its stamp does not name. A head file that fails here makes deck.md go up again with it next time.
+			// The very text the stamp's `lhs` hashed: a save since may have rewritten head.json.
+			const headBytes = enc.encode(stamped);
+			const hp = `.lattice/decks/${deck}/heads/${this.device}.json`;
+			try {
+				const hid = state.heads[hp];
+				const up = hid ? await this.api.upload({ id: hid, bytes: headBytes, mime: 'application/json' }) : await this.api.upload({ name: nameOf(hp), parent: await this.folderFor(state, dirOf(hp)), bytes: headBytes, mime: 'application/json' });
+				state.heads[hp] = up.id;
+			} catch (err) {
+				state.files[path].local = '';
+				throw err;
+			}
+		}
 		return true;
 	}
 

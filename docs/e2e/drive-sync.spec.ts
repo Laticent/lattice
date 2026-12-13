@@ -45,8 +45,12 @@ const ID = 'e2e-sync';
 const DECK = '# Synced deck\n\n- first line\n';
 const CADENCE = { timeout: 180_000 };
 
+/** On a phone the editor sits behind the Edit tab and may open in Compose. Waits for one of them to show first, so a
+ *  slow paint is never read as "no tab" (the checker's finding 3). */
 async function showEditor(page: Page): Promise<void> {
-	if (await page.getByLabel('Deck source').isVisible()) return;
+	const editor = page.getByLabel('Deck source');
+	await expect(editor.or(page.getByRole('tab', { name: 'Edit', exact: true })).or(page.getByRole('button', { name: 'Markdown source', exact: true })).first()).toBeVisible({ timeout: 30_000 });
+	if (await editor.isVisible()) return;
 	const tab = page.getByRole('tab', { name: 'Edit', exact: true });
 	if (await tab.count()) await tab.first().click();
 	const source = page.getByRole('button', { name: 'Markdown source', exact: true });
@@ -77,6 +81,16 @@ async function closeLibrary(page: Page) {
 }
 
 const chip = (page: Page) => page.locator('[data-drive-chip]:visible');
+
+/** A reloaded tab starts with sync paused (the quiet pause, ruling 9): the chip's tap renews, and sync resumes. */
+async function resume(page: Page) {
+	await openLibrary(page);
+	await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
+	await chip(page).click();
+	await expect(chip(page)).toHaveAttribute('data-sync-phase', 'synced', CADENCE);
+	await page.keyboard.press('Escape'); // the chip's menu
+	await closeLibrary(page);
+}
 
 /** Connect Drive in the Library; sync starts in this tab. */
 async function connect(page: Page) {
@@ -132,6 +146,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await b.reload();
 		await waitForStudioPaint(b);
 		await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
+		await resume(b);
 
 		// B edits; A sees it.
 		await type(b, '\n- from device B');

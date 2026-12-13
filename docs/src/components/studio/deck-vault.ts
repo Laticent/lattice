@@ -22,7 +22,7 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptOutside, clientIdFor, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, clientIdFor, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 
 export const DECKS_DIR = 'Decks';
@@ -405,19 +405,20 @@ export class DeckVault {
 		});
 	}
 
-	/** Sync found deck.md edited outside Lattice: adopt it as a Yjs edit on a fork at `head` (§6.4), keyed by `key`
-	 *  (the stamp's state and the new text), so every device that adopts it makes the same items. */
-	async syncAdopt(id: string, text: string, head: string | null, key: string): Promise<void> {
+	/** Sync found deck.md edited outside Lattice: adopt each outside revision in order, on forks chained from `head`
+	 *  (§6.4, a chained base), each keyed by its Drive revision, so every device that adopts them makes the same items. */
+	async syncAdopt(id: string, steps: readonly { text: string; key: string }[], head: string | null): Promise<void> {
+		if (!steps.length) return;
 		const { device, slot, clientID } = await this.me();
 		await this.withDeckLock(id, async () => {
 			const open = await this.open(id);
 			const mine = this.pendingPath(id, device, slot, clientID);
 			await this.catchUp(id, open, mine);
-			const md = normalizeSourceText(text);
-			const adopted = head ? adoptOutside(open.doc, unb64(head), md, key) : null;
-			// No stamp to fork at: a three-way merge from the doc's text, which keeps local edits but is not idempotent
-			// across devices (lib/drive-sync/README.md, Known gaps).
-			const res = adopted ?? localSave(open.doc, docText(open.doc), md);
+			const norm = steps.map((s) => ({ text: normalizeSourceText(s.text), key: s.key }));
+			const adopted = head ? adoptChain(open.doc, unb64(head), norm) : null;
+			// No stamp to fork at: a three-way merge from the doc's text to the newest revision, which keeps local edits but
+			// is not idempotent across devices (lib/drive-sync/README.md, Known gaps).
+			const res = adopted ?? localSave(open.doc, docText(open.doc), norm[norm.length - 1].text);
 			if (res.delta) await this.persistOwn(open, mine, res.delta);
 			await this.writeReadable(id, open.doc);
 			this.emitSynced(id, 'write');
@@ -454,7 +455,7 @@ export class DeckVault {
 	syncHooks() {
 		return {
 			refresh: (id: string) => this.syncRefresh(id),
-			adopt: (id: string, text: string, head: string | null, key: string) => this.syncAdopt(id, text, head, key),
+			adopt: (id: string, steps: readonly { text: string; key: string }[], head: string | null) => this.syncAdopt(id, steps, head),
 			remove: (id: string) => this.syncRemove(id),
 			head: (id: string) => this.syncHead(id),
 			promoteDue: () => this.promoteDue(),

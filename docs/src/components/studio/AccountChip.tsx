@@ -37,6 +37,7 @@ export const SYNC_WORDS: Record<StudioSync['phase'], string> = {
 	offline: 'Offline · your changes are saved here',
 	quota: 'Google Drive is full · sync stopped',
 	'folder-missing': 'The Lattice folder in Drive is missing or in the trash',
+	'update-required': 'A newer Lattice wrote your Drive folder · reload to keep syncing',
 	error: 'Sync hit a problem · it will try again',
 };
 
@@ -190,7 +191,7 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 
 	const paused = state.phase === 'paused';
 	const words = state.phase === 'connected' ? syncLine(sync) : PHASE_WORDS[state.phase];
-	const trouble = state.phase === 'connected' && (sync.phase === 'quota' || sync.phase === 'folder-missing' || sync.phase === 'error' || sync.phase === 'offline');
+	const trouble = state.phase === 'connected' && (sync.phase === 'quota' || sync.phase === 'folder-missing' || sync.phase === 'update-required' || sync.phase === 'error' || sync.phase === 'offline');
 	return (
 		<>
 			{/* Not modal: a modal menu turns off pointer events on the page as it opens on pointerdown, so the click
@@ -241,7 +242,7 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 							Resume sync
 						</DropdownMenuItem>
 					)}
-					{state.phase === 'connected' && sync.leader && sync.phase !== 'folder-missing' && (
+					{state.phase === 'connected' && sync.leader && sync.phase !== 'folder-missing' && sync.phase !== 'update-required' && (
 						<DropdownMenuItem onSelect={() => void driveSync.syncNow()} data-drive-sync-now>
 							Sync now
 						</DropdownMenuItem>

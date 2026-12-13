@@ -15,6 +15,14 @@ export const HEADS_RE = /^\.lattice\/decks\/([^/]+)\/heads\/([^/]+)\.json$/;
 export const DECK_MD_RE = /^Decks\/([^/]+)\.md$/;
 export const DECK_FILE_RE = /^\.lattice\/decks\/([^/]+)\//;
 export const PENDING_RE = /^\.lattice\/decks\/([^/]+)\/pending\//;
+/** Drive-only: a deck deleted in Lattice. Only this deletes a deck on other devices; a deck.md missing from Drive never does. */
+export const TOMB_RE = /^\.lattice\/deleted\/([^/]+)\.json$/;
+export const tombPath = (id: string) => `.lattice/deleted/${id}.json`;
+
+/** A local write that starts a cycle: one that can go up now. Not deck.md or a pending file, which wait for the update file. */
+export function triggers(path: string): boolean {
+	return syncs(path) && !DECK_MD_RE.test(path);
+}
 
 export function syncs(path: string): boolean {
 	if (DECK_MD_RE.test(path)) return true;
@@ -26,6 +34,7 @@ export function syncs(path: string): boolean {
 
 /** Push and pull order: doc files first, assets, then deck.md last, so a deck.md never arrives ahead of the doc files it was written from. */
 export function rank(path: string): number {
+	if (TOMB_RE.test(path)) return -1;
 	if (path.startsWith('.lattice/')) return 0;
 	if (path.startsWith('Library/')) return 1;
 	return 2;
