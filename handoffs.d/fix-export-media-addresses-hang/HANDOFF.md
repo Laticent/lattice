@@ -5,14 +5,16 @@ branch: fix/export-media-addresses-hang
 pr: none yet
 role: worker
 desk: none
-tags: [flaky-test, desk:flaky]
+tags:
+  - flaky-test
+  - desk:flaky
 line: fix-export-media-addresses-hang
 state: working
-updated: 2026-12-13T20:02:33Z
+updated: 2026-12-13T20:22:48Z
 budget: 1 agent run (Opus), a checker
 goal: test/unit/cli/export-media-addresses.test.js cannot hang; a CLI export cannot wait on a frozen Chrome
 waits_on: none
-unblocks: #4147 (📦 routine session)
+unblocks: null
 ---
 
 ## Where it stands
