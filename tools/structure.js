@@ -256,7 +256,7 @@ const HOST_API_CEILING = 11;
  * only the Studio's outliner imports it until PR 2's render readers or PR 4's CLI `--lens` do. The PR that gives it a
  * second consumer lowers this back to 34.
  */
-const CORE_SINGLE_CONSUMER_CEILING = 35;
+const CORE_SINGLE_CONSUMER_CEILING = 34;
 /**
  * The grammar compiler. A lib/core file this script imports, and nothing outside tools/ imports, is a grammar
  * source, compiled into a `*.generated.js` parser that sits beside it and that core's own reader imports.
