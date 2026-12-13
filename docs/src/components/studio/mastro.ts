@@ -957,6 +957,9 @@ type DedupCatalog = { name: string; bucket?: string; description?: string; purpo
 // (`name` recurs on slots; using it would skew the vector). §5.
 const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description || ''} ${c.purpose || ''} ${(Array.isArray(c.tags) ? c.tags : []).join(' ')}`.trim();
 
+/** Words too common to say anything about a layout (the dedup fallback drops them). */
+const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
+
 /**
  * Dedup ranking (§5), best signal first: (1) bge-small EMBEDDINGS — embed the
  * request + each component's docstring and cosine-rank (the real semantic signal);
@@ -964,9 +967,6 @@ const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description |
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
-/** Words too common to say anything about a layout (the dedup fallback drops them). */
-const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
-
 async function dedupComponents(prompt: string, catalog: DedupCatalog, model: MastroModel, limit = 3): Promise<ComponentSimilar[]> {
 	if (!prompt.trim() || !catalog.length) return [];
 	const toSimilar = (c: DedupCatalog[number], score: number): ComponentSimilar => ({ name: c.name, bucket: c.bucket || '', description: c.description || '', score });

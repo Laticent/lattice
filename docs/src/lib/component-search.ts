@@ -99,8 +99,8 @@ export function makeSearchIndex(items: CatalogItem[]): SearchIndex {
  *  (engineering/decisions/2026-12-12-search-library-bakeoff.md). Every term must match (AND), so a hit
  *  spells the whole query rather than one stray word. A term matches as a prefix, within one edit (two
  *  from eight letters), or with one adjacent pair swapped: Levenshtein counts "tabel" -> "table" as two
- *  edits, and a budget wide enough to forgive that also let "budget" find `bullet`. One slip, whatever
- *  kind, is the same rule `isNameTypo` applies below. Terms under 3 letters are dropped, as Fuse's
+ *  edits, and a budget wide enough to forgive that also let "budget" find `bullet`. A swapped variant
+ *  still gets the prefix and edit budget, so this is a little looser than `isNameTypo` below, which decides. Terms under 3 letters are dropped, as Fuse's
  *  `minMatchCharLength: 3` did. Ids are positions: an author's component may share a name. */
 export type FuzzyIndex = { search: (q: string) => CatalogItem[] };
 
