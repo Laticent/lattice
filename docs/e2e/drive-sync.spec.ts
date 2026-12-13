@@ -101,12 +101,24 @@ async function resume(page: Page) {
 }
 
 /** Connect Drive in the Library; sync starts in this tab. */
-async function connect(page: Page) {
+async function connect(page: Page, shot = false) {
 	await openLibrary(page);
 	await page.locator('[data-drive-connect]:visible').click();
 	await page.locator('[data-drive-continue]').click();
 	await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
 	await expect(chip(page)).toHaveAttribute('data-sync-phase', 'synced', CADENCE);
+	if (shot && process.env.SYNC_SHOTS) {
+		// The chip's sync line, for the card's screenshots at each project's width (SYNC_SHOTS=<dir>).
+		await chip(page).click();
+		await expect(page.locator('[data-drive-status]')).toHaveText('Synced to Google Drive');
+		// The menu fades in: shoot once ITS animations are done (the page has others that never end), or the shot catches
+		// it half transparent.
+		const menu = page.getByRole('menu');
+		await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
+		await page.screenshot({ path: `${process.env.SYNC_SHOTS}/chip-${test.info().project.name}.png` });
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+	}
 }
 
 /** A deck this device made, as the active deck: the move takes it into the vault on this load. */
@@ -139,7 +151,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		// Device A makes the deck and connects: it goes up.
 		const a = await devices.a.newPage();
 		await seedDeck(a);
-		await connect(a);
+		await connect(a, true);
 		await closeLibrary(a);
 		await expect.poll(mdText, CADENCE).toContain('- first line');
 		expect(md()?.appProperties.ls, 'deck.md carries the stamp Lattice wrote').toBeTruthy();

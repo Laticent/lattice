@@ -122,7 +122,8 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		for (const t of google.issued) expect(stored).not.toContain(t);
 		await chip(page).click();
 		await expect(page.locator('[data-drive-name]')).toHaveText('Ada Lovelace');
-		await expect(page.locator('[data-drive-status]')).toHaveText('Connected to Google Drive');
+		// Connected, sync (slice 6) runs against the fake Drive, and the line says what it found (drive-sync.spec.ts).
+		await expect(page.locator('[data-drive-status]')).toHaveText('Synced to Google Drive');
 		expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain('@example.test');
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
