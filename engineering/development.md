@@ -840,6 +840,14 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   1,077 CSS px (2,154 device px, HD) and Present added 97 MB; the iPhone's was 544 CSS px (HD), Present added 126 MB, and
   a three-line caption fit its band exactly (69 px). Self-test:
   `PROBE=present-landscape node docs/scripts/ios-safari/probe.selftest.mjs` (`NO_TURN=1` is its failing arm for the turn).
+  `ios-safari-present-fill-stage` runs it with `PROBE=present-fill-stage` (#4016), on the iPad Pro 13-inch alone (an
+  iPhone never offers the Stage). It opens Present, opens the Stage window by a real click on Stage (a new tab on iPad),
+  presses Fill Stage on the console by a real click, and reads the Stage: full screen in one press, or the "Tap or click
+  to fill the screen" hint, which it then taps, an element click first and a WebDriver touch if that did nothing. It fails
+  unless the Stage ends full screen, the hint is gone and the console shows Fill Stage pressed, and it logs which path
+  the Stage took. Self-test: `PROBE=present-fill-stage node docs/scripts/ios-safari/probe.selftest.mjs`, two arms at
+  1032 px: WebKit as it is (one press) and the Stage refusing until the tap (the hint path). Its failing arm keeps
+  refusing through the tap, and three checks go red.
   `ios-safari-codec-support` runs it with `PROBE=codec-support` (no docs build, a blank page, the iPhone alone): the iOS arm
   of the narration codec bake-off. `codec-probe.js` decodes every file in `codec-fixtures/` (a 2 s Kokoro sentence as WAV,
   and the same in Opus/Ogg, Opus/WebM, Opus/MP4, Opus/CAF, AAC/MP4, AAC/ADTS, LAME MP3 with and without a gapless tag,

@@ -166,7 +166,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1525,6 +1525,100 @@ async function runPresentKeepaliveProbe(id) {
 	console.log(`${LABEL}: present keep-alive: ${steps.map((s) => `${s.pass ? 'ok' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`).join(' | ')}`);
 	const failed = steps.filter((s) => !s.pass);
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: r.open?.ua, width: r.open?.width, steps };
+}
+
+/**
+ * The Fill Stage probe (PROBE=present-fill-stage, #4016): Present's Fill Stage button on an iPad, in real Mobile Safari.
+ * The Studio opens Present; a REAL WebDriver click on Stage opens the Stage window (a new tab on iPad); back on the
+ * console, a real click on Fill Stage. Then the Stage is read: full screen in one press, or the "Tap or click to fill the
+ * screen" hint. On the hint path the probe switches to the Stage and taps it, an element click first and then, if iOS
+ * read that as nothing, a WebDriver touch, as the keep-alive probe does. It passes when the Stage ends full screen, the
+ * hint is gone and the console shows Fill Stage pressed. The verdict is present-fill-stage-probe.js `latticeFillChecks`:
+ * states reached, never durations (HARD RULE #32). This is the 🚦 card's ceiling for #4016: a simulator, not the
+ * owner's iPad, so the card says "iOS Simulator", never "a real iPad" (HARD RULE #23).
+ */
+async function runPresentFillStageProbe(id) {
+	const source = fs.readFileSync(path.join(here, 'present-fill-stage-probe.js'), 'utf8');
+	const call = async (expr) => {
+		const r = await wd('POST', `/session/${id}/execute/async`, { script: `${source}\nconst done = arguments[arguments.length - 1];\nPromise.resolve().then(() => ${expr}).then(done, (e) => done({ error: String(e) }));`, args: [] });
+		if (r?.error) throw new Error(`${expr}: ${r.error}`);
+		return r;
+	};
+	const elementClick = async (expr) => {
+		const el = await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn ${expr};`, args: [] });
+		const ref = el?.['element-6066-11e4-a52e-4f735466cecf'] ?? (el ? Object.values(el)[0] : null);
+		if (!ref) throw new Error(`no element for ${expr}`);
+		await wd('POST', `/session/${id}/element/${ref}/click`, {});
+	};
+	const touchTap = (x, y) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }).then(() => wd('DELETE', `/session/${id}/actions`).catch(() => {}));
+	const shot = (name) => {
+		try {
+			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+		} catch (e) {
+			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
+		}
+	};
+	const switchTo = (handle) => wd('POST', `/session/${id}/window`, { handle });
+	const r = {};
+	let error = '';
+	try {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
+		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await call("latticeFillHelpers().until(() => latticeFillHelpers().presentButton(), 150000, 'the Present button')");
+		await elementClick('latticeFillHelpers().presentButton()');
+		r.present = await call('latticeFillPresentOpen(30000)');
+		const consoleHandle = await wd('GET', `/session/${id}/window`);
+		const before = await wd('GET', `/session/${id}/window/handles`);
+		await elementClick("latticeFillHelpers().button('Stage')");
+		let stageHandle = null;
+		for (let i = 0; i < 120 && !stageHandle; i++) {
+			const now = await wd('GET', `/session/${id}/window/handles`);
+			stageHandle = now.find((h) => !before.includes(h)) || null;
+			r.windows = now.length;
+			if (!stageHandle) await sleep(500);
+		}
+		if (!stageHandle) throw new Error(`no Stage window opened (${r.windows} windows)`);
+		await switchTo(stageHandle);
+		r.stage = await call('latticeFillStageReady(90000)');
+		await switchTo(consoleHandle);
+		r.button = await call('latticeFillButton(30000)');
+		await elementClick("latticeFillHelpers().button('Fill Stage')");
+		// The console waits up to 1.5 s for the Stage's answer before its notice; read both once that has passed.
+		await sleep(2500);
+		r.notice = await call('latticeFillNotice()');
+		shot('console-after-press');
+		await switchTo(stageHandle);
+		r.afterPress = await call('latticeFillStageState(3000)');
+		shot('stage-after-press');
+		const taps = [];
+		if (!r.afterPress.full && r.afterPress.hint) {
+			await elementClick('document.body');
+			let st = await call('latticeFillStageState(5000)');
+			taps.push(st.full ? 'an element click filled it' : 'an element click did not');
+			if (!st.full) {
+				const at = await call('latticeFillStageTapAt()');
+				await touchTap(at.x, at.y);
+				st = await call('latticeFillStageState(5000)');
+				taps.push(st.full ? 'a touch filled it' : 'a touch did not');
+			}
+		}
+		r.taps = taps.join(', then ');
+		r.end = await call('latticeFillStageState(2000)');
+		shot('stage-end');
+		await switchTo(consoleHandle);
+		r.buttonAfter = await call('latticeFillButton(10000)');
+	} catch (e) {
+		error = String(e.message || e).slice(0, 300);
+	}
+	const sandbox = {};
+	vm.createContext(sandbox);
+	vm.runInContext(source, sandbox);
+	const steps = sandbox.latticeFillChecks(r);
+	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
+	console.log(`${LABEL}: fill stage: ${steps.map((x) => `${x.pass ? 'ok' : 'FAIL'} ${x.name}${x.detail ? ` (${x.detail})` : ''}`).join(' | ')}`);
+	const failed = steps.filter((x) => !x.pass);
+	return { ok: failed.length === 0, error: failed.map((x) => x.name).join('; ') || undefined, ua: r.present?.ua, width: r.present?.width, arm: r, steps };
 }
 
 /**

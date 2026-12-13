@@ -12,6 +12,7 @@
  *   PROBE=codec-support node scripts/ios-safari/probe.selftest.mjs   # the narration codec probe, in Chromium, WebKit and Firefox
  *   PROBE=present-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Present on a photo deck
  *   PROBE=present-keepalive node scripts/ios-safari/probe.selftest.mjs   # Present stays awake, immersive tap, captions, Next keeps playing
+ *   PROBE=present-fill-stage node scripts/ios-safari/probe.selftest.mjs   # Present's Fill Stage fills the Stage, in one press or by the hint and a tap
  *   PROBE=present-landscape [SHAPES=<label,…>] [NO_TURN=1] node scripts/ios-safari/probe.selftest.mjs   # the 4K photo deck presented sideways: canvas, captions
  *   PROBE=empty-deck [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # empty the deck, tap the start grid's canvas, read the caret
  *   PROBE=icon-grid [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # the icon grid on a phone: insert from Source, copy from Preview
@@ -417,6 +418,69 @@ if (process.env.PROBE === 'present-keepalive') {
 	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
 	report('iPhone-sized', 'present-keepalive-probe.js', { ok: steps.every((s) => s.pass), error: steps.filter((s) => !s.pass).map((s) => s.name).join('; '), width: r.open?.width, steps });
 	await context.close();
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'present-fill-stage') {
+	// The Fill Stage probe, as run.mjs runs it, at iPad Safari's width (1032 px, above `md`, so the Stage is offered).
+	// Two arms: WebKit as it is (Playwright's WebKit fills the Stage from the console's own request, so one press), and
+	// REFUSED, where the Stage refuses every request until the tap, as iPad Safari is expected to: the hint, then a tap.
+	const FILL = fs.readFileSync(path.join(here, 'present-fill-stage-probe.js'), 'utf8');
+	for (const arm of ['as-is', 'refused']) {
+		const context = await browser.newContext(shapes[1].options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		const call = (p, expr) => p.evaluate(`${FILL}\n${expr}`);
+		const r = {};
+		let error = '';
+		try {
+			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+			await call(page, "latticeFillHelpers().until(() => latticeFillHelpers().presentButton(), 150000, 'the Present button')");
+			await page.getByRole('button', { name: 'Present', exact: true }).click();
+			r.present = await call(page, 'latticeFillPresentOpen(30000)');
+			const popup = context.waitForEvent('page');
+			await page.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage', exact: true }).click();
+			const stage = await popup;
+			r.windows = context.pages().length;
+			r.stage = await call(stage, 'latticeFillStageReady(90000)');
+			if (arm === 'refused') {
+				await stage.evaluate(() => {
+					const root = document.documentElement;
+					window.__refuse = true;
+					root.requestFullscreen = function (...a) {
+						if (window.__refuse) return Promise.reject(new TypeError('declined'));
+						return Element.prototype.requestFullscreen.apply(this, a);
+					};
+				});
+			}
+			await page.bringToFront();
+			r.button = await call(page, 'latticeFillButton(30000)');
+			await page.getByRole('button', { name: 'Fill Stage' }).click();
+			await page.waitForTimeout(2500); // the console's 1.5 s answer window, as run.mjs waits
+			r.notice = await call(page, 'latticeFillNotice()');
+			r.afterPress = await call(stage, 'latticeFillStageState(3000)');
+			const taps = [];
+			if (!r.afterPress.full && r.afterPress.hint) {
+				await stage.evaluate(() => {
+					window.__refuse = false;
+				});
+				await stage.bringToFront();
+				await stage.locator('body').click({ position: { x: 40, y: 40 } });
+				const st = await call(stage, 'latticeFillStageState(5000)');
+				taps.push(st.full ? 'a click filled it' : 'a click did not');
+			}
+			r.taps = taps.join(', then ');
+			r.end = await call(stage, 'latticeFillStageState(2000)');
+			r.buttonAfter = await call(page, 'latticeFillButton(10000)');
+		} catch (e) {
+			error = String(e.message || e).split('\n')[0].slice(0, 300);
+		}
+		const steps = await page.evaluate(`${FILL}\nlatticeFillChecks(${JSON.stringify(r)})`);
+		if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
+		if (arm === 'refused') steps.push({ name: 'the refused arm took the hint path', pass: !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
+		report(`iPad-Safari-width ${arm}`, 'present-fill-stage-probe.js', { ok: steps.every((x) => x.pass), error: steps.filter((x) => !x.pass).map((x) => x.name).join('; '), width: r.present?.width, steps });
+		await context.close();
+	}
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
