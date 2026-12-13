@@ -964,6 +964,9 @@ const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description |
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
+/** Words too common to say anything about a layout (the dedup fallback drops them). */
+const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
+
 async function dedupComponents(prompt: string, catalog: DedupCatalog, model: MastroModel, limit = 3): Promise<ComponentSimilar[]> {
 	if (!prompt.trim() || !catalog.length) return [];
 	const toSimilar = (c: DedupCatalog[number], score: number): ComponentSimilar => ({ name: c.name, bucket: c.bucket || '', description: c.description || '', score });
@@ -990,7 +993,8 @@ async function dedupComponents(prompt: string, catalog: DedupCatalog, model: Mas
 	try {
 		const ms = new MiniSearch<{ id: number; name: string; description: string; tags: string }>({
 			fields: ['name', 'description', 'tags'],
-			searchOptions: { boost: { name: 3, tags: 2 }, prefix: true, fuzzy: 0.2 },
+			// Words under 3 letters and a few fillers are dropped: "a" and "and" otherwise matched `q-and-a`.
+			searchOptions: { boost: { name: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: (t: string) => (t.length >= 3 && !FILLER.has(t.toLowerCase()) ? t.toLowerCase() : null) },
 		});
 		ms.addAll(catalog.map((c, id) => ({ id, name: c.name.replace(/-/g, ' '), description: c.description || '', tags: (Array.isArray(c.tags) ? c.tags : []).join(' ') })));
 		const found = ms.search(prompt).slice(0, limit);
@@ -1180,7 +1184,7 @@ export async function generateComponent(
 		if (blk) return { status: 'blocked', note: blk };
 	}
 	// Dedup-first (§5/§8): unless the author turned it off, rank the request against
-	// the catalog (embeddings → fuse → lexical), surface near neighbors, and hand
+	// the catalog (embeddings → MiniSearch → lexical), surface near neighbors, and hand
 	// them to the model as reuse hints.
 	const similar = readDedupEnabled() ? await dedupComponents(prompt, catalog, model) : [];
 	// Ground in the user's reference doc (#640) — prepended to the user turn as
