@@ -131,7 +131,9 @@ export function SettingsFrame({
 	const groups = filterSettingsGroups(query);
 	// The Library's own search primitive. On a phone it docks below the list, where the sheet's keyboard inset
 	// keeps it above the keyboard, as the Library's does; a wider screen keeps it at the top of the sidebar.
-	const search = <PanelSearch value={query} onChange={setQuery} onClear={() => setQuery('')} placeholder="Search settings" label="Search settings" size={phone ? 'default' : 'sm'} />;
+	// While the real sheet loads (`inert`), the field takes no focus or input, the rule every shell control follows.
+	const field = <PanelSearch value={query} onChange={setQuery} onClear={() => setQuery('')} placeholder="Search settings" label="Search settings" size={phone ? 'default' : 'sm'} />;
+	const search = inert ? <Inert>{field}</Inert> : field;
 	const list = (
 		<nav aria-label="Settings sections" className={cn('flex flex-col', phone ? 'gap-4' : 'gap-2', inert && 'pointer-events-none')}>
 			{phone ? null : search}
@@ -183,7 +185,7 @@ export function SettingsFrame({
 				phone ? (
 					<div className="flex min-h-0 flex-1 flex-col">
 						<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{list}</div>
-						<PanelDock className={inert ? 'pointer-events-none' : undefined}>{search}</PanelDock>
+						<PanelDock>{search}</PanelDock>
 					</div>
 				) : (
 					<div className="w-[212px] shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-[color-mix(in_srgb,var(--text-heading)_3%,transparent)] p-2.5">{list}</div>
