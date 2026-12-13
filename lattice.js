@@ -3547,7 +3547,7 @@ const deckTitle =
 // Who wrote the deck, from front-matter `author:` (the Studio offers the signed-in Google name). It is
 // metadata only: the HTML author meta, the PDF's /Author and the office files' creator, never a slide.
 // Empty when the deck names nobody, and then no export carries the field at all.
-const deckAuthor = String(deckFm.author == null ? '' : deckFm.author).replace(/\s+/g, ' ').trim().slice(0, 120);
+const deckAuthor = require('./lib/core/deck-author').normalizeAuthor(deckFm.author);
 
 // ── HTML document ─────────────────────────────────────────────────────────────
 // The page's single deck `<style>`, assembled as ONE string so the whole element body

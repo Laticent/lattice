@@ -41,6 +41,7 @@ import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
 import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
+import deckAuthorCore from '../../../../../lib/core/deck-author.js';
 import defaultPaletteCore from '../../../../../lib/core/default-palette.js';
 import exportLayoutCore from '../../../../../lib/core/export-layout-passes.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
@@ -1895,7 +1896,7 @@ function pdfProps(name, meta, slideCount) {
 	const { eng, summary, keywords } = provenance(meta, slideCount);
 	// The author is the deck's `author:` or nobody, as in the CLI's PDF: the program is the file's Creator, not its author.
 	// (It wrote "Lattice Studio" here before the deck could name one.)
-	return { title: (name || 'deck').trim(), subject: summary, author: deckAuthor(meta?.source), keywords, creator: `Lattice · ${eng}` };
+	return { title: (name || 'deck').trim(), subject: summary, author: meta?.author || '', keywords, creator: `Lattice · ${eng}` };
 }
 
 function canUsePdfWorker() {
@@ -2327,10 +2328,9 @@ export function deckFontSetting(source) {
 	return applyFontsOverride(fontPolicyCore.parseFontsSetting(frontMatterKeyCore.frontMatterValue(fm, 'font-embedding')));
 }
 
-/** The deck's `author:` line, as the CLI reads it (lattice.js `deckAuthor`): one line, at most 120 characters; '' when absent. */
+/** The deck's `author:` line, read as every host reads it (lib/core/deck-author.js); '' when absent. */
 export function deckAuthor(source) {
-	const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(source || ''))?.[1] ?? '';
-	return String(frontMatterKeyCore.frontMatterValue(fm, 'author') ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+	return deckAuthorCore.deckAuthor(source);
 }
 
 /** The deck's `images:` line (lib/core/image-policy.js), read the way the CLI reads them, so both hosts choose alike. */
@@ -2640,7 +2640,7 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 	}
 	const { eng, summary } = provenance(meta, sections.length);
 	// The author is the deck's own `author:` line, or none: the program is the file's Application, not its author.
-	const author = deckAuthor(meta?.source);
+	const author = meta?.author || '';
 	const props = { title: (name || 'deck').trim(), subject: summary, ...(author ? { author } : {}), company: `Lattice · ${eng}` };
 	// The deck's @size geometry, in px. Calco's writer sets the slide aspect from it (`pptxPageSize`): 16:9 is
 	// PowerPoint's wide slide, and a portrait or square deck keeps its aspect, so the picture full-bleeds.
@@ -2827,7 +2827,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 		}
 		const { eng, summary } = provenance(meta, sections.length);
 		const { w, h } = slideGeom(sections[0]);
-		const deck = { width: w, height: h, slides, ...(backgrounds?.length ? { backgrounds } : {}), ...(theme ? { theme } : {}), title: (name || 'deck').trim(), subject: summary, company: `Lattice · ${eng}` };
+		const deck = { width: w, height: h, slides, ...(backgrounds?.length ? { backgrounds } : {}), ...(theme ? { theme } : {}), title: (name || 'deck').trim(), subject: summary, ...(meta?.author ? { author: meta.author } : {}), company: `Lattice · ${eng}` };
 		if (editable) {
 			if (onStatus) onStatus('Embedding fonts…', { current: sections.length, total: sections.length });
 			const { calcoFontHost } = await import('./calco-font-host.js');

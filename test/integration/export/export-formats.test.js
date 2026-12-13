@@ -1835,7 +1835,8 @@ describe('export-formats', () => {
     const src = path.join(dir, 'authored.md');
     fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nauthor: "Ada  Lovelace & Co"\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
     const bare = path.join(dir, 'bare.md');
-    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    // A `<meta name="author">` written inside a slide is content, not the deck's author: no writer may take it.
+    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\ntheme: indaco\n---\n\n# Hello\n\n<meta name="author" content="Mallory">\n\nSome text.\n');
     const { PDFDocument } = require('pdf-lib');
     const render = (input, name, flags) => {
       const out = path.join(dir, name);
@@ -1851,6 +1852,6 @@ describe('export-formats', () => {
     const meta = '<meta name="author" content="Ada Lovelace &amp; Co">';
     assert.ok(render(src, 'page.html', []).toString('utf8').includes(meta), 'the HTML shell carries the author meta');
     assert.ok(render(src, 'player.html', ['--player']).toString('utf8').includes(meta), 'the player carries the author meta');
-    assert.ok(!render(bare, 'bare.html', ['--player']).toString('utf8').includes('name="author"'), 'no author meta without author:');
+    assert.ok(!/<head>[\s\S]*name="author"[\s\S]*<\/head>/.test(render(bare, 'bare.html', ['--player']).toString('utf8').split('<body')[0] + '</head>'), 'no head author meta without author:');
   });
 });
