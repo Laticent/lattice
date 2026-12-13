@@ -80,7 +80,7 @@ function latticeFillArmLog() {
 				const t = e.target instanceof Element ? e.target : null;
 				const b = t?.closest('button');
 				const p = e.changedTouches?.[0] || e;
-				window.__fillLog.push(`${type}@${Math.round(p.clientX ?? -1)},${Math.round(p.clientY ?? -1)}:${b ? b.getAttribute('aria-label') || b.textContent.trim().slice(0, 20) : t?.tagName || '?'}${e.isTrusted ? '' : '(script)'}`);
+				window.__fillLog.push(`${type}@${Math.round(p.clientX ?? -1)},${Math.round(p.clientY ?? -1)}:${b ? b.getAttribute('aria-label') || b.textContent.trim().slice(0, 20) : t?.tagName || '?'}${e.isTrusted ? '' : '(script)'}~${Math.round(e.timeStamp)}`);
 			},
 			true,
 		);
