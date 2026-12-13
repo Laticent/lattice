@@ -876,3 +876,25 @@ test('the look pattern catches the asks the checker found, and leaves ordinary a
   // raise_it is the agent's own next step, never an ask.
   assert.deepEqual(agentCard.lookErrors({ ...load('pre-merge'), raise_it: 'light and dark renders of the demo deck' }), []);
 });
+
+test('the explainer (owner, 2026-12-13): a decision may carry background and up to 3 constraints, each held to its line budget', () => {
+  const explain = (c) => Object.assign(c.decisions[0], { background: 'cards are hand-wrapped to 38 columns so they read on a phone; agents get it wrong', constraints: ['no new step for the owner', 'every existing card still renders'] }) && c;
+  const card = explain(load('decision'));
+  const out = renderCard(card);
+  assert.equal(out.ok, true, (out.errors || []).join('\n'));
+  const text = out.lines.join('\n');
+  assert.match(text, /background: cards are hand-wrapped/);
+  assert.match(text, /must: no new step for the owner/);
+  const many = explain(load('decision'));
+  many.decisions[0].constraints = ['a', 'b', 'c', 'd'];
+  assert.equal(renderCard(many).ok, false, 'four constraints is too many');
+  const long = explain(load('decision'));
+  long.decisions[0].background = 'word '.repeat(60).trim();
+  const tooLong = renderCard(long);
+  assert.equal(tooLong.ok, false, 'a background over its line budget is refused');
+  assert.match(tooLong.errors.join('\n'), /shorten it to 4 lines/, 'with a fix that exists: one background has no sibling to split into');
+  const plain = load('decision');
+  delete plain.decisions[0].background;
+  delete plain.decisions[0].constraints;
+  assert.equal(renderCard(plain).ok, true, 'both stay optional');
+});

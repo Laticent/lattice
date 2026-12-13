@@ -11,6 +11,9 @@ subject: "#2778 card layout"
 merge: "#2778"
 decisions:
   - question: How do we enforce the card layout?
+    # The explainer, for a complex idea or a topic not discussed for 4 hours or more, adds:
+    #   background: what the owner needs to know first (up to 4 lines)
+    #   constraints: [what any answer must respect, up to 3]
     why: nothing stops a card that scrolls sideways
     options:
       - label: a YAML source plus a generator

@@ -352,6 +352,10 @@ const SCHEMAS = {
           additionalProperties: false,
           properties: {
             question: str,
+            // The explainer (owner, 2026-12-13): what the owner needs to know first, for a complex idea or
+            // a topic not discussed for 4 hours or more, and what any answer must respect.
+            background: str,
+            constraints: { type: 'array', minItems: 1, maxItems: 3, items: str },
             why: str,
             options: {
               type: 'array',
@@ -696,7 +700,9 @@ class Page {
   /** Wrapped lines from `wrap`, with the length and word-width checks. */
   push(lines, where, maxLines, label) {
     if (lines.length > maxLines) {
-      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); split it into two fields`);
+      // A field with no sibling to split into (the explainer's one background) is shortened instead.
+      const fix = label === 'background' ? `shorten it to ${maxLines} lines` : 'split it into two fields';
+      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); ${fix}`);
     }
     this.lines.push(...lines);
   }
@@ -889,7 +895,9 @@ function renderDecision(d, page) {
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
     line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    if (dec.background) line(`background: ${dec.background}`, `${where}.background`, 'background', '    ', '      ', MAX_NESTED_LINES + 1);
     line(`why: ${dec.why}`, `${where}.why`, 'why');
+    for (const [j, c] of (dec.constraints || []).entries()) line(`must: ${c}`, `${where}.constraints[${j}]`, 'constraint');
     const labels = dec.options.map((o) => o.label);
     if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
     if (!labels.includes(dec.recommend)) {

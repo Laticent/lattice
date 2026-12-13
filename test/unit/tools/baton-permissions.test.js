@@ -59,6 +59,16 @@ test('the ask rule is what keeps --override prompting (the failing arm)', () => 
   assert.equal(decide('npm run baton -- take my-branch --override', withoutAsk), 'allow');
 });
 
+test('the -s forms (relay once, 2026-12-13): take, park and ready run; --override still prompts', () => {
+  assert.equal(decide('npm run -s baton -- take docs/x', permissions), 'allow');
+  assert.equal(decide(RELAY.replace('npm run baton', 'npm run -s baton'), permissions), 'allow');
+  assert.equal(decide('npm run -s pr:park -- 4084', permissions), 'allow');
+  assert.equal(decide('npm run -s pr:ready -- 4084', permissions), 'allow');
+  for (const cmd of ['npm run -s baton -- take x --override', 'npm run -s baton -- take --override x']) assert.equal(decide(cmd, permissions), 'ask', cmd);
+  const withoutAsk = { ...permissions, ask: permissions.ask.filter((r) => !r.includes('-s ')) };
+  assert.equal(decide('npm run -s baton -- take x --override', withoutAsk), 'allow', 'the failing arm: the -s ask rule is what keeps it prompting');
+});
+
 test('the matcher reads * as any text, spaces included, and nothing else as a wildcard', () => {
   assert.ok(bashRule('Bash(git log * main)').test('git log --oneline main'));
   assert.ok(!bashRule('Bash(npm run baton -- take *)').test('npm run baton -- status x'));

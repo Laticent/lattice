@@ -370,6 +370,22 @@ itself**; the command center's own word is a request (rule 10). Where the owner'
      whole label that is itself the command: `take over` plus branches or `#N`s (joined by ", ", " & " or
      " and ", each kept whole) or a `release #N` form, naming this branch or PR. A vague label ("Yes,
      continue") frees nothing; `release all` is never a menu pick; a typed turn names one target.
+     **The owner's own words** also free a PR parked at the gate (owner, 2026-12-13, "relay once"): a
+     typed turn that names it exactly once as `#N` and opens with an order for it, after at most "can/
+     could/would you/we", "please" or "let's": `fix #N…` (or raise, finish, address, continue, resume,
+     reopen, rework, improve, redo, retry; the order names `#N` itself, never `it`), `get #N [back] to…`, or `#N: address…`.
+     "Can we fix #4084 and get it to very high?" counts; a question frees only in that "can we …?" form,
+     with one "?" at the end. Nothing frees if it holds, stops, merges, approves or retracts anywhere:
+     any `n't` (or dont, didnt, wont, cant, …), not, no, nope, never, nobody, none, nothing, forget, nvm,
+     nevermind, disregard, belay, wrong, meant, oops, typo, hang on, one sec, maybe,
+     scratch, jk, idk, hold, stop, wait, leave, pause, park(ed), merge, automerge, arm, ship, land, approve,
+     lgtm, queue, revert, roll (it) back, broke, close, afk, cancel, skip, later, kill, drop, abandon,
+     undo, delete, freeze, ignore, hands off; a curly apostrophe reads as a straight one. A remark ("is
+     #4084 done?", "#4084 is parked, fix it") frees nothing: the command center's choice to relay it must
+     not make it a takeover. A nickname ("jr") names nothing: the command center asks one menu question
+     whose label is `release #N`, and the pick passes as above. Taking a parked baton only lets a session
+     push, and other words in the turn ("then rebase") are the worker's to weigh under #31; a merge still
+     needs the owner's merge word.
   5. **It is new**: later than the tip's commit and the living record's `since:`, so an old word cannot
      free a branch taken after it. An unreadable time fails.
   6. **`release all` answered a digest that named this PR**: the newest assistant turn before the word (by
