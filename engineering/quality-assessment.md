@@ -74,11 +74,14 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   or their vendor is the single source. A React component counts the inline callbacks it holds, so a large component
   scores high (`StudioShell` was 480 on 2026-12-13): the number says the component does too much.
 - **Each complex function is held to its own score** (the owner's call, 2026-12-13). `complexFunctions` in the
-  baseline lists every function at 15 or more as `file::name#n` (n counts same-named functions in that file, in source
-  order, so an edit above it does not move it) with its score. A new one fails as `NEW over 15`; one whose score rose
-  fails as `REGRESSED`; one that left or dropped more than 5% fails as `GONE` or `STALE` until the baseline records it.
+  baseline lists every function at 15 or more as `file::name#n` with its score; n counts the functions of that name in
+  that file, in source order, so an edit above it does not move it unless the edit adds or removes a function of the same
+  name. A new one fails as `NEW over 15`; one whose score rose fails as `REGRESSED`; one that left, or dropped by more
+  than 5% and at least 2, fails as `GONE` or `STALE` until the baseline records it (the merge queue only warns on
+  those two). Every score is in `.scratch/quality-report/areas.json` after a run.
   So a change that touches a big function without making it worse passes, and `worstComplexity` is printed but not
-  compared. Renaming a complex function reads as one gone and one new: bless it and say so in the PR.
+  compared. Renaming a complex function, moving its file, or adding a same-named function above it reads as gone plus new: the
+  check fails closed, never silently; bless it and say so in the PR.
 - **Cycles in `docs/src`.** `.dependency-cruiser.docs.cjs` reads the `@/` alias from `tsconfig.depcruise-docs.json`,
   so the check runs without the docs install. Type-only imports don't count. A lazy half that needs its loader takes
   it from a leaf module or as a parameter (`download-pending.js`, `deck-render.ts`, `code-packages/shared.ts`); it

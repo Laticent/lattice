@@ -118,3 +118,23 @@ test('complexFunctionMap keys each complex function by file, name and its place 
   // The simple handler at line 10 still takes #0, so the complex one stays #1 when a line above it moves.
   assert.deepEqual(map, { 'a.js::(anonymous)#1': 20, 'a.js::big#0': 15 });
 });
+
+test('compareComplexFunctions: new and worse fail; gone and stale fail except in the merge queue; small drops pass', () => {
+  const { compareComplexFunctions } = require('../../../tools/quality-assessment.js');
+  const recorded = { 'a.ts::big#0': 481, 'b.js::f#0': 20 };
+  const verdict = (now, opts) => compareComplexFunctions(recorded, now, opts);
+  assert.equal(verdict({ ...recorded }).failed, false);
+  assert.equal(verdict({ ...recorded, 'a.ts::big#0': 480 }).failed, false);
+  const worse = verdict({ ...recorded, 'a.ts::big#0': 482 });
+  assert.equal(worse.failed, true);
+  assert.match(worse.lines[0], /481 → 482 {2}REGRESSED/);
+  const added = verdict({ ...recorded, 'c.js::g#0': 16 });
+  assert.equal(added.failed, true);
+  assert.match(added.lines[0], /NEW over 15/);
+  const gone = verdict({ 'a.ts::big#0': 481 });
+  assert.equal(gone.failed, true);
+  assert.match(gone.lines[0], /GONE/);
+  assert.equal(verdict({ 'a.ts::big#0': 481 }, { staleWarnsOnly: true }).failed, false);
+  assert.match(verdict({ ...recorded, 'a.ts::big#0': 400 }).lines[0], /STALE/);
+  assert.equal(verdict({ ...recorded, 'a.ts::big#0': 482 }, { staleWarnsOnly: true }).failed, true);
+});

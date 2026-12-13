@@ -1738,7 +1738,7 @@
     "tools/preset-gate.js::parseArgs#0": 17,
     "tools/probe-picture-tokens.mjs::probe#0": 16,
     "tools/quality-areas.js::tally#0": 20,
-    "tools/quality-assessment.js::checkBaseline#0": 37,
+    "tools/quality-assessment.js::checkBaseline#0": 28,
     "tools/quality-assessment.js::foldEngineManifest#0": 15,
     "tools/quality-assessment.js::tallyKnip#0": 19,
     "tools/record-lesson-voice.mjs::main#0": 29,

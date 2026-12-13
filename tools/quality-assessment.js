@@ -272,7 +272,7 @@ function assess({ changeCoupling = true } = {}) {
     duplication: runDuplication(),
     deadCode: runDeadCode(),
     complexity: runComplexity(),
-    areas: { raw: areas.raw, rows: areas.areas, complexFunctions: areas.complexFunctions },
+    areas: { raw: { ...areas.raw, rows: areas.areas, complexFunctions: areas.complexFunctions }, rows: areas.areas, complexFunctions: areas.complexFunctions },
     // Not gated (its signal depends on history depth), so --check and --bless skip it.
     ...(changeCoupling ? { changeCoupling: runChangeCoupling() } : {}),
   };
@@ -388,6 +388,26 @@ function blessBaseline(assessment) {
   console.log(`\nBlessed baseline → ${path.relative(ROOT, BASELINE_FILE)}`);
 }
 
+/**
+ * Each function at complexity 15 or more against its own recorded score. A new one counts from 0; one that left
+ * (fixed, deleted, renamed, or moved to another file) counts as 0, so its entry cannot linger and let it grow back
+ * unseen. Returns the lines to print and whether the check fails; in the merge queue a STALE or GONE row only warns.
+ */
+function compareComplexFunctions(recorded, now, { staleWarnsOnly = false } = {}) {
+  const lines = [];
+  let failed = false;
+  for (const key of [...new Set([...Object.keys(recorded), ...Object.keys(now)])].sort()) {
+    const before = recorded[key] ?? 0;
+    const after = now[key] ?? 0;
+    const verdict = compareMetric(before, after);
+    if (verdict === 'unchanged' || verdict === 'improved') continue;
+    if (verdict === 'regressed' || !staleWarnsOnly) failed = true;
+    const what = verdict === 'regressed' ? (before ? 'REGRESSED' : 'NEW over 15') : after ? 'STALE (lower the baseline)' : 'GONE (lower the baseline)';
+    lines.push(`  ${key}  ${before} → ${after}  ${what}`);
+  }
+  return { lines, failed };
+}
+
 function checkBaseline(assessment) {
   if (!fs.existsSync(BASELINE_FILE)) {
     console.error(`\nNo baseline — run \`npm run quality:bless\` first.`);
@@ -432,24 +452,12 @@ function checkBaseline(assessment) {
   }
 
   if (assessment.areas) {
-    // Each function at complexity 15 or more against its own recorded score. A new one counts from 0; one that left
-    // (fixed, deleted or renamed) counts as 0, so its entry cannot linger and let it grow back unseen.
-    const recorded = baseline.complexFunctions || {};
-    const now = assessment.areas.complexFunctions;
-    const lines = [];
-    for (const key of [...new Set([...Object.keys(recorded), ...Object.keys(now)])].sort()) {
-      const before = recorded[key] ?? 0;
-      const after = now[key] ?? 0;
-      const verdict = compareMetric(before, after);
-      if (verdict === 'unchanged' || verdict === 'improved') continue;
-      if (verdict === 'regressed' || !staleWarnsOnly) regressed = true;
-      const what = verdict === 'regressed' ? (before ? 'REGRESSED' : 'NEW over 15') : after ? 'STALE (lower the baseline)' : 'GONE (lower the baseline)';
-      lines.push(`  ${key}  ${before} → ${after}  ${what}`);
-    }
-    if (lines.length) {
-      console.log(`\n  complex functions (${lines.length})`);
-      for (const line of lines.slice(0, 40)) console.log(line);
-      if (lines.length > 40) console.log(`  … and ${lines.length - 40} more (npm run quality -- --json)`);
+    const result = compareComplexFunctions(baseline.complexFunctions || {}, assessment.areas.complexFunctions, { staleWarnsOnly });
+    if (result.failed) regressed = true;
+    if (result.lines.length) {
+      console.log(`\n  complex functions (${result.lines.length})`);
+      for (const line of result.lines.slice(0, 40)) console.log(line);
+      if (result.lines.length > 40) console.log(`  … and ${result.lines.length - 40} more: every score is in ${path.relative(ROOT, path.join(REPORT_DIR, 'areas.json'))} (complexFunctions)`);
     }
   }
 
@@ -486,4 +494,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { assess, toMetrics, deadCodeMetrics, runDeadCode, parseKnipResult, tallyKnip, foldEngineManifest, compareMetric };
+module.exports = { assess, toMetrics, deadCodeMetrics, runDeadCode, parseKnipResult, tallyKnip, foldEngineManifest, compareMetric, compareComplexFunctions };
