@@ -88,8 +88,8 @@ describe('read-along-core bundle exposes the shared narration kernel', () => {
 
 	it("shares the page's boundary parser, so the deck's plugin admission reaches the narrators", () => {
 		// plugin-admission.ts switches ONE parser, lib/core/boundary-parser.mjs. A bundle that inlined its own copy
-		// would parse on the default grammar under a host that narrows plugins (the gap #4165 closed). The bundle must
-		// import the page's module and carry no copy of it.
+		// would never see that switch (followups.d/2690 round 21 (a)). The bundle must import the page's module and
+		// carry no copy of it. This pins the wiring only; what the narrators then say under math off is not pinned here.
 		const bundle = readFileSync(fileURLToPath(new URL('../../playground/read-along-core.generated.js', import.meta.url)), 'utf8');
 		expect(bundle).toMatch(/from "\.\.\/\.\.\/\.\.\/lib\/core\/boundary-parser\.mjs"/);
 		expect(bundle).not.toMatch(/^\/\/ lib\/core\/boundary-parser\.mjs$/m);

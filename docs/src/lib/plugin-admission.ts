@@ -12,9 +12,10 @@
 //     copy of that parser, so both copies are pointed at the deck's `off` set: with math off, a `---` inside `$$` splits a slide here exactly where
 //     the engine splits it.
 //
-// The read-along core (the narrators) holds no copy of its own: since perf/studio-chunk-dedupe it imports the page's
+// The read-along core (the narrators) holds no copy of its own: since #4165 it imports the page's
 // `lib/core/boundary-parser.mjs` instead of inlining it (tools/build-read-along-core.js), so switching the main copy
-// here switches the narrators too, and a chart row inside a `$$` or code-record block is read as the engine reads it.
+// here switches the parser the narrators use too. Whether their output then follows the engine for a chart row inside a
+// `$$` or code-record block is unverified, and tracked in followups.d/2690-p1-chart-model-phase-2-reader.md (round 21 (a)).
 //
 // On the shipped default set `pluginAdmission` answers null, nothing is off, and this does nothing.
 

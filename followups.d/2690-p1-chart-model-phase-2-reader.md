@@ -143,15 +143,16 @@ Round log of slice 2 (history; the items it leaves open are the residuals named 
                paragraph makes the second paragraph the lead), with a corpus shape that pins it; the oracle's comment no longer says the
                narrator and lint agree "by construction" (they agree where the engine's tokens are the parser's); lint's token parse is
                memoized per slide text (invalidated on `setBoundaryPluginsOff`), so a per-keystroke lint re-parses only the slide that changed.
-               Left, each low and logged: (a) CLOSED by perf/studio-chunk-dedupe (#4165): the read-along core now imports the page's
-               `lib/core/boundary-parser.mjs` instead of inlining a copy, so `plugin-admission.ts` switches the narrators with the main
-               copy and, with math off, a chart row inside a `$$` block is read as the engine reads it;
+               Left, each low and logged: (a) the narrators' boundary parser under a host that narrows plugins. Since #4165 the read-along core
+               imports the page's `lib/core/boundary-parser.mjs` instead of inlining a copy, so `plugin-admission.ts`'s switch now reaches
+               the parser the narrators use. Still OPEN: a probe on #4165 (a `stacked-bar` slide with a record row inside `$$`) narrated the
+               same with math on and off, and nothing compares the narrators with the engine under math off; the fix is that comparison;
                (b) about twenty engine core rules rewrite tokens before the pill pass, and `strip_heading_periods` (`no-period`) empties a trailing
                `.` after a record, so on `bullet no-period` with `### EMEA \`{1.5, target=3}\`.` the engine claims a record the narrator and
                lint do not (identical at 0bcab12): the corpus has no class modifiers; (c) heatmap cells written ``` ``{1.5}`` ``` are claimed by the engine and the browser and missed by the narrator's `RECORD_CELL` (lint agrees
                for the unpadded form), and a PADDED record (inside the backticks) is missed by both (identical at 0bcab12); (d) the oracle's matrix-grid arm compares the ordered list of cell classes, not which cell, and
                its narrator arm calls the bridge directly, not through `readChartRows`; (e) when phase 4 deletes the bridge, the narration
-               bundle's `external: ['markdown-it']` goes with it, and nothing will flag it (the bundle holds no boundary-parser copy since #4165).
+               bundle's `external: ['markdown-it']` goes with it, and nothing will flag it (the bundle holds no boundary-parser copy of its own since #4165).
            22. Eighteenth round (2026-10-18, red team and independent checker on 8e7bb90): fixed here with a test or a corpus shape each: lint's
                token parse ran once per lint RULE per chart slide (nine rules call `renderedInlineSpans`), which pushed a timing test to its
                budget; it is memoized per slide text now (the 4,000-row pipe-lint fixture: 1,600 to 2,400 ms down to 210 to 610 ms); lint's table
