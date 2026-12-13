@@ -32,7 +32,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pushedAtOf } from './arm-batch.mjs';
-import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
+import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
@@ -291,6 +291,13 @@ async function main() {
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
   if (o.github && o.boot) await withArmFacts(snap, o, reader);
+  // A read stopped early may have missed a PR's holder created long ago: refuse, naming each read.
+  const unseen = o.boot ? unseenHolders(snap) : [];
+  if (unseen.length) {
+    console.error('cc:boot: not booted. The session read stopped at an all-archived page, and these baton holders are on no page read:');
+    for (const u of unseen) console.error(`  - #${u.pr}: get_session(${u.session}) and add its summaries line (\`id|ARCHIVED|COMPLETED|\` if a page read showed it archived; \`id|GONE||\` if get_session says not found), then run cc:boot again`);
+    process.exit(2);
+  }
   withAsked(snap, o);
   withSamples(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);

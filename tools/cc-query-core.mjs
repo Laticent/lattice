@@ -102,8 +102,8 @@ export function unknownWord(input) {
 
 const LEVELS = ['VERY HIGH', 'HIGH', 'MEDIUM', 'LOW'];
 const short = (sha) => String(sha || '').slice(0, 7);
-const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
-const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || s.status_bucket === 'SESSION_STATUS_BUCKET_WORKING';
+export const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
+export const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || s.status_bucket === 'SESSION_STATUS_BUCKET_WORKING';
 const summaryOf = (s) => s.post_turn_summary ?? s.external_metadata?.post_turn_summary ?? {};
 const tagsOf = (s) => parseTags(Array.isArray(s.tags) ? s.tags : []);
 const nameOf = (s) => s.title || s.id;
@@ -772,6 +772,22 @@ const dayOf = (iso) => String(iso || '').slice(0, 10);
  * the rules stay in engineering/roles/command-center.md and the docs it links. Ends with NEXT: the one
  * action to take first.
  */
+/**
+ * The open PRs whose baton holder no session read saw, when the read stopped early (`sessions_stop`,
+ * tools/cc-snapshot.mjs STOP). Pages run newest-created first, so a holder created long ago can sit
+ * below the stop; cc:boot refuses until each has a get_session read. PURE.
+ * @returns {{pr: number, session: string}[]}
+ */
+export function unseenHolders(snap) {
+  if (!snap.sessions_stop) return [];
+  const seen = new Set((snap.sessions || []).map((s) => s.id));
+  if (snap.me) seen.add(snap.me);
+  const read = new Set(snap.read_below_stop || []);
+  return Object.entries(snap.prs || {})
+    .filter(([, p]) => p.state === 'open' && p.holder?.session && !seen.has(p.holder.session) && !read.has(p.holder.session))
+    .map(([n, p]) => ({ pr: Number(n), session: p.holder.session }));
+}
+
 export function boot(snap) {
   const live = (snap.sessions || []).filter(isLive);
   const open = new Set(Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open').map(([n]) => Number(n)));
@@ -781,7 +797,8 @@ export function boot(snap) {
   const holders = live.filter((s) => tagsOf(s).commandCenter);
   const mine = holders.length === 1 && snap.me && holders[0].id === snap.me;
   let role;
-  if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
+  if (!holders.length && snap.sessions_stop) role = 'free as far as read: the read stopped at an all-archived page, and a command center bound to no scheduled task below it would not show';
+  else if (!holders.length) role = 'free: tag this session command-center and ui:pinned on its first board';
   else if (mine) role = 'yours';
   else if (holders.length > 1) role = `held by ${holders.length} live sessions (${holders.map((s) => s.id).join(', ')}): ask the owner which one is the command center`;
   else role = `held by ${clip(nameOf(holders[0]), 34)} [${holders[0].id}]${snap.me ? '' : ' (this session\'s id is unknown)'}`;
@@ -822,9 +839,9 @@ export function boot(snap) {
   const answeredCards = cardRows.filter((c) => c.answered).map((c) => `${c.line.replace(/^ {2}❓/, '  answered?')}: its living comment, edited after the card, lists owner answers; read it before asking`);
   const asks = [
     ...others
-      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED` and `needs_action`, with no
-      // `status_category` (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted).
-      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || (/BLOCKED/.test(s.status_bucket || '') && summaryOf(s).needs_action))
+      // A list_sessions row says it waits on the owner by `status_bucket: BLOCKED`, with no `status_category`
+      // (the live run, 2026-12-12: 7 desks blocked on the owner, 0 counted). The BOARD's "needs you" agrees.
+      .filter((s) => tagsOf(s).needsOwner || summaryOf(s).status_category === 'need_input' || /BLOCKED/.test(s.status_bucket || ''))
       .map((s) => `  ${clip(nameOf(s), 34)}: ${clip(summaryOf(s).needs_action || summaryOf(s).status_detail || 'waits on you', 60)}`),
     ...cards,
     ...(snap.asks || []).map((a) => `  ${clip(typeof a === 'string' ? a : `${a.from || '❓'}: ${a.ask || ''}`, 96)}`),
@@ -850,6 +867,10 @@ export function boot(snap) {
 
   // Stale claims
   out.push(`STALE CLAIMS (${stale.length})`, ...(stale.length ? stale.map((c) => `  ${c.kind}: ${c.text}`) : ['  none']));
+  // A baton holder get_session reported gone (below the stop): the PR has no session to drive it.
+  const gone = new Set(snap.gone || []);
+  const orphaned = Object.entries(snap.prs || {}).filter(([, p]) => p.state === 'open' && gone.has(p.holder?.session));
+  if (orphaned.length) out.push(`HOLDER GONE (${orphaned.length})`, ...orphaned.map(([n, p]) => `  #${n} ${clip(p.title || '')}: its session ${p.holder.session} is gone; hand it over or close it`));
 
   // Scheduled tasks
   // The command center's own tasks: those bound to the role's holder (or this session). Workers' check-ins are theirs.
