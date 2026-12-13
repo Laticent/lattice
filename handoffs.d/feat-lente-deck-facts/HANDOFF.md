@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-13T18:34:31Z
+updated: 2026-12-13T18:58:17Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
@@ -16,19 +16,19 @@ unblocks: none
 ---
 
 ## Where it stands
-Nothing committed yet on this line of work.
+F1 committed (c422de7): lib/core/deck-facts.mjs catalog, five answer states, pinning, setting(key), raw, deck facts from the front matter; the lockfile and its build:check step. 16 tests, failing arms shown. Next: F2, own and resolved slide facts through the Doc's facts hook.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · F1 catalog, lockfile, states**
-   - why: names never renamed (§3)
-   - where: lib/core/deck-facts.mjs
-   - done when: F1 proofs in §7 pass
-   - evidence: unit tests, failing arms
+1. **P1 · F2 own and resolved slide facts**
+   - why: one reader per slide fact (§2.2)
+   - where: lib/core/deck-facts.mjs, lente-host
+   - done when: F2 proofs in §7 pass
+   - evidence: corpus equality, carry repro
    - verify: node --test the facts tests
-2. **P2 · F2 to F6** in order, one commit each
+2. **P2 · F3 to F6** in order, one commit each
 
 ## Gotchas met
 None.
