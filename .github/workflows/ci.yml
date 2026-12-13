@@ -1274,7 +1274,7 @@ jobs:
         run: npx playwright install chromium
         working-directory: docs
       # BUILD IN ITS OWN STEP, LOG VISIBLE (owner's call, 2026-12-06). playwright.config.ts's webServer used to build
-      # here with `stdout: 'ignore'`, so when run 47620208027 served an empty pagefind-entry.json nobody could tell a
+      # here with `stdout: 'ignore'`, so when run 47620208027 served an empty search index nobody could tell a
       # site that built an empty index from one that served it empty. NOT the production document: `build:e2e` skips
       # the two post-build steps that rewrite every page's head (modulepreload injection, stylesheet hoisting); see
       # that config's webServer note and #2134.

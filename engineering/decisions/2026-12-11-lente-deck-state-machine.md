@@ -25,7 +25,7 @@ companion:
 **Asked.** The owner wants Lente to become "the state machine for the deck" (#3528; rulings of 2026-11-17, 2026-11-23
 and 2026-11-25), and asked the 🔭 Lente Desk for three things in detail: how it works, how each person and surface
 uses it, and its relationship with Fuoco. This note answers all three. It builds nothing. The build waits until after
-1.0 (`followups.d/3456-p2-lente-outline-and-views.md`); question 8 (§16) asks whether any of it should come sooner.
+1.0 (the former `followups.d/3456-p2-lente-outline-and-views.md`, retired 2026-12-13 because this note answers it); question 8 (§16) asks whether any of it should come sooner.
 
 **Already settled, and not reopened.**
 

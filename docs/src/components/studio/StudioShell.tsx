@@ -36,7 +36,6 @@ import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
 import { CODE_APPROVALS_KEY, codePackagesStamp, PREVIEW_PAINTED, setCodePackages, setPlugins, setWaits } from '@/lib/code-packages/entry';
 import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages/wait';
-
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
@@ -104,6 +103,7 @@ import { useDeckFileDrop } from './deck-drop';
 import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
+import { deckHitsFor } from './deck-search-palette';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
@@ -8981,6 +8981,33 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	];
 	commandsRef.current = studioCommands;
 
+	// DECK SEARCH (S3 of the search-engine plan, #4118): ⌘K finds a deck by what is in it, not only by its title.
+	// The index lives in a worker and is saved in IndexedDB (`lib/deck-search-host.ts`); each ⌘K open syncs it, which
+	// sends only the decks whose text moved. It waits for the shelf: before it hydrates, a vault deck's text is not here.
+	// The client loads on the first ⌘K open, not with the Studio: the route budget (docs/route-budget.d/4154-deck-search.md).
+	const deckTextRef = React.useRef<(d: StudioDeck) => string>(() => '');
+	deckTextRef.current = (d) => (d.id === deck.id ? sourceRef.current : deckSourceFor(d));
+	const deckListRef = React.useRef(deckList);
+	deckListRef.current = deckList;
+	// A search waits for this open's sync, so one typed before the shelf hydrated still sees every deck: the palette
+	// asks once per keystroke and would otherwise keep an empty answer until the next one.
+	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
+	React.useEffect(() => {
+		if (!cmdOpen) return;
+		deckSyncRef.current = Promise.all([decksReady(), import('@/lib/deck-search-client')])
+			.then(([, m]) => m.studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
+			.catch(() => {});
+	}, [cmdOpen]);
+	const deckSearch = React.useMemo(
+		() => ({
+			search: (q: string) =>
+				deckHitsFor(q, deckSyncRef.current, () => import('@/lib/deck-search-client'), (id) => {
+					const d = deckListRef.current.find((x) => x.id === id);
+					return d ? deckTextRef.current(d) : null;
+				}),
+		}),
+		[],
+	);
 	const cmdProps = {
 				open: cmdOpen,
 				onOpenChange: setCmdOpen,
@@ -8992,6 +9019,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				lessons: LESSONS,
 				onLesson: startLesson,
 				decks: deckList,
+				deckSearch,
 				palettes: BUILTIN_PALETTES,
 				onPickDeck: loadDeck,
 				onPalette: applyPalette,
