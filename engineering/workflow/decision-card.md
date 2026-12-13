@@ -61,7 +61,7 @@ Four kinds of item, in this order, each under its own heading:
 
 | Heading | Item kind | Test |
 |---|---|---|
-| **NEED YOU** | A decision the owner must make, and the work does not go further without it | It hits a row of CLAUDE.md's second-filter table (shared state, CI or hook contract, a number the owner set, a canonical doc's meaning, anything irreversible) or the direction is genuinely ambiguous |
+| **NEED YOU** | A decision the owner must make, and the work does not go further without it | It hits a row of CLAUDE.md's second-filter table (shared state, CI or hook contract, a number the owner set, a canonical doc's meaning, anything irreversible) or the direction is genuinely ambiguous. A reversible shared-state call carries `default: <call> at HH:MM UTC` (4 hours out or more) and the command center applies it if unanswered (`engineering/operating-mode.md` §Silence means yes) |
 | **CAN WAIT** | A real choice where you picked a safe default and kept going | Reversible, contained to this branch. The default is stated, so silence is an answer |
 | **TO VETO** | A judgment call you made inside your own remit that the owner may want to veto | The owner would reasonably want to know. Skip routine work |
 | **QUESTIONS** | A fact only the owner knows ("does the iPhone render this?") | It has no options, only the question and what changes with the answer |
@@ -143,7 +143,8 @@ A section with no items is left out, not printed empty.
 ### Where it goes, and how it stays alive
 
 - **Same surface rule as the other cards** (the transcript is not durable, as #28
-  argues for 🚦): one fenced comment on the PR **and** the same wording in chat. A
+  argues for 🚦): one fenced comment on the PR, and one line in chat linking it; what the owner must
+  answer goes to them as one `AskUserQuestion` round (owner, 2026-12-13, three lines). A
   standup or brief posted at the same moment shares the comment, with ❓ **first**
   (the only one needing the owner's action). No PR: the ticket; neither: chat only,
   said on the card.

@@ -21,10 +21,10 @@ choice:
 | a PR is open | **subscribe + drive CI green**; rebase **only on a real conflict** (rule 4). **A check red, or green you doubt? Read `engineering/gotchas/ci.md` first** (stale-head events, a canceled "green" beacon, route-budget bytes, `studio-smoke`, a stale `dist/` or missing workspace link) |
 | the PR is green and the card would be below VERY HIGH | **run the raise loop before asking** — `npm run evidence`, drive every surface it lists (Playwright Chromium/WebKit/Gecko, the macOS/Windows/iOS-Simulator suites by dispatch), have a `checker` agent grade the card, do its `raise it` line, regrade with the same checker; up to 2 rounds. Never ask me to run a check a runner can reach; a visual taste call goes with the artifact attached (`workflow/pre-merge-card.md` §The raise loop) |
 | the PR is green and `npm run queue:precheck` exits 0 (being *behind* `main` is fine) | **post the fenced 🚦 pre-merge card (build it with `npm run card`) on the PR, and send the command center `card ready #N <sha>`** — never an ask in your own chat. The command center asks about it in its *one* merge question (`workflow/merging.md` §Merging). No card, no ask. **This row is an INDEX, not the spec: open `workflow/pre-merge-card.md` §Pre-merge card and build the card from the template there** — the four-level scale, the lowest-axis floor rule, the axis attribution, the `raise it` line, the checker's `graded by`, the `raised` rounds, `left behind` and the `pick` line are all in that section and all load-bearing (HARD RULE #28) |
-| merge confirmed + local `main` synced | **post the standup + the continuation brief** — two fenced cards, always fenced, **as one comment on the PR *and* in chat, same wording** (`workflow/post-merge.md` §Post-merge standup + §Where the cards go) |
-| a session stops with a decision, question or veto-able call still open, **or I ask for "open items / questions / decisions"** | **post the ❓ decision card** (build it with `npm run card`) — fenced, plain words, each item with options (+/−/→), a recommendation and a default-if-silent; **on the PR as well as in chat** (`workflow/decision-card.md` §❓ Decision card — build it from the template there, not from this row). Never answer "open items?" with a free-form list |
+| merge confirmed + local `main` synced | **post the standup + the continuation brief** — two fenced cards, always fenced, **as one comment on the PR; chat gets one line linking it** (`house-style.md` §A message to the owner: three lines) (`workflow/post-merge.md` §Post-merge standup + §Where the cards go) |
+| a session stops with a decision, question or veto-able call still open, **or I ask for "open items / questions / decisions"** | **post the ❓ decision card** (build it with `npm run card`) — fenced, plain words, each item with options (+/−/→), a recommendation and a default-if-silent; **on the PR; chat gets one line linking it** (`workflow/decision-card.md` §❓ Decision card — build it from the template there, not from this row). Never answer "open items?" with a free-form list |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
-| a session goes idle with work still pending — parked at the merge gate, or out of scope | **post the continuation brief** so a fresh session can pick it up cold — **on the PR as well as in chat** (same §) — and **write every item that has no issue to `followups.d/`** in the PR, as #18 allows (never a red test). A pending item that exists only in chat or a PR comment is lost work (`followups.d/README.md`; `npm run followups` lists them) |
+| a session goes idle with work still pending — parked at the merge gate, or out of scope | **post the continuation brief** so a fresh session can pick it up cold — **on the PR, one line in chat** (same §) — and **write every item that has no issue to `followups.d/`** in the PR, as #18 allows (never a red test). A pending item that exists only in chat or a PR comment is lost work (`followups.d/README.md`; `npm run followups` lists them) |
 
 **Decision filter** — before any `AskUserQuestion` or "want me to…?", ask *"is
 the next step already dictated by CLAUDE.md / workflow.md?"* If yes, **do it.**
@@ -51,6 +51,14 @@ when the change touches any of these, *even when a rule points at it*:
 | **A number I gave you** — the brief says ~12 and you think 64 is better | The number *was* a decision; substituting yours silently discards it |
 | **A canonical doc's meaning** — CLAUDE.md, a HARD RULE, workflow.md's contracts | Rewriting the rules is not the same as following them |
 | **Anything irreversible or externally visible** — a merge, a release, a published artifact, a comment on someone else's PR | It cannot be taken back |
+
+**Silence means yes, for a reversible call** (owner, 2026-12-13: "i need the human workload to 10X
+faster"). A row-1 call that can be undone in one step (an issue label, a milestone, a board column,
+archiving a session, closing a stale PR, which reopens) goes to me with a default and a deadline at
+least 4 hours out: "→ default: <the call> at HH:MM UTC unless you say no". If I have not answered by
+then, the command center applies it and names it in one line at its next report; "hold" or any answer
+stops it. **Never by silence:** a merge, a revert, a release, `afk`, rows 2-5 above, a security or
+secret change, and anything I said to wait for. Those keep needing my word.
 
 Row 2 is deliberately narrow: **a CI job or step, or a hook.** It does NOT catch
 adding a test, adding a rule to `lib/authoring/lint-core.js`, or adding a
