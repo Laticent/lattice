@@ -148,42 +148,42 @@ describe('StudioMap', () => {
 	});
 
 	it('picks through the shell: a tile asks for its chunk and heading section', () => {
-		const { ui, onPick } = setup();
+		const { ui, onPick, index: idx } = setup();
 		render(ui);
 		fireEvent.click(screen.getByRole('button', { name: 'Slide 3, Two B' }));
-		expect(onPick).toHaveBeenCalledWith(1, 1, undefined);
+		expect(onPick).toHaveBeenCalledWith(idx.units[1].id, 1, undefined);
 	});
 
 	it('follows the hub focus, and steps in parts through the same pick', () => {
-		const { ui, hub, onPick } = setup();
+		const { ui, hub, onPick, index: idx } = setup();
 		render(ui);
 		act(() => hub.go('shell', { unitIndex: 2 }));
 		expect(screen.getByRole('button', { name: 'Slide 4, Three' }).getAttribute('aria-current')).toBe('true');
 		fireEvent.click(screen.getByRole('button', { name: 'Map, next slide' }));
-		expect(onPick).toHaveBeenLastCalledWith(3, 0, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[3].id, 0, undefined);
 		fireEvent.click(screen.getByRole('button', { name: 'Map, previous slide' }));
-		expect(onPick).toHaveBeenLastCalledWith(1, 1, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[1].id, 1, undefined);
 		fireEvent.click(screen.getByRole('button', { name: 'Map, first slide' }));
-		expect(onPick).toHaveBeenLastCalledWith(0, 0, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[0].id, 0, undefined);
 		fireEvent.click(screen.getByRole('button', { name: 'Map, last slide' }));
-		expect(onPick).toHaveBeenLastCalledWith(3, 0, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[3].id, 0, undefined);
 	});
 
 	it('a focus the lens hides before every shown slide highlights none, and Next goes to the first shown', () => {
-		const { ui, onPick } = setup([2, 3]);
+		const { ui, onPick, index: idx } = setup([2, 3]);
 		render(ui);
 		expect(document.querySelector('button[aria-current="true"]')).toBeNull();
 		fireEvent.click(screen.getByRole('button', { name: 'Map, next slide' }));
-		expect(onPick).toHaveBeenLastCalledWith(2, 0, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[2].id, 0, undefined);
 	});
 
 	it('an arrow key picks quietly (via.key) and a click does not', () => {
-		const { ui, onPick } = setup();
+		const { ui, onPick, index: idx } = setup();
 		render(ui);
 		fireEvent.keyDown(screen.getByRole('button', { name: 'Slide 1, One' }), { key: 'ArrowDown' });
-		expect(onPick).toHaveBeenLastCalledWith(1, 0, { key: true });
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[1].id, 0, { key: true });
 		fireEvent.click(screen.getByRole('button', { name: 'Slide 3, Two B' }));
-		expect(onPick).toHaveBeenLastCalledWith(1, 1, undefined);
+		expect(onPick).toHaveBeenLastCalledWith(idx.units[1].id, 1, undefined);
 	});
 
 	it('lists only the lens set, numbered within it, and a hidden focus sits on the nearest earlier slide', () => {

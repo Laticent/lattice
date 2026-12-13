@@ -139,8 +139,10 @@ export interface FocusHub {
 	 *  `span` is the editor's own account of the change (a text diff cannot tell which of two
 	 *  equal-looking edits was made, and stable ids depend on it). `by` names who changed it.
 	 *  `duringRender`: the caller is a React render — a focus the edit moves then reaches `sync`
-	 *  subscribers on a microtask, after the render, never inside it. */
-	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean }): number;
+	 *  subscribers on a microtask, after the render, never inside it. `land`: where a reader on a unit this change
+	 *  removed should go, decided by the host's document model; it wins over the outline's own `land`, and both win
+	 *  over the hub's fallback (the unit now at the removed one's position). */
+	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean; land?: UnitId }): number;
 	/** A panel's caret or selection moved. Offsets are absolute in the text of `rev`. `quiet`: the
 	 *  move was not the reader's (a panel revealing what another asked for); inside the focused
 	 *  part it refreshes the caret without publishing, and keeps the page navigation chose. */
@@ -452,7 +454,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			if (o.duringRender) {
 				inRender = true;
 				try {
-					return hub.update(text, { span: o.span, by: o.by });
+					return hub.update(text, { span: o.span, by: o.by, land: o.land });
 				} finally {
 					inRender = false;
 				}
@@ -461,14 +463,19 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			const prev = ol;
 			ol = outliner.update(ol, text, o.span ? { span: o.span } : undefined);
 			if (ol === prev) return ol.rev;
-			// Re-express the focus against the new text. A unit id that survived keeps its place;
-			// a deleted one falls to the unit that now holds its old position.
+			// Re-express the focus against the new text. A unit id that survived keeps its place. A deleted one goes where
+			// the host's document model says (`land`, from the call or the outline); a host with no model, or a landing id
+			// the outline does not hold, falls to the unit that now holds the old position.
 			if (focus.unit !== null) {
 				let u = unitIndexOf(ol, focus.unit);
 				const survived = u >= 0;
 				let part = focus.part;
+				let landed = false;
 				if (u < 0) {
-					u = Math.max(0, Math.min(focus.unitIndex, ol.units.length - 1));
+					const land = o.land ?? ol.land;
+					const l = land === undefined ? -1 : unitIndexOf(ol, land);
+					landed = l >= 0;
+					u = landed ? l : Math.max(0, Math.min(focus.unitIndex, ol.units.length - 1));
 					part = 0;
 				}
 				if (u >= 0 && ol.units.length) {
@@ -487,6 +494,15 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 						const top = ol.units[u].start;
 						if (anchor === head) anchor = top;
 						head = top;
+					}
+					// A landing the model chose decides where the reader goes when the reader's own text is gone: the edit
+					// deleted the focused unit's whole content. A caret whose text survived (a unit merged into the one above)
+					// stays with that text.
+					const gone = landed && head !== null && span && was && was.id === focus.unit && span.from <= was.start && span.toA >= was.start + prev.source.slice(was.start, was.end).trimEnd().length;
+					if (gone) {
+						const top = ol.units[u].start;
+						head = top;
+						anchor = top;
 					}
 					const byCaret = head !== null ? partAt(ol, head) : null;
 					const uu = byCaret ? byCaret.unit : u;

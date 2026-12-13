@@ -85,14 +85,15 @@ It must return `prev` itself when the text is unchanged. Fuoco ships one for pla
 A host with its own parser writes its own outliner. The exported helpers do the bookkeeping:
 `carryIds` keeps ids through an edit, `diffSpan` finds the edit when the editor does not say,
 `nextUnitId`, `nextRevision` and `partBaseOf` finish the outline. Lattice's slide outliner
-is one of these. It re-parses only the slides an edit touched and
-matches ids inside that region itself, drawing them from the shared `nextUnitId`.
+is one of these, over a document model of its own (Lente): the ids are the model's, which the hub
+holds as opaque keys, and when an edit removes a unit the outline's `land` names the unit a reader
+on it goes to. Without `land`, the hub lands on the unit now at the removed one's position.
 
 ## The hub
 
 | Call | What it does |
 |---|---|
-| `update(text, { span?, by?, duringRender? })` | Feed the text. Returns the outline revision; equal text is a no-op. |
+| `update(text, { span?, by?, duringRender?, land? })` | Feed the text. Returns the outline revision; equal text is a no-op. `land` names the unit a reader on a removed unit goes to; it wins over the outline's own `land`. |
 | `report(origin, { head, anchor?, line?, rev?, quiet? })` | A panel's caret moved. A report against an older `rev` is dropped. `quiet` marks the caret move a reveal made. |
 | `reportUnit(origin, { unitIndex, part?, line?, rev?, quiet? })` | A panel without offsets (a form, a card editor, a scrolled preview) says which unit it is on. `quiet` is for a panel that moved itself to follow the focus (a programmatic scroll and the reflow after it): it never publishes and never cancels a pending move, so a panel that cannot centre the focused unit cannot pull the focus away. |
 | `go(origin, target, { after? })` | Navigate to `{ unit }`, `{ unitIndex, part }` or `{ flat }`, optionally a `page`. With `after`, wait for exactly that text. |

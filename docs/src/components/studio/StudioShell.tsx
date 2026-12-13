@@ -46,7 +46,7 @@ import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/del
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
 import { createFilo } from '@/lib/filo';
 import { createFocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partStart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
@@ -3865,9 +3865,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// the pane collapsed the arrows still walk the deck — the editor scrolls slide to
 		// slide — which is the useful reading of "move through slides" in an editor-only
 		// layout, and it leaves the choice of pane widths where the author put it.
-		if (opts.expand !== false) splitApiRef.current.expand('b');
 		const view = viewChunksRef.current;
-		if (!view.length) return;
+		if (!view.length) {
+			if (opts.expand !== false) splitApiRef.current.expand('b');
+			return;
+		}
 		// Whichever editor is mounted reveals the slide when the hub publishes the move — and takes
 		// FOCUS only where focus is cheap.
 		//
@@ -3879,7 +3881,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// navigation into a chore, so touch gets the reveal WITHOUT the focus: the
 		// slide still scrolls into view, and tapping into the text (a deliberate act,
 		// with the keyboard as its expected consequence) is what starts editing.
-		goToChunk(view[Math.max(0, Math.min(i, view.length - 1))], { section: opts.section, grab: opts.focus ?? hasFinePointer(), origin: opts.origin ?? 'rail' });
+		goToTarget({ unitIndex: view[Math.max(0, Math.min(i, view.length - 1))] }, opts);
+	}
+	/** Move to a slide by its Lente id: what a rail or map pick names (the state machine note §10.2), so no position is
+	 *  mapped back and forth through the lens's view. */
+	function goToUnit(unit: UnitId, opts: { focus?: boolean; expand?: boolean; section?: number; origin?: string } = {}) {
+		goToTarget({ unit }, opts);
+	}
+	function goToTarget(t: { unit?: UnitId; unitIndex?: number }, opts: { focus?: boolean; expand?: boolean; section?: number; origin?: string }) {
+		if (opts.expand !== false) splitApiRef.current.expand('b');
+		hub.go(opts.origin ?? 'rail', { ...t, part: opts.section, grab: opts.focus ?? hasFinePointer() });
 	}
 	// COMPOSE'S HALF OF THE HUB. Compose still speaks slide indices and caret text, not offsets,
 	// so it reports the chunk its caret is in (`reportUnit`) and reveals a slide when another
@@ -3948,8 +3959,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	goToSlideLatest.current = goToSlide;
 	// The map rail's pick. An arrow key on the rail must not hand keyboard focus to the editor or re-open a
 	// collapsed pane (a key is not a pick), so it moves the focus quietly; a click is a pick, like a pill.
-	const onMapPick = React.useCallback((chunkIndex: number, section: number, via?: { key: boolean }) => goToSlideLatest.current(viewChunksRef.current.indexOf(chunkIndex), via?.key ? { section, focus: false, expand: false } : { section }), []);
-	const onRailPick = React.useCallback((chunkIndex: number, section: number, via?: { key: boolean }) => goToSlideLatest.current(viewChunksRef.current.indexOf(chunkIndex), via?.key ? { section, focus: false, expand: false } : { section }), []);
+	const goToUnitLatest = React.useRef(goToUnit);
+	goToUnitLatest.current = goToUnit;
+	const onSlidePick = React.useCallback((unit: UnitId, section: number, via?: { key: boolean }) => goToUnitLatest.current(unit, via?.key ? { section, focus: false, expand: false } : { section }), []);
 	// Switch the reader lens for the preview; restart at the top of the reshaped set.
 	function setLens(next: PresentLens) {
 		setComposeLens(next);
@@ -8493,14 +8505,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
 					</>
 				)}
-			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onRailPick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
+			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
 			{mapEver && (
 				<div className={cn('h-[116px] min-w-0 flex-1', !mapOn && 'hidden')} hidden={!mapOn}>
 					<Frozen active={mapOn && !landscapePhone}>
 					<React.Suspense fallback={null}>
-						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onMapPick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
+						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onSlidePick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
 					</React.Suspense>
 					</Frozen>
 				</div>
