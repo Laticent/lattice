@@ -81,7 +81,7 @@ a local build needs no key; the release workflow turns it on.
 
 | Path | What |
 |---|---|
-| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_file`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
+| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
 | `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |
@@ -109,7 +109,7 @@ WebKitGTK prints a page on the paper its dialog starts with (A4 or Letter by loc
 ignores CSS `@page` size and margin, prints a landscape sheet blank, and runs slides
 together across pages, so a 16:9 deck came out cropped on A4 (WebKitGTK 2.52, 2026-12-13).
 The Studio's print PDF already sets the paper picked in the Print drawer, the 9 mm margin
-and one slide per page (`printsThroughPdf` and `openFile` in `docs/src/lib/platform.js`;
-`open_file` writes it to the temporary folder). Windows keeps the vector print, since WebView2
+and one slide per page (`printsThroughPdf` and `openPdf` in `docs/src/lib/platform.js`;
+`open_pdf` writes it to the app's own cache folder and opens PDFs only). Windows keeps the vector print, since WebView2
 honors `@page`. On every OS, the drawer's 2-up, 4-up and notes handouts open in the system
 PDF viewer too, because the app opens no browser tabs.

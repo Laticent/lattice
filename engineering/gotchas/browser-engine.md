@@ -477,7 +477,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   handler that calls `print()` itself prints the main frame, not the iframe that asked (only the default handler
   prints that frame).
 - **Fix:** the Linux app prints the Print drawer's PDF and opens it in the system PDF app (`printsThroughPdf` and
-  `openFile` in `docs/src/lib/platform.js`, `open_file` in `desktop/src-tauri/src/lib.rs`; PR #4138). To drive the
+  `openPdf` in `docs/src/lib/platform.js`, `open_pdf` in `desktop/src-tauri/src/lib.rs`; PR #4138). To drive the
   app in this container: `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver
   HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`. Click Share sheet items with a
   WebDriver element click, not a script `.click()`, and wait until their spinners are gone.

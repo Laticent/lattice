@@ -88,7 +88,7 @@ async function saveDesktop(host, filename, data) {
  * print dialog starts with (A4 or Letter by locale): it ignores CSS `@page` size and
  * margin, prints a landscape sheet blank, and runs slides together across pages, so a
  * 16:9 deck came out cropped on A4. The print PDF fixes the paper, the margin and one
- * slide per page itself, and `openFile` hands it to the system PDF viewer to print.
+ * slide per page itself, and `openPdf` hands it to the system PDF viewer to print.
  * Windows (WebView2) honors `@page`, so it keeps the vector print.
  *
  * @param {string} [ua] the user agent; a parameter for the unit test
@@ -99,24 +99,26 @@ export function printsThroughPdf(ua = typeof navigator === 'undefined' ? '' : na
 }
 
 /**
- * Open `data` in the app the OS picks for it (a PDF: the system PDF viewer).
+ * Open the PDF `data` in the system PDF viewer.
  *
  * DESKTOP ONLY; returns `failed` in a browser, where nothing calls it. The bytes travel
- * as a raw IPC body to the `open_file` command, the name in a header, as in `saveFile`.
+ * as a raw IPC body to the `open_pdf` command, the name in a header, as in `saveFile`.
+ * The app opens PDFs only (bytes starting `%PDF-`, a name forced to `.pdf`): the OS would
+ * run a script handed to it under another extension.
  *
  * @param {string} filename
  * @param {Blob} data
  * @returns {Promise<'opened' | 'failed'>}
  */
-export async function openFile(filename, data) {
+export async function openPdf(filename, data) {
 	const host = tauri();
 	if (!host) return 'failed';
 	try {
 		const bytes = new Uint8Array(await data.arrayBuffer());
-		await host.invoke('open_file', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
+		await host.invoke('open_pdf', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
 		return 'opened';
 	} catch (err) {
-		console.error('[platform] open_file failed', err);
+		console.error('[platform] open_pdf failed', err);
 		return 'failed';
 	}
 }

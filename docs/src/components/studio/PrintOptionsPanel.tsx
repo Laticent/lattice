@@ -42,7 +42,7 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
-import { isDesktop, openFile, printsThroughPdf } from '../../lib/platform.js';
+import { isDesktop, openPdf, printsThroughPdf } from '../../lib/platform.js';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { OffFencesNotice } from './OffFencesNotice';
@@ -589,7 +589,8 @@ export function PrintOptionsPanel({
 		if (isDesktop()) {
 			void fetch(url)
 				.then((r) => r.blob())
-				.then((b) => openFile(pdfFilename(), b))
+				.then((b) => openPdf(pdfFilename(), b))
+				.catch(() => 'failed' as const)
 				.then((r) => { if (r !== 'opened') { triggerDownload(url); notify('Could not open the PDF viewer, so the PDF was saved.'); } });
 			return;
 		}
