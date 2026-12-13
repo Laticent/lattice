@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 722304,
+	"bytes": 706032,
 	"lines": [
 		{
 			"key": "5c17444a73e0",
@@ -2154,76 +2154,6 @@
 					}
 				],
 				"duration": 5839
-			}
-		},
-		{
-			"key": "4aa968ef0e43",
-			"text": "And light or dark is one click.",
-			"file": "4aa968ef0e43.mp3",
-			"bytes": 16272,
-			"speechMs": 2652,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "And light or dark is one click.",
-						"words": [
-							{
-								"display": "And",
-								"spoken": "And",
-								"start": 0,
-								"end": 294,
-								"charOffset": 0
-							},
-							{
-								"display": "light",
-								"spoken": "light",
-								"start": 294,
-								"end": 588,
-								"charOffset": 4
-							},
-							{
-								"display": "or",
-								"spoken": "or",
-								"start": 588,
-								"end": 882,
-								"charOffset": 10
-							},
-							{
-								"display": "dark",
-								"spoken": "dark",
-								"start": 882,
-								"end": 1175,
-								"charOffset": 13
-							},
-							{
-								"display": "is",
-								"spoken": "is",
-								"start": 1175,
-								"end": 1469,
-								"charOffset": 18
-							},
-							{
-								"display": "one",
-								"spoken": "one",
-								"start": 1469,
-								"end": 1763,
-								"charOffset": 21
-							},
-							{
-								"display": "click.",
-								"spoken": "click.",
-								"start": 1763,
-								"end": 2100,
-								"charOffset": 25
-							}
-						],
-						"start": 0,
-						"end": 2652,
-						"charOffset": 0
-					}
-				],
-				"duration": 2652
 			}
 		},
 		{

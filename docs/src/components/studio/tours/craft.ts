@@ -16,7 +16,7 @@ const VIEWS = '[aria-label="Toggle Reader views"]';
 const SLIDE = '[aria-label="Slide settings"]';
 const DECK = '[aria-label="Deck scope"]';
 const HISTORY = '[aria-label="Version history"]';
-const SETUP = '[aria-label="Workspace settings"]';
+const SETUP = '[aria-label="Settings"]';
 
 /** A beat that opens a panel by pressing its bar button, with the line that explains it. `at` is the word
  *  that names the panel: the cursor arrives and the click lands on that word, so the panel opens as it is said. */
@@ -36,7 +36,7 @@ export function craftSteps(): TourStep[] {
 		{ instant: true, act: (a) => a.closeAll(), settle: 400 },
 		panel(L.history, HISTORY, 'Version'),
 		{ instant: true, act: (a) => a.closeAll(), settle: 400 },
-		panel(L.setup, SETUP, 'Setup', 1000),
+		panel(L.setup, SETUP, 'Settings', 1000),
 		{ say: L.close, act: (a) => a.closeAll(), settle: 700 },
 	];
 }

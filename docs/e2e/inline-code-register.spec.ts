@@ -119,7 +119,7 @@ test('@webkit-phone the deck-settings toggle turns the inline grammar off on an 
 // every spec in this file.
 //
 //   1440  the "Deck scope" button in the left rail        (studio-fixture's openInspector)
-//    820  "More controls" → "Settings — deck & slide"     (no Deck-scope button exists)
+//    820  "More controls" → "Slide & deck"               (no Deck-scope button exists)
 //    390  a first-class "Settings" button in the bottom bar
 //
 // The control NAMES live in `CHROME.deckSettingsAt` — that map exists so a rename moves

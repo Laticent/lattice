@@ -5,7 +5,7 @@
 // width is a viewport change inside the test (the editor it seeds the deck through is desktop-only).
 import { readFileSync } from 'node:fs';
 import { fakeKey } from '../src/test/fake-key';
-import { expect, gotoStudio, setEditorContent, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, setEditorContent, settingsSection, test } from './studio-fixture';
 
 const VOICES = JSON.parse(readFileSync(new URL('../src/playground/gemini-voices.recorded.json', import.meta.url), 'utf8')).voices;
 const GEM = fakeKey('AIza', 'E2eLocaleGeminiKey000a1b2');
@@ -43,12 +43,7 @@ test('@crosswidth @webkit-tablet @gecko the Gemini voice panel starts on the dec
 	// The panel reads the open deck from storage (Workspace › AI has no deck of its own): wait for the save.
 	await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('lattice-studio-src-') && (localStorage.getItem(k) || '').includes('lang: pt-BR')))).toBe(true);
 
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
+	await openSettings(page);
 	await settingsSection(page, 'Models');
 	await page.getByTestId('voice-model-card').getByRole('button', { name: /Change/ }).click();
 

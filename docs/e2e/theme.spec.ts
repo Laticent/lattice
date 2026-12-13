@@ -1,4 +1,4 @@
-import { expect, gotoStudio, readStorage, test } from './studio-fixture';
+import { expect, gotoStudio, pickTheme, readStorage, test } from './studio-fixture';
 
 // Palette / theme selection. The persisted slug + the `html[data-palette]`
 // attribute are deterministic oracles (the in-iframe re-theme is not directly
@@ -17,8 +17,7 @@ function paletteAttr(page: import('@playwright/test').Page): Promise<string | nu
 // about the picker. Burgundy is curated and unambiguously not the default.
 test('topbar theme picker sets the active palette and persists it', async ({ page }) => {
 	await expect.poll(() => paletteAttr(page)).toBe('cuoio'); // the default we are moving OFF
-	await page.getByRole('button', { name: 'Theme' }).click();
-	await page.getByRole('menuitem', { name: 'Burgundy' }).click();
+	await pickTheme(page, 'Burgundy');
 
 	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
 	await expect.poll(() => paletteAttr(page)).toBe('burgundy');

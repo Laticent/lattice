@@ -1,5 +1,5 @@
 import { fakeKey } from '../src/test/fake-key';
-import { CHROME, expect, expectNotice, gotoStudio, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // DIRECT PROVIDER KEYS — OpenAI, Anthropic and Gemini beside OpenRouter (lifecycle note §7 step 2).
 //
@@ -127,12 +127,7 @@ async function mockAll(page: Page, p: Provider) {
 }
 
 async function openWorkspaceAi(page: Page, section = 'Models') {
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
+	await openSettings(page);
 	await settingsSection(page, section);
 }
 

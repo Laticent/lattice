@@ -20,7 +20,7 @@ machine or in a build, the [command line](/getting-started/) needs Node 22.17 or
 
 In this browser, on this device. Nothing is stored on a server. That also means clearing your
 browser's site data, a private window, or a browser that clears storage on its own can lose them,
-so keep a copy: in the Studio, **Setup → Backup & restore** downloads your whole workspace as
+so keep a copy: in the Studio, **Settings › Storage and backup** downloads your whole workspace as
 one file. The backup leaves out your AI key.
 
 ## Does my deck ever leave my device?

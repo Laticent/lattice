@@ -362,11 +362,8 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    pending until the first frame resolves its start time and this is the most main-thread-bound
    moment of the boot. No frame, no start, no ramp. See revealAppChrome in StudioShell. */
 #studio-ssr-shell .ssr-mark-dark{display:none;}
-#studio-ssr-shell .ssr-mode-to-light{display:none;}
 :root[data-mode="dark"] #studio-ssr-shell .ssr-mark-light{display:none;}
 :root[data-mode="dark"] #studio-ssr-shell .ssr-mark-dark{display:block;}
-:root[data-mode="dark"] #studio-ssr-shell .ssr-mode-to-dark{display:none;}
-:root[data-mode="dark"] #studio-ssr-shell .ssr-mode-to-light{display:inline-flex;}
 /* The stage is the LAST-RESORT layout: a centered box with no seeded rect. It applies only
    when the geometry seed could not place the box (storage threw, or a viewport so small the
    letterbox fit degenerates) — every other path sets data-ssr-rect and the rule below takes
@@ -495,9 +492,6 @@ const SHELL_BANDS_CSS = `#studio-ssr-shell .ssr-band{position:absolute;display:n
    (it used to re-derive "not mobile", which put a rail into every tablet Craft layout). */
 #studio-ssr-shell .ssr-activityrail{left:0;top:var(--sh-pane-t,54px);width:var(--sh-rail,0px);bottom:0;border-right:1px solid var(--border,rgba(127,127,127,.16));}
 :root:not([data-ssr-rail]) #studio-ssr-shell .ssr-activityrail{display:none;}
-/* Guided tours are a PERSISTED PREFERENCE, not a width or a stop — the one chrome gate of that
-   kind. The seed publishes it so the shell can honor it; see the rule in the header note above. */
-:root[data-ssr-no-tours] #studio-ssr-shell .ssr-tours{display:none;}
 /* The dial lights the stop the visitor lands on — one dial per stop, CSS picks. Hardcoding
    Write meant a Read visitor watched the highlight chip jump at hand-off. */
 #studio-ssr-shell .ssr-dial{display:none;}
@@ -819,14 +813,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						if (POSTURES.indexOf(storedStop) !== -1) posture = storedStop;
 						else if (typeof storedStop === 'string' && Object.prototype.hasOwnProperty.call(POSTURE_ALIASES, storedStop)) posture = POSTURE_ALIASES[storedStop];
 						if (!posture) posture = (settings && settings.onboarded === true) ? LEGACY_ONBOARDED_POSTURE : BOOT_POSTURE;
-						// THE ONE CHROME GATE THAT IS NEITHER WIDTH NOR STOP. The header's tours
-						// button is gated on `toursEnabled()` (playground/tour-prefs.js, key
-						// `lattice-tour-enabled`), a global preference a visitor can flip from any
-						// surface. Drawing it unconditionally gave anyone who turned tours off a
-						// phantom control plus a 44px slide of the three controls after it. Published
-						// as a flag rather than guessed — see the rule in the shell's header note.
-						var noTours = false;
-						try { noTours = localStorage.getItem('lattice-tour-enabled') === 'off'; } catch (e10) {}
 						// Read and cinema are both "chromeless" for the PREVIEW pane; cinema drops the
 						// surrounding app chrome too (handled by `cinema` below).
 						var chromeless = posture === 'read' || cinema;
@@ -930,7 +916,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						// 32px collapse button — 26px of line box, i.e. 6.8px of growth — so the split
 						// tier takes only what exceeds that.
 						var headerH = chromeless ? C.headerRead : (bpMobile ? C.headerWriteMobile : C.headerWriteSplit + Math.max(0, lhGrow - 6.8));
-						G = { vw: vw2, vh: vh2, posture: posture, cinema: cinema, noTours: noTours, railW: railW, bpMobile: bpMobile, chromeless: chromeless, padX: padX, padY: padY, paneTop: paneTop, headerH: headerH, footerH: footerH, paneX: paneX, paneW: paneW, paneH: vh2 - paneTop, src: !!settings && settings.editMode == 'source' };
+						G = { vw: vw2, vh: vh2, posture: posture, cinema: cinema, railW: railW, bpMobile: bpMobile, chromeless: chromeless, padX: padX, padY: padY, paneTop: paneTop, headerH: headerH, footerH: footerH, paneX: paneX, paneW: paneW, paneH: vh2 - paneTop, src: !!settings && settings.editMode == 'source' };
 						// Publishing is a function because the REPLAY seed below can widen the pane to
 						// contain a replayed box (see there) and must re-publish the corrected values.
 						// Every attribute is set OR cleared, never only set: a re-seed after a rotation
@@ -966,7 +952,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 							if (G.chromeless) r.setAttribute('data-ssr-read', '1'); else r.removeAttribute('data-ssr-read');
 							r.setAttribute('data-ssr-stop', G.posture);
 							r.toggleAttribute('data-ssr-src', G.src);
-							if (G.noTours) r.setAttribute('data-ssr-no-tours', '1'); else r.removeAttribute('data-ssr-no-tours');
 							r.setAttribute('data-ssr-chrome', '1');
 						};
 						G.publish();

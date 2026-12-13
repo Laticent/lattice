@@ -864,11 +864,11 @@ describe('WorkspaceSheet — the Settings map', () => {
 
 	it('search narrows the list by name and by what a section holds', async () => {
 		const { user, nav } = openPlain();
-		await user.type(nav.getByRole('searchbox', { name: 'Search settings' }), 'pdf');
+		await user.type(nav.getByRole('textbox', { name: 'Search settings' }), 'pdf');
 		expect(nav.getByRole('button', { name: 'Export' })).toBeInTheDocument();
 		expect(nav.queryByRole('button', { name: 'Models' })).toBeNull();
-		await user.clear(nav.getByRole('searchbox', { name: 'Search settings' }));
-		await user.type(nav.getByRole('searchbox', { name: 'Search settings' }), 'zzzz');
+		await user.clear(nav.getByRole('textbox', { name: 'Search settings' }));
+		await user.type(nav.getByRole('textbox', { name: 'Search settings' }), 'zzzz');
 		expect(nav.getByText(/No section matches/)).toBeInTheDocument();
 	});
 

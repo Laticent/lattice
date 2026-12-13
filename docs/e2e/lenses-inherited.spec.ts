@@ -1,4 +1,4 @@
-import { expect, gotoStudio, openLenses, persistedSource, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, openLenses, openSettings, persistedSource, settingsSection, test } from './studio-fixture';
 
 // Workspace-inherited reader views (Option B) on the REAL browser — the real-surface confirmation
 // (HARD RULE #23) of the delta model the registry unit tests and the jsdom StudioShell tests prove.
@@ -56,7 +56,7 @@ test('tagging an inherited view materializes it — it survives turning the sett
 	await expect.poll(() => persistedSource(page)).toMatch(/<!-- @meta\{[^}]*\blens=/);
 	expect(await persistedSource(page)).not.toMatch(/<!--\s*_lens\s*:/);
 	// Now turn Default reader views OFF.
-	await page.getByRole('button', { name: 'Workspace settings' }).click();
+	await openSettings(page);
 	await settingsSection(page, 'Editing');
 	await page.getByRole('switch', { name: 'Default reader views' }).click();
 	await page.keyboard.press('Escape');
@@ -71,7 +71,7 @@ test('tagging an inherited view materializes it — it survives turning the sett
 test('turning the setting OFF removes the inherited starters from an untouched deck', async ({ page }) => {
 	await expect(page.getByText('Bottom line')).toBeVisible();
 	// Open Settings › Editing and flip Default reader views off.
-	await page.getByRole('button', { name: 'Workspace settings' }).click();
+	await openSettings(page);
 	await settingsSection(page, 'Editing');
 	const toggle = page.getByRole('switch', { name: 'Default reader views' });
 	await expect(toggle).toBeVisible();

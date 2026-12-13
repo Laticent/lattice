@@ -16,7 +16,7 @@ export function readSteps(): TourStep[] {
 		// Show the jump the line promised, then put the deck back on the slide the visitor had.
 		{ point: q('[aria-label^="Slide 3"]'), click: true, act: (a) => a.press('[aria-label^="Slide 3"]'), settle: 1500 },
 		{ point: q('[aria-label^="Slide 1"]'), click: true, act: (a) => a.press('[aria-label^="Slide 1"]'), settle: 700 },
-		{ say: L.theme, point: q('[data-demo="theme"]'), circle: q('[data-demo="theme"]'), settle: 700 },
+		{ say: L.theme, point: q('[data-demo="menu"]'), circle: q('[data-demo="menu"]'), settle: 700 },
 		{ say: L.article, point: q('[aria-label="Read as an article"]'), click: true, at: 'article', act: (a) => a.press('[aria-label="Read as an article"]'), settle: 1600 },
 		{ say: L.back, point: buttonLabeled('Back to the deck'), click: true, at: 'Back', act: (a) => a.press(buttonLabeled('Back to the deck')), settle: 900 },
 		{ say: L.edit, point: buttonLabeled('Edit this slide'), settle: 700 },

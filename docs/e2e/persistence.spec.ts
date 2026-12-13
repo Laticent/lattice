@@ -1,4 +1,4 @@
-import { appendToEditor, expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, readStorage, slideCount, test, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, pickTheme, railButtons, readStorage, slideCount, test, waitForStudioPaint } from './studio-fixture';
 
 // Persistence: edits and the palette choice survive a full reload (the app
 // restores from localStorage — the cause-effect the user relies on).
@@ -54,8 +54,7 @@ test('a deck edit survives a reload', async ({ page }) => {
 test('the palette choice survives a reload', async ({ page }) => {
 	test.setTimeout(TWO_PAINT_BUDGET);
 	await gotoStudio(page);
-	await page.getByRole('button', { name: 'Theme' }).click();
-	await page.getByRole('menuitem', { name: 'Burgundy' }).click();
+	await pickTheme(page, 'Burgundy');
 	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
 
 	await page.reload({ waitUntil: 'domcontentloaded' });

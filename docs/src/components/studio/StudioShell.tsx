@@ -171,6 +171,7 @@ import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, set
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
+import type { StudioMenuRowId } from './studio-menu';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -189,10 +190,10 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, menuBodyPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
-import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
+import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
@@ -1143,6 +1144,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
+	// shows an empty box that then fills in (see `openMenu`).
+	const [menuOpen, setMenuOpen] = React.useState(false);
 	// `openSettingsSection(id)` from anywhere opens Settings at that section (settings-map.ts): the
 	// shell opens the sheet; the sheet reads the asked section as it opens.
 	React.useEffect(() => {
@@ -1417,7 +1421,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [iconsOpen, setIconsOpen] = React.useState(false);
 	// Every surface a StudioDrawer row can launch. The drawer comes back when the LAST of
 	// them closes — see `drawerPendingReturn` above for why this is a set, not a wrapper.
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen;
+	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
+	// re-springs the drawer on top of it the moment it opens.
+	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen;
 	React.useEffect(() => {
 		if (!drawerPendingReturn || drawerChildOpen) return;
 		setDrawerPendingReturn(false);
@@ -2221,6 +2227,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	renderedLayoutRef.current = { bp, landscapePhone };
 	const compact = bp !== 'desktop'; // tablet + mobile: panels become sheets
 	const mobile = bp === 'mobile' || landscapePhone; // single swappable pane
+	// The tablet and desktop ☰ does not exist on the phone layout: crossing into it closes the menu, so coming
+	// back does not reopen it (H4). The menu was uncontrolled, and unmounting closed it, until it had to wait
+	// for its lazy body.
+	React.useEffect(() => {
+		if (mobile) setMenuOpen(false);
+	}, [mobile]);
 	// …and reset it whenever we stop being MOBILE. It is a phone-only state: only
 	// `ComposeView`'s `onTypingCollapse` sets it, and that prop is `undefined` off mobile, so
 	// nothing on the other side of the breakpoint could ever clear it. That was survivable
@@ -4821,6 +4833,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 				e.preventDefault();
 				setCmdOpen((v) => !v);
+			} else if ((e.metaKey || e.ctrlKey) && e.key === ',' && !e.shiftKey && !e.altKey && !presentOpenRef.current) {
+				// ⌘, opens Settings, the platform's own chord for an app's settings (macOS HIG; VS Code, Chrome).
+				e.preventDefault();
+				setWorkspaceOpen(true);
 			} else if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.defaultPrevented && !presentOpenRef.current && !isTypingTarget(document.activeElement)) {
 				// The one list of keyboard shortcuts (components/studio/strip-actions/shortcuts.tsx). Never from a text field, where "?" is a letter.
 				e.preventDefault();
@@ -8689,12 +8705,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</div>
 	);
 
-	const feedbackButton = (
-		<Tip label="Send feedback">
-			<Button variant="ghost" size="icon-sm" onClick={() => setFeedbackOpen(true)} aria-label="Send feedback" className="hidden lg:inline-flex"><FeedbackIcon className="size-[18px]" /></Button>
-		</Tip>
-	);
-
 	/**
 	 * THE ROW'S RIGHT-HAND SIDE, COLLAPSED INTO ONE CONTROL WHILE THE SEARCH IS OPEN.
 	 *
@@ -8749,48 +8759,57 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	 * control is gone at every width — so the menu shows everything again.
 	 */
 	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
+	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
+	// with Theme, Light / dark and Show me drilling in) loads on the first hover, focus or press of ☰, so
+	// none of it rides /studio/'s eager bundle. The handlers live here, where the state is.
+	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
+		present: openPresent,
+		share: () => setShareOpen(true),
+		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
+		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
+		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
+		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
+		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
+		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },
+		history: () => setHistoryOpen(true),
+		live: openLive,
+		shortcuts: () => setShortcutsOpen(true),
+		feedback: () => setFeedbackOpen(true),
+		settings: () => setWorkspaceOpen(true),
+	};
+	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
+	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
+	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
+	// Open at once when the body is loaded (hover, focus and the idle warm-up usually got it there); otherwise
+	// finish the load first, so the menu never opens empty and fills in. A failed load opens too, so the
+	// chunk-load card with its Reload action shows.
+	const openMenu = (open: boolean) => {
+		if (!open) return setMenuOpen(false);
+		if (menuBodyPanel.getState().status === 'pending' || menuBodyPanel.getState().status === 'idle') void menuBodyPanel.load().then(() => setMenuOpen(true));
+		else setMenuOpen(true);
+	};
 	const overflowMenu = (
-		<DropdownMenu>
+		<DropdownMenu open={menuOpen} onOpenChange={openMenu}>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" data-inline-search-keep-open="" className="w-56 overflow-hidden p-0">
 				<ScrollFade className="max-h-[70vh] overflow-y-auto p-1">
-					<DropdownMenuItem onSelect={fromOverflow(openPresent)} className={twin('md:hidden')}><Play className="size-4" />Present</DropdownMenuItem>
-					<DropdownMenuItem onSelect={fromOverflow(() => setShareOpen(true))} className={twin('md:hidden')}><Share2 className="size-4" />Share…</DropdownMenuItem>
-					{bp === 'tablet' && (
-						<>
-							<DropdownMenuItem onSelect={fromOverflow(() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')))}><Gauge className="size-4" />Coach</DropdownMenuItem>
-							<DropdownMenuItem onSelect={fromOverflow(() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')))}><ChatIcon className="size-4" />Chat</DropdownMenuItem>
-							<DropdownMenuItem onSelect={fromOverflow(() => setActiveAssistant((p) => (p === 'live' ? null : 'live')))}><UsersRound className="size-4" />Live</DropdownMenuItem>
-							<DropdownMenuItem onSelect={fromOverflow(() => setActiveSettings((p) => (p ? null : 'deck')))}><SlidersHorizontal className="size-4" />Settings — deck &amp; slide</DropdownMenuItem>
-							<DropdownMenuItem onSelect={fromOverflow(() => setLibraryOpen(true))}><FileBox className="size-4" />Library</DropdownMenuItem>
-							{/* "Reader views", not "Lenses — reader views": this row is an entry point into the panel, and
-							    every entry point owes the panel's own title (#1211). It was the one the rename missed — the
-							    tablet overflow says one word while the phone drawer row, the activity bar and the panel header
-							    all say the other. The register split is now policy, not just a comment on the panel:
-							    2026-08-25-lens-view-defaults-and-depth.md §2. */}
-							<DropdownMenuItem onSelect={fromOverflow(() => setLensesOpen(true))}><LensIcon className="size-4" />Reader views</DropdownMenuItem>
-						</>
-					)}
-					<DropdownMenuItem onSelect={fromOverflow(() => setWorkspaceOpen(true))}><SettingsCog className="size-4" />Workspace settings</DropdownMenuItem>
-					<DropdownMenuItem onSelect={fromOverflow(() => setFeedbackOpen(true))} className={twin('lg:hidden')}><FeedbackIcon className="size-4" />Send feedback</DropdownMenuItem>
-					{toursOn && !demoActive && (
-						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuLabel>Show me…</DropdownMenuLabel>
-							{TOURS.filter((t) => !t.desktopOnly).map((t) => (
-								<DropdownMenuItem key={t.id} data-tour={t.id} onSelect={fromOverflow(() => showMe(t.id))} className="flex-col items-start gap-0.5 py-2">
-									<span className="font-medium">{t.label}</span>
-									<span className="text-[12px] text-muted-foreground">{t.description}</span>
-								</DropdownMenuItem>
-							))}
-						</>
-					)}
-					<DropdownMenuSeparator />
-					<DropdownMenuItem onSelect={fromOverflow(toggleMode)}>{mode === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}{mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</DropdownMenuItem>
-					<DropdownMenuSeparator />
-					<ThemeMenuItems palette={palette} onPick={applyPalette} saved={savedMenu} />
+					<PanelLoader panel={menuBodyPanel} shell={() => null}>
+						{(Body) => (
+							<Body
+								width={bp === 'tablet' ? 'tablet' : 'desktop'}
+								tours={TOURS}
+								toursOn={toursOn && !demoActive}
+								run={menuRunWrapped}
+								twin={menuTwin}
+								mode={mode === 'dark' ? 'dark' : 'light'}
+								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
+								onStartTour={(id) => fromOverflow(() => showMe(id))()}
+								mac={isMacLike()}
+							/>
+						)}
+					</PanelLoader>
 				</ScrollFade>
 			</DropdownMenuContent>
 		</DropdownMenu>
@@ -8949,7 +8968,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
 		{ id: 'library', group: 'actions', label: 'Library — saved themes & components', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
-		{ id: 'workspace', group: 'actions', label: 'Workspace settings', icon: SettingsCog, run: () => setWorkspaceOpen(true) },
+		{ id: 'workspace', group: 'actions', label: 'Settings', icon: SettingsCog, keywords: ['workspace', 'preferences', 'options'], run: () => setWorkspaceOpen(true) },
 		{ id: 'shortcuts', group: 'actions', label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['keys', 'hotkeys', 'help', '?'], run: () => setShortcutsOpen(true) },
 		{ id: 'watch-demo', group: 'actions', label: 'Watch demo — the Studio drives itself', icon: MonitorPlay, run: () => showMe() },
 		{ id: 'feedback', group: 'actions', label: 'Send feedback', icon: FeedbackIcon, run: () => setFeedbackOpen(true) },
@@ -9199,24 +9218,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    move; the open state is guarded by `studio-header-fit`'s open-state test. */}
 				{searchExpanded ? overflowMenu : (<>
 
-				{/* Appearance — desktop groups theme + light/dark into one bordered segment,
-				    the mode toggle kept a direct 1-tap button. On compact the theme picker
-				    folds into ⋯; the mode toggle stands alone on tablet and joins the ⋯
-				    Appearance tail on phones (below). */}
-				{!compact && (
-					<div className="hidden h-8 items-center rounded-md border border-border bg-background p-[3px] xl:flex">
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button variant="ghost" size="icon-sm" data-demo="theme" aria-label="Theme" className="size-[26px]"><Palette className="size-[18px]" /></Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end" className="max-h-[70vh] w-52 overflow-y-auto">
-								<ThemeMenuItems palette={palette} onPick={applyPalette} saved={savedMenu} />
-							</DropdownMenuContent>
-						</DropdownMenu>
-						<Tip label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><Button variant="ghost" size="icon-sm" data-demo="mode" className="size-[26px]" aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>{mode === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</Button></Tip>
-					</div>
-				)}
-
 				{/* NO RULE HERE ANY MORE. Search, appearance and tours are ONE band — utilities —
 				    and a rule inside a band is what made the row's banding read as arbitrary
 				    (owner, 2026-09-05: *"i think we should have the dividers but part of me feels
@@ -9254,43 +9255,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    pop-out to spending accent five times over (Share's fill, the lit dial
 				    segment, the tours glyph, the deck dot, the mark). Whichever verb wins,
 				    the other is `variant="outline"` — never both filled. */}
-				{/* Show Me — the guided-tour menu. Five self-driving tours (one engine, five angles);
-				    the icon opens the picker. Hidden while a tour runs (take-over owns the screen). */}
-				{/* DESKTOP ONLY. Below 1100 the tours ride the ⋯ overflow instead (tablet) or the
-				    drawer's "Show me" door (mobile, `onStartDemo`) — one CHROME launcher per tier,
-				    never two. (⌘K's "Watch demo" is not a second one: the palette reaches every
-				    feature at every width by standing invariant, which is what makes it not a
-				    duplicate home.) This is width the row buys back for the dial's words (#1401):
-				    a tour is a considered, once-per-session detour, so it is the cheapest thing in
-				    this run to put one tap further away — and it puts tablet on the SAME footing as
-				    the phone rather than inventing a third pattern. None of the six protected 1-tap
-				    controls (Present/Share/Coach/Chat/Settings/pane toggle) moved. */}
-				{!compact && toursOn && (
-					<DropdownMenu>
-						<Tip label="Show me — a guided tour that drives itself">
-								<DropdownMenuTrigger asChild>
-									{/* NOT accent-colored any more. Measured, this glyph was the loudest thing in
-								    the row relative to its importance: the only saturated icon in the run (a
-								    1.44:1 luminance step plus a large chroma step off its neighbors), the
-								    largest clear space of any control, and more accent ink than the deck's own
-								    identity dot — for a once-per-session detour this repo already judged cheap
-								    enough to bury one tap deeper on tablet (#1401). Accent is a pointer and the
-								    bar was spending it five times; a hover tint keeps the affordance without
-								    competing with the CTA two slots away. */}
-								<Button variant="ghost" size="icon-sm" data-demo="show-me" aria-label="Show me — guided tours" className={cn('hidden text-[var(--text-body)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] xl:inline-flex', demoActive && 'pointer-events-none invisible')}><MonitorPlay className="size-[18px]" /></Button>
-								</DropdownMenuTrigger>
-						</Tip>
-						<DropdownMenuContent align="end" className="w-64">
-							<DropdownMenuLabel>Show me…</DropdownMenuLabel>
-							{TOURS.map((t) => (
-								<DropdownMenuItem key={t.id} data-tour={t.id} onSelect={() => showMe(t.id)} className="flex-col items-start gap-0.5 py-2">
-									<span className="font-medium">{t.label}</span>
-									<span className="text-[12px] text-muted-foreground">{t.description}</span>
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuContent>
-					</DropdownMenu>
-				)}
 				{/* RULE 3 of 3 — utilities | verbs. DESKTOP-ONLY, same gate as the other two. It
 				    closes the utilities band (search, appearance, tours) whether one of them
 				    renders or all three; the verbs open after it. */}
@@ -9313,39 +9277,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{/* Mastro + Settings openers — TABLET only. Desktop launches both from the
 				    left activity bar; mobile from the pane bar below. (A landscape phone renders
 				    no header at all — the cinema morph — so no leak here.) */}
-				{/* Feedback sits directly above the Settings button in this right-hand run, at
-				    tablet AND desktop — the one fixed address for it. Tablet reaches it in one
-				    tap here instead of two through ⋯ (that row is gone: one action, one home).
-				    Desktop has no header Settings button (the activity bar owns it), so the same
-				    slot puts feedback last. */}
-				{!mobile && feedbackButton}
-				{/* No trailing separator on desktop: it would separate the feedback button from
-				    nothing — every control after it is compact-only. */}
-
-				{/* Compact (≤1099): the mode toggle stands alone (1-tap). The Menu
-				    trigger below it is SHARED by tablet and mobile (same position, same
-				    accessible name, exactly one exists per breakpoint) but opens a different
-				    surface per tier: tablet keeps the flat DropdownMenu; mobile gets the
-				    StudioDrawer (2026-07-26-studio-mobile-eight-cell-bar.md) — five fixed named
-				    zones instead of one 30-item scroll, and none of the six protected controls
-				    (Present/Share/Coach/Chat/Settings/pane toggle) are anywhere in it. */}
-				{/* Workspace settings promoted to the header, between mode and the Menu —
-				    it was buried a drawer-open + one more tap deep and shouldn't have been
-				    (reported). Opened directly here, it never arms `drawerPendingReturn`, so
-				    closing it doesn't spuriously reopen the drawer; it's dropped from the
-				    drawer's own Workspace row below to avoid the exact "same setting, two
-				    homes" problem just fixed for Slide settings. */}
-				{mobile && <Tip label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><Button variant="ghost" size="icon-sm" data-demo="mode" aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>{mode === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</Button></Tip>}
+				{/* The phone tail: undo, redo and the Menu, which opens the StudioDrawer. The tablet and
+				    desktop ☰ ("More controls") is `overflowMenu`; both draw the same groups from
+				    studio-menu.ts (2026-12-12-studio-settings-ia.md §4). Light / dark, Settings, feedback and
+				    tours live there now; the six protected controls stay one tap on the phone bar. */}
 				{/* A phone has no ⌘Z: Undo and Redo for the deck's one history (Filo note §3.5). They show
 				    in every pane, Compose included, because the pre-paint skeleton (StudioChromeSkeleton)
 				    draws them before it can know the stored pane, and the two must match at hand-off. Below 360 px
 				    both drop them, or the deck title has no room left (studio-instant-shell's 320 px case). */}
 				{mobile && historyButtons('max-[359px]:hidden')}
 				{mobile && (
-					<Tip label="Workspace settings"><Button variant="ghost" size="icon-sm" aria-label="Workspace settings" onClick={() => setWorkspaceOpen(true)}><SettingsCog className="size-[18px]" /></Button></Tip>
-				)}
-				{mobile && (
-					<Button variant="ghost" size="icon-sm" aria-label="Menu" onPointerDown={() => void drawerPanel.load()} onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label="Menu" data-demo="menu" onPointerDown={() => void drawerPanel.load()} onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
 				)}
 				{mobile && drawerMounted && (
 					<PanelLoader panel={drawerPanel} shell={(body) => <LoadFailedShell open={moreOpen} onOpenChange={setMoreOpen} title="Menu">{body}</LoadFailedShell>}>
@@ -9369,9 +9311,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						onLibrary={() => setLibraryOpen(true)}
 						onSearch={() => setCmdOpen(true)}
 						onFeedback={() => setFeedbackOpen(true)}
-						palette={palette}
-						savedThemes={savedMenu}
-						onApplyPalette={applyPalette}
+						mode={mode === 'dark' ? 'dark' : 'light'}
+						onSetMode={(m) => { if (m !== mode) toggleMode(); }}
+						onSettings={() => setWorkspaceOpen(true)}
 					/>
 						)}
 					</PanelLoader>
@@ -9509,7 +9451,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 						<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
 						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
-						<BarIcon label="Settings" hint="Settings — deck & slide" caption="Settings" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 						<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
 						<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={() => setShareOpen(true)}><Share2 className="size-[17px]" /></BarIcon>

@@ -13,6 +13,7 @@ export function ShortcutsDialog({ open, onOpenChange, mac }: { open: boolean; on
 			'Studio',
 			[
 				{ keys: [mac ? '⌘K' : 'Ctrl+K'], does: 'Search and run a command' },
+				{ keys: [mac ? '⌘,' : 'Ctrl+,'], does: 'Settings' },
 				{ keys: [mac ? '⌘Z' : 'Ctrl+Z'], does: 'Undo, from anywhere' },
 				{ keys: [mac ? '⇧⌘Z' : 'Ctrl+Shift+Z'], does: 'Redo' },
 				{ keys: ['?'], does: 'This list' },

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
-import { expect, expectNotice, forgetKeptNotices, gotoStudio, keepNotices, keptNotices, settingsSection, test } from './studio-fixture';
+import { expect, expectNotice, forgetKeptNotices, gotoStudio, keepNotices, keptNotices, openSettings, settingsSection, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP'S READS ARE SIZE-CAPPED, ON THE REAL SURFACE (HARD RULE #23;
 // followups.d/2336-p3-packages-trio-followups.md item 15). The vitest arms prove the budget on
@@ -44,7 +44,7 @@ async function writeZip(files: Record<string, string>, lie?: string): Promise<st
 }
 
 async function restore(page: import('@playwright/test').Page, file: string): Promise<void> {
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 	await page.getByLabel('Restore a workspace backup').setInputFiles(file);
@@ -263,7 +263,7 @@ test('a backup whose reference docs are past the restore cap still downloads, wi
 		db.close();
 	}, Math.floor(6.5 * MIB));
 
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 	const download = page.waitForEvent('download', { timeout: 120_000 });

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { serveDist } from './serve-dist';
-import { CHROME, waitForStudioPaint } from './studio-fixture';
+import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
 // opened them. They are React.lazy, and the service worker caches a /_astro/ chunk only once it has been
@@ -298,7 +298,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 
 		const opens: Array<[string, () => Promise<unknown>]> = [
 			['Share', () => page.getByRole('button', { name: 'Share', exact: true }).first().click()],
-			['Workspace settings', () => page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click()],
+			['Settings', () => openSettings(page)],
 			['The Library', () => page.getByRole('button', { name: CHROME.library, exact: true }).first().click()],
 			['Chat', () => page.getByRole('button', { name: CHROME.chat, exact: true }).first().click()],
 			['Reader views', () => page.getByRole('button', { name: CHROME.lenses, exact: true }).first().click()],

@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openShowMe, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -643,7 +643,7 @@ test.describe("a guest's practice run in a live session", () => {
 		await openCompose(host);
 		await caretInCompose(host, 2);
 		// The guest's own tour: in a session it practices on a throwaway deck, keeping the shared text aside.
-		await guest.locator('button[data-demo="show-me"]').click();
+		await openShowMe(guest);
 		await guest.locator('[data-tour="first-look"]').first().click();
 		await expect(guest.getByText('Practice deck').first(), "the guest's tour started a practice run").toBeVisible({ timeout: 60_000 });
 		const busyUntil = await spin(guest, 8_000);

@@ -76,6 +76,28 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
   control is inline in the header (Present, Share), its ☰ twin hides. One rule, not three menus.
 - The Craft rail's "Setup" becomes "Settings"; the phone bar's "Settings" becomes "Slide & deck".
 
+### As built (PR 2)
+
+- One definition, two renderers: `docs/src/components/studio/studio-menu.ts` names the groups and rows;
+  the tablet and desktop dropdown and the phone drawer both draw from it, and `studio-menu.test.ts` pins
+  the order. Tools shows only on the tablet: the desktop has the Craft rail, the phone its bottom bar.
+- Owner, 2026-12-13, on expert guidance (Material's drawer footer, macOS ordering, NN/g frequency order):
+  - The footer is **Settings plus a one-tap light / dark pair**, pinned below the phone drawer's scroll and the
+    last row of the wider menu. Settings comes after the everyday rows but never falls below the fold.
+  - The theme is chosen only in **Settings › Appearance**, its one home; the Look group is gone.
+  - Rows run most-used first (estimated; the Studio collects no usage data): Tools Slide & deck, Chat, Coach;
+    Deck Library, Version history, Reader views, Live; Help Show me, Keyboard shortcuts, Send feedback.
+- Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
+  drawer). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
+  body (`StudioMenuBody.tsx`) loads on the first hover, focus or press of ☰, is warmed with the other
+  panels, and the menu opens only once it has loaded, so it never shows an empty box that fills in.
+- `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
+- The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
+  its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.
+- Tours: the Welcome and Read tours point their theme beat at ☰. The Welcome tour's light-to-dark beat and
+  its clip ("light or dark is one click") are gone. The Craft tour says "Settings" (re-recorded), and the
+  theme lesson's fallback says themes are in Settings › Appearance (re-recorded, owner-approved spend).
+
 ## 5. Rejected
 
 - **Five tabs** (AI · Studio · Export · Data · Advanced in today's side panel): cheapest, but providers

@@ -144,8 +144,11 @@ async function setupWithCatalog() {
 describe('Studio — every top-bar control responds', () => {
 	it('the palette dropdown applies a Studio theme to the document', async () => {
 		const user = await setup();
-		await user.click(screen.getByRole('button', { name: 'Theme' }));
-		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /burgundy/i }));
+		// The theme is chosen in Settings › Appearance, its one home (2026-12-13). ⌘, (Ctrl+,) opens Settings.
+		fireEvent.keyDown(window, { key: ',', ctrlKey: true });
+		const sheet = within(await screen.findByRole('dialog', { name: /Settings/ }, { timeout: 5000 }));
+		await user.click(await sheet.findByRole('button', { name: /^Appearance/ }));
+		await user.click(await sheet.findByRole('button', { name: /Burgundy/i }));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('burgundy');
 	});
 
@@ -871,8 +874,9 @@ describe('Studio — Inspector controls respond', () => {
 	it('the top-bar control toggles light / dark mode', async () => {
 		const user = await setup();
 		document.documentElement.setAttribute('data-mode', 'light');
-		// The top-bar mode toggle flips the document's data-mode (light-dark() resolves off it).
-		await user.click((await within(await findRegion(REGION.topBar)).findAllByRole('button', { name: 'Switch to dark mode' }))[0]);
+		// Light / dark is the ☰ menu footer's one-tap pair (2026-12-13); it flips the document's data-mode.
+		await user.click(within(await findRegion(REGION.topBar)).getByRole('button', { name: 'More controls' }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitemradio', { name: 'Dark' }));
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 	});
 

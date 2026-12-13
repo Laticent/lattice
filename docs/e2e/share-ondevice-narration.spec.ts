@@ -14,7 +14,7 @@
 // ready — the order the old mount-time read could not survive.
 import * as fs from 'node:fs';
 import { fakeKokoroModule, kokoroWaiting, releaseFakeKokoro, unblockKokoroWorker } from './fake-kokoro';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, setEditorContent, test } from './studio-fixture';
 
 test.setTimeout(180_000);
 
@@ -68,7 +68,7 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 	await setEditorContent(page, DECK);
 
 	// Start the on-device load, then leave the Workspace while it runs.
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	const ws = page.getByRole('dialog').last();
 	// The voice is its own selection (model spine): choose the on-device engine in Voice model.
 	await ws.getByTestId('voice-model-card').getByRole('button', { name: /Change/ }).click();

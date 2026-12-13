@@ -1,5 +1,5 @@
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
-import { expect, gotoStudio, noticeTexts, settingsSection, test } from './studio-fixture';
+import { expect, gotoStudio, noticeTexts, openSettings, settingsSection, test } from './studio-fixture';
 
 /**
  * The crash report, on a real browser.
@@ -95,7 +95,7 @@ async function allowRecording(page: Parameters<typeof gotoStudio>[0]) {
 
 /** Open the Workspace sheet — the header control, at every width. */
 async function openWorkspace(page: Parameters<typeof gotoStudio>[0]) {
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Advanced');
 }

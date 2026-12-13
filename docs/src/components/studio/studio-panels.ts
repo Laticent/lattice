@@ -12,7 +12,7 @@ import { lazyPanel } from './lazy-panel';
 const withAuthoring = <T,>(load: Promise<T>): Promise<T> =>
 	Promise.all([load, import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => m);
 export const sharePanel = lazyPanel('Share', () => withAuthoring(import('./ShareSheet')).then((m) => m.ShareSheet));
-export const workspacePanel = lazyPanel('Workspace settings', () => import('./WorkspaceSheet').then((m) => m.WorkspaceSheet));
+export const workspacePanel = lazyPanel('Settings', () => import('./WorkspaceSheet').then((m) => m.WorkspaceSheet));
 export const slideSettingsPanel = lazyPanel('Slide settings', () => withAuthoring(import('./SlideContext')).then((m) => m.SlideContextBody));
 export const chatPanel = lazyPanel('Chat', () => import('./MastroChat').then((m) => m.MastroChat));
 export const libraryPanel = lazyPanel('The Library', () => import('./Library').then((m) => m.Library));
@@ -29,10 +29,11 @@ export const livePointersPanel = lazyPanel('Live pointers', () => import('./live
 // The mobile drawer, the command palette's body and the crash-report sheet are off the startup path too (#3644): the
 // first two are warmed with the panels below; the crash sheet loads only when a report exists.
 export const drawerPanel = lazyPanel('Menu', () => import('./StudioDrawer').then((m) => m.StudioDrawer));
+export const menuBodyPanel = lazyPanel('Menu', () => import('./StudioMenuBody').then((m) => m.StudioMenuBody));
 export const commandPalettePanel = lazyPanel('Command palette', () => import('./CommandPaletteBody').then((m) => m.CommandPaletteBody));
 export const crashReportPanel = lazyPanel('Crash report', () => import('./CrashReportSheet').then((m) => m.CrashReportSheet));
 
-export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel, drawerPanel, commandPalettePanel];
+export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel, drawerPanel, menuBodyPanel, commandPalettePanel];
 
 /** Set by Foundry's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
 export const FOUNDRY_USED_KEY = 'lattice-studio-foundry-used';
