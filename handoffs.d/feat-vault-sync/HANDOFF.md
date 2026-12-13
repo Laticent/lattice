@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-13T18:50:43Z
+updated: 2026-12-13T18:57:32Z
 budget: 3 agent runs (Opus) of 4 for S6 (trio done; the card grader is the 4th)
 goal: S6 sync v1 behind the flag
 waits_on: none
@@ -29,7 +29,9 @@ Three commits on feat/vault-sync, pushed, draft PR #4146:
 
 Unit: 28 sync tests green, 12/12 with six suites at once twice; failing arms recorded in the PR body. Quota: 9,000
 units/hour bursty typing, 15,195 at one save per 30 s. E2E: the first desktop run carried a deck A→B and then stopped
-on a spec bug (a reloaded tab is paused until the chip is tapped), now fixed; the three-project run is in flight.
+on a spec bug (a reloaded tab is paused until the chip is tapped). Second run: desktop and gecko carried the deck,
+edits both ways and the offline edit; they failed only because Drive's deck.md lags a push behind (the spec now polls),
+and webkit-phone left the Library sheet open (now closed the house way, c3d4a5b). Third run in flight.
 Usage level: unknown (no utilization in the transcript's rate_limit events; get_session shows `allowed`).
 
 ## Open questions
