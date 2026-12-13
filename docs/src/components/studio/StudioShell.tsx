@@ -49,7 +49,6 @@ import { createFocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
-import { isDesktop } from '@/lib/host.js';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
@@ -548,9 +547,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			.catch(() => {});
 	}, []);
 	// The desktop app asks its release feed for a newer version once per launch, after the first render has settled.
-	// The prompt loads on demand, so the website never carries it.
+	// The prompt loads on demand, so the website never carries it. The Tauri global is read here, not through
+	// lib/host.js `isDesktop`, which would put host.js in the Studio's eager bundle (+120 B gz, measured on #4138; the
+	// same choice as `playsEmbeddedVideo` in video-overlay.js).
 	React.useEffect(() => {
-		if (!isDesktop()) return;
+		if (!(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) return;
 		const timer = window.setTimeout(() => {
 			import('@/lib/desktop-update.js').then((m) => m.offerUpdate()).catch(() => {});
 		}, 8000);
