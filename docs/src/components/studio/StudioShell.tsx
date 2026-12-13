@@ -71,7 +71,6 @@ import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { isBlankDeck } from '../../lib/deck-empty';
 import { type PresentLens, presentationIndices, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
-import { accountName } from '../../lib/drive-auth/account-store';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
@@ -3406,6 +3405,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The deck's `author:`: export metadata only (PDF Author, the HTML author meta), never on a slide. The field
 	// offers the signed-in Google name (account-store `accountName`, '' when signed out or the Drive flag is off).
 	const deckAuthorText = getFrontMatter(source, 'author') ?? '';
+	// Loaded after first paint, not imported: the account store would add about 1 KB to the Studio's eager JS
+	// (check:route-budget). Read again when the tab regains focus, so a sign-in elsewhere shows up on return.
+	const [accountNameText, setAccountNameText] = React.useState('');
+	React.useEffect(() => {
+		let live = true;
+		const read = () => void import('../../lib/drive-auth/account-store').then((m) => { if (live) setAccountNameText(m.accountName()); }).catch(() => {});
+		read();
+		window.addEventListener('focus', read);
+		return () => { live = false; window.removeEventListener('focus', read); };
+	}, []);
 	const setDeckAuthor = (v: string) => settingsWrite('Author', (s) => writeFrontMatterLine(s, 'author', v.replace(/\s+/g, ' ').trim() || null));
 	// The deck's TERM registry, `terms:`, as one list (2026-11-16-terms-registry.md). Committing writes
 	// the one `terms:` block, losslessly, through the settings funnel (Undo toast + reactivity).
@@ -7514,10 +7523,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					setting="author"
 					desc="Who wrote this deck."
 					find="author name byline creator metadata"
-					help={<>Goes into every export's details, as the PDF's Author and the web page's author tag. It never shows on a slide. {accountName() ? <>While you are signed in, an empty field offers your Google name: press Enter to keep it.</> : <>Blank leaves the exports without an author.</>}</>}
+					help={<>Goes into every export's details, as the PDF's Author and the web page's author tag. It never shows on a slide. {accountNameText ? <>While you are signed in, an empty field offers your Google name: press Enter to keep it.</> : <>Blank leaves the exports without an author.</>}</>}
 					value={deckAuthorText}
-					placeholder={accountName() || 'e.g. Ada Lovelace'}
-					suggestion={accountName()}
+					placeholder={accountNameText || 'e.g. Ada Lovelace'}
+					suggestion={accountNameText}
 					onCommit={setDeckAuthor}
 				/>
 				<Field setting="lang" desc="The deck's language." find="language" help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>

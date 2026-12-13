@@ -38,6 +38,8 @@ test('General: Author writes author: and a blank field removes it', async ({ pag
 
 test('General: signed in, Author offers the Google name and writes it only on Enter', async ({ page }) => {
 	const field = await open(page, true);
+	// The signal that the Google name has loaded (the Studio reads it after first paint): the placeholder shows it.
+	await expect(field).toHaveAttribute('placeholder', 'Ada Lovelace');
 	await field.focus();
 	await expect(field).toHaveValue('Ada Lovelace');
 	// Leaving without accepting writes nothing and empties the field again.
