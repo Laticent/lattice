@@ -8,11 +8,11 @@ desk: none
 tags:
   - flaky-test
   - desk:flaky
-line: fix-export-media-addresses-hang
+line: export-media-hang
 state: working
-updated: 2026-12-13T20:27:26Z
+updated: 2026-12-13T20:29:16Z
 budget: 1 agent run (Opus), a checker
-goal: test/unit/cli/export-media-addresses.test.js cannot hang; a CLI export cannot wait on a frozen Chrome
+goal: no CLI export waits on a frozen Chrome
 waits_on: none
 unblocks: null
 ---
