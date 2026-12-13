@@ -3,7 +3,7 @@ import { expect, gotoStudio, setEditorContent, test, waitForStudioPaint } from '
 // ⌘K FINDS A DECK BY WHAT IS IN IT (S3 of the search-engine plan, #4118; lib/deck-search-host.ts).
 // "trials leak" is a heading inside the built-in Q3 Board Review deck and in no deck's title, so before deck search the
 // palette's title filter showed no deck row for it. The index lives in a worker and is saved in IndexedDB
-// `lattice-deck-search`; a reload restores it, and an edit to the open deck reaches it on the next ⌘K open.
+// `lattice-deck-search`; search survives a reload, and an edit to the open deck reaches it on the next ⌘K open.
 //
 // NO RACE (HARD RULE #32): every wait is on the row or the saved record appearing, never on a clock.
 
@@ -45,7 +45,9 @@ test('@crosswidth @webkit-phone @gecko ⌘K finds a deck by a heading inside it,
 	await expect(q3).toContainText('Activation is where trials leak.');
 	await page.keyboard.press('Escape');
 
-	// Saved, then restored: a reload answers from the saved index.
+	// Saved, and found again after a reload. This proves the record lands and search survives a reload; that the reload
+	// RESTORES the saved index instead of rebuilding it is the unit test's (deck-search.test.ts), since a rebuild would
+	// also find the row here.
 	await expect.poll(() => savedStamps(page), { timeout: 30_000 }).toBeGreaterThan(1);
 	await page.reload();
 	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)

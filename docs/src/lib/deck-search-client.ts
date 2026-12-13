@@ -124,7 +124,7 @@ export function createDeckSearchClient(makePort: () => DeckSearchPort): DeckSear
 }
 
 /** The worker port, or the host on this thread where there is no Worker. A worker that fails to load (a stale tab
- *  after a deploy) answers every search with nothing, so ⌘K falls back to matching deck titles. */
+ *  after a deploy) answers every search with nothing, so ⌘K falls back to matching deck titles. Exported for tests. */
 export function defaultDeckSearchPort(): DeckSearchPort {
 	let fns: ((r: DeckSearchReply) => void)[] = [];
 	const reply = (r: DeckSearchReply) => {
@@ -147,8 +147,12 @@ export function defaultDeckSearchPort(): DeckSearchPort {
 		if (e.data.type === 'hits') asked.delete(e.data.seq);
 		reply(e.data);
 	};
+	// A worker that dies (its chunk 404s in a stale tab) answers what is waiting: `opened` with nothing, so searches stop
+	// waiting for it, and every asked search with no hits.
 	worker.onerror = () => {
+		if (dead) return;
 		dead = true;
+		reply({ type: 'opened', stamps: [], restored: false });
 		for (const seq of asked) reply({ type: 'hits', seq, hits: [] });
 		asked.clear();
 	};
@@ -156,6 +160,7 @@ export function defaultDeckSearchPort(): DeckSearchPort {
 		post: (msg) => {
 			if (dead) {
 				if (msg.type === 'search') queueMicrotask(() => reply({ type: 'hits', seq: msg.seq, hits: [] }));
+				if (msg.type === 'open') queueMicrotask(() => reply({ type: 'opened', stamps: [], restored: false }));
 				return;
 			}
 			if (msg.type === 'search') asked.add(msg.seq);
@@ -174,4 +179,30 @@ let shared: DeckSearchClient | null = null;
 export function studioDeckSearch(): DeckSearchClient {
 	shared ??= createDeckSearchClient(defaultDeckSearchPort);
 	return shared;
+}
+
+/** Where the saved index lives (deck-search-host.ts `idbDeckSearchStore`). */
+export const DECK_SEARCH_DB = 'lattice-deck-search';
+
+/**
+ * Erase the saved deck index: it holds every word and title of every deck, so Privacy & Data's "Delete everything"
+ * must reach it (governance.ts). Ends this tab's worker first, so it neither holds the database open nor saves the
+ * index again; the next ⌘K opens a fresh one. Best-effort like the other erases: a delete another tab blocks resolves.
+ */
+export async function clearDeckSearchIndex(idb: IDBFactory | undefined = typeof indexedDB === 'undefined' ? undefined : indexedDB): Promise<void> {
+	shared?.close();
+	shared = null;
+	if (!idb) return;
+	await new Promise<void>((resolve) => {
+		let req: IDBOpenDBRequest;
+		try {
+			req = idb.deleteDatabase(DECK_SEARCH_DB);
+		} catch {
+			resolve();
+			return;
+		}
+		req.onsuccess = () => resolve();
+		req.onerror = () => resolve();
+		req.onblocked = () => resolve();
+	});
 }

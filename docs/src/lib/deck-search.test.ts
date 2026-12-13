@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyDeckSync, DECK_SEARCH_VERSION, emptyDeckIndex, reconcileDeckIndex, restoreDeckIndex, saveableDeckIndex, searchDecks } from './deck-search';
-import { createDeckSearchClient, type DeckSearchPort } from './deck-search-client';
+import { clearDeckSearchIndex, createDeckSearchClient, DECK_SEARCH_DB, type DeckSearchPort, defaultDeckSearchPort } from './deck-search-client';
 import { createDeckSearchHost, type DeckSearchReply, type DeckSearchStore, idbDeckSearchStore } from './deck-search-host';
 import { deckSearchDoc, deckStamp, matchLine, plainWords } from './deck-search-text';
 
@@ -163,5 +163,38 @@ describe('host and client', () => {
 		expect((await store.load())?.stamps).toEqual([['a', 's1']]);
 		const broken = createDeckSearchHost({ load: () => Promise.reject(new Error('refused')), save: async () => {} });
 		expect(await broken.handle({ type: 'open' })).toEqual({ type: 'opened', stamps: [], restored: false });
+	});
+});
+
+describe('erasing and failing', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('"Delete everything" erases the saved index, which holds every deck\'s words and titles', async () => {
+		const idb = new IDBFactory();
+		const store = idbDeckSearchStore(idb, DECK_SEARCH_DB);
+		const host = createDeckSearchHost(store, { saveAfterMs: 0 });
+		await host.handle({ type: 'sync', keep: [], put: [{ ...decks()[0], stamp: 's1' }] });
+		await host.flush();
+		expect((await store.load())?.json).toContain('florida');
+		await clearDeckSearchIndex(idb);
+		const names = (await idb.databases()).map((d) => d.name);
+		expect(names).not.toContain(DECK_SEARCH_DB);
+	});
+
+	it('a worker that fails to load answers every search with nothing, instead of leaving it waiting', async () => {
+		class DeadWorker {
+			onmessage: ((e: MessageEvent) => void) | null = null;
+			onerror: (() => void) | null = null;
+			constructor() {
+				setTimeout(() => this.onerror?.(), 0);
+			}
+			postMessage() {}
+			terminate() {}
+		}
+		vi.stubGlobal('Worker', DeadWorker);
+		const client = createDeckSearchClient(defaultDeckSearchPort);
+		client.sync(decks());
+		await expect(client.search('florida')).resolves.toEqual([]);
+		await expect(client.search('kayaks')).resolves.toEqual([]);
 	});
 });

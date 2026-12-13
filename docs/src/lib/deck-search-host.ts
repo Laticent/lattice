@@ -79,7 +79,15 @@ export function idbDeckSearchStore(idb: IDBFactory = indexedDB, name = 'lattice-
 		(dbp ??= new Promise<IDBDatabase>((resolve, reject) => {
 			const req = idb.open(name, 1);
 			req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-			req.onsuccess = () => resolve(req.result);
+			req.onsuccess = () => {
+				const d = req.result;
+				// Let a delete through ("Delete everything", from this tab or another): close, and reopen on the next use.
+				d.onversionchange = () => {
+					d.close();
+					dbp = null;
+				};
+				resolve(d);
+			};
 			req.onerror = () => {
 				dbp = null;
 				reject(req.error);
