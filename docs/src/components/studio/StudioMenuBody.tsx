@@ -2,20 +2,21 @@
 // the phone drawer draws the same groups). Loaded on the first hover, focus or press of ☰, so none of it
 // rides /studio/'s eager bundle (2026-12-12-studio-settings-ia.md §4).
 //
-// Theme, Light / dark and Show me DRILL IN: the row swaps the menu's contents for that list, with a Back row
-// on top, the way the phone drawer's doors work. Not Radix side submenus: their code ships in the same
+// Show me DRILLS IN: the row swaps the menu's contents for the tours, with a Back row on top, the way the
+// phone drawer's doors work. The last row is the footer: Settings, with a one-tap light / dark toggle at its
+// end. The theme is chosen in Settings › Appearance. Not Radix side submenus: their code ships in the same
 // eager chunk as the dropdown itself, so a lazy body could not take it off the critical path, and one
 // pattern at every width is simpler than two.
 
-import { ChevronLeft, ChevronRight, FileBox, Gauge, History, Keyboard, MonitorPlay, Moon, Palette, Play, Settings as SettingsCog, Share2, SlidersHorizontal, Sun, SunMoon, UsersRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileBox, Gauge, History, Keyboard, MonitorPlay, Moon, Play, Settings as SettingsCog, Share2, SlidersHorizontal, Sun, UsersRound } from 'lucide-react';
 import * as React from 'react';
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { ChatIcon, FeedbackIcon, LensIcon } from './icons';
 import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
-import { type SavedTheme, ThemeMenuItems } from './ThemePicker';
 import type { TourMeta } from './tours';
 
-type Level = 'index' | 'theme' | 'mode' | 'show-me';
+type Level = 'index' | 'show-me';
 
 const ICON: Partial<Record<StudioMenuRowId, React.ReactNode>> = {
 	present: <Play className="size-4" />,
@@ -27,8 +28,6 @@ const ICON: Partial<Record<StudioMenuRowId, React.ReactNode>> = {
 	lenses: <LensIcon className="size-4" />,
 	history: <History className="size-4" />,
 	live: <UsersRound className="size-4" />,
-	theme: <Palette className="size-4" />,
-	mode: <SunMoon className="size-4" />,
 	'show-me': <MonitorPlay className="size-4" />,
 	shortcuts: <Keyboard className="size-4" />,
 	feedback: <FeedbackIcon className="size-4" />,
@@ -44,16 +43,13 @@ export interface StudioMenuBodyProps {
 	run: Partial<Record<StudioMenuRowId, () => void>>;
 	/** A row's width class while its inline twin shows (Present and Share are inline from `md`). */
 	twin: (id: StudioMenuRowId) => string | undefined;
-	palette: string;
-	saved: SavedTheme[];
-	onPickTheme: (name: string) => void;
 	mode: 'light' | 'dark';
 	onPickMode: (mode: 'light' | 'dark') => void;
 	onStartTour: (id: string) => void;
 	mac: boolean;
 }
 
-export function StudioMenuBody({ width, tours, toursOn, run, twin, palette, saved, onPickTheme, mode, onPickMode, onStartTour, mac }: StudioMenuBodyProps) {
+export function StudioMenuBody({ width, tours, toursOn, run, twin, mode, onPickMode, onStartTour, mac }: StudioMenuBodyProps) {
 	const [level, setLevel] = React.useState<Level>('index');
 	const top = React.useRef<HTMLSpanElement>(null);
 	// A drill swaps every row out from under the focused one; hand focus to the new first row, or the
@@ -75,35 +71,6 @@ export function StudioMenuBody({ width, tours, toursOn, run, twin, palette, save
 		</DropdownMenuItem>
 	);
 
-	if (level === 'theme') {
-		return (
-			<>
-				<span ref={top} hidden />
-				{back}
-				<DropdownMenuSeparator />
-				<ThemeMenuItems palette={palette} onPick={onPickTheme} saved={saved} />
-			</>
-		);
-	}
-	if (level === 'mode') {
-		return (
-			<>
-				<span ref={top} hidden />
-				{back}
-				<DropdownMenuSeparator />
-				<DropdownMenuRadioGroup value={mode} onValueChange={(v) => onPickMode(v === 'dark' ? 'dark' : 'light')}>
-					<DropdownMenuRadioItem value="light">
-						<Sun className="size-4" />
-						Light
-					</DropdownMenuRadioItem>
-					<DropdownMenuRadioItem value="dark">
-						<Moon className="size-4" />
-						Dark
-					</DropdownMenuRadioItem>
-				</DropdownMenuRadioGroup>
-			</>
-		);
-	}
 	if (level === 'show-me') {
 		// The desktop lists every tour; the tablet drops the two that need the desktop's own chrome.
 		return (
@@ -132,9 +99,8 @@ export function StudioMenuBody({ width, tours, toursOn, run, twin, palette, save
 		</DropdownMenuItem>
 	);
 	const row = (id: StudioMenuRowId) => {
-		if (id === 'theme') return door(id, 'theme');
-		if (id === 'mode') return door(id, 'mode');
 		if (id === 'show-me') return door(id, 'show-me');
+		if (id === 'mode') return null; // drawn inside the footer row
 		const act = run[id];
 		if (!act) return null;
 		return (
@@ -145,6 +111,26 @@ export function StudioMenuBody({ width, tours, toursOn, run, twin, palette, save
 			</DropdownMenuItem>
 		);
 	};
+	// The footer row: Settings fills it, the light / dark pair sits at its end. Each half is a menu item, so the
+	// arrow keys walk Settings, Light, Dark in order; a mode pick keeps the menu open (the change shows at once).
+	const pick = (m: 'light' | 'dark') => (e: Event) => {
+		e.preventDefault();
+		if (m !== mode) onPickMode(m);
+	};
+	const toggle = (m: 'light' | 'dark') => (
+		<DropdownMenuItem key={m} role="menuitemradio" aria-checked={mode === m} aria-label={m === 'light' ? 'Light' : 'Dark'} data-demo={`mode-${m}`} onSelect={pick(m)} className={cn('justify-center px-2', mode === m && 'bg-[var(--accent-soft)] text-[var(--accent)]')}>
+			{m === 'light' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+		</DropdownMenuItem>
+	);
+	const footer = (
+		<div className="flex items-center gap-1">
+			<div className="min-w-0 flex-1">{row('settings')}</div>
+			<div className="flex shrink-0 items-center rounded-md border border-border">
+				{toggle('light')}
+				{toggle('dark')}
+			</div>
+		</div>
+	);
 	return (
 		<>
 			<span ref={top} hidden />
@@ -152,7 +138,7 @@ export function StudioMenuBody({ width, tours, toursOn, run, twin, palette, save
 				<React.Fragment key={g.id}>
 					{i > 0 && g.id !== 'here' && <DropdownMenuSeparator className={i === 1 && groups[0].id === 'here' ? twin('present') : undefined} />}
 					{g.label && <DropdownMenuLabel>{g.label}</DropdownMenuLabel>}
-					{g.rows.map(row)}
+					{g.id === 'footer' ? footer : g.rows.map(row)}
 				</React.Fragment>
 			))}
 		</>

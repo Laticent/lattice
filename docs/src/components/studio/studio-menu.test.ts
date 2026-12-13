@@ -5,15 +5,17 @@ const rows = (g: ReturnType<typeof studioMenu>) => g.flatMap((x) => x.rows);
 const ids = (g: ReturnType<typeof studioMenu>) => g.map((x) => x.id);
 
 describe('studioMenu — one ☰ list at every width', () => {
-	it('keeps the same Deck, Look, Help and Settings groups in the same order at every width', () => {
+	it('keeps the same Deck, Help and footer groups, most-used rows first, at every width', () => {
 		for (const width of ['mobile', 'tablet', 'desktop'] as const) {
 			const g = studioMenu({ width, tours: true });
 			const tail = g.filter((x) => x.id !== 'here' && x.id !== 'tools');
-			expect(tail.map((x) => x.id)).toEqual(['deck', 'look', 'help', 'settings']);
-			expect(tail.find((x) => x.id === 'deck')?.rows).toEqual(['library', 'lenses', 'history', 'live']);
-			expect(tail.find((x) => x.id === 'look')?.rows).toEqual(['theme', 'mode']);
-			expect(rows(g).at(-1)).toBe('settings');
+			expect(tail.map((x) => x.id)).toEqual(['deck', 'help', 'footer']);
+			expect(tail.find((x) => x.id === 'deck')?.rows).toEqual(['library', 'history', 'lenses', 'live']);
+			// The footer is Settings with the light / dark toggle at its end; the theme lives in Settings only.
+			expect(tail.find((x) => x.id === 'footer')?.rows).toEqual(['settings', 'mode']);
+			expect(rows(g)).not.toContain('theme' as never);
 		}
+		expect(studioMenu({ width: 'tablet', tours: true }).find((x) => x.id === 'tools')?.rows).toEqual(['inspector', 'chat', 'coach']);
 	});
 
 	it('shows Tools only on the tablet, where neither the Craft rail nor the phone bar carries them', () => {

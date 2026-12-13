@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 117936,
+	"bytes": 112752,
 	"lines": [
 		{
 			"key": "de25262f82d4",
@@ -248,104 +248,62 @@
 			}
 		},
 		{
-			"key": "c807bb69fc6a",
-			"text": "On this screen, themes are in the menu at the top right. I’ll switch one for you.",
-			"file": "c807bb69fc6a.mp3",
-			"bytes": 27360,
-			"speechMs": 4510,
+			"key": "d845cdf25385",
+			"text": "Themes are in Settings, under Appearance. I’ll switch one for you.",
+			"file": "d845cdf25385.mp3",
+			"bytes": 22176,
+			"speechMs": 3643,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "On this screen, themes are in the menu at the top right.",
+						"display": "Themes are in Settings, under Appearance.",
 						"words": [
 							{
-								"display": "On",
-								"spoken": "On",
+								"display": "Themes",
+								"spoken": "Themes",
 								"start": 0,
-								"end": 181,
+								"end": 332,
 								"charOffset": 0
-							},
-							{
-								"display": "this",
-								"spoken": "this",
-								"start": 181,
-								"end": 361,
-								"charOffset": 3
-							},
-							{
-								"display": "screen,",
-								"spoken": "screen,",
-								"start": 361,
-								"end": 568,
-								"charOffset": 8
-							},
-							{
-								"display": "themes",
-								"spoken": "themes",
-								"start": 744,
-								"end": 1105,
-								"charOffset": 16
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 1105,
-								"end": 1286,
-								"charOffset": 23
+								"start": 332,
+								"end": 497,
+								"charOffset": 7
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 1286,
-								"end": 1467,
-								"charOffset": 27
+								"start": 497,
+								"end": 663,
+								"charOffset": 11
 							},
 							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1467,
-								"end": 1647,
+								"display": "Settings,",
+								"spoken": "Settings,",
+								"start": 663,
+								"end": 1019,
+								"charOffset": 14
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 1181,
+								"end": 1512,
+								"charOffset": 24
+							},
+							{
+								"display": "Appearance.",
+								"spoken": "Appearance.",
+								"start": 1512,
+								"end": 2034,
 								"charOffset": 30
-							},
-							{
-								"display": "menu",
-								"spoken": "menu",
-								"start": 1647,
-								"end": 2008,
-								"charOffset": 34
-							},
-							{
-								"display": "at",
-								"spoken": "at",
-								"start": 2008,
-								"end": 2189,
-								"charOffset": 39
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 2189,
-								"end": 2370,
-								"charOffset": 42
-							},
-							{
-								"display": "top",
-								"spoken": "top",
-								"start": 2370,
-								"end": 2550,
-								"charOffset": 46
-							},
-							{
-								"display": "right.",
-								"spoken": "right.",
-								"start": 2550,
-								"end": 2757,
-								"charOffset": 50
 							}
 						],
 						"start": 0,
-						"end": 3096,
+						"end": 2345,
 						"charOffset": 0
 					},
 					{
@@ -354,45 +312,45 @@
 							{
 								"display": "I’ll",
 								"spoken": "I’ll",
-								"start": 3242,
-								"end": 3422,
-								"charOffset": 57
+								"start": 2479,
+								"end": 2644,
+								"charOffset": 42
 							},
 							{
 								"display": "switch",
 								"spoken": "switch",
-								"start": 3422,
-								"end": 3603,
-								"charOffset": 62
+								"start": 2644,
+								"end": 2810,
+								"charOffset": 47
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 3603,
-								"end": 3783,
-								"charOffset": 69
+								"start": 2810,
+								"end": 2976,
+								"charOffset": 54
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 3783,
-								"end": 3964,
-								"charOffset": 73
+								"start": 2976,
+								"end": 3142,
+								"charOffset": 58
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 3964,
-								"end": 4171,
-								"charOffset": 77
+								"start": 3142,
+								"end": 3332,
+								"charOffset": 62
 							}
 						],
-						"start": 3242,
-						"end": 4510,
-						"charOffset": 57
+						"start": 2479,
+						"end": 3643,
+						"charOffset": 42
 					}
 				],
-				"duration": 4510
+				"duration": 3643
 			}
 		},
 		{

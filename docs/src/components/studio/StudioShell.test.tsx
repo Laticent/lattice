@@ -1181,7 +1181,7 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
 	});
 
-	it('compact: ⋯ holds Library and Settings, and Theme drills in with a Back row', async () => {
+	it('compact: ⋯ holds Library and Settings, Show me drills in with a Back row, and the theme is not in it', async () => {
 		setViewport('tablet');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
@@ -1190,14 +1190,14 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeInTheDocument();
 		// The "Search / commands" row is gone: the pill is the launcher at every width now.
 		expect(menu.queryByRole('menuitem', { name: /Search \/ commands/ })).not.toBeInTheDocument();
-		// Theme DRILLS IN (2026-12-12): the list replaces the rows, with Back on top, as the phone drawer's
-		// doors do. Not a side submenu: Radix's submenu code rides the eager chunk this menu's body stays out of.
-		await user.click(menu.getByRole('menuitem', { name: 'Theme' }));
-		expect(await screen.findByRole('menuitem', { name: 'Indaco' })).toBeInTheDocument();
+		// The theme is chosen in Settings › Appearance, its one home (owner, 2026-12-13).
+		expect(menu.queryByRole('menuitem', { name: 'Theme' })).not.toBeInTheDocument();
+		// Show me DRILLS IN: the tours replace the rows, with Back on top, as the phone drawer's doors do.
+		await user.click(menu.getByRole('menuitem', { name: 'Show me' }));
+		expect(await screen.findByRole('menuitem', { name: 'Back' })).toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: 'Library' })).not.toBeInTheDocument();
 		await user.click(screen.getByRole('menuitem', { name: 'Back' }));
 		expect(await screen.findByRole('menuitem', { name: 'Library' })).toBeInTheDocument();
-		expect(screen.getByRole('menuitem', { name: 'Light / dark' })).toHaveAttribute('aria-haspopup', 'menu');
 	});
 
 	it('mobile: the deck actions stay inline on the Eight-Cell Bar (captioned cells, no ⋯ hiding)', async () => {
@@ -1571,7 +1571,7 @@ describe('StudioShell — workspace-inherited reader views (B)', () => {
 	});
 });
 
-describe('StudioShell — Send feedback, tours, theme and light/dark live in the ☰ menu at every width', () => {
+describe('StudioShell — Send feedback, tours and light/dark live in the ☰ menu at every width', () => {
 	// 2026-12-12-studio-settings-ia.md §4: the header keeps the deck, the dial, search, Present and Share;
 	// everything a person reaches for once a session moved into the one ☰ list (12 controls to 8). These
 	// pin both halves: gone from the header, present in the menu, at every stop on both pointer tiers.
@@ -1598,17 +1598,19 @@ describe('StudioShell — Send feedback, tours, theme and light/dark live in the
 		const menu = within(await findPopup('menu'));
 		const feedback = await menu.findByRole('menuitem', { name: 'Send feedback' });
 		expect(feedback.className, 'no header twin any more, so no width hides the row').not.toMatch(/\b(sm|md|lg|xl):hidden\b/);
-		for (const name of ['Theme', 'Light / dark', 'Show me']) expect(menu.getByRole('menuitem', { name })).toHaveAttribute('aria-haspopup', 'menu');
+		expect(menu.getByRole('menuitem', { name: 'Show me' })).toHaveAttribute('aria-haspopup', 'menu');
+		// The footer: Settings with the one-tap light / dark pair at its end.
 		expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeInTheDocument();
+		for (const name of ['Light', 'Dark']) expect(menu.getByRole('menuitemradio', { name })).toBeInTheDocument();
 	});
 
-	it('the menu runs Deck, Look, Help, then Settings last', async () => {
+	it('the menu runs Deck, then Help, with Settings in the footer', async () => {
 		setViewport('desktop');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
 		const menu = await findPopup('menu');
-		const labels = within(menu).getAllByText(/^(Deck|Look|Help)$/).map((el) => el.textContent);
-		expect(labels).toEqual(['Deck', 'Look', 'Help']);
+		const labels = (await within(menu).findAllByText(/^(Deck|Look|Help)$/)).map((el) => el.textContent);
+		expect(labels).toEqual(['Deck', 'Help']);
 		const items = within(menu).getAllByRole('menuitem').map((el) => el.textContent ?? '');
 		expect(items.at(-1)).toMatch(/^Settings/);
 		for (const name of ['Library', 'Reader views', 'Version history', 'Live', 'Keyboard shortcuts']) expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
@@ -1653,17 +1655,16 @@ describe('StudioShell — Send feedback, tours, theme and light/dark live in the
 		await waitFor(() => expect(document.querySelector('[data-vetrina-stage], [data-demo-stage], .vetrina-stage')).not.toBeNull());
 	});
 
-	it('Light / dark picks a mode from its submenu', async () => {
+	it('the footer\'s light / dark pair flips the mode in one tap and keeps the menu open', async () => {
 		document.documentElement.setAttribute('data-mode', 'light');
 		setViewport('desktop');
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await user.click(within(await findPopup('menu')).getByRole('menuitem', { name: 'Light / dark' }));
-		fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
+		const dark = await within(await findPopup('menu')).findByRole('menuitemradio', { name: 'Dark' });
+		expect(dark).toHaveAttribute('aria-checked', 'false');
+		await user.click(dark);
 		await waitFor(() => expect(document.documentElement.getAttribute('data-mode')).toBe('dark'));
-		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await user.click(within(await findPopup('menu')).getByRole('menuitem', { name: 'Light / dark' }));
-		fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Light' }));
+		await user.click(screen.getByRole('menuitemradio', { name: 'Light' }));
 		await waitFor(() => expect(document.documentElement.getAttribute('data-mode')).toBe('light'));
 	});
 
@@ -1699,9 +1700,10 @@ describe('StudioShell — Send feedback, tours, theme and light/dark live in the
 		await user.click(screen.getByRole('button', { name: 'Menu' }));
 		const drawer = within(await findPopup('dialog'));
 		for (const name of ['Library', 'Reader views', 'Version history', 'Live', 'Send feedback', 'Settings']) expect(await drawer.findByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
-		for (const name of ['Deck', 'Look', 'Help']) expect(drawer.getByRole('heading', { name })).toBeInTheDocument();
-		const buttons = drawer.getAllByRole('button').map((el) => el.textContent ?? '');
-		expect(buttons.at(-1)).toMatch(/^Settings/);
+		for (const name of ['Deck', 'Help']) expect(drawer.getByRole('heading', { name })).toBeInTheDocument();
+		// The pinned footer: Settings, then the light / dark pair, after every scrolling row.
+		const names = drawer.getAllByRole('button').map((el) => el.getAttribute('aria-label') ?? el.textContent ?? '');
+		expect(names.slice(-3)).toEqual([expect.stringMatching(/^Settings/), 'Light', 'Dark']);
 	});
 });
 

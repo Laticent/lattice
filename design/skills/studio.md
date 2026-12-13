@@ -49,10 +49,11 @@ in the top bar (it is not shown on a phone-width screen):
 | **Craft** | "Craft — every panel" | Adds the activity rail and docked panels |
 
 The top bar holds the deck switcher, the dial, search, **Present**, **Share** and the
-**☰ menu**. The ☰ menu is one list at every width: Deck (Library, Reader views, Version
-history, Live), Look (Theme, Light / dark), Help (Show me, Keyboard shortcuts, Send
-feedback), then Settings. On a tablet a Tools group (Coach, Chat, Slide & deck) leads it;
-on a phone the bottom bar's "Slide & deck" opens the slide and deck settings.
+**☰ menu**. The ☰ menu is one list at every width, most-used first: Deck (Library, Version
+history, Reader views, Live), Help (Show me, Keyboard shortcuts, Send feedback), and a footer
+with Settings and a one-tap light / dark pair. The theme is chosen in Settings › Appearance.
+On a tablet a Tools group (Slide & deck, Chat, Coach) leads it; on a phone the bottom bar's
+"Deck" button (named "Slide & deck") opens the slide and deck settings.
 
 The dial is saved and only moves when you move it. ⌘. (Ctrl+.) quiets the
 screen to Write for this session without changing the saved stop; Esc clears
@@ -351,8 +352,8 @@ We recommend Denver, where a third of the waitlist lives.
    would act: "Fix all issues" needs a fixable finding, "Format code blocks"
    needs a code fence, "Delete slide" needs more than one slide.
 4. **Treating browser storage as safe.** It is best-effort; back up.
-5. **Confusing light / dark with the deck's color mode.** The ☰ menu's Light / dark
-   changes the Studio's display; the Deck panel's Color mode writes the deck.
+5. **Confusing light / dark with the deck's color mode.** The ☰ menu footer's light / dark
+   pair changes the Studio's display; the Deck panel's Color mode writes the deck.
 6. **Asking the chat to do something only a control can.** Import, export,
    present and settings are the author's clicks.
 

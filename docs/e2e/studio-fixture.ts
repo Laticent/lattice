@@ -485,35 +485,22 @@ export async function openShowMe(page: Page): Promise<void> {
 	else await page.getByRole('menuitem', { name: 'Show me' }).click();
 }
 
-/** Pick a Studio theme by its label from the ☰ menu's Theme submenu (the phone drawer's Theme door). */
+/** Pick a Studio theme by its label in Settings › Appearance, the theme's one home (2026-12-13). Closes Settings. */
 export async function pickTheme(page: Page, label: string): Promise<void> {
-	const phone = await onPhone(page);
-	await openStudioMenu(page);
-	if (phone) {
-		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
-		await drawer.getByRole('button', { name: /^Theme/ }).click();
-		await drawer.getByRole('button', { name: new RegExp(`^${label}`) }).first().click();
-	} else {
-		await page.getByRole('menuitem', { name: 'Theme' }).click();
-		await page.getByRole('menuitem', { name: label }).click();
-	}
+	await openSettings(page);
+	await settingsSection(page, 'Appearance');
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: new RegExp(`^${label}`) }).first().click();
+	await page.keyboard.press('Escape');
 }
 
-/** Set light or dark from the ☰ menu's Light / dark submenu (the phone drawer's door). Closes the menu after. */
+/** Set light or dark from the ☰ menu's footer pair (the phone drawer's pinned footer). Closes the menu after. */
 export async function setMode(page: Page, mode: 'light' | 'dark'): Promise<void> {
 	const phone = await onPhone(page);
 	await openStudioMenu(page);
 	const name = mode === 'dark' ? 'Dark' : 'Light';
-	if (phone) {
-		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
-		await drawer.getByRole('button', { name: /^Light \/ dark/ }).click();
-		await drawer.getByRole('button', { name, exact: true }).click();
-		await page.keyboard.press('Escape');
-		await page.keyboard.press('Escape');
-	} else {
-		await page.getByRole('menuitem', { name: 'Light / dark' }).click();
-		await page.getByRole('menuitemradio', { name }).click();
-	}
+	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name, exact: true }).click();
+	else await page.getByRole('menuitemradio', { name, exact: true }).click();
+	await page.keyboard.press('Escape');
 	await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
 }
 

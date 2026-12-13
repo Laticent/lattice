@@ -36,7 +36,7 @@ export function craftSteps(): TourStep[] {
 		{ instant: true, act: (a) => a.closeAll(), settle: 400 },
 		panel(L.history, HISTORY, 'Version'),
 		{ instant: true, act: (a) => a.closeAll(), settle: 400 },
-		panel(L.setup, SETUP, 'Setup', 1000),
+		panel(L.setup, SETUP, 'Settings', 1000),
 		{ say: L.close, act: (a) => a.closeAll(), settle: 700 },
 	];
 }

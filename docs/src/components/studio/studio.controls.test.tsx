@@ -144,11 +144,11 @@ async function setupWithCatalog() {
 describe('Studio — every top-bar control responds', () => {
 	it('the palette dropdown applies a Studio theme to the document', async () => {
 		const user = await setup();
-		// Theme lives in the ☰ menu as a side submenu (2026-12-12-studio-settings-ia.md §4). fireEvent for the
-		// pick: jsdom has no layout, so user-event's pointer move would leave the submenu's grace area.
-		await user.click(screen.getByRole('button', { name: 'More controls' }));
-		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Theme' }));
-		fireEvent.click(await screen.findByRole('menuitem', { name: /burgundy/i }));
+		// The theme is chosen in Settings › Appearance, its one home (2026-12-13). ⌘, (Ctrl+,) opens Settings.
+		fireEvent.keyDown(window, { key: ',', ctrlKey: true });
+		const sheet = within(await screen.findByRole('dialog', { name: /Settings/ }, { timeout: 5000 }));
+		await user.click(await sheet.findByRole('button', { name: /^Appearance/ }));
+		await user.click(await sheet.findByRole('button', { name: /Burgundy/i }));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('burgundy');
 	});
 
@@ -874,10 +874,9 @@ describe('Studio — Inspector controls respond', () => {
 	it('the top-bar control toggles light / dark mode', async () => {
 		const user = await setup();
 		document.documentElement.setAttribute('data-mode', 'light');
-		// Light / dark sits in the ☰ menu (2026-12-12) and flips the document's data-mode (light-dark() resolves off it).
+		// Light / dark is the ☰ menu footer's one-tap pair (2026-12-13); it flips the document's data-mode.
 		await user.click(within(await findRegion(REGION.topBar)).getByRole('button', { name: 'More controls' }));
-		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Light / dark' }));
-		fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitemradio', { name: 'Dark' }));
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 	});
 

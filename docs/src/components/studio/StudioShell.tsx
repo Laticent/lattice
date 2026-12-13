@@ -1143,6 +1143,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
+	// shows an empty box that then fills in (see `openMenu`).
+	const [menuOpen, setMenuOpen] = React.useState(false);
 	// `openSettingsSection(id)` from anywhere opens Settings at that section (settings-map.ts): the
 	// shell opens the sheet; the sheet reads the asked section as it opens.
 	React.useEffect(() => {
@@ -2223,6 +2226,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	renderedLayoutRef.current = { bp, landscapePhone };
 	const compact = bp !== 'desktop'; // tablet + mobile: panels become sheets
 	const mobile = bp === 'mobile' || landscapePhone; // single swappable pane
+	// The tablet and desktop ☰ does not exist on the phone layout: crossing into it closes the menu, so coming
+	// back does not reopen it (H4). The menu was uncontrolled, and unmounting closed it, until it had to wait
+	// for its lazy body.
+	React.useEffect(() => {
+		if (mobile) setMenuOpen(false);
+	}, [mobile]);
 	// …and reset it whenever we stop being MOBILE. It is a phone-only state: only
 	// `ComposeView`'s `onTypingCollapse` sets it, and that prop is `undefined` off mobile, so
 	// nothing on the other side of the breakpoint could ever clear it. That was survivable
@@ -8749,8 +8758,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
+	// Open at once when the body is loaded (hover, focus and the idle warm-up usually got it there); otherwise
+	// finish the load first, so the menu never opens empty and fills in. A failed load opens too, so the
+	// chunk-load card with its Reload action shows.
+	const openMenu = (open: boolean) => {
+		if (!open) return setMenuOpen(false);
+		if (menuBodyPanel.getState().status === 'pending' || menuBodyPanel.getState().status === 'idle') void menuBodyPanel.load().then(() => setMenuOpen(true));
+		else setMenuOpen(true);
+	};
 	const overflowMenu = (
-		<DropdownMenu>
+		<DropdownMenu open={menuOpen} onOpenChange={openMenu}>
 			<DropdownMenuTrigger asChild>
 				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
@@ -8764,9 +8781,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								toursOn={toursOn && !demoActive}
 								run={menuRunWrapped}
 								twin={menuTwin}
-								palette={palette}
-								saved={savedMenu}
-								onPickTheme={(name) => { setCmdOpen(false); applyPalette(name); }}
 								mode={mode === 'dark' ? 'dark' : 'light'}
 								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
 								onStartTour={(id) => fromOverflow(() => showMe(id))()}
@@ -9275,9 +9289,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						onLibrary={() => setLibraryOpen(true)}
 						onSearch={() => setCmdOpen(true)}
 						onFeedback={() => setFeedbackOpen(true)}
-						palette={palette}
-						savedThemes={savedMenu}
-						onApplyPalette={applyPalette}
 						mode={mode === 'dark' ? 'dark' : 'light'}
 						onSetMode={(m) => { if (m !== mode) toggleMode(); }}
 						onSettings={() => setWorkspaceOpen(true)}

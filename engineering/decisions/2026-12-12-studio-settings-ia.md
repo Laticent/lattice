@@ -81,20 +81,22 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 - One definition, two renderers: `docs/src/components/studio/studio-menu.ts` names the groups and rows;
   the tablet and desktop dropdown and the phone drawer both draw from it, and `studio-menu.test.ts` pins
   the order. Tools shows only on the tablet: the desktop has the Craft rail, the phone its bottom bar.
-- Theme, Light / dark and Show me drill in at every width: the row swaps the menu's contents for that list,
-  with a Back row on top (doors in the phone drawer). Not Radix side submenus: their code ships in the eager
-  chunk with the dropdown, and cost /studio/ 1.5 KB gzip over the route budget. The tablet and desktop
-  menu's body (`StudioMenuBody.tsx`) loads on the first hover, focus or press of ☰ and is warmed with the
-  other panels. The desktop's Show me lists every tour; the tablet drops the two that need desktop chrome.
+- Owner, 2026-12-13, on expert guidance (Material's drawer footer, macOS ordering, NN/g frequency order):
+  - The footer is **Settings plus a one-tap light / dark pair**, pinned below the phone drawer's scroll and the
+    last row of the wider menu. Settings comes after the everyday rows but never falls below the fold.
+  - The theme is chosen only in **Settings › Appearance**, its one home; the Look group is gone.
+  - Rows run most-used first (estimated; the Studio collects no usage data): Tools Slide & deck, Chat, Coach;
+    Deck Library, Version history, Reader views, Live; Help Show me, Keyboard shortcuts, Send feedback.
+- Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
+  drawer). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
+  body (`StudioMenuBody.tsx`) loads on the first hover, focus or press of ☰, is warmed with the other
+  panels, and the menu opens only once it has loaded, so it never shows an empty box that fills in.
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
 - The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
   its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.
 - Tours: the Welcome and Read tours point their theme beat at ☰. The Welcome tour's light-to-dark beat and
-  its clip ("light or dark is one click") are gone: it is two clicks now. The two lessons already fall back
-  to "in the menu" when the switch is not inline.
-- Open item: the Craft tour's recorded lines still say "Setup" (and "general options"). New wording needs a
-  recording run with the OpenRouter key (`tools/record-lesson-voice.mjs`), which this branch's session
-  does not hold.
+  its clip ("light or dark is one click") are gone. The Craft tour says "Settings" (re-recorded), and the
+  theme lesson's fallback says themes are in Settings › Appearance (re-recorded, owner-approved spend).
 
 ## 5. Rejected
 

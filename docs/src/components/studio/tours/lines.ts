@@ -77,14 +77,14 @@ export const CRAFT_VOICE_DIR = 'tour-craft';
 export const CRAFT_LINES = {
 	intro: 'This is Craft, the full workshop. Every panel lives in the bar on the left.',
 	coach: 'Coach reads your deck and grades it. Structure, writing, contrast and style, with the weakest slide and the top fixes.',
-	chat: 'Chat is the assistant. Ask for a change in plain words, and the edit arrives as a diff you can apply or discard. It needs a model, which you connect in Setup. I will show you that last.',
+	chat: 'Chat is the assistant. Ask for a change in plain words, and the edit arrives as a diff you can apply or discard. It needs a model, which you connect in Settings. I will show you that last.',
 	live: 'Live lets you edit this deck together. Share a link, let people in, and up to four of you work in the same deck.',
 	library: 'Library holds what you reuse: themes, components, finishes, motions, images, videos and files. You can import a zip to add more.',
 	views: 'Views are for particular readers. A reader view is a subset of the deck, and you approve exactly what that reader sees.',
 	slide: 'Slide settings change the slide you are on: its canvas, type size, and speaker notes.',
 	deck: 'Deck settings change the whole deck at once: theme, preset, color mode, size, venue, page numbers and logo.',
 	history: 'Version history keeps snapshots of your deck. One is saved before every assistant edit, and you can save your own.',
-	setup: 'And Setup is your workspace: general options, AI models, your data, and the cloud and on-device voices.',
+	setup: 'And Settings is your workspace: AI models, how the Studio looks, export, your data, and the voices.',
 	close: 'That is every panel. Craft is where a deck gets polished. Next, let me show you how to present it.',
 } as const;
 
