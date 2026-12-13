@@ -1425,8 +1425,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Every surface a StudioDrawer row can launch. The drawer comes back when the LAST of
 	// them closes — see `drawerPendingReturn` above for why this is a set, not a wrapper.
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
-	// re-springs the drawer on top of it the moment it opens.
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen;
+	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
+	// as it closes (Advanced › Crash reports › View).
+	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen || crashOpen;
 	React.useEffect(() => {
 		if (!drawerPendingReturn || drawerChildOpen) return;
 		setDrawerPendingReturn(false);

@@ -1,5 +1,5 @@
 import { fakeKey } from '../src/test/fake-key';
-import { CHROME, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
+import { CHROME, closeSettings, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // DIRECT PROVIDER KEYS — OpenAI, Anthropic and Gemini beside OpenRouter (lifecycle note §7 step 2).
 //
@@ -184,7 +184,8 @@ for (const p of PROVIDERS) {
 		await expect(page.getByRole('link', { name: new RegExp(`${p.label} billing`) })).toBeVisible();
 		await expect(page.getByText('This session · estimate')).toBeVisible();
 
-		// THEME — "Describe a look".
+		// THEME — "Describe a look". Settings first: on a phone it closes back onto the ☰ drawer.
+		await closeSettings(page);
 		await openFoundry(page);
 		const look = page.getByPlaceholder(/^Describe a look/);
 		await look.fill('harbor at dusk, deep navy accent');
