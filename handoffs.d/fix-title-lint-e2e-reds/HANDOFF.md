@@ -6,9 +6,9 @@ pr: 4150
 role: worker
 desk: none
 tags: []
-line: fix-title-lint-e2e-reds
+line: title-lint-e2e-reds
 state: working
-updated: 2026-12-13T19:04:22Z
+updated: 2026-12-13T19:06:33Z
 budget: 0 agent runs (Opus)
 goal: three docs e2e reds on main since
 waits_on: owner A/B/C, compose title row
