@@ -5989,7 +5989,22 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Memoized: this joins the WHOLE deck, and the shell re-renders far more often than the
 	// deck changes (every panel toggle, every clock tick). The value is what DeckPreview diffs
 	// by string value, so a stable identity also keeps the render deps honest.
-	const editorSample = React.useMemo(() => previewFm + viewSlides.join(SLIDE_SEP), [previewFm, viewSlides]);
+	// UNDER A LENS, THE DECK A READER GETS (the Lente note §4.3): the same cut `--lens` exports (lib/core/lente-cut.mjs),
+	// so a carried setting from a slide outside the lens still reaches its slides, and the author approves what ships.
+	// Loaded on the first lens preview, so a session that never picks a lens never carries it.
+	const [lensCut, setLensCut] = React.useState<typeof import('../../../../lib/core/lente-cut.mjs') | null>(null);
+	React.useEffect(() => {
+		if (composeLens === 'full' || lensCut) return;
+		let live = true;
+		import('../../../../lib/core/lente-cut.mjs').then((m) => live && setLensCut(m));
+		return () => {
+			live = false;
+		};
+	}, [composeLens, lensCut]);
+	const editorSample = React.useMemo(() => {
+		const cut = composeLens !== 'full' && lensCut ? lensCut.lensPreviewDeck(previewFm + slides.join(SLIDE_SEP), viewChunks, slides.length) : null;
+		return cut ?? previewFm + viewSlides.join(SLIDE_SEP);
+	}, [previewFm, viewSlides, composeLens, lensCut, slides, viewChunks]);
 	// The alignment fallback (DeckPreview's `slideMarkdown`): the shown slide ALONE. Used when the
 	// engine's section count disagrees with `viewSlides.length` — a `split: headings`
 	// deck, where one authored slide becomes several sections and an index cannot name the shown

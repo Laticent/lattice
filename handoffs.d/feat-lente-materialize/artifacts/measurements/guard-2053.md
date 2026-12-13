@@ -15,3 +15,15 @@ A cold browser adds 0.25 to 0.33 s; the export already holds one, so the guard r
 Finding for the build: the naive diff flags 113 to 1,355 elements, not just slide 3's paragraph, because the
 engine itself changes kept slides by position (page numbers, progress bar, agenda list). The real guard
 must skip those engine-made differences.
+
+## The built check (lib/export/lens-guard.js), 2026-12-13
+
+Run inside `lattice deck.md out.pdf --lens <id>`, in the export's browser; printed as `lens check: … (render …, compare …)`.
+
+| Deck | Kept / full | Render both decks | Compare | Guard total | Export |
+|---|---:|---:|---:|---:|---:|
+| semantic-testing + an approved `brief` | 36 / 38 | 0.63 s | 0.50 s | 1.1 s | about 25 s |
+| system-design-foundations + `half` | 116 / 232 | 0.81 s | 1.39 s | 2.2 s | 72 s |
+
+Every kept slide pairs once the engine's position marks are removed from the pairing key. No false alarm on either deck
+with harmless CSS; `section:nth-of-type(3) p { display: none }` refuses, naming page 3.

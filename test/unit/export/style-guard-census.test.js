@@ -64,6 +64,12 @@ const CENSUS = {
 			'bytes read off disk rather than author text, but a file the page did not write, so each ' +
 			'half is guarded where it is embedded.',
 	},
+	'lib/export/lens-guard.js': {
+		guards: 1,
+		why:
+			'the #2053 check (lens export) renders the deck and the lens deck in the export\'s browser to compare computed ' +
+			'style; its page embeds the export\'s own stylesheet, which carries author CSS, so the one sheet is guarded.',
+	},
 	'lib/export/player-core.mjs': {
 		guards: 3,
 		why:

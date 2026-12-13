@@ -412,7 +412,7 @@ the new `broken` (§3.4).
 | link definitions | a definition a kept slide uses is kept, wherever it was; the rest are removed |
 | `<style>` blocks in removed slides | removed; their effect on kept slides is caught by the approval render (§4.3) and by #2053's check (§12) |
 | the `lenses:` block and lens tags | removed: they describe other lenses |
-| speaker notes, `@say` narration, private comments | removed unless the lens is exported for a presenter (`stripNotesFromSource`, `lib/authoring/notes-core.js:1208`; `stripChannelsFromSource`, `:1741`) |
+| speaker notes, `@say` narration, private comments | removed unless the lens is exported for a presenter (`stripNotesFromSource`, `lib/authoring/notes-core.js:1208`; `stripChannelsFromSource`, `:1741`). As built, by the caller: lib/core imports no notes kernel, so `--lens` turns on `--strip-notes` and `--strip-say` (the audited strip) and `--lens-notes` keeps them |
 | other front-matter keys (title, author, custom keys) | kept only if the engine reads them to render, from an allowlist in the adapter; the author can keep more per lens |
 | the result | re-parsed; it must hold exactly the lens's slides, or `materialize` refuses |
 
@@ -795,9 +795,19 @@ So the design fixes it in two places:
    differ) into the v2 pre-image as one more field; `--lens` export re-runs the check and refuses when its digest is
    not the approved one.
 
-Each lens inside a hand-over is a materialized document (§5.1), so the player gets the same check. The guard does not
-exist on `main` (`lib/core/lens-export.mjs` and `crossSlideDrift` are absent). #2053 stays open until the `--lens` slice
-proves both of its cases against the full deck.
+Each lens inside a hand-over is a materialized document (§5.1), so the player gets the same check.
+
+**Built (2026-12-13, #4137, slice 4).** `lib/export/lens-guard.js` renders both decks with the CLI's own engine in the
+export's browser and compares, per element of each kept slide, `display`, `visibility`, `opacity`, the box size, and what
+`::before` and `::after` draw with every digit folded (page numbers change by design). Kept slides pair by their markup
+with the engine's position marks removed (page numbers and stamps, a section's progress dots, a divider's "2 of 5"
+marker, `data-lat-section`); on a 38-slide and a 232-slide deck every kept slide pairs. Measured: 1.1 s at 38 slides and
+2.2 s at 232, against exports of 15 s and 72 s, over the 1 s the desk aimed for, so "every export or at approval only"
+went to the owner (#4137 issuecomment-7677472576); the default, every export, is what is built. Until approval v2 binds a
+digest (slice 6), any difference refuses the export. Both #2053 cases are tested through the real CLI
+(test/integration/export/lens-export.test.js): the hidden sentence comes back at 770×36 pixels, as #2053 measured, and
+the confidential mark goes. One finding: the engine's own `section::after` outranks deck CSS, so #2053's mark on the
+section itself no longer shows in any render; on an element inside the slide it does, and the check catches it.
 
 ## 13. Designs considered
 
@@ -824,7 +834,7 @@ and carries its bench numbers.
 | 1 | **Spine slice 1, building the `Doc` shape** (built 2026-12-12, `feat/lente-doc-shape`) (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
 | 2 | **Spine slice 5**: `applyOps` (built 2026-12-12, `feat/lente-apply-ops`; as built in §8.1) | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here (slice 2, counts and `pages`, built 2026-12-12 on `feat/lente-apply-ops`) | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
-| 4 | **`materialize` and `--lens`** for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
+| 4 | **`materialize` and `--lens`** (built 2026-12-13, `feat/lente-materialize`, #4137) for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
 | 5 | **Sections, the outline, titles, section and pane ops** (titles and the outline built 2026-12-12, `feat/lente-titles`; section and pane ops wait on slice 2's `applyOps`): the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
 | 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |

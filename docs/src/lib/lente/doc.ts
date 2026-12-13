@@ -148,6 +148,17 @@ export interface DocAdapter<S = unknown> {
 	readonly rules: DocRules;
 	/** The text side of `apply` (./apply.ts). Absent: the host cannot apply ops (every changeset is INVALID). */
 	readonly writer?: DocWriter<S>;
+	/** The text side of `materialize` (./materialize.ts). Absent: the host cannot materialize a lens. */
+	readonly cut?: DocCut<S>;
+}
+
+/** The host's half of `materialize` (2026-12-11 note §5.2): the source of a deck holding only units `keep`, in author
+ *  order, with what the host must carry onto them (settings earlier units pass in, definitions they use) and nothing
+ *  else of the removed units, the lens registry or its tags. Lente re-parses the result and refuses it unless it holds
+ *  exactly `keep.length` shown units. Private channels (speaker notes, narration) are the caller's to strip, with the
+ *  host's own audited strip, so the cut never holds a second copy of what counts as private. */
+export interface DocCut<S> {
+	cut(doc: Doc<S>, keep: readonly number[]): string;
 }
 
 /** What one transition changed, so no caller diffs two outlines (§2.2). Ids are this session's. */

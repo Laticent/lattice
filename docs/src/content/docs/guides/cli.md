@@ -289,6 +289,21 @@ npx lattice deck.md deck.html --fluid
 
 If you pass both `--fluid` and `--player`, `--player` wins.
 
+### Send one reader view as its own file
+
+A reader view hides slides in the Studio and the player, but the file still holds
+them. `--lens` exports one view with the other slides left out of the file. The
+view must be approved in the Studio's Reader views panel, and unchanged since:
+
+```sh
+npx lattice deck.md board.pdf --lens brief
+```
+
+Speaker notes and say lines stay home; add `--lens-notes` for your own copy. If the
+deck's CSS picks a slide by its position (`section:nth-of-type(3)`), dropping slides
+moves that styling onto another slide, so the export refuses and names the page.
+Select the slide by a class instead.
+
 ### Keep the source inside the PDF
 
 `--embed-source` attaches the deck's Markdown to the PDF. Anyone with the PDF

@@ -223,7 +223,28 @@ else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GAT
   unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand. `applyOps` is a free function,
   so a host that only types loads none of it.
 
-Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), and its writer
+### One lens out, withheld: `materialize`
+
+A reader lens hides; a file sent outside the room must withhold. `materialize(doc, lensId)` returns the text of a
+document holding that lens and nothing else, or the one reason it cannot:
+
+```ts
+import { materialize } from '@laticent/lente';
+
+const r = materialize(doc, 'brief');
+if (r.ok) { r.text; r.members; }   // the new document, and the ids of the units it keeps
+else { r.reason; }                 // unknown, hidden, unapproved, empty, drifted or broken
+```
+
+- **Only a reader-eligible lens leaves**: approved, current, not staged, not empty. Hidden units leave first.
+- **The host writes the text** (`adapter.cut`): what earlier units pass in, definitions the kept units use, and nothing
+  of the removed units or the lens registry. Private channels (notes) are the caller's to strip with its own audited
+  strip.
+- **The result is checked, not trusted.** It is cut again and must hold exactly the lens's units, each shown, or the
+  answer is `broken`. `lensKeep(doc, lensId)` is the selection alone.
+
+Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), its cut
+`lib/core/lente-cut.mjs`, and its writer
 `docs/src/lib/lente-write.mjs`. The package's own tests
 hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
 [`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
@@ -238,6 +259,7 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |
+| `materialize.ts` | `materialize` and `lensKeep`: one lens out as its own document, over the host's `cut` |
 | `builder.ts` | the fluent `lens()` front door — a pass-through over `project.ts` (read-path only) |
 | `suggest.ts` | the suggest path — the no-AI heuristic rule table (a separate module) |
 | `validate.ts` | `unknownLensTokens`, `validateRegistry`, `validateLadder`, `rebaseLensTags` |

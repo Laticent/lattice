@@ -17,10 +17,13 @@ export type { LensView } from './builder.js';
 export { lens } from './builder.js';
 // The Doc — one open document, immutable per revision, advanced by `type` and `applyOps` (engineering/decisions/
 // 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
-export type { Applied, Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
+export type { Applied, Change, DeckSource, Doc, DocAdapter, DocCut, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
 export { applyOps, openDoc, pages, rendered } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
+// Materialize — one lens out as its own deck, withheld rather than hidden (2026-12-11 note §5.2).
+export type { Materialized, MaterializeReason } from './materialize.js';
+export { lensKeep, materialize } from './materialize.js';
 // Read path — pure, deterministic, never reaches the suggester.
 export { approvalHash, deeperLens, ladderRungs, lensEligibility, lensEscapees, lensIndices, lensKind, lensPairs, lensSlides, readerLenses } from './project.js';
 // Registry — parse / emit / upsert the front-matter `lenses:` block (Lente is its sole writer).

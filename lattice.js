@@ -225,6 +225,12 @@ OPTIONS
                           generated narration.
                           Orthogonal to --strip-notes — a speaker note is never a
                           narration source, so neither flag can leak the other's channel
+      --lens ID           Export one approved reader view and nothing else: the
+                          other slides are left out of the file. Refuses an
+                          unapproved or changed view, and a deck whose CSS would
+                          restyle a kept slide once the others are gone. Notes and
+                          say lines are removed
+      --lens-notes        With --lens, keep notes and say lines (the presenter's copy)
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
       --grid              Draw the A1-H8 grid over every picture, the cells
@@ -718,6 +724,13 @@ function parseArgs(argv) {
 }
 
 const { flags, positional } = parseArgs(process.argv.slice(2));
+// `--lens <id>` sends a copy outside the room: speaker notes and say lines go with everything else private, through the
+// one audited strip below (`--strip-notes`, `--strip-say`), unless `--lens-notes` asks for the presenter's copy
+// (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2).
+if (flags.lens && !flags['lens-notes']) {
+  flags['strip-notes'] = true;
+  flags['strip-say'] = true;
+}
 
 // THE PLUGINS THIS RUN SWITCHES OFF — one list, handed to BOTH the engine and the plugins' CLI
 // bakes (plugin-system phase D: the bake used to get none, so a plugin the engine switched off
@@ -1226,7 +1239,35 @@ function readFileOrDie(p, label) {
   }
 }
 
-const mdRaw = readFileOrDie(mdFile, 'source markdown');
+// Under `--lens`: the deck as written and the lens's deck, for the #2053 check (`checkLensStyle`).
+let LENS_DECKS = null;
+const mdRaw = lensSource(readFileOrDie(mdFile, 'source markdown'));
+/**
+ * `--lens <id>`: the deck holding that one approved lens and nothing else (#1853; the state machine note §5.2). Every
+ * later step reads this text, so a slide outside the lens is in no output, not merely hidden. A lens that is unknown,
+ * staged, unapproved, empty or changed since approval refuses the export with its reason (fail closed).
+ */
+function lensSource(src) {
+  if (!flags.lens) return src;
+  const { materialize, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));
+  if (r.ok) {
+    if (!QUIET) console.log(`  lens "${flags.lens}": ${r.members.length} slide(s) kept; everything else is left out of the file`);
+    LENS_DECKS = { full: src, cut: r.text };
+    return r.text;
+  }
+  const why = {
+    unknown: 'the deck has no lens with that id (its front matter names them under `lenses:`)',
+    hidden: 'the lens is staged (`hidden: true`), so it is not offered to readers',
+    unapproved: 'the lens has never been approved; open it in the Studio\'s Lenses panel, preview it and approve it',
+    empty: 'the lens has no slide a reader would see',
+    drifted: 'the deck changed since the lens was approved; preview and approve it again',
+    broken: `the lens could not be cut out cleanly${r.detail ? ` (${r.detail})` : ''}; please report the deck`,
+  }[r.reason];
+  console.error(`error: --lens ${flags.lens}: nothing exported, because ${why}.`);
+  process.exit(1);
+}
 // PRINT canvas is stamped by `--print` OR by an image set's `--image-mode print`
 // (one `color-mode: print` path, so the whole set renders the B&W-safe handout).
 // The source transform lives in the kernel (lib/core/resolve-color-mode.js) so it
@@ -3976,10 +4017,41 @@ async function renderExport({ hardened }) {
   };
 
   try {
+    if (LENS_DECKS && !(await checkLensStyle(browser))) {
+      await closeBrowser();
+      // The export HTML is already on disk (the deliverable for `.html`, the raster page otherwise): a refused lens
+      // leaves no file behind.
+      fs.rmSync(outHtml, { force: true });
+      process.exit(1);
+    }
     return await renderBody(browser, g, closeBrowser);
   } finally {
     await closeBrowser();
   }
+}
+
+/**
+ * THE #2053 CHECK (the state machine note §12): render the deck as written and the lens's deck in the export's browser
+ * and compare what a reader sees of every kept slide. CSS that selects a slide by position lands on another slide once
+ * slides are dropped; the export refuses rather than ship a slide that looks different from the one approved. Run once,
+ * whatever retries the export makes. True when the export may go on.
+ */
+let lensStyleVerdict = null;
+async function checkLensStyle(browser) {
+  if (lensStyleVerdict !== null) return lensStyleVerdict;
+  const { lensStyleDrift } = require('./lib/export/lens-guard.js');
+  const t0 = Date.now();
+  const decks = { css: deckStyle, full: engineSlides(LENS_DECKS.full), cut: engineSlides(LENS_DECKS.cut) };
+  const t1 = Date.now();
+  const r = await lensStyleDrift(browser, decks);
+  if (!QUIET) console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
+  if (r.unpaired.length && !QUIET) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
+  lensStyleVerdict = r.drift.length === 0;
+  if (!lensStyleVerdict) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. The deck's CSS probably selects slides by position (\`section:nth-of-type(3)\`); select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`).`);
+    for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+  }
+  return lensStyleVerdict;
 }
 
 /** Content types for a deck file the capture page reads from the deck folder (see `deckRelativeFile` in `renderBody`). */
