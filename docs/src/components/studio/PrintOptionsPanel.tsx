@@ -42,6 +42,7 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
+import { isDesktop, openFile, printsThroughPdf } from '../../lib/platform.js';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { OffFencesNotice } from './OffFencesNotice';
@@ -286,6 +287,8 @@ export function PrintOptionsPanel({
 	// (download.js `needsPdfToPrint`; 2026-06-14-deck-print-styling.md). iOS is one of them, and keeps its own words.
 	const ios = React.useMemo(() => isIOSLike(), []);
 	const pdfPrint = React.useMemo(() => needsPdfToPrint(), []);
+	// The Linux desktop app prints the PDF too, but opens it in one step: no tap to keep alive.
+	const viaPdf = React.useMemo(() => printsThroughPdf(), []);
 
 	const mountedRef = React.useRef(true);
 	const activeRef = React.useRef(active);
@@ -581,9 +584,18 @@ export function PrintOptionsPanel({
 	// because nothing awaits first). If a blocker nulls the open, DOWNLOAD instead — never
 	// navigate the Studio away. Used as the non-iOS / no-Web-Share fallback.
 	const openPdfTab = React.useCallback((url: string) => {
+		// The desktop app opens no tabs (it lets only its own pages in), so the PDF goes to the
+		// system viewer, where Print lives. If the viewer cannot be reached, the PDF is saved.
+		if (isDesktop()) {
+			void fetch(url)
+				.then((r) => r.blob())
+				.then((b) => openFile(pdfFilename(), b))
+				.then((r) => { if (r !== 'opened') { triggerDownload(url); notify('Could not open the PDF viewer, so the PDF was saved.'); } });
+			return;
+		}
 		const w = window.open(url, '_blank');
 		if (!w) { triggerDownload(url); notify(isIOSLike() ? 'Pop-up blocked: tap Save to keep the PDF.' : 'Pop-up blocked, so the PDF was saved instead.'); }
-	}, [triggerDownload]);
+	}, [triggerDownload, pdfFilename]);
 
 	// iOS tap 2 — hand the built PDF to the OS. `navigator.share({ files })` opens the native
 	// share sheet, where Print / AirPrint live, and it works across iOS browsers. This matters
@@ -612,7 +624,7 @@ export function PrintOptionsPanel({
 			// Desktop, plain 1-up: print the vector deck via a hidden HTML iframe → reliable
 			// dialog, no PDF. The iframe still needs ~1-2s to load fonts + run FIT before the
 			// dialog opens, so show the spinner across that prep and clear it when handed off.
-			if (nup === 1 && !handout) {
+			if (nup === 1 && !handout && !viaPdf) {
 				setBuilding('print');
 				setStatus('Preparing print…');
 				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current);
@@ -620,7 +632,8 @@ export function PrintOptionsPanel({
 			}
 			// Desktop, N-up / handout: the one-slide-per-page vector path can't grid or add a
 			// notes band, so build the PDF and open it in a tab to print from the viewer (falls
-			// back to a download if blocked).
+			// back to a download if blocked). The Linux app takes this path for every print
+			// (`printsThroughPdf` says why); the desktop app opens the PDF in the system viewer.
 			setBuilding('print');
 			buildPdf()
 				.then((url) => { if (mountedRef.current && activeRef.current) openPdfTab(url); })
@@ -638,7 +651,7 @@ export function PrintOptionsPanel({
 			.then(() => { if (mountedRef.current && activeRef.current) notify('PDF ready — tap “Open PDF” to print.'); })
 			.catch((e) => notify(messageForFailure(e, 'Could not build the PDF.'), { tone: 'error' }))
 			.finally(() => { if (mountedRef.current) { setBuilding(null); setStatus(''); } });
-	}, [render, building, pdfPrint, nup, handout, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
+	}, [render, building, pdfPrint, viaPdf, nup, handout, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
 
 	// A fresh render (no re-render in flight) is all either action needs to START — the PDF
 	// is built on click, not up front. Both drop the instant a color change begins.

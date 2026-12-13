@@ -80,3 +80,43 @@ async function saveDesktop(host, filename, data) {
 	}
 }
 
+
+/**
+ * Does Print go through the print PDF here, instead of the browser printing the page?
+ *
+ * True in the Linux desktop app. Its engine, WebKitGTK, prints a page on the paper its
+ * print dialog starts with (A4 or Letter by locale): it ignores CSS `@page` size and
+ * margin, prints a landscape sheet blank, and runs slides together across pages, so a
+ * 16:9 deck came out cropped on A4. The print PDF fixes the paper, the margin and one
+ * slide per page itself, and `openFile` hands it to the system PDF viewer to print.
+ * Windows (WebView2) honors `@page`, so it keeps the vector print.
+ *
+ * @param {string} [ua] the user agent; a parameter for the unit test
+ * @returns {boolean}
+ */
+export function printsThroughPdf(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) {
+	return isDesktop() && /\bLinux\b/.test(ua) && !/\bAndroid\b/.test(ua);
+}
+
+/**
+ * Open `data` in the app the OS picks for it (a PDF: the system PDF viewer).
+ *
+ * DESKTOP ONLY; returns `failed` in a browser, where nothing calls it. The bytes travel
+ * as a raw IPC body to the `open_file` command, the name in a header, as in `saveFile`.
+ *
+ * @param {string} filename
+ * @param {Blob} data
+ * @returns {Promise<'opened' | 'failed'>}
+ */
+export async function openFile(filename, data) {
+	const host = tauri();
+	if (!host) return 'failed';
+	try {
+		const bytes = new Uint8Array(await data.arrayBuffer());
+		await host.invoke('open_file', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
+		return 'opened';
+	} catch (err) {
+		console.error('[platform] open_file failed', err);
+		return 'failed';
+	}
+}

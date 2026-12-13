@@ -57,6 +57,36 @@ async fn save_file(app: tauri::AppHandle, window: tauri::Window, request: Reques
     Ok(true)
 }
 
+/// Open bytes the Studio produced in the app the OS picks for them (today: a print-ready
+/// PDF, opened in the system PDF viewer, where Print lives).
+///
+/// Why a seam: WebKitGTK (Linux) prints from a web page on the paper its print dialog
+/// starts with (A4 or Letter by locale). It ignores CSS `@page` size and margin, prints
+/// a landscape sheet blank, and does not break pages between flex items, so a 16:9 deck
+/// came out cropped on A4. The Studio's print PDF already fixes the paper, the margin and
+/// one slide per page; the system viewer then prints that file as it is.
+///
+/// The file goes to the OS temporary folder under `lattice-studio/`, named from the
+/// header the same way `save_file` names its dialog. A second print of the same deck
+/// overwrites the first. Returns once the viewer was asked to open it.
+#[tauri::command]
+async fn open_file(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("open_file expects a raw byte body".into());
+    };
+    let name = request
+        .headers()
+        .get(FILENAME_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
+        .unwrap_or_else(|| "untitled".into());
+    let dir = std::env::temp_dir().join("lattice-studio");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+    let path = dir.join(safe_file_name(&name));
+    std::fs::write(&path, bytes).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
 /// The dialog's suggested name, reduced to a bare file name that every OS accepts. The
 /// Studio builds names from deck titles and upload names, and either can hold a `/` (the
 /// dialog would read it as a folder) or a character Windows refuses in a name
@@ -271,7 +301,7 @@ pub fn run() {
         // plugin permissions (capabilities/default.json), so that call fails silently
         // and the link goes nowhere. Off, so the click reaches `on_new_window`.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
-        .invoke_handler(tauri::generate_handler![save_file, sign_in])
+        .invoke_handler(tauri::generate_handler![save_file, open_file, sign_in])
         .setup(|app| {
             let mut config = app
                 .config()

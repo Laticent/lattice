@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isDesktop, saveFile } from './platform';
+import { isDesktop, openFile, printsThroughPdf, saveFile } from './platform';
 
 // The platform seam's two hosts. The web half pins the property the whole design rests
 // on: the download link is clicked SYNCHRONOUSLY, inside the caller's user gesture. The
@@ -20,6 +20,11 @@ describe('saveFile — outside the desktop app', () => {
 
 	it('is not the desktop', () => {
 		expect(isDesktop()).toBe(false);
+	});
+
+	it('prints the page itself and opens nothing: a Linux browser is not the Linux app', async () => {
+		expect(printsThroughPdf('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/133.0')).toBe(false);
+		await expect(openFile('deck.pdf', new Blob(['%PDF']))).resolves.toBe('failed');
 	});
 
 	it('a plain browser download leaves the "ready" toast to its caller', async () => {
@@ -60,6 +65,25 @@ describe('saveFile — desktop host', () => {
 		expect(body).toBeInstanceOf(Uint8Array);
 		expect(new TextDecoder().decode(body)).toBe('# Hi');
 		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review — final.md');
+	});
+
+	it('openFile sends the bytes raw with the name in a header, and reports an IPC error as failed', async () => {
+		invoke.mockResolvedValueOnce(null);
+		expect(await openFile('Q3 review.pdf', new Blob(['%PDF']))).toBe('opened');
+		const [cmd, body, options] = invoke.mock.calls[0];
+		expect(cmd).toBe('open_file');
+		expect(new TextDecoder().decode(body)).toBe('%PDF');
+		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review.pdf');
+		const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+		invoke.mockRejectedValueOnce(new Error('no viewer'));
+		expect(await openFile('a.pdf', new Blob(['x']))).toBe('failed');
+		err.mockRestore();
+	});
+
+	it('prints through the PDF in the Linux app only: WebKitGTK ignores @page; Windows and macOS keep the vector print', () => {
+		expect(printsThroughPdf('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(true);
+		expect(printsThroughPdf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0')).toBe(false);
+		expect(printsThroughPdf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(false);
 	});
 
 	it('reports a dismissed dialog as cancelled and an IPC error as failed', async () => {
