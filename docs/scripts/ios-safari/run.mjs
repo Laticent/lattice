@@ -1565,35 +1565,85 @@ async function runPresentFillStageProbe(id) {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		// Present opens from a real click; a touch at the button is the fallback, as the keep-alive probe does.
-		const at = await call('latticeFillPresentAt()');
-		try {
-			await elementClick('latticeFillHelpers().presentButton()');
-			r.present = await call('latticeFillPresentOpen(30000)');
-		} catch (e) {
-			console.log(`${LABEL}: the Present click did not open Present (${String(e.message).slice(0, 160)}); a touch instead`);
-			await touchTap(at.x, at.y);
-			r.present = await call('latticeFillPresentOpen(30000)');
+		// Present: a real click, then a touch at the button, then a script click (Present itself needs no gesture; the
+		// iPad Present-landscape suite opens it by script). Each attempt logs what the page received.
+		await call('latticeFillPresentAt()');
+		await call('latticeFillArmLog()');
+		const tries = [
+			['a real click', () => elementClick('latticeFillHelpers().presentButton()')],
+			['a touch', async () => {
+				const at = await call("latticeFillButtonAt('Present')");
+				console.log(`${LABEL}: Present at ${JSON.stringify(at)}`);
+				await touchTap(at.x, at.y);
+			}],
+			['a script click', () => call('latticeFillHelpers().presentButton().click()')],
+		];
+		const seen = [];
+		for (const [how, act] of tries) {
+			try {
+				await act();
+				r.present = await call('latticeFillPresentOpen(15000)');
+				r.presentBy = how;
+				break;
+			} catch (e) {
+				seen.push(`${how}: ${(await call('latticeFillLog()')).events}`);
+				console.log(`${LABEL}: ${how} did not open Present (${String(e.message).slice(0, 120)})`);
+			}
 		}
+		r.presentLog = seen.join(' | ');
+		if (!r.present) throw new Error('Present never opened');
 		const consoleHandle = await wd('GET', `/session/${id}/window`);
 		const before = await wd('GET', `/session/${id}/window/handles`);
-		await elementClick("latticeFillHelpers().button('Stage')");
+		const newWindow = async (tries) => {
+			for (let i = 0; i < tries; i++) {
+				const now = await wd('GET', `/session/${id}/window/handles`);
+				r.windows = now.length;
+				const h = now.find((x) => !before.includes(x));
+				if (h) return h;
+				await sleep(500);
+			}
+			return null;
+		};
+		// The Stage opens a window, which Safari allows only on a real gesture: a click, then a touch. Never a script click.
+		const stageSeen = [];
+		await call('latticeFillLog()');
 		let stageHandle = null;
-		for (let i = 0; i < 120 && !stageHandle; i++) {
-			const now = await wd('GET', `/session/${id}/window/handles`);
-			stageHandle = now.find((h) => !before.includes(h)) || null;
-			r.windows = now.length;
-			if (!stageHandle) await sleep(500);
+		try {
+			await elementClick("latticeFillHelpers().button('Stage')");
+		} catch (e) {
+			stageSeen.push(`a real click threw (${String(e.message).slice(0, 80)})`);
 		}
+		stageHandle = await newWindow(30);
+		if (stageHandle) r.stageBy = 'a real click';
+		else {
+			stageSeen.push(`a real click: ${(await call('latticeFillLog()')).events}`);
+			const at = await call("latticeFillButtonAt('Stage')");
+			console.log(`${LABEL}: Stage at ${JSON.stringify(at)}`);
+			await touchTap(at.x, at.y);
+			stageHandle = await newWindow(30);
+			if (stageHandle) r.stageBy = 'a touch';
+			else stageSeen.push(`a touch: ${(await call('latticeFillLog()')).events}`);
+		}
+		r.stageLog = stageSeen.join(' | ');
 		if (!stageHandle) throw new Error(`no Stage window opened (${r.windows} windows)`);
 		await switchTo(stageHandle);
 		r.stage = await call('latticeFillStageReady(90000)');
 		await switchTo(consoleHandle);
 		r.button = await call('latticeFillButton(30000)');
+		await call('latticeFillLog()');
 		await elementClick("latticeFillHelpers().button('Fill Stage')");
 		// The console waits up to 1.5 s for the Stage's answer before its notice; read both once that has passed.
 		await sleep(2500);
 		r.notice = await call('latticeFillNotice()');
+		r.fillLog = (await call('latticeFillLog()')).events;
+		// A click the console never received reached nothing: press again by touch, once.
+		if (!/click@[^ ]*:Fill Stage/.test(r.fillLog)) {
+			const at = await call("latticeFillButtonAt('Fill Stage')");
+			await touchTap(at.x, at.y);
+			await sleep(2500);
+			r.notice = await call('latticeFillNotice()');
+			r.fillLog = `a real click: ${r.fillLog} | a touch: ${(await call('latticeFillLog()')).events}`;
+		}
 		shot('console-after-press');
 		await switchTo(stageHandle);
 		r.afterPress = await call('latticeFillStageState(3000)');

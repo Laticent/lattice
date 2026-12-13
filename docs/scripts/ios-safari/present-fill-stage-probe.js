@@ -8,6 +8,8 @@
  *   latticeFillPresentAt()         once the Studio has hydrated: where the driver's real click opens Present
  *   latticeFillPresentOpen(ms)     Present is open; the Stage launcher is offered (an iPad is at or above `md`)
  *   latticeFillButton(ms)          the console's Fill Stage once the Stage has reported: `data-stage-fill` and `aria-pressed`
+ *   latticeFillArmLog() / latticeFillLog()  what the page received of the driver's gestures (a missed tap vs a dead one)
+ *   latticeFillButtonAt(label)     where a visible button sits, for a WebDriver touch
  *   latticeFillNotice()            the console's notices (the "Tap or click the Stage once" line on the hint path)
  * Stage window (opened by the driver's real click on Stage):
  *   latticeFillStageReady(ms)      the Stage's own script has run (`data-stage-ready`); what its browser says it can do
@@ -67,6 +69,40 @@ async function latticeFillButton(ms = 30000) {
 	return { state: fill.getAttribute('data-stage-fill'), pressed: fill.getAttribute('aria-pressed') === 'true', disabled: fill.disabled };
 }
 
+/** Log what the page receives of the driver's next gestures (target, coordinates), to tell a missed tap from a dead one. */
+function latticeFillArmLog() {
+	if (window.__fillLog) return { armed: true };
+	window.__fillLog = [];
+	for (const type of ['pointerdown', 'touchstart', 'touchend', 'click']) {
+		document.addEventListener(
+			type,
+			(e) => {
+				const t = e.target instanceof Element ? e.target : null;
+				const b = t?.closest('button');
+				const p = e.changedTouches?.[0] || e;
+				window.__fillLog.push(`${type}@${Math.round(p.clientX ?? -1)},${Math.round(p.clientY ?? -1)}:${b ? b.getAttribute('aria-label') || b.textContent.trim().slice(0, 20) : t?.tagName || '?'}${e.isTrusted ? '' : '(script)'}`);
+			},
+			true,
+		);
+	}
+	return { armed: true };
+}
+
+function latticeFillLog() {
+	const log = window.__fillLog || [];
+	window.__fillLog = [];
+	return { events: log.join(' ') || 'no event' };
+}
+
+/** Where a visible button sits, in CSS px of the viewport (for a WebDriver touch). */
+function latticeFillButtonAt(label) {
+	const h = latticeFillHelpers();
+	const b = label === 'Present' ? h.presentButton() : h.button(label);
+	if (!b) return null;
+	const r = b.getBoundingClientRect();
+	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), vv: window.visualViewport ? `${Math.round(visualViewport.offsetLeft)},${Math.round(visualViewport.offsetTop)} x${visualViewport.scale}` : '' };
+}
+
 function latticeFillNotice() {
 	return { text: [...document.querySelectorAll('[role="status"], [aria-live]')].map((n) => (n.textContent || '').trim()).filter(Boolean).join(' | ') };
 }
@@ -94,15 +130,15 @@ function latticeFillChecks(r) {
 	const s = (name, pass, detail) => ({ name, pass: !!pass, detail });
 	const path = r.afterPress?.full ? 'one press' : r.afterPress?.hint ? 'the hint, then a tap' : 'neither';
 	return [
-		s('Present opens on the iPad, with the Stage launcher offered', r.present?.open && r.present?.stageOffered, r.present ? `${r.present.width} px` : 'Present never opened'),
-		s('the Stage window opens and its script runs', r.stage?.ready, r.windows ? `${r.windows} windows` : ''),
+		s('Present opens on the iPad, with the Stage launcher offered', r.present?.open && r.present?.stageOffered, r.present ? `${r.present.width} px, opened by ${r.presentBy || '?'}` : `Present never opened; the page saw: ${r.presentLog || '?'}`),
+		s('the Stage window opens and its script runs', r.stage?.ready, `${r.windows || '?'} windows, opened by ${r.stageBy || 'nothing'}${r.stageLog ? `; the page saw: ${r.stageLog}` : ''}`),
 		s('the Stage says its browser can fill the screen', r.stage?.can, r.stage ? `fullscreenEnabled ${r.stage.can}, unprefixed ${r.stage.unprefixed}` : ''),
 		s('the console offers Fill Stage', r.button?.state === 'can' && !r.button?.disabled, r.button ? `data-stage-fill=${r.button.state}` : ''),
-		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint, `path: ${path}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}`),
+		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint, `path: ${path}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}`),
 		s('the Stage ends full screen', r.end?.full, r.taps ? `taps: ${r.taps}` : 'no tap needed'),
 		s('the hint is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
 		s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : ''),
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillChecks });
