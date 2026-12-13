@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-13T18:57:32Z
+updated: 2026-12-13T19:17:47Z
 budget: 3 agent runs (Opus) of 4 for S6 (trio done; the card grader is the 4th)
 goal: S6 sync v1 behind the flag
 waits_on: none
@@ -31,7 +31,8 @@ Unit: 28 sync tests green, 12/12 with six suites at once twice; failing arms rec
 units/hour bursty typing, 15,195 at one save per 30 s. E2E: the first desktop run carried a deck A→B and then stopped
 on a spec bug (a reloaded tab is paused until the chip is tapped). Second run: desktop and gecko carried the deck,
 edits both ways and the offline edit; they failed only because Drive's deck.md lags a push behind (the spec now polls),
-and webkit-phone left the Library sheet open (now closed the house way, c3d4a5b). Third run in flight.
+and webkit-phone left the Library sheet open (now closed the house way, c3d4a5b). Now green: 3/3 on desktop, webkit-phone, gecko; 6/6 with --repeat-each 2 at 6 workers; the failing arm (A never
+reconnects) fails at the poll for A's edit. P1 done.
 Usage level: unknown (no utilization in the transcript's rate_limit events; get_session shows `allowed`).
 
 ## Open questions
@@ -39,7 +40,7 @@ Usage level: unknown (no utilization in the transcript's rate_limit events; get_
   open, cross-path dedup move to an S6b slice. To be put to the owner as one ❓ card with the merge ask.
 
 ## Next steps, in order
-1. **P1 · E2E green on desktop, webkit-phone, gecko**
+1. **P1 · E2E green on desktop, webkit-phone, gecko (done)**
    - why: §10's proof for slice 6 (two contexts, offline and back)
    - where: docs/e2e/drive-sync.spec.ts
    - done when: green on 3 projects, repeat, load
