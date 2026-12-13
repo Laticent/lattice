@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: fix-title-lint-e2e-reds
 state: working
-updated: 2026-12-13T19:02:07Z
+updated: 2026-12-13T19:04:22Z
 budget: 0 agent runs (Opus)
 goal: three docs e2e reds on main since
-waits_on: owner A/B/C on the compose-empty-deck paste test (asked via the Flake Desk)
+waits_on: owner A/B/C, compose title row
 unblocks: none
 ---
 
@@ -26,10 +26,10 @@ unblocks: none
 ## Next steps, in order
 1. **P1 · compose-empty-deck paste red**
    - why: red on main
-   - where: docs/e2e/compose-empty-deck.spec.ts:159, docs/src/components/studio/ComposeView.tsx (title row), engineering/decisions/2026-11-17-compose-empty-deck.md §4
+   - where: compose-empty-deck:159, first-pane:168
    - done when: green on desktop and mobile per the owner's pick
    - evidence: failing arm, 10x alone, 4x5 under load
-   - verify: cd docs && npx playwright test --project=desktop --retries=0 --trace off e2e/compose-empty-deck.spec.ts
+   - verify: both specs, desktop + mobile
 2. **P2 · PR, CI, raise loop, card**
 
 ## Gotchas met
