@@ -466,3 +466,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   120 of 120 under load afterwards.
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
+
+## The Linux desktop app prints a 16:9 deck cropped on A4
+
+- **Symptom:** in Lattice Studio Desktop on Linux, a page's `window.print()` (the Print drawer's hidden frame)
+  comes out on A4 or Letter portrait with both sides of every slide cut off, and slide 2 starts on page 1.
+- **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
+  `@page` size and margin, prints a landscape GTK page setup as blank pages, and does not break pages between
+  flex items. Setting the paper from Rust in the WebView's `print` signal does not save it: landscape is blank, and a
+  handler that calls `print()` itself prints the main frame, not the iframe that asked (only the default handler
+  prints that frame).
+- **Fix:** the Linux app prints the Print drawer's PDF and opens it in the system PDF app (`printsThroughPdf` and
+  `openFile` in `docs/src/lib/platform.js`, `open_file` in `desktop/src-tauri/src/lib.rs`; PR #4138). To drive the
+  app in this container: `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver
+  HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`. Click Share sheet items with a
+  WebDriver element click, not a script `.click()`, and wait until their spinners are gone.
+- **Removable when:** WebKitGTK honors `@page` size and pagination in print.
