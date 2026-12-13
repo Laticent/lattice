@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-13T18:27:15Z
+updated: 2026-12-13T18:30:15Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
 waits_on: PR 4 (S10) merging, for S13
@@ -32,7 +32,7 @@ None.
 3. **P3 · S13 Compose and derived addresses** once PR 4 merges
 
 ## Gotchas met
-None.
+- #4071 turned 3 docs e2e specs red on main (compose-empty-deck.spec.ts:159). 🧪 Flake session_01DPMMjEvRgdLLZL6gqE1uxC owns the fix: write none here. If S13 changes Compose's title row or the title-missing ranges, message that session first (desk, 2026-12-13 18:30Z).
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
