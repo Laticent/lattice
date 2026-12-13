@@ -297,8 +297,8 @@ describe('cc-snapshot', () => {
     assert.match(first.missing.join('\n'), /summaries-1\.json: get_session\(session_ME\) \(this session: below the stop/);
     assert.match(first.missing.join('\n'), /summaries-2\.json: get_session\(session_OLDDESK\) \(scheduled task Desk check-in: below the stop/);
     files['summaries-1.json'] = [
-      { ccr: { id: 'session_ME', title: 'ME', session_status: 'SESSION_STATUS_RUNNING', status_bucket: 'SESSION_STATUS_BUCKET_WORKING' } },
-      { id: 'session_OLDDESK', title: '🧹 Stale Desk', session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'close #3523' } },
+      { ccr: { id: 'session_ME', title: 'ME', tags: [], session_status: 'SESSION_STATUS_RUNNING', status_bucket: 'SESSION_STATUS_BUCKET_WORKING' } },
+      { id: 'session_OLDDESK', title: '🧹 Stale Desk', tags: ['desk:stale'], session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'close #3523' } },
     ];
     const { snapshot, missing } = buildSnapshot(files, { now: NOW, me: 'session_ME' });
     assert.deepEqual(missing, []);
@@ -349,5 +349,44 @@ describe('cc-snapshot', () => {
     // A gone read saved as JSON by hand works the same way.
     const json = { ...stopped(), 'summaries-1.json': { id: 'session_X', gone: true } };
     assert.deepEqual(buildSnapshot(json, { now: NOW, me: 'session_CC' }).snapshot.gone, ['session_X']);
+  });
+  test('stop, checker round 3: a command center below the stop keeps its title and tags, so ROLE sees it', async () => {
+    const { boot } = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+    const base = [
+      '## sessions pages=1 stop=all-archived rows=1',
+      'session_NEW|new worker||IDLE|IDLE|2026-12-13|',
+      '## triggers has_more=false rows=1',
+      'Command center check-in|session_OLDCC|2026-12-13T01:00:00Z',
+      '## asks rows=0',
+      '## summaries rows=2',
+      'session_ME|RUNNING|WORKING||me|',
+    ].join('\n');
+    const withCc = (line) => parseDigest(`${base}\n${line}`).files;
+    // No title and tags: refused, never "free".
+    const bare = buildSnapshot(withCc('session_OLDCC|IDLE|IDLE|'), { now: NOW, me: 'session_ME' });
+    assert.equal(bare.snapshot, null);
+    assert.match(bare.missing.join(), /session_OLDCC is live below the stop: its summaries read needs its title and tags/);
+    // With them: ROLE names the old command center and boot stays read-only.
+    const { snapshot, missing } = buildSnapshot(withCc('session_OLDCC|IDLE|IDLE||🛰️ Command Center|command-center ui:pinned'), { now: NOW, me: 'session_ME' });
+    assert.deepEqual(missing, []);
+    const text = boot({ ...snapshot, prs: {} });
+    assert.match(text, /^ROLE held by 🛰️ Command Center \[session_OLDCC\]/m);
+    assert.doesNotMatch(text, /move the command center's scheduled tasks to this session/);
+  });
+
+  test('stop, checker round 3: a GONE read of a listed session or of me, or an archived read of me, is refused', () => {
+    const files = stopped({ 'summaries-1.json': [{ id: 'session_DESK', gone: true }] });
+    assert.match(buildSnapshot(files, { now: NOW, me: 'session_CC' }).missing.join(), /session_DESK: a summaries read says GONE, but a page read listed it/);
+    files['summaries-1.json'] = [{ id: 'session_CC', gone: true }];
+    assert.match(buildSnapshot(files, { now: NOW, me: 'session_CC' }).missing.join(), /session_CC: a summaries read says GONE, but it is this session/);
+    files['summaries-1.json'] = [{ id: 'session_CC', session_status: 'SESSION_STATUS_ARCHIVED' }];
+    assert.match(buildSnapshot(files, { now: NOW, me: 'session_CC' }).missing.join(), /says archived, but it is this session/);
+  });
+
+  test('stop, checker round 3: a BLOCKED session below the stop with no summary stays an owner question', () => {
+    const files = stopped({ 'summaries-1.json': { id: 'session_OLDB', title: 'old desk', tags: [], session_status: 'SESSION_STATUS_IDLE', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED' } });
+    const { snapshot, missing } = buildSnapshot(files, { now: NOW, me: 'session_CC' });
+    assert.deepEqual(missing, []);
+    assert.match(snapshot.sessions.find((s) => s.id === 'session_OLDB').post_turn_summary.needs_action, /blocked.*ask it what it needs/);
   });
 });

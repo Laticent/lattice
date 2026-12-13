@@ -36,6 +36,7 @@
  *   the ❓ item, one per line
  *   ## summaries rows=0
  *   session_…|IDLE|REVIEW_READY|what it needs, or empty
+ *   session_…|IDLE|BLOCKED|needs|title|tag tag   (a live session below the stop: its title and tags too)
  * The last session field is the row's post_turn_summary.needs_action, or its status_detail when its
  * status_category is need_input; empty means the row had a summary that needs nothing; `?` means the
  * row carried no summary (the builder then asks for a summaries line). A summaries line may name a
@@ -97,7 +98,7 @@ export const DIGEST = {
   sessions: ['id', 'title', 'tags', 'status', 'bucket', 'created', 'needs'],
   triggers: ['name', 'session', 'next'],
   asks: ['ask'],
-  summaries: ['id', 'status', 'bucket', 'needs'],
+  summaries: ['id', 'status', 'bucket', 'needs', 'title', 'tags'], // title and tags: below the stop only
 };
 const statusOf = (v) => (/^SESSION_STATUS_/.test(v) ? v : `SESSION_STATUS_${v}`);
 /** A get_session read that answered "not found": the digest's GONE, or `{id, gone: true}` saved by hand. */
@@ -138,7 +139,8 @@ export function parseDigest(text) {
     if (String(sec.lines.length) !== sec.attrs.rows) missing.push(`digest.txt: "## ${name}" says rows=${sec.attrs.rows ?? '?'} but has ${sec.lines.length} line(s)`);
     rows[name] = sec.lines.map((l) => {
       const parts = name === 'asks' ? [l] : l.split('|');
-      if (parts.length !== fields.length) missing.push(`digest.txt: a ${name} line has ${parts.length} field(s), not ${fields.length}: "${l.slice(0, 50)}"`);
+      const ok = parts.length === fields.length || (name === 'summaries' && parts.length === 4);
+      if (!ok) missing.push(`digest.txt: a ${name} line has ${parts.length} field(s), not ${name === 'summaries' ? '4 (or 6 below the stop)' : fields.length}: "${l.slice(0, 50)}"`);
       return Object.fromEntries(fields.map((f, i) => [f, (parts[i] ?? '').trim()]));
     });
   }
@@ -165,7 +167,7 @@ export function parseDigest(text) {
     },
     'triggers.json': { data: (rows.triggers || []).map((r) => ({ name: r.name, enabled: true, persistent_session_id: r.session, next_run_at: r.next })), has_more: sections.triggers?.attrs.has_more === 'false' ? false : null },
     'asks.json': (rows.asks || []).map((r) => r.ask),
-    ...(rows.summaries?.length ? { 'summaries-1.json': rows.summaries.map((r) => ({ id: r.id, session_status: statusOf(r.status), status_bucket: bucketOf(r.bucket), post_turn_summary: summaryOf(r.needs) ?? {} })) } : {}),
+    ...(rows.summaries?.length ? { 'summaries-1.json': rows.summaries.map((r) => ({ id: r.id, session_status: statusOf(r.status), status_bucket: bucketOf(r.bucket), ...(summaryOf(r.needs) ? { post_turn_summary: summaryOf(r.needs) } : {}), ...(r.title || r.tags ? { title: r.title, tags: r.tags ? r.tags.split(/\s+/) : [] } : {}) })) } : {}),
   };
   return { files, missing };
 }
@@ -218,6 +220,11 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     if (!reads.some((r) => r?.id)) missing.push(`${n}: not a get_session result (no id); save each result as returned`);
     for (const r of reads) if (r?.id) filled.set(r.id, r);
   }
+  // A read cannot contradict what is known: a page row proves the session exists, and `me` is running.
+  for (const [id, g] of filled) {
+    if (g.gone && (seen.has(id) || id === me)) missing.push(`${id}: a summaries read says GONE, but ${id === me ? 'it is this session' : 'a page read listed it'}; read it again`);
+    else if (id === me && !isLive({ session_status: g.session_status })) missing.push(`${id}: a summaries read says archived, but it is this session; read it again`);
+  }
   // Each read still needed gets its own new file, numbered after the last one saved.
   let nextSummary = (summaryFiles[summaryFiles.length - 1]?.i || 0) + 1;
   for (const s of sessions) {
@@ -240,13 +247,18 @@ export function buildSnapshot(files, { now, me = null } = {}) {
     const known = new Map();
     if (me) known.set(me, 'this session');
     for (const r of t.data || []) if (r?.persistent_session_id && !known.has(r.persistent_session_id)) known.set(r.persistent_session_id, `scheduled task ${r.name || '?'}`);
-    for (const [id, why] of known) {
+    for (const [id, why] of known) if (!seen.has(id) && !filled.has(id)) missing.push(`summaries-${nextSummary++}.json: get_session(${id}) (${why}: below the stop, on no page read)`);
+    for (const [id, g] of filled) {
       if (seen.has(id)) continue;
-      const g = filled.get(id);
-      if (!g) missing.push(`summaries-${nextSummary++}.json: get_session(${id}) (${why}: below the stop, on no page read)`);
-      else if (!g.gone && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
+      if (!g.gone && isLive({ session_status: g.session_status })) {
+        // Checker, 2026-12-13: without its tags a command center below the stop read as "free" and
+        // boot said to take its scheduled tasks; without its title a holder matched no PR.
+        if (!Array.isArray(g.tags) || !g.title) missing.push(`${id} is live below the stop: its summaries read needs its title and tags (digest: id|status|bucket|needs|title|tags)`);
+        const summary = g.post_turn_summary ?? g.external_metadata?.post_turn_summary;
+        const blocked = { needs_action: 'blocked, and its get_session holds no summary: ask it what it needs' };
+        sessions.push(structuredClone({ ...g, post_turn_summary: summary ?? (/BLOCKED/.test(g.status_bucket || '') ? blocked : {}) }));
+      }
     }
-    for (const [id, g] of filled) if (!seen.has(id) && !known.has(id) && !g.gone && isLive({ session_status: g.session_status })) sessions.push(structuredClone({ ...g, post_turn_summary: g.post_turn_summary ?? g.external_metadata?.post_turn_summary ?? {} }));
   }
 
   if (missing.length) return { snapshot: null, missing };
