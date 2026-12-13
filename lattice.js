@@ -6378,7 +6378,7 @@ async function composePdfInPage(g, page) {
     return null;
   }
   try {
-    const wasm = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm')).toString('base64');
+    const wasm = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm')).toString('base64');
     await g(() => page.addScriptTag({ content: fs.readFileSync(bundle, 'utf8') }), 'load the PDF writer');
     // THE CAMERA is the one piece each host supplies. Here it is Chrome itself: the page
     // calls back into Node, which screenshots the slide as it stands (the drawn text and
