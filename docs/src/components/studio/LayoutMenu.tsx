@@ -61,13 +61,20 @@ export type LayoutMenuProps = {
 	onClose: () => void;
 	/** The slide's title, or null while it is read (or when the menu has none to offer). */
 	title?: LayoutTitle | null;
-	/** Write a confirmed title into the slide's record. */
-	onTitle?: (title: string) => void;
+	/** Write a confirmed title into the slide's record; resolves true when it was written. */
+	onTitle?: (title: string) => Promise<boolean> | undefined;
 };
 
 
 export function LayoutMenu(props: LayoutMenuProps) {
-	const { open, phone, anchor, onClose } = props;
+	const { open, phone, anchor } = props;
+	// CLOSING KEEPS WHAT WAS CHOSEN, a title the author typed included: the body hands its unsaved, edited words here, and any
+	// close writes them first. An untouched guess is not the author's choice and is never written this way.
+	const pendingTitle = React.useRef<(() => void) | null>(null);
+	const onClose = () => {
+		pendingTitle.current?.();
+		props.onClose();
+	};
 	// The button says whether its menu is open (aria-expanded), as a disclosure does.
 	React.useEffect(() => {
 		if (!anchor) return;
@@ -82,7 +89,7 @@ export function LayoutMenu(props: LayoutMenuProps) {
 		if (wasOpen.current && !open && anchor?.isConnected) anchor.focus({ preventScroll: true });
 		wasOpen.current = open;
 	}, [anchor, open]);
-	const body = <LayoutMenuBody {...props} />;
+	const body = <LayoutMenuBody {...props} onClose={onClose} pendingTitle={pendingTitle} />;
 	if (phone) {
 		return (
 			<PanelSheet persistent open={open} onOpenChange={(o) => !o && onClose()} width="md">
@@ -138,13 +145,24 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 	);
 }
 
-function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle }: LayoutMenuProps) {
+function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle, pendingTitle }: LayoutMenuProps & { pendingTitle: React.MutableRefObject<(() => void) | null> }) {
 	const [confirm, setConfirm] = React.useState<string | null>(null);
-	// The title field's words, and whether the author has typed in it: an untouched guess is never written.
+	// The title field's words, and whether the author has typed in it: a guess is written only on Save or Enter, never on close.
 	const [draft, setDraft] = React.useState('');
 	const [edited, setEdited] = React.useState(false);
 	const shownTitle = title && !title.heading ? title.recorded || title.guess || '' : '';
 	const [titleFrom, setTitleFrom] = React.useState(shownTitle);
+	const saveTitle = () => {
+		const t = draft.replace(/\s+/g, ' ').trim();
+		if (!title || title.heading || !t || t === title.recorded) return;
+		// Written: the field takes the slide's next reading, whatever the writer made of the words (it may escape some).
+		void onTitle?.(t)?.then((ok) => {
+			if (!ok) return;
+			setEdited(false);
+			setTitleFrom('\u0000');
+		});
+	};
+	pendingTitle.current = open && edited ? saveTitle : null;
 	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
 	if (titleFrom !== shownTitle) {
 		setTitleFrom(shownTitle);
@@ -194,7 +212,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 	React.useEffect(() => {
 		if (!open) return;
 		const id = requestAnimationFrame(() => {
-			const el = root.current?.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]') ?? root.current?.querySelector<HTMLElement>('[data-nav]');
+			const el = root.current?.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]') ?? root.current?.querySelector<HTMLElement>('[data-nav]:not(input)');
 			el?.focus({ preventScroll: true });
 		});
 		return () => cancelAnimationFrame(id);
@@ -274,10 +292,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 							setDraft(t);
 							setEdited(true);
 						}}
-						onSave={() => {
-							const t = draft.replace(/\s+/g, ' ').trim();
-							if (t && t !== title.recorded) onTitle?.(t);
-						}}
+						onSave={saveTitle}
 					/>
 				)}
 				{looks.length > 1 && (
@@ -456,12 +471,13 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 			live = false;
 		};
 	}, [titleKey, compose]);
-	const titleNow = title && menu && title.index === menu.index ? title.value : null;
 	const onTitle = (t: string) => {
-		const index = menu?.index;
-		if (index === undefined) return;
-		void compose.current?.setTitle(index, t).then((ok) => {
+		// The slide the menu is showing, held through a render where Compose cannot read it (as the rows are, below).
+		const index = shown.current?.menu.index;
+		if (index === undefined) return undefined;
+		return compose.current?.setTitle(index, t).then((ok) => {
 			if (ok && visit.current?.index === index) visit.current.titled = t;
+			return ok;
 		});
 	};
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
@@ -488,7 +504,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const cls = getClassTokens(end)[0] ?? 'content';
 		// Say what the visit changed: a title alone is not a new layout.
 		const named = done.titled ? `titled “${done.titled}”` : '';
-		const sameLayout = end.replace(/<!--[\s\S]*?-->/g, '') === done.start.replace(/<!--[\s\S]*?-->/g, '') && cls === (getClassTokens(done.start)[0] ?? 'content') && getClassTokens(end).join(' ') === getClassTokens(done.start).join(' ');
+		const sameLayout = end.replace(/<!--[\s\S]*?-->/g, '') === done.start.replace(/<!--[\s\S]*?-->/g, '') && getClassTokens(end).join(' ') === getClassTokens(done.start).join(' ');
 		const said = named && sameLayout ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
 		notifyAction(said, {
 			label: 'Undo',
@@ -501,6 +517,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	};
 	const s = shown.current;
 	if (!s) return null;
+	const titleNow = title && title.index === s.menu.index ? title.value : null;
 	// Open while there is a request for a slide the menu can show. A render where Compose cannot read the slide for a moment
 	// (its view rebuilt, a resync after a save's echo) keeps the menu on the slide it is showing: closing and reopening for
 	// that one render would reset the open question under the author's finger (the menu treats each open as a new visit).

@@ -11,7 +11,7 @@ state: working
 updated: 2026-12-13T20:09:10Z
 budget: 0 agent runs (Opus)
 goal: three docs e2e reds on main since
-waits_on: checker on af37c7f
+waits_on: none
 unblocks: none
 ---
 
@@ -28,7 +28,7 @@ None.
 - 2026-12-13, command center event 6310818d-01a0-4b76-afef-cb0c76c62913: "move it into the slide editor popup where you select variants and modifiers". Built in af37c7f.
 
 ## Next steps, in order
-1. **P1 · checker, then ready for review**
+1. **P1 · ready for review, CI green** (checker done: 4 findings fixed)
    - why: a multi-file Studio change
    - where: #4150
    - done when: checker clean, CI green

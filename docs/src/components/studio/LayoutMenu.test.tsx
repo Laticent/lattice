@@ -105,6 +105,21 @@ describe('the layout menu’s title field', () => {
 		expect(setTitle).toHaveBeenCalledWith(0, 'Figures, 2026');
 	});
 
+	it('a close keeps an edited title, and never writes an untouched guess', async () => {
+		const first = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		await screen.findByRole('textbox', { name: 'Title' });
+		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		expect(first.setTitle).not.toHaveBeenCalled();
+	});
+
+	it('Done writes the words the author typed', async () => {
+		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
+		fireEvent.change(field, { target: { value: 'Figures that matter' } });
+		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		expect(setTitle).toHaveBeenCalledWith(0, 'Figures that matter');
+	});
+
 	it('shows no field on a slide with a heading', async () => {
 		open({ heading: true, recorded: '', guess: null });
 		await screen.findByRole('button', { name: 'Done' });
