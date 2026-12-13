@@ -203,4 +203,27 @@ vault uses it, so the page never parses 10 MB or runs a 122 ms search on the thr
 plan's "restore under 1 s at 5,000 decks" holds at full speed and not at 4x; meanwhile ⌘K matches deck titles, and a
 search asked before the index is up answers once it is. Both throttled figures are emulation (§UNVERIFIED).
 
-S4 (docs ⌘K on MiniSearch, Pagefind out) follows.
+**S4, the docs ⌘K.** Pagefind is off (`pagefind: false` in astro.config.mjs). `scripts/build-search-index.mjs`
+writes `dist/search/docs-index.json` after `astro build`: every page that marks an element `data-pagefind-body`
+(Starlight still sets it on each docs page, so the name outlived Pagefind), its text less md-twins.mjs's DROP list.
+The settings both sides share live in `src/lib/docs-search.mjs`; ⌘K loads `docs-search-client.ts` and the index on
+its first query. `check:search-index` reads the new file, with the same built-page count and floor of 186.
+
+Measured on the built site, both engines over the same 190 pages and the 44 graded docs queries
+(`node tools/search-bakeoff/docs-index.mjs`; Pagefind from the last build that still made its index):
+
+| | NDCG@10 | known | typo | prefix |
+|---|---|---|---|---|
+| MiniSearch, as shipped | **80.1** | 82.7 | 70.2 | 76.5 |
+| MiniSearch, before hyphen-joining | 78.8 | 83.7 | 54.7 | 76.5 |
+| Pagefind | 70.7 | 80.4 | 16.7 | 73.1 |
+
+- **Hyphenated words are also indexed joined**, so "frontmatter" finds a page that says `front-matter`. It lifted
+  the held-out third from 70.1 to 74.1. Field weights 3/2/1 were already best in a sweep of title 3–6 and headings
+  1.5–3.
+- **One download.** The index is 951 KB, fetched once and cached; Pagefind fetched 211 KB on the first search and
+  more on each new query (684 KB over the 44 queries, §Cost).
+- A result row shows the first heading holding a matched word, else the page's description.
+
+The 75 pages built beyond the bake-off's 115 (plugin Learn pages, specs) compete for the same queries, and the
+graded set counts them as not relevant, so these numbers sit a little under the bake-off's.
