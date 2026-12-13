@@ -83,7 +83,7 @@ A NEED YOU item has, in order:
   discussed the topic for 4 hours or more (owner, 2026-12-13): what they need to know
   first, in up to 4 lines, so the question reads cold. Skip it otherwise.
 - **why**: one line on what is at stake.
-- **constraints** (the explainer), up to 3 `must:` lines that any answer has to respect
+- **constraints** (the explainer), up to 3 constraints, each a `must:` line of up to 3 wrapped lines, that any answer has to respect
   ("no new step for the owner"), so each option can be read against them.
 - **two or three options**, one bullet each: the label, what it buys (`gains`) and
   what it costs (`costs`), and optionally what you do next (`next`). Use a measured

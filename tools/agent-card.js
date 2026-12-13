@@ -700,7 +700,9 @@ class Page {
   /** Wrapped lines from `wrap`, with the length and word-width checks. */
   push(lines, where, maxLines, label) {
     if (lines.length > maxLines) {
-      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); split it into two fields`);
+      // A field with no sibling to split into (the explainer's one background) is shortened instead.
+      const fix = label === 'background' ? `shorten it to ${maxLines} lines` : 'split it into two fields';
+      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); ${fix}`);
     }
     this.lines.push(...lines);
   }

@@ -890,7 +890,9 @@ test('the explainer (owner, 2026-12-13): a decision may carry background and up 
   assert.equal(renderCard(many).ok, false, 'four constraints is too many');
   const long = explain(load('decision'));
   long.decisions[0].background = 'word '.repeat(60).trim();
-  assert.equal(renderCard(long).ok, false, 'a background over its line budget is refused');
+  const tooLong = renderCard(long);
+  assert.equal(tooLong.ok, false, 'a background over its line budget is refused');
+  assert.match(tooLong.errors.join('\n'), /shorten it to 4 lines/, 'with a fix that exists: one background has no sibling to split into');
   const plain = load('decision');
   delete plain.decisions[0].background;
   delete plain.decisions[0].constraints;
