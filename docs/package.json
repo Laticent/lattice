@@ -164,7 +164,7 @@
     "proxy-agent": "^8.0.3",
     "puppeteer-core": "^25.19.0",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "private": true
 }
