@@ -11,7 +11,7 @@ tags:
   - pr:4164
 line: cabina-core
 state: working
-updated: 2026-12-13T22:04:12Z
+updated: 2026-12-13T22:26:19Z
 budget: 3 agent runs (Opus); line total 11 of 11
 goal: K2, the approval core and two adapters, behavior unchanged
 waits_on: none
@@ -24,6 +24,8 @@ github), the Lattice entry tools/cabina/gates/owner-merge-gate.mjs, and tools/bu
 writes the one-file gate (build:check step). The adversarial trio ran (red-team, inversion, checker); every
 finding is fixed in that commit or logged as K3-K5 scope on #4058. Gate tests unchanged and green; gate-diff
 agrees with main over 400,000 checks; a live run on PR 4164 gave the same four answers as main's gate.
+c4fae8f fixes CodeQL's one alert (high): the afk regex could backtrack exponentially on "im\t"; the
+redundant "im" is gone, same language (200,000 strings agree), gate-diff still agrees. ci green on a524709.
 
 Takeover authority: owner event 9bff0fda-cd59-457e-a5a7-ea1b54857bfc (command center
 session_01DPMMjEdJoA1BcdPpUq9DMd): the cabina-core line moved from the other account's sessions to this one.
