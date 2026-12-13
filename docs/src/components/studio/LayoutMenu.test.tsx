@@ -154,4 +154,29 @@ describe('the close toast after a title-only visit', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 		expect(notifyAction).toHaveBeenCalledWith('Slide 1 is titled “Figures”.', expect.anything());
 	});
+
+	it('a close that writes typed words says so once the write lands, and its Undo puts the slide back', async () => {
+		vi.mocked(notifyAction).mockClear();
+		const info = { current: 'stats', fit: () => 'keeps', original: {} };
+		const restoreLayout = vi.fn(() => true);
+		const handle = {
+			layoutOf: () => info,
+			starterEditable: () => true,
+			applyLayout: vi.fn(() => true),
+			restoreLayout,
+			titleOf: vi.fn(async () => ({ heading: false, recorded: '', guess: 'By the numbers' })),
+			setTitle: vi.fn(async () => true),
+		} as unknown as ComposeHandle;
+		const anchor = document.createElement('button');
+		document.body.append(anchor);
+		render(<LayoutMenuHost req={{ slideIndex: 0, anchor }} onDone={vi.fn()} compose={{ current: handle }} slides={[STATS]} components={components} frontMatter="" axes={{}} phone={false} preview={{ options: {} as never }} />);
+		const field = await screen.findByRole('textbox', { name: 'Title' });
+		fireEvent.change(field, { target: { value: 'Figures' } });
+		// Done, with the slides prop never updated: the host reads the slide from Compose after the write.
+		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		await vi.waitFor(() => expect(notifyAction).toHaveBeenCalledWith('Slide 1 is titled “Figures”.', expect.anything()));
+		const [, action] = vi.mocked(notifyAction).mock.calls[0] as unknown as [string, { onClick: () => void }];
+		action.onClick();
+		expect(restoreLayout).toHaveBeenCalledWith(0, info.original);
+	});
 });

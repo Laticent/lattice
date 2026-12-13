@@ -3096,6 +3096,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				return !heading;
 			});
 			if (heading) return { heading, recorded: '', guess: null };
+			// The menu is about to show a title field: fetch the writer now, so a Save or a close writes at once (./title-writer).
+			if (!titleWriter) void loadTitleWriter().then((w) => (titleWriter ??= w));
 			const recorded = String(readMetaField(((first.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
 			if (recorded) return { heading, recorded, guess: null };
 			// The guess comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide again once

@@ -40,6 +40,8 @@ import { applyVariant, componentLooks, variantActive } from './slide-variants';
 export type LayoutChoice = { name: string; when: string; sample: string };
 /** One look of the current layout: its token ('' is the default look), its label, and whether it is the one in effect. */
 export type LayoutLook = { token: string; label: string; on: boolean };
+/** A title a close is writing: its words, and the write. */
+export type PendingTitle = { title: string; written: Promise<boolean> };
 /** The slide's title as the menu reads it (`ComposeHandle.titleOf`): with a heading, the menu shows no field. */
 export type LayoutTitle = { heading: boolean; recorded: string; guess: string | null };
 
@@ -58,7 +60,8 @@ export type LayoutMenuProps = {
 	preview: { options: SingleSlideOptions; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string };
 	onLook: (token: string) => void;
 	onPick: (name: string, fresh: boolean) => void;
-	onClose: () => void;
+	/** The menu closed. `pending` is a title the author typed and the close is writing (`written` resolves once it lands). */
+	onClose: (pending?: PendingTitle) => void;
 	/** The slide's title, or null while it is read (or when the menu has none to offer). */
 	title?: LayoutTitle | null;
 	/** Write a confirmed title into the slide's record; resolves true when it was written. */
@@ -70,11 +73,8 @@ export function LayoutMenu(props: LayoutMenuProps) {
 	const { open, phone, anchor } = props;
 	// CLOSING KEEPS WHAT WAS CHOSEN, a title the author typed included: the body hands its unsaved, edited words here, and any
 	// close writes them first. An untouched guess is not the author's choice and is never written this way.
-	const pendingTitle = React.useRef<(() => void) | null>(null);
-	const onClose = () => {
-		pendingTitle.current?.();
-		props.onClose();
-	};
+	const pendingTitle = React.useRef<(() => PendingTitle | undefined) | null>(null);
+	const onClose = () => props.onClose(pendingTitle.current?.());
 	// The button says whether its menu is open (aria-expanded), as a disclosure does.
 	React.useEffect(() => {
 		if (!anchor) return;
@@ -145,22 +145,25 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 	);
 }
 
-function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle, pendingTitle }: LayoutMenuProps & { pendingTitle: React.MutableRefObject<(() => void) | null> }) {
+function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle, pendingTitle }: LayoutMenuProps & { pendingTitle: React.MutableRefObject<(() => PendingTitle | undefined) | null> }) {
 	const [confirm, setConfirm] = React.useState<string | null>(null);
 	// The title field's words, and whether the author has typed in it: a guess is written only on Save or Enter, never on close.
 	const [draft, setDraft] = React.useState('');
 	const [edited, setEdited] = React.useState(false);
 	const shownTitle = title && !title.heading ? title.recorded || title.guess || '' : '';
 	const [titleFrom, setTitleFrom] = React.useState(shownTitle);
-	const saveTitle = () => {
+	const saveTitle = (): PendingTitle | undefined => {
 		const t = draft.replace(/\s+/g, ' ').trim();
-		if (!title || title.heading || !t || t === title.recorded) return;
+		if (!title || title.heading || !t || t === title.recorded) return undefined;
+		const written = onTitle?.(t);
+		if (!written) return undefined;
 		// Written: the field takes the slide's next reading, whatever the writer made of the words (it may escape some).
-		void onTitle?.(t)?.then((ok) => {
+		void written.then((ok) => {
 			if (!ok) return;
 			setEdited(false);
 			setTitleFrom('\u0000');
 		});
+		return { title: t, written };
 	};
 	pendingTitle.current = open && edited ? saveTitle : null;
 	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
@@ -292,7 +295,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 							setDraft(t);
 							setEdited(true);
 						}}
-						onSave={saveTitle}
+						onSave={() => void saveTitle()}
 					/>
 				)}
 				{looks.length > 1 && (
@@ -337,7 +340,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 			</PreviewPool>
 			</div>
 			<div className="sticky bottom-0 flex justify-end border-t border-border bg-popover px-3 py-2">
-				<button type="button" data-nav="" onClick={onClose} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-[var(--on-accent)]">
+				<button type="button" data-nav="" onClick={() => onClose()} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-[var(--on-accent)]">
 					Done
 				</button>
 			</div>
@@ -496,26 +499,43 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		if (visit.current) visit.current.reshaped = true;
 		compose.current?.applyLayout(menu.index, { tokens, skeleton: starts ? target.skeleton : null });
 	};
-	const onClose = () => {
-		const done = visit.current;
-		visit.current = null;
-		onDone();
-		if (!done) return;
-		const end = slidesNow.current[done.index];
-		if (end === undefined || end === done.start) return;
-		const cls = getClassTokens(end)[0] ?? 'content';
-		// Say what the visit changed: a title alone is not a new layout.
-		const named = done.titled ? `titled “${done.titled}”` : '';
-		const said = named && !done.reshaped ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
+	const announce = (said: string, undo: () => boolean) =>
 		notifyAction(said, {
 			label: 'Undo',
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
-				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
-				if (!ok) notify("That slide changed, so the layout wasn't undone.");
+				if (!undo()) notify("That slide changed, so the layout wasn't undone.");
 			},
 		});
+	// Say what the visit changed: a title alone is not a new layout.
+	const wording = (done: Visit, cls: string) => {
+		const named = done.titled ? `titled “${done.titled}”` : '';
+		return named && !done.reshaped ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
 	};
+	const onClose = (pending?: PendingTitle) => {
+		const done = visit.current;
+		visit.current = null;
+		onDone();
+		if (!done) return;
+		if (pending) {
+			// The close is writing a title the author typed. The deck's slides reach this host on a later render, so read the slide
+			// from Compose once the write lands, and hold the Undo to that very slide node: any later edit makes a new one.
+			void pending.written.then((ok) => {
+				if (ok) done.titled = pending.title;
+				const c = compose.current;
+				const info = c?.layoutOf(done.index);
+				if (!c || !info || (!done.titled && !done.reshaped)) return;
+				const node = info.original;
+				announce(wording(done, info.current), () => c.layoutOf(done.index)?.original === node && c.restoreLayout(done.index, done.original));
+			});
+			return;
+		}
+		const end = slidesNow.current[done.index];
+		if (end === undefined || end === done.start) return;
+		const cls = getClassTokens(end)[0] ?? 'content';
+		announce(wording(done, cls), () => slidesNow.current[done.index] === end && !!compose.current?.restoreLayout(done.index, done.original));
+	};
+
 	const s = shown.current;
 	if (!s) return null;
 	const titleNow = title && title.index === s.menu.index ? title.value : null;

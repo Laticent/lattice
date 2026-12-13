@@ -187,3 +187,31 @@ test('@crosswidth @webkit-phone @gecko each layout preview fits inside its frame
 	expect(overflow.length, 'the menu lists layouts with previews').toBeGreaterThan(0);
 	for (const [i, px] of overflow.entries()) expect(px, `preview ${i + 1} is wider than its frame`).toBeLessThanOrEqual(0.5);
 });
+
+// THE TITLE FIELD (lente §3.4; moved into this menu from a row on each slide's top edge, owner 2026-12-13). Slide 1 has no
+// heading, so the menu offers a title: the guess, tagged, written only when the author confirms it, into the slide's record.
+test('@crosswidth @webkit-phone @gecko a slide with no heading names itself in the menu, and a close keeps typed words', async ({ page }) => {
+	await openDeck(page);
+	await ghost(page, 0).click();
+	const field = menu(page).getByRole('textbox', { name: 'Title' });
+	// The guess comes from the lint core, loaded on demand; nothing is written for it.
+	await expect(field).not.toHaveValue('', { timeout: 20_000 });
+	await expect(menu(page).getByText('Guess', { exact: true })).toBeVisible();
+	expect(await deckSource(page)).not.toContain('title=');
+	await field.fill('The whole idea');
+	await field.press('Enter');
+	await expect.poll(() => deckSource(page)).toContain('title=The whole idea');
+	expect(await deckSource(page)).toContain('layout=big-number');
+	await expect(menu(page).getByText('Guess', { exact: true })).toHaveCount(0);
+	// Typed, then closed with Done: the close writes the words and says so, with one Undo.
+	await field.fill('One idea');
+	await menu(page).getByRole('button', { name: 'Done' }).click();
+	await expect(menu(page)).toBeHidden();
+	await expect.poll(() => deckSource(page)).toContain('title=One idea');
+	await pressNotice(page, /^Slide 1 is titled “One idea”\.$/);
+	await expect.poll(() => deckSource(page)).not.toContain('title=');
+	// A slide with a heading shows no field: its heading is its title.
+	await ghost(page, 2).click();
+	await expect(menu(page).getByRole('button', { name: 'Done' })).toBeVisible();
+	await expect(menu(page).getByRole('textbox', { name: 'Title' })).toHaveCount(0);
+});
