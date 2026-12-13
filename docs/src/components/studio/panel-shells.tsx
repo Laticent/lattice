@@ -156,6 +156,9 @@ export function SettingsFrame({
 										className={cn(navRow, phone && 'min-h-11 rounded-none px-3.5', active && 'bg-[var(--accent)] text-[var(--bg)] hover:bg-[var(--accent)]')}
 									>
 										<span className="min-w-0 flex-1 truncate">{s.label}</span>
+										{/* The space keeps the button's accessible name two words ("OpenRouter Not connected"): two inline spans
+										    would otherwise join as "OpenRouterNot connected". A flex row renders no whitespace-only text. */}
+										{st ? ' ' : null}
 										{st ? <span className={cn('shrink-0 text-[11.5px]', active ? 'text-[var(--bg)]' : st.tone === 'warn' ? 'font-semibold text-[var(--accent)]' : 'text-muted-foreground')}>{st.text}</span> : null}
 										{phone ? <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /> : null}
 									</button>

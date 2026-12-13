@@ -671,3 +671,19 @@ owe nothing here. See
 - **Found:** 2026-12-07, while counting Mermaid passes. Not an Astro bump: the guard is in every 7.x we
   have installed (7.4.7 before #3787, 7.4.14 after). The clone's history is too shallow to show when the
   draw frame first met it.
+
+## A docs test throws "Vitest cannot read the bytes of a jsdom Blob" on `URL.createObjectURL`
+
+- **Symptom:** under vitest 5, every docs test that makes an object URL from a `Blob` (a photo tile, a
+  poster, a backup download) fails with `TypeError: Vitest cannot read the bytes of a jsdom Blob`, or
+  times out waiting for a URL that never arrives (#4092: 23 tests in five Studio files).
+- **Cause:** vitest 5 swaps the global `URL` for one whose `createObjectURL` copies a jsdom `Blob` into a
+  Node `Blob`. To read the bytes it requires `jsdom/lib/generated/idl/utils.js` first (jsdom ≥ 28.1),
+  then `jsdom/lib/jsdom/living/generated/utils.js`. With `docs/` on jsdom 25 the first path is missing
+  from `docs/node_modules`, so Node climbs to the repository root's jsdom 29 and returns ITS
+  `implForWrapper`, which knows nothing of the docs copy's blobs.
+- **Fix:** keep `docs/` on the same jsdom line as the root (29.1.1 since the vitest 5 bump), so the first
+  path resolves inside `docs/`. A second jsdom copy in the tree brings this back.
+- **To check by hand:** `cd docs && node -p "require('module').createRequire(require.resolve('vitest/package.json')).resolve('jsdom/lib/generated/idl/utils.js')"`
+  must print a path under `docs/node_modules`.
+- **Found:** 2026-12-13, upgrading the docs to vitest 5.1.2.
