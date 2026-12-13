@@ -358,7 +358,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('hears the next outside press after the caller kept a finger tap that no click followed', () => {
+	it('hears the next outside press after the caller kept a finger tap that no click followed', async () => {
 		// A kept tap leaves nothing armed: the scrim path claims a tap only when it closes the sheet. Before, a kept
 		// finger tap with no click (Mobile Safari, or the gap) left the claim set, and it swallowed the NEXT outside
 		// press, one that never touched the scrim, so the caller never heard it and the sheet stayed open.
@@ -384,6 +384,9 @@ describe('PanelSheet — a tap on the scrim', () => {
 			ptr(document.body, 'pointerdown', 'mouse');
 			ptr(document.body, 'pointerup', 'mouse');
 			fireEvent.click(document.body, { clientX: 20, clientY: 20 });
+			// Radix (react-dismissable-layer 1.2.4+) reports an outside press from an UNTRUSTED click a microtask later; a
+			// browser's trusted click is still reported at once. Wait for that report, then assert on it.
+			await Promise.resolve();
 			expect(onInteractOutside).toHaveBeenCalledTimes(2);
 			expect(onOpenChange).toHaveBeenCalledWith(false);
 			unmount();
