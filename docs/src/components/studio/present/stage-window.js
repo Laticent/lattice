@@ -961,7 +961,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	 * the click's activation as far as the browser lets it reach another window. Chromium
 	 * declines the console's own request (measured), so the click is then DELEGATED to the
 	 * Stage, which asks for itself and fills in Chrome and Edge. Where that is refused too
-	 * (Safari, Firefox), the Stage takes its next tap or click as the request, and shows a
+	 * (Firefox; Safari where it refuses), the Stage takes its next tap or click as the request, and shows a
 	 * one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
 	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
 	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
@@ -989,14 +989,17 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		// The Stage answers `{full:"ask"}` by asking for full screen itself, and only when that is refused shows the
 		// tap hint and beats `ask`. The message DELEGATES this click's activation (Capability Delegation): Chrome and
 		// Edge then let the Stage fill in one press, with no hint (measured in Chromium: refused without `delegate`,
-		// filled with it). Safari and Firefox ignore `delegate`, refuse the Stage's request, and get the hint.
+		// filled with it). Firefox ignores `delegate`, refuses the Stage's request, and gets the hint; so does Safari
+		// where it refuses (Playwright WebKit fills from the console's own request; iPad Safari is not yet measured).
+		/** @type {(r: 'full'|'asked'|'none') => void} */
+		let finish = () => {};
 		const answer = new Promise((done) => {
 			const t = setTimeout(() => finish('none'), 1500);
-			function finish(/** @type {'full'|'asked'|'none'} */ r) {
+			finish = (r) => {
 				clearTimeout(t);
 				window.removeEventListener('message', hear);
 				done(r);
-			}
+			};
 			function hear(/** @type {MessageEvent} */ e) {
 				if (e.source !== w || e.origin !== location.origin || !e.data) return;
 				if (e.data.stage === 'full') finish('full');
@@ -1010,6 +1013,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 			try {
 				w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
 			} catch {
+				finish('none');
 				return 'none';
 			}
 		}

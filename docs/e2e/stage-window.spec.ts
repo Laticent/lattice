@@ -273,14 +273,15 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	test.skip(touch && !info.project.use.hasTouch, 'this project models a device with no touchscreen');
 	const { stage, dialog } = await openStage(page, context);
 	// iPad Safari declines a full-screen request made from another window, and ignores the console's delegated click.
-	// Stand that in with two refusals on the Stage root: the console's own request, then the Stage's attempt on the
-	// console's (delegated) click. The Stage's own tap afterwards is not refused.
+	// Stand that in with refusals on the Stage root until the cell lifts them: the console's own request, and the
+	// Stage's attempt on the console's (delegated) click, on every press. The Stage's own tap afterwards is not refused.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
-		let refusals = 2;
-		root.requestFullscreen = () => {
-			if (--refusals <= 0) delete (root as { requestFullscreen?: unknown }).requestFullscreen;
-			return Promise.reject(new TypeError('declined'));
+		const w = window as unknown as { __refuse: boolean };
+		w.__refuse = true;
+		root.requestFullscreen = function (this: Element, ...a: [FullscreenOptions?]) {
+			if (w.__refuse) return Promise.reject(new TypeError('declined'));
+			return Element.prototype.requestFullscreen.apply(this, a);
 		};
 	});
 	// Registered before the ask arms its own capture listener, so it runs first and the click never reaches it.
@@ -291,6 +292,21 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await expect(ask).toHaveText('Tap or click to fill the screen');
 	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	// A second press while the hint is up keeps it up and beats `ask` again, so the console repeats its notice.
+	// FALSIFIABLE: a Stage that ignores a press while it is already asking sends nothing, and this count stays 0.
+	await page.evaluate(() => {
+		const w = window as unknown as { __asks: number };
+		w.__asks = 0;
+		window.addEventListener('message', (e) => {
+			if (e.data?.stage === 'ask') w.__asks++;
+		});
+	});
+	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __asks: number }).__asks), { message: 'a second press drew no ask from the Stage' }).toBeGreaterThan(0);
+	await expect(ask).toHaveCount(1);
+	await stage.evaluate(() => {
+		(window as unknown as { __refuse: boolean }).__refuse = false;
+	});
 	await stage.bringToFront();
 	if (touch) await stage.locator('body').tap({ position: { x: 40, y: 40 } });
 	else await stage.locator('body').click({ position: { x: 40, y: 40 } });

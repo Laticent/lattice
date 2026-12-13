@@ -1078,7 +1078,20 @@ measured in Chromium). Chromium's Capability Delegation lets a click travel with
 refused without `delegate` and fills with it.
 
 So the console now sends `{full:"ask"}` with its click delegated, and the Stage first asks for full screen itself.
-Chrome and Edge fill in one press; the hint shows only when that request is refused (Safari and Firefox ignore
-`delegate`), and the Stage beats `ask` so the console's notice appears only then. Proof:
+Chrome and Edge fill in one press; the hint shows only when that request is refused (Firefox ignores
+`delegate` and refuses; so does Safari where it refuses), and the Stage beats `ask` so the console's notice appears only then. Proof:
 `docs/e2e/stage-window.spec.ts` "in Chromium one press of Fill Stage fills the Stage, with no hint" (red without
 `delegate`; 5 repeats at 4 workers green). Real Chrome or Edge on Windows: UNVERIFIED until the owner's next try.
+
+### 15.2 Review of 15.1 (2026-12-13)
+
+An independent review of efa948c found no blocking bug and three small gaps, fixed on the same PR:
+
+- **A second press while the hint was up was silent.** The Stage ignored a `{full:"ask"}` while it was already
+  asking, so the console waited out its 1.5-second answer and showed nothing. Now the Stage keeps the hint up for
+  another 20 seconds and beats `ask` again, and the console repeats its notice. Proof: the declined-press cells in
+  `docs/e2e/stage-window.spec.ts` count the second `ask` (0 without the fix).
+- **Safari is not simply "refuses".** In a standalone popup probe on Playwright WebKit (Linux), the console's own
+  request filled the Stage, and a message without `delegate` let it fill too. Firefox refused every variant. The text
+  now says "Firefox, and Safari where it refuses". iPad Safari stays UNVERIFIED.
+- **The answer listener now leaves at once** when both `postMessage` forms throw, rather than 1.5 seconds later.
