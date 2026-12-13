@@ -159,11 +159,46 @@ async function intrinsicSize(file: File): Promise<{ width: number; height: numbe
 	return { width: Math.round(+(w?.[1] ?? 1)) || 1, height: Math.round(+(h?.[1] ?? 1)) || 1 };
 }
 
-/** `jpegQ` is the JPEG quality on the libjpeg scale (`jpegTargetQuality`); a PNG or WebP ignores it. */
-function toBlob(canvas: HTMLCanvasElement, mime: string, jpegQ: number = JPEG_QUALITY_CAP): Promise<Blob> {
+function encodeCanvas(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
 	return new Promise((resolve, reject) => {
-		canvas.toBlob((b) => (b ? resolve(b) : reject(new MediaImportError('The browser could not encode that image.'))), mime, mime === 'image/jpeg' ? jpegQ / 100 : mime === 'image/webp' ? WEBP_QUALITY : undefined);
+		canvas.toBlob((b) => (b ? resolve(b) : reject(new MediaImportError('The browser could not encode that image.'))), mime, quality);
 	});
+}
+
+/**
+ * A JPEG whose OWN quality, read back from its quantization table (lastra `jpegQuality`), is at most `target` on the
+ * libjpeg scale. A browser's 0 to 1 setting is not that scale everywhere: Safari encodes through ImageIO, and an iPad
+ * simulator wrote tables that read q96 for 0.9 (harness run 49165753972 on #4153). So the setting is measured, not
+ * trusted: one encode at `target`, and only when it reads higher, a binary search down for the highest setting that
+ * reads at or under it (7 steps, the setting to within 0.01). Chromium and Firefox read back exact (q1 to q100), so
+ * they encode once. `encode` takes the 0 to 1 setting; `read` gives the quality, or null when it cannot be read, which
+ * counts as at the target (the old behavior) rather than failing the import.
+ */
+export async function encodeAtMostQuality(encode: (setting: number) => Promise<Blob>, target: number, read: (b: Blob) => Promise<number | null>): Promise<Blob> {
+	const first = await encode(target / 100);
+	const got = await read(first);
+	if (got === null || got <= target) return first;
+	let lo = 0.01;
+	let hi = target / 100;
+	let best: Blob | null = null;
+	for (let i = 0; i < 7; i++) {
+		const mid = (lo + hi) / 2;
+		const b = await encode(mid);
+		const q = await read(b);
+		if (q !== null && q <= target) {
+			best = b;
+			lo = mid;
+		} else hi = mid;
+	}
+	return best ?? encode(lo);
+}
+
+const readQuality = async (b: Blob) => jpegQuality(new Uint8Array(await b.arrayBuffer()));
+
+/** `jpegQ` is the JPEG quality on the libjpeg scale (`jpegTargetQuality`), held there by `encodeAtMostQuality`; a PNG or WebP ignores it. */
+function toBlob(canvas: HTMLCanvasElement, mime: string, jpegQ: number = JPEG_QUALITY_CAP): Promise<Blob> {
+	if (mime === 'image/jpeg') return encodeAtMostQuality((q) => encodeCanvas(canvas, mime, q), jpegQ, readQuality);
+	return encodeCanvas(canvas, mime, mime === 'image/webp' ? WEBP_QUALITY : undefined);
 }
 
 /** A JPEG's re-encode against its own cleaned bytes: the smaller is kept, so a photo already saved tight is never made

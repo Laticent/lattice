@@ -3,7 +3,7 @@
 // no image decoder, so a jsdom test would only confirm a stub); it is exercised on the real
 // Studio, not here.
 import { describe, expect, it } from 'vitest';
-import { classifyMedia, gifRefusal, JPEG_QUALITY_CAP, jpegTargetQuality, MAX_IMAGE_EDGE, mimeOf, planImage, uniqueName } from './media-import';
+import { classifyMedia, encodeAtMostQuality, gifRefusal, JPEG_QUALITY_CAP, jpegTargetQuality, MAX_IMAGE_EDGE, mimeOf, planImage, uniqueName } from './media-import';
 
 describe('mimeOf', () => {
 	it('trusts the browser’s type, else infers from the extension (iOS hands back HEIC with none)', () => {
@@ -72,6 +72,34 @@ describe('the picture policy', () => {
 		expect(jpegTargetQuality(75)).toBe(75);
 		expect(jpegTargetQuality(98)).toBe(90);
 		expect(jpegTargetQuality(null)).toBe(90);
+	});
+	// An encoder whose 0 to 1 setting reads back on its own scale: `scale(setting)` is the libjpeg quality its tables read as.
+	const fakeEncoder = (scale: (setting: number) => number) => {
+		const calls: number[] = [];
+		const encode = async (setting: number) => {
+			calls.push(setting);
+			return new Blob([String(Math.min(100, Math.max(1, Math.round(scale(setting)))))]);
+		};
+		const read = async (b: Blob) => Number(await b.text());
+		return { encode, read, calls };
+	};
+	it('encodes once where the setting is the libjpeg scale (Chromium, Firefox)', async () => {
+		const f = fakeEncoder((s) => s * 100);
+		expect(await f.read(await encodeAtMostQuality(f.encode, 90, f.read))).toBe(90);
+		expect(f.calls).toEqual([0.9]);
+	});
+	it('searches down where the scale runs high, as Safari ImageIO does (0.9 read q96), and lands at or just under the target', async () => {
+		const f = fakeEncoder((s) => s * 100 + 6);
+		const q = await f.read(await encodeAtMostQuality(f.encode, 90, f.read));
+		expect(q).toBeLessThanOrEqual(90);
+		expect(q).toBeGreaterThanOrEqual(88);
+		expect(f.calls.length).toBe(8);
+	});
+	it('holds a tight target too, and takes an unreadable quality as at the target', async () => {
+		const high = fakeEncoder((s) => s * 100 + 15);
+		expect(await high.read(await encodeAtMostQuality(high.encode, 60, high.read))).toBeLessThanOrEqual(60);
+		const blind = { encode: async () => new Blob(['x']), read: async () => null };
+		expect(await (await encodeAtMostQuality(blind.encode, 90, blind.read)).text()).toBe('x');
 	});
 	it('names the file and a way forward when it refuses a GIF', () => {
 		expect(gifRefusal('party.gif')).toMatch(/^party\.gif is a GIF.*PNG.*MP4/);
