@@ -136,3 +136,12 @@ describe('layout (§3.3)', () => {
     assert.deepEqual(parseLensRegistry(emitRegistry(reg)), reg);
   });
 });
+
+describe('the committed demo deck stays approved', () => {
+  it('examples/lens-export.md: its `board` view verifies under v2, so a change to what v2 hashes must re-approve it', async () => {
+    const fs = await import('node:fs');
+    const text = fs.readFileSync(new URL('../../../examples/lens-export.md', import.meta.url), 'utf8');
+    assert.match(text, /approved: "sha256v2:/);
+    assert.equal(docLensEligibility(open(text), 'board').status, 'ok');
+  });
+});
