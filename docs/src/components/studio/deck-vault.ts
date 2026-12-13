@@ -359,15 +359,106 @@ export class DeckVault {
 		});
 	}
 
-	/** Hear deck.md changes another tab made. */
+	/** Hear deck.md changes another tab made, and those sync made in this tab (`syncRefresh`, `syncAdopt`, `syncRemove`). */
 	watch(fn: (id: string, change: Change) => void): () => void {
-		return this.vault.watch((changes) => {
+		const own = (id: string, c: Change) => fn(id, c);
+		this.synced.add(own);
+		const off = this.vault.watch((changes) => {
 			for (const c of changes) {
 				if (c.origin !== 'remote') continue;
 				const m = /^Decks\/(.+)\.md$/.exec(c.path);
 				if (m) fn(m[1], c);
 			}
 		});
+		return () => {
+			this.synced.delete(own);
+			off();
+		};
+	}
+
+	// ── Sync (slice 6; lib/drive-sync/engine.ts `DeckHooks`) ──────────────────────────────────────────────────
+
+	private readonly synced = new Set<(id: string, change: Change) => void>();
+	private emitSynced(id: string, op: Change['op']) {
+		const c: Change = { op, path: deckPath(id), origin: 'remote' };
+		for (const fn of this.synced) fn(id, c);
+	}
+
+	/** Sync pulled doc files for `id`: apply them and rewrite deck.md from the merged doc. A deck new here is opened from
+	 *  its files; its deck.md is written from them, never adopted, so its text is not doubled. */
+	async syncRefresh(id: string): Promise<void> {
+		const { device, slot, clientID } = await this.me();
+		await this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			if (!files.some((e) => /\.yjsu?$/.test(e.path))) return;
+			const mine = this.pendingPath(id, device, slot, clientID);
+			let open = await this.docs.get(id)?.catch(() => null);
+			if (!open) {
+				// Not open in this tab: load from the files without reconciling, so a deck.md that trails them is rewritten
+				// rather than read as an outside edit.
+				open = await this.loadOpen(id, clientID, mine);
+				this.docs.set(id, Promise.resolve(open));
+			} else await this.catchUp(id, open, mine);
+			const before = await this.readDeck(id);
+			await this.writeReadable(id, open.doc);
+			if (before !== docText(open.doc)) this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Sync found deck.md edited outside Lattice: adopt it as a Yjs edit on a fork at `head` (§6.4), keyed by `key`
+	 *  (the stamp's state and the new text), so every device that adopts it makes the same items. */
+	async syncAdopt(id: string, text: string, head: string | null, key: string): Promise<void> {
+		const { device, slot, clientID } = await this.me();
+		await this.withDeckLock(id, async () => {
+			const open = await this.open(id);
+			const mine = this.pendingPath(id, device, slot, clientID);
+			await this.catchUp(id, open, mine);
+			const md = normalizeSourceText(text);
+			const adopted = head ? adoptOutside(open.doc, unb64(head), md, key) : null;
+			// No stamp to fork at: a three-way merge from the doc's text, which keeps local edits but is not idempotent
+			// across devices (lib/drive-sync/README.md, Known gaps).
+			const res = adopted ?? localSave(open.doc, docText(open.doc), md);
+			if (res.delta) await this.persistOwn(open, mine, res.delta);
+			await this.writeReadable(id, open.doc);
+			this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Sync heard another device delete the deck. */
+	async syncRemove(id: string): Promise<void> {
+		await this.remove(id);
+		this.emitSynced(id, 'remove');
+	}
+
+	/** This device's stamp for `id` as stored (the text sync uploads as `heads/<device>.json`), or null. */
+	async syncHead(id: string): Promise<string | null> {
+		try {
+			return await (await this.vault.read(headPath(id))).text();
+		} catch {
+			return null;
+		}
+	}
+
+	/** Promote every open deck whose minute is up (§6.4: at most one update file a minute), so its edits can sync. */
+	async promoteDue(): Promise<void> {
+		const { device, slot, clientID } = await this.me();
+		for (const [id, p] of this.docs) {
+			const open = await p.catch(() => null);
+			if (open?.own.length && this.now() - open.promotedAt >= PROMOTE_MS) {
+				await this.withDeckLock(id, () => (open.own.length ? this.promoteLocked(id, open, device, this.pendingPath(id, device, slot, clientID)) : Promise.resolve()));
+			}
+		}
+	}
+
+	/** The hooks the sync engine calls. */
+	syncHooks() {
+		return {
+			refresh: (id: string) => this.syncRefresh(id),
+			adopt: (id: string, text: string, head: string | null, key: string) => this.syncAdopt(id, text, head, key),
+			remove: (id: string) => this.syncRemove(id),
+			head: (id: string) => this.syncHead(id),
+			promoteDue: () => this.promoteDue(),
+		};
 	}
 }
 

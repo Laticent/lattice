@@ -1,0 +1,40 @@
+/**
+ * Which vault paths sync to Drive (design §6.1, §6.4; vault README). Pure; no imports.
+ *
+ * Synced: `Decks/`, `Library/` and each deck's doc files under `.lattice/decks/<id>/` (bases and update files).
+ * Never synced:
+ *   · `.lattice/backups/`: the workspace backup holds a copy of every deck and photo (vault README).
+ *   · `.lattice/decks/<id>/pending/`: one tab's edits since its last update file, rewritten on every save.
+ *   · `.lattice/decks/<id>/head.json`: this device's stamp. Drive gets its own copy as `heads/<device>.json`.
+ *   · `Library/Audio/`: in v1 it holds only the narration cache, which every device rebuilds; syncing it would trade
+ *     an eviction for a Drive trash on every device.
+ */
+
+/** Drive-only: each device's latest deck stamp, which an outside edit's adoption reads (§6.4, Outside edits). */
+export const HEADS_RE = /^\.lattice\/decks\/([^/]+)\/heads\/([^/]+)\.json$/;
+export const DECK_MD_RE = /^Decks\/([^/]+)\.md$/;
+export const DECK_FILE_RE = /^\.lattice\/decks\/([^/]+)\//;
+export const PENDING_RE = /^\.lattice\/decks\/([^/]+)\/pending\//;
+
+export function syncs(path: string): boolean {
+	if (DECK_MD_RE.test(path)) return true;
+	if (path.startsWith('Library/')) return !path.startsWith('Library/Audio/');
+	const m = /^\.lattice\/decks\/[^/]+\/(.+)$/.exec(path);
+	if (!m) return false;
+	return /^base-[0-9a-f]+\.yjs$/.test(m[1]) || /^updates\/[^/]+\.yjsu$/.test(m[1]);
+}
+
+/** Push and pull order: doc files first, assets, then deck.md last, so a deck.md never arrives ahead of the doc files it was written from. */
+export function rank(path: string): number {
+	if (path.startsWith('.lattice/')) return 0;
+	if (path.startsWith('Library/')) return 1;
+	return 2;
+}
+
+export const byRank = (a: string, b: string) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+
+export const dirOf = (path: string) => {
+	const i = path.lastIndexOf('/');
+	return i < 0 ? '' : path.slice(0, i);
+};
+export const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);

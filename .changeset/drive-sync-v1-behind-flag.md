@@ -1,0 +1,6 @@
+---
+---
+
+Behind the testers' Google Drive flag, the Studio now syncs your decks through a Lattice folder in your own Drive, so a deck edited on one computer shows up on another, edits made on two computers while offline both survive, and an edit made to a deck's Markdown file in Drive itself is taken in once. The account button says Synced only when nothing is waiting and Lattice has checked Drive since you last came back to the tab; it also says when you are offline, when Drive is full and when the Lattice folder is in the trash, with Sync now and Make a new Lattice folder in its menu.
+
+Design §6.3 and §6.4 of `engineering/decisions/2026-11-22-local-first-drive-storage.md`, slice 6 v1; engine in `docs/src/lib/drive-sync/` (README there). Library photos and videos go up to Drive too, but another computer does not list them yet: their records (name, size) stay in the browser's own store until a later slice. One tab syncs at a time; it polls every 60 s while you work, every 5 minutes when idle and never while hidden, retries rate limits with capped, seeded backoff, never uploads the same bytes twice, and leaves files over 5 MB in Drive until something asks for them. Measured on the fake Drive: an hour of editing a deck spends 21,295 quota units.
