@@ -52,8 +52,31 @@ Library file goes up again only if it changed here (§6.4: "the delete never spr
 
 ## Format
 
-The root folder carries `appProperties.latticeFormat` (`FORMAT`, 1). A device that finds a higher number stops
-(`update-required`) and touches nothing, so a later format (compaction, human file names) never fights a v1 tab.
+The root folder carries `appProperties.latticeFormat` (`FORMAT`, 2 since compaction). A device that finds a higher number
+stops (`update-required`) and touches nothing, so a later format (human file names) never fights an older tab. A device
+that finds a lower number marks the folder with its own first: a v1 tab would read a compacted file as one trashed in
+Drive and send it up again, so it stops at the mark instead.
+
+## Compaction
+
+Each device writes its own update files, at most one a minute, so a heavily edited deck gathers about 1,500 a year (§6.4).
+Once a deck has `COMPACT_AT` (32) update files in Drive, one device merges every base and update file it holds into one
+base, `base-<sha256>.yjs`, with `Y.mergeUpdates`, which trims nothing (`deck-doc.ts` `compactDoc`, `DeckVault.syncCompact`):
+
+1. **The lease.** The device writes `latticeLease = <device>:<until>` (`LEASE_MS`, 10 minutes) on the deck's Drive folder,
+   reads it back, and goes on only while it names itself. A lease another device holds and has not let run out means wait.
+2. **The base.** Written, then read back and checked against its name, before any file it holds is removed. An update that
+   would sit pending on the merged history (made against a base this device lacks) is left out of the base and keeps its
+   file, so a base is always a whole document.
+3. **The removals.** The update files and older bases the new base holds go from the vault; the next push sends the base
+   up first (rank and path order), then moves the old files to Drive's trash.
+4. **Every other device** sees those files leave Drive after the base arrived, and removes each one only when a base it
+   holds contains all of it (`holds`: applying it changes nothing and leaves nothing pending). A file it cannot confirm
+   goes up again, as any doc file gone from Drive without a tombstone does. Pending files are never compacted.
+
+Drive has no compare-and-swap, so two devices can both win a lease race. That costs a second base, never an edit: each
+device removes only what a base it read back holds, and every device merges every base it finds. A new device's first
+walk then downloads one base and at most about 32 update files per deck, not a year of them.
 
 ## What syncs
 
@@ -96,12 +119,14 @@ On the fake Drive (its unit prices: write 50, changes 100, metadata 5; §6.3), o
 
 | Editing | Units | Per minute | Where they go |
 |---|---|---|---|
-| A save every 30 s | 15,195 | 253 | changes 5,900, writes 8,900 (an update file, deck.md and its head file once a minute), metadata 295, list 100 |
-| Bursty typing: a save every 400 ms for 20 s, then 10 s still (6,000 saves) | 9,000 | 150 | changes 5,900, writes 3,000 (update files; deck.md waits until typing stops) |
+| A save every 30 s | 18,855 | 314 | changes 5,900, writes 10,650 (an update file, deck.md and its head file once a minute; one compaction: the lease, the base and 33 files to the trash), list 2,000, metadata 305 |
+| Bursty typing: a save every 400 ms for 20 s, then 10 s still (6,000 saves) | 10,900 | 182 | changes 5,900, writes 3,000 (update files; deck.md waits until typing stops), list 2,000 |
 
-The design puts one tab at 150 a minute: one poll and at most one update file (§6.3). The 30 s case is 253 because deck.md
-and its head file go up with each update file. So §6.3's estimates of users per project hold for steady typing and are
-about 1.7 times too high for that save-and-pause pattern. These are one device with no downloads; a second device adds
+Measured 2026-12-13. The list row is the root check of the first 10 minutes (`ROOT_SETTLE_MS`: a search, 100 units, each
+cycle); it was missing from this table before. The design puts one tab at 150 a minute: one poll and at most one update
+file (§6.3). The 30 s case is higher because deck.md and its head file go up with each update file, and because its hour
+crosses `COMPACT_AT` once. So §6.3's estimates of users per project hold for steady typing after the first 10 minutes and
+are about 2 times too high for that save-and-pause pattern. These are one device with no downloads; a second device adds
 its own polls and downloads.
 
 ## Tests
@@ -118,17 +143,19 @@ seeded property test (seeds 11, 23, 37, 41, 53, 67) of two devices editing at ra
 every edit kept exactly once; then what the review trio found: two LF outside edits in a row adopted once each; a
 deck.md trashed or moved, a trashed `.lattice/` and a trashed `Decks/` deleting nothing; a deck.md renamed in Drive
 staying one deck with no endless re-check; a delete carried by its tombstone and cleared by a deck made again; not
-Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing.
+Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing. Compaction (the follow-on slice): a deck past 32 update files compacted to one base, the other device
+dropping its copies and sending none back, a new device walking a few files; two devices editing while one compacts,
+every edit kept once; a lease another device holds blocking compaction until it runs out; a v1 folder marked with the
+new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update and `holds` refusing what a base lacks.
 
 ## Known gaps (v1)
 
 - **Library files do not appear on another device yet.** Their bytes go up, but their records (name, size) live in the
   Workbench `assets` store, which does not sync. The same holds for big files: nothing calls `fetchRemote` until a
   device lists media it does not hold.
-- **No compaction.** Update files accumulate (about 0.7 MB per heavily edited deck per year, §6.4); one device compacting
-  under a lease is the next slice. Until then a NEW device's first walk downloads every update file at 200 units each:
-  about 1,500 files for a heavily edited deck after a year, so 20 such decks is about 6M units in one cycle, far past
-  Google's 325,000 per user per minute. Compaction must land before sync leaves the flag.
+- **A first walk is still one cycle.** After compaction a new device downloads one base and up to about 32 update files
+  per deck (about 33 × 200 units): 20 decks is about 130,000 units, inside Google's 325,000 per user per minute, but a
+  Library of hundreds of decks would need the walk spread over minutes.
 - **The same bytes under two names upload twice.** A path whose bytes match what Drive holds is never sent again, but two
   paths holding the same bytes (the same photo imported twice) are two uploads.
 - **A pending edit in a tab that does not sync** waits until that tab saves again after its minute, or closes; the sync

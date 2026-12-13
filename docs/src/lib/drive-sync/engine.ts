@@ -38,6 +38,10 @@ export interface DeckHooks {
 	head(id: string): Promise<string | null>;
 	/** Turn each open deck's pending edits into an update file once its minute is up (§6.4, at most one a minute). */
 	promoteDue(): Promise<void>;
+	/** Compact the deck's doc files into one base (§6.4); true when files went. Called only under the deck's lease. */
+	compact?(id: string): Promise<boolean>;
+	/** Another device compacted `path` away: remove it here when this device's bases hold it. False keeps it (it goes up again). */
+	dropCompacted?(id: string, path: string): Promise<boolean>;
 }
 
 export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
@@ -81,11 +85,21 @@ export const BIG_BYTES = 5 * 1024 * 1024;
 /** A cycle a write started polls only when the last poll is at least this old. */
 export const POLL_FLOOR_MS = 30_000;
 /** The Drive format this engine writes. A root marked higher means a newer Lattice wrote it: sync stops and says so. */
-export const FORMAT = 1;
+export const FORMAT = 2;
 /** How many Drive revisions back an outside edit's walk goes looking for the one Lattice wrote. */
 export const OUTSIDE_WALK = 20;
+/** A deck is compacted once this many of its update files are in Drive (§6.4). A new device's first walk then
+ *  downloads at most about this many per deck, not a year's worth (lib/drive-sync/README.md, Compaction). */
+export const COMPACT_AT = 32;
+/** How long a device holds a deck's compaction lease. A lease past this is free; a clock skew that frees one early
+ *  costs a second base, never an edit, because compaction is lossless and keeps whatever it cannot confirm. */
+export const LEASE_MS = 10 * 60_000;
+export const LEASE_PROP = 'latticeLease';
 /** For this long after a root is chosen, each cycle checks Drive still names it the oldest. */
 export const ROOT_SETTLE_MS = 10 * 60_000;
+
+const DOC_FILE_RE = /^\.lattice\/decks\/[^/]+\/(?:base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/;
+const UPDATE_FILE_RE = /^\.lattice\/decks\/([^/]+)\/updates\/[^/]+\.yjsu$/;
 
 const realClock: Clock = { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 const enc = new TextEncoder();
@@ -302,7 +316,10 @@ export class SyncEngine {
 			}
 			await this.decks?.promoteDue();
 			let waiting = 0;
-			if (!this.quotaHold) waiting = await this.push(state);
+			if (!this.quotaHold) {
+				waiting = await this.push(state);
+				if (!state.dirty.length) await this.compactOne(state);
+			}
 			await this.d.store.put(state);
 			// Honest (§6.3): pending edits in this browser that are not in an update file yet are not synced either.
 			const pending = state.dirty.length + waiting;
@@ -337,6 +354,7 @@ export class SyncEngine {
 			const oldest = await this.api.findRoot();
 			if (oldest && oldest.id !== state.root) {
 				checkFormat(oldest);
+				await this.markFormat(oldest);
 				const seq = state.seq;
 				Object.assign(state, emptyState(state.account), { seq, root: oldest.id, rootAt: this.clock.now(), folders: { '': oldest.id } });
 				this.scanned = false;
@@ -352,9 +370,16 @@ export class SyncEngine {
 			if (root.id !== made.id) await this.api.trash(made.id).catch(() => {});
 		}
 		checkFormat(root);
+		await this.markFormat(root);
 		state.root = root.id;
 		state.rootAt = this.clock.now();
 		state.folders[''] = root.id;
+	}
+
+	/** Mark a root an older Lattice made with this format, before any compaction: a v1 device would send compacted files
+	 *  up again, so it stops at the mark instead (`update-required`). */
+	private async markFormat(root: DriveFile): Promise<void> {
+		if (Number(root.appProperties?.[FORMAT_PROP] ?? 1) < FORMAT) await this.api.setProps(root.id, { [FORMAT_PROP]: String(FORMAT) });
 	}
 
 	/** "Lattice/ folder missing or in trash" is a state of its own; its way out is a fresh root and a full re-upload. */
@@ -530,6 +555,9 @@ export class SyncEngine {
 					if (state.remote[it.path]?.id === it.id) delete state.remote[it.path];
 					if (!mine || mine.id !== it.id) continue;
 					delete state.files[it.path];
+					// A doc file another device compacted away (§6.4): its base arrived first (rank and path order, and the
+					// compactor pushes the base before it trashes anything). Gone here too once a base here holds it.
+					if (deck && cur && DOC_FILE_RE.test(it.path) && (await this.decks?.dropCompacted?.(deck, it.path))) continue;
 					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .lattice/) is never deleted here: the
 					// delete never spreads to the decks (§6.4). A deck's files go up again; a Library file goes up again only if
 					// it changed here, and is otherwise left alone.
@@ -780,6 +808,41 @@ export class SyncEngine {
 		const id = existing?.id ?? (await this.api.createFolder(name, parent)).id;
 		state.folders[dir] = id;
 		return id;
+	}
+
+	// ── Compaction (§6.4) ─────────────────────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Compact at most one deck a cycle: the one with the most update files in Drive, once it has COMPACT_AT. One device
+	 * compacts, elected by a lease in the deck folder's `appProperties` (`<device>:<until>`): write it, read it back, and
+	 * go on only while it names this device. Drive has no compare-and-swap, so two devices can both win a race; that
+	 * costs a second base, never an edit (`DeckVault.syncCompact` removes only what its read-back base holds, and
+	 * `dropCompacted` only what a base here holds). The removals reach the journal and go up on the next cycle, the new
+	 * base first (rank and path order).
+	 */
+	private async compactOne(state: SyncState): Promise<void> {
+		const decks = this.decks;
+		if (!decks?.compact || !this.device) return;
+		const counts = new Map<string, number>();
+		for (const p of Object.keys(state.files)) {
+			const id = UPDATE_FILE_RE.exec(p)?.[1];
+			if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+		}
+		const [id, n] = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0] ?? [];
+		if (!id || (n ?? 0) < COMPACT_AT) return;
+		const folder = state.folders[`.lattice/decks/${id}`];
+		if (!folder) return;
+		const now = this.clock.now();
+		const held = (f: DriveFile) => {
+			const [who, until] = (f.appProperties?.[LEASE_PROP] ?? '').split(':');
+			return { who, until: Number(until) || 0 };
+		};
+		const cur = held(await this.api.get(folder));
+		if (cur.who && cur.who !== this.device && cur.until > now) return;
+		await this.api.setProps(folder, { [LEASE_PROP]: `${this.device}:${now + LEASE_MS}` });
+		const back = held(await this.api.get(folder));
+		if (back.who !== this.device) return;
+		await decks.compact(id);
 	}
 
 	// ── Big media (§6.3) ─────────────────────────────────────────────────────────────────────────────────────

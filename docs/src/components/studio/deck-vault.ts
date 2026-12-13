@@ -22,7 +22,7 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, clientIdFor, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, clientIdFor, compactDoc, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 
 export const DECKS_DIR = 'Decks';
@@ -451,6 +451,50 @@ export class DeckVault {
 		}
 	}
 
+	/**
+	 * Compact `id` (§6.4, Compaction and files): every base and update file this device holds becomes one base named by
+	 * its content. The base is read back and checked before any file it holds is removed; an update that would sit
+	 * pending is left out and kept. Pending files (one tab's edits since its last update file) are never touched.
+	 * Returns whether any file went. The sync engine calls it under the deck's Drive lease.
+	 */
+	async syncCompact(id: string): Promise<boolean> {
+		return this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			const bases = files.filter((e) => BASE_RE.test(e.path));
+			const ups = files.filter((e) => UPDATE_RE.test(e.path));
+			if (!ups.length && bases.length < 2) return false;
+			const baseBytes = await Promise.all(bases.map((e) => bytesOf(this.vault, e.path)));
+			const updates = await Promise.all(ups.map(async (e) => ({ name: e.path, bytes: await bytesOf(this.vault, e.path) })));
+			const { base, absorbed } = compactDoc(baseBytes, updates);
+			const sha = await sha256(base);
+			const path = `${deckMetaDir(id)}/base-${sha}.yjs`;
+			await this.vault.write(path, base);
+			// Read back (§6.4: "An update file is deleted only after a base that contains it has been read back").
+			if ((await sha256(await bytesOf(this.vault, path))) !== sha) throw new Error(`compaction of ${id}: the base did not read back`);
+			const gone = [...absorbed, ...bases.map((e) => e.path).filter((p) => p !== path)];
+			for (const p of gone) await this.vault.remove(p).catch(notFound);
+			return gone.length > 0;
+		});
+	}
+
+	/**
+	 * Another device compacted `path` (a base or update file of `id`) away in Drive. Remove it here too, but only when
+	 * this device's other bases hold all of it (`holds`); otherwise keep it, and the engine sends it up again, so no edit
+	 * is ever lost to a compaction this device cannot confirm.
+	 */
+	async syncDropCompacted(id: string, path: string): Promise<boolean> {
+		return this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			const mine = files.find((e) => e.path === path);
+			if (!mine) return true;
+			const others = files.filter((e) => BASE_RE.test(e.path) && e.path !== path);
+			const bases = await Promise.all(others.map((e) => bytesOf(this.vault, e.path)));
+			if (!holds(bases, await bytesOf(this.vault, path))) return false;
+			await this.vault.remove(path).catch(notFound);
+			return true;
+		});
+	}
+
 	/** The hooks the sync engine calls. */
 	syncHooks() {
 		return {
@@ -459,9 +503,14 @@ export class DeckVault {
 			remove: (id: string) => this.syncRemove(id),
 			head: (id: string) => this.syncHead(id),
 			promoteDue: () => this.promoteDue(),
+			compact: (id: string) => this.syncCompact(id),
+			dropCompacted: (id: string, path: string) => this.syncDropCompacted(id, path),
 		};
 	}
 }
+
+const BASE_RE = /\/base-[0-9a-f]+\.yjs$/;
+const UPDATE_RE = /\/updates\/[^/]+\.yjsu$/;
 
 /** Zero-padded, so a path listing sorts update files in the order they were written. */
 const seqName = (n: number) => String(n).padStart(10, '0');
