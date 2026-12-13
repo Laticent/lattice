@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, openSettings, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
 // date and name, and prove the record, the reopened dialog and the fit of the dialog at 1440 / 820 / 390.
@@ -724,7 +724,7 @@ test('@smoke Settings › Models has an Image reader: same as chat by default, a
 	await mockOpenRouter(page, { key: true, vision: true });
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click();
+	await openSettings(page);
 	await settingsSection(page, 'Models');
 	const card = page.getByTestId('image-reader-card');
 	await card.scrollIntoViewIfNeeded();

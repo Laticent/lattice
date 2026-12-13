@@ -1,5 +1,5 @@
 import type { Locator, Page, Route } from '@playwright/test';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openSettings, test } from './studio-fixture';
 
 // The six Studio panels that load on first open show a look-alike shell until their code arrives
 // (docs/src/components/studio/lazy-panel.tsx, panel-shells.tsx). The shell promises one thing
@@ -32,7 +32,7 @@ const PANELS: Panel[] = [
 	{
 		name: 'Settings',
 		chunk: chunkRe('WorkspaceSheet'),
-		open: (page) => page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click(),
+		open: (page) => openSettings(page),
 		frame: (page) => [topDialog(page), topDialog(page).getByRole('heading', { name: 'Settings' }), topDialog(page).getByRole('navigation', { name: 'Settings sections' })],
 		sheet: true,
 	},
@@ -186,10 +186,13 @@ test('a cold sheet slides in once, even when its code arrives mid-slide @crosswi
 test('Escape closes a sheet while its shell is still up @crosswidth @webkit-phone', async ({ page }) => {
 	const hold = await holdChunk(page, chunkRe('WorkspaceSheet'));
 	await gotoStudio(page);
-	await page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click();
+	await openSettings(page);
 	await expect(shell(page)).toHaveCount(1);
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	// The Settings shell closes. (On a phone Settings opens from the ☰ drawer, and closing a panel opened there
+	// returns to the drawer, so the Menu dialog may be back: that is the drawer return, not the shell staying up.)
+	await expect(shell(page)).toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: /Settings/ })).toHaveCount(0);
 	await hold.release();
 });
 
