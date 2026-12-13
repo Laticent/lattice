@@ -128,10 +128,10 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
 
-	test('the quiet pause: a reload starts paused, the chip’s tap renews with the login hint, and a different account asks first', async ({ page: first }, testInfo) => {
+	test('the quiet pause: a reload starts paused, and the chip’s tap renews with the login hint', async ({ page: first }, testInfo) => {
 		const { drive, google } = await setup(first);
 		await connect(first);
-		let page = await reopen(first, drive, google, testInfo);
+		const page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
 		// Opening the Library loads Google's script for the tap, and opens no window.
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
@@ -147,11 +147,18 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await chip(page).click();
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
 		expect(google.asks.at(-1)).toMatchObject({ prompt: '', hint: 'me@example.test' });
-		await page.keyboard.press('Escape');
+	});
 
-		// Google signs in someone else: nothing is replaced until the person picks.
-		page = await reopen(page, drive, google, testInfo);
+	// Its own test, not the tail of the quiet pause: that one booted the Studio three times in one 60 s budget, which Linux
+	// WebKit missed every time with six workers on a 4-core runner (2026-12-13; main 116ac37 failed 6 of 6). Two boots,
+	// like every other test here.
+	test('a different account asks first: nothing is replaced until the person picks (ruling 10)', async ({ page: first }, testInfo) => {
+		const { drive, google } = await setup(first);
+		await connect(first);
+		// Google signs in someone else on the next renewal: nothing is replaced until the person picks.
+		const page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
+		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
 		google.account = 'other';
 		await chip(page).click();
 		const ask = page.locator('[data-drive-mismatch]');
