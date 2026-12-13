@@ -40,6 +40,7 @@ const { spawnSync } = require('node:child_process');
 
 const changeCoupling = require('./change-coupling.js');
 const complexityReport = require('./complexity-report.js');
+const qualityAreas = require('./quality-areas.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const REPORT_DIR = path.join(ROOT, '.scratch', 'quality-report');
@@ -51,6 +52,13 @@ const BASELINE_FILE = path.join(ROOT, 'test', 'quality', 'baseline.json');
 const COMPLEXITY_THRESHOLD = 15;
 const CHANGE_COUPLING_MIN_CO_CHANGES = 3;
 const TOLERANCE_PCT = 0; // these metrics are deterministic given the same source tree — no timing jitter to tolerate
+// A drop bigger than this that the baseline has not recorded fails as STALE on a pull request, so the floor follows the
+// code down (the route budget's rule, engineering/decisions/2026-09-29-route-budget-soft-hard.md). Smaller drops pass.
+// Small drops add up: two PRs that each pass can leave main more than 5% under the baseline, and the next PR (even an
+// unrelated one) then fails STALE until it runs `npm run quality:bless`. In the merge queue a STALE row only warns, so
+// that sum never ejects a PR; it is collected by the next pull request instead.
+const STALE_PCT = 5;
+const STALE_MIN = 2;
 
 function bin(name) {
   return path.join(ROOT, 'node_modules', '.bin', name);
@@ -256,13 +264,17 @@ function runChangeCoupling() {
   };
 }
 
-function assess() {
+function assess({ changeCoupling = true } = {}) {
+  const coupling = runDependencyCruiser();
+  const areas = qualityAreas.measureAreas({ reportDir: REPORT_DIR, libCruise: coupling.raw });
   return {
-    coupling: runDependencyCruiser(),
+    coupling,
     duplication: runDuplication(),
     deadCode: runDeadCode(),
     complexity: runComplexity(),
-    changeCoupling: runChangeCoupling(),
+    areas: { raw: areas.raw, rows: areas.areas },
+    // Not gated (its signal depends on history depth), so --check and --bless skip it.
+    ...(changeCoupling ? { changeCoupling: runChangeCoupling() } : {}),
   };
 }
 
@@ -317,29 +329,57 @@ function printSummary(assessment) {
   console.log(`Unlisted deps (knip):  ${m.unlistedDependencies}`);
   console.log(`Binaries / unresolved: ${m.unlistedBinaries} / ${m.unresolvedImports}`);
   console.log(`Complexity:            ${m.complexityFunctionsAboveThreshold} functions ≥ ${COMPLEXITY_THRESHOLD} (worst: ${m.worstFunctionComplexity})`);
-  console.log(
-    `Change coupling:       ${assessment.changeCoupling.pairsAboveThreshold} pairs ≥ ${CHANGE_COUPLING_MIN_CO_CHANGES} co-changes ` +
-      `over ${assessment.changeCoupling.commitsAnalyzed} commits` +
-      `${assessment.changeCoupling.shallowClone ? '  (SHALLOW CLONE — informational only, not baseline-gated)' : ''}`
-  );
+  if (assessment.changeCoupling) {
+    console.log(
+      `Change coupling:       ${assessment.changeCoupling.pairsAboveThreshold} pairs ≥ ${CHANGE_COUPLING_MIN_CO_CHANGES} co-changes ` +
+        `over ${assessment.changeCoupling.commitsAnalyzed} commits` +
+        `${assessment.changeCoupling.shallowClone ? '  (SHALLOW CLONE — informational only, not baseline-gated)' : ''}`
+    );
+  }
+  printAreas(assessment.areas.rows);
   console.log(`\nFull per-tool reports written to ${path.relative(ROOT, REPORT_DIR)}/`);
   console.log('Run with --bless to (re)write the committed baseline, --check to compare against it.');
 }
 
+const AREA_COLUMNS = ['clones', 'duplicatedLines', 'complexOver15', 'worstComplexity', 'cycles', 'hubModules'];
+
+function printAreas(rows) {
+  console.log('\nBy area                 clones  dup lines  complex≥15  worst  cycles  hubs');
+  for (const [area, r] of Object.entries(rows)) {
+    console.log(`  ${area.padEnd(20)} ${String(r.clones).padStart(6)} ${String(r.duplicatedLines).padStart(10)} ${String(r.complexOver15).padStart(11)} ${String(r.worstComplexity).padStart(6)} ${String(r.cycles).padStart(7)} ${String(r.hubModules).padStart(5)}`);
+  }
+}
+
+/**
+ * One metric against its baseline: 'regressed' when it rose, 'stale' when it fell by more than STALE_PCT (and at least
+ * STALE_MIN) without the baseline being lowered, otherwise 'improved' or 'unchanged'. Every metric: lower is better.
+ */
+function compareMetric(before, after) {
+  if (after > before) return 'regressed';
+  if (after < before) return before - after >= STALE_MIN && before - after > (before * STALE_PCT) / 100 ? 'stale' : 'improved';
+  return 'unchanged';
+}
+
 function blessBaseline(assessment) {
   // A partial run (--only) rewrites only its own rows and keeps every other recorded metric.
-  const previous = fs.existsSync(BASELINE_FILE) ? JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')).metrics : {};
+  const previousFile = fs.existsSync(BASELINE_FILE) ? JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')) : {};
+  const previous = previousFile.metrics || {};
+  const previousAreas = previousFile.areas;
   const metrics = assessment.coupling ? toMetrics(assessment) : { ...previous, ...toMetrics(assessment) };
   fs.mkdirSync(path.dirname(BASELINE_FILE), { recursive: true });
   const baseline = {
-    version: 1,
+    version: 2,
     note:
       'Committed quality-assessment ratchet (structural coupling, boundaries, circular deps, ' +
-      'complexity, duplication, dead code). Refresh with `npm run quality:bless`; compare with ' +
-      '`npm run quality:check`. Change coupling is intentionally excluded — its signal depends on ' +
-      'available git history, not code quality. See engineering/quality-assessment.md.',
+      'complexity, duplication, dead code), globally and per area. A number may only go down: ' +
+      'a rise fails `npm run quality:check`, and so does a drop of more than stalePct that this file ' +
+      'has not recorded. Lower it with `npm run quality:bless`. Change coupling is intentionally ' +
+      'excluded — its signal depends on available git history, not code quality. See ' +
+      'engineering/quality-assessment.md.',
     tolerancePct: TOLERANCE_PCT,
+    stalePct: STALE_PCT,
     metrics,
+    areas: assessment.areas ? assessment.areas.rows : previousAreas,
   };
   fs.writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`);
   console.log(`\nBlessed baseline → ${path.relative(ROOT, BASELINE_FILE)}`);
@@ -353,6 +393,8 @@ function checkBaseline(assessment) {
   const baseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'));
   const current = toMetrics(assessment);
   let regressed = false;
+  // The merge queue tests the sum of several PRs: there a STALE row warns instead of failing (see STALE_PCT).
+  const staleWarnsOnly = process.env.GITHUB_EVENT_NAME === 'merge_group';
 
   console.log('\n=== QUALITY CHECK · current vs committed baseline ===');
   // A partial run checks only the rows it measured; every row it measured must have a baseline.
@@ -365,14 +407,31 @@ function checkBaseline(assessment) {
       regressed = true;
       continue;
     }
-    const worse = after > before; // every one of these metrics: lower is better
-    if (worse) regressed = true;
-    const flag = worse ? 'REGRESSED' : after < before ? 'improved' : 'unchanged';
-    console.log(`  ${key.padEnd(34)} ${String(before).padStart(6)} → ${String(after).padStart(6)}  ${flag}`);
+    const verdict = compareMetric(before, after);
+    if (verdict === 'regressed' || (verdict === 'stale' && !staleWarnsOnly)) regressed = true;
+    console.log(`  ${key.padEnd(34)} ${String(before).padStart(6)} → ${String(after).padStart(6)}  ${verdict === 'regressed' ? 'REGRESSED' : verdict === 'stale' ? 'STALE (lower the baseline)' : verdict}`);
+  }
+
+  if (assessment.areas) {
+    const recorded = baseline.areas || {};
+    console.log('\n  by area');
+    const names = [...new Set([...Object.keys(recorded), ...Object.keys(assessment.areas.rows)])].sort();
+    for (const area of names) {
+      for (const col of AREA_COLUMNS) {
+        const before = recorded[area]?.[col] ?? 0;
+        const after = assessment.areas.rows[area]?.[col] ?? 0;
+        const verdict = compareMetric(before, after);
+        if (verdict === 'unchanged' || verdict === 'improved') continue;
+        if (verdict === 'regressed' || !staleWarnsOnly) regressed = true;
+        console.log(`  ${`${area} ${col}`.padEnd(34)} ${String(before).padStart(6)} → ${String(after).padStart(6)}  ${verdict === 'regressed' ? 'REGRESSED' : 'STALE (lower the baseline)'}`);
+      }
+    }
   }
 
   if (regressed) {
-    console.error('\nQuality regression detected. Investigate, or re-bless if the change is intentional and justified in the PR.');
+    console.error('\nQuality check failed. A REGRESSED row rose: find the duplication, the complex function, the cycle or the hub\n' +
+      'and remove it (raw reports in .scratch/quality-report/). A STALE row dropped more than the baseline records: run\n' +
+      '`npm run quality:bless` and commit test/quality/baseline.json. Raising a number by blessing needs its reason in the PR.');
     process.exit(1);
   }
   console.log('\nNo regression vs baseline.');
@@ -390,7 +449,7 @@ function main() {
     process.exit(2);
   }
 
-  const assessment = only === 'dead-code' ? { deadCode: runDeadCode() } : assess();
+  const assessment = only === 'dead-code' ? { deadCode: runDeadCode() } : assess({ changeCoupling: !wantCheck && !wantBless });
   writeRawReports(assessment);
 
   if (wantJson) console.log(JSON.stringify(toMetrics(assessment), null, 2));
@@ -402,4 +461,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { assess, toMetrics, deadCodeMetrics, runDeadCode, parseKnipResult, tallyKnip, foldEngineManifest };
+module.exports = { assess, toMetrics, deadCodeMetrics, runDeadCode, parseKnipResult, tallyKnip, foldEngineManifest, compareMetric };

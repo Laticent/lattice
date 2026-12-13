@@ -355,6 +355,12 @@ jobs:
         # errors (card-style inline-title, ordered-list bold) and warnings
         # (unknown _class tokens) fail.
         run: npm run lint:deck:all
+      # The quality ratchet: duplication, complexity, import cycles, hub modules and dead code, globally and per area
+      # (lib, tools, the Studio, the docs site, tests), against test/quality/baseline.json. A number may only go down.
+      # The owner's call, 2026-12-13 (command center event 58e30cb3): a step here, not a hook, so no push skips it.
+      # engineering/quality-assessment.md has the rules and how to lower the baseline.
+      - name: Quality ratchet
+        run: npm run quality:check
       # ── Artifact freshness — ALWAYS runs, on EVERY PR ──────────────────────
       # build:check regenerates EVERY committed generated artifact (spec docs, component
       # docs, catalogs) and byte-diffs, and runs the SOURCE validators of the three

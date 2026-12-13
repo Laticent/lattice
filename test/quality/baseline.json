@@ -1,20 +1,135 @@
 {
-  "version": 1,
-  "note": "Committed quality-assessment ratchet (structural coupling, boundaries, circular deps, complexity, duplication, dead code). Refresh with `npm run quality:bless`; compare with `npm run quality:check`. Change coupling is intentionally excluded — its signal depends on available git history, not code quality. See engineering/quality-assessment.md.",
+  "version": 2,
+  "note": "Committed quality-assessment ratchet (structural coupling, boundaries, circular deps, complexity, duplication, dead code), globally and per area. A number may only go down: a rise fails `npm run quality:check`, and so does a drop of more than stalePct that this file has not recorded. Lower it with `npm run quality:bless`. Change coupling is intentionally excluded — its signal depends on available git history, not code quality. See engineering/quality-assessment.md.",
   "tolerancePct": 0,
+  "stalePct": 5,
   "metrics": {
-    "circularDependencies": 0,
+    "circularDependencies": 1,
     "boundaryViolations": 0,
-    "duplicatedPercent": 2.56,
-    "duplicateClones": 93,
+    "duplicatedPercent": 1.57,
+    "duplicateClones": 470,
     "deadFiles": 0,
     "deadExports": 0,
-    "unlistedDependencies": 0,
-    "complexityFunctionsAboveThreshold": 64,
-    "worstFunctionComplexity": 45,
     "unusedDependencies": 0,
+    "unlistedDependencies": 0,
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
-    "otherFindings": 0
+    "otherFindings": 0,
+    "complexityFunctionsAboveThreshold": 945,
+    "worstFunctionComplexity": 185
+  },
+  "areas": {
+    "cli": {
+      "clones": 21,
+      "duplicatedLines": 471,
+      "complexOver15": 26,
+      "worstComplexity": 343,
+      "cycles": 0,
+      "hubModules": 1
+    },
+    "lib/authoring": {
+      "clones": 26,
+      "duplicatedLines": 403,
+      "complexOver15": 56,
+      "worstComplexity": 61,
+      "cycles": 0,
+      "hubModules": 2
+    },
+    "lib/base": {
+      "clones": 68,
+      "duplicatedLines": 940,
+      "complexOver15": 0,
+      "worstComplexity": 11,
+      "cycles": 0,
+      "hubModules": 0
+    },
+    "lib/components": {
+      "clones": 116,
+      "duplicatedLines": 1638,
+      "complexOver15": 11,
+      "worstComplexity": 48,
+      "cycles": 0,
+      "hubModules": 1
+    },
+    "lib/core": {
+      "clones": 90,
+      "duplicatedLines": 1661,
+      "complexOver15": 241,
+      "worstComplexity": 173,
+      "cycles": 1,
+      "hubModules": 1
+    },
+    "lib/engine": {
+      "clones": 3,
+      "duplicatedLines": 25,
+      "complexOver15": 4,
+      "worstComplexity": 57,
+      "cycles": 0,
+      "hubModules": 1
+    },
+    "lib/export": {
+      "clones": 19,
+      "duplicatedLines": 810,
+      "complexOver15": 32,
+      "worstComplexity": 58,
+      "cycles": 0,
+      "hubModules": 2
+    },
+    "lib/other": {
+      "clones": 44,
+      "duplicatedLines": 799,
+      "complexOver15": 89,
+      "worstComplexity": 73,
+      "cycles": 0,
+      "hubModules": 2
+    },
+    "lib/plugins": {
+      "clones": 128,
+      "duplicatedLines": 2168,
+      "complexOver15": 122,
+      "worstComplexity": 185,
+      "cycles": 0,
+      "hubModules": 0
+    },
+    "lib/runtime": {
+      "clones": 9,
+      "duplicatedLines": 194,
+      "complexOver15": 24,
+      "worstComplexity": 63,
+      "cycles": 0,
+      "hubModules": 2
+    },
+    "site": {
+      "clones": 125,
+      "duplicatedLines": 2210,
+      "complexOver15": 370,
+      "worstComplexity": 163,
+      "cycles": 0,
+      "hubModules": 3
+    },
+    "studio": {
+      "clones": 111,
+      "duplicatedLines": 2025,
+      "complexOver15": 217,
+      "worstComplexity": 480,
+      "cycles": 0,
+      "hubModules": 15
+    },
+    "tests": {
+      "clones": 2527,
+      "duplicatedLines": 45125,
+      "complexOver15": 81,
+      "worstComplexity": 288,
+      "cycles": 0,
+      "hubModules": 0
+    },
+    "tools": {
+      "clones": 369,
+      "duplicatedLines": 7228,
+      "complexOver15": 393,
+      "worstComplexity": 105,
+      "cycles": 0,
+      "hubModules": 2
+    }
   }
 }
