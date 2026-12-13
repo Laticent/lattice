@@ -4,7 +4,7 @@ size: 16:9
 pagination: true
 header: "Lattice · Reader views"
 lenses:
-  board: { label: For the board, base: all, approved: "sha256:0bc37b52728f94950ccb74923b6c79241f97c8ce777c5e304a67981f66525037" }
+  board: { label: For the board, base: all, approved: "sha256v2:86388df60cab9eadebee88d64ab67ed5bb2e138d4f3aa7af5591f6710486e69c" }
 ---
 
 <!-- @meta{layout=title} -->

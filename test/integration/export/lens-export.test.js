@@ -28,14 +28,15 @@ const SLIDES = [
   '# Close\n\nNext steps.',
 ];
 
-/** A deck with `css` in a style block and the lens `brief` approved over its content, as the Studio's Approve writes it. */
+/** A deck with `css` in a style block and the lens `brief` approved over its content (v2), as the Studio's Approve writes it. */
 async function deck(css) {
-  const { approvalHash, openDoc } = await import('@laticent/lente');
+  const { approvalHashV2, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const body = `<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
   const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
   const draft = openDoc(latticeCutAdapter, front('') + body);
-  const h = approvalHash(draft.units.map((_, i) => draft.unitText(i).trim()), draft.registry, 'brief', latticeCutAdapter.rules.tags);
+  // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
+  const h = approvalHashV2(draft, 'brief');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
   const file = path.join(dir, 'deck.md');
   fs.writeFileSync(file, front(`, approved: "${h}"`) + body);

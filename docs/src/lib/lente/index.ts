@@ -11,6 +11,8 @@
 // 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
 export type { Address, ApplyOptions, DocEdit, DocWriter, Identity, Op, OpCode, OpReceipt, Refusal } from './apply.js';
 export { lensRegistryUnchanged } from './apply.js';
+// Approval v2 and select over a Doc (2026-12-11 note §3.2, §4): membership, the v2 hash, eligibility, the migration rule.
+export { APPROVAL_V2, approvalHashV2, approvedUnderOldRule, docLensEligibility, docReaderLenses, lensMembers, resolvedLayout, usesV2Fields } from './approve.js';
 export type { LensView } from './builder.js';
 // Fluent READ-PATH front door — sugar over ./project (collect (slides, registry, lensId) once, pick
 // a terminal). Read-only by construction: no `.approve()`/`.suggest()`, never imports the suggester.
@@ -40,8 +42,10 @@ export type {
 	LensBase,
 	LensDef,
 	LensKind,
+	LensLayout,
 	LensProjection,
 	LensRegistry,
+	LensSelect,
 	LensSlide,
 	SlideTags,
 	Suggestion,

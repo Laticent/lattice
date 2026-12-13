@@ -352,6 +352,13 @@ lattice deck.md board.pdf --lens brief
 - **What carries over:** a `carry` setting on a left-out slide still reaches the slides after it, and a link
   definition a kept slide uses is kept. The `lenses:` block, every slide's `lens` field, `author:` and any custom
   front-matter key are dropped.
+- **A view can take whole sections, and a size of its own.** `select: { sections: ["Results"] }` takes every
+  slide of the sections those divider titles open; `layout: { size: square, split: rule }` renders the view at
+  that size. Both are written in the view's line under `lenses:`.
+- **Approval binds what readers see.** Approve records a `sha256v2:` hash over the view's slides, the settings
+  earlier slides pass into them, the deck's settings and every `<style>` block, and the view's resolved size. A
+  plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
+  A view approved before this reads "approved under the old rule" and offers Approve again.
 - **Select a slide by a class, never by its position.** Dropping slides renumbers the rest, so
   `section:nth-of-type(3)` lands on a different slide in the file: a hidden sentence shows, a confidential mark
   vanishes. Put a class on the slide (`<!-- @meta{class=hushed} -->`) and select `section.hushed`. The export checks

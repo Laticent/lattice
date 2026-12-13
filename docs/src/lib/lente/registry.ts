@@ -5,7 +5,7 @@
 // generic front-matter reader on unrelated edits, which is lossless only for this canonical shape —
 // so Lente emits only the canonical shape and never a form the generic reader would mangle.
 
-import { FULL_LENS_ID, type LensBase, type LensDef, type LensKind, type LensRegistry, type WorkspaceLensConfig } from './types.js';
+import { FULL_LENS_ID, type LensBase, type LensDef, type LensKind, type LensLayout, type LensRegistry, type WorkspaceLensConfig } from './types.js';
 
 // Capture greedily and trim in code — a `\s*(.+?)\s*$` shape backtracks polynomially on trailing
 // whitespace (CodeQL js/polynomial-redos); a single greedy group does not.
@@ -76,6 +76,26 @@ function splitTopLevel(body: string): string[] {
 	return out;
 }
 
+/** A nested `{ key: value, … }` as raw values by key (an empty map for anything else). */
+function inlineMap(raw: string): Record<string, string> {
+	const t = raw.trim();
+	const out: Record<string, string> = {};
+	if (!t.startsWith('{') || !t.endsWith('}')) return out;
+	for (const pair of splitTopLevel(t.slice(1, -1))) {
+		const idx = pair.indexOf(':');
+		if (idx > 0) out[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
+	}
+	return out;
+}
+
+/** A `[a, "b, c"]` list, each item unquoted; null for anything else or an empty list. */
+function inlineList(raw: string): string[] | null {
+	const t = raw.trim();
+	if (!t.startsWith('[') || !t.endsWith(']')) return null;
+	const items = splitTopLevel(t.slice(1, -1)).map(stripQuotes).filter(Boolean);
+	return items.length ? items : null;
+}
+
 function parseInlineMap(id: string, body: string): ParsedEntry {
 	const def: Partial<LensDef> & { id: string } = { id };
 	let drop = false;
@@ -96,6 +116,16 @@ function parseInlineMap(id: string, body: string): ParsedEntry {
 			case 'kind': if (raw === 'rung' || raw === 'cut') def.kind = raw as LensKind; break;
 			case 'approved': def.approved = stripQuotes(raw); break;
 			case 'drop': drop = raw === 'true'; break;
+			case 'select': { const m = inlineMap(raw); const list = m.sections ? inlineList(m.sections) : null; if (list) def.select = { sections: list }; break; }
+			case 'layout': {
+				const m = inlineMap(raw);
+				const layout: LensLayout = {};
+				if (m.size) layout.size = stripQuotes(m.size);
+				if (m.split) layout.split = stripQuotes(m.split);
+				if (layout.size || layout.split) def.layout = layout;
+				break;
+			}
+			case 'compose': if (raw) def.compose = raw; break;
 			default: break; // forward-compatible: ignore unknown keys
 		}
 	}
@@ -132,6 +162,9 @@ function completeDef(id: string, p: Partial<LensDef>): LensDef {
 		// keeping it would put a field in the def that emit would then have to write for no effect.
 		...(p.kind === 'rung' ? { kind: 'rung' as const } : {}),
 		...(p.approved ? { approved: p.approved } : {}),
+		...(p.select ? { select: { sections: [...p.select.sections] } } : {}),
+		...(p.layout ? { layout: { ...p.layout } } : {}),
+		...(p.compose ? { compose: p.compose } : {}),
 	};
 }
 
@@ -176,12 +209,22 @@ export function parseLensRegistry(frontMatter: string, workspace?: WorkspaceLens
 	return { lenses, default: def };
 }
 
+/** The v2 fields (select, layout, compose), canonical: titles and the size quoted as JSON strings. */
+function v2Parts(d: LensDef): string[] {
+	const out: string[] = [];
+	if (d.select) out.push(`select: { sections: [${d.select.sections.map((t) => JSON.stringify(t)).join(', ')}] }`);
+	if (d.layout) out.push(`layout: { ${[d.layout.size ? `size: ${JSON.stringify(d.layout.size)}` : '', d.layout.split ? `split: ${JSON.stringify(d.layout.split)}` : ''].filter(Boolean).join(', ')} }`);
+	if (d.compose) out.push(`compose: ${d.compose}`);
+	return out;
+}
+
 function emitInline(d: LensDef): string {
 	const parts = [`label: ${JSON.stringify(d.label)}`, `base: ${d.base}`];
 	if (d.single) parts.push('single: true');
 	if (d.hidden) parts.push('hidden: true');
 	if (d.order != null) parts.push(`order: ${d.order}`);
 	if (d.kind === 'rung') parts.push('kind: rung');
+	parts.push(...v2Parts(d));
 	if (d.approved) parts.push(`approved: ${JSON.stringify(d.approved)}`);
 	return `  ${d.id}: { ${parts.join(', ')} }`;
 }
@@ -230,6 +273,7 @@ function emitInlineDelta(d: LensDef, wsDef: LensDef | undefined): string {
 	if (d.order != null) parts.push(`order: ${d.order}`);
 	if (d.kind === 'rung') parts.push('kind: rung');
 	else if (wsDef?.kind === 'rung') parts.push('kind: cut');
+	parts.push(...v2Parts(d));
 	if (d.approved) parts.push(`approved: ${JSON.stringify(d.approved)}`);
 	return `  ${d.id}: { ${parts.join(', ')} }`;
 }

@@ -49,7 +49,7 @@ import { createFocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
-import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
+import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, lensMembers, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
@@ -2387,7 +2387,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// `viewChunks` is the same set as FULL-deck chunk indices, which is how the hub and the rail
 	// address slides. Paired by position, never looked up by text: `slides.indexOf(text)` sent
 	// every duplicate of a slide to the first copy.
-	const viewChunks = React.useMemo(() => (composeLens === 'full' ? slides.map((_, i) => i) : presentationIndices(slides, composeLens, lensReg)), [slides, composeLens, lensReg]);
+	// A lens that selects by section (Lente note §3.2) is read off the deck's Doc, which knows its sections; a tag lens as
+	// before. Hidden slides are never in a view either way.
+	const viewChunks = React.useMemo(() => {
+		if (composeLens === 'full') return slides.map((_, i) => i);
+		const def = lensReg.lenses.find((l) => l.id === composeLens);
+		if (def?.select && deckIndex.doc.units.length === slides.length) return lensMembers(deckIndex.doc, composeLens, def).filter((i) => !deckIndex.doc.hidden(i));
+		return presentationIndices(slides, composeLens, lensReg);
+	}, [slides, composeLens, lensReg, deckIndex]);
 	const viewSlides = React.useMemo(() => (composeLens === 'full' ? slides : viewChunks.map((i) => slides[i])), [slides, composeLens, viewChunks]);
 	const viewChunksRef = React.useRef(viewChunks);
 	viewChunksRef.current = viewChunks;
@@ -5117,9 +5124,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// While presenting to everyone the host's Present shows the deck as it was when it started (§6 rule 7):
 	// narration is synthesized on the presenter's own key, so an edit someone makes meanwhile can neither
 	// add to the bill nor move a slide under the people following. Edits land when the presentation ends.
-	const [presentFrozen, setPresentFrozen] = React.useState<{ slides: string[]; fm: string } | null>(null);
-	const presentSourceRef = React.useRef({ slides, fm: previewFm });
-	presentSourceRef.current = { slides, fm: previewFm };
+	// `authoredFm`: the front matter as written, for Present's reader gate. `fm` may carry a saved finish's class
+	// (`previewFm`), which is a preview, not an edit, and must not read as drift to an approval (Lente note §4.1).
+	const [presentFrozen, setPresentFrozen] = React.useState<{ slides: string[]; fm: string; authoredFm: string } | null>(null);
+	const presentSourceRef = React.useRef({ slides, fm: previewFm, authoredFm: fm });
+	presentSourceRef.current = { slides, fm: previewFm, authoredFm: fm };
 	// A member following the presentation freezes too, so the same index is still the same slide.
 	const presentTogether = livePresentingToAll || presentByRoom;
 	// A member who joins mid-presentation opens before the shared deck is bound: binding it re-freezes,
@@ -7054,6 +7063,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<PanelLoader panel={lensesPanel} shell={(body) => <LensesShell>{body}</LensesShell>}>
 				{(LensesPanel) => (
 					<LensesPanel
+						source={source}
 						slides={slides}
 						registry={lensReg}
 						catalog={lensCatalog}
@@ -9809,7 +9819,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						</button>
 					}
 				>
-					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentFrozen?.slides ?? slides} frontMatter={presentFrozen?.fm ?? previewFm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
+					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentFrozen?.slides ?? slides} frontMatter={presentFrozen?.fm ?? previewFm} lensFrontMatter={presentFrozen?.authoredFm ?? fm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
 				</React.Suspense>
 			)}
 			{cmdPalette}

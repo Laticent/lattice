@@ -243,6 +243,15 @@ else { r.reason; }                 // unknown, hidden, unapproved, empty, drifte
 - **The result is checked, not trusted.** It is cut again and must hold exactly the lens's units, each shown, or the
   answer is `broken`. `lensKeep(doc, lensId)` is the selection alone.
 
+### Approval v2 and select: `approvalHashV2`, `docLensEligibility`
+
+Over a `Doc`, a lens can select by section (`select: { sections: [title…] }`) and carry a layout
+(`layout: { size, split }`), and Approve binds more than the member text: `approvalHashV2(doc, lensId)` hashes the
+reader-affecting record with its layout resolved, the deck's settings without the registry plus what the host adds
+(`rules.context`), and each member with what earlier units pass into it (`rules.inputs`). `docLensEligibility`
+reads both forms: a `sha256v2:` approval, or a legacy `sha256:` one while the record has none of the new fields
+(`usesV2Fields`), so adding one needs a fresh approval. `approvalHash` and `lensEligibility` are unchanged.
+
 Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), its cut
 `lib/core/lente-cut.mjs`, and its writer
 `docs/src/lib/lente-write.mjs`. The package's own tests
@@ -259,6 +268,7 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |
+| `approve.ts` | approval v2, `select` membership (`lensMembers`), `docLensEligibility` and the migration rule |
 | `materialize.ts` | `materialize` and `lensKeep`: one lens out as its own document, over the host's `cut` |
 | `builder.ts` | the fluent `lens()` front door — a pass-through over `project.ts` (read-path only) |
 | `suggest.ts` | the suggest path — the no-AI heuristic rule table (a separate module) |
