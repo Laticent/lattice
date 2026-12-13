@@ -337,11 +337,11 @@ function linkedSheet(html: string): string {
 	return row ? `<link rel="stylesheet" href="${escAttr(row.styles[0].slice(row.styles[0].lastIndexOf('/') + 1))}">` : '';
 }
 
-function buildSelfContainedDoc(p: { lang: string; title: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
+function buildSelfContainedDoc(p: { lang: string; title: string; author: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
 	return `<!DOCTYPE html>
 <html lang="${escAttr(p.lang)}"><head><meta charset="utf-8">
 <title>${escHtml(p.title)}</title>
-<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
+${p.author ? `<meta name="author" content="${escAttr(p.author)}">\n` : ''}<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
 ${p.pluginSheet}
 <style>
 ${p.deckStyle}
@@ -1031,6 +1031,8 @@ export async function shareHtmlPlayer(
 	const h = out.height || 720;
 	const lang = getFrontMatter(source, 'lang') || 'en';
 	const title = deckTitle || getFrontMatter(source, 'title') || 'Lattice deck';
+	// The deck's `author:`, read as the CLI reads it (lattice.js `deckAuthor`); the player carries it as its author meta.
+	const author = (getFrontMatter(source, 'author') ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
 	// The browser engine scopes every deck rule to the live-preview wrapper
 	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
 	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
@@ -1057,6 +1059,7 @@ export async function shareHtmlPlayer(
 	const docHtml = buildSelfContainedDoc({
 		lang,
 		title,
+		author,
 		fontCss,
 		deckStyle,
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),

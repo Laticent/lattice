@@ -1826,4 +1826,31 @@ describe('export-formats', () => {
     assert.equal(String(doc.catalog.lookup(PDFName.of('Lang'))?.decodeText?.() ?? doc.catalog.lookup(PDFName.of('Lang'))), 'fr', 'PDF should carry /Lang from the deck lang: front-matter');
     assert.equal(doc.getTitle(), 'Q3 Board Review', 'PDF should carry the deck title from title: front-matter');
   });
+
+  // The deck's `author:` reaches every writer's metadata and never a slide: the composed PDF (pdf-compose reads the
+  // page's author meta), Chrome's printed PDF and the raster PDF (lattice.js `setPdfAuthor`), and the HTML and player
+  // shells (the author meta). A deck with no `author:` names nobody: no writer invents one.
+  test('the deck author reaches every PDF writer and the HTML shells, and only when set', async () => {
+    const dir = tmpDir();
+    const src = path.join(dir, 'authored.md');
+    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nauthor: "Ada  Lovelace & Co"\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    const bare = path.join(dir, 'bare.md');
+    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    const { PDFDocument } = require('pdf-lib');
+    const render = (input, name, flags) => {
+      const out = path.join(dir, name);
+      const r = runNodeSync(EMULATOR, [input, out, '--quiet', ...flags], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
+      assert.equal(r.status, 0, `emulator failed on ${name}: ${r.stderr}`);
+      return fs.readFileSync(out);
+    };
+    const pdfAuthor = async (bytes) => (await PDFDocument.load(bytes, { updateMetadata: false })).getAuthor();
+    for (const [name, flags] of [['composed.pdf', []], ['chrome.pdf', ['--chrome-pdf']], ['raster.pdf', ['--raster']]]) {
+      assert.equal(await pdfAuthor(render(src, name, flags)), 'Ada Lovelace & Co', `${name} should carry the deck author as /Author`);
+    }
+    assert.equal(await pdfAuthor(render(bare, 'bare.pdf', [])), undefined, 'a deck with no author: names nobody');
+    const meta = '<meta name="author" content="Ada Lovelace &amp; Co">';
+    assert.ok(render(src, 'page.html', []).toString('utf8').includes(meta), 'the HTML shell carries the author meta');
+    assert.ok(render(src, 'player.html', ['--player']).toString('utf8').includes(meta), 'the player carries the author meta');
+    assert.ok(!render(bare, 'bare.html', ['--player']).toString('utf8').includes('name="author"'), 'no author meta without author:');
+  });
 });

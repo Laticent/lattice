@@ -1893,7 +1893,9 @@ function pdfPageGeom(boxW, boxH) {
 
 function pdfProps(name, meta, slideCount) {
 	const { eng, summary, keywords } = provenance(meta, slideCount);
-	return { title: (name || 'deck').trim(), subject: summary, author: 'Lattice Studio', keywords, creator: `Lattice · ${eng}` };
+	// The author is the deck's `author:` or nobody, as in the CLI's PDF: the program is the file's Creator, not its author.
+	// (It wrote "Lattice Studio" here before the deck could name one.)
+	return { title: (name || 'deck').trim(), subject: summary, author: deckAuthor(meta?.source), keywords, creator: `Lattice · ${eng}` };
 }
 
 function canUsePdfWorker() {
@@ -2325,6 +2327,12 @@ export function deckFontSetting(source) {
 	return applyFontsOverride(fontPolicyCore.parseFontsSetting(frontMatterKeyCore.frontMatterValue(fm, 'font-embedding')));
 }
 
+/** The deck's `author:` line, as the CLI reads it (lattice.js `deckAuthor`): one line, at most 120 characters; '' when absent. */
+export function deckAuthor(source) {
+	const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(source || ''))?.[1] ?? '';
+	return String(frontMatterKeyCore.frontMatterValue(fm, 'author') ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
 /** The deck's `images:` line (lib/core/image-policy.js), read the way the CLI reads them, so both hosts choose alike. */
 export function deckImageSetting(source) {
 	const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(source || ''))?.[1] ?? '';
@@ -2631,8 +2639,9 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 		describeRecord.length = 0;
 	}
 	const { eng, summary } = provenance(meta, sections.length);
-	// No author: the Studio does not know who wrote the deck, and the program is the file's Application, not its author.
-	const props = { title: (name || 'deck').trim(), subject: summary, company: `Lattice · ${eng}` };
+	// The author is the deck's own `author:` line, or none: the program is the file's Application, not its author.
+	const author = deckAuthor(meta?.source);
+	const props = { title: (name || 'deck').trim(), subject: summary, ...(author ? { author } : {}), company: `Lattice · ${eng}` };
 	// The deck's @size geometry, in px. Calco's writer sets the slide aspect from it (`pptxPageSize`): 16:9 is
 	// PowerPoint's wide slide, and a portrait or square deck keeps its aspect, so the picture full-bleeds.
 	const { w: width, h: height } = slideGeom(sections[0]);

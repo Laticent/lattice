@@ -3544,6 +3544,10 @@ const deckTitle =
   cleanTitle(firstHeading) ||
   path.basename(outFile).replace(/\.[^.]+$/, '') ||
   'Lattice deck';
+// Who wrote the deck, from front-matter `author:` (the Studio offers the signed-in Google name). It is
+// metadata only: the HTML author meta, the PDF's /Author and the office files' creator, never a slide.
+// Empty when the deck names nobody, and then no export carries the field at all.
+const deckAuthor = String(deckFm.author == null ? '' : deckFm.author).replace(/\s+/g, ' ').trim().slice(0, 120);
 
 // ── HTML document ─────────────────────────────────────────────────────────────
 // The page's single deck `<style>`, assembled as ONE string so the whole element body
@@ -3593,7 +3597,7 @@ const a11yTextureDefs = texturePatternDefs(
 const htmlDoc = `<!DOCTYPE html>
 <html lang="${escapeAttr(deckLang)}"><head><meta charset="utf-8">
 <title>${escapeHtml(deckTitle)}</title>
-${docFonts}
+${deckAuthor ? `<meta name="author" content="${escapeAttr(deckAuthor)}">\n` : ''}${docFonts}
 ${katexCssTag}
 <style>
 ${deckStyle}
@@ -5390,7 +5394,7 @@ async function renderBody(browser, g, closeBrowser) {
     // of the former than the latter, and the length guard inside would otherwise drop
     // every annotation in the deck (see notesPerRenderedPage).
     const pageNotes = notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true });
-    let finalBytes = await embedNotesInPdf(pdfBytes, pageNotes);
+    let finalBytes = await setPdfAuthor(await embedNotesInPdf(pdfBytes, pageNotes));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
     finalBytes = await embedLatticeInPdf(finalBytes);
@@ -5427,7 +5431,7 @@ async function renderBody(browser, g, closeBrowser) {
       jpegBuffers.push(await g(() => (rasterCam ? rasterCam.shoot(i, { type: 'jpeg', quality: 95, opaque: true }) : h.screenshot({ type: 'jpeg', quality: 95 })), 'screenshot slide'));
     }
     await closeBrowser();
-    let finalBytes = await assembleRasterPdf(jpegBuffers, paperSheet);
+    let finalBytes = await setPdfAuthor(await assembleRasterPdf(jpegBuffers, paperSheet));
     finalBytes = await embedNotesInPdf(finalBytes, notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true }));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
@@ -5836,6 +5840,7 @@ async function renderBody(browser, g, closeBrowser) {
       await closeBrowser();
       const res = await office.writeOffice(outFile, OUT_FORMAT, captured, {
         title: deckTitle,
+        ...(deckAuthor ? { author: deckAuthor } : {}),
         lang: deckLang,
         company: `Lattice · ${paletteName}`,
         width: slideW,
@@ -5876,6 +5881,7 @@ async function renderBody(browser, g, closeBrowser) {
         const { writePptx } = require('./lib/export/pptx-export');
         const count = await writePptx(outFile, pngBuffers, {
           title: deckTitle,
+          ...(deckAuthor ? { author: deckAuthor } : {}),
           lang: deckLang,
           company: `Lattice · ${paletteName}`,
           width: slideW,
@@ -6942,6 +6948,24 @@ function reopenableLattice() {
 // Attach the `.lattice` to the finished PDF. NOT forgiving, unlike the two passes around it:
 // a provenance note may drop and leave the deck whole, but the author asked for a file someone
 // can open and edit, and a plain PDF under that promise is found out by the recipient, too late.
+// The deck's `author:` as the PDF's /Author. The composed PDF already carries it (pdf-compose reads the page's
+// author meta), so this re-saves only Chrome's printed PDF and the raster one, which have none. A file that
+// already names the author comes back byte for byte. On any pdf-lib failure the deck ships without the field:
+// metadata must never cost the visible deck (mirrors embedNotesInPdf).
+async function setPdfAuthor(pdfBytes) {
+  if (!deckAuthor) return pdfBytes;
+  try {
+    const { PDFDocument } = require('pdf-lib');
+    const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+    if (doc.getAuthor() === deckAuthor) return pdfBytes;
+    doc.setAuthor(deckAuthor);
+    return await pinPdfLibDates(doc).save();
+  } catch (e) {
+    console.warn(`  ⚠ Could not write the deck's author into the PDF (${e.message}); writing the deck without it.`);
+    return pdfBytes;
+  }
+}
+
 async function embedLatticeInPdf(pdfBytes) {
   if (!REOPENABLE) return pdfBytes;
   try {
