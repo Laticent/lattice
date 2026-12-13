@@ -303,7 +303,6 @@ export function adoptChain(doc: Y.Doc, head: Uint8Array, steps: readonly { text:
 	return { merged: docText(doc), delta: deltas.length ? Y.mergeUpdates(deltas) : null };
 }
 
-/** A whole doc as one update (a base file). Lossless: `Y.mergeUpdates` only, nothing trims history (§6.4). */
 /**
  * Compaction (§6.4, Compaction and files): one base from every base and update file, merged losslessly
  * (`Y.mergeUpdates`, which trims nothing). An update that would sit pending on the merged history (made against a base
@@ -329,6 +328,7 @@ export function holds(bases: readonly Uint8Array[], update: Uint8Array): boolean
 	return !hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc));
 }
 
+/** A whole doc as one update (a base file). Lossless: `Y.mergeUpdates` only, nothing trims history (§6.4). */
 export const encodeDoc = (doc: Y.Doc): Uint8Array => Y.encodeStateAsUpdate(doc);
 export const mergeUpdates = (updates: Uint8Array[]): Uint8Array => Y.mergeUpdates(updates);
 export const applyUpdate = (doc: Y.Doc, update: Uint8Array): void => Y.applyUpdate(doc, update);

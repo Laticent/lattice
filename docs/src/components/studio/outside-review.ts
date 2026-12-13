@@ -35,13 +35,19 @@ export type ReviewRow = {
 	/** Slide text as Lattice had it (null for `added`) and as Drive left it (null for `removed`). */
 	lattice: string | null;
 	drive: string | null;
-	/** Lattice's slide this row sits after, by its text, for putting a removed slide back (null: the deck's start). */
-	afterLattice: string | null;
+	/** Where the row sits in Drive's version: the slide's index there (`changed`, `added`), or, for `removed`, how many
+	 *  of Drive's slides come before the place it was deleted from. Apply finds slides by this position, never by text,
+	 *  so a deck that repeats a slide (a divider, a "Questions?") never has the wrong copy changed. */
+	at: number;
 	/** The slide's position in the Drive version, 1-based, for the row's label. */
 	n: number;
 };
 
 export type Choice = 'lattice' | 'drive';
+
+/** More slides than this on either side and there is no review: the pairing is quadratic, and a record from Drive could
+ *  otherwise ask for billions of steps (the checker's finding 6). A real deck is far below it. */
+export const MAX_REVIEW_SLIDES = 1500;
 
 /** The written slides of `source`, as text. */
 export function slidesOf(source: string): string[] {
@@ -49,75 +55,104 @@ export function slidesOf(source: string): string[] {
 	return idx.units.map((u) => source.slice(u.start, u.end).trim());
 }
 
-/** One row per slide the outside edit touched, in deck order. */
+/** Longest common subsequence of two slide lists: for each slide of `a`, its index in `b`, or -1. */
+function align(a: readonly string[], b: readonly string[]): number[] {
+	const dp: Uint32Array[] = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+	for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+	const out = new Array<number>(a.length).fill(-1);
+	let i = 0;
+	let j = 0;
+	while (i < a.length && j < b.length) {
+		if (a[i] === b[j]) out[i++] = j++;
+		else if (dp[i][j + 1] >= dp[i + 1][j]) j++;
+		else i++;
+	}
+	return out;
+}
+
+/** One row per slide the outside edit touched, in deck order. None when either side is past MAX_REVIEW_SLIDES. */
 export function reviewRows(before: string, after: string): ReviewRow[] {
 	const a = slidesOf(before);
 	const b = slidesOf(after);
-	// LCS over whole slides.
-	const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-	for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+	if (a.length > MAX_REVIEW_SLIDES || b.length > MAX_REVIEW_SLIDES) return [];
+	const map = align(a, b);
 	const rows: ReviewRow[] = [];
 	let i = 0;
 	let j = 0;
-	let prev: string | null = null;
-	const gone: string[] = [];
+	const gone: number[] = [];
 	const came: number[] = [];
 	const flush = () => {
 		// A removed slide and an added one in the same place are one changed slide.
 		const pairs = Math.min(gone.length, came.length);
-		for (let k = 0; k < pairs; k++) rows.push({ kind: 'changed', lattice: gone[k], drive: b[came[k]], afterLattice: prev, n: came[k] + 1 });
-		for (let k = pairs; k < gone.length; k++) rows.push({ kind: 'removed', lattice: gone[k], drive: null, afterLattice: k > 0 ? gone[k - 1] : prev, n: (came.length ? came[came.length - 1] : j) + 1 });
-		for (let k = pairs; k < came.length; k++) rows.push({ kind: 'added', lattice: null, drive: b[came[k]], afterLattice: prev, n: came[k] + 1 });
-		if (gone.length) prev = gone[gone.length - 1];
+		for (let k = 0; k < pairs; k++) rows.push({ kind: 'changed', lattice: a[gone[k]], drive: b[came[k]], at: came[k], n: came[k] + 1 });
+		for (let k = pairs; k < gone.length; k++) rows.push({ kind: 'removed', lattice: a[gone[k]], drive: null, at: j, n: j + 1 });
+		for (let k = pairs; k < came.length; k++) rows.push({ kind: 'added', lattice: null, drive: b[came[k]], at: came[k], n: came[k] + 1 });
 		gone.length = 0;
 		came.length = 0;
 	};
 	while (i < a.length || j < b.length) {
-		if (i < a.length && j < b.length && a[i] === b[j]) {
+		if (i < a.length && map[i] === j) {
 			flush();
-			prev = a[i];
 			i++;
 			j++;
-		} else if (j < b.length && (i >= a.length || dp[i][j + 1] >= dp[i + 1][j])) came.push(j++);
-		else gone.push(a[i++]);
+		} else if (i < a.length && map[i] === -1) gone.push(i++);
+		else came.push(j++);
 	}
 	flush();
 	return rows;
 }
 
-/** `current` with each row's choice applied. Rows chosen `drive` change nothing (the edit is already in). Returns the
- *  new text and how many Lattice choices found nothing to change (the slide changed again since). */
-export function applyChoices(current: string, rows: readonly ReviewRow[], choices: readonly Choice[]): { text: string; skipped: number } {
-	let text = current;
+/**
+ * `current` with each row's choice applied. Rows chosen `drive` change nothing (the edit is already in). The deck as it
+ * is now is aligned with Drive's version (`after`), so each Lattice choice lands on the slide at the row's position: a
+ * slide no longer in the deck as Drive left it is skipped and counted, and a deleted slide goes back after the nearest
+ * slide before it that is still there. Typing since the review is kept.
+ */
+export function applyChoices(current: string, after: string, rows: readonly ReviewRow[], choices: readonly Choice[]): { text: string; skipped: number } {
+	const drive = slidesOf(after);
+	const now = slidesOf(current);
+	if (drive.length > MAX_REVIEW_SLIDES || now.length > MAX_REVIEW_SLIDES) return { text: current, skipped: rows.filter((_, k) => choices[k] === 'lattice').length };
+	const toNow = align(drive, now);
+	type Op = { pos: number; kind: 'replace' | 'remove' | 'insert'; body?: string; order: number };
+	const ops: Op[] = [];
 	let skipped = 0;
+	let removals = 0;
 	rows.forEach((row, k) => {
 		if (choices[k] !== 'lattice') return;
-		const slides = slidesOf(text);
-		const e = deckEdit({ text, units: buildDeckIndex(text).units });
 		if (row.kind === 'removed') {
-			if (row.lattice !== null && slides.includes(row.lattice)) return; // already back
-			const at = row.afterLattice === null ? 0 : slides.indexOf(row.afterLattice) + 1;
-			if (row.afterLattice !== null && at === 0) {
-				skipped++;
-				return;
-			}
-			e.insert(at, row.lattice ?? '');
-		} else {
-			const at = row.drive === null ? -1 : slides.indexOf(row.drive);
-			if (at < 0) {
-				skipped++;
-				return;
-			}
-			if (row.kind === 'added') {
-				if (slides.length < 2) {
-					skipped++;
-					return;
-				}
-				e.remove(at);
-			} else e.replace(at, row.lattice ?? '');
+			// After the nearest earlier Drive slide still in the deck; at the start when nothing came before it.
+			let d = row.at - 1;
+			while (d >= 0 && toNow[d] < 0) d--;
+			ops.push({ pos: d < 0 ? 0 : toNow[d] + 1, kind: 'insert', body: row.lattice ?? '', order: k });
+			return;
 		}
-		text = e.text();
+		const pos = toNow[row.at] ?? -1;
+		if (pos < 0 || now[pos] !== row.drive) {
+			skipped++;
+			return;
+		}
+		if (row.kind === 'added') {
+			removals++;
+			ops.push({ pos, kind: 'remove', order: k });
+		} else ops.push({ pos, kind: 'replace', body: row.lattice ?? '', order: k });
 	});
+	// A deck keeps at least one slide: removing every slide Drive added from a deck of only those is skipped.
+	if (removals && removals >= now.length + ops.filter((o) => o.kind === 'insert').length) {
+		for (let x = ops.length - 1; x >= 0; x--) if (ops[x].kind === 'remove') ops.splice(x, 1);
+		skipped += removals;
+	}
+	// From the end, so every position stays true; at one position a replace or remove goes before an insert (an insert
+	// there sits after the slide before it), and inserts at one position go in reverse so they end up in row order.
+	const rank = (o: Op) => (o.kind === 'insert' ? 1 : 0);
+	ops.sort((x, y) => y.pos - x.pos || rank(x) - rank(y) || y.order - x.order);
+	let text = current;
+	for (const o of ops) {
+		const e = deckEdit({ text, units: buildDeckIndex(text).units });
+		if (o.kind === 'insert') e.insert(o.pos, o.body ?? '');
+		else if (o.kind === 'remove') e.remove(o.pos);
+		else e.replace(o.pos, o.body ?? '');
+		text = e.text();
+	}
 	return { text, skipped };
 }
 

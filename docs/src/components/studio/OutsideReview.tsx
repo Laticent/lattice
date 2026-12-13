@@ -26,7 +26,7 @@ const PREVIEW_LINES = 6;
 const preview = (t: string | null) => (t === null ? null : t.split('\n').slice(0, PREVIEW_LINES).join('\n'));
 const KIND: Record<ReviewRow['kind'], string> = { changed: 'changed in Drive', added: 'added in Drive', removed: 'deleted in Drive' };
 
-export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { record: ReviewRecord; onApply: (choices: Choice[], rows: ReviewRow[]) => void; onKeepDrive: () => void; onLater: () => void }) {
+export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { record: ReviewRecord; onApply: (choices: Choice[], rows: ReviewRow[]) => void | Promise<void>; onKeepDrive: () => void; onLater: () => void }) {
 	const rows = React.useMemo(() => reviewRows(record.before, record.after), [record]);
 	// Lattice's side is the default on every row (§7).
 	const [choices, setChoices] = React.useState<Choice[]>(() => rows.map(() => 'lattice'));
@@ -87,7 +87,7 @@ export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { recor
 					<Button variant="ghost" onClick={onKeepDrive} data-review-keep-drive>
 						Keep Drive's version
 					</Button>
-					<Button onClick={() => onApply(choices, rows)} data-review-apply>
+					<Button onClick={() => void onApply(choices, rows)} data-review-apply>
 						Apply {rows.length} {rows.length === 1 ? 'choice' : 'choices'}
 						{lattice < rows.length ? ` (${lattice} Lattice's)` : ''}
 					</Button>
@@ -148,8 +148,18 @@ export function OutsideReviewHost({ deckId, source, apply }: { deckId: string; s
 				setRecord(null);
 			}}
 			onKeepDrive={() => void close()}
-			onApply={(choices, rows) => {
-				const out = applyChoices(source(), rows, choices);
+			onApply={async (choices, rows) => {
+				// Still this device's question? Two devices that adopted the same edit at once each claimed it, and Drive
+				// keeps the older claim; the device that lost hears it on its next pull and stands down here (the checker's
+				// finding 7). Two Apply presses before that pull can still both land: lib/drive-sync/README.md, Known gaps.
+				const dv = await (await import('./deck-shelf-io')).shelfEngine();
+				const now = await dv?.review(deckId);
+				if (!dv || !now || now.key !== record.key || now.by !== (await dv.vault.deviceId())) {
+					setRecord(null);
+					notify('Another device is answering this question about the Drive edit.');
+					return;
+				}
+				const out = applyChoices(source(), record.after, rows, choices);
 				if (out.text !== source()) apply(out.text, REVIEW_INTENT);
 				if (out.skipped) notify(`${out.skipped} ${out.skipped === 1 ? 'slide was' : 'slides were'} edited again since, so ${out.skipped === 1 ? 'it was' : 'they were'} left as ${out.skipped === 1 ? 'it is' : 'they are'}.`);
 				void close();

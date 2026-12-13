@@ -50,6 +50,8 @@ export interface LibraryHooks {
 	publish(): Promise<void>;
 	/** After a pull: these Library files and records arrived (or stayed in Drive as big files). List them here. */
 	arrived(paths: readonly string[]): Promise<void>;
+	/** A Library file left Drive: true when a record here still names it, so it goes up again. */
+	keeps?(path: string): Promise<boolean>;
 }
 
 export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
@@ -153,6 +155,10 @@ export class SyncEngine {
 	private lastPollAt = Number.NEGATIVE_INFINITY;
 	/** Backoff sleeps in progress, so a test can tell a cycle that waits on the clock from one still working. */
 	private sleeping = 0;
+	/** The root's format mark was checked this run (`compactOne`). */
+	private formatChecked = false;
+	/** Decks whose compaction removed nothing, by the update-file count then: tried again once the count changes. */
+	private readonly stuck = new Map<string, number>();
 
 	constructor(private readonly d: EngineDeps) {
 		this.clock = d.clock ?? realClock;
@@ -525,6 +531,8 @@ export class SyncEngine {
 		const deleted = new Set<string>();
 		/** Library files and records that arrived, for the Library to list (`LibraryHooks.arrived`). */
 		const arrived: string[] = [];
+		/** Doc files another device compacted away, decided once this pull's downloads are in. */
+		const drops: { deck: string; path: string }[] = [];
 		const again = (path: string) => {
 			if (!state.dirty.includes(path)) state.dirty.push(path);
 		};
@@ -569,13 +577,24 @@ export class SyncEngine {
 					if (!mine || mine.id !== it.id) continue;
 					delete state.files[it.path];
 					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
+					// Only the record this device last synced: a newer one written here (a later outside edit) stays and goes up.
 					if (cur && REVIEW_RE.test(it.path)) {
-						await this.d.vault.remove(it.path).catch(() => {});
+						if (cur.sha256 === mine.local) await this.d.vault.remove(it.path).catch(() => {});
+						else again(it.path);
 						continue;
 					}
-					// A doc file another device compacted away (§6.4): its base arrived first (rank and path order, and the
-					// compactor pushes the base before it trashes anything). Gone here too once a base here holds it.
-					if (deck && cur && DOC_FILE_RE.test(it.path) && (await this.decks?.dropCompacted?.(deck, it.path))) continue;
+					// A doc file another device compacted away (§6.4): decided after every download of this pull, so the new
+					// base is here first even when its name sorts after the file it replaces (the checker's finding 4).
+					if (deck && cur && DOC_FILE_RE.test(it.path) && this.decks?.dropCompacted) {
+						drops.push({ deck, path: it.path });
+						continue;
+					}
+					// A Library file a photo record here still names (the same photo under two names, deleted under one of
+					// them on another device): it goes up again, or the record would point at a file only Drive's trash holds.
+					if (cur && !deck && it.path.startsWith('Library/') && (await this.d.library?.keeps?.(it.path))) {
+						again(it.path);
+						continue;
+					}
 					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .lattice/) is never deleted here: the
 					// delete never spreads to the decks (§6.4). A deck's files go up again; a Library file goes up again only if
 					// it changed here, and is otherwise left alone.
@@ -615,6 +634,7 @@ export class SyncEngine {
 				if (deck) touched.add(deck);
 				else arrived.push(it.path);
 			}
+			for (const d of drops) if (!(await this.decks?.dropCompacted?.(d.deck, d.path))) again(d.path);
 			for (const m of deckMd) {
 				touched.delete(m.id);
 				await this.applyDeckMd(state, m.id, m.path, m.file);
@@ -725,7 +745,9 @@ export class SyncEngine {
 			}
 		}
 		const left: string[] = [];
-		const order = [...dirty].filter(syncs).sort(byRank);
+		// Every write before any trash (the checker's finding 4): a compaction's new base reaches Drive before an old base
+		// whose name sorts ahead of it is trashed, so no other device ever sees a deck with neither.
+		const order = [...dirty].filter(syncs).sort((x, y) => Number(!local.has(x)) - Number(!local.has(y)) || byRank(x, y));
 		let failure: unknown = null;
 		for (const path of order) {
 			if (failure) {
@@ -838,8 +860,8 @@ export class SyncEngine {
 	 * compacts, elected by a lease in the deck folder's `appProperties` (`<device>:<until>`): write it, read it back, and
 	 * go on only while it names this device. Drive has no compare-and-swap, so two devices can both win a race; that
 	 * costs a second base, never an edit (`DeckVault.syncCompact` removes only what its read-back base holds, and
-	 * `dropCompacted` only what a base here holds). The removals reach the journal and go up on the next cycle, the new
-	 * base first (rank and path order).
+	 * `dropCompacted` only what a base here holds). The removals reach the journal and go up on the next cycle: every write
+	 * (the new base) before any trash (`push`).
 	 */
 	private async compactOne(state: SyncState): Promise<void> {
 		const decks = this.decks;
@@ -849,10 +871,21 @@ export class SyncEngine {
 			const id = UPDATE_FILE_RE.exec(p)?.[1];
 			if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
 		}
-		const [id, n] = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0] ?? [];
-		if (!id || (n ?? 0) < COMPACT_AT) return;
+		// The deck with the most update files that can be tried: one that compacted nothing at this count (its updates
+		// sit pending) or has no known folder is passed over until its count changes, so it never blocks the rest.
+		const id = [...counts]
+			.filter(([d, n]) => n >= COMPACT_AT && this.stuck.get(d) !== n && state.folders[`.lattice/decks/${d}`])
+			.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+		if (!id) return;
 		const folder = state.folders[`.lattice/decks/${id}`];
-		if (!folder) return;
+		// A root synced before compaction existed is marked before the first compaction (the checker's finding 3):
+		// `ensureRoot` returns early for a settled root, so the mark is checked here, once per engine.
+		if (!this.formatChecked && state.root) {
+			const root = await this.api.get(state.root);
+			checkFormat(root);
+			await this.markFormat(root);
+			this.formatChecked = true;
+		}
 		const now = this.clock.now();
 		const held = (f: DriveFile) => {
 			const [who, until] = (f.appProperties?.[LEASE_PROP] ?? '').split(':');
@@ -863,7 +896,7 @@ export class SyncEngine {
 		await this.api.setProps(folder, { [LEASE_PROP]: `${this.device}:${now + LEASE_MS}` });
 		const back = held(await this.api.get(folder));
 		if (back.who !== this.device) return;
-		await decks.compact(id);
+		if (!(await decks.compact(id))) this.stuck.set(id, counts.get(id) ?? 0);
 	}
 
 	// ── Big media (§6.3) ─────────────────────────────────────────────────────────────────────────────────────

@@ -157,6 +157,9 @@ export function mediaSyncHooks(vault: VaultHandle, onArrived: () => void = annou
 				written.set(row.id, text);
 			}
 		},
+		async keeps(path) {
+			return (await listMediaRows()).some((r) => r.vault === path);
+		},
 		async arrived(paths) {
 			let changed = false;
 			for (const p of paths) {

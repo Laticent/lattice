@@ -9,6 +9,7 @@
 import { driveAccount } from '@/lib/drive-auth/account';
 import { tokenContext } from '@/lib/drive-auth/client';
 import type { SyncEngine, SyncStatus } from '@/lib/drive-sync/engine';
+import { SYNC_PHASE_KEY } from './storage-copy';
 
 export type StudioSync = SyncStatus & { leader: boolean };
 
@@ -22,8 +23,17 @@ let releaseLock: (() => void) | null = null;
 /** Bumped by every stop: a start that a stop overtook while it awaited the lock or its imports builds nothing. */
 let generation = 0;
 
+// What the tab that syncs last reported, for words that must not claim Drive holds the decks when it does not
+// (storage-copy.ts). Only the syncing tab knows; another tab reads what it wrote.
 function publish(s: StudioSync) {
 	current = s;
+	if (s.leader || s.phase === 'off') {
+		try {
+			localStorage.setItem(SYNC_PHASE_KEY, s.phase);
+		} catch {
+			// No storage: the copy then reads as without Drive, which is never false.
+		}
+	}
 	for (const fn of listeners) fn();
 }
 

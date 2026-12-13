@@ -20,10 +20,10 @@ export const PENDING_RE = /^\.lattice\/decks\/([^/]+)\/pending\//;
 /** Drive-only: a deck deleted in Lattice. Only this deletes a deck on other devices; a deck.md missing from Drive never does. */
 export const TOMB_RE = /^\.lattice\/deleted\/([^/]+)\.json$/;
 export const tombPath = (id: string) => `.lattice/deleted/${id}.json`;
-/** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
 /** The open review of an edit made to a deck outside Lattice (`components/studio/outside-review.ts`): synced, so the
  *  device that adopted the edit first is the one that asks, and an answer on it closes the question everywhere. */
 export const REVIEW_RE = /^\.lattice\/reviews\/[^/]+\.json$/;
+/** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
 export const MEDIA_RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 
 /** A local write that starts a cycle: one that can go up now. Not deck.md or a pending file, which wait for the update file. */

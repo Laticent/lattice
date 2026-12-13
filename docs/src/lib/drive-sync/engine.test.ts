@@ -12,7 +12,7 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
-import { type Clock, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
+import { type Clock, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, ROOT_SETTLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
 import { memoryStore } from './store';
 
 type Timer = { at: number; fn: () => void; seq: number };
@@ -735,6 +735,45 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 		for (let i = 0; i < COMPACT_AT + 2; i++) expect(t?.split('\n').filter((l) => l === `a${i}`).length).toBe(1);
 	});
 
+	it('marks a v1 folder on a device that synced before the upgrade (a settled root), before it compacts', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const x = await device(drive, clock, 'x');
+		a.engine.start();
+		await a.decks.save('d', '', lines('# Deck'));
+		await run(clock, a);
+		await clock.advance(ROOT_SETTLE_MS + 1);
+		await run(clock, a);
+		const root = drive.files().find((f) => f.path === 'Lattice');
+		// The folder as a v1 device left it.
+		await x.core.drive(`/drive/v3/files/${root?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { latticeFormat: '1' } }) });
+		await editMany(clock, a, 'd', COMPACT_AT + 2, 'a');
+		await run(clock, a);
+		expect(docFiles(drive, 'd').length).toBeLessThan(COMPACT_AT / 2);
+		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+	});
+
+	for (const tag of ['x', 'y']) {
+		it(`two compactions in a row leave one base in Drive, and the other device sends no base back (edits tagged ${tag})`, async () => {
+			const drive = fakeDrive();
+			const clock = manualClock();
+			const a = await device(drive, clock, 'a');
+			const b = await device(drive, clock, 'b');
+			a.engine.start();
+			b.engine.start();
+			await a.decks.save('d', '', lines('# Deck'));
+			await run(clock, a, b);
+			await editMany(clock, a, 'd', COMPACT_AT + 2, `${tag}1-`, b);
+			await editMany(clock, a, 'd', COMPACT_AT + 2, `${tag}2-`, b);
+			for (let i = 0; i < 3; i++) await run(clock, a, b);
+			const live = docFiles(drive, 'd').filter((f) => /\/base-/.test(f.path));
+			expect(live.length, live.map((f) => f.path).join('\n')).toBe(1);
+			expect(drive.calls.filter((c) => c.device === 'b' && c.kind === 'write' && /upload/.test(c.path)).length, 'B uploads nothing: it only reads').toBe(0);
+			expect(await b.decks.fullText('d')).toBe(await a.decks.fullText('d'));
+		});
+	}
+
 	it('marks a v1 Drive folder with the new format before it compacts anything', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
@@ -811,5 +850,25 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(await b.decks.review('d')).toBeNull();
 		expect(drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed)).toEqual([]);
 	});
+});
+
+describe('sync engine: a Library file a photo record still names (the checker on #4162)', () => {
+	for (const keeps of [true, false]) {
+		it(`a Library file trashed in Drive goes up again ${keeps ? 'when a record here names it' : 'only when it changed here'}`, async () => {
+			const drive = fakeDrive();
+			const clock = manualClock();
+			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async () => keeps };
+			const a = await device(drive, clock, 'a', { library: lib });
+			a.engine.start();
+			await a.vault.write('Library/Images/p.png', new Uint8Array([1, 2, 3]));
+			await run(clock, a);
+			const f = drive.files().find((x) => x.path === 'Lattice/Library/Images/p.png' && !x.trashed);
+			drive.web().trash(f?.id as string);
+			await run(clock, a);
+			await run(clock, a);
+			const live = drive.files().filter((x) => x.path === 'Lattice/Library/Images/p.png' && !x.trashed);
+			expect(live.length).toBe(keeps ? 1 : 0);
+		});
+	}
 });
 

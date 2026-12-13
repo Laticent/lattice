@@ -1111,11 +1111,6 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	return capped([cp, ...list]);
 }
 
-/**
- * `saveCheckpoint`, but settles once the checkpoint is durable: true when it is stored (or
- * nothing needed saving), false when the write failed. For a caller that is about to change
- * something on the promise of this undo, and must not if the undo was never written.
- */
 /** A version that never falls out of the cap (`capped`): the safety copy a review of an outside edit saves before it
  *  shows (§6.4, "The review's safety version"). Settles once durable, like `saveCheckpointDurably`. */
 export function savePinnedCheckpoint(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
@@ -1124,6 +1119,11 @@ export function savePinnedCheckpoint(deckId: string, source: string, label: stri
 	return appendCheckpoint(deckId, cp);
 }
 
+/**
+ * `saveCheckpoint`, but settles once the checkpoint is durable: true when it is stored (or
+ * nothing needed saving), false when the write failed. For a caller that is about to change
+ * something on the promise of this undo, and must not if the undo was never written.
+ */
 export function saveCheckpointDurably(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
 	const list = loadCheckpoints(deckId);
 	if (list[0]?.source === source) return Promise.resolve(true);

@@ -55,7 +55,12 @@ slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `O
   as it was is saved as a pinned version, "Before the Drive edit", which never falls out of the 25-version cap
   (`checkpoint-store.ts` `capped`).
 - **The answer.** "Apply N choices" applies each Lattice choice to the deck as it is now, so typing since is kept, as
-  one undo step (⌘Z reverts it); a slide edited again since is left as it is and counted. "Keep Drive's version" changes
+  one undo step (⌘Z reverts it). It finds each slide by its position in Drive's version (the deck now is aligned with
+  it), never by its text, so a deck that repeats a slide never has the wrong copy changed; a slide edited again since is
+  left as it is and counted, and a deleted slide goes back after the nearest slide before it that is still there.
+  Before it applies, the device reads the record again and stands down if another device's claim replaced its own.
+  Past 1,500 slides on either side there is no review: a record from Drive cannot ask for a quadratic pairing that
+  stalls the Studio. "Keep Drive's version" changes
   nothing. Either removes the record, here and, through sync, everywhere. Closing the dialog decides nothing: it asks
   again the next time the deck opens on that device.
 
@@ -73,8 +78,9 @@ Library file goes up again only if it changed here (§6.4: "the delete never spr
 
 The root folder carries `appProperties.latticeFormat` (`FORMAT`, 2 since compaction). A device that finds a higher number
 stops (`update-required`) and touches nothing, so a later format (human file names) never fights an older tab. A device
-that finds a lower number marks the folder with its own first: a v1 tab would read a compacted file as one trashed in
-Drive and send it up again, so it stops at the mark instead.
+that finds a lower number marks the folder with its own first, on connecting and, for a folder it already synced, before
+its first compaction: a v1 tab would read a compacted file as one trashed in Drive and send it up again, so it stops at
+the mark instead.
 
 ## Compaction
 
@@ -87,15 +93,16 @@ base, `base-<sha256>.yjs`, with `Y.mergeUpdates`, which trims nothing (`deck-doc
 2. **The base.** Written, then read back and checked against its name, before any file it holds is removed. An update that
    would sit pending on the merged history (made against a base this device lacks) is left out of the base and keeps its
    file, so a base is always a whole document.
-3. **The removals.** The update files and older bases the new base holds go from the vault; the next push sends the base
-   up first (rank and path order), then moves the old files to Drive's trash.
-4. **Every other device** sees those files leave Drive after the base arrived, and removes each one only when a base it
-   holds contains all of it (`holds`: applying it changes nothing and leaves nothing pending). A file it cannot confirm
+3. **The removals.** The update files and older bases the new base holds go from the vault; the next push makes every
+   write (the new base) before any trash, so Drive never holds a deck with neither the old base nor the new one.
+4. **Every other device** removes each file that left Drive only once the pull's downloads are in (so the new base is
+   there first, whatever its name), and only when a base it holds contains all of it (`holds`: applying it changes nothing and leaves nothing pending). A file it cannot confirm
    goes up again, as any doc file gone from Drive without a tombstone does. Pending files are never compacted.
 
 Drive has no compare-and-swap, so two devices can both win a lease race. That costs a second base, never an edit: each
 device removes only what a base it read back holds, and every device merges every base it finds. A new device's first
-walk then downloads one base and at most about 32 update files per deck, not a year of them.
+walk then downloads one base and at most about 32 update files per deck, not a year of them. A deck whose compaction
+removes nothing (its updates sit pending) is passed over until its count changes, so it never holds up the others.
 
 ## What syncs
 
@@ -121,6 +128,9 @@ before its picture; the shelf and the deck's photo map read the rows again when 
 - **The same photo added twice is one file.** A save whose bytes a Library file already holds names that file instead
   of writing a second (`media-store.ts` `saveMedia`), so sync uploads it once; a delete removes the file only with the
   last record that names it.
+- **A file a record still names stays in Drive.** A Library file trashed in Drive goes up again when a record here
+  names it (`LibraryHooks.keeps`), so a photo deleted under one name on one device never leaves its twin, under another
+  name, pointing at a file only Drive's trash holds.
 - **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash;
   a device that already lists it keeps it, as a file gone from Drive never deletes anything (§Deletes).
 
@@ -187,7 +197,13 @@ staying one deck with no endless re-check; a delete carried by its tombstone and
 Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing. Compaction (the follow-on slice): a deck past 32 update files compacted to one base, the other device
 dropping its copies and sending none back, a new device walking a few files; two devices editing while one compacts,
 every edit kept once; a lease another device holds blocking compaction until it runs out; a v1 folder marked with the
-new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update and `holds` refusing what a base lacks.
+new format, on connecting and on a root synced before the upgrade; two compactions in a row leaving one base in Drive
+and the other device uploading nothing, for content whose base names sort either way. `deck-doc.test.ts` covers
+`compactDoc` leaving out a pending update and `holds` refusing what a base lacks. Photos: `media-sync.test.ts` (a
+record written once, listed on a device that pulls it and not sent back; untrusted fields refused), the engine's Library
+records and `keeps`; `media-vault.test.ts` (one file, many names). The review: `outside-review.test.ts` (rows; Apply by
+position with repeated slides, deleted slides put back in place, the slide cap; pinned versions), the engine's claim
+test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, and connected with sync stopped.
 
 ## Known gaps (v1)
 
@@ -202,6 +218,9 @@ new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update 
   tab honestly says Syncing until then.
 - **The review asks only on the claiming device**, and only when the deck is open there; until then the outside edit
   stays in the deck as adopted.
+- **Two devices that adopt one edit within the same poll** can each ask until the next pull settles the claim; if both
+  press Apply before it, Lattice's text for a chosen slide can land twice (a merge, never a loss). The stand-down check
+  narrows this to presses before that pull.
 - **An outside edit whose stamp's head file is not found** (its upload failed after deck.md's; the next push retries it)
   falls back to a three-way merge from the doc's text, which keeps local edits but is not idempotent across devices.
 - **A deck deleted on another device** leaves this tab's open shelf until the next hydrate (the same as a delete in

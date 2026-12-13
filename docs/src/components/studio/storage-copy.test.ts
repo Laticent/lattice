@@ -13,6 +13,14 @@ const m = new Map<string, string>();
 beforeEach(() => m.clear());
 
 describe('storage copy', () => {
+	it.each(['paused', 'offline', 'quota', 'folder-missing', 'update-required', 'mismatch', 'error', 'off'])('with Drive connected but sync %s: the words and the backup reminder are the ones without Drive', (phase) => {
+		m.set('lattice:drive', 'on');
+		m.set('lattice:drive-account', JSON.stringify({ v: 1 }));
+		m.set('lattice:drive-sync-phase', phase);
+		expect(driveConnected()).toBe(false);
+		expect(backupNudgeLine(2)).toBe('2 decks live only in this browser.');
+	});
+
 	it('without Drive: the decks are in this browser only, and the nudge says so', () => {
 		expect(driveConnected()).toBe(false);
 		expect(decksLiveLine()).toMatch(/this browser, private to this device/);
@@ -29,6 +37,7 @@ describe('storage copy', () => {
 	it('with Drive connected: no line claims the decks never leave the device', () => {
 		m.set('lattice:drive', 'on');
 		m.set('lattice:drive-account', JSON.stringify({ v: 1 }));
+		m.set('lattice:drive-sync-phase', 'synced');
 		expect(driveConnected()).toBe(true);
 		expect(decksLiveLine()).toMatch(/your own Google Drive/);
 		expect(backupNudgeLine(3)).toBeNull();

@@ -357,6 +357,8 @@ export class DeckVault {
 			this.docs.delete(id);
 			await this.vault.remove(deckPath(id)).catch(notFound);
 			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
+			// An open review of an outside edit goes with the deck: a deck made again with this id must not inherit it.
+			await this.vault.remove(reviewPath(id)).catch(notFound);
 		});
 	}
 
