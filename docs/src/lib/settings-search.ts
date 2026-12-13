@@ -9,7 +9,7 @@ import { americanize, withinDistance } from './search-words';
 //
 //   THE PICKER RANKS. It answers "which of 69 components did you mean" with an ordered
 //   list, so a wrong guess costs a scroll — and its three-pass cascade (exact substring,
-//   then Fuse fuzzy, then BM25 intent) is tuned to always have SOMETHING at the top.
+//   then fuzzy spelling, then BM25 intent) is tuned to always have SOMETHING at the top.
 //
 //   SETTINGS FILTER. There is no order to be wrong about: a row is on screen or it is not.
 //   A ranker's tail here is not a worse answer further down, it is six unrelated rows drawn

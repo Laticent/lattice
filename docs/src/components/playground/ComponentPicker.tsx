@@ -75,7 +75,7 @@ export function ComponentPicker({
 		return () => (built ??= makeSearchIndex(components));
 	}, [components]);
 
-	// MEMOIZED, not recomputed per render. `rankedFor` runs Fuse and a BM25 pass over the
+	// MEMOIZED, not recomputed per render. `rankedFor` runs a MiniSearch spelling pass and a BM25 pass over the
 	// whole catalog, and this component re-renders with its parent — which, now that the
 	// walk index follows the reader's scroll, is once per animation frame while they are
 	// scrolling the deck. Unmemoized that is a full search per frame for as long as a
