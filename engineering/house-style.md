@@ -170,7 +170,10 @@ PR, and the message links it. A fenced card (🚦, 📋, 🎯, ❓) is a PR arti
 post it there and name it in one line, never paste it into chat. A question the
 owner must answer goes in one `AskUserQuestion` round, each option standing on
 its own. The owner asking for more ("explain", "why?") lifts the limit for that
-reply only.
+reply only. Exempt, because a tool reads or prints them whole: the 🔓 Release
+digest (`release all` reads it from the command center's chat,
+`workflow/relay.md`), the one merge question, and shortcut output pasted as
+printed.
 
 **Naming a PR or a session to the owner.** Every time, in every surface the owner
 reads (chat, a relay, a PR or issue comment), a PR goes out as a clickable

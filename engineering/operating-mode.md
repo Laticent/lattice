@@ -53,11 +53,13 @@ when the change touches any of these, *even when a rule points at it*:
 | **Anything irreversible or externally visible** — a merge, a release, a published artifact, a comment on someone else's PR | It cannot be taken back |
 
 **Silence means yes, for a reversible call** (owner, 2026-12-13: "i need the human workload to 10X
-faster"). A row-1 call that can be undone in one step (an issue label, a milestone, a board column,
-archiving a session, closing a stale PR, which reopens) goes to me with a default and a deadline at
+faster"). A row-1 call that can be undone in one step goes to me with a default and a deadline at
 least 4 hours out: "→ default: <the call> at HH:MM UTC unless you say no". If I have not answered by
 then, the command center applies it and names it in one line at its next report; "hold" or any answer
-stops it. **Never by silence:** a merge, a revert, a release, `afk`, rows 2-5 above, a security or
+stops it. The calls: an issue label (no workflow merges or arms on one), a milestone, a board column;
+archiving a session only when it holds no baton and has no unpushed work (`archiveVerdict` checks 3-4:
+an archive loses unpushed files for good and frees the baton, `workflow/fleet.md`); closing a stale PR,
+a named exception to row 5 because it reopens, only when no live session holds it and it is not a bot's. **Never by silence:** a merge, a revert, a release, `afk`, rows 2-5 above, a security or
 secret change, and anything I said to wait for. Those keep needing my word.
 
 Row 2 is deliberately narrow: **a CI job or step, or a hook.** It does NOT catch
