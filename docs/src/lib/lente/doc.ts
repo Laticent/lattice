@@ -734,6 +734,8 @@ export function applyOps<S>(doc: Doc<S>, ops: readonly Op[], o: ApplyOptions<S> 
 			if (f !== undefined) fingerprints.set(u, f);
 			const h = hiddenOf.get(old);
 			if (h !== undefined) hiddenOf.set(u, h);
+			const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
+			if (o !== undefined) unitOutlines.set(u, o);
 		}
 		units[j] = u;
 	}

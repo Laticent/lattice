@@ -352,3 +352,43 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
     assert.deepEqual(pageOf(doc, '2.3'), { slide: doc.units[1].id, part: 0, piece: 0, hidden: false, run: 2 });
   });
 });
+
+// One hide rule for every reader of a slide's text (review of #4119 at f8e272a): the Studio's writer and the diagnostics
+// (`slideHidden`), the Doc (`rules.hidden`, which `pages` reads) and the engine's `data-lattice-hidden` agree on each
+// shape, two records on one line included: the engine expands only a whole record per block, so that line hides nothing.
+describe('lente-host: every hide reader agrees with the engine', async () => {
+  const require = createRequire(import.meta.url);
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const { slideHidden } = await import('../../../lib/core/slide-hidden.mjs');
+  const engineHidden = (slide) => {
+    const tags = createEngine().render(`# A\n\n---\n\n${slide}`, 'lattice').html.match(/<section\b[^>]*>/g) || [];
+    return /\sdata-lattice-hidden\b/.test(tags[1] ?? '');
+  };
+  const cases = {
+    record: '<!-- @meta{hide} -->\n\n# B\n',
+    'record with other keys': '<!-- @meta{class=divider, hide} -->\n\n# B\n',
+    'old bare comment': '<!-- hide -->\n\n# B\n',
+    'old directive comment': '<!-- _hide: true -->\n\n# B\n',
+    'two records on one line, hide first': '<!-- @meta{hide} --><!-- @meta{class=content} -->\n\n# B\n',
+    'two records on one line, hide last': '<!-- @meta{class=content} --><!-- @meta{hide} -->\n\n# B\n',
+    'a note then a record on one line': '<!-- note --> <!-- @meta{hide} -->\n\n# B\n',
+    'text after the record': '<!-- @meta{hide} --> x\n\n# B\n',
+    fenced: '```md\n<!-- @meta{hide} -->\n```\n\n# B\n',
+    quoted: '> <!-- @meta{hide} -->\n\n# B\n',
+    'last wins, off': '<!-- @meta{hide} -->\n\n<!-- @meta{hide=false} -->\n\n# B\n',
+    'last wins, on': '<!-- @meta{hide=false} -->\n\n<!-- @meta{hide} -->\n\n# B\n',
+    crlf: '<!-- @meta{hide} -->\r\n\r\n# B\r\n',
+    'record over lines': '<!-- @meta{\n  hide\n} -->\n\n# B\n',
+  };
+  for (const [name, text] of Object.entries(cases)) {
+    it(name, () => {
+      const want = engineHidden(text);
+      assert.equal(slideHidden(text), want, 'slideHidden');
+      assert.equal(latticeDocAdapter.rules.hidden(text), want, 'rules.hidden');
+    });
+  }
+  it('the engine hides on a whole record and on nothing else here', () => {
+    assert.equal(engineHidden(cases.record), true);
+    assert.equal(engineHidden(cases['two records on one line, hide first']), false);
+  });
+});
