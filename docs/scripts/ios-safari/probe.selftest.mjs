@@ -7,6 +7,7 @@
  *   node scripts/ios-safari/probe.selftest.mjs
  *   PROBE=undo node scripts/ios-safari/probe.selftest.mjs   # the undo probe: edit, WebKit undo command, reload
  *   PROBE=media-vault node scripts/ios-safari/probe.selftest.mjs    # the Studio's photo move and move-back across two reloads
+ *   PROBE=import-quality node scripts/ios-safari/probe.selftest.mjs   # two JPEGs through the Library's JPEG choice, quality read back
  *   PROBE=chat-storage node scripts/ios-safari/probe.selftest.mjs   # chats move to IndexedDB across a reload; the allowance
  *   PROBE=narrated-export node scripts/ios-safari/probe.selftest.mjs   # three narrated Webpage exports under load, fake voice
  *   PROBE=font-cache node scripts/ios-safari/probe.selftest.mjs   # the font cache probe, against font-cache-server.mjs
@@ -87,6 +88,24 @@ if (process.env.PROBE === 'font-cache') {
 		await context.close();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'import-quality') {
+	// Two JPEGs through the Library's JPEG choice, read back and judged as run.mjs judges them (import-quality.mjs).
+	const { inputs, judge } = await import('./import-quality.mjs');
+	const IQ = fs.readFileSync(path.join(here, 'import-quality-probe.js'), 'utf8');
+	for (const { label, options } of shapes) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		const ins = inputs();
+		// Evaluated, not a script tag: the Studio's strict policy refuses an injected <script> (#4042).
+		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))})`);
+		report(label, 'import-quality-probe.js', judge(result, ins));
+		await context.close();
+	}
+	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
 if (process.env.PROBE === 'media-vault') {
