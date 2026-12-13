@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { jpegQuality } from '../src/lib/lastra/read';
 import { motionSettled } from './barriers';
 import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
@@ -199,7 +200,9 @@ for (const vw of WIDTHS) {
 		expect(spoofed, 'positive control: the input carried Exif').toEqual([true]);
 		await expect(page.locator('[data-media-card="spoof"]')).toBeVisible();
 		const spoof = (await storedMedia(page)).find((r) => r.name === 'spoof');
-		expect(spoof, 'stored as the JPEG it is, re-encoded').toMatchObject({ mime: 'image/jpeg', original: false });
+		// Stored as the JPEG it is: re-encoded, or its own bytes cleaned when those are smaller (the picture policy).
+		// Either way the EXIF is gone, which is the point.
+		expect(spoof, 'stored as the JPEG it is').toMatchObject({ mime: 'image/jpeg' });
 		expect(spoof?.hasExif, 'the stored bytes carry no EXIF').toBe(false);
 		await page.screenshot({ path: testInfo.outputPath(`images-tab-${width}.png`) });
 	});
@@ -242,10 +245,10 @@ for (const vw of WIDTHS) {
 	});
 }
 
-// PNG, WebP and GIF are kept as given, but their metadata blocks are cut out (`@laticent/lastra` `cleanerFor`). A byte
+// PNG and WebP are kept as given, but their metadata blocks are cut out (`@laticent/lastra` `cleanerFor`). A byte
 // scrub must leave a picture the browser still decodes, so this drives the real importer and then asks the
-// real decoder, on every engine.
-test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks lose them and still decode @webkit-tablet @gecko', async ({ page }) => {
+// real decoder, on every engine. A GIF is refused, by name, and stored nowhere (the owner's picture policy, 2026-12-12).
+test('@smoke a PNG with an eXIf GPS chunk loses it and still decodes, and a GIF is refused @webkit-tablet @gecko', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -315,7 +318,9 @@ test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks 
 	expect([before.pngHadMark, before.gifHadMark], 'positive control: both inputs carried the marker').toEqual([true, true]);
 	await expect(page.locator('[data-media-card="rotated-png"]')).toBeVisible({ timeout: 30_000 });
 	await expect(page.locator('[data-media-card="marked-png"]')).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-media-card="marked-gif"]')).toBeVisible({ timeout: 30_000 });
+	// The GIF is refused by name, with a way forward, and no card appears for it.
+	await expectNotice(page, /Marked GIF\.gif is a GIF, which the Library doesn't take/, { timeout: 30_000 });
+	await expect(page.locator('[data-media-card="marked-gif"]')).toHaveCount(0);
 	const after = await page.evaluate(async (mark) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-workbench');
@@ -350,13 +355,72 @@ test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks 
 	// `original: true` and a smaller file than the input prove the BYTE scrubber ran, not a canvas re-encode
 	// (which would also drop the marker, and would mark the record resized).
 	expect(after['marked-png']).toMatchObject({ mime: 'image/png', marked: false, decodes: true, original: true });
-	expect(after['marked-gif']).toMatchObject({ mime: 'image/gif', marked: false, decodes: true, original: true });
+	expect(after['marked-gif'], 'a refused GIF is stored nowhere').toBeUndefined();
 	// The rotation survives the scrub as an orientation-only chunk, so the browser shows the stored picture at the
 	// same size it showed the original (a dropped tag would turn 48x64 into 64x48 in a browser that applies it).
 	expect(after['rotated-png']).toMatchObject({ marked: false, decodes: true, original: true });
 	expect(after['rotated-png'].shown, 'displayed size, before vs after').toEqual(await page.evaluate(() => (window as unknown as { __rotatedShown: number[] }).__rotatedShown));
 	expect(after['marked-png'].bytes).toBeLessThan(before.pngLength);
-	expect(after['marked-gif'].bytes).toBeLessThan(before.gifLength);
+});
+
+// ONE PICTURE POLICY (the owner, 2026-12-12): a JPEG is written at its own quality, never above 90, and at its own size
+// its cleaned original is kept when that is smaller. A photo saved loose (q98) comes out at 90 and smaller; one saved
+// tight (q60) is never raised to 90 or made bigger. The oracle is the stored bytes' quantization table (lastra
+// `jpegQuality`), read on the test's side. Chromium's encoder writes libjpeg's tables, so the input qualities are exact.
+test('a JPEG is stored at its own quality, never above 90, and never bigger than it came', async ({ page }) => {
+	test.slow();
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await openLibraryImages(page, 1440);
+	const before = await page.evaluate(async () => {
+		const cv = document.createElement('canvas');
+		cv.width = 640;
+		cv.height = 480;
+		const g = cv.getContext('2d') as CanvasRenderingContext2D;
+		// A photo-like field: smooth gradients with fine detail, so quality moves the byte count.
+		for (let y = 0; y < 480; y += 4) for (let x = 0; x < 640; x += 4) {
+			g.fillStyle = `rgb(${(x * 0.4 + Math.sin(y / 9) * 40 + 80) | 0},${(y * 0.45 + Math.cos(x / 13) * 30 + 60) | 0},${((x + y) * 0.2 + ((x * y) % 17) * 3) | 0})`;
+			g.fillRect(x, y, 4, 4);
+		}
+		const at = async (q: number) => new Uint8Array(await (await new Promise<Blob>((r) => cv.toBlob((b) => r(b as Blob), 'image/jpeg', q))).arrayBuffer());
+		const loose = await at(0.98);
+		const tight = await at(0.6);
+		const dt = new DataTransfer();
+		dt.items.add(new File([loose as BlobPart], 'Loose.jpg', { type: 'image/jpeg' }));
+		dt.items.add(new File([tight as BlobPart], 'Tight.jpg', { type: 'image/jpeg' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		return { loose: [...loose], tight: [...tight] };
+	});
+	await confirmPhotoFormat(page, 'JPEG');
+	await expect(page.locator('[data-media-card="loose"]')).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator('[data-media-card="tight"]')).toBeVisible({ timeout: 30_000 });
+	const stored = await page.evaluate(async () => {
+		const db: IDBDatabase = await new Promise((res, rej) => {
+			const r = indexedDB.open('lattice-workbench');
+			r.onsuccess = () => res(r.result);
+			r.onerror = () => rej(r.error);
+		});
+		const rows: { name: string; mime: string; original: boolean }[] = await new Promise((res) => {
+			const r = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
+			r.onsuccess = () => res(r.result);
+		});
+		const out: Record<string, { mime: string; original: boolean; bytes: number[] }> = {};
+		for (const row of rows) {
+			const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+			out[row.name] = { mime: row.mime, original: row.original, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
+		}
+		return out;
+	});
+	const q = (b: number[]) => jpegQuality(new Uint8Array(b));
+	expect([q(before.loose), q(before.tight)], 'positive control: the inputs are q98 and q60').toEqual([98, 60]);
+	expect(stored.loose.mime).toBe('image/jpeg');
+	expect(q(stored.loose.bytes), 'a loose JPEG comes down to the cap').toBe(90);
+	expect(stored.loose.bytes.length).toBeLessThan(before.loose.length);
+	expect(stored.tight.mime).toBe('image/jpeg');
+	expect(q(stored.tight.bytes), 'a tight JPEG is never raised').toBe(60);
+	expect(stored.tight.bytes.length, 'and never made bigger').toBeLessThanOrEqual(before.tight.length);
 });
 
 // THE PERSON CHOOSES THE FORMAT, with sizes measured on their own files and what each choice means beside it.

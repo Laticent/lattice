@@ -3,7 +3,7 @@
 // no image decoder, so a jsdom test would only confirm a stub); it is exercised on the real
 // Studio, not here.
 import { describe, expect, it } from 'vitest';
-import { classifyMedia, MAX_IMAGE_EDGE, mimeOf, planImage, uniqueName } from './media-import';
+import { classifyMedia, gifRefusal, JPEG_QUALITY_CAP, jpegTargetQuality, MAX_IMAGE_EDGE, mimeOf, planImage, uniqueName } from './media-import';
 
 describe('mimeOf', () => {
 	it('trusts the browser’s type, else infers from the extension (iOS hands back HEIC with none)', () => {
@@ -47,8 +47,8 @@ describe('planImage', () => {
 	it('downscales an oversized PNG in its own format so transparency survives', () => {
 		expect(planImage('image/png', 6000, 3000)).toMatchObject({ reencode: true, mime: 'image/png', width: MAX_IMAGE_EDGE, height: 1280 });
 	});
-	it('keeps GIF as given (its metadata is cut out by the scrubber), and re-encodes AVIF like a JPEG', () => {
-		expect(planImage('image/gif', 9000, 9000).reencode).toBe(false);
+	it('plans a GIF as PNG like any type the Library does not keep (importImage refuses it first), and AVIF like a JPEG', () => {
+		expect(planImage('image/gif', 900, 900)).toMatchObject({ reencode: true, mime: 'image/png' });
 		expect(planImage('image/avif', 800, 600)).toMatchObject({ reencode: true, mime: 'image/jpeg' });
 	});
 	it('re-encodes the spellings of JPEG that pickers report, so GPS never survives in `image/jpg`', () => {
@@ -63,6 +63,18 @@ describe('planImage', () => {
 		const p = planImage('image/png', 20000, 3);
 		expect(p.width).toBe(MAX_IMAGE_EDGE);
 		expect(p.height).toBeGreaterThanOrEqual(1);
+	});
+});
+
+describe('the picture policy', () => {
+	it('writes a JPEG at its own quality, never above the cap, and at the cap when the source quality is unknown', () => {
+		expect(JPEG_QUALITY_CAP).toBe(90);
+		expect(jpegTargetQuality(75)).toBe(75);
+		expect(jpegTargetQuality(98)).toBe(90);
+		expect(jpegTargetQuality(null)).toBe(90);
+	});
+	it('names the file and a way forward when it refuses a GIF', () => {
+		expect(gifRefusal('party.gif')).toMatch(/^party\.gif is a GIF.*PNG.*MP4/);
 	});
 });
 
