@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_APPROVALS_KEY } from '@/lib/code-packages/entry';
+import { RECORD_VERSION } from '@/lib/crash-sentinel';
 import { waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
@@ -1688,6 +1689,28 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 		expect(await findPopup('dialog', { name: /Settings/ })).toBeInTheDocument();
 		// A surface the drawer return does not count re-springs the drawer in the same commit that opens
 		// it, so by the time Settings is up the effect has run: the drawer must not be back.
+		expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+	});
+
+	it('the phone: Settings › Crash reports › View shows the report, not the drawer Settings came from', async () => {
+		// Settings closes itself and opens the report (WorkspaceSheet's View). The report is a drawer child too: left
+		// out of the drawer's return, the drawer re-sprang over it the moment Settings closed.
+		const started = Date.now() - 20 * 60_000;
+		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: true }));
+		localStorage.setItem(
+			'lattice-studio-session-unit-crash',
+			JSON.stringify({ v: RECORD_VERSION, id: 'unit-crash', startedAt: started, lastBeat: started + 25_700, page: '/studio/', ua: 'test', nav: 'navigate', context: {}, crumbs: [], mem: [], errorCount: 0, errorGroups: [], stallCount: 0, longestStallMs: 0 }),
+		);
+		setViewport('mobile');
+		const user = setup();
+		await user.click(screen.getByRole('button', { name: 'Menu' }));
+		await user.click(await within(await findPopup('dialog')).findByRole('button', { name: /^Settings/ }));
+		await waitForPanels();
+		const settings = within(await findPopup('dialog', { name: /Settings/ }));
+		await user.click(within(settings.getByRole('navigation', { name: 'Settings sections' })).getByRole('button', { name: /^Advanced/ }));
+		await user.click(await settings.findByRole('button', { name: 'View' }));
+		await waitForPanels();
+		expect(await findPopup('dialog', { name: /Crash report/ })).toBeInTheDocument();
 		expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
 	});
 
