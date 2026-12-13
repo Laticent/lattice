@@ -121,6 +121,7 @@ const FOLDERS = {
   'docs/src/lib/deck-outline/': 'The deck as an outline, so the Markdown and Compose editors keep the same place in it.',
   'docs/src/lib/vault/': 'The vault: one folder-shaped storage interface for Studio data, backed by OPFS and IndexedDB in the browser and by memory in tests.',
   'docs/src/lib/drive-auth/': 'Signing in to Google Drive: the token worker that holds the access token and makes every Drive call, the GIS token client, and the account kept in this browser.',
+  'docs/src/lib/drive-sync/': 'Syncing the vault to Google Drive: the sync engine (pull, push, cadence, honest status), the Drive calls with seeded backoff, which paths sync, and the engine’s own state.',
   'docs/src/lib/vetrina-exemplars/': 'Exemplar walkthroughs and a stress battery that prove the Vetrina library on a host other than the Studio.',
   'docs/src/lib/vetrina-narration/': 'The seam that lets a Vetrina walkthrough narrate with Cadenza timing, with no audio needed.',
   // tools/
