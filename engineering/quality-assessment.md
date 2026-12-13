@@ -84,6 +84,9 @@ npx knip                 # reads knip.jsonc
 
 ## Reading the results
 
+**Scope.** Complexity and duplication skip `vendor/` folders (third-party bundles we ship but do
+not write, which `knip.jsonc` ignores too), as well as minified and generated files.
+
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
 derives the bucket list from `lib/components/` *at config-load time* rather
 than hardcoding it — CLAUDE.md's own "12 component buckets" line has already
