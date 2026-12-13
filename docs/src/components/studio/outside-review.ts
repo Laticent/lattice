@@ -123,7 +123,9 @@ export function applyChoices(current: string, after: string, rows: readonly Revi
 			// After the nearest earlier Drive slide still in the deck; at the start when nothing came before it.
 			let d = row.at - 1;
 			while (d >= 0 && toNow[d] < 0) d--;
-			ops.push({ pos: d < 0 ? 0 : toNow[d] + 1, kind: 'insert', body: row.lattice ?? '', order: k });
+			const pos = d < 0 ? 0 : toNow[d] + 1;
+			if (now[pos] === row.lattice) return; // already put back by hand since the review (the checker's N2)
+			ops.push({ pos, kind: 'insert', body: row.lattice ?? '', order: k });
 			return;
 		}
 		const pos = toNow[row.at] ?? -1;

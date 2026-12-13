@@ -128,10 +128,11 @@ before its picture; the shelf and the deck's photo map read the rows again when 
 - **The same photo added twice is one file.** A save whose bytes a Library file already holds names that file instead
   of writing a second (`media-store.ts` `saveMedia`), so sync uploads it once; a delete removes the file only with the
   last record that names it.
-- **A file a record still names stays in Drive.** A Library file trashed in Drive goes up again when a record here
-  names it (`LibraryHooks.keeps`), so a photo deleted under one name on one device never leaves its twin, under another
-  name, pointing at a file only Drive's trash holds.
-- **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash;
+- **Record and file move as a pair.** A Library file trashed in Drive goes up again, with every record here that names
+  it, when this device still lists the photo (`LibraryHooks.keeps`). So Drive never holds a record without its file (the
+  same photo under two names, deleted under one) or a file without its record; a photo deleted on one device and still
+  listed on another comes back to Drive from that other device, as deletes do not spread.
+- **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash (until a device that still lists it sends it back, above);
   a device that already lists it keeps it, as a file gone from Drive never deletes anything (§Deletes).
 
 ## A cycle

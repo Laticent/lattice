@@ -109,6 +109,12 @@ describe('applying by position, not by text (the checker on #4162)', () => {
 		expect(slidesOf(applyChoices(after, after, rows, rows.map(() => 'lattice')).text)).toEqual(slidesOf(before));
 	});
 
+	it('does not put back a deleted slide the person already typed back by hand', () => {
+		const rows = reviewRows(deck('# A', '# B', '# C'), deck('# A', '# C'));
+		const out = applyChoices(deck('# A', '# B', '# C'), deck('# A', '# C'), rows, ['lattice']);
+		expect(slidesOf(out.text)).toEqual(['# A', '# B', '# C']);
+	});
+
 	it('gives no rows for a record past the slide cap, so a crafted record cannot stall the Studio', () => {
 		const many = deck(...Array.from({ length: 1600 }, (_, i) => `# ${i}`));
 		expect(reviewRows(many, deck('# a'))).toEqual([]);

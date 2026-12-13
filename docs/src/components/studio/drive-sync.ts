@@ -27,7 +27,9 @@ let generation = 0;
 // (storage-copy.ts). Only the syncing tab knows; another tab reads what it wrote.
 function publish(s: StudioSync) {
 	current = s;
-	if (s.leader || s.phase === 'off') {
+	// `synced` is written once earned and kept through the `syncing` of later cycles; any stopped phase replaces it. So the
+	// first cycle, before anything reached Drive, never counts as Drive holding the decks (the checker's N3).
+	if ((s.leader || s.phase === 'off') && s.phase !== 'syncing') {
 		try {
 			localStorage.setItem(SYNC_PHASE_KEY, s.phase);
 		} catch {

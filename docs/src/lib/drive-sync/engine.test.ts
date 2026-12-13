@@ -854,20 +854,23 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 
 describe('sync engine: a Library file a photo record still names (the checker on #4162)', () => {
 	for (const keeps of [true, false]) {
-		it(`a Library file trashed in Drive goes up again ${keeps ? 'when a record here names it' : 'only when it changed here'}`, async () => {
+		it(`a photo deleted on another device ${keeps ? 'that this one still lists comes back to Drive as record and file together' : 'that no record here names stays in the trash'}`, async () => {
 			const drive = fakeDrive();
 			const clock = manualClock();
-			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async () => keeps };
+			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async (p) => (keeps ? [p, '.lattice/media/p.json'] : []) };
 			const a = await device(drive, clock, 'a', { library: lib });
 			a.engine.start();
+			await a.vault.write('.lattice/media/p.json', '{"v":1,"id":"p"}');
 			await a.vault.write('Library/Images/p.png', new Uint8Array([1, 2, 3]));
 			await run(clock, a);
-			const f = drive.files().find((x) => x.path === 'Lattice/Library/Images/p.png' && !x.trashed);
-			drive.web().trash(f?.id as string);
+			// Another device deleted the photo: its record and its file went to Drive's trash.
+			for (const path of ['Lattice/.lattice/media/p.json', 'Lattice/Library/Images/p.png']) drive.web().trash(drive.files().find((x) => x.path === path && !x.trashed)?.id as string);
 			await run(clock, a);
 			await run(clock, a);
-			const live = drive.files().filter((x) => x.path === 'Lattice/Library/Images/p.png' && !x.trashed);
-			expect(live.length).toBe(keeps ? 1 : 0);
+			const live = (path: string) => drive.files().filter((x) => x.path === path && !x.trashed).length;
+			// Record and file come back as a pair, or neither does.
+			expect(live('Lattice/Library/Images/p.png')).toBe(keeps ? 1 : 0);
+			expect(live('Lattice/.lattice/media/p.json')).toBe(keeps ? 1 : 0);
 		});
 	}
 });

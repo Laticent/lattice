@@ -156,12 +156,12 @@ export function OutsideReviewHost({ deckId, source, apply }: { deckId: string; s
 				const now = await dv?.review(deckId);
 				if (!dv || !now || now.key !== record.key || now.by !== (await dv.vault.deviceId())) {
 					setRecord(null);
-					notify('Another device is answering this question about the Drive edit.');
+					notify('Another device is answering this review.');
 					return;
 				}
 				const out = applyChoices(source(), record.after, rows, choices);
 				if (out.text !== source()) apply(out.text, REVIEW_INTENT);
-				if (out.skipped) notify(`${out.skipped} ${out.skipped === 1 ? 'slide was' : 'slides were'} edited again since, so ${out.skipped === 1 ? 'it was' : 'they were'} left as ${out.skipped === 1 ? 'it is' : 'they are'}.`);
+				if (out.skipped) notify(out.skipped === 1 ? '1 slide changed since; it was left as it is.' : `${out.skipped} slides changed since; left as they are.`);
 				void close();
 			}}
 		/>

@@ -50,8 +50,10 @@ export interface LibraryHooks {
 	publish(): Promise<void>;
 	/** After a pull: these Library files and records arrived (or stayed in Drive as big files). List them here. */
 	arrived(paths: readonly string[]): Promise<void>;
-	/** A Library file left Drive: true when a record here still names it, so it goes up again. */
-	keeps?(path: string): Promise<boolean>;
+	/** A Library file left Drive: the paths to send up again so a photo record here never points at a file only Drive's
+	 *  trash holds: the file AND every record here that names it, so record and file come back as a pair. Empty when no
+	 *  record names it. */
+	keeps?(path: string): Promise<readonly string[]>;
 }
 
 export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
@@ -589,10 +591,15 @@ export class SyncEngine {
 						drops.push({ deck, path: it.path });
 						continue;
 					}
-					// A Library file a photo record here still names (the same photo under two names, deleted under one of
-					// them on another device): it goes up again, or the record would point at a file only Drive's trash holds.
-					if (cur && !deck && it.path.startsWith('Library/') && (await this.d.library?.keeps?.(it.path))) {
-						again(it.path);
+					// A Library file a photo record here still names (a photo deleted on another device that this one still lists,
+					// or the same photo under two names deleted under one): the file and the records that name it go up again
+					// together, so Drive never holds a record without its file or a file without its record.
+					const back = cur && !deck && it.path.startsWith('Library/') ? ((await this.d.library?.keeps?.(it.path)) ?? []) : [];
+					if (back.length) {
+						for (const p of back) {
+							delete state.files[p];
+							again(p);
+						}
 						continue;
 					}
 					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .lattice/) is never deleted here: the

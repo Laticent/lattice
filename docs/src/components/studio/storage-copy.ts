@@ -11,13 +11,13 @@ import { ACCOUNT_KEY, DRIVE_FLAG_KEY } from '@/lib/drive-auth/account-store';
 /** What the tab that syncs last reported (drive-sync.ts writes it). */
 export const SYNC_PHASE_KEY = 'lattice:drive-sync-phase';
 
-/** True when this browser has Drive sync on, an account connected, and sync last reported `synced` or `syncing`: then
- *  the decks also live in that person's Drive. Paused, offline, a full Drive, a missing folder or a newer format mean
+/** True when this browser has Drive sync on, an account connected, and sync has reported `synced` with no stopped
+ *  phase since (drive-sync.ts keeps `synced` through later cycles' `syncing`): then the decks also live in that Drive. Paused, offline, a full Drive, a missing folder or a newer format mean
  *  Drive may not hold them, so the words (and the backup reminder) fall back to "this browser" (the checker's finding 9). */
 export function driveConnected(): boolean {
 	try {
 		const phase = localStorage.getItem(SYNC_PHASE_KEY);
-		return localStorage.getItem(DRIVE_FLAG_KEY) === 'on' && !!localStorage.getItem(ACCOUNT_KEY) && (phase === 'synced' || phase === 'syncing');
+		return localStorage.getItem(DRIVE_FLAG_KEY) === 'on' && !!localStorage.getItem(ACCOUNT_KEY) && phase === 'synced';
 	} catch {
 		return false;
 	}
