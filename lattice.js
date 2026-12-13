@@ -1266,6 +1266,7 @@ function handOverExport() {
   const ids = String(flags.lenses).trim() === 'all'
     ? doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id)
     : String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
+  if (!ids.length) fail('the deck has no reader view of its own to hand over (name `full` to send the whole deck)');
   const plan = handOver(doc, ids);
   for (const l of plan.left) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
   if (!plan.lenses.length) fail('no view named is approved and current');

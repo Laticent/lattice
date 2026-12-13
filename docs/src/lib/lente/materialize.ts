@@ -65,13 +65,16 @@ export interface HandedLens {
 
 /**
  * THE HAND-OVER (2026-12-11 note §5.1): the deck with its lenses, for a receiver that switches lenses itself (the HTML
- * player, #1854). Every lens named (default: every lens in the registry, `full` first) that is reader-eligible comes
+ * player, #1854). Every lens named (default, `ids` absent: every lens in the registry, `full` first; an empty list hands
+ * over nothing) that is reader-eligible comes
  * back materialized, so each is its own document and positions in a lens are that lens's own; an ineligible lens is left
  * out, with its reason, never replaced by the full deck. It HIDES, it does not withhold: a reader of one lens holds every
  * other lens handed over with it, `full` included when it is.
  */
 export function handOver<S>(doc: Doc<S>, ids?: readonly string[]): { lenses: HandedLens[]; left: { id: string; reason: MaterializeReason }[] } {
-	const want = ids?.length ? [...new Set(ids)] : doc.registry.lenses.map((l) => l.id);
+	// No ids: every lens. An EMPTY list is none, never "every lens": a caller that filtered its list down to nothing must
+	// not get the full deck back (the checker on #4137).
+	const want = ids ? [...new Set(ids)] : doc.registry.lenses.map((l) => l.id);
 	const lenses: HandedLens[] = [];
 	const left: { id: string; reason: MaterializeReason }[] = [];
 	for (const id of want) {

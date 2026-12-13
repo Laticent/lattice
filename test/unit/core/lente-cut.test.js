@@ -156,6 +156,11 @@ describe('the front-matter allowlist', () => {
     assert.equal(cutFrontMatter(front), 'theme: indaco\nstyle: |\n  section { color: var(--ink) }');
   });
 
+  it('a column-0 block list follows its key, across a comment: kept under plugins:, dropped under a dropped key', () => {
+    const front = 'plugins:\n- mermaid\n# the charts too\n- chart-family\nkeywords:\n- secret\ntheme: indaco';
+    assert.equal(cutFrontMatter(front), 'plugins:\n- mermaid\n- chart-family\ntheme: indaco');
+  });
+
   it('keeps only what it recognizes: a quoted key, a comment or a quoted registry at column 0 goes (the checker)', () => {
     const front = 'marp: true\n"author": Ada Secret\n# internal: board-only numbers\ncustom: 1\n\'lenses\': {}';
     assert.equal(cutFrontMatter(front), 'marp: true');

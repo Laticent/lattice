@@ -99,4 +99,8 @@ describe('handOver on a course (note §5.1)', () => {
 		expect(h.lenses.map((l) => l.id)).toEqual(['brief']);
 		expect(h.left).toEqual([{ id: 'nope', reason: 'unknown' }]);
 	});
+
+	it('an empty list hands over nothing, never the whole registry (the checker on #4137)', () => {
+		expect(handOver(openDoc(course(), approvedCourse()), [])).toEqual({ lenses: [], left: [] });
+	});
 });

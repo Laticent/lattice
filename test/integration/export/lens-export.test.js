@@ -159,6 +159,17 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.doesNotMatch(md, /Backstage|Not for the board|lenses:|approved/);
   });
 
+  test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+    const file = path.join(dir, 'deck.md');
+    fs.writeFileSync(file, '---\ntheme: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
+    const out = path.join(dir, 'deck.html');
+    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no reader view of its own/);
+    assert.equal(fs.existsSync(out), false);
+  });
+
   test('an unapproved lens refuses before anything renders', async () => {
     const { file, dir } = await deck('');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/, approved: "[^"]*"/, ''));
