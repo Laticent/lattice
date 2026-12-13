@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-13T19:43:43Z
+updated: 2026-12-13T20:06:42Z
 budget: 3 agent runs (Opus) of 4 for S6 (trio done; the card grader is the 4th)
 goal: S6 sync v1 behind the flag
 waits_on: none
@@ -36,6 +36,10 @@ reconnects) fails at the poll for A's edit. P1 done.
 drive-auth.spec.ts: Connect now expects the sync line (my regression, fixed). Its quiet-pause test times out on
 webkit-phone only at 6 workers on this 4-core box: a no-sync control test slows 11.3 s to 51-56 s under the same load;
 quiet-pause passes alone (26 s) and 3/3 at 3 workers (41 s). Chip screenshots at 1440, 390, webkit-phone sent.
+A/B on main (bac932c, built in a scratch worktree): main's quiet-pause test also fails 6/6 at 6 workers on webkit-phone,
+so the timeout is pre-existing, not this PR's; reported to the command center as a 🧱 for the flake desk (#33).
+Card grade round 1: MEDIUM (evidence), ceiling HIGH (a real Drive: owner). Raise round 1 done: main A/B, dark shots
+at 1440 and 390, touch and webkit-tablet projects select none of these specs; 820 not captured (time-boxed).
 Usage level: unknown (no utilization in the transcript's rate_limit events; get_session shows `allowed`).
 
 ## Open questions
