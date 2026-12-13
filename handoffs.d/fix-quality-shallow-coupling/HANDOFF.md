@@ -9,11 +9,11 @@ tags:
   - desk:optimize
   - area:fleet
   - origin:command-center
-line: fix-quality-shallow-coupling
+line: quality-tools
 state: working
-updated: 2026-12-13T18:43:08Z
+updated: 2026-12-13T19:16:06Z
 budget: 0 agent runs (Opus)
-goal: npm run quality runs in a shallow clone and measures only code we write
+goal: quality runs in a shallow clone
 waits_on: none
 unblocks: an honest quality baseline question for the owner
 shipped: none yet
@@ -31,9 +31,9 @@ None.
 1. **P1 · Drive #4143 to the merge gate**
    - why: `npm run quality` crashes in every cloud session
    - where: fix/quality-shallow-coupling, PR #4143
-   - done when: CI green, a checker has graded, the card is on the PR, `card ready` sent
-   - evidence: the PR body's before/after table, plus the failing arm of the new unit test
-   - verify: `node tools/quality-assessment.js --check` runs to the end in a shallow clone
+   - done when: green, graded, card posted
+   - evidence: PR body table; failing arm
+   - verify: quality --check runs to the end
 
 ## Gotchas met
 - The pre-commit unit suite takes 10 to 13 minutes here. Give a background commit a 30-minute limit, not 10.
