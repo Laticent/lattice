@@ -53,12 +53,13 @@ type LensStatus = 'empty' | 'draft' | 'approved' | 'drifted' | 'hidden';
 // short-circuits, project.ts lensEligibility) so an approved-but-hidden lens never reads "readable."
 // Over the deck's Doc, through the adapter `--lens` uses: membership honors `select`, and an approval
 // reads approved under v2 or, on a lens with no v2 field, under the old rule (`oldRule`, Lente note §4.2).
-function lensStatus(doc: Doc<unknown>, slides: string[], reg: LensRegistry, lens: LensDef): { status: LensStatus; members: number; oldRule: boolean } {
+type LensFact = { status: LensStatus; members: number; oldRule: boolean; hash: string };
+function lensStatus(doc: Doc<unknown>, slides: string[], reg: LensRegistry, lens: LensDef, hash: string): { status: LensStatus; members: number; oldRule: boolean } {
 	const members = lensMembers(doc, lens.id, lens).length;
 	if (lens.hidden) return { status: 'hidden', members, oldRule: false };
 	if (members === 0) return { status: 'empty', members, oldRule: false };
 	if (!lens.approved) return { status: 'draft', members, oldRule: false };
-	if (lens.approved === approvalHashV2(doc, lens.id, lens)) return { status: 'approved', members, oldRule: false };
+	if (lens.approved === hash) return { status: 'approved', members, oldRule: false };
 	const oldRule = !usesV2Fields(lens) && lens.approved === approvalHash(slides, reg, lens.id);
 	return { status: oldRule ? 'approved' : 'drifted', members, oldRule };
 }
@@ -161,6 +162,23 @@ export function LensesPanel({
 	const wsDefs = React.useMemo(() => new Map((workspace?.lenses ?? []).map((l) => [l.id, l])), [workspace]);
 	// The deck as the export reads it (lib/core/lente-cut.mjs), for membership and the v2 hash.
 	const doc = React.useMemo(() => openDoc(latticeCutAdapter, source), [source]);
+	// Each lens's v2 hash and state, once per edit: every row, the landing note, Preview and Approve read these, so a
+	// render of the panel hashes nothing (a hash reads the whole deck).
+	const facts = React.useMemo(() => {
+		const out = new Map<string, LensFact>();
+		for (const l of registry.lenses) {
+			if (l.id === FULL_LENS_ID) continue;
+			const hash = approvalHashV2(doc, l.id, l);
+			out.set(l.id, { hash, ...lensStatus(doc, slides, registry, l, hash) });
+		}
+		return out;
+	}, [doc, slides, registry]);
+	const factOf = (lens: LensDef): LensFact => {
+		const known = facts.get(lens.id);
+		if (known) return known;
+		const hash = approvalHashV2(doc, lens.id, lens);
+		return { hash, ...lensStatus(doc, slides, registry, lens, hash) };
+	};
 	// Ids the deck has tagged — a view that's been tagged is no longer an untouched "Starter" (it's been
 	// worked on, and it materializes into the deck), so its badge clears even while its def stays pristine.
 	const taggedIds = React.useMemo(() => taggedLensIds(slides), [slides]);
@@ -180,7 +198,7 @@ export function LensesPanel({
 	// gate automatically (the hash moves), and nothing is ever approved unseen (§9.4).
 	const [previewedHash, setPreviewedHash] = React.useState<Record<string, string>>({});
 	function preview(lens: LensDef) {
-		setPreviewedHash((p) => ({ ...p, [lens.id]: approvalHashV2(doc, lens.id, lens) }));
+		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
 		onPreview(lens.id);
 	}
 
@@ -206,7 +224,7 @@ export function LensesPanel({
 	// a drift is the same write with the fresh hash. Un-approve strips it (back to Draft — hidden again).
 	function setApproval(lens: LensDef, approve: boolean) {
 		// Approve always writes v2 (Lente note §4.2): it binds what readers see, settings and styles included.
-		const approved = approve ? approvalHashV2(doc, lens.id, lens) : undefined;
+		const approved = approve ? factOf(lens).hash : undefined;
 		const next = { ...lens };
 		if (approved) next.approved = approved;
 		else delete next.approved;
@@ -244,7 +262,7 @@ export function LensesPanel({
 	// is not parser-normalized.
 	const landingNote = ((): string => {
 		if (landingId === FULL_LENS_ID || !landing) return 'Present opens on the whole deck. Readers can still switch to any approved view.';
-		const { status } = lensStatus(doc, slides, registry, landing);
+		const { status } = factOf(landing);
 		if (status === 'approved') return `Present opens on ${landing.label}. Readers can still switch to any other approved view.`;
 		if (status === 'hidden') return `${landing.label} is staged, so readers are never offered it — they land on ${fullLabel}.`;
 		if (status === 'empty') return `${landing.label} has no slides yet, so readers land on ${fullLabel} until you tag some.`;
@@ -294,12 +312,12 @@ export function LensesPanel({
 			{lenses.length > 0 && (
 				<ul className="mt-2.5 list-none space-y-2 pl-0">
 					{lenses.map((lens) => {
-						const currentHash = approvalHashV2(doc, lens.id, lens);
+						const fact = factOf(lens);
 						return (
 							<LensRow
 								key={lens.id}
 								lens={lens}
-								doc={doc}
+								fact={fact}
 								slides={slides}
 								registry={registry}
 								suggestions={suggestions.filter((s) => s.lensId === lens.id)}
@@ -308,7 +326,7 @@ export function LensesPanel({
 								ladderFindings={ladderFindings.filter((f) => f.lensId === lens.id)}
 								isStarter={isPristineInherited(lens, wsDefs.get(lens.id)) && !taggedIds.has(lens.id)}
 								isActive={activeLens === lens.id}
-								previewedOk={previewedHash[lens.id] === currentHash}
+								previewedOk={previewedHash[lens.id] === fact.hash}
 								open={expanded === lens.id}
 								onToggle={() => setExpanded((e) => (e === lens.id ? null : lens.id))}
 								onPreview={() => preview(lens)}
@@ -349,7 +367,7 @@ export function LensesPanel({
 
 function LensRow({
 	lens,
-	doc,
+	fact,
 	slides,
 	registry,
 	suggestions,
@@ -368,7 +386,8 @@ function LensRow({
 	onRemove,
 }: {
 	lens: LensDef;
-	doc: Doc<unknown>;
+	/** The lens's state, computed once per edit by the panel. */
+	fact: LensFact;
 	slides: string[];
 	registry: LensRegistry;
 	suggestions: Array<{ index: number; lensId: string; member: boolean; reason: string }>;
@@ -388,7 +407,7 @@ function LensRow({
 	onUnapprove: () => void;
 	onRemove: () => void;
 }) {
-	const { status, members, oldRule } = lensStatus(doc, slides, registry, lens);
+	const { status, members, oldRule } = fact;
 	const copy = STATUS_COPY[status];
 	// RAW tagged set — every slide the author tagged, so a `single` lens's extra tags stay removable.
 	const tagged = React.useMemo(() => new Set(slides.map((s, i) => (isTagged(s, lens) ? i : -1)).filter((i) => i >= 0)), [slides, lens]);

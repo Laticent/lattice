@@ -232,7 +232,8 @@ OPTIONS
                           say lines are removed
       --lens-notes        With --lens, keep notes and say lines (the presenter's copy)
       --lenses IDS        With --player and a .html output: one file with every approved
-                          view (all) or the ids named, behind a view picker
+                          view (all) or the ids named, behind a view picker. The full
+                          deck goes only when named: --lenses full,board
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
       --grid              Draw the A1-H8 grid over every picture, the cells
@@ -1259,10 +1260,14 @@ function handOverExport() {
   if (!mdFile || mdFile === '-' || LATTICE_INPUT) fail('it reads a Markdown deck file');
   const { handOver, openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
-  const ids = String(flags.lenses).trim() === 'all' ? undefined : String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
   const doc = openDoc(latticeCutAdapter, readFileOrDie(mdFile, 'source markdown'));
+  // `all` is every view an author approved; `full`, the whole deck, is never approved, so it goes only when named
+  // (`--lenses full,board`): a file meant for "the approved views" must not carry every slide.
+  const ids = String(flags.lenses).trim() === 'all'
+    ? doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id)
+    : String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
   const plan = handOver(doc, ids);
-  for (const l of plan.left) if (!QUIET || ids) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
+  for (const l of plan.left) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
   if (!plan.lenses.length) fail('no view named is approved and current');
   // Each view through this CLI, `--lens <id>`, into a scratch file. Every other argument is passed as given.
   const os = require('node:os');
@@ -2441,7 +2446,8 @@ if (OUT_FORMAT === 'lattice') {
   // cut measured by `notesCore.measureScrubBoundary` on a render). That render is the engine's, run here with no
   // package code (the code packages are not filled yet), so nothing a package ships runs to write a zip.
   const STRIPPING = STRIP_NOTES || STRIP_SAY;
-  const asWritten = LATTICE_INPUT ? fs.readFileSync(LATTICE_INPUT.deck, 'utf8') : mdRaw;
+  // Under `--lens` the lens's deck, never the file as it came: a `.lattice` input's deck holds every slide.
+  const asWritten = LATTICE_INPUT && !flags.lens ? fs.readFileSync(LATTICE_INPUT.deck, 'utf8') : mdRaw;
   const source = STRIPPING ? latticeStrippedSource(asWritten) : asWritten;
   try {
     // Create the output's folder, as the render path does further down (a batch loop writes `out/<name>.lattice`).
@@ -2452,7 +2458,8 @@ if (OUT_FORMAT === 'lattice') {
       title,
       // Review comments are review data, not the deck: under a privacy strip they stay out, as `--reopenable` leaves
       // them out of the copy it embeds. Otherwise a `.lattice` input's comments go back out with it.
-      comments: STRIPPING ? [] : (LATTICE_INPUT?.comments ?? []),
+      // `--lens` carries no review comments either: a comment may sit on a slide the lens leaves out.
+      comments: STRIPPING || flags.lens ? [] : (LATTICE_INPUT?.comments ?? []),
       now: resolveEpoch() * 1000,
       packages,
       ...(carry.rows.length ? { media: { index: JSON.stringify(carry.rows, null, 2), files: carry.paths } } : {}),
@@ -4124,9 +4131,15 @@ async function checkLensStyle(browser) {
     lensStyleVerdict = false;
     return false;
   }
+  // A check that paired no slide compared nothing, so it cannot vouch for the file (fail closed).
+  if (r.compared === 0 && decks.cut.length > 0) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because no slide of the lens deck could be compared with the full deck. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
   lensStyleVerdict = r.drift.length === 0;
   if (!lensStyleVerdict) {
-    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. The deck's CSS probably selects slides by position (\`section:nth-of-type(3)\`); select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`).`);
+    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
     for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
   }
   return lensStyleVerdict;
@@ -5116,7 +5129,8 @@ async function renderBody(browser, g, closeBrowser) {
         clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
         footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
       };
-      const p = grace.plan(fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
+      // Under `--lens`, the lens's deck: the advice names the slides and the overflow of the file that was written.
+      const p = grace.plan(LENS_DECKS ? LENS_DECKS.cut : fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
       for (const line of grace.describe(p)) console.warn(line);
     } catch (e) {
       console.warn(`  ↳ grace: not checked (${e.message.split('\n')[0]}).`);

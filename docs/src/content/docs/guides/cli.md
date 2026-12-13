@@ -314,8 +314,10 @@ npx lattice deck.md deck.html --player --lenses all
 npx lattice deck.md deck.html --player --lenses full,board
 ```
 
-A view that is not approved and unchanged is left out and named. Each view is its own
-deck, but the file holds them all: send it only to people who may read every view in it.
+`all` is every approved view; the full deck goes only when you name it, as in the
+second line. A view that is not approved and unchanged is left out and named. Each view
+is its own deck, but the file holds them all: send it only to people who may read every
+view in it.
 
 ### Keep the source inside the PDF
 

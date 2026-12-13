@@ -154,7 +154,8 @@ moved, never to the pointerup's own point, which Mobile Safari reports as (0, 0)
 the deck is materialized first (`lib/core/lente-cut.mjs`), so a slide outside the view is in no output, and the
 export refuses an unknown, staged, unapproved, empty or changed view, a deck whose CSS restyles a kept slide once
 others are dropped (the #2053 check, `lib/export/lens-guard.js`, every export), and a render whose page count is
-not the one its slides make (§9.5). `--player --lenses <all|ids>` hands every approved view over in one `.html`:
+not the one its slides make (§9.5). `--player --lenses <all|ids>` hands every approved view over in one `.html`
+(the full deck only when named, since `full` is never approved):
 each view is exported as `--lens <id> --player` and the page (`lib/export/lens-handover.js`) holds them as data
 behind a view picker, one sandboxed frame at a time. It hides, it does not withhold: the file holds every view in it.
 Measured on `examples/lens-export.md` (7 slides): one player 597 KB; two views 1,205 KB, so each view costs a whole

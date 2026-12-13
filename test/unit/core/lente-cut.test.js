@@ -83,6 +83,46 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
     assert.doesNotMatch(r.text, /unused/);
   });
 
+  it('a carried definition keeps its exact title, backslashes and quotes included (the round trip)', async () => {
+    const { boundaryParser } = await import('../../../lib/core/boundary-parser.mjs');
+    const title = 'a \\" b \\\\ c (d)';
+    const body = `<!-- @meta{lens=brief} -->\n# A\n\nSee [the doc][q].\n\n---\n\n# Out\n\n[q]: https://example.com/a "${title}"\n`;
+    const original = {};
+    boundaryParser.parse(body, original);
+    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    assert.equal(out.ok, true);
+    const env = {};
+    boundaryParser.parse(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), env);
+    assert.deepEqual(env.references.Q, original.references.Q);
+  });
+
+  it('a carry record that also hides its own slide carries its class, never the hide (slide-scope keys stay home)', () => {
+    const body = '<!-- @meta{lens=brief} -->\n# A\n\n---\n\n<!-- @meta{hide, class=invert, carry} -->\n# Out\n\n---\n\n<!-- @meta{lens=brief} -->\n# C\n';
+    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    assert.equal(out.ok, true, out.detail);
+    assert.match(out.text, /<!-- @meta\{class=invert, carry\} -->\n\n# C/);
+    assert.doesNotMatch(out.text, /hide/);
+  });
+
+  it('a carried label keeps its escapes, so the link still finds it (the checker)', async () => {
+    const { boundaryParser } = await import('../../../lib/core/boundary-parser.mjs');
+    const body = '<!-- @meta{lens=brief} -->\n# A\n\nSee [the doc][a\\]b].\n\n---\n\n# Out\n\n[a\\]b]: https://example.com/x\n';
+    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    assert.equal(out.ok, true);
+    const env = {};
+    const html = boundaryParser.render(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), env);
+    assert.match(html, /<a href="https:\/\/example\.com\/x">the doc<\/a>/);
+  });
+
+  it('the definition that wins in the full deck wins in the cut: a left-out slide\'s earlier one beats a kept later one', async () => {
+    const { boundaryParser } = await import('../../../lib/core/boundary-parser.mjs');
+    const body = '# Out\n\n[q]: https://example.com/first\n\n---\n\n<!-- @meta{lens=brief} -->\n# A\n\nSee [it][q].\n\n[q]: https://example.com/second\n';
+    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    assert.equal(out.ok, true);
+    const html = boundaryParser.render(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), {});
+    assert.match(html, /href="https:\/\/example\.com\/first"/);
+  });
+
   it('removes the lens registry, the landing lens, every lens tag and the metadata that renders nothing', () => {
     assert.doesNotMatch(r.text, /lenses:|lens-default|lens=|brief|author:|custom-key/);
     assert.match(r.text, /^---\nmarp: true\ntheme: indaco\n---\n/);
@@ -112,8 +152,13 @@ describe('the front-matter allowlist', () => {
   });
 
   it('drops a key with its whole block and keeps a block scalar of a kept key', () => {
-    const front = 'theme: indaco\nlenses:\n  brief:\n    label: Brief\n# a comment\nstyle: |\n  section { color: var(--ink) }\nauthor: Ada';
-    assert.equal(cutFrontMatter(front), 'theme: indaco\n# a comment\nstyle: |\n  section { color: var(--ink) }');
+    const front = 'theme: indaco\nlenses:\n  brief:\n    label: Brief\nstyle: |\n  section { color: var(--ink) }\nauthor: Ada';
+    assert.equal(cutFrontMatter(front), 'theme: indaco\nstyle: |\n  section { color: var(--ink) }');
+  });
+
+  it('keeps only what it recognizes: a quoted key, a comment or a quoted registry at column 0 goes (the checker)', () => {
+    const front = 'marp: true\n"author": Ada Secret\n# internal: board-only numbers\ncustom: 1\n\'lenses\': {}';
+    assert.equal(cutFrontMatter(front), 'marp: true');
   });
 });
 

@@ -111,15 +111,27 @@ describe('--lens export (#1853) and the #2053 check', () => {
     const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /left out: view "draft" \(unapproved\)/);
-    assert.match(r.stdout, /2 view\(s\)/);
+    assert.match(r.stdout, /1 view\(s\)/);
     const html = fs.readFileSync(out, 'utf8');
-    assert.match(html, /<option value="0">Full deck<\/option><option value="1">For the board<\/option><\/select>/);
+    // `all` is the approved views: the full deck is never approved, so it is not in the file unless named.
+    assert.match(html, /<select id="lh-lens"><option value="0">For the board<\/option><\/select>/);
+    assert.doesNotMatch(html, /Backstage|Not for the board/);
     assert.doesNotMatch(html, /Draft view/);
     const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
-    assert.equal(docs.length, 2);
+    assert.equal(docs.length, 1);
+    assert.match(docs[0], /Board summary/);
+  });
+
+  test('--player --lenses full,brief hands the full deck over only because it is named, each view its own deck', async () => {
+    const { file, dir } = await deck('section.hushed p { display: none }');
+    const out = path.join(dir, 'deck.html');
+    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'full,brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(r.status, 0, r.stderr);
+    const html = fs.readFileSync(out, 'utf8');
+    assert.match(html, /<option value="0">Full deck<\/option><option value="1">For the board<\/option><\/select>/);
+    const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
     assert.match(docs[0], /Backstage/, 'the full deck holds every slide');
     assert.doesNotMatch(docs[1], /Backstage|Not for the board/, 'the board view holds only its own slides');
-    assert.match(docs[1], /Board summary/);
   });
 
   test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
@@ -129,6 +141,22 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.equal(r.status, 1);
     assert.match(r.stderr, /view "brief" did not export/);
     assert.equal(fs.existsSync(out), false);
+  });
+
+  test('a .lattice input exported with --lens to a .lattice holds the lens deck alone, with no review comments', async () => {
+    // The checker on #4137 found this path shipped the whole deck: the .lattice output re-read the input's deck.
+    const JSZip = require('jszip');
+    const { file, dir } = await deck('section.hushed p { display: none }');
+    const whole = path.join(dir, 'whole.lattice');
+    const made = runNodeSync(CLI, [file, whole], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(made.status, 0, made.stderr);
+    const out = path.join(dir, 'lens.lattice');
+    const r = runNodeSync(CLI, [whole, out, '--lens', 'brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(r.status, 0, r.stderr);
+    const zip = await JSZip.loadAsync(fs.readFileSync(out));
+    const md = await zip.file('deck.md').async('string');
+    assert.match(md, /Board summary/);
+    assert.doesNotMatch(md, /Backstage|Not for the board|lenses:|approved/);
   });
 
   test('an unapproved lens refuses before anything renders', async () => {

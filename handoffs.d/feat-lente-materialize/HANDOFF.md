@@ -21,7 +21,7 @@ unblocks: PR 5 (S13 Compose waits on S10)
 S9, the Marp hide fix, S10 and S11 are committed (dbb79e8 last). Sign-off renders are in artifacts/renders.
 
 ## Open questions
-None open. Answered: the #2053 check runs on every export ("Every export", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event cf1cab73-e64e-43c8-be53-b6124bf2b91e). Answered: the Marp `<!-- hide -->` fix rides PR 4 as its own commit ("Fix it inside PR 4 (Recommended)", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event 8ea9c378-ce9c-460c-a006-7b28c73dbf63; relayed on #4063 issuecomment-7677187279).
+Open: the owner's export sign-off ("not yet", command center event 496e301f; hold the card). Answered: the agent budget is 17 and this session runs the independent review (the owner in the desk's session, question tool, 2026-12-13 ~21:55Z, relayed by the desk and confirmed by the command center). Answered: the #2053 check runs on every export ("Every export", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event cf1cab73-e64e-43c8-be53-b6124bf2b91e). Answered: the Marp `<!-- hide -->` fix rides PR 4 as its own commit ("Fix it inside PR 4 (Recommended)", the owner via the command center, session_01DPMMjEdJoA1BcdPpUq9DMd event 8ea9c378-ce9c-460c-a006-7b28c73dbf63; relayed on #4063 issuecomment-7677187279).
 
 ## Next steps, in order
 1. **P1 · Owner's dark and light export sign-off**

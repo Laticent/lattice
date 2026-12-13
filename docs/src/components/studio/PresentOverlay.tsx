@@ -14,7 +14,7 @@ import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
 import { type PaceName, slideBeatMs } from '@/lib/cadenza';
-import { docLensEligibility, docReaderLenses, FULL_LENS_ID, type LensProjection, type LensRegistry, openDoc } from '@/lib/lente-host';
+import { docLensEligibility, FULL_LENS_ID, type LensProjection, type LensRegistry, openDoc } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 import { alreadyGreets, alreadyThanks, BOOKEND_GAP_MS, greetingPeriod, greetingText, resolveBookends } from '@/lib/resolve-bookends';
 import { DELIVERY_STYLES, frontMatterDelivery, resolveDelivery } from '@/lib/resolve-delivery';
@@ -261,10 +261,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// venue picked here: a venue preview is not an edit, and must not read as drift.
 	const gateFrontMatter = lensFrontMatter ?? deckFrontMatter;
 	const lensDoc = React.useMemo(() => openDoc(latticeCutAdapter, gateFrontMatter + slides.join(SLIDE_SEP)), [gateFrontMatter, slides]);
+	// Every lens's eligibility, once per edit: the landing view, the picker, the projection and follow all read this, so a
+	// render hashes nothing (an approval hash reads the whole deck).
+	const eligibility = React.useMemo(() => new Map(lensDoc.registry.lenses.map((l) => [l.id, docLensEligibility(lensDoc, l.id)])), [lensDoc]);
+	const eligibilityOf = React.useCallback((id: string): LensProjection => eligibility.get(id) ?? { status: 'unavailable', reason: 'unknown' }, [eligibility]);
 	const landingLens = React.useMemo<PresentLens>(() => {
 		if (!registry?.default || registry.default === FULL_LENS_ID) return 'full';
-		return docLensEligibility(lensDoc, registry.default).status === 'ok' ? registry.default : 'full';
-	}, [registry, lensDoc]);
+		return eligibilityOf(registry.default).status === 'ok' ? registry.default : 'full';
+	}, [registry, eligibilityOf]);
 	// Both the initial mount AND every later open transition resolve the landing view — Present is
 	// rendered with `open` already true in some hosts (and in tests), so a transition-only hook would
 	// never fire and the deck default would be silently ignored on first open.
@@ -464,11 +468,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (lens === 'full') return { status: 'ok', pairs: presentationPairs(slides, 'full', registry) };
 		if (registry) {
 			// unknown/unapproved/drifted/hidden/empty → unavailable. A slide the author hid never presents under any lens.
-			const r = docLensEligibility(lensDoc, lens);
+			const r = eligibilityOf(lens);
 			return r.status === 'ok' ? { ...r, pairs: r.pairs.filter((p) => !slideSourceHidden(p.slide)) } : r;
 		}
 		return { status: 'unavailable', reason: 'unknown' };
-	}, [slides, lens, registry, lensDoc]);
+	}, [slides, lens, registry, eligibilityOf]);
 	// The presented slides — empty when the lens is unavailable, so the render shows the explicit
 	// "unavailable" state (below) instead of a stale or full-deck fallback.
 	const set = React.useMemo(() => (projection.status === 'ok' ? projection.pairs.map((p) => p.slide) : []), [projection]);
@@ -478,8 +482,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// non-empty, visible) — the human-in-the-loop gate at the UI. A deck with no reader views shows just
 	// "Full deck" (the picker then renders a static label — nothing to switch to).
 	const lensEntries = React.useMemo(
-		() => (registry && registry.lenses.length > 1 ? lensEntriesFrom(docReaderLenses(lensDoc)) : LENSES),
-		[registry, lensDoc],
+		() => (registry && registry.lenses.length > 1 ? lensEntriesFrom(lensDoc.registry.lenses.filter((l) => l.id === FULL_LENS_ID || eligibilityOf(l.id).status === 'ok')) : LENSES),
+		[registry, lensDoc, eligibilityOf],
 	);
 	// Deck sections (from `divider` slides) — the grouping the single progress rail uses.
 	const sections = React.useMemo(() => sectionsFromSlides(set), [set]);
@@ -528,7 +532,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Following a presentation: go where the presenter is, until this person moves on their own. A lens
 	// this deck does not offer is not followed (the slide index would mean another slide).
 	const follow = live?.follow ?? null;
-	const followable = !follow || follow.lens === lens || follow.lens === 'full' || !!(registry && docLensEligibility(lensDoc, follow.lens).status === 'ok');
+	const followable = !follow || follow.lens === lens || follow.lens === 'full' || !!(registry && eligibilityOf(follow.lens).status === 'ok');
 	React.useEffect(() => {
 		if (!open || !follow || detached || !followable) return;
 		const lensChanges = follow.lens !== lens;

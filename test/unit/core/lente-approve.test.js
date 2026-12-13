@@ -53,22 +53,22 @@ describe('F14: what drifts a v2 approval, and what does not', () => {
   it('a reorder of members drifts it, and so does a deck setting', () => {
     const parts = v2().split('\n\n---\n\n');
     [parts[1], parts[3]] = [parts[3], parts[1]];
-    assert.equal(status(parts.join('\n\n---\n\n')).status, 'unavailable');
-    assert.equal(status(v2().replace('theme: indaco', 'theme: cuoio')).status, 'unavailable');
+    assert.deepEqual(status(parts.join('\n\n---\n\n')), { status: 'unavailable', reason: 'drifted' });
+    assert.deepEqual(status(v2().replace('theme: indaco', 'theme: cuoio')), { status: 'unavailable', reason: 'drifted' });
   });
 
   it('a link definition a member uses, redefined on another slide, drifts it', () => {
     const body = ['# Cover', '<!-- @meta{lens=brief} -->\n# Revenue\n\nSee [the report][q3].', '# Notes\n\n[q3]: https://example.com/a'];
     const text = v2('label: Brief, base: none', body);
     assert.equal(status(text).status, 'ok');
-    assert.equal(status(text.replace('https://example.com/a', 'https://example.com/b')).status, 'unavailable');
+    assert.deepEqual(status(text.replace('https://example.com/a', 'https://example.com/b')), { status: 'unavailable', reason: 'drifted' });
   });
 
   it('a legacy approval keeps today\'s behavior: a plain slide inserted ahead drifts it (it binds the author index)', () => {
     const text = legacy();
     assert.equal(status(text).status, 'ok');
     assert.equal(approvedUnderOldRule(open(text), 'brief'), true);
-    assert.equal(status(insert(text, 1, '# A new plain slide')).status, 'unavailable');
+    assert.deepEqual(status(insert(text, 1, '# A new plain slide')), { status: 'unavailable', reason: 'drifted' });
   });
 
   it('failing arm: a tampered legacy hash does not read approved', () => {
@@ -80,9 +80,11 @@ describe('F14: what drifts a v2 approval, and what does not', () => {
 describe('F15: a legacy approval does not survive a new field (§4.2)', () => {
   it('select, layout or compose added to an old-approved lens leaves it unavailable until approved again', () => {
     const text = legacy();
-    for (const field of ['select: { sections: ["Results"] }', 'layout: { size: portrait }', 'compose: [x]']) {
-      assert.equal(status(text.replace('base: none,', `base: none, ${field},`)).status, 'unavailable', field);
+    for (const field of ['layout: { size: portrait }', 'compose: [x]']) {
+      assert.deepEqual(status(text.replace('base: none,', `base: none, ${field},`)), { status: 'unavailable', reason: 'drifted' }, field);
     }
+    // This deck has no "Results" section, so a select there leaves the lens empty before the approval is read.
+    assert.deepEqual(status(text.replace('base: none,', 'base: none, select: { sections: ["Results"] },')), { status: 'unavailable', reason: 'empty' });
   });
 
   it('approved again with v2, the same lens reads approved', () => {
@@ -112,7 +114,7 @@ describe('select: sections (§3.2)', () => {
 
 describe('layout (§3.3)', () => {
   it('is bound resolved: a lens with no layout of its own binds the deck\'s size, so changing it drifts the lens', () => {
-    assert.equal(status(v2().replace('theme: indaco', 'theme: indaco\nsize: portrait')).status, 'unavailable');
+    assert.deepEqual(status(v2().replace('theme: indaco', 'theme: indaco\nsize: portrait')), { status: 'unavailable', reason: 'drifted' });
     // Resolved, not as written: a lens that names the deck's own size hashes the same layout as one that names none.
     const named = open(deck('label: Brief, base: none, layout: { size: default, split: headings }'));
     assert.equal(approvalHashV2(named, 'brief'), approvalHashV2(open(deck('label: Brief, base: none')), 'brief'));

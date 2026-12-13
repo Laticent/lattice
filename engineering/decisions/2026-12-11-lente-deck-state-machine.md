@@ -810,7 +810,11 @@ went to the owner (#4137 issuecomment-7677472576), who chose every export (comma
 **Not built yet: approve with differences shown.** Approval v2 (slice 6) carries the `styles` field, but writes it as
 none: the Studio does not yet run this check in its preview, so it cannot show the author a difference to accept. Until
 it does, `--lens` refuses an export on any difference, and the author's way out is to select the slide by a class.
-Follow-up: `followups.d/4137-p2-approve-with-style-differences.md`. Both #2053 cases are tested through the real CLI
+Follow-up: `followups.d/4137-p2-approve-with-style-differences.md`.
+
+**A bound.** The check runs where the CLI renders. A `.lattice` output (`lattice deck.md lens.lattice --lens brief`) is
+source, not a render: it holds the lens deck alone (withheld, as every output), but the check does not run on it, so a
+deck whose CSS selects by position can still restyle a slide when the receiver renders that file. Both #2053 cases are tested through the real CLI
 (test/integration/export/lens-export.test.js): the hidden sentence comes back at 770×36 pixels, as #2053 measured, and
 the confidential mark goes. One finding: the engine's own `section::after` outranks deck CSS, so #2053's mark on the
 section itself no longer shows in any render; on an element inside the slide it does, and the check catches it.
