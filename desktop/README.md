@@ -112,7 +112,7 @@ and paints any CSS filter solid black. So, before `print()`, the page tells the 
 drawer's paper (`preparePrintSheet` in `docs/src/lib/platform.js`, `print_sheet` in
 `src-tauri/src/lib.rs`), and the WebView's `print` signal hands the dialog that paper as a
 custom size in portrait orientation, with the drawer's 9 mm margins. The print CSS for this
-engine (`buildPrintCss` with `fluid`, `lib/core/print-sheet.mjs`) sizes each slide to the page
+engine (`buildFluidPrintCss`, `lib/core/print-sheet-fluid.mjs`) sizes each slide to the page
 width and re-anchors the slide's own 1% to that box, so a person who picks another paper in the
 dialog still gets every slide whole; it also drops CSS filters. Windows and macOS keep the zoom
 print, which their engines honor. The drawer's 2-up, 4-up and notes handouts are built as a PDF

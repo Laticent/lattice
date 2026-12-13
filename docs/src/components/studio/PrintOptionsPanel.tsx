@@ -38,6 +38,7 @@ import { notify } from '@/lib/notify';
 import { authoring } from '@/playground/authoring-door.js';
 import { buildSrcdoc, handoutRegions, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import { buildFluidPrintCss } from '../../../../lib/core/print-sheet-fluid.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
@@ -568,7 +569,9 @@ export function PrintOptionsPanel({
 			// hides `.lattice` until then, so every element in the document computes to hidden.)
 			diagrams: false,
 			printRules: true,
-			printOpts: { paper: opts.paper, orientation: opts.orientation, fit: 'page', fluid: fluidPrint },
+			printOpts: fluidPrint
+				? { css: buildFluidPrintCss(render.geom.w, render.geom.h, { paper: opts.paper, orientation: opts.orientation }) }
+				: { paper: opts.paper, orientation: opts.orientation, fit: 'page' },
 			contentVisibility: false, cursor: false, sync: false,
 		});
 	}, [render, opts.paper, opts.orientation, fluidPrint]);

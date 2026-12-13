@@ -112,7 +112,7 @@ fn pdf_file_name(name: &str) -> String {
 /// and reads neither CSS `@page` size nor margin, so a 16:9 deck came out cropped on A4. The
 /// page calls this just before `print()`; the WebView's `print` signal then hands the dialog
 /// this paper and the drawer's 9 mm margins (`print_on_the_drawer_sheet`). The page's print CSS
-/// sizes each slide to the page width (`buildPrintCss` with `fluid`), so a person who changes
+/// sizes each slide to the page width (`buildFluidPrintCss`, lib/core/print-sheet-fluid.mjs), so a person who changes
 /// the paper in the dialog still gets every slide whole. A no-op on Windows and macOS, whose
 /// engines read `@page`.
 #[derive(serde::Deserialize, Clone, Debug, PartialEq)]

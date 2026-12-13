@@ -87,7 +87,7 @@ async function saveDesktop(host, filename, data) {
  *
  * True in the Linux desktop app. Its engine, WebKitGTK, prints on the paper its print dialog
  * holds: it ignores CSS `@page` size and margin, and does not break pages between flex items,
- * so a 16:9 deck came out cropped on A4. With `fluid` print rules (`buildPrintCss`) every slide
+ * so a 16:9 deck came out cropped on A4. With the fluid print rules (`buildFluidPrintCss`) every slide
  * takes the page width and keeps its aspect, whatever paper the dialog ends up on, and
  * `preparePrintSheet` hands the dialog the drawer's paper first. Windows (WebView2) and macOS
  * keep the zoom print, which their engines honor.
