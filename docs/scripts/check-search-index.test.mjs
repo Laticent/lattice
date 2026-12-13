@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkBuiltSite, checkSearchIndex, countIndexablePages, hasPagefindBody, SEARCH_INDEX_FLOOR } from './check-search-index.mjs';
+import { checkBuiltSite, checkSearchIndex, countIndexablePages, entryPath, hasPagefindBody, SEARCH_INDEX_FLOOR } from './check-search-index.mjs';
 
-const entry = (pages) => JSON.stringify({ version: '1.4.0', languages: { en: { hash: 'en_x', wasm: 'en', page_count: pages } } });
+const entry = (pages, held = pages) => JSON.stringify({ version: 1, pages, index: { documentCount: held } });
 
 describe('check-search-index', () => {
 	it('passes an index at or above the floor', () => {
@@ -29,14 +29,19 @@ describe('check-search-index', () => {
 
 	it('fails a missing file and a file without a page count', () => {
 		expect(checkSearchIndex(null).problem).toMatch(/not built/);
-		expect(checkSearchIndex('{"languages":{}}').problem).toMatch(/built empty/);
-		expect(checkSearchIndex('{"languages":{"en":{"page_count":"200"}}}').problem).toMatch(/not a number/);
+		expect(checkSearchIndex('{"version":1}').problem).toMatch(/built empty/);
+		expect(checkSearchIndex('{"pages":"200","index":{"documentCount":200}}').problem).toMatch(/not numbers/);
 	});
 
 	it('fails an index one page short of the floor', () => {
 		const r = checkSearchIndex(entry(SEARCH_INDEX_FLOOR - 1));
 		expect(r.ok).toBe(false);
 		expect(r.problem).toMatch(/floor is 186/);
+	});
+
+	it('counts what the index really holds, not only what it says', () => {
+		const r = checkSearchIndex(entry(SEARCH_INDEX_FLOOR, SEARCH_INDEX_FLOOR - 1));
+		expect(r).toMatchObject({ ok: false, pages: SEARCH_INDEX_FLOOR - 1 });
 	});
 
 	it('fails an index above the floor but short of the built pages', () => {
@@ -76,7 +81,10 @@ describe('the built site', () => {
 		fs.mkdirSync(path.dirname(file), { recursive: true });
 		fs.writeFileSync(file, `<!doctype html><html><body>${body}</body></html>`);
 	};
-	const index = (pages) => fs.writeFileSync(path.join(dist, 'pagefind', 'pagefind-entry.json'), entry(pages));
+	const index = (pages) => {
+		fs.mkdirSync(path.dirname(entryPath(dist)), { recursive: true });
+		fs.writeFileSync(entryPath(dist), entry(pages));
+	};
 
 	beforeEach(() => {
 		dist = fs.mkdtempSync(path.join(os.tmpdir(), 'search-index-'));
@@ -84,11 +92,10 @@ describe('the built site', () => {
 		page('docs/a/index.html', '<main data-pagefind-body>a</main>');
 		page('components/b/index.html', '<main data-pagefind-body>b</main>');
 		page('library/demo/index.html', '<main>a demo, out of the index by design</main>');
-		page('pagefind/fragment.html', '<main data-pagefind-body>not a site page</main>');
 	});
 	afterEach(() => fs.rmSync(dist, { recursive: true, force: true }));
 
-	it('counts every page that carries the attribute, and nothing under pagefind/', () => {
+	it('counts every page that carries the attribute', () => {
 		expect(countIndexablePages(dist)).toBe(3);
 	});
 

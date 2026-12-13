@@ -1374,7 +1374,9 @@ describe('StudioShell — topbar information architecture', () => {
 		// field too, so a loose match would still be satisfied by the wrong surface.
 		const PALETTE = 'Search or run a command…';
 		await user.type(await screen.findByPlaceholderText(PALETTE), 'Library');
-		await within(await findPopup('listbox')).findByRole('option', { name: /Library/i });
+		// The command row by its own label: deck search also lists a deck whose TEXT mentions the Library (#4154), and
+		// Enter below must still pick the command, which the Library opening proves.
+		await within(await findPopup('listbox')).findByRole('option', { name: /^Library — saved/ });
 		await user.keyboard('{Enter}'); // cmdk's canonical selection path
 
 		// Exactly one surface is up, and it is the LIBRARY. Assert which one, not how many:
