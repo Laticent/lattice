@@ -50,3 +50,24 @@ test('buildPrintCss emits the paper @page keyword + a fitted zoom', () => {
 	assert.match(css, /@page\{size:letter landscape;margin:9mm;\}/);
 	assert.match(css, /zoom:0\.\d+/); // scaled to fit, floored below 1
 });
+
+test('buildPrintCss fluid: each slide takes the page width, block flow, no fixed zoom (the WebKitGTK print)', () => {
+	const fixed = buildPrintCss(1280, 720, {});
+	const fluid = buildPrintCss(1280, 720, { fluid: true });
+	assert.equal(buildPrintCss(1280, 720, { fluid: false }), fixed, 'off by default: the zoom print is unchanged');
+	assert.match(fluid, /@page\{size:legal landscape;margin:9mm;\}/);
+	assert.match(fluid, /\.lattice\{[^}]*display:block!important/, 'block flow: WebKitGTK breaks no page between flex items');
+	assert.doesNotMatch(fluid, /display:flex/);
+	assert.match(fluid, /zoom:1!important/);
+	assert.match(fluid, /aspect-ratio:1280\/720!important/);
+	// The slide's 1% follows the printed box: registered, so it resolves to px on the slide itself.
+	assert.match(fluid, /@property --_sec-1cqi\{syntax:'<length>';inherits:true;initial-value:0px;\}/);
+	assert.match(fluid, /--_sec-1cqi:1cqi!important;--_sec-1cqh:calc\(1cqi \* 0\.562500\)!important/);
+	assert.match(fluid, /container-type:inline-size!important/);
+	assert.match(fluid, /\.lattice \*,\.lattice \*::before,\.lattice \*::after\{filter:none!important;/, 'WebKitGTK prints a filtered box black');
+	// Legal landscape is 816px tall: the widest 16:9 slide whose height fits inside the 9mm margins.
+	const cap = Math.floor(((816 - 2 * PRINT_SAFE_PX - 2) * 1280) / 720);
+	assert.match(fluid, new RegExp(`width:min\\(100%,${cap}px\\)!important`));
+	assert.match(fluid, new RegExp(`padding-inline:max\\(0px,calc\\(\\(100% - ${cap}px\\) / 2\\)\\)!important`));
+	assert.doesNotMatch(fluid.replace(/margin:0!important|margin:0;|margin:9mm/g, ''), /margin/, 'no margin past the resets (HARD RULE #20)');
+});

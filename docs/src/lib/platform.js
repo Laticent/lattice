@@ -82,20 +82,40 @@ async function saveDesktop(host, filename, data) {
 
 
 /**
- * Does Print go through the print PDF here, instead of the browser printing the page?
+ * Does Print lay each slide out to the page width here, instead of fitting it to the drawer's
+ * sheet with a fixed zoom?
  *
- * True in the Linux desktop app. Its engine, WebKitGTK, prints a page on the paper its
- * print dialog starts with (A4 or Letter by locale): it ignores CSS `@page` size and
- * margin, prints a landscape sheet blank, and runs slides together across pages, so a
- * 16:9 deck came out cropped on A4. The print PDF fixes the paper, the margin and one
- * slide per page itself, and `openPdf` hands it to the system PDF viewer to print.
- * Windows (WebView2) honors `@page`, so it keeps the vector print.
+ * True in the Linux desktop app. Its engine, WebKitGTK, prints on the paper its print dialog
+ * holds: it ignores CSS `@page` size and margin, and does not break pages between flex items,
+ * so a 16:9 deck came out cropped on A4. With `fluid` print rules (`buildPrintCss`) every slide
+ * takes the page width and keeps its aspect, whatever paper the dialog ends up on, and
+ * `preparePrintSheet` hands the dialog the drawer's paper first. Windows (WebView2) and macOS
+ * keep the zoom print, which their engines honor.
  *
  * @param {string} [ua] the user agent; a parameter for the unit test
  * @returns {boolean}
  */
-export function printsThroughPdf(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) {
+export function printsFluid(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) {
 	return isDesktop() && /\bLinux\b/.test(ua) && !/\bAndroid\b/.test(ua);
+}
+
+/**
+ * Tell the desktop app which paper the next `print()` is for, so its print dialog opens on the
+ * drawer's paper with the drawer's 9 mm margins (`print_sheet` in desktop/src-tauri/src/lib.rs).
+ * Resolves when the app has it; resolves at once, doing nothing, outside the Linux app. A failure
+ * is logged, and the print still runs on the dialog's own paper (the fluid rules keep it whole).
+ *
+ * @param {{ widthMm: number, heightMm: number, label: string }} sheet
+ * @returns {Promise<void>}
+ */
+export async function preparePrintSheet(sheet) {
+	const host = tauri();
+	if (!host || !printsFluid()) return;
+	try {
+		await host.invoke('print_sheet', { sheet });
+	} catch (err) {
+		console.error('[platform] print_sheet failed', err);
+	}
 }
 
 /**

@@ -42,7 +42,7 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
-import { isDesktop, openPdf, printsThroughPdf } from '../../lib/platform.js';
+import { isDesktop, openPdf, preparePrintSheet, printsFluid } from '../../lib/platform.js';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { OffFencesNotice } from './OffFencesNotice';
@@ -149,7 +149,7 @@ type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean; onLo
 // And `isLive` is asked before the dialog opens: a print the author walked away from (closed the
 // sheet, or went back to the menu, while the frame was still loading) does not pop a dialog over the
 // Studio, as it could not when closing the sheet unmounted the frame.
-function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFrame | null }, onDialog?: () => void, isLive: () => boolean = () => true): void {
+function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFrame | null }, onDialog?: () => void, isLive: () => boolean = () => true, beforePrint?: () => Promise<void>): void {
 	let signaled = false;
 	const signal = () => { if (!signaled) { signaled = true; try { onDialog?.(); } catch { /* noop */ } } };
 	// Clear the caller's loading state right as we open the dialog (print() then blocks).
@@ -164,15 +164,20 @@ function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFra
 				// Give focus back once the dialog closes (print() blocks until then). Left on the hidden frame, the
 				// person's next key went to its document: an Escape to close the Share sheet did nothing.
 				const back = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-				frame.inert = false;
-				try {
-					frame.contentWindow?.focus();
-					frame.contentWindow?.print();
-				} catch { /* noop */ } finally {
-					frame.inert = true;
-					if (back?.isConnected) back.focus({ preventScroll: true });
-					else if (document.activeElement === frame) frame.blur();
-				}
+				const open = () => {
+					frame.inert = false;
+					try {
+						frame.contentWindow?.focus();
+						frame.contentWindow?.print();
+					} catch { /* noop */ } finally {
+						frame.inert = true;
+						if (back?.isConnected) back.focus({ preventScroll: true });
+						else if (document.activeElement === frame) frame.blur();
+					}
+				};
+				// The desktop app sets its dialog's paper first (`preparePrintSheet`); a browser prints at once.
+				if (beforePrint) void beforePrint().finally(open);
+				else open();
 			};
 			const w = frame.contentWindow as (Window & { __latticeFontsReady?: Promise<void> }) | null;
 			// Hold for the collage / logo-wall measure too (lib/core/measure-kit.js), inside the same 3 s bound.
@@ -287,8 +292,8 @@ export function PrintOptionsPanel({
 	// (download.js `needsPdfToPrint`; 2026-06-14-deck-print-styling.md). iOS is one of them, and keeps its own words.
 	const ios = React.useMemo(() => isIOSLike(), []);
 	const pdfPrint = React.useMemo(() => needsPdfToPrint(), []);
-	// The Linux desktop app prints the PDF too, but opens it in one step: no tap to keep alive.
-	const viaPdf = React.useMemo(() => printsThroughPdf(), []);
+	// The Linux desktop app's engine lays print out on the dialog's paper: slides take the page width there.
+	const fluidPrint = React.useMemo(() => printsFluid(), []);
 
 	const mountedRef = React.useRef(true);
 	const activeRef = React.useRef(active);
@@ -563,10 +568,10 @@ export function PrintOptionsPanel({
 			// hides `.lattice` until then, so every element in the document computes to hidden.)
 			diagrams: false,
 			printRules: true,
-			printOpts: { paper: opts.paper, orientation: opts.orientation, fit: 'page' },
+			printOpts: { paper: opts.paper, orientation: opts.orientation, fit: 'page', fluid: fluidPrint },
 			contentVisibility: false, cursor: false, sync: false,
 		});
-	}, [render, opts.paper, opts.orientation]);
+	}, [render, opts.paper, opts.orientation, fluidPrint]);
 
 	const doDownload = React.useCallback(async () => {
 		if (!render || building) return;
@@ -625,16 +630,18 @@ export function PrintOptionsPanel({
 			// Desktop, plain 1-up: print the vector deck via a hidden HTML iframe → reliable
 			// dialog, no PDF. The iframe still needs ~1-2s to load fonts + run FIT before the
 			// dialog opens, so show the spinner across that prep and clear it when handed off.
-			if (nup === 1 && !handout && !viaPdf) {
+			if (nup === 1 && !handout) {
 				setBuilding('print');
 				setStatus('Preparing print…');
-				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current);
+				// The Linux app's dialog takes its paper from the app, not from `@page` (platform.js `printsFluid`).
+				const toMm = (px: number) => Math.round(((px * 25.4) / 96) * 10) / 10;
+				const sheetForHost = { widthMm: toMm(sheet.pageW), heightMm: toMm(sheet.pageH), label: `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]}, ${sheet.orientation}` };
+				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current, () => preparePrintSheet(sheetForHost));
 				return;
 			}
 			// Desktop, N-up / handout: the one-slide-per-page vector path can't grid or add a
 			// notes band, so build the PDF and open it in a tab to print from the viewer (falls
-			// back to a download if blocked). The Linux app takes this path for every print
-			// (`printsThroughPdf` says why); the desktop app opens the PDF in the system viewer.
+			// back to a download if blocked). The desktop app opens the PDF in the system viewer.
 			setBuilding('print');
 			buildPdf()
 				.then((url) => { if (mountedRef.current && activeRef.current) openPdfTab(url); })
@@ -652,7 +659,7 @@ export function PrintOptionsPanel({
 			.then(() => { if (mountedRef.current && activeRef.current) notify('PDF ready — tap “Open PDF” to print.'); })
 			.catch((e) => notify(messageForFailure(e, 'Could not build the PDF.'), { tone: 'error' }))
 			.finally(() => { if (mountedRef.current) { setBuilding(null); setStatus(''); } });
-	}, [render, building, pdfPrint, viaPdf, nup, handout, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
+	}, [render, building, pdfPrint, nup, handout, sheet.pageW, sheet.pageH, sheet.paper, sheet.orientation, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
 
 	// A fresh render (no re-render in flight) is all either action needs to START — the PDF
 	// is built on click, not up front. Both drop the instant a color change begins.

@@ -277,7 +277,7 @@ export function buildSrcdoc({
 	printRules = false,
 	// { paper, orientation, fit } for buildPrintCss (undefined → auto). Structural type
 	// so a caller's PrintOptions (which also carries `color`) is assignable.
-	printOpts = /** @type {{paper?:string,orientation?:string,fit?:string}|undefined} */ (undefined),
+	printOpts = /** @type {{paper?:string,orientation?:string,fit?:string,fluid?:boolean}|undefined} */ (undefined),
 	clamp = true,
 	sync = false,
 	center = false, // vertically center a short deck instead of pinning it to the top

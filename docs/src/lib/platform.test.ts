@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isDesktop, openPdf, printsThroughPdf, saveFile } from './platform';
+import { isDesktop, openPdf, preparePrintSheet, printsFluid, saveFile } from './platform';
 
 // The platform seam's two hosts. The web half pins the property the whole design rests
 // on: the download link is clicked SYNCHRONOUSLY, inside the caller's user gesture. The
@@ -22,8 +22,9 @@ describe('saveFile — outside the desktop app', () => {
 		expect(isDesktop()).toBe(false);
 	});
 
-	it('prints the page itself and opens nothing: a Linux browser is not the Linux app', async () => {
-		expect(printsThroughPdf('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/133.0')).toBe(false);
+	it('a Linux browser is not the Linux app: it keeps the zoom print and tells no host about the sheet', async () => {
+		expect(printsFluid('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/133.0')).toBe(false);
+		await expect(preparePrintSheet({ widthMm: 355.6, heightMm: 215.9, label: 'US Legal, landscape' })).resolves.toBeUndefined();
 		await expect(openPdf('deck.pdf', new Blob(['%PDF']))).resolves.toBe('failed');
 	});
 
@@ -80,10 +81,26 @@ describe('saveFile — desktop host', () => {
 		err.mockRestore();
 	});
 
-	it('prints through the PDF in the Linux app only: WebKitGTK ignores @page; Windows and macOS keep the vector print', () => {
-		expect(printsThroughPdf('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(true);
-		expect(printsThroughPdf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0')).toBe(false);
-		expect(printsThroughPdf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(false);
+	it('lays print out to the page width in the Linux app only: WebKitGTK ignores @page; Windows and macOS keep the zoom print', () => {
+		expect(printsFluid('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(true);
+		expect(printsFluid('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0')).toBe(false);
+		expect(printsFluid('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(false);
+	});
+
+	it('preparePrintSheet hands the Linux app the drawer paper, and a failure never blocks the print', async () => {
+		const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15');
+		invoke.mockResolvedValueOnce(null);
+		await preparePrintSheet({ widthMm: 355.6, heightMm: 215.9, label: 'US Legal, landscape' });
+		expect(invoke).toHaveBeenCalledWith('print_sheet', { sheet: { widthMm: 355.6, heightMm: 215.9, label: 'US Legal, landscape' } });
+		const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+		invoke.mockRejectedValueOnce(new Error('bad sheet'));
+		await expect(preparePrintSheet({ widthMm: 1, heightMm: 1, label: 'x' })).resolves.toBeUndefined();
+		err.mockRestore();
+		ua.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Edg/131.0.0.0');
+		invoke.mockClear();
+		await preparePrintSheet({ widthMm: 355.6, heightMm: 215.9, label: 'US Legal, landscape' });
+		expect(invoke).not.toHaveBeenCalled();
+		ua.mockRestore();
 	});
 
 	it('reports a dismissed dialog as cancelled and an IPC error as failed', async () => {

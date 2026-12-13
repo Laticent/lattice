@@ -30,6 +30,8 @@ percent-encoding = "2"
 webview2-com = "0.38"
 windows = "0.61"
 
-# WebKitGTK's context-menu signal, for the same right-click trim. Same version wry links.
+# WebKitGTK's context-menu and print signals (the right-click trim; the print sheet). Same
+# versions wry links, so this adds no second copy.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "=2.0.2"
+gtk = "0.18"

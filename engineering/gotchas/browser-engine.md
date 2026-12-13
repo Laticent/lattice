@@ -469,16 +469,21 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
-- **Symptom:** in Lattice Studio Desktop on Linux, a page's `window.print()` (the Print drawer's hidden frame)
-  comes out on A4 or Letter portrait with both sides of every slide cut off, and slide 2 starts on page 1.
+- **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
+  comes out on A4 or Letter portrait with both sides of every slide cut off, slides run together across pages,
+  and dark slides print with a black backdrop and a white corner on page 1.
 - **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
-  `@page` size and margin, prints a landscape GTK page setup as blank pages, and does not break pages between
-  flex items. Setting the paper from Rust in the WebView's `print` signal does not save it: landscape is blank, and a
-  handler that calls `print()` itself prints the main frame, not the iframe that asked (only the default handler
-  prints that frame).
-- **Fix:** the Linux app prints the Print drawer's PDF and opens it in the system PDF app (`printsThroughPdf` and
-  `openPdf` in `docs/src/lib/platform.js`, `open_pdf` in `desktop/src-tauri/src/lib.rs`; PR #4138). To drive the
+  `@page` size and margin, prints a landscape GTK page setup as blank pages, does not break pages between flex or
+  grid items, and paints any CSS-filtered box solid black (the finish's blurred clear layer). Two traps for a fix:
+  a `print` signal handler that calls `print()` itself prints the main frame, not the iframe that asked (only the
+  default handler prints that frame); and the slide's own 1% (`--_sec-1cqi`) is a pixel stamp for the screen
+  box, so a slide resized for paper keeps screen-sized type.
+- **Fix:** before `print()` the page sends the drawer's paper (`preparePrintSheet`, `print_sheet`); the `print`
+  signal sets it as a custom PORTRAIT paper with 9 mm margins and returns `false`. The print CSS is
+  `buildPrintCss(…, { fluid: true })`: block flow, each slide at the page width with its aspect, `.lattice` a size
+  container with `--_sec-1cqi` re-declared as a registered `1cqi` length, and no filters (PR #4138). To drive the
   app in this container: `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver
-  HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`. Click Share sheet items with a
-  WebDriver element click, not a script `.click()`, and wait until their spinners are gone.
-- **Removable when:** WebKitGTK honors `@page` size and pagination in print.
+  HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with
+  a WebDriver element click and wait until their spinners are gone. WebDriver swallows `window.print()`, so drive
+  the print dialog without it: launch the app under Xvfb with openbox and click with xdotool.
+- **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters.

@@ -2021,6 +2021,7 @@ dependencies = [
 name = "lattice-studio"
 version = "0.1.0"
 dependencies = [
+ "gtk",
  "percent-encoding",
  "serde",
  "serde_json",
