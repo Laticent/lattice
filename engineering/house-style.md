@@ -170,7 +170,11 @@ PR, and the message links it. A fenced card (🚦, 📋, 🎯, ❓) is a PR arti
 post it there and name it in one line, never paste it into chat. A question the
 owner must answer goes in one `AskUserQuestion` round, each option standing on
 its own. The owner asking for more ("explain", "why?") lifts the limit for that
-reply only. Exempt, because a tool reads or prints them whole: the 🔓 Release
+reply only. A complex idea, or a topic the owner has not discussed for 4 hours
+or more, goes out as a ❓ item with its explainer (`background` and
+`constraints`, `workflow/decision-card.md` §The shape of one item); asked live,
+the question carries the background and the constraints in one line each.
+Exempt, because a tool reads or prints them whole: the 🔓 Release
 digest (`release all` reads it from the command center's chat,
 `workflow/relay.md`), the one merge question, and shortcut output pasted as
 printed.

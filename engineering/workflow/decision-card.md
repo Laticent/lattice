@@ -79,7 +79,12 @@ A NEED YOU item has, in order:
 
 - **the question**, as a sentence a non-specialist can answer. No priority codes,
   file paths or internal names; those go on `ref`.
+- **background** (the explainer), when the idea is complex or the owner has not
+  discussed the topic for 4 hours or more (owner, 2026-12-13): what they need to know
+  first, in up to 4 lines, so the question reads cold. Skip it otherwise.
 - **why**: one line on what is at stake.
+- **constraints** (the explainer), up to 3 `must:` lines that any answer has to respect
+  ("no new step for the owner"), so each option can be read against them.
 - **two or three options**, one bullet each: the label, what it buys (`gains`) and
   what it costs (`costs`), and optionally what you do next (`next`). Use a measured
   number where you can get one in under a minute ("30s slower nightly", not "a bit
