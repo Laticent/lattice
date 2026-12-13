@@ -123,6 +123,9 @@ export async function hydrate(): Promise<void> {
 			.then((t) => {
 				if (chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
 				if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
+				// which gives it an index entry.
+				else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
 			})
 			.catch(() => {});
 	};
@@ -193,6 +196,19 @@ export async function hydrate(): Promise<void> {
 		pagehideOn = true;
 		addEventListener('pagehide', () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
 	}
+}
+
+let rehydrating = false;
+/** One hydrate for a burst of new decks (a first sync can bring many). */
+function rehydrateSoon(): void {
+	if (rehydrating) return;
+	rehydrating = true;
+	void Promise.resolve()
+		.then(() => hydrate())
+		.catch(() => {})
+		.finally(() => {
+			rehydrating = false;
+		});
 }
 
 // For the move (deck-vault-move.ts).

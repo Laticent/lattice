@@ -278,6 +278,31 @@ export function adoptOutside(doc: Y.Doc, head: Uint8Array, outsideText: string, 
 	return { merged: docText(doc), delta };
 }
 
+/**
+ * Adopt a run of outside edits in order (sync, §6.4 "A chained base"): each step's diff base is the step before it, on a
+ * fork at that step's state, as a synthetic client named by the step's key (the Drive revision). So a second outside edit
+ * never re-applies the first, and two devices walking the same revisions make the same items. Returns null when `doc`
+ * does not hold `head`.
+ */
+export function adoptChain(doc: Y.Doc, head: Uint8Array, steps: readonly { text: string; key: string }[]): SaveResult | null {
+	let base = head;
+	const deltas: Uint8Array[] = [];
+	for (const step of steps) {
+		const fork = forkAt(doc, base, clientIdFor(`outside:${step.key}`));
+		if (!fork) return deltas.length ? { merged: docText(doc), delta: Y.mergeUpdates(deltas) } : null;
+		const baseText = docText(fork);
+		if (baseText !== step.text) {
+			const sv = Y.encodeStateVector(fork);
+			fork.transact(() => applyLineDiff(fork.getText(DECK_TEXT), baseText, step.text));
+			const delta = Y.encodeStateAsUpdate(fork, sv);
+			Y.applyUpdate(doc, delta);
+			deltas.push(delta);
+		}
+		base = headOf(fork);
+	}
+	return { merged: docText(doc), delta: deltas.length ? Y.mergeUpdates(deltas) : null };
+}
+
 /** A whole doc as one update (a base file). Lossless: `Y.mergeUpdates` only, nothing trims history (§6.4). */
 export const encodeDoc = (doc: Y.Doc): Uint8Array => Y.encodeStateAsUpdate(doc);
 export const mergeUpdates = (updates: Uint8Array[]): Uint8Array => Y.mergeUpdates(updates);

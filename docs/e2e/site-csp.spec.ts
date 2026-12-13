@@ -11,8 +11,8 @@ import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 // that admits nothing else. What no build step can see is code that builds a script or a
 // style AT RUN TIME, or loads something from another origin. The browser reports each of
 // those as a `securitypolicyviolation` event, and this spec fails on any. It also drives the
-// two features a policy most easily breaks while they still look fine: the search (Pagefind
-// loads a module and WebAssembly, and CommandMenu swallows a load failure into "no doc
+// two features a policy most easily breaks while they still look fine: the search (⌘K loads a
+// module and fetches the index, and CommandMenu swallows a load failure into "no doc
 // results") and the palette/mode controls (their label rules were a runtime <style> until
 // this change).
 //
@@ -123,7 +123,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko search, the palette
 	expect(new Set(labels.current)).toEqual(new Set(['inline']));
 	expect(labels.others).toEqual(['none']);
 
-	// Search: a real Pagefind hit, not merely an open dialog. The signal it can open: the island
+	// Search: a real search hit, not merely an open dialog. The signal it can open: the island
 	// that holds the search button has hydrated (Astro removes `ssr` on mount). A click before
 	// that lands on the server-rendered button, opens nothing, and failed 1 run in 10.
 	await expect(page.locator('.site-header astro-island:has(button[aria-label^="Search"])').first()).not.toHaveAttribute('ssr');

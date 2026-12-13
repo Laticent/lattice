@@ -4,7 +4,7 @@
   "tolerancePct": 0,
   "stalePct": 5,
   "metrics": {
-    "circularDependencies": 1,
+    "circularDependencies": 0,
     "boundaryViolations": 0,
     "duplicatedPercent": 1.57,
     "duplicateClones": 470,
@@ -56,7 +56,7 @@
       "duplicatedLines": 1661,
       "complexOver15": 241,
       "worstComplexity": 173,
-      "cycles": 1,
+      "cycles": 0,
       "hubModules": 1
     },
     "lib/engine": {
@@ -100,9 +100,9 @@
       "hubModules": 2
     },
     "site": {
-      "clones": 125,
-      "duplicatedLines": 2210,
-      "complexOver15": 370,
+      "clones": 127,
+      "duplicatedLines": 2243,
+      "complexOver15": 376,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2527,
-      "duplicatedLines": 45125,
+      "clones": 2541,
+      "duplicatedLines": 45352,
       "complexOver15": 81,
       "worstComplexity": 288,
       "cycles": 0,
@@ -205,7 +205,7 @@
     "docs/src/components/site/CommandMenu.tsx::CommandMenu#0": 20,
     "docs/src/components/site/MetricDetail.tsx::DetailBody#0": 15,
     "docs/src/components/site/StorageOverlay.tsx::Overlay#0": 27,
-    "docs/src/components/studio/AccountChip.tsx::AccountChip#0": 17,
+    "docs/src/components/studio/AccountChip.tsx::AccountChip#0": 33,
     "docs/src/components/studio/ai/direct-providers.js::anthropicComplete#0": 37,
     "docs/src/components/studio/ai/direct-providers.js::openaiComplete#0": 41,
     "docs/src/components/studio/ai/direct-providers.js::toAnthropicBody#0": 27,
@@ -531,6 +531,12 @@
     "docs/src/lib/device-profile.ts::classify#0": 22,
     "docs/src/lib/device-tier.ts::apply#0": 26,
     "docs/src/lib/drive-auth/account-store.ts::parseAccount#0": 17,
+    "docs/src/lib/drive-sync/drive-api.ts::req#0": 21,
+    "docs/src/lib/drive-sync/engine.ts::apply#0": 56,
+    "docs/src/lib/drive-sync/engine.ts::cycle#0": 17,
+    "docs/src/lib/drive-sync/engine.ts::pull#0": 24,
+    "docs/src/lib/drive-sync/engine.ts::push#0": 15,
+    "docs/src/lib/drive-sync/engine.ts::pushOne#0": 31,
     "docs/src/lib/editor-diagnostics.js::buildVocabSets#0": 16,
     "docs/src/lib/editor-diagnostics.js::findingsToDiagnostics#0": 47,
     "docs/src/lib/filo/history.fuzz.test.ts::fuzz#0": 59,

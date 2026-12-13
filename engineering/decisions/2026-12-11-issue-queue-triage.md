@@ -623,3 +623,46 @@ proposed (marked below).
 - **Two narrowed notes keep more than the desk expected.** In 2962-p5, topic's eyebrow is fixed, but its basis line
   still prints over the footer note at hall, and the fit probe scores that page readable. In 2376-p3, the waterfall
   gallery still truncates a name: "Attritional" on the lower-is-better slide.
+
+## Follow-up pass 3 (2026-12-13)
+
+The desk checked the 123 medium notes recorded from 2026-11-09 on, except the 2026-12-04 to 12-06 notes pass 1
+covered, against `main` `bac932c`. Three checkers read the code for each note. The desk then re-checked every
+done and partly claim itself and changed two (marked below).
+
+| outcome | count | where it went |
+|---|---:|---|
+| done on `main` | 6 | deleted: 3335-p2, 3456-p2, 3454-p1, 3555-p2, 3661-p1, 3659-p1, each with its proof in the PR body |
+| partly done | 9 | narrowed with a `status` line: 3287-p1, 3335-p11, 3319-p2, 3335-p3, 3366-p5, 3137-p2, 3513-p1, 3554-p1, 3599-p2 |
+| flaky test | 6 | to the 🧪 flake desk (#33), not changed here; 3304-p2 and 3368-p1 were already there |
+| needs a real device | 5 | kept |
+| waits on an owner decision | 13 | kept |
+| kept | 84 | still open and correctly described (3321-p2 was already narrowed in the file) |
+
+**Changed on re-check:**
+
+- **3287-p1 is narrowed, not deleted.** The design note and the slices landed, but `docs/src/lib/deck-lint.ts`
+  still cuts the deck with its own `splitSlides`, and the note's evidence (the splitter count, one agreement test)
+  is not written.
+- **3335-p11 is narrowed, not deleted.** The register is built, but nothing records the owner signing off the
+  HTML player renders, which its `done when` requires.
+
+**Unblocked and ready to work:** 3430-p1 (#2988 merged; roadmap still clips at hall in `test/fit/baseline.json`),
+3410-p1 (`lib/presets/` does not exist yet), 3427-p1 and 3427-p2 (neither hook exists).
+
+## Issue delta since 2026-12-11 (pass 3)
+
+326 open at `bac932c` (336 at `ad129cb`). 19 closed, including all 14 retire candidates in (e). 9 are new:
+
+| # | class | live | proposed | why |
+|---|---|---|---|---|
+| #4056 | A | high | high | perf-nightly engine alarm, the same family as #3121 |
+| #4076 | A? | none | high | platform suites red (iOS iPad and iPhone) on a fix branch, not on `main`; check `main` before ranking |
+| #4111 | M | none | high | six doc claims that say more than the code does, including "WCAG AA across every component" |
+| #4103 | D | none | medium | focus lands on `<body>` after printing; the owner asked for it (#4069) |
+| #4109 | M | none | medium | the requirements-page plan behind #4111 |
+| #4058, #4063 | O | none | none | plans; rank their slices, not the epic |
+| #4099, #4100 | O | medium | medium | plans already labeled |
+
+Of the 124 priority changes proposed in (g), 47 now match the live label and 77 do not (9 to high, 19 to medium,
+49 to low). The desk puts those 77 to the owner again only if they were never answered.
