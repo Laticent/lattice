@@ -75,9 +75,16 @@ async function openLibrary(page: Page) {
 	}
 	await expect(page.getByTestId('library-import-input')).toBeAttached();
 }
+/** Close the Library. On a phone it is a sheet opened from the Menu, which reopens as the Library closes: Escape one,
+ *  wait for the Menu, Escape it (library-deck-import.spec.ts). Wider, the Library is docked and stays. */
 async function closeLibrary(page: Page) {
-	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('library-import-input')).not.toBeVisible();
+	if ((page.viewportSize()?.width ?? 1440) < 1100) {
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Library' })).toHaveCount(0);
+		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+		await page.keyboard.press('Escape');
+	}
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 const chip = (page: Page) => page.locator('[data-drive-chip]:visible');
@@ -89,6 +96,7 @@ async function resume(page: Page) {
 	await chip(page).click();
 	await expect(chip(page)).toHaveAttribute('data-sync-phase', 'synced', CADENCE);
 	await page.keyboard.press('Escape'); // the chip's menu
+	await expect(page.getByRole('menu')).toHaveCount(0);
 	await closeLibrary(page);
 }
 
@@ -163,8 +171,9 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await expect.poll(mdText, CADENCE).toContain('- offline on A');
 		await expect.poll(() => deckText(a), CADENCE).toContain('- online on B');
 		await expect.poll(() => deckText(b), CADENCE).toContain('- offline on A');
-		const final = mdText();
-		for (const line of ['- first line', '- from device B', '- offline on A', '- online on B']) expect(final.split('\n').filter((l) => l === line), line).toHaveLength(1);
+		// Drive's deck.md follows each device's doc a push later: wait until it holds every line, each once.
+		const once = () => ['- first line', '- from device B', '- offline on A', '- online on B'].map((line) => mdText().split('\n').filter((l) => l === line).length);
+		await expect.poll(once, CADENCE).toEqual([1, 1, 1, 1]);
 		expect(drive.transportErrors).toEqual([]);
 	});
 });
