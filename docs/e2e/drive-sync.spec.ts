@@ -21,7 +21,12 @@ const test = base.extend<{ devices: Devices }>({
 		const u = testInfo.project.use;
 		const open = async (name: string) => {
 			const dir = testInfo.outputPath(`profile-${name}`);
-			const ctx = await playwright[browserName].launchPersistentContext(dir, { baseURL, viewport: u.viewport, userAgent: u.userAgent, deviceScaleFactor: u.deviceScaleFactor, isMobile: u.isMobile, hasTouch: u.hasTouch });
+			// SYNC_VIEWPORT=<w>x<h> and SYNC_SCHEME=dark: for the card's screenshots only, at a width or in a mode no project
+			// that runs this spec has (the tablet project runs only @visual and @a11y).
+			const vp = /^(\d+)x(\d+)$/.exec(process.env.SYNC_VIEWPORT ?? '');
+			const viewport = vp ? { width: Number(vp[1]), height: Number(vp[2]) } : u.viewport;
+			const colorScheme = process.env.SYNC_SCHEME === 'dark' ? 'dark' : u.colorScheme;
+			const ctx = await playwright[browserName].launchPersistentContext(dir, { baseURL, viewport, colorScheme, userAgent: u.userAgent, deviceScaleFactor: u.deviceScaleFactor, isMobile: u.isMobile, hasTouch: u.hasTouch });
 			await ctx.addInitScript(() => {
 				try {
 					localStorage.setItem('lattice-notices', 'record');
@@ -115,7 +120,7 @@ async function connect(page: Page, shot = false) {
 		// it half transparent.
 		const menu = page.getByRole('menu');
 		await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
-		await page.screenshot({ path: `${process.env.SYNC_SHOTS}/chip-${test.info().project.name}.png` });
+		await page.screenshot({ path: `${process.env.SYNC_SHOTS}/chip-${test.info().project.name}-${process.env.SYNC_VIEWPORT ?? 'default'}-${process.env.SYNC_SCHEME ?? 'light'}.png` });
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('menu')).toHaveCount(0);
 	}
