@@ -400,7 +400,7 @@ export function StudioDrawer({
 					{level === 'index' && (
 						<div className="flex flex-col gap-3">
 							{/* The same groups, in the same order, as the ☰ at every other width (studio-menu.ts). */}
-							{studioMenu({ width: 'mobile', tours: !demoActive && tours.length > 0, editPane: effPane === 'edit', find: !!onFind }).map((g) => (
+							{studioMenu({ width: 'mobile', tours: !demoActive && tours.length > 0, editPane: effPane === 'edit', find: !!onFind }).filter((g) => g.id !== 'footer').map((g) => (
 								<div key={g.id} className="flex flex-col gap-1.5">
 									{g.label && <h3 className="m-0 px-1 text-[12.5px] font-semibold text-[var(--text-muted)]">{g.label}</h3>}
 									<Block>{g.rows.map(indexRow)}</Block>
@@ -427,15 +427,15 @@ export function StudioDrawer({
 				{/* THE FOOTER, pinned below the scroller at every level (owner, 2026-12-13): Settings, and the one-tap
 				    light / dark pair. Settings comes after the everyday rows (Material's drawer, macOS's order) but
 				    never scrolls below the fold. The theme is chosen in Settings › Appearance. */}
-				<div className="flex shrink-0 items-center gap-2 border-t border-border px-4 pt-2 pb-3">
+				<div className="flex shrink-0 items-stretch gap-2 border-t border-border px-4 pt-2 pb-3">
 					<div className="min-w-0 flex-1">
 						<Block>
 							<Row icon={<SettingsCog className="size-[18px]" />} label={STUDIO_MENU_LABEL.settings} onClick={go(onSettings)} />
 						</Block>
 					</div>
-					<div className="flex shrink-0 overflow-hidden rounded-xl border border-border">
+					<div className="flex shrink-0 overflow-hidden rounded-xl border border-border bg-[var(--bg-alt)]">
 						{(['light', 'dark'] as const).map((m) => (
-							<button key={m} type="button" aria-pressed={mode === m} aria-label={m === 'light' ? 'Light' : 'Dark'} data-demo={`mode-${m}`} onClick={() => onSetMode(m)} className={cn('flex size-12 items-center justify-center', PRESS, mode === m ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--text-muted)]')}>
+							<button key={m} type="button" aria-pressed={mode === m} aria-label={m === 'light' ? 'Light' : 'Dark'} data-demo={`mode-${m}`} onClick={() => onSetMode(m)} className={cn('flex w-12 items-center justify-center', PRESS, mode === m ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--text-muted)]')}>
 								{m === 'light' ? <Sun aria-hidden="true" className="size-[18px]" /> : <Moon aria-hidden="true" className="size-[18px]" />}
 							</button>
 						))}
