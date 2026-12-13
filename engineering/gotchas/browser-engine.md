@@ -480,7 +480,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   box, so a slide resized for paper keeps screen-sized type.
 - **Fix:** before `print()` the page sends the drawer's paper (`preparePrintSheet`, `print_sheet`); the `print`
   signal sets it as a custom PORTRAIT paper with 9 mm margins and returns `false`. The print CSS is
-  `buildFluidPrintCss` (`lib/core/print-sheet-fluid.mjs`): block flow, each slide at the page width with its aspect, `.lattice` a size
+  `buildFluidPrintCss` (`docs/src/components/studio/print-sheet-fluid.mjs`): block flow, each slide at the page width with its aspect, `.lattice` a size
   container with `--_sec-1cqi` re-declared as a registered `1cqi` length, and no filters (PR #4138). To drive the
   app in this container: `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver
   HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with

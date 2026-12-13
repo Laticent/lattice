@@ -1,9 +1,9 @@
-// The Linux desktop app's print CSS (lib/core/print-sheet-fluid.mjs): WebKitGTK ignores `@page`, so
+// The Linux desktop app's print CSS (docs/src/components/studio/print-sheet-fluid.mjs): WebKitGTK ignores `@page`, so
 // each slide takes the page width and the slide's own 1% follows it (#4138).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { PRINT_SAFE_PX } = require('../../../lib/core/print-sheet.mjs');
-const { buildFluidPrintCss, printWideFactor } = require('../../../lib/core/print-sheet-fluid.mjs');
+const { buildFluidPrintCss, printWideFactor } = require('../../../docs/src/components/studio/print-sheet-fluid.mjs');
 
 test('buildFluidPrintCss: each slide takes the page width, block flow, no fixed zoom (the WebKitGTK print)', () => {
 	const fluid = buildFluidPrintCss(1280, 720, {});

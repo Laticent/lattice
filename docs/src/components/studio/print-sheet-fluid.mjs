@@ -1,9 +1,10 @@
 // The print CSS for an engine that ignores `@page`: WebKitGTK, the Linux desktop app's engine.
 // Split from print-sheet.mjs so only the Print drawer, which loads on demand, carries it: the
 // shared module sits in the playground's and the Studio's startup bundle (#4138, +398 B gz).
-// Same contract as print-sheet.mjs: pure, dependency-free ESM, no DOM.
+// Same contract as lib/core/print-sheet.mjs: pure ESM, no DOM. It lives beside its one user (the
+// structure gate's single-consumer rule).
 
-import { PRINT_SAFE_PX, resolvePrintSheet } from './print-sheet.mjs';
+import { PRINT_SAFE_PX, resolvePrintSheet } from '../../../../lib/core/print-sheet.mjs';
 
 /** `buildPrintCss` for WebKitGTK: the same `@page`, then the fluid rules below. */
 export function buildFluidPrintCss(gw, gh, opts) {
