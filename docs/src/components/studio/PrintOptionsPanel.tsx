@@ -176,7 +176,7 @@ function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFra
 						else if (document.activeElement === frame) frame.blur();
 					}
 				};
-				// The desktop app sets its dialog's paper first (`preparePrintSheet`); a browser prints at once.
+				// The Linux app sets its dialog's paper first (`preparePrintSheet`); every other host prints at once.
 				if (beforePrint) void beforePrint().finally(open);
 				else open();
 			};
@@ -639,7 +639,7 @@ export function PrintOptionsPanel({
 				// The Linux app's dialog takes its paper from the app, not from `@page` (platform.js `printsFluid`).
 				const toMm = (px: number) => Math.round(((px * 25.4) / 96) * 10) / 10;
 				const sheetForHost = { widthMm: toMm(sheet.pageW), heightMm: toMm(sheet.pageH), label: `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]}, ${sheet.orientation}` };
-				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current, () => preparePrintSheet(sheetForHost));
+				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current, fluidPrint ? () => preparePrintSheet(sheetForHost) : undefined);
 				return;
 			}
 			// Desktop, N-up / handout: the one-slide-per-page vector path can't grid or add a
@@ -662,7 +662,7 @@ export function PrintOptionsPanel({
 			.then(() => { if (mountedRef.current && activeRef.current) notify('PDF ready — tap “Open PDF” to print.'); })
 			.catch((e) => notify(messageForFailure(e, 'Could not build the PDF.'), { tone: 'error' }))
 			.finally(() => { if (mountedRef.current) { setBuilding(null); setStatus(''); } });
-	}, [render, building, pdfPrint, nup, handout, sheet.pageW, sheet.pageH, sheet.paper, sheet.orientation, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
+	}, [render, building, pdfPrint, fluidPrint, nup, handout, sheet.pageW, sheet.pageH, sheet.paper, sheet.orientation, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
 
 	// A fresh render (no re-render in flight) is all either action needs to START — the PDF
 	// is built on click, not up front. Both drop the instant a color change begins.
