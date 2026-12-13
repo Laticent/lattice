@@ -30,7 +30,9 @@ const acorn = require('acorn');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCAN_DIRS = ['lib', 'tools'];
-const EXCLUDE = /(^|\/)(node_modules|dist|\.scratch)(\/|$)|[.-]min\.js$|\.generated\.js$/;
+// `vendor/` holds third-party bundles we ship but do not write (Mermaid's minified ESM chunks scored
+// 478 of 1,421 functions over the threshold on 2026-12-13); knip.jsonc ignores the same folders.
+const EXCLUDE = /(^|\/)(node_modules|dist|\.scratch|vendor)(\/|$)|[.-]min\.js$|\.generated\.js$/;
 
 function parseArgs(argv) {
   const args = { json: false, top: 40, minComplexity: 8 };

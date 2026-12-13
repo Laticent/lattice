@@ -19,6 +19,12 @@
  * as illustrative, not authoritative. Run somewhere with full history
  * (`git fetch --unshallow`) for a trustworthy picture.
  *
+ * A shallow clone's boundary commits (listed in `.git/shallow`) have no
+ * parent here, so `git log` shows each one adding the WHOLE tree: 12,966
+ * files on 2026-12-13, about 84M pairs, past V8's Map limit of 2^24
+ * entries ("RangeError: Map maximum size exceeded"). Their file lists say
+ * nothing about co-change, so they are skipped.
+ *
  * Usage:
  *   node tools/change-coupling.js                    # print top pairs
  *   node tools/change-coupling.js --json              # machine-readable
@@ -28,6 +34,7 @@
  */
 
 const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -54,13 +61,14 @@ function parseArgs(argv) {
 }
 
 /** Parse `git log --name-only --pretty=format:@@%H` output into per-commit file lists. */
-function parseGitLog(raw, { include = DEFAULT_INCLUDE, exclude = DEFAULT_EXCLUDE } = {}) {
+function parseGitLog(raw, { include = DEFAULT_INCLUDE, exclude = DEFAULT_EXCLUDE, skip = new Set() } = {}) {
   const commits = [];
   let current = null;
   for (const line of raw.split('\n')) {
     if (line.startsWith('@@')) {
-      current = { hash: line.slice(2), files: [] };
-      commits.push(current);
+      const hash = line.slice(2);
+      current = skip.has(hash) ? null : { hash, files: [] };
+      if (current) commits.push(current);
       continue;
     }
     const file = line.trim();
@@ -107,6 +115,16 @@ function collectGitLog({ since }) {
   return execFileSync('git', gitArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1024 * 1024 * 64 });
 }
 
+/** The shallow clone's boundary commits: each one shows the whole tree as added, so it carries no co-change signal. */
+function shallowBoundary() {
+  try {
+    const file = execFileSync('git', ['rev-parse', '--git-path', 'shallow'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    return new Set(fs.readFileSync(path.resolve(ROOT, file), 'utf8').split('\n').filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
 function isShallow() {
   try {
     return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: ROOT, encoding: 'utf8' }).trim() === 'true';
@@ -117,7 +135,7 @@ function isShallow() {
 
 function run({ since = null, minCoChanges = 3, top = 40 } = {}) {
   const raw = collectGitLog({ since });
-  const commits = parseGitLog(raw);
+  const commits = parseGitLog(raw, { skip: shallowBoundary() });
   const { fileChangeCounts, pairs } = computeCoupling(commits);
 
   const topPairs = pairs
