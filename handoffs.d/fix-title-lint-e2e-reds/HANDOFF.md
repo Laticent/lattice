@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: title-lint-e2e-reds
 state: working
-updated: 2026-12-13T20:09:10Z
+updated: 2026-12-13T20:25:40Z
 budget: 0 agent runs (Opus)
 goal: three docs e2e reds on main since
 waits_on: none
