@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useBreakpoint, useIsPhone, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { hydrateChat } from './chat-store';
-import { askedSettingsSection, filterSettingsGroups, firstSettingsSection, SETTINGS_GROUPS, type SettingsSectionId, settingsSectionLabel, storedCloudKeys } from './settings-map';
+import { askedSettingsSection, filterSettingsGroups, firstSettingsSection, type SettingsSectionId, settingsSectionLabel, storedCloudKeys } from './settings-map';
 import { SHARE_HEADER, SHARE_MENU, ShareRow } from './share-menu';
 import { loadChat } from './studio-store';
 
