@@ -7,6 +7,9 @@
 import type { DeckSearchReply, DeckSearchRequest } from './deck-search-host';
 import { type DeckHit, type DeckInput, deckStamp, MIN_QUERY, type StampedDeck } from './deck-search-text';
 
+/** Re-exported so the Studio draws a hit's line from this lazy chunk, not its own bundle. */
+export { matchLine } from './deck-search-text';
+
 export type DeckSearchPort = { post(msg: DeckSearchRequest): void; onReply(fn: (r: DeckSearchReply) => void): void; close(): void };
 
 export type DeckSearchClient = {
@@ -174,15 +177,29 @@ export function defaultDeckSearchPort(): DeckSearchPort {
 	};
 }
 
+/** Where the saved index lives (deck-search-host.ts `idbDeckSearchStore`). */
+export const DECK_SEARCH_DB = 'lattice-deck-search';
+
 let shared: DeckSearchClient | null = null;
-/** The one deck search a tab runs. */
+let channel: BroadcastChannel | null = null;
+const CLEARED = 'cleared';
+/** The one deck search a tab runs. It ends itself when another tab erases the index, so a save it had pending
+ *  cannot write every deck's words back after "Delete everything". */
 export function studioDeckSearch(): DeckSearchClient {
+	if (!channel && typeof BroadcastChannel !== 'undefined') {
+		channel = new BroadcastChannel(DECK_SEARCH_DB);
+		channel.onmessage = (e) => {
+			if (e.data !== CLEARED) return;
+			shared?.close();
+			shared = null;
+		};
+	}
 	shared ??= createDeckSearchClient(defaultDeckSearchPort);
 	return shared;
 }
 
 /** Where the saved index lives (deck-search-host.ts `idbDeckSearchStore`). */
-export const DECK_SEARCH_DB = 'lattice-deck-search';
+
 
 /**
  * Erase the saved deck index: it holds every word and title of every deck, so Privacy & Data's "Delete everything"
@@ -192,6 +209,16 @@ export const DECK_SEARCH_DB = 'lattice-deck-search';
 export async function clearDeckSearchIndex(idb: IDBFactory | undefined = typeof indexedDB === 'undefined' ? undefined : indexedDB): Promise<void> {
 	shared?.close();
 	shared = null;
+	// Every other tab ends its worker first, so none writes the index back from memory.
+	try {
+		if (typeof BroadcastChannel !== 'undefined') {
+			const tell = new BroadcastChannel(DECK_SEARCH_DB);
+			tell.postMessage(CLEARED);
+			tell.close();
+		}
+	} catch {
+		// No channel: other tabs drop the index on their next sync instead.
+	}
 	if (!idb) return;
 	await new Promise<void>((resolve) => {
 		let req: IDBOpenDBRequest;

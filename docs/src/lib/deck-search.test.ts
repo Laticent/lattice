@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyDeckSync, DECK_SEARCH_VERSION, emptyDeckIndex, reconcileDeckIndex, restoreDeckIndex, saveableDeckIndex, searchDecks } from './deck-search';
-import { clearDeckSearchIndex, createDeckSearchClient, DECK_SEARCH_DB, type DeckSearchPort, defaultDeckSearchPort } from './deck-search-client';
+import { clearDeckSearchIndex, createDeckSearchClient, DECK_SEARCH_DB, type DeckSearchPort, defaultDeckSearchPort, studioDeckSearch } from './deck-search-client';
 import { createDeckSearchHost, type DeckSearchReply, type DeckSearchStore, idbDeckSearchStore } from './deck-search-host';
 import { deckSearchDoc, deckStamp, matchLine, plainWords } from './deck-search-text';
 
@@ -196,5 +196,16 @@ describe('erasing and failing', () => {
 		client.sync(decks());
 		await expect(client.search('florida')).resolves.toEqual([]);
 		await expect(client.search('kayaks')).resolves.toEqual([]);
+	});
+
+	it('erasing tells other tabs, so a tab\'s pending save cannot write the index back', async () => {
+		const ended: string[] = [];
+		const other = new BroadcastChannel(DECK_SEARCH_DB);
+		other.onmessage = (e) => ended.push(String(e.data));
+		studioDeckSearch();
+		await clearDeckSearchIndex(new IDBFactory());
+		await new Promise((r) => setTimeout(r, 20));
+		other.close();
+		expect(ended).toEqual(['cleared']);
 	});
 });

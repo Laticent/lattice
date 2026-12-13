@@ -3,7 +3,6 @@ import { Columns2, FileText, GraduationCap, Palette, PanelLeftClose, PanelLeftOp
 import * as React from 'react';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command';
 import { PanelDock, PanelHeader, PanelSheet, useKeyboardInset } from '@/components/ui/panel';
-import { type DeckHit, MIN_QUERY } from '@/lib/deck-search-text';
 import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import type { StudioDeck } from './decks';
@@ -529,7 +528,9 @@ function LearnGroup({ lessons, onLesson }: { lessons: readonly LessonMeta[]; onL
 	);
 }
 
-export type DeckSearch = { search: (q: string) => Promise<DeckHit[]>; lineFor: (id: string, terms: readonly string[]) => string | null };
+/** A content hit: the deck and the line of it that matched (null when no line holds a matched word). */
+export type DeckHit = { id: string; line: string | null };
+export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
 
 /**
  * The Switch deck rows. From two letters, each query also asks the deck index, and a deck whose CONTENT matches stays
@@ -548,7 +549,8 @@ function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSear
 	const [found, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
 	React.useEffect(() => {
 		const q = search.trim();
-		if (!deckSearch || q.length < MIN_QUERY) {
+		// Below two letters the index answers nothing; ⌘K's own filter matches titles from the first letter.
+		if (!deckSearch || q.length < 2) {
 			setFound(null);
 			return;
 		}
@@ -567,7 +569,7 @@ function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSear
 	return (
 		<>
 			{rows.map(({ d, hit }) => {
-				const line = hit && deckSearch ? deckSearch.lineFor(d.id, hit.terms) : null;
+				const line = hit?.line ?? null;
 				return (
 					<CommandItem key={hit && found ? `${d.id}\u0000${found.q}` : d.id} data-deck-id={d.id} data-deck-hit={hit ? '' : undefined} value={hit && found ? `${d.title} ${found.q}` : d.title} description="Switches the Studio to this deck." onSelect={() => onPick(d)}>
 						<FileText />

@@ -40,8 +40,6 @@ import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteEr
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
-import { studioDeckSearch } from '@/lib/deck-search-client';
-import { matchLine } from '@/lib/deck-search-text';
 import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
@@ -8985,6 +8983,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// DECK SEARCH (S3 of the search-engine plan, #4118): ⌘K finds a deck by what is in it, not only by its title.
 	// The index lives in a worker and is saved in IndexedDB (`lib/deck-search-host.ts`); each ⌘K open syncs it, which
 	// sends only the decks whose text moved. It waits for the shelf: before it hydrates, a vault deck's text is not here.
+	// The client loads on the first ⌘K open, not with the Studio: the route budget (docs/route-budget.d/4154-deck-search.md).
 	const deckTextRef = React.useRef<(d: StudioDeck) => string>(() => '');
 	deckTextRef.current = (d) => (d.id === deck.id ? sourceRef.current : deckSourceFor(d));
 	const deckListRef = React.useRef(deckList);
@@ -8994,17 +8993,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
 	React.useEffect(() => {
 		if (!cmdOpen) return;
-		deckSyncRef.current = decksReady()
-			.then(() => studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
+		deckSyncRef.current = Promise.all([decksReady(), import('@/lib/deck-search-client')])
+			.then(([, m]) => m.studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
 			.catch(() => {});
 	}, [cmdOpen]);
 	const deckSearch = React.useMemo(
 		() => ({
-			search: (q: string) => deckSyncRef.current.then(() => studioDeckSearch().search(q)),
-			lineFor: (id: string, terms: readonly string[]) => {
-				const d = deckListRef.current.find((x) => x.id === id);
-				return d ? matchLine(deckTextRef.current(d), terms) : null;
-			},
+			// Each hit carries the line that matched, drawn from the deck's current text.
+			search: (q: string) =>
+				deckSyncRef.current
+					.then(() => import('@/lib/deck-search-client'))
+					.then(async (m) => {
+						const hits = await m.studioDeckSearch().search(q);
+						return hits.map((h) => {
+							const d = deckListRef.current.find((x) => x.id === h.id);
+							return { ...h, line: d ? m.matchLine(deckTextRef.current(d), h.terms) : null };
+						});
+					}),
 		}),
 		[],
 	);
