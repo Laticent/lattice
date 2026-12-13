@@ -137,6 +137,18 @@ describe('applyDeck: hide and show', () => {
     const s = ok(applyDeck(h.doc, [{ kind: 'slide.show', target: { slide: doc.units[1].id } }]));
     assert.equal(s.doc.text, src);
   });
+  it('two records on one line set nothing, so Hide then Show leaves that line as written, either order', () => {
+    for (const line of ['<!-- @meta{hide} --><!-- @meta{class=divider} -->', '<!-- @meta{class=divider} --><!-- @meta{hide} -->']) {
+      const src = `# A\n\n---\n\n${line}\n\n# B\n\n---\n\n# C\n`;
+      const doc = openDeck(src);
+      assert.equal(slideHidden(doc.unitText(1)), false);
+      const h = ok(applyDeck(doc, [{ kind: 'slide.hide', target: { slide: doc.units[1].id } }]));
+      assert.ok(slideHidden(h.doc.unitText(1)));
+      assert.ok(h.doc.text.includes(line));
+      const s = ok(applyDeck(h.doc, [{ kind: 'slide.show', target: { slide: doc.units[1].id } }]));
+      assert.equal(s.doc.text, src);
+    }
+  });
   it('Hide on a hidden slide is INVALID; a hide shown in a fence does not hide', () => {
     const doc = openDeck('<!-- @meta{hide} -->\n\n# A\n\n---\n\n```\n<!-- @meta{hide} -->\n```\n');
     assert.equal(code(applyDeck(doc, [{ kind: 'slide.hide', target: { slide: doc.units[0].id } }])), 'INVALID');

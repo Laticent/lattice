@@ -47,6 +47,9 @@ function withoutHideLines(text) {
   for (const t of /** @type {{ type: string, level: number, map: [number, number] | null, content: string }[]} */ (boundaryParser.parse(text, {}))) {
     if (t.type !== 'html_block' || t.level || !t.map) continue;
     if (!/^\s*<!--[\s\S]*?-->\s*$/.test(t.content) || !hideOfComment(t.content.trim())) continue;
+    // Two comments in one block (`<!-- @meta{hide} --><!-- @meta{class=divider} -->`) set nothing, as the engine reads
+    // them (lib/core/slide-hidden.mjs `isWholeRecordComment`), so the block is the author's text and is left as written.
+    if (t.content.trim().indexOf('-->') !== t.content.trim().length - 3) continue;
     // A record that sets more than `hide` (`<!-- @meta{hide, footer=Q3} -->`, which a drawer edit makes by joining the
     // record Hide wrote) loses only its `hide` field: its other settings are the slide's, not the hide's.
     const rest = setCommentField(t.content.trim(), 'hide', '');
