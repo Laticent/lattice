@@ -149,7 +149,10 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `lattice lint` suggests writing it that way. Side by side, the two titles share a row, so both
   bodies start on one line even when one title wraps.
   `no-title` hides it from the eye and keeps it in the document, for screen readers, the Read
-  view and the outline: `<!-- @meta{pane=image no-title} -->`.
+  view and the outline: `<!-- @meta{pane=image no-title} -->`. A pane with no `###` can take its
+  name in its record instead, never drawn: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
+  `lattice lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
+  someone who was not in the room can tell what it holds.
 - **A pane brings only its component's content.** A `>` Key Insight or a `— ` note that closes
   a pane — the trailing run, where you write a conclusion — is the slide's, set below both panes.
   A `>` in the middle of a pane is a quotation, part of that pane's argument, and stays. Two Key
@@ -1950,10 +1953,11 @@ They're selectable in the Drawing Board theme picker too (grouped under
 directive, or override resolver — an accessibility need is met by **choosing the
 theme**.
 
-The four are **mode-invariant**: each is a fixed palette that ignores the
-light/dark toggle, so an accessibility render reads identically for every viewer.
-They share `themes/a11y-base/a11y-base.css` (the texture wiring + grayscale categorical
-ramp + the forced light scheme); each theme file adds only its **status trio**
+The four follow the light/dark toggle like any theme: the light side is the
+original palette, value for value, and the dark side flips the grayscale ramp the
+way onyx's does (deep-gray chips under pale marks), with the status trio paired
+and CVD-tuned on both canvases. They share `themes/a11y-base/a11y-base.css` (the
+texture wiring + grayscale categorical ramp); each theme file adds only its **status trio**
 (`pass`/`warn`/`fail`, moved off that deficiency's confusion axis). The texture
 `<pattern>` `<defs>` the fills reference are emitted by the engine on every
 render (`lib/core/accessibility-textures.js`).

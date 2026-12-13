@@ -16,7 +16,7 @@ Everything built for “the deck presents itself” stopped at the Studio bounda
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="The Munger-inversion lens, three reviews running"} -->
 
 <!-- @say{A persistent clip store, prefetch windows, adaptive lookahead, a presentation beat, a readiness rail. On every shipped surface, the deck was silent.} -->
 

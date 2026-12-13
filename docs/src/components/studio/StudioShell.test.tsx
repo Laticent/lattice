@@ -617,32 +617,43 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(await within(await findPopup('dialog', { name: 'Present' })).findByRole('button', { name: 'Stage' })).toBeInTheDocument();
 	});
 
-	it('opens Workspace settings ("your setup") with the REAL model status + tabs', async () => {
+	it('opens Settings on OpenRouter for a new workspace, with the REAL model status, and each section a click away', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Workspace settings' }));
 		await waitForPanels();
-		const sheet = within(await findPopup('dialog', { name: /Workspace/ }));
-		// Default tab = AI: Chat model, Voice model, Providers & keys (model spine). With no key in
-		// the test env, the chat selection (OpenRouter, the default) reads "needs a key", actionable
-		// in place, and Providers & keys offers the one-click sign-in.
+		const sheet = within(await findPopup('dialog', { name: /Settings/ }));
+		const nav = within(sheet.getByRole('navigation', { name: 'Settings sections' }));
+		// No key in the test env, so Settings opens where a new workspace has to start: OpenRouter,
+		// with the one-click sign-in, and the sidebar says it is not connected.
+		expect(sheet.getByRole('heading', { name: 'OpenRouter' })).toBeInTheDocument();
+		expect(sheet.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeInTheDocument();
+		expect(nav.getByRole('button', { name: /^OpenRouter Not connected/ })).toHaveAttribute('aria-current', 'page');
+		// Models: the chat selection (OpenRouter, the default) reads "needs a key", actionable in place.
+		await user.click(nav.getByRole('button', { name: 'Models' }));
 		expect(sheet.getByText('Chat model')).toBeInTheDocument();
 		expect(sheet.getByText('Voice model')).toBeInTheDocument();
 		expect(within(await sheet.findByTestId('chat-model-card')).getByText('Connect a provider or choose on-device')).toBeInTheDocument();
-		expect(sheet.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeInTheDocument();
-		// The Spend section (same tab) shows real (zero) session spend, not a fabricated
-		// figure. With no model connected there's no authoritative account line — only the
-		// honest live session tally ($0.00) plus a prompt to connect for the balance. (The
-		// old broken local "all-time $0.00" card is gone — that was the bug G6 fixed.)
+		// Spend shows real (zero) session spend, not a fabricated figure, and says where to connect.
+		await user.click(nav.getByRole('button', { name: 'Spend and limits' }));
 		expect(await sheet.findByText(/No model connected/)).toBeInTheDocument();
 		expect(sheet.getByText('This session')).toBeInTheDocument();
-		expect(sheet.getByText(/Add a key in Providers & keys below to see your real balance/)).toBeInTheDocument();
-		// The Instructions section (same tab) — the textarea persists to localStorage.
+		expect(sheet.getByText(/Connect OpenRouter or add a key under Other providers to see your real balance/)).toBeInTheDocument();
+		// How AI writes: the standing instructions persist to localStorage.
+		await user.click(nav.getByRole('button', { name: 'How AI writes' }));
 		const ta = await sheet.findByRole('textbox', { name: 'Standing instructions' });
 		await user.clear(ta);
 		await user.type(ta, 'Be terse.');
 		expect(ta).toHaveValue('Be terse.');
 		expect(localStorage.getItem('lattice-studio-instructions')).toBe('Be terse.');
 		expect(sheet.queryByText('Active generation tier')).not.toBeInTheDocument();
+		// Appearance writes the Studio's own light/dark mode.
+		await user.click(nav.getByRole('button', { name: 'Appearance' }));
+		const dark = sheet.getByRole('button', { name: 'Dark' });
+		await user.click(dark);
+		await waitFor(() => expect(document.documentElement.getAttribute('data-mode')).toBe('dark'));
+		// Leave the page as it was: the mode is document-wide and the next test reads it.
+		await user.click(sheet.getByRole('button', { name: 'Light' }));
+		await waitFor(() => expect(document.documentElement.getAttribute('data-mode')).toBe('light'));
 	});
 
 	it('the settings panel opens to a scope from the rail and closes from the header X', async () => {

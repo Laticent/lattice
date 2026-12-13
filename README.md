@@ -219,10 +219,11 @@ name. (An output path with no extension at all still renders the PDF — nothing
 mislabeled when nothing is labeled.) For per-slide JPEG or WebP, render a `.zip`
 with `--image-format jpeg|webp`.
 
-> **PPTX / ODP note.** Slides export as one full-bleed *image* per slide (not
-> editable text/shapes), with speaker notes and alt text carried along. Lattice
-> writes the `.odp` itself, so exporting needs no LibreOffice install. Editable
-> PPTX export (which needs LibreOffice) is not included.
+> **PPTX / ODP note.** By default each slide exports as one full-bleed *image*,
+> with speaker notes and alt text carried along. Add `--editable` to get real
+> text boxes over a picture of the slide with its text removed;
+> charts, diagrams and equations stay in the picture. Lattice writes both files
+> itself, so exporting needs no LibreOffice install.
 
 Pass `--present` to mark the PDF to **open straight into full-screen
 presentation mode** with a subtle cross-fade between slides:

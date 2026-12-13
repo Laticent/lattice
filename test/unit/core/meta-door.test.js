@@ -631,9 +631,11 @@ test('a bare layout word is the layout: `@meta{title}` reads as `@meta{layout=ti
   // A flag, `carry` and a marker keep their meaning beside it.
   const r = readRecord('@meta{build, kpi, carry, stress-slide}');
   assert.deepEqual([r.d, r.carry, r.markers, r.diagnostics], [{ build: '', class: 'kpi' }, true, ['stress-slide'], []]);
-  // `name=value` is always a field: `title="Q3"` is the (deck-only, so unknown here) `title` field, never the layout.
-  assert.deepEqual(d('@meta{title="Q3"}'), {});
-  assert.deepEqual(readRecord('@meta{title="Q3"}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
+  // `name=value` is always a field: `closing="Q3"` is the (deck-only, so unknown here) `closing` field, never the layout.
+  assert.deepEqual(d('@meta{closing="Q3"}'), {});
+  assert.deepEqual(readRecord('@meta{closing="Q3"}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
+  // `title=` is the slide's own name (never drawn), so it reads as that field, still never the layout.
+  assert.deepEqual(d('@meta{title="Q3"}'), { title: 'Q3' });
   // A word the catalog does not name is not a layout, and a quoted word is text, not a bare word.
   assert.deepEqual(readRecord('@meta{cards}').diagnostics.map((x) => x.code), ['meta-unknown-key']);
   assert.deepEqual(readRecord('@meta{"title"}').diagnostics.map((x) => x.code), ['meta-unknown-key']);

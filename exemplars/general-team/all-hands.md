@@ -26,7 +26,7 @@ Twelve months ago Meridian was a single scheduling tool with a churn problem. Th
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Where we are now} -->
 <!-- tier: short -->
 
 `Where we are now`
@@ -120,7 +120,7 @@ Last summer one in five new teams left within a month. Instead of more retention
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Operations Lead, Brightwave Studios"} -->
 <!-- tier: standard -->
 
 > Meridian went from a tool we tolerated to the system our whole team plans around. The new onboarding made it stick.

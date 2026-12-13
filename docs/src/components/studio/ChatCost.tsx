@@ -42,7 +42,7 @@ import type { ChatMessage, ChatUsage } from './studio-store';
 // moved INTO the dropdown, where it has room to say which end is a question and which an
 // edit — the dropdown is also where you are when the price should change your choice.
 
-export function ChatCost({ source, grounding, docs, primed, explicitCache = true, deckId, messages, compact, className, onManageModels }: { source: string; grounding?: ChatGrounding; docs?: ReferenceDoc[] | null; primed?: boolean; explicitCache?: boolean; deckId?: string; messages?: ChatMessage[]; compact?: CompactControls; className?: string; /** Open Workspace › AI (the chip's "Models & keys…"). */ onManageModels?: () => void }) {
+export function ChatCost({ source, grounding, docs, primed, explicitCache = true, deckId, messages, compact, className, onManageModels }: { source: string; grounding?: ChatGrounding; docs?: ReferenceDoc[] | null; primed?: boolean; explicitCache?: boolean; deckId?: string; messages?: ChatMessage[]; compact?: CompactControls; className?: string; /** Open Settings › Models (the chip's "Models & keys…"). */ onManageModels?: () => void }) {
 	const [spend, setSpend] = React.useState(() => mastroSpend());
 	const [pulse, setPulse] = React.useState(0);
 	const status = useMastroStatus(pulse);

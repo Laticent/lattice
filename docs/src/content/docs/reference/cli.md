@@ -117,7 +117,7 @@ For `.odp` and `.pptx`.
 
 | Option | What it does |
 |---|---|
-| `--editable` | Make every paragraph a real text box in the deck's own font, over a picture of the slide with its text removed. Charts, diagrams and equations stay part of the picture. The `.odp` embeds the fonts; the `.pptx` names them, so a reader without them sees a substitute. To view a deck on an iPhone, send the PDF or the plain `.pptx`: iPhone Preview can draw shapes from one slide of an editable file on another |
+| `--editable` | Make every paragraph a real text box in the deck's own font, over a picture of the slide with its text removed. Charts, diagrams and equations stay part of the picture. Both files embed the fonts (the `.pptx` as EOT). To view a deck on an iPhone, send the PDF or the plain `.pptx`: iPhone Preview can draw shapes from one slide of an editable file on another |
 
 ## HTML output
 
@@ -177,7 +177,7 @@ The first of these that is set wins:
 1. The palette on the command line (`-p`, or the positional argument)
 2. The `LATTICE_PALETTE` environment variable
 3. The deck's `theme:` front-matter key
-4. `indaco`
+4. The default palette, `cuoio`
 
 List the palettes you can name with `npx lattice packages list --type theme`.
 
@@ -396,7 +396,8 @@ serves the candidates. cmd.exe has no programmable completion.
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | A usage error, a missing file, an unknown palette, a failed render, or `lattice mcp` |
+| `1` | A usage error, a missing file, a palette named by `-p`, the positional argument or `LATTICE_PALETTE` that doesn't exist, a failed render, or `lattice mcp` |
+| `2` | A usage error in `lattice lint`, `fmt`, `migrate` or `layouts`, such as an unknown option or a missing file |
 
 ## Helper scripts in the repository
 

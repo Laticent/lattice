@@ -252,6 +252,10 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
     } else {
       curSection = chartEl = detailsEl = null; sliceN = 0; hide();
     }
+    // The ready signal: the stage says when a chart's detail can open (a digit, a tap, a hover), so a host or a test
+    // can wait for it rather than press until one lands. Before it, a digit falls through unhandled.
+    if (interactive()) stage.dataset.chartDetail = 'ready';
+    else delete stage.dataset.chartDetail;
   }
 
   // Watch the frame ELEMENT's inline style for the LATE reveal that ResizeObserver can't see. A loader
@@ -585,6 +589,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
   function rebind() {
     unbindDoc();
     curSection = null; chartEl = detailsEl = null; openSlice = -1;
+    delete stage.dataset.chartDetail; // no chart is bound until the next setChart
     // A full srcdoc write tears down the iframe's realm, so the per-chart chartRO (built from THAT
     // realm's ResizeObserver, watching a now-detached node) is dead — drop it rather than let it linger
     // until the next setChart. Re-arm the frame `style` observer too: the element usually persists across
@@ -641,6 +646,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
     try { watchedFrame?.removeEventListener('load', onFrameLoad); } catch { /* gone */ }
     unbindDoc();
     curSection = chartEl = detailsEl = null;
+    delete stage.dataset.chartDetail;
     try { ro?.disconnect(); } catch { /* noop */ }
     try { chartRO?.disconnect(); } catch { /* noop */ }
     try { frameMO?.disconnect(); } catch { /* noop */ }

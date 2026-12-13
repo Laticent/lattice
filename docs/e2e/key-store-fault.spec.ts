@@ -6,7 +6,7 @@
 // engineering/decisions/2026-11-07-studio-model-spine.md §10.1.
 import type { Page } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, test, waitForStudioPaint } from './studio-fixture';
 
 // A fake credential, named FAKE so no reader (or scanner) mistakes it for a secret.
 const OR_FAKE = fakeKey('sk-or-v1-', 'e2e-key-store-fault-0c0c');
@@ -59,6 +59,7 @@ async function setUp(page: Page) {
 const reloadWith = async (page: Page, mode: string) => {
 	await page.evaluate((m) => sessionStorage.setItem('fault', m), mode);
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 };
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko a sealing key that is stored but reads as nothing keeps the stored key, and it opens again', async ({ page }) => {

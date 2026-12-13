@@ -30,7 +30,7 @@ export function startStorageNotices(): () => void {
 		}
 		const full = error instanceof DOMException && error.name === 'QuotaExceededError';
 		notifySticky(full ? "Couldn't save the chat: this browser's storage is full." : "Couldn't save the chat to this browser.", { tone: 'error',
-			description: 'The conversation stays on screen until you reload. Free space in Workspace → Privacy & Data.',
+			description: 'The conversation stays on screen until you reload. Free space in Settings › Storage and backup.',
 		});
 	});
 
@@ -46,7 +46,7 @@ export function startStorageNotices(): () => void {
 		// one no longer stops a deck saving: warn only while a deck still lives there.
 		if (!legacyDecks().length) return;
 		notifySticky(`Deck storage in this browser is ${Math.round(use.fraction * 100)}% full.`, {
-			description: `${describeLocalUse(use)}. When it fills, deck edits stop saving. Download a backup and delete decks you no longer need in Workspace → Privacy & Data.`,
+			description: `${describeLocalUse(use)}. When it fills, deck edits stop saving. Download a backup and delete decks you no longer need in Settings › Storage and backup.`,
 		});
 	};
 	// After the chat migration has had its chance to free space, so a warning it would have made moot is not shown.

@@ -17,6 +17,11 @@ export interface SvgOptions {
   readonly idPrefix?: string;
   /** The accessible description is the host's; the overlay itself is decoration. Default true. */
   readonly ariaHidden?: boolean;
+  /**
+   * What a spotlight dims, in the overlay's coordinates: usually the picture's box, so the host's words around it keep
+   * their strength. Left out, the dim covers the whole overlay.
+   */
+  readonly dim?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly r?: number };
 }
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
@@ -86,11 +91,14 @@ function markSvg(m: Mark): string {
 /** The overlay for a layout, as one `<svg>` element's markup. */
 export function overlaySvg(layout: Layout, options: SvgOptions): string {
   const { width, height } = options;
-  const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
   const parts: string[] = [];
 
-  // One dim over the whole picture, with a lit opening for every spotlit callout.
+  // One dim, masked: white where it shows (the box the host names, the picture, with its corner; else the whole overlay),
+  // black in each spotlit callout's opening. An opening that runs past the picture is black on black, so nothing paints
+  // outside it. In the composed PDF the masked dim stays in the photo, and the composer keeps a picture under a spotlight
+  // in that photo too (lib/core/pdf-compose/read-slide.mjs, paintedAboveAt), so the PDF draws what the page draws.
   if (layout.spotlights.length) {
+    const id = `${options.idPrefix ?? 'cartiglio'}-spot`;
     const hole = layout.spotlights
       .map((s) =>
         s.shape === 'ring'
@@ -98,8 +106,12 @@ export function overlaySvg(layout: Layout, options: SvgOptions): string {
           : `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="${f(s.radius)}" fill="black"/>`,
       )
       .join('');
+    const d = options.dim;
+    const lit = d
+      ? `<rect width="${f(width)}" height="${f(height)}" fill="black"/><rect x="${f(d.x)}" y="${f(d.y)}" width="${f(d.w)}" height="${f(d.h)}"${d.r ? ` rx="${f(d.r)}"` : ''} fill="white"/>`
+      : `<rect width="${f(width)}" height="${f(height)}" fill="white"/>`;
     parts.push(
-      `<defs><mask id="${id}"><rect width="${f(width)}" height="${f(height)}" fill="white"/>${hole}</mask></defs>`,
+      `<defs><mask id="${id}">${lit}${hole}</mask></defs>`,
       `<rect class="cartiglio-dim" width="${f(width)}" height="${f(height)}" mask="url(#${id})"/>`,
     );
   }

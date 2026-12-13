@@ -9,7 +9,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ---
 
-<!-- @meta{contact, footer=contact · connect survey} -->
+<!-- @meta{contact, footer=contact · connect survey, title=Ada Slide} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`

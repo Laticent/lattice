@@ -382,7 +382,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 					) : (
 						SHARE_MENU.map((section) => (
 								<PanelSection key={section.label} label={section.label}>
-									<p className="text-xs text-muted-foreground">{section.blurb}</p>
+									<p className="m-0 text-xs text-muted-foreground">{section.blurb}</p>
 									{section.rows.map((r) => (
 										<ShareRow key={r.id} demo={`share-${r.id}`} icon={r.icon} title={r.title} desc={r.desc} dev={r.dev} busy={act[r.id].busy} status={act[r.id].progress ? progress : undefined} onClick={act[r.id].onClick} />
 									))}

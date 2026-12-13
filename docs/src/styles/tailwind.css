@@ -127,6 +127,14 @@
  * box-sizing + border defaults shadcn components assume, plus form-control
  * inheritance — without touching the rest of the page. */
 @layer base {
+	/* Settings spaces itself with gap and padding only. Without global Preflight a <p> keeps the
+	 * browser's 1em margin and a <fieldset> its own, so the gap under a heading came out 8, 16 or
+	 * 20px by what followed it. Cleared here, in base: above the browser, below every utility.
+	 * 2026-12-12-studio-settings-ia.md. */
+	.lx-ui [data-settings-body] :where(p),
+	.lx-ui [data-settings-body] :where(fieldset) {
+		margin: 0;
+	}
 	.lx-ui,
 	.lx-ui *,
 	.lx-ui *::before,

@@ -245,7 +245,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 								<span className="flex items-center gap-1.5">
 									<Label htmlFor={`${uid}-caption`}>Description</Label>
 									<HelpTip label="More about the description" side="top">
-										It becomes the photo's alt text in the preview and in exports, and the chat reads it. <strong>Suggest with AI</strong> asks your image model (Workspace → Model) to look at the photo and draft a name and a description. Nothing is saved until you press Save.
+										It becomes the photo's alt text in the preview and in exports, and the chat reads it. <strong>Suggest with AI</strong> asks your image model (Settings › Models) to look at the photo and draft a name and a description. Nothing is saved until you press Save.
 									</HelpTip>
 								</span>
 							</div>

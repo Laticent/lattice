@@ -1,5 +1,5 @@
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
-import { expect, gotoStudio, noticeTexts, openSection, test } from './studio-fixture';
+import { expect, gotoStudio, noticeTexts, settingsSection, test } from './studio-fixture';
 
 /**
  * The crash report, on a real browser.
@@ -96,8 +96,8 @@ async function allowRecording(page: Parameters<typeof gotoStudio>[0]) {
 /** Open the Workspace sheet — the header control, at every width. */
 async function openWorkspace(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'General');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Advanced');
 }
 
 /**
@@ -125,7 +125,7 @@ async function expectReportIsOffered(page: Parameters<typeof gotoStudio>[0]) {
  * stand in for).
  */
 async function expectReportReadsWell(page: Parameters<typeof gotoStudio>[0]) {
-	await page.getByRole('dialog', { name: /Workspace/ }).getByRole('button', { name: 'View', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'View', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: /Crash report/ });
 	await expect(sheet).toBeVisible();
 	await expect(sheet.getByText(/stopped unexpectedly|unloaded this tab|reclaimed this tab/)).toBeVisible();

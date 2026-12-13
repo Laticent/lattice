@@ -1,5 +1,5 @@
 import { fakeKey } from '../src/test/fake-key';
-import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, settingsSection, test } from './studio-fixture';
 
 // DIRECT PROVIDER KEYS — OpenAI, Anthropic and Gemini beside OpenRouter (lifecycle note §7 step 2).
 //
@@ -126,14 +126,20 @@ async function mockAll(page: Page, p: Provider) {
 	return seen;
 }
 
-async function openWorkspaceAi(page: Page) {
+async function openWorkspaceAi(page: Page, section = 'Models') {
 	const header = page.locator('button[aria-label="Workspace settings"]:visible');
 	if (await header.count()) await header.first().click();
 	else {
 		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
 		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
 	}
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await settingsSection(page, section);
+}
+
+/** Settings › Other providers, then one provider's own page (the list is the master). */
+async function openProvider(page: Page, id: string) {
+	await settingsSection(page, 'Other providers');
+	await page.getByTestId(`provider-open-${id}`).click();
 }
 
 async function openFoundry(page: Page, tab?: 'Component' | 'Finish' | 'Motion') {
@@ -149,6 +155,7 @@ for (const p of PROVIDERS) {
 		const seen = await mockAll(page, p);
 		await gotoStudio(page);
 		await openWorkspaceAi(page);
+		await openProvider(page, p.id);
 
 		// Pick the provider; a key of the wrong shape is refused without a request.
 		await page.getByRole('button', { name: new RegExp(`^Add an? ${p.label} key$`) }).click();
@@ -168,6 +175,7 @@ for (const p of PROVIDERS) {
 		await expect(page.getByTestId(`provider-row-${p.id}`)).toContainText(`Key …${p.key.slice(-4)}`);
 		await expect(page.getByText(p.key)).toHaveCount(0);
 		// Nothing was set, so the saved key FILLS the chat model (2026-11-08-studio-ai-routes-ux.md rule 1).
+		await settingsSection(page, 'Models');
 		await expect(page.getByTestId('chat-model-card')).toContainText(`${p.label} · your own key`);
 		// Sealed at rest: the stored value is an envelope, never the key.
 		// The sealed write lands after the row updates, so wait for it rather than read once.
@@ -176,6 +184,7 @@ for (const p of PROVIDERS) {
 		expect(await stored()).not.toContain(p.key);
 
 		// Spend: no balance a browser key can read, a billing link, and an estimate label.
+		await settingsSection(page, 'Spend and limits');
 		await expect(page.getByText('Balance not available for this provider')).toBeVisible();
 		await expect(page.getByRole('link', { name: new RegExp(`${p.label} billing`) })).toBeVisible();
 		await expect(page.getByText('This session · estimate')).toBeVisible();
@@ -219,25 +228,28 @@ for (const p of PROVIDERS) {
 	});
 }
 
-test('connecting a second key never moves the chat model; choosing one is done in Models in use; removing another key leaves it alone', async ({ page }) => {
+test('connecting a second key never moves the chat model; choosing one is done in Models; removing another key leaves it alone', async ({ page }) => {
 	const p = PROVIDERS[0];
 	await mockAll(page, p);
 	await page.route('https://openrouter.ai/api/v1/key', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":{"usage":0,"limit":null}}' }));
 	await gotoStudio(page);
-	await openWorkspaceAi(page);
+	await openWorkspaceAi(page, 'OpenRouter');
 	const card = page.getByTestId('chat-model-card');
 
 	// The first connection fills the chat model that was not set.
 	await page.getByLabel('OpenRouter API key').fill('sk-or-v1-e2e-switch-key-0or0');
 	await page.getByRole('button', { name: 'Check & save' }).click();
 	await expect(page.getByTestId('provider-row-openrouter')).toContainText('Key …0or0');
+	await settingsSection(page, 'Models');
 	await expect(card).toContainText('OpenRouter · your account');
 
 	// A second connection adds models; the chat model stays where the author left it.
+	await openProvider(page, 'openai');
 	await page.getByRole('button', { name: 'Add an OpenAI key' }).click();
 	await page.getByLabel('OpenAI API key').fill(p.key);
 	await page.getByRole('button', { name: 'Check & save' }).click();
 	await expect(page.getByTestId('provider-row-openai')).toContainText(`Key …${p.key.slice(-4)}`);
+	await settingsSection(page, 'Models');
 	await expect(card).toContainText('OpenRouter · your account');
 	await expect(page.getByRole('button', { name: 'Use for chat' })).toHaveCount(0);
 
@@ -257,8 +269,11 @@ test('connecting a second key never moves the chat model; choosing one is done i
 	await page.getByRole('radio', { name: 'Same as chat model' }).click();
 	await reader.getByRole('button', { name: /Change/ }).click();
 
+	await openProvider(page, 'openai');
 	await page.getByRole('button', { name: 'Remove the OpenAI key' }).click();
 	await expect(page.getByTestId('provider-row-openai')).toContainText('No key');
+	await settingsSection(page, 'OpenRouter');
 	await expect(page.getByTestId('provider-row-openrouter')).toContainText('Key …0or0');
+	await settingsSection(page, 'Models');
 	await expect(card).toContainText('OpenRouter · your account');
 });

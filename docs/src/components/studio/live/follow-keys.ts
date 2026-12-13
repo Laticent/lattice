@@ -4,6 +4,7 @@
 // from a fixed list or a flag; there is no text a person typed. Design: engineering/decisions/2026-10-21-follow-over-tavola.md §6.
 
 import { bool, defineViewKeys, type Infer, int, obj, oneOf, opt, pattern } from '@/lib/tavola/view';
+import { SETTINGS_SECTIONS, type SettingsSectionId, settingsSectionLabel } from '../settings-map';
 import { FOCUS_ROWS, rowName } from './follow-bus';
 import type { LiveDoing } from './live-model';
 
@@ -23,9 +24,9 @@ export const VIEW_KEYS = defineViewKeys({
 	section: oneOf(SECTIONS),
 	/** The settings row with focus: a place from the listed rows. */
 	focus: oneOf(FOCUS_ROWS),
-	/** The workspace settings sheet is open (shown to others, never applied), and which tab. */
+	/** The Settings sheet is open (shown to others, never applied), and which section. */
 	shown: oneOf(['setup']),
-	setupTab: oneOf(['General', 'AI', 'Data']),
+	setupTab: oneOf(SETTINGS_SECTIONS.map((s) => s.id)),
 	/** The last settings row changed, by name only, with a counter so each change is seen once. */
 	changed: obj({ what: oneOf(FOCUS_ROWS), n: int(0, 1_000_000) }),
 	/** Where this member's own Present is, while it is open. */
@@ -82,9 +83,9 @@ export function describeMove(target: { panel: LiveDoing['panel']; view: LiveDoin
 	return target.view === 'article' ? 'opened Read' : 'went back to the editor';
 }
 
-/** Where someone is in the settings, in words: "in Deck · Brand", "in Setup · AI". Empty when they are in neither. */
+/** Where someone is in the settings, in words: "in Deck · Brand", "in Settings · Models". Empty when they are in neither. */
 export function placeWords(view: Record<string, unknown>): string | null {
-	if (view.shown === 'setup') return `in Setup${typeof view.setupTab === 'string' ? ` · ${view.setupTab}` : ''}`;
+	if (view.shown === 'setup') return `in Settings${typeof view.setupTab === 'string' && SETTINGS_SECTIONS.some((s) => s.id === view.setupTab) ? ` · ${settingsSectionLabel(view.setupTab as SettingsSectionId)}` : ''}`;
 	const inspector = view.inspector;
 	if (inspector === 'deck' || inspector === 'slide') {
 		const section = typeof view.section === 'string' ? (SECTION_NAME[view.section] ?? null) : null;

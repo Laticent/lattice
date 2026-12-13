@@ -56,7 +56,7 @@ Good people made reasonable decisions with the information they had. The outage 
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Customer impact} -->
 <!-- tier: standard -->
 
 `Customer impact`

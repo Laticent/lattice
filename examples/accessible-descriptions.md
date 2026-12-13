@@ -15,7 +15,7 @@ pagination: true
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Invisible without alt text} -->
 
 `Invisible without alt text`
 

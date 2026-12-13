@@ -15,7 +15,9 @@ export type { LensView } from './builder.js';
 // Fluent READ-PATH front door — sugar over ./project (collect (slides, registry, lensId) once, pick
 // a terminal). Read-only by construction: no `.approve()`/`.suggest()`, never imports the suggester.
 export { lens } from './builder.js';
-export type { Applied, Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitSpan } from './doc.js';
+// The Doc — one open document, immutable per revision, advanced by `type` and `applyOps` (engineering/decisions/
+// 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
+export type { Applied, Change, DeckSource, Doc, DocAdapter, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
 export { applyOps, openDoc, pages, rendered } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';

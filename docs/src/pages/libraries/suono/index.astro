@@ -500,7 +500,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				cloudControls.innerHTML = '';
 				if (on) {
 					mode = 'voice';
-					cloudHint.innerHTML = 'Items now speak in the voice you chose in the Studio (Workspace › AI), on the key already in this browser (bring-your-own-key, stored only in <code>localStorage</code>; it never leaves your device). With no voice chosen, they use the OpenRouter voice.';
+					cloudHint.innerHTML = 'Items now speak in the voice you chose in the Studio (Settings › Models), on the key already in this browser (bring-your-own-key, stored only in <code>localStorage</code>; it never leaves your device). With no voice chosen, they use the OpenRouter voice.';
 					// Voice picker (Kokoro voices, shared with the Playground).
 					const sel = document.createElement('select');
 					sel.className = 'vsel'; sel.setAttribute('aria-label', 'Cloud voice');

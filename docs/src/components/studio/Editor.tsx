@@ -1,4 +1,4 @@
-import { autocompletion } from '@codemirror/autocomplete';
+import { autocompletion, completionStatus, currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
@@ -13,12 +13,13 @@ import { externalInlineKinds, externalPluginsVersion, findingsToDiagnostics, sub
 import { type FormatResult, formatCode, wantsFormat } from '@/lib/ensure-code-format';
 import { cmFindExtension, cmFindTarget } from '@/lib/find-replace';
 import type { FindTarget } from '@/lib/find-types';
+import { guardFireOnce, onceDiagnostics } from '@/lib/fire-once.js';
 import type { Focus, FocusHub } from '@/lib/fuoco/hub';
 import { partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
 import type { SparkFitReport } from '@/lib/spark-fit';
-import { completionKeys, completionLoading as completionLoadingFacet } from '@/playground/completion-keys.js';
+import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
 import { type AssetChoice, type CompletionComponent, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
@@ -28,6 +29,7 @@ import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
+import { loadTitleWriter } from './title-writer';
 import { tourChromeMargin } from './tour-chrome';
 
 // The ink tooltip's `hideOn` (lint-tooltip-keep.ts), set when the thin-card module loads. It lives in that lazy chunk because
@@ -231,7 +233,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 		// fixable — which is what the pre-existing `unknownComponents` gate assumed too.
 		// Reporting keeps the two lint paths saying the same thing to the shell.
 		report?.(view, out.map(() => ({ autofixable: true })));
-		return out;
+		return onceDiagnostics(out);
 	});
 }
 
@@ -401,7 +403,8 @@ function frameSlide(v: EditorView, from: number, caret: number) {
 export type EditorHandle = {
 	/** The caret's column as Source sees it: a raw column in its Markdown line, which the other editor converts. */
 	caretColumn: () => CarriedColumn;
-	fixAll: () => void;
+	/** Resolves when the run has ended (applied, refused or stale), so a Fix all button can come back then. */
+	fixAll: () => Promise<void>;
 	/** Pretty-print every code block a formatter reads, except `format=off`, as one undoable edit
 	 *  (lib/authoring/code-format/). Resolves with what changed and what was left alone, or null
 	 *  when no editor is mounted or the deck changed while the formatters ran. */
@@ -664,10 +667,10 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
 	// fix in one undoable edit. One run at a time: a second press while the passes run would start a second run on the
 	// same text, and its result would then read as stale against the first run's write.
-	const runFixAll = React.useCallback((v: EditorView, sets: VocabSets, only?: string[]) => {
-		if (fixAllRunningRef.current) return;
+	const runFixAll = React.useCallback((v: EditorView, sets: VocabSets, only?: string[]): Promise<void> => {
+		if (fixAllRunningRef.current) return Promise.resolve();
 		fixAllRunningRef.current = true;
-		(async () => {
+		return (async () => {
 			const core = lintCoreNow() || (await loadLintCore());
 			if (!core) return;
 			// The fix driver is a chunk of its own, fetched on the first press (lint-core `loadFixDriver`).
@@ -817,6 +820,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 					try {
 						if ('threw' in off) throw new Error(off.threw);
 						findings = 'fallback' in off ? core.lintTextWith(doc, vocabSets) : off.findings;
+						// A title to confirm is on screen: fetch the writer now, so Done finds it here and a keystroke cannot
+						// land in the module's load and drop the confirmed title (the checker's note on #4071).
+						if (findings.some((f) => (f as { rule?: string }).rule === 'title-missing')) void loadTitleWriter();
 					} catch {
 						// The lint threw, so this pass knows NOTHING. Say so rather than reporting
 						// zero, which would read as "clean" and disable Fix all over a real issue.
@@ -830,6 +836,17 @@ export const Editor = React.forwardRef<EditorHandle, {
 							const doc = v.state.doc;
 							void core.applyFixWhenReady(docString(doc), f, vocabSets).then((out: string | null) => {
 								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
+							});
+						},
+						// Done on a `title-missing` card: the confirmed title into the slide's or pane's record, one undo step. The
+						// writer (docs/src/components/studio/slide-title-edit.mjs) loads on the first Done, not with the lint core; a keystroke typed
+						// meanwhile wins, and the title is dropped, as a fix is.
+						// biome-ignore lint/suspicious/noExplicitAny: lint-core finding + CM view.
+						onTitle: (v: any, f: any, title: string) => {
+							const doc = v.state.doc;
+							void loadTitleWriter().then((w) => {
+								const out = w ? w.applyTitle(docString(doc), f, title, { specs: core.PANE_SPEC }) : null;
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
 							});
 						},
 						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
@@ -894,7 +911,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 							}
 						}
 					}
-					return measured.length ? diags.concat(measured).sort((x, y) => x.from - y.from || x.to - y.to) : diags;
+					// Every card's fix fires once, however it is pressed (lib/fire-once.js).
+					return onceDiagnostics(measured.length ? diags.concat(measured).sort((x, y) => x.from - y.from || x.to - y.to) : diags);
 				}, { hideOn: (tr, from, to) => keepInkTooltip?.(tr, from, to) ?? null, needsRefresh: wantsRelint })
 			: makeLinter(known, reportLint);
 	};
@@ -1001,12 +1019,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		},
 		fixAll() {
 			const v = viewRef.current;
-			if (!v) return;
+			if (!v) return Promise.resolve();
 			// Real lint: apply every autofixable lint-core finding in one undoable pass.
-			if (useRealLint && vocabSets && known.size > 0) {
-				runFixAll(v, vocabSets);
-				return;
-			}
+			if (useRealLint && vocabSets && known.size > 0) return runFixAll(v, vocabSets);
 			// Fallback: swap each unknown record layout for its nearest known suggestion.
 			let text = docString(v.state.doc);
 			CLASS_RE.lastIndex = 0;
@@ -1016,6 +1031,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			if (text !== docString(v.state.doc)) {
 				v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			}
+			return Promise.resolve();
 		},
 		getSelection(): EditorSelection {
 			const v = viewRef.current;
@@ -1303,6 +1319,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 					],
 			};
 			const view = new EditorView({ parent: hostRef.current, state: EditorState.create(seed) });
+			// Every lint fix button in this page fires once (lib/fire-once.js): idempotent, so each new view may call it.
+			guardFireOnce(view.dom.ownerDocument);
 			viewRef.current = view;
 			onViewRef.current?.();
 			// THE LATEST-REF BELONGS TO THE COMPONENT, NOT THE VIEW, so a new view leaves it holding
@@ -1365,7 +1383,28 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// a local component is added) — so it offers the fresh set without a remount.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
-		viewRef.current?.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+		const view = viewRef.current;
+		if (view) {
+			// A reconfigure builds the completion sources anew. CodeMirror matches its open query to a source by identity, so it
+			// finds none, keeps the menu disabled, and asks the new sources again about 100 ms later (its typing delay), now as
+			// an IMPLICIT ask. The Studio's source answers an implicit ask at an empty value with nothing, so the menu an author
+			// had opened with Ctrl-Space closed, with no note, when the modifier vocabulary landed just after the catalog
+			// (StudioShell `loadCompletionVocab`, #4120). So an author's ask is asked again explicitly, from the new sources:
+			// a menu on screen, or a Ctrl-Space still waiting for its answer (it waits ~50 ms before it runs, and a vocabulary
+			// landing then lost it too, with a false "No suggestions here"). A query pending from typing is left to answer as
+			// typing does, so a rebuild never opens a menu nobody asked for.
+			const shown = completionStatus(view.state) === 'active' && currentCompletions(view.state).length > 0;
+			const askedByKey = hasPendingAsk(view);
+			view.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
+			if (shown || askedByKey) startCompletion(view);
+		}
+		// The ready signals, read by tests: whether Ctrl-Space still waits on the component catalog ("ready" means no longer
+		// loading: the catalog arrived, or the shell stopped retrying it, StudioShell `catalogLoading`), and whether the
+		// modifier vocabulary has arrived (it lands after the catalog).
+		if (hostRef.current) {
+			hostRef.current.dataset.completion = completionLoading ? 'loading' : 'ready';
+			hostRef.current.dataset.completionVocab = completionVocab ? 'ready' : 'loading';
+		}
 	}, [compsKey, finishKey, classKey, paletteKey, modifierKey, registersKey, completionVocab, completionLoading]);
 
 	// Reconfigure the linter when the vocab set changes, so a freshly-saved finish

@@ -15,7 +15,7 @@ Both now center by default, and every `align-*` value applies.
 
 ---
 
-<!-- @meta{layout=contact, footer=contact · centered by default} -->
+<!-- @meta{layout=contact, footer=contact · centered by default, title=Ada Slide} -->
 
 
 - Ada Slide `name`
@@ -26,7 +26,7 @@ Both now center by default, and every `align-*` value applies.
 
 ---
 
-<!-- @meta{layout=contact, class=align-top, footer=contact align-top · the old placement} -->
+<!-- @meta{layout=contact, class=align-top, footer=contact align-top · the old placement, title=Ada Slide} -->
 
 
 - Ada Slide `name`
@@ -37,7 +37,7 @@ Both now center by default, and every `align-*` value applies.
 
 ---
 
-<!-- @meta{layout=contact, class=align-fill, footer=contact align-fill} -->
+<!-- @meta{layout=contact, class=align-fill, footer=contact align-fill, title=Ada Slide} -->
 
 
 - Ada Slide `name`

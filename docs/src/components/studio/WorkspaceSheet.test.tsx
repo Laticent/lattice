@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readVoiceSelection, selectVoice } from '@/lib/model-selection.js';
 import { notify as notifyModule } from '@/lib/notify';
 import type { MastroStatus } from './mastro';
+import { openSettingsSection, type SettingsSectionId } from './panel-shells';
 import * as readAloud from './read-aloud';
 import { loadSettings } from './studio-store';
 import { WorkspaceSheet } from './WorkspaceSheet';
@@ -113,11 +114,18 @@ afterEach(() => {
 	voiceAvailSpy.mockReturnValue({ rung: 'openrouter-tts', openRouterReady: true, kokoroReady: false, kokoroCached: false, kokoroSupported: true, webgpu: false, speechAllowed: false });
 });
 
-function openSheet() {
+/** Open Settings at a section, the way the Studio's own links do (`openSettingsSection`). */
+function openSheet(section: SettingsSectionId = 'models') {
 	const user = userEvent.setup();
 	render(<WorkspaceSheet open onOpenChange={noop} />);
-	const sheet = within(screen.getByRole('dialog', { name: /Workspace/ }));
+	act(() => openSettingsSection(section));
+	const sheet = within(screen.getByRole('dialog', { name: /Settings/ }));
 	return { user, sheet };
+}
+
+/** Move to another section through the sidebar, as a person does. */
+async function go(user: ReturnType<typeof userEvent.setup>, sheet: ReturnType<typeof within>, label: string) {
+	await user.click(within(sheet.getByRole('navigation', { name: 'Settings sections' })).getByRole('button', { name: new RegExp(`^${label}`) }));
 }
 
 /** Open the Chat model chooser (the summary card's Change). */
@@ -129,9 +137,6 @@ async function openVoice(user: ReturnType<typeof userEvent.setup>, sheet: Return
 	await user.click(within(await sheet.findByTestId('voice-model-card')).getByRole('button', { name: /Change/ }));
 }
 /** Open the voice section's "More narration settings" (moved here from General). */
-async function openNarration(user: ReturnType<typeof userEvent.setup>, sheet: ReturnType<typeof within>) {
-	await user.click(await sheet.findByRole('button', { name: /More narration settings/ }));
-}
 
 describe('WorkspaceSheet — G6 model picker', () => {
 	it('shows the Chat model card from the selection, and the curated picker inside Change', async () => {
@@ -189,10 +194,11 @@ describe('WorkspaceSheet — a rejected key', () => {
 	it('a 401-marked key says so on the Chat model card and offers to sign in again', async () => {
 		statusSpy.mockReturnValue({ ...connectedStatus, openRouterKeyInvalid: true });
 		try {
-			const { sheet } = openSheet();
+			const { user, sheet } = openSheet();
 			const card = await sheet.findByTestId('chat-model-card');
 			expect(within(card).getByRole('alert')).toHaveTextContent('OpenRouter rejected the key');
 			expect(within(card).getByRole('button', { name: 'Key rejected' })).toBeInTheDocument();
+			await go(user, sheet, 'OpenRouter');
 			expect(sheet.getByRole('button', { name: /Sign in with OpenRouter|Sign in again to OpenRouter/ })).toBeInTheDocument();
 		} finally {
 			statusSpy.mockReturnValue(connectedStatus);
@@ -203,7 +209,7 @@ describe('WorkspaceSheet — a rejected key', () => {
 		try {
 			const { sheet } = openSheet();
 			const card = await sheet.findByTestId('chat-model-card');
-			expect(within(card).getByRole('alert')).toHaveTextContent('Anthropic rejected the key (revoked or expired) — replace it below.');
+			expect(within(card).getByRole('alert')).toHaveTextContent('Anthropic rejected the key (revoked or expired). Replace it under Other providers.');
 			expect(sheet.queryByRole('button', { name: /Reconnect/ })).toBeNull();
 		} finally {
 			statusSpy.mockReturnValue(connectedStatus);
@@ -212,7 +218,7 @@ describe('WorkspaceSheet — a rejected key', () => {
 	it('Spend on a direct key: no balance, a billing link, and an estimate label', async () => {
 		statusSpy.mockReturnValue({ ...connectedStatus, provider: 'openai', wallet: null, price: null });
 		try {
-			const { sheet } = openSheet();
+			const { sheet } = openSheet('spend');
 			expect(await sheet.findByText('Balance not available for this provider')).toBeInTheDocument();
 			expect(sheet.getByRole('link', { name: /OpenAI billing/ })).toHaveAttribute('href', expect.stringMatching(/platform\.openai\.com/));
 			expect(sheet.getByText('This session · estimate')).toBeInTheDocument();
@@ -227,7 +233,7 @@ describe('WorkspaceSheet — Providers & keys', () => {
 	it('with no key: a password field and Check & save; a refusal is shown, not stored', async () => {
 		statusSpy.mockReturnValue({ ...connectedStatus, openRouterReady: false });
 		try {
-			const { user, sheet } = openSheet();
+			const { user, sheet } = openSheet('openrouter');
 			const field = sheet.getByLabelText('OpenRouter API key');
 			expect(field).toHaveAttribute('type', 'password');
 			await user.type(field, 'sk-or-v1-revoked');
@@ -240,7 +246,7 @@ describe('WorkspaceSheet — Providers & keys', () => {
 	it('with a key: only its last four characters, plus Replace and Remove', async () => {
 		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		try {
-			const { sheet } = openSheet();
+			const { sheet } = openSheet('openrouter');
 			expect(sheet.getByTestId('provider-row-openrouter')).toHaveTextContent(/Key …1a2b/);
 			expect(sheet.queryByText(/abcdefgh/)).toBeNull();
 			expect(sheet.getByRole('button', { name: 'Replace the OpenRouter key' })).toBeInTheDocument();
@@ -251,19 +257,28 @@ describe('WorkspaceSheet — Providers & keys', () => {
 	});
 });
 
-describe('WorkspaceSheet — one row per provider', () => {
-	it('lists OpenRouter, Gemini, Anthropic, OpenAI and On-device, each with its key status; Add opens that row\'s field', async () => {
+describe('WorkspaceSheet — OpenRouter, then one provider at a time', () => {
+	it('OpenRouter has its own section; Other providers lists Gemini, Anthropic, OpenAI and this device, and opens one with its key field', async () => {
 		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		try {
-			const { user, sheet } = openSheet();
-			for (const id of ['openrouter', 'gemini', 'anthropic', 'openai', 'device']) expect(sheet.getByTestId(`provider-row-${id}`)).toBeInTheDocument();
+			const { user, sheet } = openSheet('openrouter');
+			expect(sheet.getByTestId('provider-row-openrouter')).toBeInTheDocument();
+			expect(sheet.queryByTestId('provider-row-gemini')).toBeNull();
+			await go(user, sheet, 'Other providers');
+			for (const id of ['gemini', 'anthropic', 'openai', 'device']) expect(sheet.getByTestId(`provider-open-${id}`)).toBeInTheDocument();
+			expect(sheet.getByTestId('provider-open-gemini')).toHaveTextContent('No key');
+			expect(sheet.queryByTestId('provider-row-openrouter')).toBeNull();
+			// The list is the master; opening a provider shows that one alone.
+			await user.click(sheet.getByTestId('provider-open-gemini'));
 			expect(sheet.getByTestId('provider-row-gemini')).toHaveTextContent('No key');
-			expect(sheet.getByTestId('provider-row-device')).toHaveTextContent('free and private, no key');
-			// A key is saved, so no field is open until one is asked for.
+			expect(sheet.queryByTestId('provider-row-anthropic')).toBeNull();
+			// A key is saved elsewhere, so no field is open until one is asked for.
 			expect(sheet.queryByLabelText('Gemini API key')).toBeNull();
 			await user.click(sheet.getByRole('button', { name: 'Add a Gemini key' }));
 			expect(sheet.getByLabelText('Gemini API key')).toHaveAttribute('type', 'password');
-			expect(sheet.queryByLabelText('Anthropic API key')).toBeNull();
+			await user.click(sheet.getByRole('button', { name: 'Back to Other providers' }));
+			await user.click(sheet.getByTestId('provider-open-device'));
+			expect(sheet.getByTestId('provider-row-device')).toHaveTextContent('free and private, no key');
 		} finally {
 			localStorage.removeItem('lattice-db-or-key');
 		}
@@ -321,8 +336,7 @@ describe('WorkspaceSheet — on-device chat models', () => {
 
 describe('WorkspaceSheet — spend (layered budget)', () => {
 	it('shows the four labeled layers: wallet balance, this key, this session, your cap', async () => {
-		const { sheet } = openSheet();
-		// Spend is a section of the default AI tab now — no tab click needed.
+		const { sheet } = openSheet('spend');
 		// 1 · Wallet — the real /credits balance as the hero (8.07 = 10 − 1.93).
 		expect(await sheet.findByText('Wallet · OpenRouter')).toBeInTheDocument();
 		expect(sheet.getByText('$8.07')).toBeInTheDocument();
@@ -348,7 +362,7 @@ describe('WorkspaceSheet — spend (layered budget)', () => {
 
 	it('with no per-key limit, links to the OpenRouter dashboard to set a hard cap', async () => {
 		statusSpy.mockReturnValue({ ...connectedStatus, limit: null, remaining: null });
-		const { sheet } = openSheet();
+		const { sheet } = openSheet('spend');
 		const link = await sheet.findByRole('link', { name: /Set a hard cap/ });
 		expect(link).toHaveAttribute('href', 'https://openrouter.ai/settings/keys');
 	});
@@ -356,21 +370,24 @@ describe('WorkspaceSheet — spend (layered budget)', () => {
 
 describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	it('Spend follows the ACTIVE chat selection: the layered budget on cloud, a free note on-device', async () => {
-		const first = openSheet();
+		const first = openSheet('spend');
 		expect(await first.sheet.findByText('Wallet · OpenRouter')).toBeInTheDocument();
 		expect(first.sheet.getByText('Your cap')).toBeInTheDocument();
 		// Browsing the on-device list changes nothing about money.
+		await go(first.user, first.sheet, 'Models');
 		await openChat(first.user, first.sheet);
 		await first.user.click(first.sheet.getByRole('radio', { name: /On-device/ }));
+		await go(first.user, first.sheet, 'Spend and limits');
 		expect(first.sheet.getByText('Wallet · OpenRouter')).toBeInTheDocument();
 	});
 
 	it('Spend and instructions switch to the on-device versions only when on-device is SELECTED', async () => {
 		statusSpy.mockReturnValue({ ...connectedStatus, generation: 'universal', universalReady: true, readiness: deviceReadiness('universal') });
-		const { sheet } = openSheet();
+		const { user, sheet } = openSheet('spend');
 		expect(sheet.queryByText('Wallet · OpenRouter')).not.toBeInTheDocument();
 		expect(sheet.queryByText('Your cap')).not.toBeInTheDocument();
 		expect(sheet.getByText(/runs free/)).toBeInTheDocument();
+		await go(user, sheet, 'How AI writes');
 		const odField = await sheet.findByLabelText('On-device standing instructions');
 		expect(odField).toHaveAttribute('maxlength', '300');
 		expect(sheet.queryByLabelText('Standing instructions')).not.toBeInTheDocument();
@@ -434,9 +451,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 			// af_sky / am_onyx (US) and jf_alpha (JP) are NOT in kokoro's featuredVoices → real language groups.
 			{ id: 'hexgrad/kokoro-82m', name: 'Kokoro 82M', promptPerM: 0.62, completionPerM: 0, voices: ['af_heart', 'af_sky', 'am_onyx', 'jf_alpha'] },
 		]);
-		const user = userEvent.setup();
-		render(<WorkspaceSheet open onOpenChange={noop} />);
-		const sheet = within(screen.getByRole('dialog', { name: /Workspace/ }));
+		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
 		await user.click(await sheet.findByRole('combobox', { name: 'Cloud TTS voice' }));
 
@@ -468,9 +483,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		vi.mocked(readAloud.listTtsModels).mockResolvedValueOnce([
 			{ id: 'hexgrad/kokoro-82m', name: 'Kokoro 82M', promptPerM: 0.62, completionPerM: 0, voices: ['af_heart', 'am_onyx'] },
 		]);
-		const user = userEvent.setup();
-		render(<WorkspaceSheet open onOpenChange={noop} />);
-		const sheet = within(screen.getByRole('dialog', { name: /Workspace/ }));
+		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
 		await user.click(await sheet.findByRole('combobox', { name: 'Cloud TTS voice' }));
 		await screen.findByText('★ Featured');
@@ -518,7 +531,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		expect(sheet.getByRole('combobox', { name: 'Cloud TTS voice' })).toBeDisabled();
 		expect(sheet.getByRole('slider', { name: 'Speech speed' })).toBeDisabled();
 		expect(sheet.getByRole('button', { name: /Play sample/ })).toBeDisabled();
-		expect(sheet.getByText(/Connect OpenRouter above to configure the cloud voice/)).toBeInTheDocument();
+		expect(sheet.getByText(/Connect OpenRouter in Settings › OpenRouter to configure the cloud voice/)).toBeInTheDocument();
 	});
 
 	it('disables the on-device TTS voice/speed/preview controls until the on-device voice is loaded', async () => {
@@ -558,10 +571,10 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	});
 });
 
-describe('WorkspaceSheet — Data tab backup & restore', () => {
+describe('WorkspaceSheet — Storage and backup', () => {
 	it('shows the backup group with ownership copy, both controls, and the last-backup line', async () => {
 		const { user, sheet } = openSheet();
-		await user.click(sheet.getByRole('tab', { name: 'Data' }));
+		await go(user, sheet, 'Storage and backup');
 		expect(sheet.getByText('Backup & restore')).toBeInTheDocument();
 		// Ownership framing, not alarm.
 		expect(sheet.getByText(/Your decks live in this browser/)).toBeInTheDocument();
@@ -575,20 +588,18 @@ describe('WorkspaceSheet — Data tab backup & restore', () => {
 	it('downloading a backup stamps the last-backup line and toasts', async () => {
 		const notify = vi.mocked(notifyModule);
 			notify.mockClear();
-		const user = userEvent.setup();
-		render(<WorkspaceSheet open onOpenChange={noop} />);
-		const sheet = within(screen.getByRole('dialog', { name: /Workspace/ }));
-		await user.click(sheet.getByRole('tab', { name: 'Data' }));
+		const { user, sheet } = openSheet();
+		await go(user, sheet, 'Storage and backup');
 		await user.click(sheet.getByRole('button', { name: /Download backup/ }));
 		expect(await sheet.findByText(/Last backup: (?!never)/)).toBeInTheDocument();
 		expect(notify).toHaveBeenCalledWith(expect.stringMatching(/Backup downloaded/));
 	});
 });
 
-describe('WorkspaceSheet — General tab install group', () => {
+describe('WorkspaceSheet — Tours and help: install', () => {
 	it('shows the install group; jsdom (no prompt, not iOS) gets the browser-menu fallback', async () => {
 		const { user, sheet } = openSheet();
-		await user.click(sheet.getByRole('tab', { name: 'General' }));
+		await go(user, sheet, 'Tours and help');
 		expect(sheet.getByText('Install the app')).toBeInTheDocument();
 		expect(sheet.getByText(/installs from its own menu/)).toBeInTheDocument();
 	});
@@ -601,10 +612,7 @@ describe('WorkspaceSheet — General tab install group', () => {
 		try {
 			const notify = vi.mocked(notifyModule);
 			notify.mockClear();
-			const user = userEvent.setup();
-			render(<WorkspaceSheet open onOpenChange={noop} />);
-			const sheet = within(screen.getByRole('dialog', { name: /Workspace/ }));
-			await user.click(sheet.getByRole('tab', { name: 'General' }));
+			const { user, sheet } = openSheet('help');
 			await user.click(sheet.getByRole('button', { name: /Install app/ }));
 			expect(await sheet.findByText(/Installed on this device/)).toBeInTheDocument();
 			expect(notify).toHaveBeenCalledWith(expect.stringMatching(/Installed/));
@@ -617,10 +625,9 @@ describe('WorkspaceSheet — General tab install group', () => {
 // #1286 — the starting posture used to be DERIVED only (first visit → Read) and
 // then silently pinned by the first use of the header dial, so there was no way
 // to state a preference. It is now an explicit workspace setting.
-describe('WorkspaceSheet — General tab starting mode', () => {
+describe('WorkspaceSheet — Language and start: starting mode', () => {
 	it('shows the three stops with Write preselected for a fresh workspace', async () => {
-		const { user, sheet } = openSheet();
-		await user.click(sheet.getByRole('tab', { name: 'General' }));
+		const { sheet } = openSheet('language');
 		expect(sheet.getByText('Starting mode')).toBeInTheDocument();
 		expect(sheet.getByRole('radio', { name: /Write/ })).toBeChecked();
 		expect(sheet.getByRole('radio', { name: /Read/ })).not.toBeChecked();
@@ -628,8 +635,7 @@ describe('WorkspaceSheet — General tab starting mode', () => {
 	});
 
 	it('picking a stop persists it, so the Studio opens there next time', async () => {
-		const { user, sheet } = openSheet();
-		await user.click(sheet.getByRole('tab', { name: 'General' }));
+		const { user, sheet } = openSheet('language');
 		await user.click(sheet.getByRole('radio', { name: /Read/ }));
 		expect(loadSettings().posture).toBe('read');
 		expect(sheet.getByRole('radio', { name: /Read/ })).toBeChecked();
@@ -644,7 +650,7 @@ describe('WorkspaceSheet — General tab starting mode', () => {
 describe('WorkspaceSheet — settings rehomed from the retired Drawing Board panel', () => {
 	it('prompt caching: reflects the stored value and writes it back', async () => {
 		localStorage.setItem('lattice-db-or-cache', 'off');
-		const { user, sheet } = openSheet();
+		const { user, sheet } = openSheet('spend');
 		const sw = sheet.getByRole('switch', { name: 'Reuse the cached prompt' });
 		expect(sw).toHaveAttribute('aria-checked', 'false');
 		await user.click(sw);
@@ -657,7 +663,7 @@ describe('WorkspaceSheet — settings rehomed from the retired Drawing Board pan
 	for (const modelId of ['google/gemini-2.5-flash', 'openai/gpt-5', '~google/gemini-flash-latest']) {
 		it(`prompt caching: disabled, with its reason, on ${modelId}`, () => {
 			statusSpy.mockReturnValue({ ...connectedStatus, modelId });
-			const { sheet } = openSheet();
+			const { sheet } = openSheet('spend');
 			expect(sheet.getByRole('switch', { name: 'Reuse the cached prompt' })).toBeDisabled();
 			expect(sheet.getByText(/caches on its own, so the setting has no effect on it/)).toBeInTheDocument();
 		});
@@ -665,8 +671,7 @@ describe('WorkspaceSheet — settings rehomed from the retired Drawing Board pan
 
 	it('guided tours: reflects the stored value and writes it back', async () => {
 		localStorage.setItem('lattice-tour-enabled', 'off');
-		const { user, sheet } = openSheet();
-		await user.click(sheet.getByRole('tab', { name: 'General' }));
+		const { user, sheet } = openSheet('help');
 		const sw = sheet.getByRole('switch', { name: 'Guided tours' });
 		expect(sw).toHaveAttribute('aria-checked', 'false');
 		await user.click(sw);
@@ -682,11 +687,9 @@ describe('WorkspaceSheet — settings rehomed from the retired Drawing Board pan
 // sheet showed "Off". The pure prefs module was already tested and already correct; the defect
 // lived in the one line between the widget and it, which is why only a real interaction catches it.
 describe('WorkspaceSheet — narration in Present', () => {
-	// Moved from General → Narration in Present to AI → Voice model → More narration settings.
-	async function openGeneral() {
-		const { user, sheet } = openSheet();
-		await openNarration(user, sheet);
-		return { user, sheet };
+	// Settings › Narration (pace, fetch ahead, parallel, keep); audio quality for shared decks is in Export.
+	async function openGeneral(section: SettingsSectionId = 'narration') {
+		return openSheet(section);
 	}
 	// Radix Select renders its listbox in a portal, outside the dialog subtree.
 	async function pick(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement, option: RegExp) {
@@ -719,7 +722,7 @@ describe('WorkspaceSheet — narration in Present', () => {
 		// The default is written as "no entry" rather than "64", so the recommended value can be
 		// re-tuned later without every workspace that never touched the control being pinned to
 		// the old number by a stale localStorage row.
-		const { user, sheet } = await openGeneral();
+		const { user, sheet } = await openGeneral('export');
 		const trigger = sheet.getByRole('combobox', { name: 'Audio quality' });
 		await pick(user, trigger, /128 kbps/);
 		expect(localStorage.getItem('lattice-present-narration-bitrate')).toBe('128');
@@ -783,13 +786,15 @@ describe('WorkspaceSheet — the image reader', () => {
 	});
 });
 
-describe('WorkspaceSheet — Connections', () => {
+describe('WorkspaceSheet — OpenRouter and Other providers rows', () => {
 	afterEach(() => localStorage.removeItem('lattice-db-or-key'));
 
 	it('each row says what the route serves and what it is in use for; no row chooses a model', async () => {
 		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
-		const { sheet } = openSheet();
+		const { user, sheet } = openSheet('openrouter');
 		expect(await sheet.findByTestId('provider-row-openrouter-line')).toHaveTextContent('Chat · Image reader · Voice — Key …1a2b · in use for chat, the image reader (same as chat) and voice');
+		await go(user, sheet, 'Other providers');
+		await user.click(sheet.getByTestId('provider-open-anthropic'));
 		expect(sheet.getByTestId('provider-row-anthropic-line')).toHaveTextContent('Chat · Image reader — No key');
 		expect(sheet.queryByRole('button', { name: 'Use for chat' })).toBeNull();
 	});
@@ -806,16 +811,118 @@ describe('WorkspaceSheet — a rejected key shows on every card on its route', (
 		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		localStorage.setItem('lattice-db-or-key-invalid', '1');
 		statusSpy.mockReturnValue({ ...connectedStatus, openRouterKeyInvalid: true });
-		const { sheet } = openSheet();
+		const { user, sheet } = openSheet();
 		for (const id of ['chat-model-card', 'image-reader-card', 'voice-model-card']) {
 			await waitFor(() => expect(within(sheet.getByTestId(id)).getByTestId(`${id}-state`)).toHaveTextContent('Key rejected'));
 		}
 		// The OpenRouter row says what OpenRouter answered, so a report names the cause.
+		await go(user, sheet, 'OpenRouter');
 		const { noteKeyRefusal } = await import('@/lib/model-retired.js');
 		act(() => {
 			noteKeyRefusal('openrouter', { status: 401, message: 'User not found.', ageMs: 4000, asks: 3 });
 			window.dispatchEvent(new Event('db-model-changed')); // the rejected mark's event, which follows the record in the app
 		});
 		await waitFor(() => expect(sheet.getByTestId('provider-row-openrouter-line')).toHaveTextContent('OpenRouter said 401: User not found., 4 s after the key was made, asked 3×'));
+	});
+});
+
+// The sidebar map (engineering/decisions/2026-12-12-studio-settings-ia.md): where Settings opens,
+// how a link opens a section, how the search narrows the list, and the phone's list-then-section.
+describe('WorkspaceSheet — the Settings map', () => {
+	function openPlain() {
+		const user = userEvent.setup();
+		render(<WorkspaceSheet open onOpenChange={noop} />);
+		const sheet = within(screen.getByRole('dialog', { name: /Settings/ }));
+		return { user, sheet, nav: within(sheet.getByRole('navigation', { name: 'Settings sections' })) };
+	}
+
+	it('a new workspace opens on OpenRouter, and the sidebar says it is not connected', () => {
+		const { sheet, nav } = openPlain();
+		expect(sheet.getByRole('heading', { name: 'OpenRouter' })).toBeInTheDocument();
+		expect(nav.getByRole('button', { name: /^OpenRouter Not connected/ })).toHaveAttribute('aria-current', 'page');
+		expect(sheet.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeInTheDocument();
+	});
+
+	it('with a key it opens on Models, and OpenRouter reads Connected', () => {
+		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		try {
+			const { sheet, nav } = openPlain();
+			expect(sheet.getByRole('heading', { name: 'Models' })).toBeInTheDocument();
+			expect(nav.getByRole('button', { name: /^OpenRouter Connected/ })).toBeInTheDocument();
+		} finally {
+			localStorage.removeItem('lattice-db-or-key');
+		}
+	});
+
+	it('a needs-key link opens Other providers (openSettingsSection), and an unknown id is ignored', () => {
+		const { sheet } = openPlain();
+		act(() => openSettingsSection('providers'));
+		expect(sheet.getByRole('heading', { name: 'Other providers' })).toBeInTheDocument();
+		act(() => openSettingsSection('nope' as SettingsSectionId));
+		expect(sheet.getByRole('heading', { name: 'Other providers' })).toBeInTheDocument();
+	});
+
+	it('search narrows the list by name and by what a section holds', async () => {
+		const { user, nav } = openPlain();
+		await user.type(nav.getByRole('searchbox', { name: 'Search settings' }), 'pdf');
+		expect(nav.getByRole('button', { name: 'Export' })).toBeInTheDocument();
+		expect(nav.queryByRole('button', { name: 'Models' })).toBeNull();
+		await user.clear(nav.getByRole('searchbox', { name: 'Search settings' }));
+		await user.type(nav.getByRole('searchbox', { name: 'Search settings' }), 'zzzz');
+		expect(nav.getByText(/No section matches/)).toBeInTheDocument();
+	});
+
+	it('every control that used to sit in a tab is reachable from a section', async () => {
+		const { user, sheet, nav } = openPlain();
+		const where: [string, RegExp][] = [
+			['Language and start', /Starting mode/],
+			['Editing', /Placement handles/],
+			['Export', /Overflow marker on export/],
+			['Narration', /Fetch ahead/],
+			['Storage and backup', /Backup & restore/],
+			['Tours and help', /Guided tours/],
+			['Advanced', /Crash reports/],
+		];
+		for (const [label, text] of where) {
+			await user.click(nav.getByRole('button', { name: label }));
+			expect(sheet.getAllByText(text).length, label).toBeGreaterThan(0);
+		}
+	});
+
+	it('an ask made before the sheet opens is waiting when it opens (the lazy-load case)', () => {
+		act(() => openSettingsSection('export'));
+		const { sheet } = openPlain();
+		expect(sheet.getByRole('heading', { name: 'Export' })).toBeInTheDocument();
+	});
+
+	it('the first frame already shows the section it opens on (no effect moves it after paint)', () => {
+		localStorage.setItem('lattice-db-gemini-key', 'v1:sealed');
+		try {
+			// render() commits once; a section chosen in an effect would still read OpenRouter here.
+			render(<WorkspaceSheet open onOpenChange={noop} />);
+			expect(within(screen.getByRole('dialog', { name: /Settings/ })).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
+		} finally {
+			localStorage.removeItem('lattice-db-gemini-key');
+		}
+	});
+
+	describe('on a phone', () => {
+		const real = window.matchMedia;
+		beforeEach(() => {
+			window.matchMedia = ((q: string) => ({ matches: q.includes('max-width: 699px') || q.includes('max-width: 1099px'), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+		});
+		afterEach(() => {
+			window.matchMedia = real;
+		});
+
+		it('opens on the list; a row opens its section, and the header back returns to the list', async () => {
+			const { user, sheet, nav } = openPlain();
+			expect(sheet.queryByRole('heading', { name: 'OpenRouter' })).toBeNull();
+			await user.click(nav.getByRole('button', { name: 'Export' }));
+			expect(sheet.getByRole('heading', { name: 'Export' })).toBeInTheDocument();
+			expect(sheet.queryByRole('navigation', { name: 'Settings sections' })).toBeNull();
+			await user.click(sheet.getByRole('button', { name: 'Back to Settings' }));
+			expect(sheet.getByRole('navigation', { name: 'Settings sections' })).toBeInTheDocument();
+		});
 	});
 });

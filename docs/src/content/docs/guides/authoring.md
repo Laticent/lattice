@@ -278,10 +278,7 @@ By default the popup opens **the moment your cursor enters a slide record
 (`<!-- @meta{…} -->`)**, before you type anything — so the component list is right there, and
 picking a component then pressing space cascades straight into its modifiers. Deck
 directives (`theme:`, `finish:`, fence languages, …) stay quiet until you type or
-press `Ctrl-Space`, so front matter doesn't pop a menu in your face. **Settings →
-Workspace → "Open suggestions automatically"** changes the reach: *Components
-only* (the default), *Everywhere* (every context opens on entry), or *Off* (the
-popup opens only on typing / `Ctrl-Space`).
+press `Ctrl-Space`, so front matter doesn't pop a menu in your face.
 
 ## Inline validation — issues underlined as you type
 

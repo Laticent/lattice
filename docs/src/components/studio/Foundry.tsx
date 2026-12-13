@@ -531,7 +531,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				if (out.description && !themeDesc.trim()) setThemeDesc(out.description);
 				notify(out.audit.ok ? 'Generated a palette; every pair passes AA.' : 'Generated a palette; the audit flags pairs to review.');
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -615,7 +615,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				setCompSimilar(out.similar);
 				notify(`That needs ${out.route === 'dsl' ? 'a first-party build' : `the ${out.route} path`} — ${out.reason}${out.suggestion ? ` (try: ${out.suggestion})` : ''}.`);
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -1067,10 +1067,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 									<button type="button" aria-label="Connect a model" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--on-accent,#fff)]"><Cloud className="size-3.5" />Connect<ChevronDown className="size-3" /></button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-60">
-									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Settings</div></div></DropdownMenuItem>
 									<DropdownMenuSeparator />
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Settings…</DropdownMenuItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
@@ -1275,10 +1275,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 									<button type="button" aria-label="Connect a model" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--on-accent,#fff)]"><Cloud className="size-3.5" />Connect<ChevronDown className="size-3" /></button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-60">
-									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Settings</div></div></DropdownMenuItem>
 									<DropdownMenuSeparator />
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Settings…</DropdownMenuItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}

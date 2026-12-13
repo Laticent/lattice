@@ -78,7 +78,7 @@ We opened our Eastside kitchen in March, grew our volunteer corps to 340, and ad
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title="Every meal, accounted for"} -->
 <!-- tier: standard -->
 
 `Every meal, accounted for`
@@ -88,7 +88,7 @@ We opened our Eastside kitchen in March, grew our volunteer corps to 340, and ad
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Theresa M., guest at the Eastside table"} -->
 <!-- tier: short -->
 
 > I came for the meal. I stayed because someone learned my name and saved me a seat every night.
@@ -167,7 +167,7 @@ After a layoff, Theresa skipped dinners so her kids could eat. A neighbor brough
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The need still ahead} -->
 <!-- tier: standard -->
 
 `The need still ahead`

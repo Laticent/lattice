@@ -143,7 +143,7 @@ to prevent — so the standing channels take `reader` or `author`, and both refu
 `off` out loud rather than downgrading it quietly.
 
 In the Studio it is both: **Share → Marp bundle** has a pre-export step where you
-pick it for that one export (including "No marker"), and **Workspace settings** holds
+pick it for that one export (including "No marker"), and **Settings › Export** holds
 the standing default that step starts from, beside the PDF page-format choice.
 
 **Whatever you choose, the console still tells you.** `lattice.js` renders,

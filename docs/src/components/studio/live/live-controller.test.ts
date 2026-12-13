@@ -1647,9 +1647,9 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const push = () => lead.flush();
 		const atOf = () => g.view().people.find((p) => p.role === 'host');
 		lead.set('shown', 'setup');
-		lead.set('setupTab', 'AI');
+		lead.set('setupTab', 'models');
 		push();
-		await until(() => atOf()?.at === 'in Setup · AI', h, g);
+		await until(() => atOf()?.at === 'in Settings · Models', h, g);
 		// Seen without a counter, so the first change is news.
 		await drain(h, g);
 		lead.set('changed', { what: 'theme', n: 1 });

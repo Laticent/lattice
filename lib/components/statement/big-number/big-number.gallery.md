@@ -15,7 +15,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{big-number, footer=Default · big-number} -->
+<!-- @meta{big-number, title="big-number · one number, the whole canvas", footer=Default · big-number} -->
 
 `big-number · one number, the whole canvas`
 
@@ -25,7 +25,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{big-number, class=venue-laptop, footer="Stress test · big-number — Ten digits is the practical ceiling."} -->
+<!-- @meta{big-number, class=venue-laptop, title="big-number · stress — the longest number that still lands", footer="Stress test · big-number — Ten digits is the practical ceiling."} -->
 <!-- @meta{stress-slide} -->
 
 `big-number · stress — the longest number that still lands`
@@ -36,7 +36,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{big-number, class=dark, footer=Composition: dark · big-number dark} -->
+<!-- @meta{big-number, title="big-number · one number, the whole canvas", class=dark, footer=Composition: dark · big-number dark} -->
 
 `big-number · one number, the whole canvas`
 
@@ -46,7 +46,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{big-number, class=compact, footer=Composition: compact · big-number compact} -->
+<!-- @meta{big-number, title="big-number · one number, the whole canvas", class=compact, footer=Composition: compact · big-number compact} -->
 
 `big-number · one number, the whole canvas`
 
@@ -56,7 +56,7 @@ Single oversized number as the focal claim.
 
 ---
 
-<!-- @meta{big-number, class=accent, footer=Composition: accent · big-number accent} -->
+<!-- @meta{big-number, title="big-number · one number, the whole canvas", class=accent, footer=Composition: accent · big-number accent} -->
 
 `big-number · one number, the whole canvas`
 

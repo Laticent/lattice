@@ -4,7 +4,9 @@ description: Start in the Studio, or install the command line to render decks on
 ---
 
 The quickest way in is the [Studio](/studio/): write a deck in your
-browser, with no account and nothing to install. This page is for
+browser, with no account and nothing to install. For a tour of the Studio with
+its keyboard shortcuts, open the "Your first deck, in the Studio." sample deck there,
+or [read it as a PDF](/examples/getting-started.pdf). This page is for
 rendering decks on your own machine or in a build. To render locally you need
 **Node 22.17 or newer**; `npm install` pulls in everything else, including a
 headless Chromium for rendering. You won't need an account or any

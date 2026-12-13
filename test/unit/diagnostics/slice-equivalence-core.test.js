@@ -6,8 +6,13 @@ const { mulberry32 } = require('../../helpers/regex-differential');
 
 // ESM module under test — dynamic import from this CJS test (mirrors glossary-auto.test.js).
 let core;
+// The deck's slides are the kernel's cut (lib/core/slide-boundaries.mjs, spine slice 3); these cases hold it on the shapes
+// this module's old private scan got wrong.
+let splitSlides;
 test.before(async () => {
   core = await import('../../../lib/diagnostics/slice-equivalence-core.mjs');
+  const kernel = await import('../../../lib/core/slide-boundaries.mjs');
+  splitSlides = (body) => kernel.splitSlideChunks(body).chunks;
 });
 
 // The pure core behind BOTH halves of the preview-fidelity diagnostic: the headless sweep
@@ -30,7 +35,7 @@ test('deckSectionFor hands over the deck length, which the section rail\'s slide
 
 test('splitSlides treats a `---` inside a fence as a rule, not a boundary', () => {
   const body = ['# One', '', '```', '---', '```', '', '---', '', '# Two'].join('\n');
-  const slides = core.splitSlides(body);
+  const slides = splitSlides(body);
   assert.equal(slides.length, 2);
   assert.match(slides[0], /# One/);
   assert.match(slides[1], /# Two/);
@@ -38,7 +43,7 @@ test('splitSlides treats a `---` inside a fence as a rule, not a boundary', () =
 
 test('splitSlides pairs a `~~~` fence too', () => {
   const body = ['# One', '', '~~~', '---', '~~~'].join('\n');
-  assert.equal(core.splitSlides(body).length, 1);
+  assert.equal(splitSlides(body).length, 1);
 });
 
 test('frontMatterOf returns the block verbatim, or empty', () => {
@@ -138,11 +143,11 @@ test('the caller-side separator definition is GONE, not merely deduplicated', ()
   // agree on the forms the retired literal got wrong.
   assert.equal(typeof core.slideSeparatorRe, 'undefined', 'the caller-side separator regex should be retired, not re-exported');
   for (const sep of ['---', '***', '___', '- - -', '--- ', '----', '  ---']) {
-    assert.equal(core.splitSlides(`# One\n\n${sep}\n\n# Two\n`).length, 2, `${JSON.stringify(sep)} is a slide boundary`);
+    assert.equal(splitSlides(`# One\n\n${sep}\n\n# Two\n`).length, 2, `${JSON.stringify(sep)} is a slide boundary`);
     assert.equal(core.positionIsTrustworthy(`# One\n\n${sep}\n\n# Two\n`, 2), true, `${JSON.stringify(sep)} no longer forces a refusal`);
   }
   // And the disagreement of opposite sign: a setext underline is a heading, never a separator.
-  assert.equal(core.splitSlides('# One\n\nInterlude\n---\n\n# Two\n').length, 1);
+  assert.equal(splitSlides('# One\n\nInterlude\n---\n\n# Two\n').length, 1);
 });
 
 test('CRLF is folded at the door — the module must not disagree with itself', () => {
@@ -150,13 +155,13 @@ test('CRLF is folded at the door — the module must not disagree with itself', 
   // so every CRLF deck was refused: fail-closed, never a wrong number, but the optimization
   // silently off for a whole class of decks. Both now normalize at the same door.
   const crlf = '# One\r\n\r\n---\r\n\r\n# Two\r\n';
-  assert.equal(core.splitSlides(crlf).length, 2);
+  assert.equal(splitSlides(crlf).length, 2);
   assert.equal(core.positionIsTrustworthy(crlf, 2), true);
-  assert.equal(core.splitSlides('a\n\n---\n\nb').length, 2, 'LF is untouched');
+  assert.equal(splitSlides('a\n\n---\n\nb').length, 2, 'LF is untouched');
   // The line this replaces asserted `'a\n---\nb'` cuts into TWO, which the retired regex did and
   // the ENGINE does not: with no blank line, `---` underlines the paragraph above it and the deck
   // renders one slide titled "a". Keeping the old expectation would have pinned the defect.
-  assert.equal(core.splitSlides('a\n---\nb').length, 1, 'a setext underline is a heading, not a separator');
+  assert.equal(splitSlides('a\n---\nb').length, 1, 'a setext underline is a heading, not a separator');
 });
 
 test('a boundary set the scanner cannot vouch for is refused, not supplied', () => {
@@ -344,7 +349,7 @@ test('a code span that becomes a thematic break when blanked cannot shift the se
     '# Slide 4 in section B',
   ].join('\n');
   // Four caller slides: the two `---`x`` lines are NOT boundaries, so they sit inside slide 1.
-  assert.equal(core.splitSlides(deck).length, 4, 'the fixture must have 4 raw chunks, or it proves nothing');
+  assert.equal(splitSlides(deck).length, 4, 'the fixture must have 4 raw chunks, or it proves nothing');
   assert.deepEqual(posOf(core.deckSectionFor(deck, 0)), { index: 1, total: 2 });
   assert.deepEqual(posOf(core.deckSectionFor(deck, 1)), { index: 1, total: 2 });
   // These two are the regression: they read slots 4 and 5 of a 6-slot blanked array and reported 1.
@@ -798,7 +803,7 @@ test('alignmentFailure refuses an out-of-range or fractional index', () => {
 test('splitSlides handles CRLF decks', () => {
   // Without `\r?` on the boundary a CRLF deck collapses to one chunk, misaligns, and is dropped
   // from the sweep with no output — a corpus can shrink invisibly.
-  assert.equal(core.splitSlides('# One\r\n\r\n---\r\n\r\n# Two\r\n').length, 2);
+  assert.equal(splitSlides('# One\r\n\r\n---\r\n\r\n# Two\r\n').length, 2);
 });
 
 test('the rail neutralizer survives a nested <div> inside the rail', () => {

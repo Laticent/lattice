@@ -85,7 +85,7 @@ Studio remembers which one the author picked.
 | Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
 | Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
-| Setup | "Workspace settings" | Studio-wide settings, including "Backup & restore". |
+| Setup | "Workspace settings" | Settings: a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
 when they would do something):

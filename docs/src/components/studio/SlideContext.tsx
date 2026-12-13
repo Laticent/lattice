@@ -344,7 +344,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		try {
 			await connectOpenRouter();
 		} catch {
-			setDescMsg('Couldn’t start the connect flow — open Workspace to connect a cloud model.');
+			setDescMsg('Couldn’t start the connect flow — open Settings to connect a cloud model.');
 		}
 	};
 

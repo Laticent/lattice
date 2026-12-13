@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, notices, openInspectorTab, openSection, openSlideSettings, persistedSource, pressNotice, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, notices, openInspectorTab, openSection, openSlideSettings, persistedSource, pressNotice, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 // The `image-card:` register's two Studio surfaces: the deck Image tab in deck settings, and the
 // per-slide Image tab in Slide settings on an image slide. Asserted on the persisted source,
@@ -200,6 +200,7 @@ test('the editor completes image-card: words after the first, skipping a filled 
 test('@crosswidth the deck and slide Image tabs in dark mode', async ({ page }, info) => {
 	await page.evaluate(() => localStorage.setItem('lattice-docs-mode', 'dark'));
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 	await setEditorContent(page, `---\ntitle: Photos\nimage-card: top-right sheer light sm\n---\n\n${SLIDE}`);
 	await openInspectorTab(page, 'image');

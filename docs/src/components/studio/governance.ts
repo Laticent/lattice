@@ -110,7 +110,7 @@ export type GovernanceStats = {
 	totalBytes: number;
 };
 
-/** One read of every category's stat line, for the Privacy & Data tab on open. */
+/** One read of every category's stat line, for Settings › Storage and backup on open. */
 export async function loadGovernanceStats(): Promise<GovernanceStats> {
 	// The Decks row counts checkpoints from the IndexedDB cache, so it must be filled first.
 	// A failed read leaves the stats approximate (the decks this page opened), as they were before a
