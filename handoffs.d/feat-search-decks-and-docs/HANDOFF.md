@@ -3,12 +3,17 @@ title: 🔍 Search Desk
 owner: John Luke Picard · session_01DPMMjJEmqKMnKPzhsQwykP
 branch: feat/search-decks-and-docs
 pr: none yet
-role: desk
-desk: search
-tags: [area:studio, desk:search, line:search-engine, origin:command-center, plan:pr-4118]
+role: worker
+desk: none
+tags:
+  - area:studio
+  - desk:search
+  - line:search-engine
+  - origin:command-center
+  - plan:pr-4118
 line: search-engine
 state: working
-updated: 2026-12-13T18:02:42Z
+updated: 2026-12-13T19:15:02Z
 budget: 0 agent runs (Opus)
 goal: search slices S3 and S4 merged
 waits_on: none
@@ -16,8 +21,9 @@ unblocks: none
 ---
 
 ## Where it stands
-S3 (⌘K finds a deck by its content: MiniSearch index in a worker, saved in IndexedDB) written with unit and e2e
-tests; S4 (docs ⌘K on MiniSearch, Pagefind out) not started. Plan: PR #4118. Brief: PR #4133's 🎯 continuation.
+S3 committed (3c7c455): ⌘K finds a deck by its content (MiniSearch in a worker, saved in IndexedDB). S4 committed
+(0581e5c): docs ⌘K on MiniSearch, Pagefind off, NDCG 80.1 vs Pagefind 70.7 on the built site. Both e2e specs green on
+desktop Chromium. Next: push, draft PR, checker, card.
 
 ## Open questions
 None.
