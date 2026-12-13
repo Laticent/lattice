@@ -32,7 +32,8 @@ restore is), `putSyncedRow` (one name, one asset), the engine's `LibraryHooks`, 
 (`media-remote.ts`), "In your Google Drive" on the card. e2e `drive-sync.spec.ts` "a photo added on one device…"
 green on desktop, webkit-phone and gecko.
 P3 one file, many names is committed: `saveMedia` reuses a file holding the same bytes; delete and move-back remove it with the last record.
-P4 copy is committed: `storage-copy.ts`; screenshots still owed (one build with P5).
+P4 copy is committed: `storage-copy.ts`; Studio storage-panel screenshots still owed.
+P5 review is committed: `outside-review.ts` rows and apply, `OutsideReview.tsx`, the synced claim in `deck-vault.ts`, pinned "Before the Drive edit" (`capped`). e2e whole spec 12/12 on desktop, mobile, webkit-phone, gecko; review 12/12 repeat-3 under 4 workers; failing arm red. Shots in scratchpad.
 
 ## Open questions
 None.

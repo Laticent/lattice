@@ -779,3 +779,37 @@ describe('sync engine: Library records (photos on other devices, the follow-on s
 		expect(b.engine.status().remoteOnly).toBe(0);
 	});
 });
+
+describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on slice)', () => {
+	it('the device that adopts first asks; the other keeps its claim; an answer closes the question on both', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.engine.start();
+		b.engine.start();
+		await a.decks.save('d', '', lines('# A', '', '---', '', '# B'));
+		await a.decks.promoteAll();
+		await run(clock, a, b);
+		await run(clock, b);
+		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		drive.web().update(md?.id as string, lines('# A', '', '---', '', '# B (typed in Drive)'));
+		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
+		await run(clock, a);
+		const ra = await a.decks.review('d');
+		expect(ra).toMatchObject({ deck: 'd', by: await a.vault.deviceId() });
+		expect(ra?.before).toContain('# B\n');
+		expect(ra?.after).toContain('# B (typed in Drive)');
+		await clock.advance(61_000);
+		await a.decks.promoteAll();
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect((await b.decks.review('d'))?.by, 'B leaves the question to A').toBe(await a.vault.deviceId());
+		// A answers: the record goes from A, from Drive, and from B.
+		await a.decks.closeReview('d');
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect(await a.decks.review('d')).toBeNull();
+		expect(await b.decks.review('d')).toBeNull();
+		expect(drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed)).toEqual([]);
+	});
+});
+

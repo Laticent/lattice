@@ -258,6 +258,8 @@ const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ defa
 const FindBar = React.lazy(() => import('./FindBar'));
 const LayoutMenuHost = React.lazy(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
 const ClipNotice = React.lazy(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
+// The review of an edit made outside Lattice (Drive sync, §6.4): loaded only behind the Drive flag.
+const OutsideReviewHost = React.lazy(() => import('./OutsideReview').then((m) => ({ default: m.OutsideReviewHost })));
 // The slide map is loaded when the reader first turns it on (the eager bundle is budgeted).
 const StudioMap = React.lazy(() => import('./StudioMap'));
 const ReadArticle = React.lazy(() => import('./ReadArticle').then((m) => ({ default: m.ReadArticle })));
@@ -1914,6 +1916,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The Library photos the editor completes `asset:` against. Read when you type an image reference: the registry (and the
 	// shelf) load on that first use, scoped to the OPEN deck so its own photos are offered beside the shared ones.
 	const deckIdRef = React.useRef(deck.id);
+	// Behind the Drive flag (lib/drive-auth/account-store.ts DRIVE_FLAG_KEY), read once: the outside-edit review mounts.
+	const [driveOn] = React.useState(() => {
+		try {
+			return localStorage.getItem('lattice:drive') === 'on';
+		} catch {
+			return false;
+		}
+	});
 	deckIdRef.current = deck.id;
 	// The spend ledger books each charge under the open deck, so the chat can say what THIS deck has cost.
 	React.useEffect(() => setSpendDeck(deck.id), [deck.id]);
@@ -9894,6 +9904,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
 			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
 			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{driveOn && (
+				<React.Suspense fallback={null}>
+					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
+				</React.Suspense>
+			)}
 			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>

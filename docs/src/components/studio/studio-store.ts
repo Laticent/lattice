@@ -3,7 +3,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
-import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
+import { appendCheckpoint, type Checkpoint, capped, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -1108,7 +1108,7 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	if (list[0]?.source === source) return list; // nothing changed since the last one
 	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source) };
 	void appendCheckpoint(deckId, cp);
-	return [cp, ...list].slice(0, SNAP_CAP);
+	return capped([cp, ...list]);
 }
 
 /**
@@ -1116,6 +1116,14 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
  * nothing needed saving), false when the write failed. For a caller that is about to change
  * something on the promise of this undo, and must not if the undo was never written.
  */
+/** A version that never falls out of the cap (`capped`): the safety copy a review of an outside edit saves before it
+ *  shows (§6.4, "The review's safety version"). Settles once durable, like `saveCheckpointDurably`. */
+export function savePinnedCheckpoint(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
+	if (loadCheckpoints(deckId).some((c) => c.pinned && c.source === source)) return Promise.resolve(true);
+	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source), pinned: true };
+	return appendCheckpoint(deckId, cp);
+}
+
 export function saveCheckpointDurably(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
 	const list = loadCheckpoints(deckId);
 	if (list[0]?.source === source) return Promise.resolve(true);
@@ -1774,7 +1782,8 @@ export type ImportSummary = {
  */
 /** A backup's versions, capped, without their stored slide counts: a backup is outside input, and a
  *  count it carries is not checked against the text, so the row counts from the text instead. */
-const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, ...c }) => c);
+// `pinned` is not taken from a file either: a backup that pinned every version would grow the history without end.
+const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, pinned: _pin, ...c }) => c);
 
 export function importStudioState(data: StudioExport, ts: number): ImportSummary {
 	const summary: ImportSummary = { added: 0, restoredCopies: 0, skipped: 0, written: [], copies: {}, refused: [], refusedIds: [] };

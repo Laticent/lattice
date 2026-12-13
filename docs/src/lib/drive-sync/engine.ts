@@ -22,7 +22,7 @@
 import type { TokenStatus } from '../drive-auth/protocol';
 import type { Entry, VaultHandle } from '../vault/types';
 import { DriveApi, type DriveCall, type DriveChange, type DriveFile, FOLDER_MIME, FORMAT_PROP, ROOT_PROP, SyncError, seeded } from './drive-api';
-import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, nameOf, PENDING_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
+import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, nameOf, PENDING_RE, REVIEW_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
 import { emptyState, type SyncState, type SyncStore } from './store';
 
 /** What the deck engine does for sync. `DeckVault` implements it (`components/studio/deck-vault.ts`). */
@@ -568,6 +568,11 @@ export class SyncEngine {
 					if (state.remote[it.path]?.id === it.id) delete state.remote[it.path];
 					if (!mine || mine.id !== it.id) continue;
 					delete state.files[it.path];
+					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
+					if (cur && REVIEW_RE.test(it.path)) {
+						await this.d.vault.remove(it.path).catch(() => {});
+						continue;
+					}
 					// A doc file another device compacted away (§6.4): its base arrived first (rank and path order, and the
 					// compactor pushes the base before it trashes anything). Gone here too once a base here holds it.
 					if (deck && cur && DOC_FILE_RE.test(it.path) && (await this.decks?.dropCompacted?.(deck, it.path))) continue;
@@ -686,7 +691,7 @@ export class SyncEngine {
 	/** The vault's live entries under the synced roots (or one path), by path. */
 	private async localMap(only?: string): Promise<Map<string, Entry>> {
 		const m = new Map<string, Entry>();
-		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media'];
+		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media', '.lattice/reviews'];
 		for (const dir of dirs) {
 			const list = await this.d.vault.list(dir, { recursive: !only }).catch(() => [] as Entry[]);
 			for (const e of list) if (!e.deleted && !e.damaged) m.set(e.path, e);

@@ -24,6 +24,7 @@ import type { Change, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
 import { adoptChain, adoptOutside, clientIdFor, compactDoc, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
+import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 
 export const DECKS_DIR = 'Decks';
 export const deckPath = (id: string) => `${DECKS_DIR}/${id}.md`;
@@ -414,6 +415,7 @@ export class DeckVault {
 			const open = await this.open(id);
 			const mine = this.pendingPath(id, device, slot, clientID);
 			await this.catchUp(id, open, mine);
+			const before = docText(open.doc);
 			const norm = steps.map((s) => ({ text: normalizeSourceText(s.text), key: s.key }));
 			const adopted = head ? adoptChain(open.doc, unb64(head), norm) : null;
 			// No stamp to fork at: a three-way merge from the doc's text to the newest revision, which keeps local edits but
@@ -421,8 +423,43 @@ export class DeckVault {
 			const res = adopted ?? localSave(open.doc, docText(open.doc), norm[norm.length - 1].text);
 			if (res.delta) await this.persistOwn(open, mine, res.delta);
 			await this.writeReadable(id, open.doc);
+			await this.claimReview(id, before, docText(open.doc), norm[norm.length - 1].key, device);
 			this.emitSynced(id, 'write');
 		});
+	}
+
+	/**
+	 * The per-slide review of what the outside edit changed (§6.4, §7; outside-review.ts), as a synced record: the first
+	 * device to adopt an edit writes it and is the one that shows it. A device that finds the record for the same edit
+	 * already here (another device's, pulled first) leaves it, so only that device asks. A later edit replaces an earlier
+	 * one, keeping the first one's Lattice side, so the review still offers the text from before any outside edit.
+	 */
+	private async claimReview(id: string, before: string, after: string, key: string, device: string): Promise<void> {
+		if (before === after) return;
+		const path = reviewPath(id);
+		let prev: ReviewRecord | null = null;
+		try {
+			prev = parseReview(await (await this.vault.read(path)).text(), id);
+		} catch {
+			prev = null;
+		}
+		if (prev?.key === key) return;
+		const rec: ReviewRecord = { v: 1, deck: id, key, before: prev?.before ?? before, after, by: prev?.by ?? device, at: this.now() };
+		await this.vault.write(path, JSON.stringify(rec)).catch(() => {});
+	}
+
+	/** The open review of an outside edit to `id`, or null. */
+	async review(id: string): Promise<ReviewRecord | null> {
+		try {
+			return parseReview(await (await this.vault.read(reviewPath(id))).text(), id);
+		} catch {
+			return null;
+		}
+	}
+
+	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. */
+	async closeReview(id: string): Promise<void> {
+		await this.vault.remove(reviewPath(id)).catch(notFound);
 	}
 
 	/** Sync heard another device delete the deck. */

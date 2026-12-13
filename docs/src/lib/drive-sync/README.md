@@ -40,6 +40,25 @@ The one file every device writes is `Decks/<id>.md`, and it follows the doc:
 - **It goes up only when the doc files hold its text**: no pending file for the deck, and a `head.json` whose
   sha256 matches it. `DeckHooks.promoteDue` turns pending edits into an update file once their minute is up (§6.4).
 
+## The review of an outside edit
+
+Adoption never waits for anyone: both sides are in the deck the moment sync takes the edit. Then one device asks, slide by
+slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `OutsideReview.tsx`):
+
+- **The claim.** The device that adopts the edit writes `.lattice/reviews/<id>.json` (the text before and after, the
+  revision key, its own device id), which syncs. A device that adopts the same edit after that record reached it leaves
+  the question to the first; a later outside edit updates the record and keeps the first one's text from before. Two
+  devices adopting before either sees the other's record both write one; Drive keeps the older (two files at one path),
+  so they settle on one device within a cycle.
+- **The question.** On the claiming device, when the deck is open, a dialog shows one row per slide the edit changed,
+  added or deleted (slides paired by a longest common subsequence), with Lattice's side picked. Before it shows, the deck
+  as it was is saved as a pinned version, "Before the Drive edit", which never falls out of the 25-version cap
+  (`checkpoint-store.ts` `capped`).
+- **The answer.** "Apply N choices" applies each Lattice choice to the deck as it is now, so typing since is kept, as
+  one undo step (⌘Z reverts it); a slide edited again since is left as it is and counted. "Keep Drive's version" changes
+  nothing. Either removes the record, here and, through sync, everywhere. Closing the dialog decides nothing: it asks
+  again the next time the deck opens on that device.
+
 ## Deletes
 
 **Only a delete made in Lattice deletes a deck elsewhere.** Deleting a deck uploads a Drive-only tombstone,
@@ -181,7 +200,8 @@ new format. `deck-doc.test.ts` covers `compactDoc` leaving out a pending update 
   Library of hundreds of decks would need the walk spread over minutes.
 - **A pending edit in a tab that does not sync** waits until that tab saves again after its minute, or closes; the sync
   tab honestly says Syncing until then.
-- **No per-slide review** of an outside edit, and no copy rewrite (§9.1): both are the next slice.
+- **The review asks only on the claiming device**, and only when the deck is open there; until then the outside edit
+  stays in the deck as adopted.
 - **An outside edit whose stamp's head file is not found** (its upload failed after deck.md's; the next push retries it)
   falls back to a three-way merge from the doc's text, which keeps local edits but is not idempotent across devices.
 - **A deck deleted on another device** leaves this tab's open shelf until the next hydrate (the same as a delete in

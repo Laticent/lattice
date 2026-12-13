@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { stubGoogle } from './drive-fixture';
-import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, studioUndo, waitForStudioPaint } from './studio-fixture';
 
 // DRIVE SYNC ON THE REAL STUDIO (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §10's proof):
 // two persistent browser contexts are two devices on one Google account, each routed to the fake Drive server
@@ -73,20 +73,31 @@ async function type(page: Page, text: string): Promise<void> {
 
 async function openLibrary(page: Page) {
 	const width = page.viewportSize()?.width ?? 1440;
-	if (width >= 1100) await page.getByRole('button', { name: CHROME.library }).click();
+	// The Library button sits in the top bar from tablet width up (820 px shows it too); a phone reaches it from the Menu.
+	const direct = page.getByRole('button', { name: CHROME.library }).filter({ visible: true });
+	if (width >= 1100 || (await direct.count())) await direct.first().click();
 	else {
-		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
-		await page.getByRole('button', { name: /^Library/ }).click();
+		// A phone's Menu, or the 820 px top bar's More controls (studio-fixture `CHROME.deckSettingsAt.tabletMenu`).
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).or(page.getByRole('button', { name: CHROME.deckSettingsAt.tabletMenu, exact: true })).filter({ visible: true }).first().click();
+		await page.getByRole('button', { name: /^Library/ }).or(page.getByRole('menuitem', { name: /^Library/ })).filter({ visible: true }).first().click();
 	}
 	await expect(page.getByTestId('library-import-input')).toBeAttached();
 }
 /** Close the Library. On a phone it is a sheet opened from the Menu, which reopens as the Library closes: Escape one,
  *  wait for the Menu, Escape it (library-deck-import.spec.ts). Wider, the Library is docked and stays. */
 async function closeLibrary(page: Page) {
-	if ((page.viewportSize()?.width ?? 1440) < 1100) {
+	// A phone opens the Library from its Menu, which comes back as the Library closes; 820 px opens it as a sheet with no
+	// Menu behind it. By width: with the sheet open, the phone's Menu button sits under it and does not count as visible.
+	const phone = (page.viewportSize()?.width ?? 1440) < 700;
+	if (!phone && (await page.getByRole('dialog', { name: 'Library' }).count())) await page.keyboard.press('Escape');
+	if (phone) {
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog', { name: 'Library' })).toHaveCount(0);
-		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		await expect(menu).toBeVisible();
+		// The Menu sheet slides back in as the Library closes; an Escape pressed while it still animates is lost (seen
+		// under load on webkit-phone, 4 workers). Wait for its animations to finish, a signal, then close it (#32).
+		await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
 		await page.keyboard.press('Escape');
 	}
 	await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -239,6 +250,56 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		const card = b.locator('[data-media-card="site-plan"]');
 		await expect(card).toBeVisible(CADENCE);
 		await expect.poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), CADENCE).toBeGreaterThan(0);
+		expect(drive.transportErrors).toEqual([]);
+	});
+
+	test('an edit made in Drive is reviewed slide by slide; Apply keeps Lattice\'s side and Undo takes it back', async ({ devices }) => {
+		const drive = fakeDrive();
+		await stubGoogle(devices.a, drive, undefined, 'a');
+		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
+		const a = await devices.a.newPage();
+		await seedDeck(a);
+		await connect(a);
+		await closeLibrary(a);
+		await expect.poll(mdText, CADENCE).toContain('- first line');
+		// Someone edits the deck's Markdown in Drive (Drive for desktop, another app): a changed line and a new slide.
+		drive.web().update(md()?.id as string, mdText().replace('- first line', '- first line, changed in Drive') + '\n---\n\n# Added in Drive\n');
+		await a.evaluate(() => window.dispatchEvent(new Event('focus')));
+		const dialog = a.locator('[data-outside-review]');
+		await expect(dialog).toBeVisible(CADENCE);
+		await expect(a.locator('[data-review-row]')).toHaveCount(2);
+		// The editor sits under the dialog (a full sheet on a phone): its text is read after the answer, and after Undo.
+		if (process.env.SYNC_SHOTS) {
+			await expect.poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
+			await a.screenshot({ path: `${process.env.SYNC_SHOTS}/review-${test.info().project.name}-${process.env.SYNC_VIEWPORT ?? 'default'}-${process.env.SYNC_SCHEME ?? 'light'}.png` });
+		}
+		// Lattice's side is picked on every row: Apply puts the deck back as Lattice had it, as one undo step.
+		await a.locator('[data-review-apply]').click();
+		await expect(dialog).toHaveCount(0);
+		await expect.poll(() => deckText(a)).not.toContain('changed in Drive');
+		expect(await deckText(a)).not.toContain('Added in Drive');
+		await studioUndo(a).click();
+		await expect.poll(() => deckText(a)).toContain('changed in Drive');
+		expect(await deckText(a)).toContain('Added in Drive');
+		// The deck as it was before the edit is a pinned version.
+		const pinned = await a.evaluate(async () => {
+			const db: IDBDatabase = await new Promise((res, rej) => {
+				const r = indexedDB.open('lattice-studio-versions');
+				r.onsuccess = () => res(r.result);
+				r.onerror = () => rej(r.error);
+			});
+			const all: { deckId?: string; label: string; pinned?: boolean }[] = await new Promise((res, rej) => {
+				const store = db.transaction(db.objectStoreNames[0]).objectStore(db.objectStoreNames[0]);
+				const q = store.getAll();
+				q.onsuccess = () => res(q.result);
+				q.onerror = () => rej(q.error);
+			});
+			return all.filter((c) => c.pinned).map((c) => c.label);
+		});
+		expect(pinned).toContain('Before the Drive edit');
+		// The question is closed: its record leaves Drive too.
+		await expect.poll(() => drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed).length, CADENCE).toBe(0);
 		expect(drive.transportErrors).toEqual([]);
 	});
 });

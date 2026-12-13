@@ -21,6 +21,9 @@ export const PENDING_RE = /^\.lattice\/decks\/([^/]+)\/pending\//;
 export const TOMB_RE = /^\.lattice\/deleted\/([^/]+)\.json$/;
 export const tombPath = (id: string) => `.lattice/deleted/${id}.json`;
 /** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
+/** The open review of an edit made to a deck outside Lattice (`components/studio/outside-review.ts`): synced, so the
+ *  device that adopted the edit first is the one that asks, and an answer on it closes the question everywhere. */
+export const REVIEW_RE = /^\.lattice\/reviews\/[^/]+\.json$/;
 export const MEDIA_RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 
 /** A local write that starts a cycle: one that can go up now. Not deck.md or a pending file, which wait for the update file. */
@@ -32,6 +35,7 @@ export function syncs(path: string): boolean {
 	if (DECK_MD_RE.test(path)) return true;
 	if (path.startsWith('Library/')) return !path.startsWith('Library/Audio/');
 	if (MEDIA_RECORD_RE.test(path)) return true;
+	if (REVIEW_RE.test(path)) return true;
 	const m = /^\.lattice\/decks\/[^/]+\/(.+)$/.exec(path);
 	if (!m) return false;
 	return /^base-[0-9a-f]+\.yjs$/.test(m[1]) || /^updates\/[^/]+\.yjsu$/.test(m[1]);
