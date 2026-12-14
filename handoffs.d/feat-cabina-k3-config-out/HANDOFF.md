@@ -27,12 +27,12 @@ K3 built: tools/cabina/core/card-format.mjs is the one card format and parser, o
 - Fuzz baseline once the old gate goes (freeze the cases or keep a frozen gate): asked; pick is freeze the cases.
 
 ## Next steps, in order
-1. **P1 · K3: one card format and parser in the core**
-   - why: the gate, merge-eligible and cc-query each read the card; K5 needs Cabina on the same format
-   - where: tools/cabina/core/card-read.mjs + card-format.mjs, the three readers, agent-card.js, the kit's card.mjs
-   - done when: Lattice's afk and merge question read the same card as today; Cabina's card renders in that format
-   - evidence: differential run over real cards (old readers vs new parser); gate-diff vs main; gate tests 57/57
-   - verify: one checker that also grades (plan option B), once the owner OKs the agent
+1. **P1 · K3: card graded, ready to ask**
+   - why: the merge question needs a card
+   - where: PR #4175
+   - done when: CI green; card VERY HIGH
+   - evidence: card-diff and gate-diff runs
+   - verify: the same checker regrades
 
 ## Gotchas met
 - The generator inlines a source module whole, so the gate's card module holds only what the gate calls (card-read.mjs); the rest is card-format.mjs.
