@@ -1,0 +1,45 @@
+# THROWAWAY, removed before #4173 is re-carded (owner's go, via the command center 2026-12-14): on a real ubuntu-24.04
+# runner, drop the page cache and run export-media-addresses.test.js under main's spawn-progress.js and under this
+# branch's, five cold rounds each, to see whether a cold disk trips main's watcher and not this one.
+name: tmp cold-disk raise (#4173)
+on:
+  push:
+    branches: [fix/spawn-watch-cold-start]
+    paths: [.github/workflows/tmp-cold-disk-raise.yml]
+permissions:
+  contents: read
+jobs:
+  cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: npm ci
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Cold rounds, main's helper then this branch's
+        run: |
+          git show origin/main:test/helpers/spawn-progress.js > "$RUNNER_TEMP/sp-old.js"
+          cp test/helpers/spawn-progress.js "$RUNNER_TEMP/sp-new.js"
+          for arm in old new; do
+            cp "$RUNNER_TEMP/sp-$arm.js" test/helpers/spawn-progress.js
+            for i in 1 2 3 4 5; do
+              sync; sudo sysctl -q vm.drop_caches=3
+              s=$(date +%s)
+              node --test test/unit/cli/export-media-addresses.test.js > "$RUNNER_TEMP/out" 2>&1 && st=0 || st=$?
+              line="$arm round $i: exit $st in $(( $(date +%s) - s )) s, $(grep -E '^# (pass|fail)' "$RUNNER_TEMP/out" | tr '\n' ' ')"
+              hung=$(grep -o 'test child hung: [^/]*' "$RUNNER_TEMP/out" | head -1)
+              echo "$line ${hung}" | tee -a "$RUNNER_TEMP/summary"
+              grep -A4 'the tree at the hang' "$RUNNER_TEMP/out" | head -6 || true
+            done
+          done
+          { echo '```'; cat "$RUNNER_TEMP/summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
