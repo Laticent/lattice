@@ -2,7 +2,7 @@
 /**
  * RETIRED AS A MERGE PATH (owner, 2026-12-05, #3810): nothing merges without the owner's word, so the
  * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `ejectedReason`, `proxyRerun`)
- * still serve tools/merge-question.mjs and tools/cc-query-core.mjs; it reads cards with the approval core's
+ * still serve tools/merge-question.mjs; it reads cards with the approval core's
  * tools/cabina/core/card-read.mjs;
  * trimming the eligibility rules below is followups.d/3810-p3-trim-merge-eligible.md.
  *
