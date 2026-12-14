@@ -201,6 +201,11 @@ blobs with the IndexedDB index; OPFS blobs through each write path with the Inde
 store's Blob refusal and the recorded choice, then the crash window, the locks, the worker
 client and a seeded model test. `docs/e2e/vault.spec.ts` drives `/proto/vault/` on `desktop`, `webkit-phone` and `gecko`.
 
+**Two traps in vault tests.** An IndexedDB index store's `close()` closes it for every vault opened over it, so a test
+that reopens a vault over the same stores (a restart) opens a second vault without closing the first. And `memoryLocks`
+is first in, first out: an exclusive request (a blob sweep) queued behind a held shared lock blocks every later shared
+request, so a test that pauses a shared holder must not queue a sweep behind it, or it deadlocks itself.
+
 ## Fake Drive
 
 `fake-drive.test-helper.ts` is a Google Drive v3 server in memory, for sync's tests (slice 6's proof, design §6.3 and
