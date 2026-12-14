@@ -1,6 +1,6 @@
 ---
 title: Pentimento
-description: A philosophy of interaction for any tool. Every mark can be taken back, so the tool acts first, asks only when it cannot, and never throws your work away, not even when you cancel.
+description: A philosophy of interaction for any tool. Every mark can be taken back, so the tool acts first, asks only when it cannot, and doesn't throw your work away when you cancel.
 ---
 
 > **pentimento** (pen-tih-MEN-toh), *noun*. From Italian *pentirsi*, "to
@@ -44,11 +44,10 @@ someone else, that's where a question earns its place. Ask then, and only
 then, and say exactly what will be lost. A button on that question names
 the act, *Delete deck*, never *OK*.
 
-A tool that has to ask has usually failed somewhere earlier. The better
-fix is rarely a clearer dialog. It's making the action reversible, so the
-dialog can go.
+A tool that has to ask has usually failed earlier. Make the action
+reversible, and the dialog can go.
 
-## 3. Most edits should just land
+## 3. Most edits should land as you make them
 
 Change a color, retitle a slide, move a block: the change appears as you
 make it. There's no Save, because there's nothing to save. Undo already
@@ -62,15 +61,15 @@ keeps up.
 
 ## 4. Cancel shouldn't throw anything away
 
-Here's where the idea turns. If Undo can take any mark back, then
-canceling is just another mark.
+If Undo can take any mark back, then canceling is another mark.
 
 Press **Escape** in a panel and it does what Escape has always meant: it
 cancels. Everything you did since the panel opened is taken back, and the
 panel closes. But the tool records that cancel as one more step, the way
 it records any edit. A small note says *Changes discarded*, with an
-**Undo** button. Press it, now or ten edits from now, and the work comes
-back, exactly as you left it.
+**Undo** button. Press it, and the work comes back, exactly as you left it. Keep working
+and the cancel stays in the history like any other step: step back to it
+with Undo, and the work returns.
 
 In a painting, a pentimento is an earlier stroke the artist painted over.
 Look closely at an old canvas and you can sometimes still see it beneath
@@ -91,7 +90,8 @@ Canceling a change is a choice, and you can take it back. Walking away
 isn't a choice at all. You got interrupted, the phone rang, the tab
 closed. So when you leave a form like that, the tool keeps what you typed
 as a draft, and tells you so when you return: *Unsaved draft from 3:42*,
-with a way to discard it. Nothing asks *Discard changes?* on the way out.
+with a way to discard it. Escape and a tap outside work the same way here: they close the form and
+keep the draft. Nothing asks *Discard changes?* on the way out.
 The one exception is a secret, a password or a key, which the tool never
 keeps behind your back.
 
@@ -103,10 +103,9 @@ Halfway through, you change your mind about the whole thing and press
 Escape. The panel closes, the phrase is plain text again, and a note says
 *Changes discarded*.
 
-You keep working: a new title, a tighter bullet. Five minutes later you
-realize the link was right after all. You press Undo until you reach the
-discard, and the link is back, the half-fixed URL included, exactly as you
-left it. Then you open the panel again, finish the fix, and press Done.
+A second later you realize the link was right after all. You press Undo,
+and the link is back, the half-fixed URL included, exactly as you left
+it. Then you open the panel again, finish the fix, and press Done.
 
 Nothing in that story asked you a question. Nothing in it was lost.
 
@@ -133,8 +132,7 @@ own:
 Some things can't come back, and pretending otherwise is the one dishonest
 move this philosophy could make. A message that's been sent has been read.
 A payment has moved. A file deleted from someone else's shared folder is
-gone from their screen, whatever your history says. Work that takes an
-hour can't be undone in a second either.
+gone from their screen, whatever your history says. A job that took an hour to run can't be taken back in a second either.
 
 Those are the moments that deserve a question, and a good one: what will
 happen, to whom, and a button that names it. Because the tool asks so
@@ -147,8 +145,8 @@ Undo is a promise. Where you can't keep it, say so.
 The painters who left pentimenti weren't careless. They were confident enough to try
 a stroke, look at it, and paint over it, knowing the canvas would hold. A
 good tool gives people that same confidence. Every mark can be taken back,
-so the tool acts first, asks only when it cannot, and never throws your
-work away, not even when you cancel.
+so the tool acts first, asks only when it cannot, and doesn't throw your
+work away when you cancel.
 
 ---
 
