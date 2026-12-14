@@ -2292,7 +2292,6 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 		// Every character the handout draws, so one subset per face covers it.
 		const text = [deckTitle, ...slides.flatMap((s) => [s.title, ...s.notes]), 'SLIDE 0123456789 · CONTINUED AFTER THIS PAGE OF'].join(' ');
 		const faces = readFontFaces(doc);
-		const STANDARD = { note: 'Helvetica', head: 'Helvetica', title: 'Times-Bold', label: 'Courier' };
 		const bytesOf = new Map();
 		const bytesFor = async (url) => {
 			if (!bytesOf.has(url)) bytesOf.set(url, new Uint8Array(await (await fetch(url)).arrayBuffer()));
@@ -2314,8 +2313,8 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 					}
 				}
 			}
-			// No face of the deck's could be read: a standard face, which draws what it can encode and leaves the rest out.
-			embedded[role] = chain.length ? chain : [STANDARD[role]];
+			// The writer ends every chain in a standard face, so a deck whose faces cannot be read still prints its words.
+			embedded[role] = chain;
 		}
 		const sheet = resolveHandoutSheet(w, h, { paper: opts?.paper, orientation: opts?.orientation });
 		const bytes = await writeHandoutPdf({

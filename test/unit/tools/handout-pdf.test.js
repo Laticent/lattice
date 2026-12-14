@@ -118,3 +118,36 @@ test('a fallback face that holds none of the text is skipped, not fatal', async 
 	});
 	assert.equal((await pdfLib.PDFDocument.load(bytes)).getPageCount(), 1);
 });
+
+test('a deck whose only readable face is a symbols file still prints its words, each run after the last', async () => {
+	const fs = require('node:fs');
+	const fontkit = createRequire(path.join(ROOT, 'docs/package.json'))('@pdf-lib/fontkit');
+	const { createFontSubsetter } = await import(pathToFileURL(path.join(ROOT, 'lib/core/pdf-compose/font-subset.mjs')).href);
+	const subset = await createFontSubsetter(fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm', { paths: [ROOT] })));
+	const symbols = await subset(fs.readFileSync(path.join(ROOT, 'assets/fonts/lattice-symbols-inter.woff2')), 'Growth → done.', { wght: 400 });
+	const { writeHandoutPdf } = await import(WRITER);
+	const bytes = await writeHandoutPdf({
+		pdfLib, fontkit, deckPdf: null, sheet: { W: 612, H: 792 }, geom: { w: 1280, h: 720 }, deckTitle: 'T',
+		slides: [{ title: 'G', notes: ['Growth → done.'] }],
+		faces: { note: [symbols], title: [symbols], label: [symbols], head: [symbols] },
+		colors: { ink: '#333', head: '#111', muted: '#666', rule: '#999', accent: '#555' },
+	});
+	// Every text run with the x pdf-lib places it at (`1 0 0 1 x y Tm` then the run).
+	const doc = await pdfLib.PDFDocument.load(bytes);
+	const c = doc.getPages()[0].node.Contents();
+	const streams = c instanceof pdfLib.PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+	const runs = [];
+	for (const s of streams) {
+		const raw = Buffer.from(s.getContents());
+		let body;
+		try { body = zlib.inflateSync(raw).toString('latin1'); } catch { body = raw.toString('latin1'); }
+		for (const m of body.matchAll(/1 0 0 1 ([\d.-]+) ([\d.-]+) Tm\s*<([0-9A-Fa-f]+)> Tj/g)) runs.push({ x: +m[1], y: +m[2], hex: m[3] });
+	}
+	const text = (r) => Buffer.from(r.hex, 'hex').toString('latin1');
+	const growth = runs.find((r) => text(r) === 'Growth ');
+	const done = runs.find((r) => text(r) === ' done.');
+	assert.ok(growth && done, `the words print in the standard face: ${runs.map(text).join('|')}`);
+	const arrow = runs.find((r) => r.y === growth.y && r.x > growth.x && r.x < done.x);
+	assert.ok(arrow, 'the symbol run sits between the words on their line');
+	assert.equal(done.y, growth.y);
+});

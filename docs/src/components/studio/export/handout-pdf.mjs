@@ -49,7 +49,8 @@ export function fontRuns(text, chain) {
  * @param {Record<'note'|'title'|'label'|'head', Array<Uint8Array|string>|Uint8Array|string>} a.faces
  *   each role's faces in fallback order, as TTF bytes to embed (with `fontkit`) or a pdf-lib StandardFonts name. Each
  *   character is drawn in the first face that has it (the deck's own font stack: a symbol its text face lacks comes from
- *   Lattice Symbols); a character no face has is left out rather than fail the whole PDF.
+ *   Lattice Symbols); the chain always ends in a standard face, and a character no face has is left out rather than fail
+ *   the whole PDF.
  * @param {{ ink: string, head: string, muted: string, rule: string, accent: string }} a.colors  CSS colors
  * @param {string} a.deckTitle  the running head's words
  * @param {object} [a.meta]  { title, author } for the document's info
@@ -62,8 +63,10 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 	if (meta.title) doc.setTitle(meta.title);
 	if (meta.author) doc.setAuthor(meta.author);
 	const embed = async (f) => (typeof f === 'string' ? doc.embedFont(f) : doc.embedFont(f, { subset: false }));
-	// A role's fallback chain: every face it may draw from, with the code points each one has.
-	const chainOf = async (list) => {
+	// A role's fallback chain: every face it may draw from, with the code points each one has, ending in a standard face, so
+	// a deck whose own faces cannot be read (or only its symbol files can) still prints its words.
+	const STANDARD = { note: pdfLib.StandardFonts.Helvetica, head: pdfLib.StandardFonts.Helvetica, title: pdfLib.StandardFonts.TimesRomanBold, label: pdfLib.StandardFonts.Courier };
+	const chainOf = async (list, standard) => {
 		const out = [];
 		for (const f of Array.isArray(list) ? list : [list]) {
 			try {
@@ -76,13 +79,18 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 				// A face pdf-lib cannot read is left out of the chain.
 			}
 		}
-		if (!out.length) {
-			const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+		if (!(Array.isArray(list) ? list : [list]).includes(standard)) {
+			const font = await doc.embedFont(standard);
 			out.push({ font, has: new Set(font.getCharacterSet()) });
 		}
 		return out;
 	};
-	const F = { note: await chainOf(faces.note), title: await chainOf(faces.title), label: await chainOf(faces.label), head: await chainOf(faces.head) };
+	const F = {
+		note: await chainOf(faces.note, STANDARD.note),
+		title: await chainOf(faces.title, STANDARD.title),
+		label: await chainOf(faces.label, STANDARD.label),
+		head: await chainOf(faces.head, STANDARD.head),
+	};
 	const runsOf = fontRuns;
 	const widthOf = (text, chain, size) => runsOf(text, chain).reduce((w, r) => w + r.face.font.widthOfTextAtSize(r.t, size), 0);
 	const C = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, pdfColor(pdfLib, v)]));

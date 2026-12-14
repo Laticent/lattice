@@ -738,7 +738,12 @@ export function PrintOptionsPanel({
 
 			<section className="space-y-1">
 				<h3 className="text-[15px] font-semibold text-[var(--text-heading)]">Print deck</h3>
-				<p className="text-[12px] text-muted-foreground">Every slide is scaled to fit its page, centered — never cropped. The PDF is built when you print or download.</p>
+				<p className="text-[12px] text-muted-foreground">
+					{handout
+						? 'Each slide prints with its handout notes, never its speaker notes; long notes continue on the next page.'
+						: 'Every slide is scaled to fit its page, centered — never cropped.'}{' '}
+					The PDF is built when you print or download.
+				</p>
 			</section>
 
 			<OffFencesNotice source={source} onWrite={onWrite} />
