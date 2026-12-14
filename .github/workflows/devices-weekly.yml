@@ -1,0 +1,40 @@
+name: Devices weekly
+
+# The weekly real-device pass (owner's plan, studio-watch PR4, 2026-12-14): once a week, dispatch the platform
+# suites that cover the `devices` journeys in docs/e2e-live/journeys.ts on iOS Simulator Safari (iPhone) and
+# Windows Edge. platform-suites.yml stays dispatch-only; this workflow only dispatches it, so its triage, its
+# supervisor's one re-run of a job that never started, and its "Nightly platform suites failed" issue all
+# apply unchanged. No email, no page.
+#
+# JOURNEY -> SUITE (iPhone unless named)
+#   J1 open, J2 text survives reload, J8 PDF  studio-journeys-edge-windows (Edge; iOS: none yet, see below)
+#   J3 undo, redo                             ios-safari-undo-iphone
+#   J5 storage holds what was written        ios-safari-chat-storage-iphone
+#   J7 import a picture                       ios-safari-photo-iphone
+#   J9 present                                ios-safari-present-landscape-iphone
+# Not on iOS yet: J1, J2, J4 and J8 need a Studio journey probe for the Simulator
+# (followups.d/4221-p2-ios-studio-journey-probe.md).
+#
+# COST. The repository is public, so GitHub-hosted macOS and Windows minutes are free.
+on:
+  schedule:
+    - cron: '23 13 * * 2' # Tuesdays 13:23 UTC, clear of the nightly cluster and of Monday merges
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # dispatch platform-suites.yml; nothing else
+    steps:
+      - name: Dispatch the weekly device suites
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUITES: studio-journeys-edge-windows,ios-safari-undo-iphone,ios-safari-chat-storage-iphone,ios-safari-photo-iphone,ios-safari-present-landscape-iphone
+        run: |
+          gh workflow run platform-suites.yml --repo "${{ github.repository }}" --ref main -f suites="$SUITES"
+          echo "Dispatched platform-suites.yml on main: $SUITES" >> "$GITHUB_STEP_SUMMARY"
