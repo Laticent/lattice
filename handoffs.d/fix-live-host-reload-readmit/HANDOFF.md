@@ -9,11 +9,11 @@ tags: []
 line: live-host-reload
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:16:01Z
-budget: 0 agent runs (Opus)
+updated: 2026-12-14T03:46:40Z
+budget: 1 agent run (Opus)
 goal: a reloaded host keeps its guests and heir
-waits_on: none
-unblocks: retiring the follow-up note
+waits_on: PR 4173 (unit shard 4/4 hang-watcher) and the deck-outline flake (flake desk)
+unblocks: none
 ---
 
 ## Where it stands
@@ -23,7 +23,7 @@ debounce, and pagehide writes only the last sealed save, so a reload in that sec
 (#4035/#4055 do not touch live-controller.ts). Failing arm and repeat-under-load evidence are in the PR body.
 
 ## Open questions
-- Follow-up note: #4177 (Storage A, fix/live-relays) adds it. Asked Storage A to drop it; if #4177 lands first, retire it here.
+None. #4177 merged; the follow-up note is retired here and §8 of 2026-12-11-studio-csp.md names #4179.
 
 ## Next steps, in order
 1. **P1 · Drive #4179 to a VERY HIGH card**
