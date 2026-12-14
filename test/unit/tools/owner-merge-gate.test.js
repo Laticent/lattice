@@ -648,3 +648,13 @@ test('a stray "#" in a typed merge list is a typo, not the end of the list (real
   assert.deepEqual([...g.namedPrs('merge #4083 # 120 files changed')], [4083], 'a stray # never makes a count a PR');
   for (const t of ['merge #4083\n## 4116 notes', 'merge #4083\n# 4116 broke main', 'merge #4083\n4116 broke main']) assert.deepEqual([...g.namedPrs(t)], [4083], `a line break ends the list: ${JSON.stringify(t)}`);
 });
+
+test('talk about a stop word is not a stop; a real stop still is (gap 5, owner pick A, 2026-12-14)', () => {
+  // The failing arm: before pick A this design note revoked the owner's live words for #4151 and #4158.
+  const note = 'in the library save and cancel might make sense, in other places apply makes sense (chat)...';
+  assert.equal(live([typed('merge #3810'), typed(note, T1)], 3810), true, note);
+  assert.equal(live([typed('merge #3810'), typed('the button should say cancel or apply', T1)], 3810), true);
+  for (const t of ['cancel', 'cancel that', 'hold on', 'please hold', 'I think we should stop', 'we need to pause', 'cancel the merges', 'hey stop', 'put a hold on it', 'a stop for now', 'say stop']) {
+    assert.equal(live([typed('merge #3810'), typed(t, T1)], 3810), false, t);
+  }
+});
