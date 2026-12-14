@@ -123,3 +123,30 @@ test('a break never leaves one line behind or carries one line over', async () =
 	assert.equal(widow.rest[1].length, 3);
 	assert.equal(widow.more, true);
 });
+
+// Prose, not tokens: words of a real note's length (5 characters on average), so capacity reads as it prints.
+const PROSE = 'The cohort grew because activation moved earlier in the trial and the sales team followed up within two days of signup which lifted paid conversion across every region we measured this quarter'.split(' ');
+const prose = (n) => Array.from({ length: n }, (_, i) => PROSE[i % PROSE.length]).join(' ');
+const SHEETS = { 'letter portrait': [612, 792], 'letter landscape': [792, 612], 'A4 portrait': [595, 842], 'A4 landscape': [842, 595] };
+
+test('a longer note never takes more pages than a shorter one', async () => {
+	const { layoutHandout } = await import(MOD);
+	for (const [name, [W, H]] of Object.entries(SHEETS)) {
+		let last = 0;
+		for (let n = 10; n <= 400; n += 10) {
+			const pages = layoutHandout([{ title: 'Activation moved paid conversion', notes: [prose(n)] }], { W, H, gw: 1280, gh: 720, fonts }).length;
+			assert.ok(pages >= last, `${name}: ${n} words took ${pages} pages, ${n - 10} took ${last}`);
+			last = pages;
+		}
+	}
+});
+
+test('a short note one column cannot hold under the slide goes to two columns, not a continued page', async () => {
+	const { layoutHandout, LONG_LINES } = await import(MOD);
+	const [page, ...rest] = layoutHandout([{ title: 'Activation', notes: [prose(100)] }], { W: 792, H: 612, gw: 1280, gh: 720, fonts });
+	assert.equal(rest.length, 0, 'one sheet');
+	assert.equal(page.cols, true);
+	assert.ok(page.lines.length <= LONG_LINES * 2);
+	assert.equal(page.lines.map((l) => l.t).join(' '), prose(100));
+});
+

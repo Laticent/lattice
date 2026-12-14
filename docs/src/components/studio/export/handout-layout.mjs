@@ -213,12 +213,15 @@ export function layoutHandout(slides, { W, H, gw, gh, fonts, share = LANDSCAPE_S
 		}
 		const L = sheetLayout(W, H, gw, gh, true, share);
 		const titleLines = breakLines(s.title || `Slide ${i + 1}`, L.header.w, fonts.title);
-		// A long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages.
-		const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
-		const cols = Boolean(L.notes.colW) && lineCount(single) > LONG_LINES;
-		const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
+		// A long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages. So is a
+		// shorter one that one column cannot hold on its sheet: a landscape sheet has about 8 lines under the slide, and
+		// a 100-word note set in one column spilled onto a continued page that two columns did not need.
 		const top = L.notes.below ? L.notes.y + headerHeight(titleLines.length) : L.notes.y;
-		let { placed, rest, more } = fillBox(paras, L.notes, L.notes.bottom - top, cols);
+		const room = L.notes.bottom - top;
+		const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
+		const cols = Boolean(L.notes.colW) && (lineCount(single) > LONG_LINES || !fitsAll(single, room));
+		const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
+		let { placed, rest, more } = fillBox(paras, L.notes, room, cols);
 		pages.push({ kind: 'sheet', index: i, ...L, cols, titleLines, linesTop: top, lines: placed, more });
 		while (rest.length) {
 			const C = continuedLayout(W, H, gw, gh, share);
