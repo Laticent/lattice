@@ -33,7 +33,7 @@ theme: indaco
 ## Three.
 `;
 
-test('Print builds a PDF and opens it in two taps, never calling print() @gecko @webkit-phone', async ({ page }) => {
+test('Print builds a PDF and opens it in two taps, never calling print() @gecko @webkit-phone @journey-8', async ({ page }) => {
 	await page.addInitScript(() => {
 		const top = window.top as unknown as { __printCalls?: number; __opened?: string[] };
 		// Any frame's print() is the route this test rules out: count it rather than open a dialog.

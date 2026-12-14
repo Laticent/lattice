@@ -94,7 +94,9 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
   `@smoke` subset on `desktop` and the `@phone-smoke` subset on `webkit-phone`
-  (`npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly.
+  (`npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly. In the merge queue,
+  `studio-journeys` (BLOCKING) runs every test tagged `@journey-<n>` on `desktop` and `webkit-phone`: one or two
+  tests for each of the 13 core journeys in `docs/e2e-live/journeys.ts`, and the typed-text invariants.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
@@ -118,6 +120,9 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   Tag a test `@smoke` when a regression there would reach users before the nightly caught it. Tag it
   `@phone-smoke` when the phone or WebKit is where it breaks; a WebKit-only test carries `@phone-smoke` alone.
   Each tag costs every PR that test's run time, and the job's cap is 20 min.
+- **A core journey is tagged `@journey-<n>`**, with `n` its id in `docs/e2e-live/journeys.ts`. Tag a test that
+  proves the journey end to end, cheaply; `test/unit/tools/journey-tags.test.js` fails when a journey has none. Each
+  tag costs every merge-queue group that test's run time, and the job's budget is about 6–8 min.
 
 ## Experience tier
 

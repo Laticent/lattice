@@ -36,7 +36,7 @@ async function addPng(page: Page, name: string, size: { w: number; h: number; co
 	await expect(dialog).toHaveCount(0);
 }
 
-test('@smoke a Library photo paints in the live preview, and deleting it falls back to the stand-in @crosswidth @webkit-tablet @gecko', async ({ page }, testInfo) => {
+test('@smoke a Library photo paints in the live preview, and deleting it falls back to the stand-in @crosswidth @webkit-tablet @gecko @journey-10', async ({ page }, testInfo) => {
 	test.slow();
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });

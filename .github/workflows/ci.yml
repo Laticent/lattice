@@ -115,6 +115,10 @@ permissions:
 #   studio-smoke           89   342s   364s   829s    15m     1.1x  <-- thin (cap raised to 20m on 2026-10-22, see below)
 #   ci                     99     5s     7s    11s     5m    27.3x
 #
+#   studio-journeys (added 2026-12-14, studio-watch PR2): merge queue only, not in the sample above. Cap 15m is
+#     ~2x an estimate of ~7 min: ~3 min of install and build (studio-smoke's measured steps) and ~4 min of tests
+#     (20 journey tests + 12 invariant runs on 2 workers, timed locally). Re-derive it from real queue runs.
+#
 #   player-webkit (added 2026-09-29, PR #2494): not in the sample above. Cap 12m is
 #     ~3.4x an estimate of ~3.5 min, built from measured parts rather than a run:
 #     webkit-baselines-nightly's install steps on this runner (npm ci 22s, docs
@@ -1344,6 +1348,76 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # ── Studio journeys + invariants (BLOCKING, merge queue only) ──
+  # The 13 core journeys (one or two tests each, tagged `@journey-<n>`, numbered as in the studio-watch journey list,
+  # docs/e2e-live/journeys.ts) and the "typed text is never lost" invariants
+  # (docs/e2e/typed-text-invariant.spec.ts), on every merge-queue group. The owner chose this (studio-watch plan,
+  # 2026-12-14): a PR that breaks a journey or loses typed text never reaches main, where #4209 once landed with CI green.
+  # Merge queue ONLY: the PR side already has `studio-smoke` (advisory), and the queue tests the exact tree that merges.
+  # BLOCKING: listed in `ci`'s needs below. An advisory job in the queue reaches no one (studio-smoke's note).
+  # Budget about 6-8 min: ~3 min of install and build, then ~4 min of tests on 2 workers (desktop Chromium for the
+  # journeys, plus WebKit at a phone's size for the invariants and the tests tagged for it). `--retries=0`, as #34 asks.
+  studio-journeys:
+    needs: changes
+    if: github.event_name == 'merge_group'
+    # Pinned to ubuntu-24.04 for the reason studio-smoke gives (Playwright 1.56.1 cannot install browsers on 26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+      # Root deps: the Studio imports lib/core, which needs ROOT node_modules, and `npm ci` builds the root dist/
+      # through `prepare` (studio-smoke's note).
+      - name: Install root deps
+        run: npm ci
+        timeout-minutes: 10
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - name: Install docs deps
+        run: npm ci
+        timeout-minutes: 10
+        working-directory: docs
+      # Two calls, one per browser: each is a row apt-cache-warm.yml keeps warm on main, so a queue run restores both
+      # and saves nothing under its throwaway queue ref (#3656). One `chromium webkit` call keys an entry no row warms.
+      - name: Install Playwright Chromium, from the cache
+        timeout-minutes: 3
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+      - name: Install Playwright WebKit, from the cache
+        timeout-minutes: 3
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: Build the docs site for e2e
+        run: npm run build:e2e
+        timeout-minutes: 5
+        working-directory: docs
+      - name: Run the core journeys and the invariants
+        run: npx playwright test --project=desktop --project=webkit-phone --grep @journey- --retries=0
+        timeout-minutes: 8
+        working-directory: docs
+        env:
+          CI: 'true'
+          E2E_RECORD: 'off'
+          E2E_PREBUILT: '1'
+      - name: Upload Playwright report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-journeys-${{ github.run_id }}
+          path: |
+            docs/playwright-report/**
+            docs/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
   # ── The exported player with scripts off, in WebKit ─────────────────────
   # iOS Quick Look opens an exported player with JavaScript off, and Quick Look is
   # WebKit. `integration` already runs player-no-js.test.js in Chromium on every code
@@ -1443,10 +1517,12 @@ jobs:
   # report; they just don't gate. Visual correctness gates via the semantic-invariant
   # suite in `integration`; `studio-smoke` promotes into `needs` only after a nightly
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.
+  # `studio-journeys` IS in needs, on the owner's call (studio-watch plan, 2026-12-14): the queue's journeys and
+  # typed-text invariants block a merge. It runs in the merge queue only, so it reads `skipped` on a PR run.
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit]
+    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1459,7 +1535,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1557,7 +1633,8 @@ jobs:
           tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
-                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
+                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}" \
+                 "studio-journeys=${{ needs.studio-journeys.result }}")
           # FAILURES FIRST, then cancellations. When a failing leg cancels its siblings (fail-fast, on in the
           # merge queue), a tier cut off by that cancel can read `cancelled` beside the one that failed. Checked in one fixed order, the gate would blame whichever
           # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
@@ -1573,9 +1650,10 @@ jobs:
           # place it can run at all. There, `code` is forced true and nothing may skip it: a skipped
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
           if [ "${{ github.event_name }}" = "merge_group" ]; then
-            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}"; do
+            # The journeys and invariants run in the queue only too (studio-watch, 2026-12-14): a skip there drops them.
+            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" "studio-journeys=${{ needs.studio-journeys.result }}"; do
               if [ "${leg#*=}" = "skipped" ]; then
-                echo "::error::${leg%%=*} was skipped in the merge queue, the only place the render tier runs"
+                echo "::error::${leg%%=*} was skipped in the merge queue, the only place it runs"
                 exit 1
               fi
             done
