@@ -12,9 +12,9 @@ tags:
 line: dry
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:15:41Z
+updated: 2026-12-14T02:17:44Z
 budget: 4 agent runs (Opus)
-goal: a measured DRY assessment, then the owner-approved lean plan (3 PRs) shipped with its guards
+goal: the lean DRY plan shipped, guards first
 waits_on: "CI green on the head, then the merge of #4158"
 unblocks: plan PRs 2 and 3; the lib cycle row to 0
 ---
@@ -34,7 +34,7 @@ The card is HIGH, and its ceiling is `device: iPhone`. The owner's extra raise r
 None. The owner chose per-function complexity (a) in this session.
 
 ## Next steps, in order
-1. **P1 · get CI green on the head, post the card, send `card ready #4158 <sha>`**
+1. **P1 · CI green, then the card**
    - why: until it merges, main is ungated and drifts
    - where: PR 4158
    - done when: ci green on the head; card posted
