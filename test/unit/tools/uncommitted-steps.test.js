@@ -177,6 +177,9 @@ const EXPECTED_PR_OWNED = new Set([
   // dist/command-center-kit/. But its --check validates the committed engineering/kit/ sources (leaks,
   // budgets, links, manifest), so tagging it uncommitted would drop that gate from build:check: PR-owned.
   'build-command-center-kit.mjs', // engineering/kit (validated), dist/command-center-kit (written)
+  // Measured 2026-12-13 (run it alone, `git status`): its whole write set is .claude/hooks/owner-merge-gate.mjs,
+  // which git tracks — the hook runs it from origin/main — so it is PR-owned.
+  'build-merge-gate.mjs', // .claude/hooks/owner-merge-gate.mjs
   'build-chart-registry.js', // lib/plugins/chart-family/shared/chart-registry.generated.js
   'build-chart-finish-css.js', // lib/plugins/chart-family/chart-family.styles.generated.css
   // Measured 2026-09-27: writes exactly lib/plugins/grammar.generated.mjs and
