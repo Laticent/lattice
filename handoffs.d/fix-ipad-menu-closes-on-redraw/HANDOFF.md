@@ -21,7 +21,8 @@ unblocks: none
 - Local WebKit, Chromium, and Chromium at 12x CPU throttle: the menu opens and stays open; at 12x it opens 5.4 s after the tap (lazy body chunk). No close reproduced.
 - The pre-paint skeleton's inert ☰ stays up ~2.3 s; the real trigger exists from ~1.2 s.
 - Added `docs/scripts/ios-safari/menu-open-probe.js` (PROBE=menu-open, iPad only): opens ☰ at the first live trigger and logs a 30 s timeline.
-- Dispatched the warm macOS harness on #4169 (run 49186345363) to get the simulator timeline.
+- Local failing arm for one candidate: a <700px flip for two frames closes the open ☰ for good (StudioShell `if (mobile) setMenuOpen(false)`).
+- Harness ready on #4169 (run 49186345363); posted `/harness sh` running PROBE=menu-open 3x on the iPad (comment 7685098748). Awaiting reply.
 
 ## Open questions
 None.
