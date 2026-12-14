@@ -1,0 +1,272 @@
+import { expect, type Page } from '@playwright/test';
+import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { deckEditorText, onVault, showEditor, test, type } from './vault-profile';
+
+// THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
+// deck, waits until the vault holds it, does ONE risky thing (reload, delete another deck, delete the open deck,
+// switch decks mid-edit, edit in a second tab, run out of storage), and then checks two things:
+//   1. the sentence is still in the deck it was typed into, after a reload;
+//   2. no other deck changed: every other deck file in the vault has the same SHA-256 as before.
+// The second check is what catches the #4209 shape: a delete that wrote one deck's text over the next deck.
+//
+// The shipped store: decks in the storage vault, each test in its own persistent profile (vault-profile.ts).
+// Every wait is on a signal (#32). `webkit-phone` is Linux WebKit at an iPhone's size, NOT iOS: iOS Safari stays
+// UNVERIFIED. The audit that asked for these: studio-watch, 2026-12-14 (gap 3, "paths, not invariants").
+
+test.describe.configure({ timeout: 180_000 });
+
+/** Every deck file in the vault, path → SHA-256 of its text. Deleted records are left out. */
+function vaultDecks(page: Page): Promise<Record<string, string>> {
+	return page.evaluate(async () => {
+		const db: IDBDatabase = await new Promise((res, rej) => {
+			const r = indexedDB.open('lattice-vault');
+			r.onsuccess = () => res(r.result);
+			r.onerror = () => rej(r.error);
+		});
+		const out: Record<string, string> = {};
+		if (!db.objectStoreNames.contains('entries')) {
+			db.close();
+			return out;
+		}
+		await new Promise<void>((res) => {
+			const q = db.transaction('entries').objectStore('entries').openCursor();
+			q.onsuccess = () => {
+				const c = q.result;
+				if (!c) return res();
+				const rec = c.value as { sha256?: string; deleted?: boolean };
+				const path = String(c.key);
+				if (/^Decks\/[^/]+\.md$/.test(path) && !rec.deleted && rec.sha256) out[path] = rec.sha256;
+				c.continue();
+			};
+			q.onerror = () => res();
+		});
+		db.close();
+		return out;
+	});
+}
+
+/** The open deck's id, from the Studio's own record of it. */
+const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId as string | undefined);
+
+/** The SHA-256 of the editor's text, the way the vault hashes a deck file. */
+async function editorSha(page: Page): Promise<string> {
+	const text = await deckEditorText(page);
+	return page.evaluate(async (t) => {
+		const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t ?? ''));
+		return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	}, text);
+}
+
+/** Settled: the vault's file for the open deck holds exactly what the editor shows. The save signal. */
+async function saved(page: Page): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				const id = await activeId(page);
+				const decks = await vaultDecks(page);
+				return !!id && decks[`Decks/${id}.md`] === (await editorSha(page));
+			},
+			{ timeout: 30_000 },
+		)
+		.toBe(true);
+}
+
+/** A sentence no deck holds by chance, unique to the test. */
+const sentence = (what: string) => `Typed before ${what}: ${test.info().project.name} ${test.info().repeatEachIndex}.`;
+
+/** Open the Studio on the shipped store. */
+async function open(page: Page): Promise<void> {
+	await onVault(page);
+	await gotoStudio(page);
+	await showEditor(page);
+}
+
+/** A new deck titled `title`, open and saved in the vault. Returns its id. */
+async function newDeck(page: Page, title: string, body = '- first line'): Promise<string> {
+	const before = await activeId(page);
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expectNotice(page, 'New deck created');
+	await expect.poll(() => activeId(page)).not.toBe(before);
+	await type(page, `# ${title}\n\n${body}`);
+	await saved(page);
+	return (await activeId(page)) as string;
+}
+
+/** Open the deck titled `title` from the switcher. */
+async function switchTo(page: Page, title: string): Promise<void> {
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem').filter({ hasText: title }).first().click();
+	await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+/** Delete the deck titled `title` from the switcher. The row's trash button shows on hover, which touch has none of,
+ *  so the click goes to the button itself (as decks.spec.ts does). */
+async function deleteDeck(page: Page, title: string): Promise<void> {
+	await deckSwitcher(page).click();
+	await expect(page.getByRole('menuitem').filter({ hasText: title }).first()).toBeVisible();
+	await page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click');
+	await expectNotice(page, 'Deck deleted');
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+/** Reload and wait for the Studio to paint again (`reload` returns at the load event, before it hydrates, F3). */
+async function reload(page: Page): Promise<void> {
+	await page.reload();
+	await waitForStudioPaint(page);
+	await showEditor(page);
+}
+
+/** Every deck in `before` other than `except` is unchanged in the vault now. */
+async function othersUnchanged(page: Page, before: Record<string, string>, except: string[]): Promise<void> {
+	const skip = new Set(except.map((id) => `Decks/${id}.md`));
+	const now = await vaultDecks(page);
+	for (const [path, sha] of Object.entries(before)) if (!skip.has(path)) expect(now[path], `${path} changed`).toBe(sha);
+}
+
+// One body, two runs: `@smoke @gecko` runs on desktop Chromium AND Firefox (and in the PR's desktop smoke job);
+// `@webkit-phone @phone-smoke` runs on WebKit at a phone's size (and in the PR's phone smoke job). The desktop
+// project's grepInvert leaves a WebKit-tagged title to the WebKit project.
+for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe(`typed text is never lost ${tag}`, () => {
+	test('across a reload', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const id = await newDeck(page, 'Reload deck');
+		const said = sentence('a reload');
+		await type(page, `\n- ${said}`);
+		await saved(page);
+		const before = await vaultDecks(page);
+		await reload(page);
+		expect(await activeId(page)).toBe(id);
+		await expect.poll(() => deckEditorText(page)).toContain(said);
+		await othersUnchanged(page, before, []);
+	});
+
+	test('when another deck is deleted', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const other = await newDeck(page, 'Other deck');
+		const id = await newDeck(page, 'Kept deck');
+		const said = sentence('a delete');
+		await type(page, `\n- ${said}`);
+		await saved(page);
+		const before = await vaultDecks(page);
+		await deleteDeck(page, 'Other deck');
+		expect(await activeId(page)).toBe(id);
+		await expect.poll(() => deckEditorText(page)).toContain(said);
+		await reload(page);
+		await expect.poll(() => deckEditorText(page)).toContain(said);
+		await expect.poll(async () => Object.keys(await vaultDecks(page))).not.toContain(`Decks/${other}.md`);
+		await othersUnchanged(page, before, [other]);
+	});
+
+	// THE MODEL CASE (#4209): deleting the open deck once kept its text in the editor under the next deck's id, and
+	// the next save wrote it over that deck. The deck that holds the sentence is the newest other deck, so it is the
+	// one the Studio opens next: the sentence is what the bug would overwrite.
+	test('when the open deck is deleted', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const id = await newDeck(page, 'Kept deck');
+		const said = sentence('the open deck was deleted');
+		await type(page, `\n- ${said}`);
+		await saved(page);
+		const doomed = await newDeck(page, 'Doomed deck', '- delete me');
+		const before = await vaultDecks(page);
+		await deleteDeck(page, 'Doomed deck');
+		await expect.poll(() => activeId(page)).not.toBe(doomed);
+		await expect.poll(() => deckEditorText(page)).not.toContain('delete me');
+		// The person keeps typing in whatever deck opened: that keystroke is the save that once overwrote it.
+		const next = (await activeId(page)) as string;
+		const more = sentence('the next keystroke');
+		await type(page, `\n- ${more}`);
+		await saved(page);
+		await reload(page);
+		await expect.poll(() => deckEditorText(page)).toContain(more);
+		expect(await deckEditorText(page)).not.toContain('delete me');
+		if (next !== id) await switchTo(page, 'Kept deck');
+		await expect.poll(() => deckEditorText(page)).toContain(said);
+		expect(await deckEditorText(page)).not.toContain('delete me');
+		await othersUnchanged(page, before, [doomed, next]);
+	});
+
+	test('when the deck is switched before the save lands', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const other = await newDeck(page, 'Other deck');
+		const id = await newDeck(page, 'Typed deck');
+		const before = await vaultDecks(page);
+		const said = sentence('a deck switch');
+		// No wait for the save: the switch starts while the edit is still on its way to the vault.
+		await type(page, `\n- ${said}`);
+		await switchTo(page, 'Other deck');
+		await expect.poll(() => activeId(page)).toBe(other);
+		await expect.poll(() => deckEditorText(page)).not.toContain(said);
+		await reload(page);
+		expect(await deckEditorText(page)).not.toContain(said);
+		await switchTo(page, 'Typed deck');
+		await expect.poll(() => activeId(page)).toBe(id);
+		await expect.poll(() => deckEditorText(page)).toContain(said);
+		await othersUnchanged(page, before, [id]);
+	});
+
+	test('when a second tab edits the same deck', async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const id = await newDeck(a, 'Shared deck');
+		const first = sentence('a second tab opened');
+		await type(a, `\n- ${first}`);
+		await saved(a);
+		const before = await vaultDecks(a);
+		const b = await profile.newPage();
+		await open(b);
+		expect(await activeId(b)).toBe(id);
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(first);
+		const second = sentence('typed in tab B');
+		await type(b, `\n- ${second}`);
+		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain(second);
+		const third = sentence('typed in tab A after B');
+		await type(a, `\n- ${third}`);
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(third);
+		await saved(a);
+		await b.close();
+		await reload(a);
+		for (const said of [first, second, third]) await expect.poll(() => deckEditorText(a)).toContain(said);
+		await othersUnchanged(a, before, [id]);
+	});
+
+	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const id = await newDeck(page, 'Full deck');
+		const kept = sentence('storage filled up');
+		await type(page, `\n- ${kept}`);
+		await saved(page);
+		const before = await vaultDecks(page);
+		if (browserName === 'chromium') {
+			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
+			const cdp = await profile.newCDPSession(page);
+			const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+			await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(page.url()).origin, quotaSize: usage });
+		} else {
+			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts measured it):
+			// the vault index's writes throw QuotaExceededError.
+			await page.evaluate(() => {
+				const put = IDBObjectStore.prototype.put;
+				IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+					if (this.transaction.db.name === 'lattice-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
+					return put.apply(this, args);
+				};
+			});
+		}
+		const refused = sentence('the disk was full');
+		await type(page, `\n- ${refused} ${'more words '.repeat(25)}`);
+		await expectNotice(page, /storage is full/, { timeout: 30_000 });
+		// Told, and the typed text is still on screen to copy out.
+		expect(await deckEditorText(page)).toContain(refused);
+		// What the vault held is whole: the deck file still holds the last saved text, and every other deck is as it was.
+		const now = await vaultDecks(page);
+		expect(now[`Decks/${id}.md`]).toBe(before[`Decks/${id}.md`]);
+		await othersUnchanged(page, before, []);
+	});
+});
