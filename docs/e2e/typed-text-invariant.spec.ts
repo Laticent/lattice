@@ -127,8 +127,11 @@ async function othersUnchanged(page: Page, before: Record<string, string>, excep
 
 // One body, two runs: `@smoke @gecko` runs on desktop Chromium AND Firefox (and in the PR's desktop smoke job);
 // `@webkit-phone @phone-smoke` runs on WebKit at a phone's size (and in the PR's phone smoke job). The desktop
-// project's grepInvert leaves a WebKit-tagged title to the WebKit project.
-for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe(`typed text is never lost ${tag}`, () => {
+// project's grepInvert leaves a WebKit-tagged title to the WebKit project. `@journey-<n>` names the core journeys
+// these hold up, numbered as in the studio-watch journey list: 2 (type, survive reload), 4 (switch, delete decks),
+// 5 (two tabs, full storage).
+const JOURNEYS = '@journey-2 @journey-4 @journey-5';
+for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe(`typed text is never lost ${tag} ${JOURNEYS}`, () => {
 	test('across a reload', async ({ profile }) => {
 		const page = await profile.newPage();
 		await open(page);
@@ -199,6 +202,8 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const said = sentence('a deck switch');
 		// No wait for the save: the switch starts while the edit is still on its way to the vault.
 		await type(page, `\n- ${said}`);
+		// On screen, as the person saw it: what they typed is what must survive.
+		expect(await deckEditorText(page)).toContain(said);
 		await switchTo(page, 'Other deck');
 		await expect.poll(() => activeId(page)).toBe(other);
 		await expect.poll(() => deckEditorText(page)).not.toContain(said);
