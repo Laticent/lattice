@@ -23,6 +23,8 @@ export type DeletedItem = {
 	readonly purgeAt: number;
 	/** A small picture to show (a photo's thumbnail or a video's poster, as a data URL), when the record carries one. */
 	readonly thumb?: string;
+	/** A photo's file in the vault: where `pictureOf` reads its picture when the record carries no thumbnail. */
+	readonly file?: string;
 };
 
 const DECK_RE = /^Decks\/([^/]+)\.md$/;
@@ -70,10 +72,23 @@ export async function listDeleted(deps: TrashDeps): Promise<DeletedItem[]> {
 			const row = text === null ? null : deps.parseRecord(text, media);
 			if (!row) continue;
 			const thumb = row.kind === 'image' ? row.thumb : row.poster;
-			out.push({ key: `media:${media}`, kind: row.kind, id: media, name: row.name, deletedAt: e.mtime, purgeAt: e.purgeAt, ...(thumb ? { thumb } : {}) });
+			out.push({ key: `media:${media}`, kind: row.kind, id: media, name: row.name, deletedAt: e.mtime, purgeAt: e.purgeAt, ...(thumb ? { thumb } : {}), ...(row.vault ? { file: row.vault } : {}) });
 		}
 	}
 	return out.sort((a, b) => b.deletedAt - a.deletedAt || (a.key < b.key ? -1 : 1));
+}
+
+/** The most a picture may weigh for the list to read it whole, as a thumbnail (a big photo shows its icon instead). */
+export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+
+/** A deleted photo's own picture, for a row whose record has no thumbnail: its file, from the Trash or still live
+ *  (another photo shares its bytes). Null for a deck, a video, a big file, or bytes that are gone. */
+export async function pictureOf(item: DeletedItem, deps: Pick<TrashDeps, 'vault'>): Promise<Blob | null> {
+	if (item.kind !== 'image' || !item.file) return null;
+	const v = await deps.vault();
+	if (!v) return null;
+	const blob = await v.readDeleted(item.file).catch(() => v.read(item.file as string).catch(() => null));
+	return blob && blob.size <= PICTURE_MAX_BYTES ? blob : null;
 }
 
 /** Why a restore was refused, in words for a notice. */

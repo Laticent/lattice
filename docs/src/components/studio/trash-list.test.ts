@@ -12,7 +12,7 @@ import { LIBRARY_SCOPE, listMedia, type NewMedia, putSyncedRow, saveMedia } from
 import { parseRecord } from './media-sync';
 import { studioVault } from './media-vault';
 import { titleFromSource } from './studio-store';
-import { type DeletedItem, deletedLabel, deleteNow, listDeleted, RestoreRefused, restoreDeleted, type TrashDeps } from './trash-list';
+import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, RestoreRefused, restoreDeleted, type TrashDeps } from './trash-list';
 
 if (typeof localStorage === 'undefined') {
 	const m = new Map<string, string>();
@@ -69,6 +69,18 @@ describe('photos in the Trash', () => {
 		const file = await (await vault()).read(saved.vault as string);
 		expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes(256, 1));
 		expect(await listDeleted(deps)).toEqual([]);
+	});
+
+	it('a deleted photo with no thumbnail in its record shows its own picture, read from the Trash', async () => {
+		const saved = await saveMedia(photo('sketch', bytes(200, 9)), 7);
+		await deleteAsset(saved.id);
+		const [item] = await listDeleted(deps);
+		expect(item.thumb).toBeUndefined();
+		const pic = await pictureOf(item, deps);
+		expect(new Uint8Array(await (pic as Blob).arrayBuffer())).toEqual(bytes(200, 9));
+		expect(await pictureOf({ ...item, kind: 'video' }, deps)).toBeNull();
+		await deleteNow(item, deps);
+		expect(await pictureOf(item, deps)).toBeNull();
 	});
 
 	it('a photo whose name another photo took since refuses, says why, and stays in Deleted', async () => {

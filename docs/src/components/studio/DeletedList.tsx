@@ -4,7 +4,7 @@
 import { FileText, ImageIcon, Trash2, Video } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelEmpty } from '@/components/ui/panel';
-import { type DeletedItem, deletedLabel, deleteNow, listDeleted, RestoreRefused, restoreDeleted, studioTrashDeps, type TrashDeps } from './trash-list';
+import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, RestoreRefused, restoreDeleted, studioTrashDeps, type TrashDeps } from './trash-list';
 
 /** Raise a notice through the shell's listener (lib/notify.ts NOTIFY_ACTION_EVENT): this chunk loads lazily, and
  *  importing the notify kernel from it would reshuffle the first-paint chunks (download.js, the same reason). */
@@ -94,13 +94,19 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 			<ul className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
 					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key}>
-						<Thumb item={item} />
+						<Thumb item={item} deps={deps} />
 						{/* Name and when, full width so the days left never truncate in the narrow sheet; the actions on their own line. */}
 						<span className="flex min-w-0 flex-1 flex-col gap-1.5">
 							<span className="min-w-0">
 								<span className="block truncate text-[12.5px] font-semibold text-[var(--text-heading)]">{item.name}</span>
-								<span className="block text-[11px] leading-snug text-muted-foreground">
-									{KIND_WORD[item.kind]} · {deletedLabel(item, t)}
+								{/* The pieces as a wrapping row with real gaps: the dots read as separators, not as one run of text. */}
+								<span className="flex flex-wrap gap-x-1.5 text-[11px] leading-snug text-muted-foreground">
+									{[KIND_WORD[item.kind], ...deletedLabel(item, t).split(' · ')].map((part, i) => (
+										<React.Fragment key={part}>
+											{i > 0 && <span aria-hidden>·</span>}
+											<span>{part}</span>
+										</React.Fragment>
+									))}
 								</span>
 							</span>
 							{confirming === item.key ? (
@@ -131,9 +137,29 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 	);
 }
 
-function Thumb({ item }: { item: DeletedItem }) {
+function Thumb({ item, deps }: { item: DeletedItem; deps: () => Promise<TrashDeps> }) {
 	const box = 'mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-sm,4px)] border border-border bg-background text-muted-foreground';
-	if (item.thumb) return <img src={item.thumb} alt="" className={`${box} object-cover`} />;
+	// A photo with no thumbnail in its record shows its own picture, read from the Trash (an object URL, freed on unmount).
+	const [url, setUrl] = React.useState<string | null>(null);
+	React.useEffect(() => {
+		if (item.thumb || item.kind !== 'image') return;
+		let made: string | null = null;
+		let live = true;
+		void deps()
+			.then((d) => pictureOf(item, d))
+			.then((b) => {
+				if (!b || !live) return;
+				made = URL.createObjectURL(b);
+				setUrl(made);
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+			if (made) URL.revokeObjectURL(made);
+		};
+	}, [item, deps]);
+	const src = item.thumb ?? url;
+	if (src) return <img src={src} alt="" className={`${box} object-cover`} />;
 	const Icon = item.kind === 'deck' ? FileText : item.kind === 'video' ? Video : ImageIcon;
 	return (
 		<span className={box} aria-hidden>
