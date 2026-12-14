@@ -104,7 +104,7 @@ test('a fallback face that holds none of the text is skipped, not fatal', async 
 	const fs = require('node:fs');
 	const fontkit = createRequire(path.join(ROOT, 'docs/package.json'))('@pdf-lib/fontkit');
 	const { createFontSubsetter } = await import(pathToFileURL(path.join(ROOT, 'lib/core/pdf-compose/font-subset.mjs')).href);
-	const subset = await createFontSubsetter(fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm', { paths: [ROOT] })));
+	const subset = await createFontSubsetter(fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm')));
 	const text = 'Growth Q3 → Q4 ≥ 12% ✓ done. SLIDE 01 PAGE 1 OF';
 	const face = (f) => subset(fs.readFileSync(path.join(ROOT, 'assets/fonts', `${f}.woff2`)), text, { wght: 400 });
 	const chain = [await face('outfit-400'), await face('lattice-symbols-enclosed'), await face('lattice-symbols-inter')];
@@ -123,7 +123,7 @@ test('a deck whose only readable face is a symbols file still prints its words, 
 	const fs = require('node:fs');
 	const fontkit = createRequire(path.join(ROOT, 'docs/package.json'))('@pdf-lib/fontkit');
 	const { createFontSubsetter } = await import(pathToFileURL(path.join(ROOT, 'lib/core/pdf-compose/font-subset.mjs')).href);
-	const subset = await createFontSubsetter(fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm', { paths: [ROOT] })));
+	const subset = await createFontSubsetter(fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm')));
 	const symbols = await subset(fs.readFileSync(path.join(ROOT, 'assets/fonts/lattice-symbols-inter.woff2')), 'Growth → done.', { wght: 400 });
 	const { writeHandoutPdf } = await import(WRITER);
 	const bytes = await writeHandoutPdf({
