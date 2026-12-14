@@ -10,9 +10,9 @@ tags:
   - area:studio
 line: ipad-menu-redraw
 state: working
-updated: 2026-12-14T00:38:59Z
+updated: 2026-12-14T00:40:58Z
 budget: 0 agent runs (Opus)
-goal: the ☰ menu opened during load stays open on iPad; #4153 drops its retry
+goal: the ☰ menu opened during load stays open on iPad;
 waits_on: none
 unblocks: none
 ---
