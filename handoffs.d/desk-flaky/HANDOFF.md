@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:12:06Z
+updated: 2026-12-14T02:13:52Z
 budget: 0 agent runs (Opus)
 goal: main's red and flaky tests each have one owner and a root-cause fix (#33,
 waits_on: owner —
@@ -45,7 +45,7 @@ None of the desk's own. Owner items are in waits_on.
 ## Next steps, in order
 1. **P1 · Land #4173, then unblock #4168, #4162, #4170**
    - why: the false kill ejects queued PRs
-   - where: #4173, then tell sessions 01DPMMjFaUBAjNe9Ha3ML1ev, desk:storage (#4162), 📚 docs (#4170)
+   - where: #4173; then tell #4168, #4162, #4170
    - done when: #4173 on main; each blocked PR's session told
    - evidence: commit on origin/main
    - verify: git log origin/main
