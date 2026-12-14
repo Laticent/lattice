@@ -19,11 +19,10 @@ unblocks: none
 ---
 
 ## Where it stands
-- Local WebKit, Chromium, and Chromium at 12x CPU throttle: the menu opens and stays open; at 12x it opens 5.4 s after the tap (lazy body chunk). No close reproduced.
-- The pre-paint skeleton's inert ☰ stays up ~2.3 s; the real trigger exists from ~1.2 s.
-- Added `docs/scripts/ios-safari/menu-open-probe.js` (PROBE=menu-open, iPad only): opens ☰ at the first live trigger and logs a 30 s timeline.
-- Local failing arm for one candidate: a <700px flip for two frames closes the open ☰ for good (StudioShell `if (mobile) setMenuOpen(false)`).
-- Harness ready on #4169 (run 49186345363); posted `/harness sh` running PROBE=menu-open 3x on the iPad (comment 7685098748). Awaiting reply.
+- ROOT CAUSE (iPad sim, harness #1 on #4169): the menu never closes. The open waits 15-23 s for the lazy StudioMenuBody chunk behind the cold Studio boot, then opens and holds. #4153's 8 s wait (and once 30 s) gave up first.
+- Prototype 65a6f3a: StudioMenuBody ships with the shell (+0.8 KB gz eager, 608.6 -> 609.4 KB; studio is over soft, so it needs a route-budget.d note). Local WebKit: menu up 80 ms after the tap vs ~600 ms lazy.
+- It contradicts 2026-12-12-studio-settings-ia.md section 4 ("loads on first hover... opens only once loaded"): an owner call (SECOND FILTER).
+- Probe now logs frame gaps and the chunk's timing.
 
 ## Open questions
 None.
