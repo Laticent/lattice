@@ -2,7 +2,7 @@
 title: 🧪 Flake · docs-test teardown import (coach-core)
 owner: John Luke Picard · session_01DPMMjFaUBAjNe9Ha3ML1ev
 branch: fix/docs-test-teardown-import
-pr: none yet
+pr: 4168
 role: worker
 desk: none
 tags:
@@ -11,7 +11,7 @@ tags:
   - desk:flaky
 line: fix-docs-test-teardown-import
 state: working
-updated: 2026-12-14T00:32:22Z
+updated: 2026-12-14T00:34:26Z
 budget: 0 agent runs (Opus)
 goal: docs-test never fails on an EnvironmentTeardownError from the Coach's lazy import after the catalog-gate test
 waits_on: none
