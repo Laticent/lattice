@@ -38,8 +38,8 @@ question: **can Undo take this back?**
 
 If it can, act. Do what the person said, and let Undo be the safety net.
 If it can't, because it can't be recalled or it reaches someone else, that's where a question earns its place. Ask then, and only
-then, and say exactly what will be lost. A button on that question names
-the act, *Delete deck*, never *OK*.
+then, and say exactly what will be lost. A button on that question names the act, *Send to 40 people* or *Delete
+for everyone*, never *OK*.
 
 A tool that has to ask has usually failed earlier. Make the action
 reversible, and the dialog can go.
@@ -84,15 +84,16 @@ Pentimento tool does the opposite. It deletes at once, no question, and
 a note says what went, with an **Undo** button.
 
 That only works if the thing isn't really gone. So the tool doesn't erase
-what you deleted. It marks it deleted and keeps it, out of sight, for a
-while: long enough that you'll notice the mistake, short enough that the
-space comes back. Undo takes the mark off, and so does the list of
-deleted things, if you only notice later. When the time is up, the tool
-clears it for good. Until then, a deleted deck is a
-stroke painted over, still there if you need it.
+what you deleted. It marks it deleted and keeps it out of sight for a stated time, and the
+note says how long: long enough that you'll notice the mistake, short
+enough that the space comes back. If you want it gone now, the list of
+deleted things erases it. The note's Undo button takes the mark off, and so does the list of
+deleted things if you only notice later. When the time is up, the tool
+clears it for good. Until then, a deleted file is a stroke painted over, still there if you
+need it.
 
-The question comes back only where this can't hold: a delete that
-reaches someone else's screen, or storage the tool doesn't control.
+Where this can't hold, a shared file or storage the tool doesn't
+control, the question comes back.
 
 ## 6. A draft survives when you walk away
 
@@ -128,8 +129,7 @@ Nothing in that story asked you a question. Nothing in it was lost.
 
 A philosophy built on Undo is only as good as the Undo underneath it. In Lattice that's **Filo**, the undo history behind every document; its
 edit sessions, which make a cancel one step, are being built now.
-Any tool that wants to work this way needs the same four promises from its
-own:
+Any tool that wants to work this way needs the same five promises from its own:
 
 - **It remembers long enough.** If Undo forgets what you did when the tab
   closes, every bold click was a bet, and people stop betting.
@@ -138,6 +138,8 @@ own:
   so and keeps both, rather than undoing theirs.
 - **A cancel is a step like any other.** Undo can take it back, and an
   empty cancel records nothing.
+- **A delete keeps what it deleted.** Until the grace period ends, the
+  bytes stay where Undo can reach them.
 - **It's easy to find.** An Undo you can't see might as well not exist, so the note that offers it is announced to screen readers, stays until
   you act or move on, never on a timer alone, and the Undo shortcut works
   from wherever focus lands.
