@@ -124,6 +124,71 @@ export function readImage(b: Uint8Array): ImageInfo | null {
 	}
 }
 
+/** libjpeg's luminance base table (ITU-T T.81 Annex K), the table `quality` scales. */
+const ANNEX_K_LUMA = [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99];
+
+/** The sum of the luminance table libjpeg writes at `q` (jpeg_quality_scaling, baseline: each entry 1 to 255). */
+function lumaSumAt(q: number): number {
+	const scale = q < 50 ? Math.floor(5000 / q) : 200 - q * 2;
+	let sum = 0;
+	for (const v of ANNEX_K_LUMA) sum += Math.min(255, Math.max(1, Math.floor((v * scale + 50) / 100)));
+	return sum;
+}
+
+/**
+ * The quality a JPEG was saved at, 1 to 100 on the libjpeg scale, estimated from its luminance quantization table
+ * (table 0): the quality whose libjpeg table has the nearest sum. A libjpeg file reads back its own quality; another
+ * encoder's table reads as the libjpeg quality that quantizes as hard overall. The sum is order-free, so the zigzag
+ * order of the stored table does not matter. Null when the bytes are not a JPEG or carry no table 0 before the first scan.
+ */
+export function jpegQuality(b: Uint8Array): number | null {
+	if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
+	let i = 2;
+	while (i + 4 <= b.length) {
+		if (b[i] !== 0xff) return null;
+		const marker = b[i + 1];
+		if (marker === 0xff) {
+			i++;
+			continue;
+		}
+		if (marker === 0xd9 || marker === 0xda) return null;
+		if ((marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) {
+			i += 2;
+			continue;
+		}
+		const len = readU16be(b, i + 2);
+		if (len < 2 || i + 2 + len > b.length) return null;
+		if (marker === 0xdb) {
+			// One DQT segment may hold several tables: a precision/id byte, then 64 entries of 1 or 2 bytes.
+			let k = i + 4;
+			const end = i + 2 + len;
+			while (k < end) {
+				const precision = b[k] >> 4;
+				const id = b[k] & 15;
+				const size = precision ? 128 : 64;
+				if (precision > 1 || k + 1 + size > end) return null;
+				if (id === 0) {
+					let sum = 0;
+					for (let n = 0; n < 64; n++) sum += precision ? readU16be(b, k + 1 + n * 2) : b[k + 1 + n];
+					let best = 100;
+					let bestGap = Infinity;
+					for (let q = 100; q >= 1; q--) {
+						const gap = Math.abs(lumaSumAt(q) - sum);
+						if (gap < bestGap) {
+							best = q;
+							bestGap = gap;
+						}
+					}
+					return best;
+				}
+				k += 1 + size;
+			}
+		}
+		i += 2 + len;
+	}
+	return null;
+}
+
 /** The size a browser paints: the stored size, with width and height swapped for a quarter turn (orientation 5 to 8). */
 export function displaySize(size: Pick<ImageInfo, 'width' | 'height' | 'orientation'>): { width: number; height: number } {
 	return size.orientation >= 5 ? { width: size.height, height: size.width } : { width: size.width, height: size.height };
