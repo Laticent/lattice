@@ -23,7 +23,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //     and whether it fires depends on the machine's load, so the test cannot pin it either way (#32).
 //   · "Layout was forced before the page was fully loaded" from a preview frame: KNOWN, NOT FIXED. One early read was
 //     removed (pill-sheet.ts); a second trigger, seen only under the Studio page, is not found yet. Tracked in
-//     followups.d (Studio console noise). Delete this entry when that lands; this test then pins it.
+//     followups.d/4194-p2-gecko-forced-layout-in-preview-frame.md. Delete this entry when that lands; this test then pins it.
 
 /** The mermaid hydrator's wall-clock deadline (lib/plugins/mermaid/mermaid.hydrate.js `MERMAID_WAIT_MS`). */
 const MERMAID_WAIT_MS = 10_000;
