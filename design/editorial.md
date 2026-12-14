@@ -7,13 +7,44 @@ you where to put text. This file tells you how it should sound.
 **Scope: words ON a slide.** For the words we write *about* the work — chat
 replies, issues, PR bodies, changelog fragments, docs, code comments — the
 contract is [engineering/house-style.md](../engineering/house-style.md)
-(HARD RULE #30). The two agree on voice and disagree on shape: a slide header is
+(HARD RULE #30). The two agree on voice and disagree on shape: a slide title is
 a complete sentence, an issue title is not.
 
-## Headers are complete sentences
+## One title per slide, one heading per pane
 
-Every H2 (`## ...`) is a complete declarative sentence. Not a noun phrase,
-not a fragment, not a question.
+These are the words for the parts of a slide, in the docs and in the Studio. Use no others.
+
+| Word | What it is | Written as |
+|---|---|---|
+| **title** | The slide's one sentence: the claim the slide makes. Every slide has exactly one. | `##` (or `#`) |
+| **heading** | A pane's short tag: what the pane holds. Every pane has one. A slide has one title and any number of pane headings. | `###` in a pane |
+| **eyebrow** | A short tag above the title: where the slide sits in the argument. | `` `Context` `` above the title |
+| **deck title** | The document's name: the file, the browser tab, the PDF's title. | `title:` in front matter |
+
+The Studio never says "name" for any of these, and never calls a pane's heading a title.
+
+**Every slide and every pane has one, even when it is not drawn.** The outline, a lens, the chat,
+the player's article and screen readers all read the title and the headings. A few components draw
+no title (a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the
+title or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
+`<!-- @meta{pane=chart, title=…} -->`), nothing on the slide changes, and every reader above still
+gets it. The `no-title` modifier hides a drawn pane heading the same way.
+
+**Lattice fills it in; the author can change it.** We don't control what an author types, and we
+don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
+words, by a fixed rule with no AI: the eyebrow, else the component's own label (a quote's
+attribution, a big number's figure and caption, a contact's name), else the opening words. The
+author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`.
+
+**Edit it where it sits.** A drawn title or heading is edited on the slide. One that is not shown
+is edited in the same place, the spot a drawn one would take, never in a menu. Menus hold choices
+(a layout, a look); words are written where they belong.
+
+## Titles are complete sentences
+
+Every title (`## ...`) is a complete declarative sentence. Not a noun phrase,
+not a fragment, not a question. A pane heading is the exception: it is a short
+tag, five words or fewer, not a sentence.
 
 ```md
 ## The scoring policy is signed by the calibration loop.  ← yes
