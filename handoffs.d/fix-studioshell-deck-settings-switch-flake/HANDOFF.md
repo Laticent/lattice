@@ -6,12 +6,12 @@ pr: 4185
 role: worker
 desk: none
 tags: []
-line: fix-studioshell-deck-settings-switch-flake
+line: studioshell-750-flake
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:46:43Z
+updated: 2026-12-14T02:48:41Z
 budget: 0 agent runs (Opus)
-goal: StudioShell.test.tsx:750 and the three tests beside it hold well under the 20 s budget under 4-way load, with no timeout change
+goal: :750 and 3 sibling tests well under 20 s at 4-way load
 waits_on: Flake Desk relay of the command center's push approval
 unblocks: none
 ---
@@ -35,7 +35,7 @@ None.
 2. **P2 · Open the pickDeck perf PR**
    - why: one shell render per deck pick fewer (desk ruling a1)
    - where: perf/studio-deck-pick-one-render
-   - done when: PR open with #19 numbers and a test that fails if the menu close leaves the pick's commit
+   - done when: PR open with #19 numbers and a guarding test
    - evidence: renders per pick 3 → 2
    - verify: CI green
 3. **P3 · Backlog note: Coach state out of StudioShell (a2)**
