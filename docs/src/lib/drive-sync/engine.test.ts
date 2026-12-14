@@ -895,14 +895,6 @@ describe('sync engine: the recovery point (S6c)', () => {
 			const text = await inDrive(drive);
 			const lines = text.split('\n');
 			console.log(`seed ${seed}: ${closes} closes, ${kept.length} saves returned, ${maybe.length} cut off`);
-			if (process.env.S6C_DEBUG) {
-				const Y = await import('yjs');
-				for (const f of drive.files().filter((x) => x.path.startsWith('Lattice/.lattice/decks/d/') && /\.yjsu?$/.test(x.path))) {
-					const dec = Y.decodeUpdate(f.bytes as Uint8Array);
-					const items = dec.structs.map((st) => `${st.id.client}:${st.id.clock}+${st.length}${(st as { content?: { str?: string } }).content?.str ? `"${(st as { content: { str: string } }).content.str.replace(/\n/g, '|')}"` : ''}`);
-					console.log(f.path.replace('Lattice/.lattice/decks/d/', ''), f.trashed ? 'T' : '', items.join(' '));
-				}
-			}
 			expect(closes).toBeGreaterThan(0);
 			for (const tok of kept) expect(lines.filter((l) => l === tok).length, `${tok} once in Drive (seed ${seed})`).toBe(1);
 			for (const tok of maybe) expect(lines.filter((l) => l === tok).length, `${tok} at most once (seed ${seed})`).toBeLessThanOrEqual(1);
