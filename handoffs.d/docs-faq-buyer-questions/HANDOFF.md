@@ -8,12 +8,12 @@ desk: none
 tags:
   - area:docs
   - area:website
-line: docs-faq-buyer-questions
+line: docs-compose-first
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:12:18Z
+updated: 2026-12-14T02:15:22Z
 budget: 9 agent runs (Opus)
-goal: Expand /faq/ for buyers, security reviewers and evaluators, with every claim accurate to main
+goal: FAQ for buyers and reviewers, accurate to main
 waits_on: "#4173 (the flake desk's fix for the export-media-addresses hang)"
 unblocks: none
 ---
@@ -36,14 +36,14 @@ None. The owner reviews the license wording on the card.
 ## Next steps, in order
 1. **P1 · Merge main into #4170 once #4173 lands**
    - why: CI's unit shard 4 stays red until the hang fix is on main
-   - where: docs/faq-buyer-questions; `git merge origin/main` (not rebase: #16 allows it here, since a specific commit from main is needed; name #4173 in the merge message)
-   - done when: CI is green on the new head (add the `ci:run` label after the push)
+   - where: `git merge origin/main`, naming #4173
+   - done when: CI green on the new head (`ci:run`)
    - evidence: the green `ci` beacon on the new head
    - verify: `gh api repos/laticent/lattice/commits/<sha>/check-runs`
 2. **P2 · Regrade #4170 and post the card**
    - why: the merge ask needs a VERY HIGH card on the current head (#28)
-   - where: the card grader for #4170 (round 2), then `npm run card`, then the PR comment
-   - done when: the card is on the PR and `card ready #4170 <sha>` went to the command center
+   - where: grader round 2, then `npm run card`
+   - done when: card on #4170; `card ready` sent
    - evidence: the card comment URL
    - verify: `npm run card -- --check <card.yml>` exits 0
 
