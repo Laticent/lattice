@@ -11,10 +11,10 @@ tags:
 line: ipad-menu-redraw
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:12:39Z
+updated: 2026-12-14T04:50:30Z
 budget: 1 agent run (Opus)
 goal: the ☰ menu opened during load stays open on iPad;
-waits_on: "PR 4173 (shard-4 watchdog fix), then merge main and add ci:run"
+waits_on: PR 4173 (shard-4 watchdog fix), then merge main and add ci:run
 unblocks: none
 ---
 
