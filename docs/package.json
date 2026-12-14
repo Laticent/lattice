@@ -124,7 +124,7 @@
     "prosemirror-search": "^1.1.1",
     "prosemirror-state": "^1.4.4",
     "prosemirror-tables": "^1.8.5",
-    "prosemirror-view": "^1.44.3",
+    "prosemirror-view": "^1.44.2",
     "radix-ui": "^1.8.4",
     "react": "^19.2.9",
     "react-dom": "^19.2.9",
