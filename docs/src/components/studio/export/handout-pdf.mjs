@@ -56,7 +56,7 @@ export function fontRuns(text, chain) {
  * @param {object} [a.meta]  { title, author } for the document's info
  * @returns {Promise<Uint8Array>}
  */
-export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet, geom, faces, colors, deckTitle, meta = {} }) {
+export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet, geom, faces, colors, deckTitle, meta = {}, share }) {
 	const { PDFDocument, setCharacterSpacing } = pdfLib;
 	const doc = await PDFDocument.create();
 	if (fontkit) doc.registerFontkit(fontkit);
@@ -95,7 +95,7 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 	const widthOf = (text, chain, size) => runsOf(text, chain).reduce((w, r) => w + r.face.font.widthOfTextAtSize(r.t, size), 0);
 	const C = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, pdfColor(pdfLib, v)]));
 	const { W, H } = sheet;
-	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, fonts: { note: (t) => widthOf(t, F.note, TYPE.note.size), title: (t) => widthOf(t, F.title, TYPE.title.size) } });
+	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, share, fonts: { note: (t) => widthOf(t, F.note, TYPE.note.size), title: (t) => widthOf(t, F.title, TYPE.title.size) } });
 	const deckPages = deckPdf ? await doc.embedPdf(deckPdf, slides.map((_, i) => i)) : [];
 
 	// A line box's top `y` (from the page top) to the baseline pdf-lib draws at (from the page bottom), from the role's main face.

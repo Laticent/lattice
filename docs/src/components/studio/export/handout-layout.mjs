@@ -23,6 +23,8 @@ export const MEASURE = 300; // 30 em at 10 pt: about 60 characters, inside the 4
 // A portrait note longer than this, set in one column, goes into two columns instead (owner, 2026-12-14: "if the text is
 // long two columns, if it is not one column"). Twelve lines is about a paragraph and a half.
 export const LONG_LINES = 12;
+// Landscape: the slide's share of the content height, centered on top, the notes block beneath it at the slide's width.
+export const LANDSCAPE_SLIDE_SHARE = 0.6;
 const LABEL_BLOCK = TYPE.label.lead; // "Slide 02"
 const TITLE_PAD = 6; // above and below the title, then its hairline
 const TITLE_GAP = 12; // hairline to the first line of notes
@@ -46,12 +48,12 @@ function fitBox(w, h, gw, gh) {
 
 /**
  * Where one slide-per-page sheet puts the slide, the notes header (label and title) and the notes.
- * Landscape: the slide takes 7 columns, the notes the 5 beside it, under their header.
- * Portrait: the slide spans the width; under it the header runs the full width over its hairline, and the notes sit
- * under the header, in one column or, when long, two (`cols`). `withNotes` false: the slide alone, centered with a
+ * Both orientations read the same way: the slide on top, then the header (label, title, hairline) and the notes beneath,
+ * in one column or, when long, two (`cols`). Portrait: the slide spans the width. Landscape: the slide takes `share` of
+ * the height, centered, and the notes block lines up with its edges. `withNotes` false: the slide alone, centered with a
  * caption line under it.
  */
-export function sheetLayout(W, H, gw, gh, withNotes) {
+export function sheetLayout(W, H, gw, gh, withNotes, share = LANDSCAPE_SLIDE_SHARE) {
 	const g = handoutGrid(W, H);
 	const land = W > H;
 	if (!withNotes) {
@@ -61,32 +63,29 @@ export function sheetLayout(W, H, gw, gh, withNotes) {
 		const y = g.top + (g.ch - h - capH) / 2;
 		return { grid: g, slide: { x, y, w, h }, caption: { x, y: y + h + 6, w } };
 	}
-	if (land) {
-		const area = g.span(7);
-		const { w, h } = fitBox(area, g.ch, gw, gh);
-		const nx = g.L + area + GUTTER;
-		const nw = Math.min(g.R - nx, MEASURE);
-		return { grid: g, slide: { x: g.L, y: g.top, w, h }, header: { x: nx, y: g.top, w: nw }, ruleW: nw, notes: { x: nx, y: g.top, w: nw, bottom: g.bot, below: true } };
-	}
-	const { w, h } = fitBox(g.cw, g.ch * 0.55, gw, gh);
-	const y = g.top + h + GUTTER;
-	return { grid: g, slide: { x: g.L + (g.cw - w) / 2, y: g.top, w, h }, ...portraitBlock(g, y) };
+	const { w, h } = slideBox(g, land, gw, gh, share);
+	const x = g.L + (g.cw - w) / 2;
+	return { grid: g, slide: { x, y: g.top, w, h }, ...notesBlock(g, g.top + h + GUTTER, land ? x : g.L, land ? w : g.cw) };
 }
 
-/** The portrait notes block from `y` down: a full-width header and rule, notes in one column or two. */
-function portraitBlock(g, y) {
-	const colW = (g.cw - GUTTER) / 2;
-	return { header: { x: g.L, y, w: g.cw }, ruleW: g.cw, notes: { x: g.L, y, w: Math.min(g.cw, MEASURE), colW, col2: colW + GUTTER, bottom: g.bot, below: true } };
+/** The slide's box on a notes sheet: portrait spans the width (at most 55% of the height); landscape takes `share` of the
+ *  height, centered. */
+function slideBox(g, land, gw, gh, share) {
+	return fitBox(g.cw, g.ch * (land ? share : 0.55), gw, gh);
 }
 
-/** A continued page: the header where the sheet's would be, the notes in the same column(s). */
-export function continuedLayout(W, H) {
+/** The notes block from `y` down, `w` wide at `x`: a header and rule across it, the notes in one column or two. */
+function notesBlock(g, y, x, w) {
+	const colW = (w - GUTTER) / 2;
+	return { header: { x, y, w }, ruleW: w, notes: { x, y, w: Math.min(w, MEASURE), colW, col2: colW + GUTTER, bottom: g.bot, below: true } };
+}
+
+/** A continued page: the notes block at the top, as wide and as far in as the sheet's. */
+export function continuedLayout(W, H, gw = 16, gh = 9, share = LANDSCAPE_SLIDE_SHARE) {
 	const g = handoutGrid(W, H);
-	if (W <= H) return { grid: g, ...portraitBlock(g, g.top) };
-	const rail = g.span(7);
-	const nx = g.L + rail + GUTTER;
-	const nw = Math.min(g.R - nx, MEASURE);
-	return { grid: g, header: { x: g.L, y: g.top, w: rail }, ruleW: Math.min(rail, nw), notes: { x: nx, y: g.top + BODY_DROP, w: nw, bottom: g.bot, below: false } };
+	if (W <= H) return { grid: g, ...notesBlock(g, g.top, g.L, g.cw) };
+	const { w } = slideBox(g, true, gw, gh, share);
+	return { grid: g, ...notesBlock(g, g.top, g.L + (g.cw - w) / 2, w) };
 }
 
 /**
@@ -204,17 +203,17 @@ function fillBox(paras, box, room, cols) {
  * `(text) => width in pt` at the TYPE sizes. Returns pages the writer and the preview draw. Each line is `{ t, y, x?, para }`,
  * `x` its column's offset from `notes.x`.
  */
-export function layoutHandout(slides, { W, H, gw, gh, fonts }) {
+export function layoutHandout(slides, { W, H, gw, gh, fonts, share = LANDSCAPE_SLIDE_SHARE }) {
 	const pages = [];
 	slides.forEach((s, i) => {
 		const notes = (s.notes || []).filter((p) => p.trim());
 		if (!notes.length) {
-			pages.push({ kind: 'sheet', index: i, ...sheetLayout(W, H, gw, gh, true), header: null, lines: [], more: false });
+			pages.push({ kind: 'sheet', index: i, ...sheetLayout(W, H, gw, gh, true, share), header: null, lines: [], more: false });
 			return;
 		}
-		const L = sheetLayout(W, H, gw, gh, true);
+		const L = sheetLayout(W, H, gw, gh, true, share);
 		const titleLines = breakLines(s.title || `Slide ${i + 1}`, L.header.w, fonts.title);
-		// Portrait: a long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages.
+		// A long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages.
 		const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
 		const cols = Boolean(L.notes.colW) && lineCount(single) > LONG_LINES;
 		const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
@@ -222,7 +221,7 @@ export function layoutHandout(slides, { W, H, gw, gh, fonts }) {
 		let { placed, rest, more } = fillBox(paras, L.notes, L.notes.bottom - top, cols);
 		pages.push({ kind: 'sheet', index: i, ...L, cols, titleLines, linesTop: top, lines: placed, more });
 		while (rest.length) {
-			const C = continuedLayout(W, H);
+			const C = continuedLayout(W, H, gw, gh, share);
 			const ctitle = breakLines(s.title || `Slide ${i + 1}`, C.header.w, fonts.title);
 			const ctop = C.notes.below ? C.notes.y + headerHeight(ctitle.length) : C.notes.y;
 			const room = C.notes.bottom - ctop;

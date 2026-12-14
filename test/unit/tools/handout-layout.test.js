@@ -11,26 +11,31 @@ const fonts = { note: (t) => t.length * 5, title: (t) => t.length * 6.5 };
 const LETTER = [612, 792];
 const para = (n, seed) => Array.from({ length: n }, (_, i) => `${seed}${i}`).join(' ');
 
-test('the grid: portrait puts the header across the width with the notes under it; landscape slide takes 7 columns', async () => {
-	const { sheetLayout, handoutGrid, MEASURE } = await import(MOD);
+test('the grid: the slide on top, then the header and notes beneath, in both orientations', async () => {
+	const { sheetLayout, handoutGrid, MEASURE, LANDSCAPE_SLIDE_SHARE } = await import(MOD);
 	const p = sheetLayout(612, 792, 1280, 720, true);
 	const g = handoutGrid(612, 792);
 	assert.equal(p.slide.w, g.cw);
 	assert.equal(p.header.x, g.L);
 	assert.equal(p.header.w, g.cw);
 	assert.equal(p.notes.x, g.L);
-	assert.ok(p.notes.below, 'portrait notes sit under their header, like landscape');
+	assert.ok(p.notes.below);
 	assert.equal(p.notes.colW, (g.cw - 24) / 2);
 	assert.ok(p.notes.w <= MEASURE);
+	// Landscape: the slide takes 60% of the content height, centered; the notes block lines up with its edges.
 	const l = sheetLayout(792, 612, 1280, 720, true);
 	const gl = handoutGrid(792, 612);
-	assert.equal(l.slide.w, gl.span(7));
-	assert.equal(l.notes.x, gl.L + gl.span(7) + 24);
-	assert.ok(l.notes.below, 'landscape notes sit under their header in the column beside the slide');
-	assert.equal(l.notes.colW, undefined, 'landscape notes stay in one column');
+	assert.equal(LANDSCAPE_SLIDE_SHARE, 0.6);
+	assert.ok(Math.abs(l.slide.h - gl.ch * 0.6) < 0.01, `slide height ${l.slide.h}`);
+	assert.ok(Math.abs(l.slide.x - (gl.L + (gl.cw - l.slide.w) / 2)) < 0.01, 'centered');
+	assert.equal(l.header.x, l.slide.x);
+	assert.equal(l.header.w, l.slide.w);
+	assert.equal(l.notes.x, l.slide.x);
+	assert.equal(l.notes.y, l.slide.y + l.slide.h + 24);
+	assert.equal(l.notes.colW, (l.slide.w - 24) / 2);
 });
 
-test('portrait: a short note is one column, a long one two balanced columns', async () => {
+test('a short note is one column, a long one two balanced columns', async () => {
 	const { layoutHandout, LONG_LINES, TYPE } = await import(MOD);
 	const short = layoutHandout([{ title: 'Short', notes: ['A short note for the reader.'] }], { W: 612, H: 792, gw: 1280, gh: 720, fonts })[0];
 	assert.equal(short.cols, false);
@@ -46,9 +51,11 @@ test('portrait: a short note is one column, a long one two balanced columns', as
 	const h = (ls) => ls.at(-1).y + TYPE.note.lead;
 	assert.ok(Math.abs(h(left) - h(right)) <= TYPE.note.lead, `balanced: ${h(left)} vs ${h(right)}`);
 	assert.equal(long.lines.map((l) => l.t).join(' '), longText, 'the left column, then the right, reads the note in order');
-	// Landscape never splits: the notes column beside the slide is already the reading measure.
+	// Landscape follows the same rule under its slide.
 	const land = layoutHandout([{ title: 'Long', notes: [longText] }], { W: 792, H: 612, gw: 1280, gh: 720, fonts })[0];
-	assert.ok(land.lines.every((l) => !l.x));
+	assert.equal(land.cols, true);
+	assert.ok(land.lines.some((l) => l.x === land.notes.col2));
+	assert.ok(land.lines.every((l) => fonts.note(l.t) <= land.notes.colW));
 });
 
 test('lines never exceed the measure and a paragraph never ends on one word', async () => {
