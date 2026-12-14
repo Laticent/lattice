@@ -7,6 +7,11 @@ import StudioShell from './StudioShell';
 // slide shows reads it. This file holds the gate closed, so it can see that the fetch waits, and then opens it.
 // No panel opens here, so the panels are not preloaded (`loadStudioPanels` is a cold transform that outlasts the hook
 // timeout on a loaded machine).
+//
+// Opening the gate also starts the Coach's first assessment, 400 ms after the last source change (StudioShell): a lazy
+// import of coach-core, the lint core and their imports. The test waits for it to land (`data-assessed-chars` on the
+// root). Ended before it, the import was still loading when vitest closed the worker, and the run failed on an
+// EnvironmentTeardownError blamed on this file (run 49179197683, which ejected #4153 from the merge queue).
 
 const gate = vi.hoisted(() => {
 	let open: () => void = () => {};
@@ -33,11 +38,13 @@ describe('StudioShell — the catalog waits for the first slide', () => {
 	it('fetches nothing from the catalog until the first slide is shown, then fetches it', async () => {
 		const spy = vi.fn(async () => new Response('[]', { status: 200 }));
 		globalThis.fetch = spy as never;
-		render(<StudioShell options={options} catalogUrl={CATALOG_URL} />);
+		const { container } = render(<StudioShell options={options} catalogUrl={CATALOG_URL} />);
 		// `render` ran the mount effects, where the fetch used to start; flush what they queued. The gate is still closed.
 		await act(async () => {});
 		expect(spy).not.toHaveBeenCalledWith(CATALOG_URL);
 		gate.open();
 		await waitFor(() => expect(spy).toHaveBeenCalledWith(CATALOG_URL));
+		// The work the open gate started: the first assessment, with every module it loads.
+		await waitFor(() => expect(container.querySelector('[data-studio-root]')).toHaveAttribute('data-assessed-chars'));
 	});
 });
