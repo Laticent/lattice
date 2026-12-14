@@ -14,7 +14,7 @@ line: desk-flaky
 state: handed off
 reason: rotate
 checkpoint: 25% (picard)
-updated: 2026-12-14T12:41:59Z
+updated: 2026-12-14T12:47:31Z
 budget: 0 agent runs (Opus)
 goal: every red test on main has one owner and a root fix
 waits_on: owner, merge words for PR 4168 and PR 4150
