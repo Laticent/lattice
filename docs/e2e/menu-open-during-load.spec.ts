@@ -2,7 +2,7 @@ import { expect, test } from './studio-fixture';
 
 // The ☰ "More controls" menu opens while the Studio is still loading (#4169).
 //
-// On the iPad Pro 13-inch simulator (1032 px, a first visit), a tap on ☰ during load showed nothing for 15-23 s: the
+// On the iPad Pro 13-inch simulator (1032 px, a first visit), a tap on ☰ during load showed nothing for 15 s or more: the
 // menu's rows were a lazy chunk that queued behind the Studio's startup, and the menu waited for it before opening
 // (harness #1 on #4169). The rows now ship with the shell, so the open needs nothing from the network.
 //

@@ -6831,7 +6831,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									{ label: autoProfile.label },
 									{ title: `What the deck resolves to on its own (${autoProfile.origin}).` },
 								)}
-					/>
+							/>
 							{profileOverride && (
 								<>
 									{/* KEEP IT. The dropdown is a lens; without this it is a lens onto a number the
@@ -6999,7 +6999,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onFix={() => fixFinding(f, key)}
 								onApply={() => applyFixKey(key)}
 								onDiscard={() => discardFix(key)}
-					/>
+							/>
 						))}
 					</ul>
 					)}
@@ -7299,7 +7299,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckBackdrop('strength', v)}
 								className="w-full"
 								groups={withAutoHead([{ options: BACKDROP_STRENGTHS.map((n) => ({ value: n, label: n === 'full' ? '100%' : `${n}%` })) }], { label: "Finish's own" })}
-					/>
+							/>
 						</Field>
 						<Field setting="backdrop" axis="mask" desc="Where the finish shows." find="backdrop mask backdrop clear spotlight window mask" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>backdrop: clear</code>.</>}>
 							<CatalogSelect
@@ -7308,7 +7308,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckBackdrop('mask', v)}
 								className="w-full"
 								groups={withAutoHead([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: m === 'clear' ? 'Clear behind' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window ${m.slice(5).toUpperCase()}` })) }], { label: "Finish's own" })}
-					/>
+							/>
 						</Field>
 					</KeyGroup>
 				)}
@@ -7363,7 +7363,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckTag(row.axis, v)}
 								className="w-full"
 								groups={withAutoHead([{ options: CARD_TAG_AXES[row.axis].filter((w) => w !== row.native).map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }], { label: "Component's own" })}
-					/>
+							/>
 						</Field>
 					))}
 				</KeyGroup>
@@ -7626,7 +7626,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									{ label: 'Boardroom', options: stampVocab.boardroom.map((n) => ({ value: n, label: cap(n), icon: optionGlyph('stamp-shape', n) })) },
 									...(stampVocab.range.length ? [{ label: 'More', options: stampVocab.range.map((n) => ({ value: n, label: cap(n), icon: optionGlyph('stamp-shape', n) })) }] : []),
 								])}
-					/>
+							/>
 						</Field>
 					)}
 					{statusShapeVocab.length > 0 && (
@@ -7635,7 +7635,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								ariaLabel={`Choose ${settingLabel('status-shape').toLowerCase()}`}
 								className="w-full"
 								{...autoField(statusShapeFM, DEFAULT_STATUS_SHAPE, setStatusShapeFM, [{ options: statusShapeVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('status-shape', n) }; }) }])}
-					/>
+							/>
 						</Field>
 					)}
 				</SubGroup>}
@@ -7662,7 +7662,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								inheritedWord={undefined}
 								autoLabel={`Auto: ${IMAGE_CARD_DEFAULT_LABEL.backing}`}
 								onChange={(w) => setDeckImage('backing', w ?? AUTO_VALUE)}
-					/>
+							/>
 						) : (
 						<CatalogSelect
 							ariaLabel={row.label}
@@ -8762,8 +8762,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	 */
 	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
 	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
-	// with Theme, Light / dark and Show me drilling in) loads on the first hover, focus or press of ☰, so
-	// none of it rides /studio/'s eager bundle. The handlers live here, where the state is.
+	// with Theme, Light / dark and Show me drilling in) ships with the shell; see `overflowMenu`. The handlers
+	// live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: () => setShareOpen(true),
@@ -8783,7 +8783,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
 	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
-	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15-23 s (#4169).
+	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15 to over 30 s (#4169).
 	const overflowMenu = (
 		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
@@ -9702,7 +9702,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								icon={<Settings2 />}
 								title="Settings"
 								actions={settingsReset}
-					/>
+							/>
 							{/* No outer overflow: the scope body owns its own scroll region (like the
 							    desktop column), so the sheet never nests two scrollbars. */}
 							<div className="flex min-h-0 flex-1 flex-col">{inspectorScopeContent}</div>

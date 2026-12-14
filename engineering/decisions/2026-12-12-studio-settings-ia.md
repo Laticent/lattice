@@ -90,7 +90,7 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
 - Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
   drawer). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
   body (`StudioMenuBody.tsx`) ships with the Studio (+812 B gz), so ☰ opens full on the first tap, even
-  during startup. It used to load on first use, and on a cold iPad a tap showed nothing for 15 to 23 s
+  during startup. It used to load on first use, and on a cold iPad a tap showed nothing for 15 to over 30 s
   (#4169; owner, 2026-12-14: "A: ship it with Studio").
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
 - The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in

@@ -28,6 +28,9 @@ unblocks: none
 
 - iPad sim (harness 49202447070 #1 on b308c29): eager menu focused +176 ms after the open, Library live +932 ms; lazy build was +15.7 s and once >30 s. Probe now times from the open and fails over 5 s.
 
+- Checker (card grader): HIGH, limited by Evidence (no real iPad). Its 3 findings fixed: stale menuRun comment, 9 stray re-indents, "15 to over 30 s" wording.
+- Shard 4/4 red = watchdog false kill, fix #4173 (Flake Desk). After #4173 lands: merge main in, card, `card ready #4169`.
+
 ## Open questions
 None.
 
