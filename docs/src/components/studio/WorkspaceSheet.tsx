@@ -41,6 +41,7 @@ import { connectOpenRouter, mastroSpend, setBudget, useMastroStatus } from './ma
 import { AI_MODELS_LEAD, AI_USED_BY, SETTINGS_SECTION_EVENT, SETTINGS_SECTIONS, SettingsFrame, type SettingsSectionId, SettingsSectionTitle, WORKSPACE_HEADER, WorkspaceGroupLabel, WorkspaceSelectionLabel } from './panel-shells';
 import { listStoredScenes } from './scene-library';
 import { askedSettingsSection, clearAskedSettingsSection, firstSettingsSection, storedCloudKeys } from './settings-map';
+import { driveConnected, storedHereLine } from './storage-copy';
 import { languageFor } from './studio-language';
 import {
 	type HandleStyle,
@@ -1142,12 +1143,21 @@ export function WorkspaceSheet({
 							{title('storage')}
 						<div className="flex flex-col gap-2">
 							<GroupLabel icon={<FolderTree className="size-3.5" />}>Where decks live</GroupLabel>
+							{driveConnected() ? (
+								<div className="flex flex-col gap-0.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5" data-decks-live="drive">
+									<div className="text-[13px] font-semibold text-[var(--text-heading)]">This browser and your Google Drive</div>
+									<div className="text-[11px] text-muted-foreground">Your decks and Library sync to a Lattice folder in your own Drive. The account button in the Library shows the sync and disconnects.</div>
+								</div>
+							) : (
+							<>
 							<button type="button" onClick={() => { setStoreInCloud(false); notify('Decks are stored on this device, in this browser.'); }} className={cn('flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left', !storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">This device only</span><span className="text-[11px] text-muted-foreground">local · how Studio stores today</span>
 							</button>
 							<button type="button" onClick={() => { setStoreInCloud(true); notify('Cloud sync is off in this build, so decks stay here.'); }} className={cn('flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left', storeInCloud ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">Cloud workspace</span><span className="text-[11px] text-muted-foreground">synced — coming soon</span>
 							</button>
+							</>
+							)}
 						</div>
 
 						{/* Backup & restore — ownership framing, never alarm. The one place a
@@ -1174,7 +1184,7 @@ export function WorkspaceSheet({
 								<GroupLabel icon={<ShieldCheck className="size-3.5" />}>Stored in this browser</GroupLabel>
 								{gov && gov.totalBytes > 0 && <span className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-heading)]">{fmtBytes(gov.totalBytes)} total</span>}
 							</div>
-							<p className="text-xs text-muted-foreground">Everything the Studio has stored in this browser — clear one thing, or start over completely. Nothing here reaches a server; it's all local to this device. Your preferences (language, placement handles, etc.) are never touched here.</p>
+							<p className="text-xs text-muted-foreground">{storedHereLine()}</p>
 							{gov?.local.warn && gov.decksInLocal && (
 								<div role="status" data-testid="local-quota-warning" className="flex gap-2.5 rounded-xl border border-[var(--warn)] bg-card px-3 py-2.5">
 									<TriangleAlert className="size-4 translate-y-0.5 shrink-0 text-[var(--warn)]" aria-hidden="true" />

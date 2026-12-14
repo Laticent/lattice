@@ -1,11 +1,11 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice. This page covers Live sessions in the Studio and who sees your IP address there, and what Lattice keeps when you connect Google Drive.
+description: Who can see what when you use Lattice — Live sessions in the Studio and who sees your IP address there, and what Lattice would keep from Google Drive. Drive sync is still being tested and is off for everyone.
 ---
 
 This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio,
-where your device talks to other people's devices, and **Google Drive**, where your browser talks to
-Google. The last section lists where each answer comes from.
+where your device talks to other people's devices, and **Google Drive**, where your browser would
+talk to Google. Drive sync is not available yet. The last section lists where each answer comes from.
 
 ## Live sessions: who sees your IP address
 
@@ -45,8 +45,9 @@ someone else's server instead.
 
 ## Google Drive: what Lattice keeps
 
-Connecting Google Drive is something you choose, from the Library. Until you do, nothing in this
-section happens. Lattice has no server here either: your browser talks to Google directly.
+**Drive sync is not offered yet.** It is still being tested, so it is off for everyone and the
+Studio offers no way to connect it. This section describes what will happen once it is on and you
+connect Drive from the Library. Lattice has no server here either: your browser talks to Google directly.
 
 **Lattice sees only the files it creates in your Drive.** Google calls this access `drive.file`.
 Lattice cannot list, open or change anything else in your Drive.
@@ -101,7 +102,7 @@ you to reconnect, and your local work carries on.
 - The wording on the Live start card and the lobby, which link here:
   `docs/src/components/studio/live/LivePanel.tsx` and `LiveLobby.tsx`.
 - The connection itself: `docs/src/lib/tavola/adapters/trystero.ts` (Trystero over Nostr relays),
-  and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
+  `docs/src/components/studio/live/live-relays.js`, the five public relays it uses, and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
 - The design and its review: `engineering/decisions/2026-10-06-studio-live-collaboration.md`, §12.
 - Google Drive: the sign-in and the token worker, `docs/src/lib/drive-auth/` (`token-core.ts` makes
   every Drive call, and `account-store.ts` is everything kept in this browser), and the account

@@ -12,7 +12,7 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
-import { type Clock, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
+import { type Clock, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_FLOOR_MS, POLL_IDLE_MS, ROOT_SETTLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
 import { memoryStore } from './store';
 
 type Timer = { at: number; fn: () => void; seq: number };
@@ -67,7 +67,7 @@ async function settle() {
 
 type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
 
-async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string } = {}): Promise<Dev> {
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks } = {}): Promise<Dev> {
 	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
 	let n = 0;
 	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
@@ -86,6 +86,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 		seed: opts.seed ?? 1,
 		visible: () => true,
 		bigBytes: opts.bigBytes,
+		library: opts.library,
 	});
 	engines.add(engine);
 	return { name, vault, decks, engine, core };
@@ -428,7 +429,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 	it('stops at a Drive folder a newer Lattice marked, touching nothing', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
-		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: '2' } });
+		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: String(FORMAT + 1) } });
 		const root = drive.files().find((f) => f.path === 'Lattice');
 		drive.web().grant(root?.id as string);
 		const a = await device(drive, clock, 'a');
@@ -636,3 +637,241 @@ describe('sync engine: seeded merge property test', () => {
 		});
 	}
 });
+
+describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
+	const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Lattice/.lattice/decks/${id}/`) && /\.yjsu?$/.test(f.path));
+	const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.lattice/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
+
+	/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
+	async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
+		for (let i = 0; i < n; i++) {
+			await edit(d, id, (t) => `${t}${tag}${i}\n`);
+			await clock.advance(61_000);
+			await d.decks.promoteAll();
+			await run(clock, d, ...others);
+		}
+	}
+
+	it(`compacts a deck past ${COMPACT_AT} update files into one base; the other device drops its copies; a new device walks a few files`, async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.engine.start();
+		b.engine.start();
+		await a.decks.save('d', '', lines('# Deck'));
+		await run(clock, a, b);
+		await editMany(clock, a, 'd', COMPACT_AT + 2, 'a', b);
+		await run(clock, a, b);
+		await run(clock, a, b);
+		const want = await a.decks.fullText('d');
+		for (let i = 0; i < COMPACT_AT + 2; i++) expect(want?.split('\n').filter((l) => l === `a${i}`).length).toBe(1);
+		expect(await b.decks.fullText('d')).toBe(want);
+		const inDrive = docFiles(drive, 'd');
+		expect(inDrive.length, inDrive.map((f) => f.path).join('\n')).toBeLessThan(COMPACT_AT / 2);
+		expect(inDrive.filter((f) => /\/base-/.test(f.path)).length).toBe(1);
+		// The other device holds the same few files: it dropped what the base holds, and sent none of it back up.
+		expect((await localDocFiles(b, 'd')).sort()).toEqual(inDrive.map((f) => f.path.replace(/^Lattice\//, '')).sort());
+		// A device that connects now downloads the base and the few update files left, not every edit ever made.
+		const c = await device(drive, clock, 'c');
+		c.engine.start();
+		const before = drive.calls.length;
+		await run(clock, c);
+		const downloads = drive.calls.slice(before).filter((x) => x.device === 'c' && x.kind === 'download' && /alt=media/.test(x.path));
+		expect(downloads.length).toBeLessThan(COMPACT_AT / 2 + 4);
+		expect(await c.decks.fullText('d')).toBe(want);
+	});
+
+	it('compacts on one device at a time under the lease, and keeps edits both devices made while it ran', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.engine.start();
+		b.engine.start();
+		await a.decks.save('d', '', lines('# Deck'));
+		await run(clock, a, b);
+		for (let i = 0; i < COMPACT_AT / 2 + 1; i++) {
+			await edit(a, 'd', (t) => `${t}a${i}\n`);
+			await edit(b, 'd', (t) => `${t}b${i}\n`);
+			await clock.advance(61_000);
+			await a.decks.promoteAll();
+			await b.decks.promoteAll();
+			await run(clock, a, b);
+		}
+		await run(clock, a, b);
+		await run(clock, a, b);
+		const ta = await a.decks.fullText('d');
+		expect(await b.decks.fullText('d')).toBe(ta);
+		for (let i = 0; i < COMPACT_AT / 2 + 1; i++) {
+			expect(ta?.split('\n').filter((l) => l === `a${i}`).length, `a${i} once`).toBe(1);
+			expect(ta?.split('\n').filter((l) => l === `b${i}`).length, `b${i} once`).toBe(1);
+		}
+		const leases = drive.calls.filter((c) => c.method === 'PATCH' && /\/drive\/v3\/files\//.test(c.path) && !/upload/.test(c.path) && c.kind === 'write');
+		expect(leases.length).toBeGreaterThan(0);
+		expect(docFiles(drive, 'd').length).toBeLessThan(COMPACT_AT);
+	});
+
+	it("waits while another device holds the deck's lease, and compacts once it runs out", async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const x = await device(drive, clock, 'x');
+		a.engine.start();
+		await a.decks.save('d', '', lines('# Deck'));
+		await run(clock, a);
+		const folder = drive.files().find((f) => f.path === 'Lattice/.lattice/decks/d');
+		const until = clock.now() + 2 * 3600_000;
+		const res = await x.core.drive(`/drive/v3/files/${folder?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { [LEASE_PROP]: `x-device:${until}` } }) });
+		expect(res.ok).toBe(true);
+		await editMany(clock, a, 'd', COMPACT_AT + 2, 'a');
+		await run(clock, a);
+		expect(docFiles(drive, 'd').length).toBeGreaterThan(COMPACT_AT);
+		await clock.advance(until - clock.now() + 1);
+		await run(clock, a);
+		await run(clock, a);
+		expect(docFiles(drive, 'd').length).toBeLessThan(COMPACT_AT / 2);
+		const t = await a.decks.fullText('d');
+		for (let i = 0; i < COMPACT_AT + 2; i++) expect(t?.split('\n').filter((l) => l === `a${i}`).length).toBe(1);
+	});
+
+	it('marks a v1 folder on a device that synced before the upgrade (a settled root), before it compacts', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const x = await device(drive, clock, 'x');
+		a.engine.start();
+		await a.decks.save('d', '', lines('# Deck'));
+		await run(clock, a);
+		await clock.advance(ROOT_SETTLE_MS + 1);
+		await run(clock, a);
+		const root = drive.files().find((f) => f.path === 'Lattice');
+		// The folder as a v1 device left it.
+		await x.core.drive(`/drive/v3/files/${root?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { latticeFormat: '1' } }) });
+		await editMany(clock, a, 'd', COMPACT_AT + 2, 'a');
+		await run(clock, a);
+		expect(docFiles(drive, 'd').length).toBeLessThan(COMPACT_AT / 2);
+		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+	});
+
+	for (const tag of ['x', 'y']) {
+		it(`two compactions in a row leave one base in Drive, and the other device sends no base back (edits tagged ${tag})`, async () => {
+			const drive = fakeDrive();
+			const clock = manualClock();
+			const a = await device(drive, clock, 'a');
+			const b = await device(drive, clock, 'b');
+			a.engine.start();
+			b.engine.start();
+			await a.decks.save('d', '', lines('# Deck'));
+			await run(clock, a, b);
+			await editMany(clock, a, 'd', COMPACT_AT + 2, `${tag}1-`, b);
+			await editMany(clock, a, 'd', COMPACT_AT + 2, `${tag}2-`, b);
+			for (let i = 0; i < 3; i++) await run(clock, a, b);
+			const live = docFiles(drive, 'd').filter((f) => /\/base-/.test(f.path));
+			expect(live.length, live.map((f) => f.path).join('\n')).toBe(1);
+			expect(drive.calls.filter((c) => c.device === 'b' && c.kind === 'write' && /upload/.test(c.path)).length, 'B uploads nothing: it only reads').toBe(0);
+			expect(await b.decks.fullText('d')).toBe(await a.decks.fullText('d'));
+		});
+	}
+
+	it('marks a v1 Drive folder with the new format before it compacts anything', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: '1' } });
+		const root = drive.files().find((f) => f.path === 'Lattice');
+		drive.web().grant(root?.id as string);
+		const a = await device(drive, clock, 'a');
+		a.engine.start();
+		await run(clock, a);
+		expect(a.engine.status().phase).toBe('synced');
+		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+	});
+});
+
+describe('sync engine: Library records (photos on other devices, the follow-on slice)', () => {
+	it('carries a photo record and its bytes, tells the Library what arrived, and leaves a big file in Drive until fetched', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const order: string[] = [];
+		const heard: string[][] = [];
+		const libA: LibraryHooks = { publish: async () => void order.push('publish'), arrived: async () => {} };
+		const libB: LibraryHooks = { publish: async () => {}, arrived: async (p) => void heard.push([...p].sort()) };
+		const a = await device(drive, clock, 'a', { library: libA, bigBytes: 1000 });
+		const b = await device(drive, clock, 'b', { library: libB, bigBytes: 1000 });
+		const pull = drive.calls.length;
+		a.engine.start();
+		await a.vault.write('.lattice/media/p1.json', JSON.stringify({ v: 1, id: 'p1' }));
+		await a.vault.write('Library/Images/p1.png', new Uint8Array(10));
+		await a.vault.write('.lattice/media/p2.json', JSON.stringify({ v: 1, id: 'p2' }));
+		await a.vault.write('Library/Images/p2.png', new Uint8Array(5000));
+		await run(clock, a);
+		expect(order[0]).toBe('publish');
+		expect(drive.calls.slice(pull).findIndex((c) => c.device === 'a'), 'publish ran before any Drive call of the cycle').toBeGreaterThanOrEqual(0);
+		b.engine.start();
+		await run(clock, b);
+		expect(heard.flat().sort()).toEqual(['.lattice/media/p1.json', '.lattice/media/p2.json', 'Library/Images/p1.png', 'Library/Images/p2.png']);
+		expect(await (await b.vault.read('.lattice/media/p2.json')).text()).toContain('"p2"');
+		// The big one stayed in Drive, counted as remote-only, until something fetches it.
+		await expect(b.vault.read('Library/Images/p2.png')).rejects.toThrow();
+		expect(b.engine.status().remoteOnly).toBe(1);
+		expect((await b.engine.fetchRemote('Library/Images/p2.png'))?.bytes).toBe(5000);
+		expect(b.engine.status().remoteOnly).toBe(0);
+	});
+});
+
+describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on slice)', () => {
+	it('the device that adopts first asks; the other keeps its claim; an answer closes the question on both', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.engine.start();
+		b.engine.start();
+		await a.decks.save('d', '', lines('# A', '', '---', '', '# B'));
+		await a.decks.promoteAll();
+		await run(clock, a, b);
+		await run(clock, b);
+		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		drive.web().update(md?.id as string, lines('# A', '', '---', '', '# B (typed in Drive)'));
+		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
+		await run(clock, a);
+		const ra = await a.decks.review('d');
+		expect(ra).toMatchObject({ deck: 'd', by: await a.vault.deviceId() });
+		expect(ra?.before).toContain('# B\n');
+		expect(ra?.after).toContain('# B (typed in Drive)');
+		await clock.advance(61_000);
+		await a.decks.promoteAll();
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect((await b.decks.review('d'))?.by, 'B leaves the question to A').toBe(await a.vault.deviceId());
+		// A answers: the record goes from A, from Drive, and from B.
+		await a.decks.closeReview('d');
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect(await a.decks.review('d')).toBeNull();
+		expect(await b.decks.review('d')).toBeNull();
+		expect(drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed)).toEqual([]);
+	});
+});
+
+describe('sync engine: a Library file a photo record still names (the checker on #4162)', () => {
+	for (const keeps of [true, false]) {
+		it(`a photo deleted on another device ${keeps ? 'that this one still lists comes back to Drive as record and file together' : 'that no record here names stays in the trash'}`, async () => {
+			const drive = fakeDrive();
+			const clock = manualClock();
+			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async (p) => (keeps ? [p, '.lattice/media/p.json'] : []) };
+			const a = await device(drive, clock, 'a', { library: lib });
+			a.engine.start();
+			await a.vault.write('.lattice/media/p.json', '{"v":1,"id":"p"}');
+			await a.vault.write('Library/Images/p.png', new Uint8Array([1, 2, 3]));
+			await run(clock, a);
+			// Another device deleted the photo: its record and its file went to Drive's trash.
+			for (const path of ['Lattice/.lattice/media/p.json', 'Lattice/Library/Images/p.png']) drive.web().trash(drive.files().find((x) => x.path === path && !x.trashed)?.id as string);
+			await run(clock, a);
+			await run(clock, a);
+			const live = (path: string) => drive.files().filter((x) => x.path === path && !x.trashed).length;
+			// Record and file come back as a pair, or neither does.
+			expect(live('Lattice/Library/Images/p.png')).toBe(keeps ? 1 : 0);
+			expect(live('Lattice/.lattice/media/p.json')).toBe(keeps ? 1 : 0);
+		});
+	}
+});
+

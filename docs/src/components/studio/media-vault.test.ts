@@ -430,3 +430,51 @@ describe('the move-back: the undo path', () => {
 		expect(await vaultFiles()).toEqual([]);
 	});
 });
+
+describe('one file, many names (the Drive sync follow-on: the same bytes upload once)', () => {
+	it('stores the same photo added under two names once; both records read it', async () => {
+		const b = bytes(1024, 9);
+		const one = await saveMedia(photo('hero', b), 5);
+		const two = await saveMedia(photo('hero-copy', b), 6);
+		expect(await vaultFiles()).toEqual([one.vault]);
+		expect(two.vault).toBe(one.vault);
+		for (const m of await listMedia()) expect(new Uint8Array(await m.blob.arrayBuffer())).toEqual(b);
+	});
+
+	it('keeps the file while another record names it, and removes it with the last one', async () => {
+		const b = bytes(512, 4);
+		const one = await saveMedia(photo('hero', b), 5);
+		const two = await saveMedia(photo('hero-copy', b), 6);
+		await deleteAsset(one.id);
+		expect(await vaultFiles()).toEqual([two.vault]);
+		const [left] = await listMedia();
+		expect(new Uint8Array(await left.blob.arrayBuffer())).toEqual(b);
+		await deleteAsset(two.id);
+		expect(await vaultFiles()).toEqual([]);
+	});
+
+	it('stores different bytes of the same size as two files', async () => {
+		await saveMedia(photo('a', bytes(256, 1)), 5);
+		await saveMedia(photo('b', bytes(256, 2)), 6);
+		expect((await vaultFiles()).length).toBe(2);
+	});
+
+	it('a refused second name leaves the shared file alone', async () => {
+		const b = bytes(128, 3);
+		const one = await saveMedia(photo('hero', b), 5);
+		await expect(saveMedia(photo('hero', b), 6)).rejects.toThrow(/already another saved/);
+		expect(await vaultFiles()).toEqual([one.vault]);
+		expect(new Uint8Array(await (await listMedia())[0].blob.arrayBuffer())).toEqual(b);
+	});
+
+	it('the move-back gives both records their bytes before it removes the file', async () => {
+		const b = bytes(300, 6);
+		await saveMedia(photo('hero', b), 5);
+		await saveMedia(photo('hero-copy', b), 6);
+		const report = await moveMediaOutOfVault();
+		expect(report.movedBack).toBe(2);
+		expect(await vaultFiles()).toEqual([]);
+		for (const m of await listMedia()) expect(new Uint8Array(await m.blob.arrayBuffer())).toEqual(b);
+	});
+});
+

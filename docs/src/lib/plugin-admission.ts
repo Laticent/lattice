@@ -14,8 +14,8 @@
 //
 // The read-along core (the narrators) holds no copy of its own: since #4165 it imports the page's
 // `lib/core/boundary-parser.mjs` instead of inlining it (tools/build-read-along-core.js), so switching the main copy
-// here switches the parser the narrators use too. Whether their output then follows the engine for a chart row inside a
-// `$$` or code-record block is unverified, and tracked in followups.d/2690-p1-chart-model-phase-2-reader.md (round 21 (a)).
+// here switches the parser the narrators use too. In the six `$$` shapes probed against the engine, math admission changed
+// neither the chart's rows nor the narration (followups.d/2690-p1-chart-model-phase-2-reader.md, round 21 (a), retired).
 //
 // On the shipped default set `pluginAdmission` answers null, nothing is off, and this does nothing.
 

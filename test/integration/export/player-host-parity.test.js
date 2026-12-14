@@ -158,7 +158,7 @@ export async function pack(data) {
 }
 `,
 	);
-	const WASM_PATH = '/hb-subset.wasm';
+	const WASM_PATH = '/harfbuzz-subset.wasm';
 	const bundle = await esbuild.build({
 		entryPoints: [entry],
 		bundle: true,
@@ -181,7 +181,7 @@ export async function pack(data) {
 			},
 		],
 	});
-	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm'));
+	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'));
 	// A real http origin: `crypto.subtle` (the sha256 cap) exists only in a secure context.
 	const server = http.createServer((req, res) => {
 		if (req.url === WASM_PATH) {
