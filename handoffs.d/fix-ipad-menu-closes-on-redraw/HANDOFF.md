@@ -26,6 +26,8 @@ unblocks: none
 - e2e `docs/e2e/menu-open-during-load.spec.ts` (desktop + @webkit-tablet): holds every script after the trigger is live. Failing arm red on the lazy build (both projects); 10/10 alone, 5/5 at --workers=4 on the fix.
 - Owner asked via the Flake Desk (A eager / B placeholder / C warm early); Storage A asked about the retry removal (whichever PR merges second removes it).
 
+- iPad sim (harness 49202447070 #1 on b308c29): eager menu focused +176 ms after the open, Library live +932 ms; lazy build was +15.7 s and once >30 s. Probe now times from the open and fails over 5 s.
+
 ## Open questions
 None.
 

@@ -12,7 +12,7 @@
  * purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
+async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000, withinMs = 5000 } = {}) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false, timeline: [] };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -78,6 +78,7 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
 
 		// Open it the way #4153's import probe and library-probe.js do: a Radix trigger opens on pointerdown or the keyboard.
 		note('open: pointerdown');
+		const openAt = at();
 		trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true }));
 		await frame();
 		await frame();
@@ -124,7 +125,9 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
 		}
 		for (const f of off) f();
 
-		step('the menu shows its Library row', openedAt !== null, openedAt === null ? `not in ${watchMs} ms; timeline: ${result.timeline.join(' | ')}` : `${openedAt} ms after the open`);
+		step('the menu shows its Library row', openedAt !== null, openedAt === null ? `not in ${watchMs} ms; timeline: ${result.timeline.join(' | ')}` : `${openedAt - openAt} ms after the open`);
+		// The lazy menu took 15.7 s and once over 30 s here (#4169); shipped with the shell it takes under 1 s.
+		step(`the menu opens within ${withinMs} ms of the tap`, openedAt - openAt <= withinMs, openedAt - openAt <= withinMs ? `${openedAt - openAt} ms` : `${openedAt - openAt} ms; timeline: ${result.timeline.join(' | ')}`);
 		step(`the menu stays open (${holdMs} ms)`, closedAfterOpen === null, closedAfterOpen === null ? 'held' : `closed at ${closedAfterOpen} ms; timeline: ${result.timeline.join(' | ')}`);
 		result.ok = true;
 	} catch (e) {
