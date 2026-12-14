@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { CHROME, closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -197,17 +197,14 @@ test('a backup carries the photos and a restore puts them back where they were @
 	expect(manifest.counts.media).toBe(2);
 	await closeWorkspace(page);
 
-	// Lose them: delete both through the Library's own two-tap delete.
-	// The deck names both, so each delete also asks "N deck uses it. Delete anyway?": accept it.
-	page.on('dialog', (d) => void d.accept());
+	// Lose them: delete both through the Library's own one-tap delete, and let the Undo window end.
 	await openLibraryImages(page);
 	for (const name of ['keep-deck', 'keep-shared']) {
 		const card = page.locator(`[data-media-card="${name}"]`);
 		await card.getByRole('button', { name: `Delete ${name}` }).click();
-		await card.getByRole('button', { name: new RegExp(`Confirm delete ${name}`) }).click();
 		await expect(card).toHaveCount(0);
 	}
-	expect(await shelf(page)).toEqual([]);
+	await expect.poll(() => shelf(page), { timeout: 20_000 }).toEqual([]);
 	await closeLibrary(page);
 
 	// Restore from the file we just downloaded.
@@ -272,20 +269,15 @@ test('deleting a deck takes the photos kept to that deck, and only those @crossw
 	await deckSwitcher(page).click();
 	const row = page.getByRole('menuitem').filter({ hasText: /Untitled deck/ }).first();
 	await row.hover();
-	// The deck owns a photo, so deleting it asks first. Dismissing keeps the deck and the photo.
-	const asked: string[] = [];
-	let answer = false;
-	page.on('dialog', (d) => {
-		asked.push(d.message());
-		void (answer ? d.accept() : d.dismiss());
-	});
+	// One tap, no question, though the deck owns a photo: the toast's Undo brings back the deck and keeps the photo
+	// (design/editorial.md §Studio buttons that commit).
 	await row.getByRole('button', { name: /^Delete Untitled deck/ }).click();
-	await expect.poll(() => asked.length, { timeout: 15_000 }).toBe(1);
-	expect(asked[0]).toMatch(/1 photo or video kept to it.*can't be undone/);
-	expect((await shelf(page)).map((r) => r.name)).toEqual(['goes-with-deck', 'shared-stays']);
-	// Now confirm.
-	answer = true;
+	await pressNotice(page, /^Deleted/);
+	// The menu may still be open from the delete; open it only if it closed.
 	if (!(await row.isVisible().catch(() => false))) await deckSwitcher(page).click();
+	await expect(row, 'Undo put the deck back').toBeVisible();
+	expect((await shelf(page)).map((r) => r.name)).toEqual(['goes-with-deck', 'shared-stays']);
+	// Delete again and let the window end: the deck's own photo goes with it.
 	await row.hover();
 	await row.getByRole('button', { name: /^Delete Untitled deck/ }).click();
 	expect((await expectNotice(page, 'belonged only to that deck', { timeout: 15_000 })).message).toMatch(/photo/);
