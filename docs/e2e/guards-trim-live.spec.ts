@@ -51,12 +51,30 @@ test('@smoke fit: trim clamps in the LIVE preview, and heal does not', async ({ 
 
 	// And the clamp is the real one: a literal line count, the only form every engine
 	// supports (the design note's §1 table).
-	const clamp = await page
-		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('[data-lattice-trimmed]')
-		.first()
-		.evaluate((el) => getComputedStyle(el).webkitLineClamp);
-	expect(clamp, 'the clamp must be a literal integer, not `none`').toMatch(/^\d+$/);
+	//
+	// Polled, and read only from a document that still has a window. A full srcdoc rewrite
+	// can land after the count above went green, and its first one on a controlled page
+	// RE-INSERTS the frame (docs/src/lib/srcdoc-write.js). A read in that gap lands on the
+	// outgoing document, which has no view, so `getComputedStyle` answers "" for every
+	// property (studio-smoke, run 49318589256).
+	// A clamp that is really `none` still fails here: it never turns into an integer.
+	await expect
+		.poll(
+			() =>
+				page
+					.frameLocator('[aria-label="Live deck preview"] iframe.live')
+					.locator('[data-lattice-trimmed]')
+					.first()
+					.evaluate((el) =>
+						el.isConnected && el.ownerDocument.defaultView
+							? getComputedStyle(el).webkitLineClamp
+							: 'detached',
+						{ timeout: 1_000 },
+					)
+					.catch(() => 'gone'),
+			{ message: 'the clamp must be a literal integer, not `none`', timeout: 15_000 },
+		)
+		.toMatch(/^\d+$/);
 
 	// HEAL — the SAME deck, one word changed. Without this arm, a register that is
 	// ignored everywhere would still satisfy the assertion above on some other slide.
