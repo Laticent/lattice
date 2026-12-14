@@ -328,6 +328,10 @@ const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
 // scans: one that exists (a string that merely LOOKS like an import, such as esbuild's `stdin` source,
 // names none) and is not in a tree the cruise config excludes (tests, examples), whose edges it drops.
 const CRUISE_EXCLUDE = require('./structure.cruise.cjs').options.exclude.path.map((re) => new RegExp(re));
+// The files the cruise scans but does not follow (`doNotFollow`, such as the site bundles under docs/src/playground).
+// dependency-cruiser lists one with no edges BY CONFIG, not after a parse error, so the unread-file rule skips it,
+// as it skips `/dist/` and node_modules, which are not followed either.
+const CRUISE_NO_FOLLOW = require('./structure.cruise.cjs').options.doNotFollow.path.map((re) => new RegExp(re));
 const SPEC_EXTS = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.json', '/index.js', '/index.ts'];
 function scannedTarget(from, spec) {
   if (spec.startsWith('@/')) return true;
@@ -345,6 +349,7 @@ function unreadModules(graph) {
   const out = [];
   for (const m of graph.modules) {
     if (m.coreModule || m.couldNotResolve || /node_modules|\/dist\/|\.json$|\.css$/.test(m.source)) continue;
+    if (CRUISE_NO_FOLLOW.some((re) => re.test(m.source))) continue;
     if (m.dependencies.some((d) => !d.coreModule && !/node_modules/.test(d.resolved || ''))) continue;
     let src;
     try {

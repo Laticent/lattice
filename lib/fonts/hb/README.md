@@ -1,8 +1,8 @@
 # hb-subset-color.wasm
 
 HarfBuzz's font subsetter compiled to WebAssembly with the **color tables switched on** (COLR, CPAL, paint, draw,
-bitmap). It cuts Noto Color Emoji down to the emoji a deck uses; the stock `harfbuzzjs/hb-subset.wasm` is built
-with `HB_TINY`, which drops those tables and leaves every emoji blank. About 1.0 MB, against 635 KB for the stock file.
+bitmap). It cuts Noto Color Emoji down to the emoji a deck uses; the stock `harfbuzzjs/dist/harfbuzz-subset.wasm` is built
+with `HB_TINY`, which drops those tables and leaves every emoji blank. About 1.0 MB, against 684 KB for the stock file.
 
 The CLI reads it from disk and the Studio fetches it, through `lib/fonts/subset-color.js`. Nothing else uses it: text faces
 and the PDF writer keep the stock wasm.
