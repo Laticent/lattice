@@ -98,14 +98,19 @@ export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
 	return mediaFileLocks.request('lattice-media-files', 'exclusive', fn);
 }
 
-/** Remove a media file unless another record still names it: one file can hold the bytes of two records (the same
- *  photo added under two names, media-store `saveMedia`). Checked under the lock a reusing save takes; a failed read of
- *  the records keeps the file (a leak, never a broken photo). `rows` lists the records of the file's kind. */
-export async function removeUnnamedFile(path: string, rows: () => Promise<readonly { vault?: unknown }[]>): Promise<void> {
+/**
+ * A deleted photo's files (asset-store `deleteAsset`, after its row is gone). Its bytes go unless another record still
+ * names them: one file can hold two records' bytes (the same photo added under two names, media-store `saveMedia`).
+ * Checked under the lock a reusing save takes; a failed read of the records keeps the file (a leak, never a broken
+ * photo). `rows` lists the records of its kind. Its record for Drive sync (media-sync.ts) goes too, so the engine moves
+ * Drive's copy to the trash.
+ */
+export async function removeMediaFiles(row: { id: string; vault: string }, rows: () => Promise<readonly { vault?: unknown }[]>): Promise<void> {
 	await withMediaFiles(async () => {
 		const others = await rows().catch(() => null);
-		if (others && !others.some((a) => a.vault === path)) await removeVaultFile(path);
+		if (others && !others.some((a) => a.vault === row.vault)) await removeVaultFile(row.vault);
 	});
+	await removeVaultFile(`${MEDIA_RECORD_DIR}/${row.id}.json`);
 }
 
 /** Remove every file in the media folders, whether or not a row names it: Clear Library and Delete everything. */

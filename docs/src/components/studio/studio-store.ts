@@ -3,7 +3,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
-import { appendCheckpoint, type Checkpoint, capped, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
+import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -1108,7 +1108,7 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	if (list[0]?.source === source) return list; // nothing changed since the last one
 	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source) };
 	void appendCheckpoint(deckId, cp);
-	return capped([cp, ...list]);
+	return [cp, ...list].slice(0, SNAP_CAP); // the list shown now; the store keeps pinned versions past the cap (`capped`)
 }
 
 

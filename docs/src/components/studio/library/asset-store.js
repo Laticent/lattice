@@ -397,10 +397,5 @@ export async function deleteAsset(id) {
   });
   await deleteAssetVersions(id);
   // Loaded only for a vault row, so the Studio's eager bundle does not carry the vault (check:route-budget).
-  if (row && typeof row.vault === 'string') {
-    const mv = await import('../media-vault');
-    await mv.removeUnnamedFile(row.vault, () => listAssets(row.kind));
-    // Its record for Drive sync (media-sync.ts): gone here, so the engine moves Drive's copy to the trash.
-    await mv.removeVaultFile(`${mv.MEDIA_RECORD_DIR}/${id}.json`);
-  }
+  if (row && typeof row.vault === 'string') await (await import('../media-vault')).removeMediaFiles(row, () => listAssets(row.kind));
 }
