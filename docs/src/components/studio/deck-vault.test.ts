@@ -476,6 +476,23 @@ describe('load order (the red team\'s finding 1)', () => {
 	});
 });
 
+/** Deck A typed into, then a switch to B while A's save hangs: returns the kept copy, with the vault writing again. */
+async function keptBySwitch(beforeEdit?: () => void): Promise<string> {
+	seedLegacy();
+	saveActiveDeck('deck-a', 0);
+	await moveDecksIntoVault({ pack: pack('x') });
+	await decksReady();
+	beforeEdit?.();
+	const realWrite = vault.write.bind(vault);
+	vault.write = (() => new Promise(() => {})) as never;
+	saveSource('deck-a', `${deckA}- typed, then switched\n`, { fromShell: true });
+	saveActiveDeck('deck-b', 0);
+	await expect.poll(() => mem.get(UNSAVED_LS)).toBeTruthy();
+	const kept = mem.get(UNSAVED_LS) as string;
+	vault.write = realWrite;
+	return kept;
+}
+
 describe('the boot cache after a cut-off save', () => {
 	it('saves the cached text again when the vault still holds its base', async () => {
 		seedLegacy();
@@ -517,7 +534,7 @@ describe('the boot cache after a cut-off save', () => {
 		const writeReached = new Promise<void>((r) => {
 			reached = r;
 		});
-		vault.write = ((p: string, d: never, m: never) => {
+		vault.write = (() => {
 			reached();
 			return new Promise(() => {}); // the tab closes before the vault answers
 		}) as never;
@@ -589,6 +606,61 @@ describe('the boot cache after a cut-off save', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- landed\n`);
 		expect(mem.get(UNSAVED_LS)).toBeUndefined();
+	});
+	it('replays a kept copy when the boot cache names the same deck but did not replay it (another tab sits on that deck)', async () => {
+		let cacheA = ''; // what a second tab on deck A writes: the vault's text as its base
+		const kept = await keptBySwitch(() => {
+			cacheA = mem.get(BOOT_SRC_LS) as string;
+		});
+		reload(); // the first tab is gone; the second, on deck A, rewrote the boot cache first
+		mem.set(UNSAVED_LS, kept);
+		mem.set(BOOT_SRC_LS, cacheA);
+		mem.set('lattice-studio-active-deck', JSON.stringify({ deckId: 'deck-a', slideIndex: 1 }));
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- typed, then switched\n`);
+		expect(mem.get(UNSAVED_LS)).toBeUndefined();
+	});
+	it('does not bring back a line the person deleted after a failed save left a kept copy', async () => {
+		seedLegacy();
+		saveActiveDeck('deck-a', 0);
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		const realWrite = vault.write.bind(vault);
+		vault.write = (() => Promise.reject(Object.assign(new Error('quota'), { name: 'QuotaExceededError' }))) as never;
+		saveSource('deck-a', `${deckA}- typed\n`, { fromShell: true });
+		saveActiveDeck('deck-b', 0);
+		await deckVaultSettled();
+		expect(mem.get(UNSAVED_LS)).toBeTruthy();
+		vault.write = realWrite;
+		// Back on deck A, the person deletes the line: every save lands, and the vault holds the first text again.
+		saveActiveDeck('deck-a', 0);
+		saveSource('deck-a', `${deckA}- typed\n- more\n`, { fromShell: true });
+		await deckVaultSettled();
+		saveSource('deck-a', deckA, { fromShell: true });
+		await deckVaultSettled();
+		expect(mem.get(UNSAVED_LS)).toBeUndefined();
+		saveActiveDeck('deck-b', 0);
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+	});
+	it('keeps a kept copy through a boot that cannot read its deck', async () => {
+		const kept = await keptBySwitch();
+		reload();
+		mem.set(UNSAVED_LS, kept);
+		const realRead = vault.read.bind(vault);
+		vault.read = ((p: string, ...r: never[]) =>
+			p === deckPath('deck-a') ? Promise.reject(new Error('transient')) : (realRead as (...a: unknown[]) => unknown)(p, ...r)) as never;
+		await decksReady();
+		await deckVaultSettled();
+		vault.read = realRead;
+		expect(mem.get(UNSAVED_LS)).toBe(kept);
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- typed, then switched\n`);
 	});
 	it('keeps the cut-off edit when the person types before the vault is read (the red team\'s finding 2)', async () => {
 		seedLegacy();

@@ -91,16 +91,19 @@ function writeUnsaved(all: Record<string, Kept>): void {
 }
 /** The boot cache moved off `left`: keep its copy while a save of it is still in flight (studio-store `writeBootCache`). */
 export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
-	if (!chains.has(left.id)) return;
+	// A save that has just landed, its chain not yet cleared: the vault holds the text, so there is nothing to keep.
+	if (!chains.has(left.id) || shelfOf().vaultText.get(left.id) === normalizeSourceText(left.text)) return;
 	const all = readUnsaved();
 	const by = heldTabLock();
 	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}), ...(by ? { by } : {}) };
 	writeUnsaved(all);
 }
-/** A save of `id` with `source` landed: a kept copy of that text is in the vault now. */
+/** A save of `id` with `source` landed: a kept copy of that text is in the vault now. So is this tab's own copy of an
+ *  older text: the editor text this save carried was typed over it, even where the person deleted the kept lines. */
 function landedKept(id: string, source: string): void {
 	const all = readUnsaved();
-	if (all[id]?.text !== source) return;
+	const k = all[id];
+	if (!k || (k.text !== source && (tabLock === undefined || k.by !== (tabLock ?? undefined)))) return;
 	delete all[id];
 	writeUnsaved(all);
 }
@@ -251,10 +254,10 @@ export async function hydrate(): Promise<void> {
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
 		// back to the text read here (the red team's finding 3). Or a kept copy of a deck switched away from is saved again.
-		if (savingOrReplayed(id, text, unsaved[id], cache)) continue;
+		if (savingOrReplayed(id, text, unsaved[id])) continue;
 		heardDeck(id, text);
 	}
-	dropStaleKept(Object.keys(unsaved));
+	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	const active = shelfOf().loadActiveDeck()?.deckId;
 	if (active) shelfOf().writeBootCache(active);
 	live = true;
@@ -270,9 +273,9 @@ export async function hydrate(): Promise<void> {
  * still holds the text that save started from, it never landed, so it is saved again, the same way as the boot cache's,
  * and the copy is kept until it lands. True when it was, or when a save of `id` is already in flight.
  */
-function savingOrReplayed(id: string, text: string, kept: { text: string; base?: string } | undefined, cache: { id?: string } | null): boolean {
+function savingOrReplayed(id: string, text: string, kept: { text: string; base?: string } | undefined): boolean {
 	if (chains.has(id)) return true;
-	if (!kept || cache?.id === id || kept.text === text || kept.base !== shelfOf().fnv(text)) return false;
+	if (!kept || kept.text === text || kept.base !== shelfOf().fnv(text)) return false;
 	const t = normalizeSourceText(kept.text);
 	shelfOf().shelf.set(id, { text: t, base: t });
 	shelfOf().vaultText.set(id, text);
@@ -282,7 +285,7 @@ function savingOrReplayed(id: string, text: string, kept: { text: string; base?:
 }
 
 /** A kept copy the vault moved past (another tab saved since, or the save had landed after all), or of a deck gone, is
- *  dropped: the vault's text stands, as it does for the boot cache. One still saving stays until it lands. */
+ *  dropped (not one whose deck could not be read this boot): the vault's text stands, as it does for the boot cache. One still saving stays until it lands. */
 function dropStaleKept(ids: string[]): void {
 	const stale = ids.filter((id) => !chains.has(id));
 	if (!stale.length) return;
