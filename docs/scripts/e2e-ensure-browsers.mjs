@@ -66,6 +66,20 @@ export function enginesFor(config, filters) {
 	return out;
 }
 
+/**
+ * The engines to install: the ones the selected projects launch, plus Chromium every time. A spec on a
+ * WebKit or Gecko project still exports through the CLI, which drives Chromium
+ * (`PUPPETEER_EXECUTABLE_PATH: chromium.executablePath()`, code-copy-engines and five more specs). A
+ * `--project=gecko` run on a fresh sandbox failed six of those cells with "Browser was not found at …
+ * chromium-1255" (2026-12-14).
+ * @param {Parameters<typeof enginesFor>[0]} config
+ * @param {readonly string[]} filters
+ * @returns {Set<Engine>}
+ */
+export function enginesToInstall(config, filters) {
+	return new Set([...enginesFor(config, filters), 'chromium']);
+}
+
 /** @param {Engine} e */
 const installed = (e) => fs.existsSync(ENGINES[e].executablePath());
 
@@ -82,7 +96,7 @@ function run(args) {
 
 /** @param {import('@playwright/test').FullConfig} config */
 export default async function ensureBrowsers(config) {
-	const missing = [...enginesFor(config, selectedProjects(process.argv))].filter((e) => !installed(e));
+	const missing = [...enginesToInstall(config, selectedProjects(process.argv))].filter((e) => !installed(e));
 	if (!missing.length) return;
 	const installable = missing;
 	if (installable.length && !process.env.CI) {
