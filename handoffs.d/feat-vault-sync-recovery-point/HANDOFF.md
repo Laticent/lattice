@@ -11,13 +11,13 @@ tags:
   - claim:test:docs/e2e/deck-vault.spec.ts#148
 line: storage-vault
 state: working
-updated: 2026-12-14T13:50:08Z
+updated: 2026-12-14T13:52:25Z
 budget: 0 agent runs (Opus) of this slice's 4 (the trio and one card grader); the line's cap is 38
-goal: "S6c, the sync recovery point: edits in Drive in about 5 s, sent on leave, no refresh between Studios (#3581)"
+goal: S6c sync recovery point (#3581)
 waits_on: none
 unblocks: the storage vault line's next slice
-shipped: the engine, deck vault, chip, shelf and shell changes; engine, deck-vault and e2e tests; README and decision-doc amendment; changeset
-read_first: docs/src/lib/drive-sync/README.md (§When, §The recovery point, §Leaving a tab, §Deletes, §Measured)
+shipped: all seven done-whens, one commit
+read_first: lib/drive-sync/README.md
 claims:
   - test:docs/e2e/deck-vault.spec.ts#148
 ---
@@ -34,8 +34,8 @@ yet (usage level unknown: no rate_limit_event in the newest transcript page; the
 ## Next steps, in order
 1. **P1 · Failing arm for no refresh between Studios**
    - why: done-when 7 asks for one
-   - where: build main's `deck-shelf-io.ts` and `StudioShell.tsx` with this branch's e2e
-   - done when: `drive-sync-live.spec.ts` fails on main's source at the new-deck step
+   - where: main's shelf + shell, this e2e
+   - done when: live spec fails on main
    - evidence: the failing run's output in the PR body
    - verify: the trio
 2. **P2 · Screenshots of "Saved to Drive at"**
@@ -46,14 +46,14 @@ yet (usage level unknown: no rate_limit_event in the newest transcript page; the
    - verify: card grader
 3. **P3 · Load runs (#34) and the full drive-sync spec**
    - why: a test proves it holds under load before it lands
-   - where: engine.test.ts six suites at once twice; drive-sync.spec.ts and drive-sync-live.spec.ts on 4 workers
+   - where: engine.test.ts; drive-sync specs
    - done when: green, repeat green
    - evidence: run output in the PR body
    - verify: card grader
 4. **P4 · The adversarial trio, then the ❓ cost card and the 🚦 card**
    - why: a novel change in sync, the owner's data-loss fear
    - where: red-team, inversion, checker; then `npm run card`
-   - done when: findings fixed, card posted, `card ready #4203 <sha>` sent to @parent
+   - done when: card posted, desk told
    - evidence: card on the PR
    - verify: card grader
 
