@@ -76,11 +76,6 @@ export function titleStep(title) {
   return a2 !== b2 ? 'minor' : 'patch';
 }
 
-/**
- * Whether the policy lets one Dependabot PR merge on its own.
- * @param {{ message: string, title: string, labels: string[], reviewed: string[] }} pr
- * @returns {{ arm: boolean, reason: string }}
- */
 /** Why one dependency keeps its PR from merging on green, or null when it may. */
 function depHold(d, labels) {
   if (d.updateType === 'version-update:semver-major') return `${d.name} is a major`;
@@ -112,6 +107,11 @@ function securityStepHold(deps, title) {
   return null;
 }
 
+/**
+ * Whether the policy lets one Dependabot PR merge on its own.
+ * @param {{ message: string, title: string, labels: string[], reviewed: string[] }} pr
+ * @returns {{ arm: boolean, reason: string }}
+ */
 export function classify({ message, title, labels, reviewed }) {
   const deps = parseUpdates(message);
   if (deps.length === 0) return { arm: false, reason: 'no updated-dependencies block in the head commit' };
