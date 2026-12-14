@@ -10,9 +10,9 @@ line: studio-delete-undo
 state: handing-off
 updated: 2026-12-14T15:20:00Z
 budget: 4 agent runs (Opus)
-goal: fix 1 of the action-semantics plan, deletes act at once with Undo
+goal: fix 1, deletes act at once with Undo
 waits_on: none
-unblocks: fixes 2 to 4 of the plan in the 2026-12-14 action-semantics note
+unblocks: fixes 2 to 4 of the plan
 ---
 
 ## Where it stands
@@ -24,9 +24,9 @@ None. The owner chose all four fixes, in order (relayed by the command center, 2
 ## Next steps, in order
 1. **P1 · Slide delete acts at once with Undo**
    - why: Compose asks first and then offers Undo too
-   - where: ComposeView.tsx askDelete and remove; StudioShell.tsx opDelete, onComposeChange, showUndo
+   - where: ComposeView.tsx, StudioShell.tsx
    - done when: one tap deletes; the toast's Undo brings the slide back
-   - evidence: a browser run, plus updated e2e specs that name "Confirm delete slide"
+   - evidence: a browser run; e2e specs updated
    - verify: one checker at effort low
 2. **P2 · Library photo, theme and component deletes with Undo**
    - why: three delete patterns for one job
