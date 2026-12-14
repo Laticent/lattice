@@ -6,9 +6,9 @@ pr: 4200
 role: worker
 desk: none
 tags: []
-line: chore-studio-pr-guard
+line: studio-pr-guard
 state: working
-updated: 2026-12-14T12:47:21Z
+updated: 2026-12-14T12:50:02Z
 budget: 0 agent runs (Opus)
 goal: per-PR Studio guard on desktop + phone
 waits_on: none
