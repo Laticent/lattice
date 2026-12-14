@@ -54,6 +54,12 @@ function statLine(pid) {
   }
 }
 
+/** The watch's kill list from its hang report, e.g. "(killed pid 101, 102)": the child's source spans lines, so the
+ * report's first line does not reach it. */
+function killedList(report) {
+  return report.match(/\((?:killed pid [^)]*|no process of its tree was left to kill)\)/)?.[0] ?? '(no kill list in the report)';
+}
+
 /** Whether `pid` still runs (present and not a zombie). runNode rejects only once the tree is dead, so no wait here. */
 function running(pid) {
   try {
@@ -77,7 +83,7 @@ describe('runNode watches a Chromium tree', { skip: (process.platform !== 'linux
     const chrome = Number(fs.readFileSync(pids, 'utf8'));
     // #4147 saw this fail once in CI with no cause found; the message carries what the next one needs: the watch's own
     // report (it names the pids it killed) and the survivor's /proc stat line.
-    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang\n${hang.split('\n')[0]}\nstat: ${statLine(chrome)}`);
+    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang ${killedList(hang)}\nstat: ${statLine(chrome)}`);
   });
 
   test('failing arm: a page that never answers is a hang, though an idle Chromium still ticks', async () => {
@@ -85,6 +91,6 @@ describe('runNode watches a Chromium tree', { skip: (process.platform !== 'linux
     let hang = '';
     await assert.rejects(runNode('-e', chromiumChild(pids, 'wait'), { cwd: ROOT, ...EXPORT_WATCH }).catch((e) => { hang = e.message; throw e; }), /used \d+ ms of CPU in 10 s, no more than an idle process/);
     const chrome = Number(fs.readFileSync(pids, 'utf8'));
-    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang\n${hang.split('\n')[0]}\nstat: ${statLine(chrome)}`);
+    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang ${killedList(hang)}\nstat: ${statLine(chrome)}`);
   });
 });
