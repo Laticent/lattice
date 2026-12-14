@@ -2384,6 +2384,16 @@ test('a record is read as the engine draws it, pill or literal, for every way a 
     ['', `${bar}\n<!-- remember: inline-code-literal is the register -->`],
     ['', '<!-- @meta{class=stacked-bar inline-code-literal-x} -->'],
     ['', `${bar}\n<!-- _class: inline-code-literal -->`],
+    // Only a top-level comment block is a setting, as in the engine (the boundary parser's block grammar).
+    ['', `${bar}\n\nIntro.\n\n    <!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\n> Note\n>\n> <!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\nText <!-- @meta{class=inline-code-literal} --> here.`],
+    ['', `${bar}\n\n<!-- @meta{class=inline-code-literal} -->`],
+    // …and only a block of whole one-line comments: inside `<div>`, with words after it, or split over lines, it is not.
+    ['', `${bar}\n\n<div>\n<!-- @meta{class=inline-code-literal} -->\n</div>`],
+    ['', `${bar}\n\n<!-- @meta{class=inline-code-literal} --> trailing words`],
+    ['', `${bar}\n\n<!--\n@meta{class=inline-code-literal}\n-->`],
+    ['', `${bar}\n\n<!-- @meta{class=wide} -->\n<!-- @meta{class=stacked-bar inline-code-literal} -->`],
   ];
   const said = (t) => (/\{1\.5\}/.test(t) ? 'literal' : /Licenses 1\.5/.test(t) ? 'pill' : 'neither');
   for (const [fm, head] of cases) {
