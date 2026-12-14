@@ -3907,25 +3907,8 @@ function loadPuppeteer() {
 }
 const puppeteer = loadPuppeteer();
 const { guard, isTargetGone } = require('./lib/engine/render-guard');
-// Close a Chrome this run started, in at most 15 s. Puppeteer's `browser.close()` sends `Browser.close` and waits for the
-// answer up to its protocol timeout (180 s by default), so a Chrome that stopped answering held a one-slide `.html` export
-// for 270 s with no output: 90 s on the prune page's load watchdog, then 180 s on this close. Past 15 s its whole process
-// group is SIGKILLed, as Puppeteer's own kill does: Chrome's renderers hold its stdio pipes, so killing only the main
-// process left the export waiting on them (Puppeteer starts Chrome detached off Windows, so its pid is the group's id).
-async function closeChrome(browser, label) {
-  if (!browser) return;
-  try {
-    await guard(null, () => browser.close(), `${label}: close`, 15000);
-  } catch (_e) {
-    const proc = browser.process();
-    if (!proc?.pid) return;
-    try {
-      process.kill(process.platform === 'win32' ? proc.pid : -proc.pid, 'SIGKILL');
-    } catch (_e2) {
-      try { proc.kill('SIGKILL'); } catch (_e3) { /* already gone */ }
-    }
-  }
-}
+// Every Chrome this run starts closes in at most 15 s, then its process group is killed (lib/core/close-chrome.js).
+const { closeChrome } = require('./lib/core/close-chrome.js');
 // Per-call watchdog: shorter than any sane outer CI timeout, longer than any
 // legit single render op (goto/evaluate/pdf). A true crash is caught by the
 // `disconnected` race in ms; this only backstops a SILENT wedge. Override with
@@ -3991,7 +3974,7 @@ async function renderExport({ hardened }) {
   const closeBrowser = async () => {
     if (closed) return;
     closed = true;
-    await closeChrome(browser, 'browser');
+    await closeChrome(browser);
   };
 
   try {
@@ -6021,7 +6004,7 @@ async function renderBody(browser, g, closeBrowser) {
             chromeEncoder = await require('./lib/export/chrome-recode.js').createChromeEncoder(imageEncoderBrowser);
           } catch (e) {
             encoderFailed = true;
-            await closeChrome(imageEncoderBrowser, 'picture optimizer');
+            await closeChrome(imageEncoderBrowser);
             if (!QUIET) console.error(`  ⚠ picture optimizer unavailable (${e?.message || e}); pictures keep their original bytes`);
             return null;
           }
@@ -6102,7 +6085,7 @@ async function renderBody(browser, g, closeBrowser) {
         playerVersion: PLAYER_VERSION,
         host: 'cli',
       });
-      await closeChrome(imageEncoderBrowser, 'picture optimizer');
+      await closeChrome(imageEncoderBrowser);
       // P6 — used-selector CSS prune + used-family FONT prune. Authoritative Chromium
       // matching (+ a computed-style gate for CSS); a gate failure or css-tree-absent
       // silently keeps the full CSS, an empty font detection keeps every face. Never
@@ -6165,7 +6148,7 @@ async function renderBody(browser, g, closeBrowser) {
         console.warn(`  honesty: the player DOM could not be captured — this player shows no overflow marker, not \`${level}\`.`);
       }
     } catch (err) {
-      await closeChrome(imageEncoderBrowser, 'picture optimizer');
+      await closeChrome(imageEncoderBrowser);
       console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
@@ -6321,7 +6304,7 @@ async function prunePlayerCssInPage(playerHtml, connector) {
     // Every call races the browser's `disconnected` event and the watchdog, as the render's do, and the close cannot
     // hang (closeChrome). A page that will not open ships the full CSS (the kernel's rule), and says why on stderr.
     let pruneBrowser = null;
-    const close = () => closeChrome(pruneBrowser, 'CSS prune');
+    const close = () => closeChrome(pruneBrowser);
     try {
       pruneBrowser = await puppeteer.launch(pruneOpts);
       const scratch = await guard(pruneBrowser, () => pruneBrowser.newPage(), 'CSS prune: new page', RENDER_WATCHDOG_MS);

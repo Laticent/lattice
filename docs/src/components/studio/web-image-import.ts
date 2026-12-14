@@ -57,7 +57,9 @@ export async function importWebPictures(refs: WebPictureRef[], origins: string[]
 			continue;
 		}
 		const file = new File([got.bytes], fileNameFor(ref.url, got.type), { type: got.type });
-		const saved = await importPhotoBatch([file], LIBRARY_SCOPE, 'original', { webSource: () => ref.url });
+		// No format: the importer's own picture policy, one rule for every picture that arrives without a person's choice
+		// (the owner, 2026-12-12: the frame posts the original bytes, and the Library holds them to the policy).
+		const saved = await importPhotoBatch([file], LIBRARY_SCOPE, undefined, { webSource: () => ref.url });
 		if (saved.saved[0]) out.imported.push({ url: ref.url, name: saved.saved[0] });
 		else out.failed.push({ ...ref, reason: 'not-saved' });
 	}

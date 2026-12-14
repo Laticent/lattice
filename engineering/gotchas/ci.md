@@ -916,14 +916,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A test is red in the cloud sandbox and green on CI: two different Chromes
 
 - **Symptom:** an integration test fails every time in the sandbox and passes on CI, with no flake.
-- **Cause:** CI's integration job uses puppeteer's pinned Chrome (157.0.8103.50 since puppeteer 25.17; it was
-  131.0.6778.204 under puppeteer 23), from `~/.cache/puppeteer`.
-  The sandbox exports `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` as `/usr/bin/google-chrome`, Chrome for
-  Testing 153. Two builds round and serialize differently. Measured between 131 and 153: 153 snaps outline widths
+- **Cause:** CI's integration job uses puppeteer's pinned Chrome (158.0.8127.91 since puppeteer 26.0; it was
+  157.0.8103.50 under puppeteer 25.17 and 131.0.6778.204 under puppeteer 23), from `~/.cache/puppeteer`.
+  The sandbox exports `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` as `/usr/bin/google-chrome`, a Chrome for
+  Testing build that need not match (153 when this was written; 158.0.8127.88 on 2026-12-13). Two builds round and serialize differently. Measured between 131 and 153: 153 snaps outline widths
   and offsets to whole pixels (`calco-focus-column`), and writes keyword background positions as `calc()`
   (`contrast-probe-gradient`).
 - **Fix:** a test asserts what the browser itself reports, read from the same page, never one build's rounding
-  as a constant. To run a file on CI's build: `npx puppeteer browsers install chrome@157.0.8103.50`, then set
+  as a constant. To run a file on CI's build: `npx puppeteer browsers install chrome` (it installs the build the repo's puppeteer pins), then set
   both `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` to the path it prints (a test may read either).
 - **Removable when:** the sandbox and CI pin the same Chrome.
 
@@ -1218,3 +1218,31 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** resolve the conflict (merge `main` in, or rebase, under #16: this IS a conflict), push, then add
   `ci:run`.
 - **Removable when:** GitHub runs `pull_request` workflows on a conflicted PR.
+
+## A routine dependency bump passes CI and its narrowed e2e, then breaks a surface nobody ran
+
+- **Symptom:** a hand-landed routine group (several patch and minor bumps) is green on every PR
+  check, passes the e2e specs picked for the package that looked risky, and merges. Hours later a
+  feature that depends on a *different* package in the group is broken for every user. In #4140,
+  Radix looked risky, so the raise loop ran 15 Radix-surface specs on 9 projects: 129/131, the 2
+  failures stale from #4130 and owned by the flake desk. But
+  prosemirror-view 1.44.2 had stopped running `handleClick` on a plain click, so Compose's checklist
+  chip and link panel opened nothing (`compose-checklist.spec.ts`, `compose-links.spec.ts`; both red
+  on 1.44.2 in Chromium and Gecko, per #4196).
+- **Cause:** per-PR CI does not run the Studio e2e suite (it is nightly), and the full suite is
+  slow to run locally (2811 tests on the six Chromium projects; #4140's run managed about 120 every
+  10 minutes in the sandbox, so roughly four hours), so the raise loop narrows it. Narrowing by *suspicion* covers the
+  package someone worried about. A routine group bumps many packages at once, and any of them can
+  regress behavior without failing a unit test: a patch that changes event handling breaks no unit
+  test that mocks the DOM.
+- **Mitigation:** when narrowing e2e for a dependency bump, cover every bumped package's
+  consumers, not only the suspected one. For each package in the group:
+  1. Find what imports it: `grep -rlE "from ['\"]<pkg>" docs/src lib --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs'`.
+  2. Map those files to the surfaces they serve. For prosemirror-view that is about 40 files: `docs/src/lib/compose/` and, in `docs/src/components/studio/`, `ComposeView.tsx`, `MarkerPicker.tsx` and `LinkPanel.tsx` (the two popovers that broke), `InsertControls.tsx` and more. All of them are Compose.
+  3. Run those surfaces' specs (`ls docs/e2e | grep -i <surface>`) on the projects `npm run evidence` lists.
+  A dev-only tool (knip, lefthook, dependency-cruiser) has no e2e consumer; its gates are the check.
+- **Triggered by:** any hand-landed Dependabot routine group, or any bump of a package with UI
+  consumers.
+- **Removable when:** the Studio e2e suite runs on every PR again, or fast enough to run whole in
+  the raise loop.
+- **Commits:** #4140 (shipped the regression), #4196 (ee02562, fixed it with prosemirror-view 1.44.3).

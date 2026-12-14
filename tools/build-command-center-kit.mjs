@@ -158,11 +158,33 @@ function checkDescription(meta, file, errors) {
 }
 
 /**
+ * Files the kit ships as byte copies of the approval core, so the plugin needs nothing outside itself
+ * and its card is the one format every reader here parses: [kit path, source path from the repo root].
+ * The build writes each copy; `--check` refuses a stale one.
+ */
+export const SHARED = [
+  ['scripts/card-read.mjs', 'tools/cabina/core/card-read.mjs'],
+  ['scripts/card-format.mjs', 'tools/cabina/core/card-format.mjs'],
+];
+
+/**
+ * Every SHARED copy under `src` that differs from its source, as an error line. The real kit must hold
+ * every copy; a fixture kit elsewhere is checked only for the copies it holds.
+ */
+export function staleShared(src = SRC) {
+  return SHARED.filter(([kit, from]) => {
+    const abs = path.join(src, kit);
+    if (!fs.existsSync(abs)) return src === SRC;
+    return fs.readFileSync(abs, 'utf8') !== fs.readFileSync(path.join(ROOT, from), 'utf8');
+  }).map(([kit, from]) => `${kit}: stale copy of ${from}; run node tools/build-command-center-kit.mjs`);
+}
+
+/**
  * Read and validate the kit at `src`. Returns { manifest, skills, agents, files, errors }; the caller
  * decides what an error costs. Pure apart from reading `src`.
  */
 export function assembleKit(src = SRC) {
-  const errors = [];
+  const errors = staleShared(src);
   const rel = (abs) => path.relative(src, abs).split(path.sep).join('/');
   const manifestPath = path.join(src, 'kit.json');
   if (!fs.existsSync(manifestPath)) return { errors: ['kit.json is missing'], skills: [], agents: [], files: [] };
@@ -290,6 +312,7 @@ export function writeDist(kit, out = DIST) {
 }
 
 function main(argv) {
+  if (!argv.includes('--check')) for (const [kit, from] of SHARED) writeFile(path.join(SRC, kit), fs.readFileSync(path.join(ROOT, from)));
   const kit = assembleKit();
   if (kit.errors.length) {
     for (const e of kit.errors) console.error(`  ✗ engineering/kit/${e}`);
