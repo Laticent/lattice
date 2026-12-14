@@ -11,7 +11,7 @@ tags:
   - claim:test:docs/e2e/deck-vault.spec.ts#148
 line: storage-vault
 state: working
-updated: 2026-12-14T14:47:10Z
+updated: 2026-12-14T15:03:21Z
 budget: 3 agent runs (Opus) of this slice's 4 (the trio done; one card grader left); the line's cap is 38
 goal: S6c sync recovery point (#3581)
 waits_on: none
@@ -28,7 +28,7 @@ The red team broke the tombstone `known` list three ways; it is replaced by a Dr
 found a pre-existing crash-order bug (seed 29), fixed with a stamp written first, naming `prev`. Green: unit 235 (60
 close seeds; six suites at once, twice), e2e 28/28 on desktop, mobile, webkit-phone, gecko at 4 workers, twice. Failing
 arms run: no-refresh (main's shell), delete switch (main), presence off, delete races, the unsent guard, the crash rule.
-Usage level unknown (no rate_limit_event in the newest transcript page; the brief put the week near 45%).
+CI: docs-build needed a route-budget note (studio +243 eager bytes), added. Usage level unknown (no rate_limit_event in the newest transcript page; the brief put the week near 45%).
 
 ## Open questions
 - Cost: Drive units rise 3 to 10 times (README §Measured). Keep it, or cheaper polling? A ❓ card goes on the PR.
