@@ -6,10 +6,10 @@ pr: 4185
 role: worker
 desk: none
 tags: []
-line: studioshell-750-flake
+line: shell-750-flake
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:48:41Z
+updated: 2026-12-14T02:50:43Z
 budget: 0 agent runs (Opus)
 goal: :750 and 3 sibling tests well under 20 s at 4-way load
 waits_on: Flake Desk relay of the command center's push approval
