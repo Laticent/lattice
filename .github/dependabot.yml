@@ -159,9 +159,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # An action bump changes CI, which the owner rules on, so the armer never merges this group: it goes to the
+    # owner's merge question once a month. Majors come from the quarterly brief, like npm's.
     groups:
       actions:
         applies-to: version-updates
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: ci(actions)

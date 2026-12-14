@@ -58,7 +58,7 @@ and jest-dom); and since #3810 every green PR waited for a merge word.
 ## 4. What shipped
 
 `.github/dependabot.yml` (monthly, cooldown, `security` / `reviewed` / `patch` / `minor` groups, a `"*"` major
-ignore), `.github/workflows/dependabot-arm.yml` and `tools/dependabot-arm.mjs` (tested in
+ignore, in the GitHub Actions entry too, whose monthly `actions` group stays on the owner's word because it changes CI), `.github/workflows/dependabot-arm.yml` and `tools/dependabot-arm.mjs` (tested in
 `test/unit/tools/dependabot-arming.test.js`), the `deps:reviewed` label, and the rule text in CLAUDE.md,
 `engineering/workflow/automation.md` §Dependency updates, `merging.md`, `operating-mode.md` and the deps desk's
 skill. `disarm-on-push.yml` changes only its comment: it still disarms a Dependabot PR whose head moves, and the next arm

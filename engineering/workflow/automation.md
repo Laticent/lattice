@@ -131,6 +131,7 @@ audit measured Oct 15 to Dec 14: 65 Dependabot PRs, 10 merged; the weekly patch-
 | Patch | Monthly, `patch` group, 3-day cooldown | Merges itself on green | Nothing; one line in the monthly digest |
 | Minor | Monthly, `minor` group, 7-day cooldown | Merges itself on green once the deps desk has read its release notes and added `deps:reviewed` | A minor that changes behavior: no label, listed in the digest |
 | `reviewed` group (puppeteer, puppeteer-core, harfbuzzjs, esbuild, dompurify, pdf-lib, @pdf-lib/fontkit, jspdf) | Monthly | Never armed by the bot, security fixes included: exported bytes and the sanitizer stop for the owner (CLAUDE.md quality bar, HARD RULE #22) | One sign-off with dark and light renders of a demo deck |
+| GitHub Actions (`actions` group, minor and patch) | Monthly | Never armed by the bot: an action bump changes CI, which the owner rules on | One merge question a month |
 | Major | No PR: `ignore` `"*"` `version-update:semver-major` | The deps desk writes one breaking-change brief a quarter (Jan, Apr, Jul, Oct); each major the owner picks gets one planned PR | The quarterly pick |
 
 **The arming.** `.github/workflows/dependabot-arm.yml` runs every four hours and arms what
