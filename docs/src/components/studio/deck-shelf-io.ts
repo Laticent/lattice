@@ -80,6 +80,7 @@ export function clearDecks(ids: string[]): void {
 	void queue('*', async (dv) => {
 		for (const e of await dv.vault.list('Decks').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 		for (const e of await dv.vault.list('.lattice/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.lattice/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 	}).catch(() => {});
 }
 
@@ -123,6 +124,9 @@ export async function hydrate(): Promise<void> {
 			.then((t) => {
 				if (chains.has(id) || S.shelf.get(id)?.text !== seen) return;
 				if (t !== null && S.isVaultDeck(id) && !S.hasLegacySource(id)) heardDeck(id, t);
+				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
+				// which gives it an index entry.
+				else if (t !== null && !S.hasLegacySource(id) && !S.loadIndex().some((x) => x.id === id)) rehydrateSoon();
 			})
 			.catch(() => {});
 	};
@@ -193,6 +197,19 @@ export async function hydrate(): Promise<void> {
 		pagehideOn = true;
 		addEventListener('pagehide', () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
 	}
+}
+
+let rehydrating = false;
+/** One hydrate for a burst of new decks (a first sync can bring many). */
+function rehydrateSoon(): void {
+	if (rehydrating) return;
+	rehydrating = true;
+	void Promise.resolve()
+		.then(() => hydrate())
+		.catch(() => {})
+		.finally(() => {
+			rehydrating = false;
+		});
 }
 
 // For the move (deck-vault-move.ts).

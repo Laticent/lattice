@@ -206,7 +206,8 @@ export type ClearEverythingResult = { succeeded: string[]; failed: string[] };
 
 /**
  * Delete everything Privacy & Data manages in one go — decks, Library, the
- * OpenRouter connection, downloaded models, the site cache, and narration audio. Preferences
+ * OpenRouter connection, downloaded models, the site cache, narration audio, and
+ * ⌘K's saved deck index. Preferences
  * (language, handle style, validation toggles, onboarding flag…) are left as-is.
  *
  * Decks clear synchronously and unconditionally first — that step never fails
@@ -271,6 +272,8 @@ export async function clearEverything(): Promise<ClearEverythingResult> {
 		// The move's backup holds a copy of every deck and photo: clearing everything has to reach it.
 		['backup', () => import('./media-vault-move').then((m) => m.deletePreMoveBackup())],
 		['retired', clearRetiredDrawingBoardData],
+		// ⌘K's deck index holds every word and title of every deck (lib/deck-search-client.ts).
+		['search', () => import('@/lib/deck-search-client').then((m) => m.clearDeckSearchIndex())],
 	];
 	const results = await Promise.allSettled(tasks.map(([, fn]) => fn()));
 	// Decks are cleared synchronously except their checkpoints and chats, which live in IndexedDB.

@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { analyze, partOf, isSeam, structureProblems, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
+const { analyze, partOf, isSeam, structureProblems, unreadModules, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
 
 // Synthetic graphs carry none of the live tree's sanctions, so a run starts with an empty list.
 const run = (g, opts = {}) => analyze(g, { pluginSanctioned: {}, entrySanctioned: {}, requires: new Map(), hostApi: new Map(), ...opts });
@@ -231,6 +231,22 @@ test('a file dependency-cruiser could not read is a problem, not a pass', () => 
   const g = graph([['lib/core/a.js', []]]);
   g.unread = ['lib/core/a.js'];
   assert.match(structureProblems(run(g)).join('\n'), /read no imports from a file that has some/);
+});
+
+test('a file the cruise does not follow is not unread; a lib/ module with a missed require still is', () => {
+  // A site bundle under docs/src/playground is scanned but not followed (structure.cruise.cjs doNotFollow), so
+  // dependency-cruiser lists it with no edges even though its source imports lib/ modules, as read-along-core does.
+  // The rule reads the source from disk, so the bundle is a real file in the playground, removed afterwards.
+  const rel = `docs/src/playground/unread-${process.pid}.generated.js`;
+  const file = path.join(__dirname, '..', '..', '..', rel);
+  fs.writeFileSync(file, 'import { parseBoundaries } from "../../../lib/core/boundary-parser.mjs";\nexport { parseBoundaries };\n');
+  try {
+    const bundle = { source: rel, dependencies: [] };
+    const door = { source: 'lib/core/boundary-parser.js', dependencies: [] }; // its one require went unlisted
+    assert.deepEqual(unreadModules({ modules: [bundle, door] }), ['lib/core/boundary-parser.js']);
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
 });
 
 test('a new folder under docs/src belongs to no part until it is placed on a layer', () => {

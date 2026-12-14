@@ -85,8 +85,11 @@ single source of truth in `docs/src/lib/nav.mjs` (`appsNav` and `contentNav` inl
 `catalogNav` = the Libraries and Plugins hub links) — add a new top-level entry there. The interactive bits live in the
 `NavActions.tsx` island (search/command palette via `CommandMenu.tsx`, the mobile Sheet).
 The universal search is the ⌘K command palette: it navigates anywhere, switches theme,
-and full-text-searches the docs via Starlight's Pagefind index (built site only — in
-`npm run dev` the palette still navigates/themes, just without doc-text results).
+and full-text-searches the docs through the site's MiniSearch index, which
+`scripts/build-search-index.mjs` writes to `dist/search/docs-index.json` after `astro build` (built site
+only — in `npm run dev` the palette still navigates/themes, just without doc-text results). A page is in
+the index when it marks an element `data-pagefind-body`: Starlight does that on each docs page, and the
+name outlived Pagefind. `npm run check:search-index` fails a build whose index lost a page.
 
 ### React StrictMode on the island roots
 

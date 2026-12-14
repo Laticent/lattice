@@ -1206,3 +1206,31 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** a branch cut from an old checkout, or a sandbox that never ran `npm run build`.
 - **Removable when:** the file is committed or `build:check` builds it first.
 - **Commits:** recorded at close of `handoffs.d/feat-cabina-handoffs/` (PR #4126).
+
+## A routine dependency bump passes CI and its narrowed e2e, then breaks a surface nobody ran
+
+- **Symptom:** a hand-landed routine group (several patch and minor bumps) is green on every PR
+  check, passes the e2e specs picked for the package that looked risky, and merges. Hours later a
+  feature that depends on a *different* package in the group is broken for every user. In #4140,
+  Radix looked risky, so the raise loop ran 15 Radix-surface specs on 9 projects: 129/131, the 2
+  failures stale from #4130 and owned by the flake desk. But
+  prosemirror-view 1.44.2 had stopped running `handleClick` on a plain click, so Compose's checklist
+  chip and link panel opened nothing (`compose-checklist.spec.ts`, `compose-links.spec.ts`; both red
+  on 1.44.2 in Chromium and Gecko, per #4196).
+- **Cause:** per-PR CI does not run the Studio e2e suite (it is nightly), and the full suite is
+  slow to run locally (2811 tests on the six Chromium projects; #4140's run managed about 120 every
+  10 minutes in the sandbox, so roughly four hours), so the raise loop narrows it. Narrowing by *suspicion* covers the
+  package someone worried about. A routine group bumps many packages at once, and any of them can
+  regress behavior without failing a unit test: a patch that changes event handling breaks no unit
+  test that mocks the DOM.
+- **Mitigation:** when narrowing e2e for a dependency bump, cover every bumped package's
+  consumers, not only the suspected one. For each package in the group:
+  1. Find what imports it: `grep -rlE "from ['\"]<pkg>" docs/src lib --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs'`.
+  2. Map those files to the surfaces they serve. For prosemirror-view that is about 40 files: `docs/src/lib/compose/` and, in `docs/src/components/studio/`, `ComposeView.tsx`, `MarkerPicker.tsx` and `LinkPanel.tsx` (the two popovers that broke), `InsertControls.tsx` and more. All of them are Compose.
+  3. Run those surfaces' specs (`ls docs/e2e | grep -i <surface>`) on the projects `npm run evidence` lists.
+  A dev-only tool (knip, lefthook, dependency-cruiser) has no e2e consumer; its gates are the check.
+- **Triggered by:** any hand-landed Dependabot routine group, or any bump of a package with UI
+  consumers.
+- **Removable when:** the Studio e2e suite runs on every PR again, or fast enough to run whole in
+  the raise loop.
+- **Commits:** #4140 (shipped the regression), #4196 (ee02562, fixed it with prosemirror-view 1.44.3).

@@ -31,13 +31,7 @@ export function GithubIcon({ className }: { className?: string }) {
 	);
 }
 
-type DocResult = { id: string; title: string; url: string; excerpt: string };
-
-type PagefindModule = {
-	options?: (o: Record<string, unknown>) => Promise<void>;
-	search: (q: string) => Promise<{ results: { id: string; data: () => Promise<DocResultData> }[] }>;
-};
-type DocResultData = { url: string; meta?: { title?: string }; excerpt?: string };
+import type { DocHit, DocsSearch } from '../../lib/docs-search-client';
 
 // Icon per nav label — keeps the palette legible without threading icon refs
 // through the nav model (src/lib/nav.mjs stays data-only).
@@ -56,39 +50,29 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
  * THE universal command palette — one ⌘K surface on every page.
  *
  * Three always-available registers (navigate anywhere, switch theme, toggle
- * light/dark) plus full-text docs search lazily backed by Starlight's Pagefind
- * index. The Pagefind module is fetched on first query and degrades silently
- * where it isn't built yet (dev), so the navigate/command registers always work.
+ * light/dark) plus full-text docs search over the site's MiniSearch index
+ * (scripts/build-search-index.mjs; src/lib/docs-search.mjs). The index is fetched
+ * on the first query and degrades silently where it isn't built (dev), so the
+ * navigate/command registers always work.
  *
  * Open state + the ⌘K / `/` shortcut are owned by <NavActions>, which also
  * renders the trigger button — this component is purely the dialog body.
  */
-/** Decode HTML entities in plain text (a Pagefind excerpt), as a string transform: no DOM, so no markup sink. */
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-export function decodeEntities(text: string): string {
-	return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
-		if (code[0] === '#') {
-			const n = code[1] === 'x' || code[1] === 'X' ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
-			return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-		}
-		return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
-	});
-}
-
 export function CommandMenu({
 	open,
 	onOpenChange,
 	links,
 	palettes,
 	githubUrl,
-	pagefindUrl,
+	searchIndexUrl,
 }: {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
 	links: NavLink[];
 	palettes: string[];
 	githubUrl: string;
-	pagefindUrl: string;
+	/** The built search index (`DOCS_INDEX_PATH`), base-aware. */
+	searchIndexUrl: string;
 }) {
 	// Back closes the search dialog instead of leaving the site (#1226 follow-up). Phone
 	// only. This is the one the first pass MISSED, and it sat in the same header as the
@@ -102,8 +86,8 @@ export function CommandMenu({
 	// alone, precisely so a fresh closure per render never re-registers the level.
 	useOverlayBack(phone && open, () => onOpenChange(false));
 	const [query, setQuery] = React.useState('');
-	const [docs, setDocs] = React.useState<DocResult[]>([]);
-	const pf = React.useRef<PagefindModule | null | 'unavailable'>(null);
+	const [docs, setDocs] = React.useState<DocHit[]>([]);
+	const index = React.useRef<Promise<DocsSearch> | null>(null);
 
 	const go = (href: string) => {
 		// On a phone the dialog owns a history entry (`useOverlayBack`), and closing it rewinds that
@@ -144,7 +128,14 @@ export function CommandMenu({
 		onOpenChange(false);
 	};
 
-	// Lazy Pagefind: fetch the module once, on the first non-empty query.
+	// Start the load when the menu opens, so the parse lands while the visitor is still reaching for the keys rather
+	// than on their first keystroke (about 120 ms for the 951 KB index in Node; more on a phone).
+	React.useEffect(() => {
+		if (open) index.current ??= loadIndex(searchIndexUrl);
+	}, [open, searchIndexUrl]);
+	// The docs index loads once, when the menu opens or on its first query: the module (MiniSearch, about 6 KB gzipped)
+	// and the index (fetched, then cached by the browser). A failed load leaves the menu without document results until
+	// the next page.
 	React.useEffect(() => {
 		const q = query.trim();
 		if (!q) {
@@ -152,43 +143,17 @@ export function CommandMenu({
 			return;
 		}
 		let canceled = false;
-		const run = async () => {
-			if (pf.current === 'unavailable') return;
-			if (pf.current === null) {
-				try {
-					const mod: PagefindModule = await import(/* @vite-ignore */ pagefindUrl);
-					await mod.options?.({ excerptLength: 18 });
-					pf.current = mod;
-				} catch {
-					pf.current = 'unavailable';
-					return;
-				}
-			}
-			const mod = pf.current as PagefindModule;
-			try {
-				const res = await mod.search(q);
-				const data = await Promise.all(res.results.slice(0, 6).map(async (r) => ({ id: r.id, d: await r.data() })));
-				if (canceled) return;
-				setDocs(
-					data.map(({ id, d }) => ({
-						id,
-						url: d.url,
-						title: d.meta?.title ?? d.url,
-						// The excerpt is shown AND spoken (it is the row's description), so decode its entities:
-						// a raw `&#39;` would be read aloud.
-						excerpt: decodeEntities((d.excerpt ?? '').replace(/<\/?mark>/g, '')),
-					})),
-				);
-			} catch {
-				/* a transient Pagefind error just means no doc results this keystroke */
-			}
-		};
-		const t = setTimeout(run, 140);
+		index.current ??= loadIndex(searchIndexUrl);
+		index.current.then(
+			(search) => {
+				if (!canceled) setDocs(search.search(q));
+			},
+			() => {},
+		);
 		return () => {
 			canceled = true;
-			clearTimeout(t);
 		};
-	}, [query, pagefindUrl]);
+	}, [query, searchIndexUrl]);
 
 	const navRows = matchLinks(links, query);
 	const brandRows = matchRows(
@@ -243,7 +208,7 @@ export function CommandMenu({
 	// it (`?lesson=`, StudioShell.tsx). Only on a query: fifteen questions would bury the page links.
 	// Listed ABOVE the docs hits: "pdf" matches a dozen pages, and the lesson below them sat under the
 	// fold at 1440 (measured), which defeated the point of offering it.
-	// The catalog loads on the first keystroke, as Pagefind does: every page carries this menu, and
+	// The catalog loads on the first keystroke, as the search index does: every page carries this menu, and
 	// fifteen questions are bytes no page needs until someone searches (measured +1.3 KB gzip on every
 	// route when it was a static import).
 	const studioHref = links.find((l) => l.label === 'Studio')?.href ?? null;
@@ -262,7 +227,7 @@ export function CommandMenu({
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Command palette"
-			// Pagefind results are already query-ranked; we filter the static rows
+			// Doc hits are already query-ranked; we filter the static rows
 			// ourselves so they coexist with doc hits under one input.
 			shouldFilter={false}
 		>
@@ -310,11 +275,11 @@ export function CommandMenu({
 					docs.length > 0 && (
 						<CommandGroup heading="Documentation" key="docs">
 							{docs.map((d) => (
-								<CommandItem key={d.id} value={`doc-${d.id}`} description={d.excerpt || 'Opens this documentation page.'} onSelect={() => go(d.url)}>
+								<CommandItem key={d.id} value={`doc-${d.id}`} description={d.line || 'Opens this documentation page.'} onSelect={() => go(d.url)}>
 									<BookOpen />
 									<span className="flex min-w-0 flex-col">
 										<span className="truncate">{d.title}</span>
-										{d.excerpt && <span aria-hidden="true" className="truncate text-xs text-muted-foreground">{d.excerpt}</span>}
+										{d.line && <span aria-hidden="true" className="truncate text-xs text-muted-foreground">{d.line}</span>}
 									</span>
 								</CommandItem>
 							))}
@@ -360,6 +325,8 @@ export function CommandMenu({
 	);
 }
 
+const loadIndex = (url: string) => import('../../lib/docs-search-client').then((m) => m.loadDocsSearch(url));
+
 // Render the present groups with a separator before every group after the first.
 function joinGroups(groups: (React.ReactElement | false)[]): React.ReactNode {
 	const present = groups.filter(Boolean) as React.ReactElement[];
@@ -372,7 +339,7 @@ function joinGroups(groups: (React.ReactElement | false)[]): React.ReactNode {
 }
 
 // Case-insensitive substring match over the palette rows (cmdk's own filter is
-// off so Pagefind doc results can share the list).
+// off so doc results can share the list).
 function matchRows(items: string[], query: string): string[] {
 	const q = query.trim().toLowerCase();
 	if (!q) return items;

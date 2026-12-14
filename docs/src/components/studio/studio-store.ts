@@ -1108,8 +1108,9 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	if (list[0]?.source === source) return list; // nothing changed since the last one
 	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source) };
 	void appendCheckpoint(deckId, cp);
-	return [cp, ...list].slice(0, SNAP_CAP);
+	return [cp, ...list].slice(0, SNAP_CAP); // the list shown now; the store keeps pinned versions past the cap (`capped`)
 }
+
 
 /**
  * `saveCheckpoint`, but settles once the checkpoint is durable: true when it is stored (or
@@ -1774,7 +1775,8 @@ export type ImportSummary = {
  */
 /** A backup's versions, capped, without their stored slide counts: a backup is outside input, and a
  *  count it carries is not checked against the text, so the row counts from the text instead. */
-const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, ...c }) => c);
+// `pinned` is not taken from a file either: a backup that pinned every version would grow the history without end.
+const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, pinned: _pin, ...c }) => c);
 
 export function importStudioState(data: StudioExport, ts: number): ImportSummary {
 	const summary: ImportSummary = { added: 0, restoredCopies: 0, skipped: 0, written: [], copies: {}, refused: [], refusedIds: [] };
