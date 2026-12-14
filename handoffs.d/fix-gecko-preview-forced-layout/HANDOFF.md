@@ -6,9 +6,9 @@ pr: 4201
 role: worker
 desk: none
 tags: []
-line: fix-gecko-preview-forced-layout
+line: gecko-forced-layout
 state: working
-updated: 2026-12-14T12:56:34Z
+updated: 2026-12-14T12:58:17Z
 budget: 0 agent runs (Opus)
 goal: end the Firefox forced-layout console line
 waits_on: "owner answer on the #4201 decision card; #4194 merging"
