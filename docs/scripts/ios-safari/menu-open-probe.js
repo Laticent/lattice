@@ -45,6 +45,8 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
 		const name = el.getAttribute?.('aria-label') || el.getAttribute?.('role') || el.tagName.toLowerCase();
 		return el.closest?.('[role="menu"]') ? `menu>${name}` : name;
 	};
+	// The Studio loads more than the default 250 resources, so a full buffer would hide the menu's chunk.
+	performance.setResourceTimingBufferSize?.(5000);
 	const t0 = performance.now();
 	const at = () => Math.round(performance.now() - t0);
 	const note = (s) => result.timeline.push(`${at()} ${s}`);
@@ -86,9 +88,13 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
 		}
 
 		let last = '';
+		let lastFrame = performance.now();
 		let openedAt = null;
 		let closedAfterOpen = null;
-		const chunk = () => performance.getEntriesByType('resource').some((r) => /StudioMenuBody/.test(r.name));
+		const chunk = () => {
+			const r = performance.getEntriesByType('resource').find((e) => /StudioMenuBody/.test(e.name));
+			return r ? `${Math.round(r.startTime - t0)}..${Math.round(r.responseEnd - t0)}` : 'no';
+		};
 		const end = performance.now() + watchMs;
 		while (performance.now() < end) {
 			const now = liveTrigger();
@@ -99,9 +105,13 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000 } = {}) {
 				`expanded=${(trigger.isConnected ? trigger : now || trigger).getAttribute('aria-expanded')}`,
 				`menu=${document.querySelector('[role="menu"]') ? 'up' : 'none'}`,
 				`library=${why(row)}`,
-				`chunk=${chunk() ? 'in' : 'no'}`,
+				`chunk=${chunk()}`,
 				`focus=${label(document.activeElement)}`,
 			].join(' ');
+			// A long gap between frames is the main thread held by other work, not the menu's own load.
+			const gap = performance.now() - lastFrame;
+			if (gap > 250) note(`no frame for ${Math.round(gap)} ms`);
+			lastFrame = performance.now();
 			if (state !== last) {
 				note(state);
 				last = state;

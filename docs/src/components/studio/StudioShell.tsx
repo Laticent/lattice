@@ -163,6 +163,7 @@ import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progres
 import { ReshapePicker } from './ReshapePicker';
 import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
+import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -190,7 +191,7 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, menuBodyPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
@@ -6830,7 +6831,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									{ label: autoProfile.label },
 									{ title: `What the deck resolves to on its own (${autoProfile.origin}).` },
 								)}
-							/>
+					/>
 							{profileOverride && (
 								<>
 									{/* KEEP IT. The dropdown is a lens; without this it is a lens onto a number the
@@ -6998,7 +6999,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onFix={() => fixFinding(f, key)}
 								onApply={() => applyFixKey(key)}
 								onDiscard={() => discardFix(key)}
-							/>
+					/>
 						))}
 					</ul>
 					)}
@@ -7298,7 +7299,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckBackdrop('strength', v)}
 								className="w-full"
 								groups={withAutoHead([{ options: BACKDROP_STRENGTHS.map((n) => ({ value: n, label: n === 'full' ? '100%' : `${n}%` })) }], { label: "Finish's own" })}
-							/>
+					/>
 						</Field>
 						<Field setting="backdrop" axis="mask" desc="Where the finish shows." find="backdrop mask backdrop clear spotlight window mask" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>backdrop: clear</code>.</>}>
 							<CatalogSelect
@@ -7307,7 +7308,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckBackdrop('mask', v)}
 								className="w-full"
 								groups={withAutoHead([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: m === 'clear' ? 'Clear behind' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window ${m.slice(5).toUpperCase()}` })) }], { label: "Finish's own" })}
-							/>
+					/>
 						</Field>
 					</KeyGroup>
 				)}
@@ -7362,7 +7363,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								onValueChange={(v) => setDeckTag(row.axis, v)}
 								className="w-full"
 								groups={withAutoHead([{ options: CARD_TAG_AXES[row.axis].filter((w) => w !== row.native).map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }], { label: "Component's own" })}
-							/>
+					/>
 						</Field>
 					))}
 				</KeyGroup>
@@ -7625,7 +7626,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									{ label: 'Boardroom', options: stampVocab.boardroom.map((n) => ({ value: n, label: cap(n), icon: optionGlyph('stamp-shape', n) })) },
 									...(stampVocab.range.length ? [{ label: 'More', options: stampVocab.range.map((n) => ({ value: n, label: cap(n), icon: optionGlyph('stamp-shape', n) })) }] : []),
 								])}
-							/>
+					/>
 						</Field>
 					)}
 					{statusShapeVocab.length > 0 && (
@@ -7634,7 +7635,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								ariaLabel={`Choose ${settingLabel('status-shape').toLowerCase()}`}
 								className="w-full"
 								{...autoField(statusShapeFM, DEFAULT_STATUS_SHAPE, setStatusShapeFM, [{ options: statusShapeVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('status-shape', n) }; }) }])}
-							/>
+					/>
 						</Field>
 					)}
 				</SubGroup>}
@@ -7661,7 +7662,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								inheritedWord={undefined}
 								autoLabel={`Auto: ${IMAGE_CARD_DEFAULT_LABEL.backing}`}
 								onChange={(w) => setDeckImage('backing', w ?? AUTO_VALUE)}
-							/>
+					/>
 						) : (
 						<CatalogSelect
 							ariaLabel={row.label}
@@ -8781,36 +8782,24 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
-	// Open at once when the body is loaded (hover, focus and the idle warm-up usually got it there); otherwise
-	// finish the load first, so the menu never opens empty and fills in. A failed load opens too, so the
-	// chunk-load card with its Reload action shows.
-	const openMenu = (open: boolean) => {
-		if (!open) return setMenuOpen(false);
-		if (menuBodyPanel.getState().status === 'pending' || menuBodyPanel.getState().status === 'idle') void menuBodyPanel.load().then(() => setMenuOpen(true));
-		else setMenuOpen(true);
-	};
 	const overflowMenu = (
-		<DropdownMenu open={menuOpen} onOpenChange={openMenu}>
+		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" data-inline-search-keep-open="" className="w-56 overflow-hidden p-0">
 				<ScrollFade className="max-h-[70vh] overflow-y-auto p-1">
-					<PanelLoader panel={menuBodyPanel} shell={() => null}>
-						{(Body) => (
-							<Body
-								width={bp === 'tablet' ? 'tablet' : 'desktop'}
-								tours={TOURS}
-								toursOn={toursOn && !demoActive}
-								run={menuRunWrapped}
-								twin={menuTwin}
-								mode={mode === 'dark' ? 'dark' : 'light'}
-								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
-								onStartTour={(id) => fromOverflow(() => showMe(id))()}
-								mac={isMacLike()}
-							/>
-						)}
-					</PanelLoader>
+					<StudioMenuBody
+						width={bp === 'tablet' ? 'tablet' : 'desktop'}
+						tours={TOURS}
+						toursOn={toursOn && !demoActive}
+						run={menuRunWrapped}
+						twin={menuTwin}
+						mode={mode === 'dark' ? 'dark' : 'light'}
+						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
+						onStartTour={(id) => fromOverflow(() => showMe(id))()}
+						mac={isMacLike()}
+					/>
 				</ScrollFade>
 			</DropdownMenuContent>
 		</DropdownMenu>
@@ -9711,7 +9700,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								icon={<Settings2 />}
 								title="Settings"
 								actions={settingsReset}
-							/>
+					/>
 							{/* No outer overflow: the scope body owns its own scroll region (like the
 							    desktop column), so the sheet never nests two scrollbars. */}
 							<div className="flex min-h-0 flex-1 flex-col">{inspectorScopeContent}</div>
