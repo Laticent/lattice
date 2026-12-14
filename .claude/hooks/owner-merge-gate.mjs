@@ -314,6 +314,52 @@ function githubPushedAt(repo, pr) {
   return Math.max(first ? Date.parse(first) : Date.now(), forced);
 }
 
+// ── tools/cabina/core/card-read.mjs ──
+
+/**
+ * The 🚦 pre-merge card's one format: the reader the merge gate needs, and the base of card-format.mjs
+ * (the full reader and the layout). The merge gate inlines only this file.
+ *
+ * The format: inside a code fence, the heading line `🚦 Pre-merge — #<pr> <title>`, then `reply: merge
+ * | hold`, then sections. A section is an upper-case name. Under it, each field is its label on its
+ * own line, indented 2 spaces, with the value on the lines below, indented 4 or more spaces. The
+ * confidence value reads `<LEVEL>` or `<LEVEL> · limited by: <why>`; a ceiling below VERY HIGH is three
+ * fields, `ceiling why`, `ceiling takes` and `ceiling who`.
+ *
+ * PURE: no file, process or network access. Only the caller decides which comments to read.
+ */
+
+/** The start of a card's heading line, up to the PR number. */
+const CARD_TITLE = '🚦 Pre-merge — #';
+
+/** Whether a comment body is the 🚦 card for #pr. */
+const isCardFor = (body, pr) => new RegExp(`${CARD_TITLE}${pr}\\b`).test(body || '');
+
+/** The living relay comment's marker: a comment that STARTS with it is the session's handoff record. */
+const LIVING = '<!-- relay-handoff -->';
+
+/**
+ * The newest 🚦 card for #pr among comments in posting order, or undefined. The living relay comment
+ * quotes a 🚦 heading and is edited at every checkpoint, so it is never a card.
+ */
+function newestCardOf(comments, pr) {
+  const cards = (comments || []).filter((c) => !String(c.body || '').startsWith(LIVING) && isCardFor(c.body, pr));
+  return cards[cards.length - 1];
+}
+
+/** The value lines under a card label such as `confidence` or `graded by`, joined; '' when absent. */
+function cardField(body, name) {
+  const lines = String(body).split('\n');
+  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
+  if (i < 0) return '';
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (!/^\s{4,}\S/.test(l)) break;
+    out.push(l.trim());
+  }
+  return out.join(' ');
+}
+
 // ── tools/cabina/core/words.mjs ──
 
 /**
@@ -323,7 +369,7 @@ function githubPushedAt(repo, pr) {
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
  * revocations (what a message takes back), answerStop (what an answer to a question takes back),
- * splitAnswer (an answer's picks and its typed rest), cardField (a 🚦 card's value lines), isAfkWord and
+ * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
 
@@ -629,19 +675,6 @@ function answerStop(q, answer) {
   return prs.size || kept.size || approved.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
 }
 
-/** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as the merge-eligibility tool's `cardField`. PURE. */
-function cardField(body, name) {
-  const lines = String(body).split('\n');
-  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
-  if (i < 0) return '';
-  const out = [];
-  for (const l of lines.slice(i + 1)) {
-    if (!/^\s{4,}\S/.test(l)) break;
-    out.push(l.trim());
-  }
-  return out.join(' ');
-}
-
 /** An afk sentence: "afk", "going afk", "i'm afk now". Typed as its own sentence, never picked. */
 const AFK = /^\s*(?:(?:ok(?:ay)?|so|alright|i'?m|i\s+am|going|gonna)[\s,]+)*afk(?:\s+now)?\s*[.!…]*\s*$/i;
 /** A sentence that ends afk: "back", "i'm back", "ok back". */
@@ -915,8 +948,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
   function afkCardReason(facts, pr) {
     if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
     if (facts.author !== undefined && !ownerLogins.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
-    const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
-    const card = cards[cards.length - 1];
+    const card = newestCardOf(facts.comments, pr);
     if (!card) return `#${pr} has no 🚦 card`;
     if (!ownerLogins.includes(card.author)) return `#${pr}'s newest card was not posted by the owner's account`;
     if (card.updatedAt !== card.createdAt) return `#${pr}'s newest card was edited after it was posted`;

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useObjectUrl } from './MediaCard';
 import { isIsoDate, type MediaMetaPatch } from './media-edit';
+import { useBytesWhen } from './media-remote';
 import { isMediaName, type MediaRecord, uniqueName } from './media-store';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { formatBytes } from './reference-doc';
@@ -73,7 +74,8 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	// unmounting then would skip the close sequence: no exit animation, and focus would not return to the card that opened it.
 	const lastRecord = React.useRef<MediaRecord | null>(null);
 	if (incoming) lastRecord.current = incoming;
-	const m = incoming ?? lastRecord.current;
+	// A big photo another device sent comes down from Drive when it is opened here (§6.3; media-remote.ts).
+	const m = useBytesWhen(incoming ?? lastRecord.current, open);
 	const url = useObjectUrl(m?.blob);
 	const [unreadable, setUnreadable] = React.useState(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new URL is a new chance for the picture to draw

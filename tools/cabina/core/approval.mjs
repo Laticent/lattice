@@ -15,7 +15,8 @@
  * option, `afk`, and `revert`; each passes the same checks (an approval with a later stop is gone; a word
  * binds to the head the person saw, and afk to the head its 🚦 card names).
  */
-import { answerStop, cardField, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, namedPrs, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
+import { cardField, newestCardOf } from './card-read.mjs';
+import { answerStop, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, namedPrs, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
 
 export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHours }) {
   /**
@@ -261,8 +262,7 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
   function afkCardReason(facts, pr) {
     if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
     if (facts.author !== undefined && !ownerLogins.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
-    const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
-    const card = cards[cards.length - 1];
+    const card = newestCardOf(facts.comments, pr);
     if (!card) return `#${pr} has no 🚦 card`;
     if (!ownerLogins.includes(card.author)) return `#${pr}'s newest card was not posted by the owner's account`;
     if (card.updatedAt !== card.createdAt) return `#${pr}'s newest card was edited after it was posted`;

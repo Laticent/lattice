@@ -78,7 +78,7 @@ const BROKEN_DECK = deckWith([`flowchart LR ${SENTINEL}`, '  A -->']);
  * loaded machine the runtime could boot after the delay, Mermaid was already real, and a wrong give-up never got its
  * chance to fire, so the cell passed on a broken runtime.
  */
-async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs = 0, stampDiagrams = false, deck = DECK, scriptAttrs = '', holdMermaid = false, releaseWhen = 'settled', beforeRelease = null, basePath = '/', extraScript = '', dynamicInsert = null, waitFor = null, settleMs = 8000, runtimeFirst = false }) {
+async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs = 0, stampDiagrams = false, deck = DECK, scriptAttrs = '', holdMermaid = false, releaseWhen = 'settled', beforeRelease = null, basePath = '/', extraScript = '', dynamicInsert = null, waitFor = null, settleMs = 8000, runtimeFirst = false, debug = true }) {
   const puppeteer = require('puppeteer');
   const engine = require('../../../lib/engine');
   const { composeCss } = require('../../../lib/engine/css.js');
@@ -166,14 +166,18 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
   });
   try {
     const page = await browser.newPage();
+    // DEBUG ON: a give-up that handed nothing back is a diagnostic line, quiet unless asked
+    // (lib/runtime/runtime-debug.js). These cells must see every give-up, so they ask.
+    if (debug) await page.evaluateOnNewDocument(() => { window.LATTICE_RUNTIME_DEBUG = true; });
     // THE GIVE-UP ITSELF, not just its outcome. A misfire on a document whose Mermaid was
     // still coming is recovered — by the `load` handler, or by an edit — so asserting only
     // the final state cannot tell a correct wait from a wrong release that got rescued.
     // The runtime says when it gives up; that line is the discriminator.
     const gaveUpLines = [];
+    const gaveUpTypes = [];
     page.on('console', (m) => {
       const t = m.text();
-      if (t.includes('real mermaid never loaded; giving up')) gaveUpLines.push(t);
+      if (t.includes('real mermaid never loaded; giving up')) { gaveUpLines.push(t); gaveUpTypes.push(m.type()); }
     });
     const startedAt = Date.now();
     const navigated = page.goto(base, { waitUntil: 'load' });
@@ -225,7 +229,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
         raf: window.__raf ?? null,
       };
     });
-    return { ...read, settled, settledMs, gaveUp: gaveUpLines.length > 0, gaveUpLines, payloadRequests };
+    return { ...read, settled, settledMs, gaveUp: gaveUpLines.length > 0, gaveUpLines, gaveUpTypes, payloadRequests };
   } finally {
     release();
     await browser.close();
@@ -397,6 +401,22 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     }
   });
 
+  test('with no debug flag, a diagram handed back to its source still WARNS, and names how many', async () => {
+    // The console is quiet by default (lib/runtime/runtime-debug.js), but a lost diagram is a real problem. The library
+    // failure path released the fences before the give-up ran, so the give-up counted 0 and, behind the quiet-by-default
+    // guard, said nothing at all (HARD RULE #25 checker, 2026-12-14). Every other cell turns the flag on.
+    const r = await readFence({ mermaid: 'no-tag', payload: '404', debug: false });
+    assert.equal(r.state, 'unavailable');
+    assert.equal(r.gaveUpLines.length, 1, r.gaveUpLines.join(' | '));
+    assert.deepEqual(r.gaveUpTypes, ['warn']);
+    assert.match(r.gaveUpLines[0], /Handed [1-9]\d* fence\(s\) back/);
+  });
+
+  test('with no debug flag, a deck with no diagram logs no give-up at all', async () => {
+    const r = await readFence({ mermaid: 'no-tag', payload: '404', debug: false, deck: ['---', 'theme: indaco', '---', '', '## No diagram'].join('\n'), waitFor: 'none', settleMs: 12000 });
+    assert.deepEqual(r.gaveUpLines, []);
+  });
+
   test('a payload that 404s hands the fence back fast, not on the deadline', async () => {
     // The plugin host reports the failed load and the runtime gives up at once — the same
     // release the fast arm makes for a host tag, and for the same reason (the Studio's desktop
@@ -418,8 +438,8 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
   });
 
   test('a fence that arrives AFTER the deadline, whose payload then 404s, is handed back — not left hidden', async () => {
-    // The bootstrap give-up is one-shot, and in a document that booted with no fence it has
-    // already fired (releasing nothing) by the time a fence is patched in. The payload request
+    // The bootstrap give-up is one-shot, and in a document that booted with no fence it is never
+    // armed at all (a prose deck has nothing to give up on). The payload request
     // tags that fence `pending` — hidden — so its failure has to release it itself (HARD RULE
     // #25 checker: before the fix it stayed `pending` and invisible for good).
     const r = await readFence({

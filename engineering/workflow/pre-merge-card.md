@@ -15,6 +15,12 @@ card, no ask. The ask is the command center's one merge question (`engineering/w
 option names its PR's card level, and the card itself is on the PR, one per PR,
 trimmed hard — the point is comparability, not volume.
 
+**One format, one parser.** `tools/cabina/core/card-format.mjs` lays the card out and reads it
+(the merge gate inlines only its base, `card-read.mjs`):
+`npm run card` writes with it, and the merge gate (afk), `merge-eligible` and `cc-query` (the
+merge question) read with it, so all of them read the same card. Cabina's card script ships a byte
+copy, so its cards read the same way.
+
 **And the card goes on the PR, not only in the ask.** Post it as a comment on the
 PR; the worker's `card ready #N <sha>` points the command center at it. A card that lives only in a chat
 transcript is invisible to anyone who opens the PR — a reviewer, me on a phone, a
@@ -130,7 +136,7 @@ The maker does not set the level. Spawn one `checker` agent (Opus, `effort: medi
 unless the work earned the trio, #25) and give it the diff, the `npm run evidence`
 plan, and the artifacts, **not your own grade**. It grades the five axes and returns
 the level, `limited by` and `raise it`. Put its answer on the card unchanged and name
-it in `graded_by`. `npm run card` refuses `self`, `maker` and `me`. The grader is not
+it in `graded_by`. `npm run card` refuses a `graded_by` that does not start with `checker`, and a card that names no head sha (7+ hex characters): the merge tools read neither. The grader is not
 the maker-checker review (#25): it grades the card from the artifacts and does not
 review the code, so it does not satisfy the "Independent eyes" axis on its own. When you disagree
 with the grade, raise the change rather than arguing the grade down.
