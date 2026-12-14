@@ -16,8 +16,8 @@
  * head or the level changed, or when a question was built but never answered (owner, 2026-12-06,
  * Workflow 1.0: a dialog lost to a restart then blocked the PR for good). A built question is pending
  * until `--answered <N…>` marks it; a pending entry stops blocking after PENDING_MS. With nothing new
- * to ask it exits 1. A raise outcome is reported in one
- * line, never asked again: the PR waits for the owner's typed `merge #N`.
+ * to ask it exits 1. A PR may carry `"reask": "owner-tested"` or `"raise-failed"` to be asked ONCE more at
+ * the same head and level (REASK); after that it waits for the owner's typed `merge #N`.
  *
  * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
  * head that failed in the queue fails again, and each failure re-tests every entry behind it. The match is
@@ -27,7 +27,7 @@
  *
  * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)
  *        node tools/merge-question.mjs [--ledger <file>] [--dry-run] --answered <N…>   (after the owner answers)
- *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH" }, …]
+ *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH", "reask"?: "owner-tested"|"raise-failed" }, …]
  *   output: the `questions` array for one AskUserQuestion call, as JSON; a line on stderr for each
  *           PR left out because it was already asked.
  *   --ledger defaults to .scratch/merge-asked.json (the command center's own sandbox); --dry-run
@@ -163,16 +163,32 @@ export function filterAsked(prs, ledger = {}, now = Date.now()) {
   for (const pr of prs) {
     const seen = ledger[keyOf(pr)];
     const blocks = seen && seen.level === levelOf(pr.level) && (seen.answered !== false || now - Date.parse(seen.at) < PENDING_MS);
-    if (blocks) skipped.push({ pr, at: seen.at });
+    // One more ask at the same head and level, once: after the owner tested the PR themselves (no
+    // regrade round), or after "raise it" brought no raise (owner's picks 1A and 6A, 2026-12-14).
+    const reask = blocks && seen.answered !== false && !seen.reasked && REASK.has(pr.reask);
+    if (reask) ask.push(pr);
+    else if (blocks) skipped.push({ pr, at: seen.at });
     else ask.push(pr);
   }
   return { ask, skipped };
 }
 
+/**
+ * Why a PR may be asked once more at a head and level already asked: `owner-tested` (the owner's own
+ * pass on this head; asked at the card's current level, no regrade) or `raise-failed` (its session
+ * reported it could not raise). After that one re-ask the PR waits for the owner's typed `merge #N`.
+ */
+export const REASK = new Set(['owner-tested', 'raise-failed']);
+
 /** The ledger with these PRs recorded as asked at `at`, pending until answered. PURE. */
 export function recordAsked(prs, ledger = {}, at = new Date().toISOString()) {
   const next = { ...ledger };
-  for (const pr of prs) next[keyOf(pr)] = { level: levelOf(pr.level), at, answered: false };
+  for (const pr of prs) {
+    const had = ledger[keyOf(pr)];
+    const same = Boolean(had && had.level === levelOf(pr.level));
+    // The one re-ask belongs to a head AND level: a new level on the same head starts afresh.
+    next[keyOf(pr)] = { level: levelOf(pr.level), at, answered: false, ...(same && (REASK.has(pr.reask) || had.reasked) ? { reasked: true } : {}) };
+  }
   return next;
 }
 
@@ -237,6 +253,11 @@ export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile =
   const headless = Array.isArray(prs) ? prs.find((p) => !HEAD.test(String(p?.head || ''))) : null;
   if (headless) {
     err(`merge-question: #${headless.number} has no head sha ("head": "<sha>"): one question per PR per head needs it`);
+    return 2;
+  }
+  const badReask = Array.isArray(prs) ? prs.find((p) => p?.reask !== undefined && !REASK.has(p.reask)) : null;
+  if (badReask) {
+    err(`merge-question: #${badReask.number} has "reask": ${JSON.stringify(badReask.reask)}; use ${[...REASK].map((r) => `"${r}"`).join(' or ')}`);
     return 2;
   }
   let ledger = {};
