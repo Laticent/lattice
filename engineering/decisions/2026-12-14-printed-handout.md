@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: in-progress
 summary: The printed handout prints @handout notes and nothing else, set on one 12-column print grid in the deck's own faces and theme colors, so a printout reads as Lattice without a name or a logo. 1-up in both orientations ships in #4180; 2-up and 4-up with notes follow in their own PR, 4-up in portrait only.
 ---
 

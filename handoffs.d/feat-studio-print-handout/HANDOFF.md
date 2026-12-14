@@ -9,7 +9,7 @@ tags: []
 line: desktop-release
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T03:40:57Z
+updated: 2026-12-14T04:45:27Z
 budget: 0 agent runs (Opus)
 goal: the printed handout prints @handout only, on portrait pages
 waits_on: owner export sign-off (dark and light renders)
@@ -28,12 +28,16 @@ Committed 9621cfc and pushed; renders posted (artifact 8vSC6wxiqiQXviZKdXy5Rt, P
 - Order: #4138, then #4180, then a new PR for 2-up and 4-up WITH handout notes, both orientations, with renders.
 
 ## Next steps, in order
-1. **P1 · Card**
-   - why: the merge ask needs a graded card on the current head (#28)
-   - where: npm run card, a checker grades
-   - done when: card posted on #4180 and `card ready #4180 <sha>` sent
-   - evidence: the PR comment
-   - verify: npm run queue:precheck exits 0
+1. **P1 · Layout kernel for the signed-off handout design**
+   - why: the owner signed off https://claude.ai/artifact/684Hu7jHtELvgHZKkqC2ST (2026-12-14): 1-up portrait and landscape in #4180; 2-up/4-up next PR (4-up portrait only; long 2-up landscape notes get their own continued page)
+   - where: docs/src/components/studio/export/handout-layout.mjs (pure, pt units); spec = scratchpad pd/gen.mjs + pd/run.cjs geometry
+   - done when: grid, line breaking (no one-word last line), flow (>=2 lines each side, sheet ends on a full line, continued pages in order) pass unit tests
+   - evidence: test/unit/tools/handout-layout.test.js
+   - verify: node --test
+2. **P2 · pdf-lib writer**: build the vector deck PDF (buildPdfBlobShared), embedPdf its pages onto handout sheets, draw running head, labels, titles, notes, rules with subset fonts (font-subset-pool subsetFace).
+3. **P3 · Fonts and tokens from the deck**: --font-body/--font-display/--font-label faces and the light-mode --text-body/--text-heading/--text-muted/--border/--accent of the deck's theme.
+4. **P4 · Drawer preview matches the geometry**; renders dark + light of examples/print-handout.md from the real export; card; `card ready`.
+5. **P5 · After #4173 lands**: merge main in (watchdog false kill on export-media-addresses).
 
 ## Gotchas met
 - jsPDF text can't be spied in tests: inflate the PDF content streams with node:zlib instead.
