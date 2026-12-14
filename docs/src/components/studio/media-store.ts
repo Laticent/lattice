@@ -221,7 +221,8 @@ export async function saveMedia(input: NewMedia, addedAt: number): Promise<Media
 			try {
 				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
 			} catch (err) {
-				if (!twin) await removeVaultFile(path).catch(() => {});
+				// No record ever named it, and a quota refusal is often why: erased at once, never held in the Trash.
+				if (!twin) await removeVaultFile(path, { trash: false }).catch(() => {});
 				if (isRefusal(err)) throw err;
 				if (isQuota(err)) throw roomless();
 				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);

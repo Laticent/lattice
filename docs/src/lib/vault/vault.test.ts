@@ -192,12 +192,18 @@ for (const backing of BACKINGS) {
 			await v.write('a.bin', new Uint8Array([1, 2, 3]));
 			await v.write('b.bin', new Uint8Array([1, 2, 3]));
 			expect(await blobs.names()).toHaveLength(1);
-			await v.remove('a.bin');
+			await v.remove('a.bin', { trash: false });
 			await v.settled();
 			expect(await blobs.names()).toHaveLength(1);
 			await v.write('b.bin', new Uint8Array([4]));
 			await v.settled();
 			expect(await blobs.names()).toEqual([await sha256(new Uint8Array([4]))]);
+			// A remove that trashes keeps its bytes until the Trash is purged (trash.test.ts).
+			await v.remove('b.bin');
+			await v.settled();
+			expect(await blobs.names()).toEqual([await sha256(new Uint8Array([4]))]);
+			await v.purge({ before: Number.POSITIVE_INFINITY });
+			expect(await blobs.names()).toEqual([]);
 		});
 
 		it('normalizes text at the boundary and stores other bytes as given', async () => {
@@ -292,7 +298,8 @@ describe('the crash window', () => {
 		await v.write('c.md', 'c');
 		await v.remove('c.md');
 		const again = await openMemoryVault({ blobs, index });
-		expect(again.recovery).toEqual({ verified: 2, damaged: [], orphans: 0, unreadable: [] });
+		// 'two', 'b' and 'c' (in the Trash, so still stored); 'one' was freed when 'two' replaced it.
+		expect(again.recovery).toEqual({ verified: 3, damaged: [], orphans: 0, unreadable: [] });
 		// The scan only rereads what was journaled since it last ran.
 		const third = await openMemoryVault({ blobs, index });
 		expect(third.recovery).toEqual({ verified: 0, damaged: [], orphans: 0, unreadable: [] });
@@ -1082,6 +1089,8 @@ describe('a seeded model test', () => {
 				);
 			}
 			await v.settled();
+			// The Trash keeps removed files' bytes (trash.test.ts holds its own model); emptied, only live bytes remain.
+			await v.purge({ before: Number.POSITIVE_INFINITY });
 			const live = new Set((await v.list('', { recursive: true })).map((e) => e.sha256));
 			expect(new Set(await blobs.names()), `seed ${seed}: no orphan blobs`).toEqual(live);
 		}

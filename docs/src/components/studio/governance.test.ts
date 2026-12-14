@@ -170,7 +170,7 @@ describe('governance — clear actions', () => {
 		// An emptied index re-seeds from the built-ins on the next read — never zero.
 		expect(deckContentStats().count).toBe(DECKS.length);
 		expect(deleteSpy).toHaveBeenCalledTimes(2); // the two mocked library assets
-		expect(result.succeeded.sort()).toEqual(['backup', 'cache', 'decks', 'library', 'models', 'narration', 'openrouter', 'retired', 'search'].sort());
+		expect(result.succeeded.sort()).toEqual(['backup', 'cache', 'decks', 'library', 'models', 'narration', 'openrouter', 'retired', 'search', 'trash'].sort());
 		expect(result.failed).toEqual([]);
 	});
 
