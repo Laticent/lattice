@@ -175,8 +175,8 @@ subset against the **deployed** site, `https://lattice.style`: after each succes
 run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
 only the deploy can break: hosting, caching, paths and a file the deploy left out.
 
-- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The merge queue runs all of them, the
-  live check the `live` subset, the weekly device pass the `devices` subset.
+- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
+  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
 - **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
   names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
 - **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run

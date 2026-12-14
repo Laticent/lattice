@@ -1,8 +1,8 @@
 // The one list of core journeys (owner's plan, 2026-12-14). Ranked by judgment: we have no usage
-// data. Every run reads its share from here, so the list lives in one place:
-//   merge queue  — all 13, plus the work-loss invariants (session A)
-//   live check   — the `live` subset, after each deploy and daily (e2e-live/live-site.spec.ts)
-//   weekly devices — the `devices` subset on iOS Simulator Safari and Windows Edge
+// data. Each run takes its share from here, so the list lives in one place:
+//   live check   — the `live` subset, after each deploy and daily (e2e-live/live-site.spec.ts). Built.
+//   merge queue  — all 13, plus the work-loss invariants. Planned (studio-watch PR2).
+//   weekly devices — the `devices` subset on iOS Simulator Safari and Windows Edge. Planned (studio-watch PR4).
 export const JOURNEYS = [
 	{ id: 1, name: 'open the Studio, it loads', live: true, devices: true },
 	{ id: 2, name: 'create a deck, type, text survives reload', live: true, devices: true },
