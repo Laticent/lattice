@@ -11,7 +11,7 @@ tags:
   - origin:desk-storage
 line: storage-vault
 state: working
-updated: 2026-12-14T00:47:38Z
+updated: 2026-12-14T00:51:35Z
 budget: 0 of 2 agent runs (Opus), 1 checker and 1 card grader (owner, event 944037cc)
 goal: the six Drive sync pieces moved out of
 waits_on: none
