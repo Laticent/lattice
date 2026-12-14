@@ -1,9 +1,12 @@
 ---
-status: proposed
+status: in-progress
 summary: An audit of every Studio surface that commits, confirms, dismisses or reverts. Studio mostly follows one sound idea, "edits are live and Undo takes them back", but six surfaces break it. Deleting a deck with no photos loses it at once, with no confirm and no undo. The Library details dialog and the link editor drop typed work on a tap outside. Deleting a slide asks first and then offers Undo as well. Four places use the browser's OK/Cancel box. Two places apply a change with no Undo on the toast. Proposed - one four-model vocabulary rule for design/editorial.md, a source-scan test to hold it, and four small PRs. Findings only - no code changed.
 ---
 
 # Studio action semantics: one vocabulary for commit, dismiss and undo
+
+> **Owner's ruling (2026-12-14, relayed by the command center):** adopt the rule (§6), and build all four fixes in §7,
+> in order, one PR each from `main`. The rule now lives in `design/editorial.md` §Studio buttons that commit.
 
 Asked by the owner on 2026-12-14: "are we consistent across the studio in our semantics and are we using the right words and
 concepts." **Findings only. No product code changed.** Decided the same day and taken as fixed here: the slide editor popup
