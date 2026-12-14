@@ -9,11 +9,11 @@ tags:
   - area:tests
   - flaky-test
   - desk:flaky
-line: fix-docs-test-teardown-import
+line: docs-test-teardown
 state: working
-updated: 2026-12-14T00:34:26Z
+updated: 2026-12-14T00:36:00Z
 budget: 0 agent runs (Opus)
-goal: docs-test never fails on an EnvironmentTeardownError from the Coach's lazy import after the catalog-gate test
+goal: no docs-test teardown error from the Coach import
 waits_on: none
 unblocks: every PR in the merge queue (docs-test ejected
 ---
@@ -37,7 +37,7 @@ None.
    - where: fix/docs-test-teardown-import
    - done when: PR merged on the owner's word
    - evidence: PR body #34 section; docs-test green on the PR
-   - verify: `cd docs && npx vitest run src/components/studio/studio.catalog-after-first-slide.test.tsx`
+   - verify: docs-test green on #4168
 
 ## Gotchas met
 - Vitest only raises EnvironmentTeardownError for a module fetch issued after `rpcDone()` snapshots pending calls and
