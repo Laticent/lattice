@@ -81,12 +81,18 @@ jobs:
       - name: Run the live journeys
         id: run
         working-directory: docs
+        # Exits 0 and reports through `failed`, so the issue steps below can tell "failed" from "never ran"
+        # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
         run: |
           set -o pipefail
-          npx playwright test -c playwright.live.config.ts 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"
+          if npx playwright test -c playwright.live.config.ts 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload the trace on failure
-        if: failure()
+        if: always() && steps.run.outputs.failed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: live-check-trace
@@ -95,7 +101,7 @@ jobs:
 
       # A hand-run against another URL or branch never files: it is a probe, not the alarm.
       - name: Open / append the rolling issue
-        if: failure() && github.ref == 'refs/heads/main' && inputs.url == ''
+        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.ref == 'refs/heads/main' && inputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -128,7 +134,7 @@ jobs:
       # Green again: say so on the open issue, with the pass count, so a person can close it.
       # Requires a real pass count, so a run that tested nothing cannot argue the alarm down.
       - name: Report a pass on the rolling issue
-        if: success() && github.ref == 'refs/heads/main' && inputs.url == ''
+        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.ref == 'refs/heads/main' && inputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -139,3 +145,7 @@ jobs:
             --jq "[.[] | select(.title == \"$TITLE\") | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
           [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
           gh issue comment "$ISSUE" --body "The live check passed again on main@${{ github.event.workflow_run.head_sha || github.sha }} (${{ github.event_name }}): $(grep -oE '[0-9]+ passed' "$GITHUB_WORKSPACE/live-report.txt" | tail -1). Close this if the cause is understood. _Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
+
+      - name: Fail the job when a journey failed
+        if: always() && steps.run.outputs.failed == 'true'
+        run: exit 1
