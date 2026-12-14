@@ -3800,7 +3800,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// `purgeStagedDeck` delete them, so no question is asked first, the photos included.
 	function removeDeck(id: string) {
 		if (id === deck.id && !live.mayLeaveDeck()) return;
-		const gone = decks.find((d) => d.id === id);
+		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
+		// learns only when the author leaves the deck.
+		const goneName = id === deck.id ? deckTitleRef.current : decks.find((d) => d.id === id)?.title;
 		if (!stageDeckDelete(id)) return;
 		const list = loadDeckList();
 		setDecks(list);
@@ -3832,7 +3834,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck.
 		const purge = window.setTimeout(() => purgeStagedDeck(id), ACTION_DURATION + 1000);
-		notifyAction(gone?.title ? `Deleted “${gone.title}”.` : 'Deck deleted.', {
+		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
 			onClick: () => {
 				window.clearTimeout(purge);
