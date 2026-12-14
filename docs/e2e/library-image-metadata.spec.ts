@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { motionSettled } from './barriers';
 import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, openSettings, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
@@ -910,3 +911,54 @@ test('@smoke a photo the browser cannot draw shows our placeholder, not the brow
 	await settled(dialog);
 	await dialog.screenshot({ path: process.env.PLACEHOLDER_SHOT_DIALOG ?? 'test-results/placeholder-dialog.png' });
 });
+
+// THE PICTURE STAYS PUT WHILE THE FIELDS SCROLL (the owner, iPhone, 2026-12-14). The details dialog used to scroll its
+// picture away with the fields and cap it at 30% of the screen's height, so on a phone it shrank to a strip, more so with
+// the keyboard up. Now it is pinned at the top of the scroll area, the way Compose pins its live preview, at a size that
+// never drops below 160 px. The oracle is the picture's box before and after the fields scroll to their end.
+// Short screens, so the fields have somewhere to scroll: 390x500 is a phone with its keyboard up.
+for (const [width, height] of [
+	[1440, 420],
+	[820, 440],
+	[390, 500],
+] as const)
+	test(`the details dialog keeps its picture in view and full size while its fields scroll, at ${width}x${height}`, async ({ page }, info) => {
+		test.skip(info.project.name !== 'desktop', 'sets its own three widths');
+		await gotoStudio(page);
+		await page.setViewportSize({ width, height });
+		await openLibraryImages(page, width);
+		await addPhoto(page, 'Harbour.png');
+		await page.locator('[data-media-card="harbour"]').getByRole('button', { name: 'Details for harbour' }).click();
+		const dialog = page.locator('[data-media-detail="harbour"]');
+		// Found by what a person sees, the picture itself, so the same steps read the old dialog and the new one.
+		const picture = dialog.locator('img').first();
+		await expect(picture).toBeVisible();
+		// Measured once the dialog's opening zoom has finished, or the first box is taken mid-scale.
+		await motionSettled(page, '[role="dialog"]');
+		const before = await picture.boundingBox();
+		if (!before) throw new Error('the picture has no box');
+		// Its frame (the picture's own box, border included) is never a strip.
+		const frame = await picture.evaluate((img) => img.parentElement?.getBoundingClientRect().height ?? 0);
+		expect(frame, 'the picture is never a strip').toBeGreaterThanOrEqual(160);
+		// Scroll the fields to their end, as a person reaching Date taken or From the file does. The scroll area is the
+		// picture's nearest ancestor that scrolls.
+		const moved = await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (!el) return 0;
+			const from = el.scrollTop;
+			el.scrollTop = el.scrollHeight;
+			return el.scrollTop - from;
+		});
+		expect(moved, 'witness: the fields scrolled, so the test exercises the pin').toBeGreaterThan(0);
+		await expect.poll(async () => (await picture.boundingBox())?.y, { message: 'the picture stays where it was' }).toBeCloseTo(before.y, 0);
+		const after = await picture.boundingBox();
+		if (!after) throw new Error('the picture has no box after the scroll');
+		expect(after.height, 'the picture keeps its size').toBeCloseTo(before.height, 0);
+		// Nothing scrolled under it shows through: the point at the picture's center is the picture.
+		const onTop = await picture.evaluate((img) => {
+			const r = img.getBoundingClientRect();
+			return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === img;
+		});
+		expect(onTop, 'the picture is on top of the fields that scroll under it').toBe(true);
+	});

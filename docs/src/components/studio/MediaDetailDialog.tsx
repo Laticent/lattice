@@ -8,9 +8,11 @@ import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { useObjectUrl } from './MediaCard';
 import { isIsoDate, type MediaMetaPatch } from './media-edit';
 import { isMediaName, type MediaRecord, uniqueName } from './media-store';
+import { STICKY_PREVIEW } from './object-controls';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { formatBytes } from './reference-doc';
 
@@ -235,9 +237,15 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 					}}
 				>
 					<div className="grid min-h-0 flex-1 touch-pan-y touch-pinch-zoom content-start gap-4 overflow-x-hidden overflow-y-auto px-5 pb-4 sm:px-6">
-						<div className="flex max-h-[min(30dvh,220px)] items-center justify-center overflow-hidden rounded-md bg-[var(--bg-alt)]">
-							{url && !unreadable && <img src={url} alt={m.caption ?? ''} className="max-h-[min(30dvh,220px)] w-auto max-w-full object-contain" draggable={false} onError={() => setUnreadable(true)} />}
-							{url && unreadable && <PhotoPlaceholder className="min-h-[140px]" />}
+						{/* The picture stays in view while the fields scroll under it, the way Compose pins its live preview
+						    (STICKY_PREVIEW, in the dialog's own color), and keeps its size: it used to scroll away and shrink to a
+						    strip on a phone, more so with the keyboard up (the owner, iPhone, 2026-12-14). Framed like the Library
+						    card's picture; the whole picture shows, since this is where its description is written. */}
+						<div className={cn(STICKY_PREVIEW, 'bg-background')} data-media-detail-picture>
+							<div className="flex h-[clamp(160px,30dvh,240px)] items-center justify-center overflow-hidden rounded-xl border border-border bg-[var(--bg-alt)]">
+								{url && !unreadable && <img src={url} alt={m.caption ?? ''} className="h-full w-full object-contain" draggable={false} onError={() => setUnreadable(true)} />}
+								{url && unreadable && <PhotoPlaceholder className="h-full w-full" />}
+							</div>
 						</div>
 
 						<div className="grid min-w-0 gap-2">
