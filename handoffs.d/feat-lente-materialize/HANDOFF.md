@@ -1,6 +1,6 @@
 ---
 title: 🔭 Lente A3 · spine and export
-owner: John Luke Picard · session_01DPMMjJ5fefxDR3DmWeyRjf
+owner: John Luke Picard · session_01DPMMjEnPkSekEC2wGaZvQH
 branch: feat/lente-materialize
 pr: 4137
 role: worker
@@ -11,7 +11,7 @@ tags:
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T07:43:27Z
+updated: 2026-12-14T20:13:28Z
 budget: 13 of 16 agent runs (Opus), line total; this session holds 1 (its card checker)
 goal: PR 4 of
 waits_on: none
