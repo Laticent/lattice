@@ -9,7 +9,7 @@ tags: []
 line: desktop-release
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T05:16:13Z
+updated: 2026-12-14T05:41:18Z
 budget: 0 agent runs (Opus)
 goal: the printed handout prints @handout only, on portrait pages
 waits_on: owner export sign-off (dark and light renders)
