@@ -24,6 +24,58 @@ import { FontsControl } from './FontsControl';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PicturesControl, ResolutionControl } from './PicturesControl';
 
+
+const FORMAT_LABEL = { pdf: 'PDF', pptx: 'PowerPoint', odp: 'LibreOffice' } as const;
+
+/** A switch's shown state: off while the handout is on, its own value otherwise. */
+function unlessHandout(handout: boolean, on: boolean): boolean {
+	return !handout && on;
+}
+
+/** The line under the panel's heading: what the download will be. */
+function panelSummary(handout: boolean, isPdf: boolean, editable: boolean): string {
+	if (handout) return 'Each slide with its handout notes below, on portrait pages.';
+	if (isPdf) return 'One slide per page, high-resolution.';
+	return editable ? 'Real text boxes over a picture of each slide.' : 'One full-bleed picture per slide.';
+}
+
+/** What Download sends. A handout carries no comments, steps or re-openable copy, whatever their switches say. */
+function exportChoices(o: { format: string; handout: boolean; isPdf: boolean; isOffice: boolean; commentsInPdf: boolean; total: number; commentScope: CommentScope; embedSource: boolean; editable: boolean; stripNotes: boolean; hasSteps: boolean; stepsOn: boolean }): ExportOptions {
+	const plain = !o.handout;
+	const reopenable = o.format !== 'odp' && o.embedSource && !o.stripNotes;
+	return {
+		commentsInPdf: plain && o.isPdf && o.commentsInPdf && o.total > 0,
+		commentScope: o.commentScope,
+		embedSource: plain && reopenable,
+		editable: o.isOffice && o.editable,
+		stripNotes: o.stripNotes,
+		steps: plain && o.hasSteps && o.stepsOn,
+		handoutNotes: o.handout,
+	};
+}
+
+/** Handout notes: the deck's `@handout` words under each slide. Never a speaker note. */
+function HandoutNotesRow({ offer, on, busy, onChange }: { offer: boolean; on: boolean; busy: boolean; onChange: (v: boolean) => void }) {
+	if (!offer) return null;
+	return (
+		<div className="rounded-xl border border-border bg-background p-3.5">
+			<div className="flex items-start justify-between gap-3">
+				<span className="flex items-start gap-2">
+					<BookOpen className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" />
+					<span>
+						<span className="block text-[13px] font-semibold text-[var(--text-heading)]">Include handout notes</span>
+						<span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
+							{on
+								? 'Each slide prints with its handout notes below it, on portrait pages; long notes continue on the next page. Speaker notes never print. A handout carries no comments, steps or re-openable copy.'
+								: 'Turn on to print each slide with its handout notes below it, for someone reading the deck later.'}
+						</span>
+					</span>
+				</span>
+				<Switch className="mt-0.5" aria-label="Include handout notes" checked={on} disabled={busy} onCheckedChange={onChange} />
+			</div>
+		</div>
+	);
+}
 export function ExportOptionsPanel({
 	format = 'pdf',
 	deckId,
@@ -69,10 +121,12 @@ export function ExportOptionsPanel({
 	// On by default: a deck with handout notes was written to be read later, so its PDF carries them
 	// (owner, 2026-12-14). Offered on a PDF of a deck with handout notes; off gives the plain PDF.
 	const [handoutOn, setHandout] = React.useState(true);
-	const hasHandouts = React.useMemo(() => deckHasHandouts(source), [source]);
-	const handout = isPdf && hasHandouts && handoutOn;
+	const offerHandout = React.useMemo(() => isPdf && deckHasHandouts(source), [isPdf, source]);
+	const handout = offerHandout && handoutOn;
+	// A handout locks the switches it cannot carry: shown off and disabled, their own setting kept for the plain PDF.
+	const held = Boolean(busy) || handout;
 	const isOffice = format === 'pptx' || format === 'odp';
-	const label = isPdf ? 'PDF' : format === 'pptx' ? 'PowerPoint' : 'LibreOffice';
+	const label = FORMAT_LABEL[format];
 	const writesNotes = format === 'odp' || (format === 'pptx' && editable);
 	const stripNotes = writesNotes && stripNotesOn;
 	const total = commentCount(deckId, 'all', slideCount);
@@ -87,30 +141,13 @@ export function ExportOptionsPanel({
 			<section className="space-y-3">
 				<div>
 					<h3 className="text-[15px] font-semibold text-[var(--text-heading)]">Export {label}</h3>
-					<p className="mt-0.5 text-[12px] text-muted-foreground">{handout ? 'Each slide with its handout notes below, on portrait pages.' : isPdf ? 'One slide per page, high-resolution.' : editable ? 'Real text boxes over a picture of each slide.' : 'One full-bleed picture per slide.'} Choose what rides along before you download.</p>
+					<p className="mt-0.5 text-[12px] text-muted-foreground">{panelSummary(handout, isPdf, editable)} Choose what rides along before you download.</p>
 				</div>
 
 				{source ? <OffFencesNotice source={source} onWrite={onWrite} /> : null}
 
 				{/* Handout notes — the deck's `@handout` words under each slide. Never a speaker note. */}
-				{isPdf && hasHandouts && (
-					<div className="rounded-xl border border-border bg-background p-3.5">
-						<div className="flex items-start justify-between gap-3">
-							<span className="flex items-start gap-2">
-								<BookOpen className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" />
-								<span>
-									<span className="block text-[13px] font-semibold text-[var(--text-heading)]">Include handout notes</span>
-									<span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
-										{handout
-											? 'Each slide prints with its handout notes below it, on portrait pages; long notes continue on the next page. Speaker notes never print. A handout carries no comments, steps or re-openable copy.'
-											: 'Turn on to print each slide with its handout notes below it, for someone reading the deck later.'}
-									</span>
-								</span>
-							</span>
-							<Switch className="mt-0.5" aria-label="Include handout notes" checked={handout} disabled={busy} onCheckedChange={setHandout} />
-						</div>
-					</div>
-				)}
+				<HandoutNotesRow offer={offerHandout} on={handout} busy={!!busy} onChange={setHandout} />
 
 				{/* Comments → sticky notes. Only actionable when the deck has comments. */}
 				{isPdf && (
@@ -127,7 +164,7 @@ export function ExportOptionsPanel({
 								</span>
 							</span>
 						</span>
-						<Switch className="mt-0.5" aria-label="Add comments as sticky notes" checked={!handout && commentsInPdf && total > 0} disabled={busy || total === 0 || handout} onCheckedChange={setCommentsInPdf} />
+						<Switch className="mt-0.5" aria-label="Add comments as sticky notes" checked={unlessHandout(handout, commentsInPdf && total > 0)} disabled={held || total === 0} onCheckedChange={setCommentsInPdf} />
 					</div>
 
 					{commentsInPdf && total > 0 && (
@@ -210,7 +247,7 @@ export function ExportOptionsPanel({
 									</span>
 								</span>
 							</span>
-							<Switch className="mt-0.5" aria-label="One page per step" checked={!handout && stepsOn} disabled={busy || handout} onCheckedChange={setSteps} />
+							<Switch className="mt-0.5" aria-label="One page per step" checked={unlessHandout(handout, stepsOn)} disabled={held} onCheckedChange={setSteps} />
 						</div>
 					</div>
 				)}
@@ -238,7 +275,7 @@ export function ExportOptionsPanel({
 								</span>
 							</span>
 						</span>
-						<Switch className="mt-0.5" aria-label="Re-openable in Lattice" checked={!handout && embedSource && !stripNotes} disabled={busy || stripNotes || handout} onCheckedChange={setEmbedSource} />
+						<Switch className="mt-0.5" aria-label="Re-openable in Lattice" checked={unlessHandout(handout, embedSource && !stripNotes)} disabled={held || stripNotes} onCheckedChange={setEmbedSource} />
 					</div>
 				</div>
 				)}
@@ -249,9 +286,8 @@ export function ExportOptionsPanel({
 				data-demo={isPdf ? 'pdf-download' : 'pptx-download'}
 				disabled={busy}
 				onClick={() => {
-					const reopenable = format !== 'odp' && embedSource && !stripNotes;
 					if (format !== 'odp') saveEmbedSource(deckId, embedSource);
-					onExport({ commentsInPdf: !handout && isPdf && commentsInPdf && total > 0, commentScope, embedSource: !handout && reopenable, editable: isOffice && editable, stripNotes, steps: !handout && hasSteps && stepsOn, handoutNotes: handout });
+					onExport(exportChoices({ format, handout, isPdf, isOffice, commentsInPdf, total, commentScope, embedSource, editable, stripNotes, hasSteps, stepsOn }));
 				}}
 				className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-[13.5px] font-semibold text-[var(--on-accent,#fff)] hover:opacity-90 disabled:opacity-60"
 			>

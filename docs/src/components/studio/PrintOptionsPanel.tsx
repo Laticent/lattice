@@ -146,6 +146,30 @@ function headingText(html: string): string {
 /** One page of the handout plan (handout-layout.mjs `layoutHandout`), numbered for the running head. */
 type HandoutPage = ReturnType<typeof layoutHandout>[number] & { number: number };
 
+/** The status line's layout suffix: handout, N-up, or nothing for 1-up. */
+function layoutLabelFor(handout: boolean, nup: number): string {
+	if (handout) return ' · handout';
+	return nup > 1 ? ` · ${nup}-up` : '';
+}
+
+/** What Auto means for paper and orientation: a handout's defaults, or the deck's. */
+const AUTO_HINT = {
+	handout: { paper: 'Auto = US Letter for a handout', orientation: 'Auto = portrait for a handout' },
+	deck: { paper: 'Auto = least-wasteful fit', orientation: 'Auto follows the deck' },
+} as const;
+
+/** The handout page that starts slide `slide` (clamped to the deck), or null before the plan exists. */
+function handoutSheetPage(plan: { pages: HandoutPage[] } | null, slide: number, count: number): HandoutPage | null {
+	const index = Math.min(slide, Math.max(0, count - 1));
+	return plan?.pages.find((p) => p.kind === 'sheet' && p.index === index) || null;
+}
+
+/** The slide's rect on a handout page, from points to the drawer's CSS pixels (1 pt = 1/0.75 px). */
+function handoutCells(page: HandoutPage | null) {
+	const r = page?.slide;
+	return r ? [{ x: r.x / 0.75, y: r.y / 0.75, w: r.w / 0.75, h: r.h / 0.75 }] : [];
+}
+
 /** One handout page in the drawer preview, drawn from the same plan the PDF writer draws (handout-layout.mjs): the running
  *  head, the slide's label and title over a hairline, its notes, and the marker when they continue. Sizes are points
  *  scaled to the sheet's pixel width; the faces are the house pair, so a line can break a word earlier or later than the
@@ -442,9 +466,8 @@ export function PrintOptionsPanel({
 	// Placement rects for the current sheet → each as a % of the sheet element (resolution-
 	// independent, no pixel measuring). Handout = the slide's place on its first page (points → the sheet's px); else
 	// the N-up cells (nup=1 is a single full-page cell).
-	const handoutPage = handoutPlan?.pages.find((p) => p.kind === 'sheet' && p.index === Math.min(slide, Math.max(0, sections.length - 1))) || null;
-	const handoutSlide = handoutPage?.slide ? { x: handoutPage.slide.x / 0.75, y: handoutPage.slide.y / 0.75, w: handoutPage.slide.w / 0.75, h: handoutPage.slide.h / 0.75 } : null;
-	const cells = handout ? (handoutSlide ? [handoutSlide] : []) : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
+	const handoutPage = handoutSheetPage(handoutPlan, slide, sections.length);
+	const cells = handout ? handoutCells(handoutPage) : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
 	const pct = (r: { x: number; y: number; w: number; h: number }) => ({
 		left: (r.x / sheet.pageW) * 100,
 		top: (r.y / sheet.pageH) * 100,
@@ -457,7 +480,7 @@ export function PrintOptionsPanel({
 	const pageIdx = Math.min(slide, sheetsTotal - 1);
 	const marginX = ((9 / 25.4) / (sheet.pageW / 96)) * 100; // 9mm as % of sheet width
 	const marginY = ((9 / 25.4) / (sheet.pageH / 96)) * 100;
-	const layoutLabel = handout ? ' · handout' : nup > 1 ? ` · ${nup}-up` : '';
+	const layoutLabel = layoutLabelFor(handout, nup);
 	const dims = `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]} · ${sheet.orientation} · ${Math.round((sheet.pageW / 96) * 72)} × ${Math.round((sheet.pageH / 96) * 72)} pt${layoutLabel}`;
 	// Sheet pixel size: the largest sheet-aspect rect that fits the measured stage box.
 	const aspect = sheet.pageW / sheet.pageH;
@@ -799,10 +822,10 @@ export function PrintOptionsPanel({
 			</div>
 
 			<div className="space-y-4">
-				<Field label="Paper size" hint={handout ? 'Auto = US Letter for a handout' : 'Auto = least-wasteful fit'}>
+				<Field label="Paper size" hint={AUTO_HINT[handout ? 'handout' : 'deck'].paper}>
 					<Seg opts={[['auto', 'Auto'], ['letter', 'Letter'], ['legal', 'Legal'], ['a4', 'A4']]} value={opts.paper} onPick={(v) => seg('paper', v as Paper)()} />
 				</Field>
-				<Field label="Orientation" hint={handout ? 'Auto = portrait for a handout' : 'Auto follows the deck'}>
+				<Field label="Orientation" hint={AUTO_HINT[handout ? 'handout' : 'deck'].orientation}>
 					<Seg opts={[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']]} value={opts.orientation} onPick={(v) => seg('orientation', v as Orient)()} />
 				</Field>
 				<Field label="Layout" hint="N-up, or a handout with each slide's handout notes">
