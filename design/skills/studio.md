@@ -80,6 +80,7 @@ Studio remembers which one the author picked.
 | **Preview** | beside the editor | The rendered slide. Overflow shows as a ring. |
 | **Slide strip** | the row of slide thumbnails | Every slide as a thumbnail; move, duplicate, delete. |
 | **Command palette** | ⌘K / Ctrl+K | Search and run any Studio verb. |
+| **Deleted** | the deck switcher's "Deleted" row, the Library's Deleted button, or the Deleted tab of Version history | Every deck and photo you deleted, kept 7 days, newest first, with when it went and the days left. Restore puts it back where it was (a restored deck keeps its text and edit history, not its saved versions or chat); Delete now ends it at once, after one question. A photo whose name another photo took since asks you to rename that one first. Themes and components have only their Undo. |
 
 **The activity rail** (Craft) opens one panel at a time:
 

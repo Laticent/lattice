@@ -103,13 +103,17 @@ deleted by mistake can come back. The Trash list in the Studio is a later slice;
   new file stays, and the old one waits out its 7 days.
 - **Purged**: `not-found`. A purge is local and never reaches Drive, which keeps its own trash for 30 days.
 
-**The next slice: a Trash list** (owner, 2026-12-14: "trash recovery should happen in the same panel version history
-right? no new panes needed. maybe it's a separate tab?"; still open, so no UI here). What a list needs is already in the
-interface: `list(dir, { recursive: true, tombstones: true })` filtered to entries with a `purgeAt` gives each one's
-path (its name), `mtime` (when it was deleted) and `purgeAt` (when it goes, so "5 days left"); `restore(path)` brings it
-back; `watch` hears the restore as a `write`. One gap: a deleted deck's title is in its bytes, and `read` refuses a
-tombstone. The slice either keeps titles in the deck list after a delete or adds a read of a Trash tombstone's bytes. A
-purge sends no change, so a list open in another tab re-reads when shown.
+**The Deleted tab** (the owner's pick, 2026-12-14: a Deleted tab beside History, reached from the deck switcher and the
+Library, with Restore and Delete now on each row and no Empty Trash). `components/studio/trash-list.ts` reads it from
+`list(dir, { recursive: true, tombstones: true })`: each tombstone with a `purgeAt` gives `mtime` (when it was deleted)
+and `purgeAt` (the days left). `readDeleted(path)` reads what a Trash tombstone holds, for a deck's title and a photo's
+record; `purge({ paths })` is Delete now. A deck restores through `DeckVault.restore` (deck.md first, then its doc
+files) and the shelf hears it as a synced deck; a photo restores its file, then its record, then its Library row
+(`putSyncedRow`), and goes back to the Trash if another photo took its name. A photo's delete writes its record first
+when none is live (`components/studio/media-trash.ts`), so the Trash can name it without Drive sync. Not in the vault,
+so not in the Trash: a deck still in its localStorage key (before the boot move takes it in), a deck's saved versions
+and chat, and themes and components (their delete has only its Undo). A purge sends no change, so the tab re-reads
+each time it is shown.
 
 **Undo.** The Trash changes no schema: `purgeAt` is one more field on a tombstone, and the database stays at version 1.
 A revert is the code revert alone. Older code ignores `purgeAt`, so its sweeps free the Trash's bytes, which is the
