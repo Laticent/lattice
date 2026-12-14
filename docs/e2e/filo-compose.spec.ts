@@ -112,7 +112,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose on Filo $
 		await openDeckInCompose(page, MIXED);
 		await expect.poll(() => savedDeck(page), 'witness: the mixed spellings were saved as typed').toBe(MIXED);
 		await slides(page).nth(1).getByRole('button', { name: 'Delete slide' }).click();
-		await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 		await expect(slides(page), 'witness: Compose deleted slide Two').toHaveCount(2);
 		await expect.poll(() => savedDeck(page)).not.toContain('Body two.');
 		const rebuilds = () => page.evaluate(() => performance.getEntriesByName('filo:compose-resync').length);
