@@ -339,9 +339,9 @@ if (process.argv.includes('--hifi')) {
   const heard = (secs) => guest.evaluate(async (t) => {
     const el = document.querySelector('audio[data-live-audio]'); const ctx = new AudioContext({ sampleRate: 48000 });
     const an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0; ctx.createMediaStreamSource(el.srcObject).connect(an);
-    const bins = new Float32Array(an.frequencyBinCount); const hz = (b) => (b * 48000) / an.fftSize; let tone = -200, floor = 0, n = 0, k = 0;
+    const bins = new Float32Array(an.frequencyBinCount); const hz = (b) => (b * 48000) / an.fftSize; let tone = -200, floor = 0, k = 0;
     const end = Date.now() + t * 1000;
-    while (Date.now() < end) { an.getFloatFrequencyData(bins); let peak = -200, sum = 0, c = 0; for (let b = 0; b < bins.length; b++) { const f = hz(b); if (f >= 13900 && f <= 14100) peak = Math.max(peak, bins[b]); if (f >= 18000 && f <= 20000) { sum += Math.max(-140, bins[b]); c++; } } tone = Math.max(tone, peak); floor += sum / c; k++; await new Promise((r) => setTimeout(r, 100)); n++; }
+    while (Date.now() < end) { an.getFloatFrequencyData(bins); let peak = -200, sum = 0, c = 0; for (let b = 0; b < bins.length; b++) { const f = hz(b); if (f >= 13900 && f <= 14100) peak = Math.max(peak, bins[b]); if (f >= 18000 && f <= 20000) { sum += Math.max(-140, bins[b]); c++; } } tone = Math.max(tone, peak); floor += sum / c; k++; await new Promise((r) => setTimeout(r, 100)); }
     await ctx.close(); return { toneDb: +tone.toFixed(1), floorDb: +(floor / k).toFixed(1) };
   }, secs);
   // The popover stays open after a tap and animates out on close, so these ENSURE a settled state rather than toggling.
@@ -417,7 +417,10 @@ const leaks = async (page) => page.evaluate((sec) => [localStorage, sessionStora
 log(`secret in storage: host=${await leaks(host)} guest=${await leaks(guest2)}`);
 if ((await leaks(host)) || (await leaks(guest2))) throw new Error('the link secret is stored in the clear');
 const tReload = Date.now();
-await host.reload({ waitUntil: 'networkidle' });
+// `load`, not `networkidle`: a tab that resumes a live session keeps fetching, so a 500 ms quiet period may never come
+// (2026-12-14, on the built Studio: the reload timed out at 30 s while the session had already resumed). The waits after
+// each reload name what the step needs.
+await host.reload({ waitUntil: 'load' });
 await host.waitForSelector('[data-live-pill]', { timeout: 60000 });
 await host.waitForFunction(() => document.querySelector('[data-live-pill] button')?.getAttribute('aria-label')?.includes('Chen'), null, { timeout: 60000 });
 log(`host reloaded and the session resumed with Chen in, after ${Date.now() - tReload} ms`);
@@ -428,7 +431,7 @@ await host.keyboard.type('<!-- after reload -->\n');
 await guest2.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('after reload'), null, { timeout: 20000 });
 log('guest sees the reloaded host typing');
 const tGuestReload = Date.now();
-await guest2.reload({ waitUntil: 'networkidle' });
+await guest2.reload({ waitUntil: 'load' });
 await guest2.waitForSelector('[data-live-pill]', { timeout: 60000 });
 log(`guest reloaded and rejoined without a knock, after ${Date.now() - tGuestReload} ms`);
 await toSource(guest2);
