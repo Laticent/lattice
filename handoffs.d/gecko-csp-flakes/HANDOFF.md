@@ -9,9 +9,9 @@ tags:
   - flaky-test
 line: gecko-csp-flakes
 state: working
-updated: 2026-12-14T02:17:17Z
+updated: 2026-12-14T02:18:53Z
 budget: 0 agent runs (Opus)
-goal: root-cause and fix the two gecko failures in docs/e2e/site-csp.spec.ts (:265, :429), with
+goal: fix the two gecko site-csp flakes at their cause
 waits_on: none
 unblocks: none
 ---
@@ -26,7 +26,7 @@ None.
 1. **P1 · Drive #4182 green, raise, card**
    - why: the flake desk wants `card ready #4182 <sha>`
    - where: PR #4182
-   - done when: CI green, the card posted, `card ready` sent to the flake desk and the command center
+   - done when: CI green and the card posted
    - evidence: the PR's checks, and the card comment
    - verify: `npm run queue:precheck`
 
