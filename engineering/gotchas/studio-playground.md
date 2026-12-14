@@ -2382,3 +2382,20 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render
   the controller was fed, not the Studio now.
 - **Removable when** — never.
+
+## The runtime says nothing in the console, and you need its diagnostic lines
+
+- **Symptom** — the Studio's console is clean on a normal session, and you are debugging the runtime: you want the
+  `[lattice-runtime] bootstrap {…}` line (which passes booted, the host URL), the Mermaid `init OK after N theme-wait
+  frame(s)` line, or the give-up line on a document whose fences were all drawn or that had none.
+- **Cause** — the runtime boots on every preview render, so a line that reports no problem used to print dozens of
+  times a session (owner report, 2026-12-14). Those lines are now quiet unless asked. A line about a real problem
+  (a diagram handed back to its source, a theme that never resolved) still prints with no flag.
+- **Fix** — run `localStorage.setItem('lattice-runtime-debug', '1')` in the Studio's console and reload. The preview
+  frames are same-origin `srcdoc` documents, so they read the page's storage and every frame turns it on. Elsewhere,
+  put `data-lattice-runtime-debug` on the document's `<html>`, or set `window.LATTICE_RUNTIME_DEBUG = true` before the
+  runtime's `<script>`. `localStorage.removeItem('lattice-runtime-debug')` turns it off. The switch is
+  `lib/runtime/runtime-debug.js`; `docs/e2e/console-quiet.spec.ts` fails if a prose deck's session logs anything.
+- **Triggered by** — any new `console.log` in code that runs on every boot or render (`lib/runtime`, `lib/plugins`):
+  gate it on `runtimeDebug()`, or make it a `console.warn` that names a real problem.
+- **Removable when** — never.
