@@ -2,6 +2,7 @@ import { Download, SlidersHorizontal, Upload } from 'lucide-react';
 import * as React from 'react';
 import { notify } from '@/lib/notify';
 import { saveReportsItself } from './download';
+import { decksLiveLine } from './storage-copy';
 import { lastBackupAt, markBackupTaken } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import type { PackReport } from './workspace-backup';
@@ -102,7 +103,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 	return (
 		<div className="flex flex-col gap-2.5">
 			<p className="text-xs text-muted-foreground">
-				Your decks live in this browser — private to this device. A backup keeps them yours even if the browser clears its data.
+				{decksLiveLine()} A backup keeps them yours even if the browser clears its data.
 				{isEvictionProneBrowser() ? ' Safari clears unused site data after a week — a backup makes that a non-event.' : ''}
 			</p>
 			<div className="grid grid-cols-2 gap-2.5">

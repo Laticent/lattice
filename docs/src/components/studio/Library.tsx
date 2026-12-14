@@ -29,7 +29,7 @@ import { MediaCard } from './MediaCard';
 import { decksUsingRecord, removeMediaAlias, updateMediaDetails } from './media-edit';
 import { classifyMedia, importVideo, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
 import { importPhotoBatch } from './media-import-batch';
-import { deleteMedia, LIBRARY_SCOPE, listMedia, MEDIA_REFUSAL_PREFIX, type MediaRecord, namesOf, saveMedia, setMediaScope, visibleMedia } from './media-store';
+import { deleteMedia, LIBRARY_SCOPE, listMedia, MEDIA_REFUSAL_PREFIX, type MediaRecord, namesOf, onMediaSynced, saveMedia, setMediaScope, visibleMedia } from './media-store';
 import { MOTION_PALETTE_STYLE } from './motion/palette-fallback';
 import { PhotoFormatDialog } from './PhotoFormatDialog';
 import { LIBRARY_HEADER, LIBRARY_KINDS, LIBRARY_OVERFLOW, LIBRARY_SECTIONS, type LibraryFilter, type LibrarySection, libraryIconOnly, sectionFilter, sectionOf } from './panel-shells';
@@ -419,6 +419,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				.catch(() => setVersionCounts({}));
 		});
 	}, [readOtherSources]);
+	// Photos another device sent through Drive sync arrive while the drawer is open: list them (media-sync.ts).
+	React.useEffect(() => (open ? onMediaSynced(() => listMedia().then(setMedia)) : undefined), [open]);
 	// Load (and refresh) whenever the drawer opens; honor a requested initial tab
 	// (the picker's "Manage in Library" link opens straight to Files).
 	React.useEffect(() => {
