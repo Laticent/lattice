@@ -44,6 +44,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
+import { resolveHandoutSheet } from './export/handout-sheet.mjs';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
 import { buildDeckRender, type DeckRender, type ExtraTheme, withExportMarker } from './share-export';
@@ -54,7 +55,7 @@ type Paper = 'auto' | 'letter' | 'legal' | 'a4';
 type Orient = 'auto' | 'landscape' | 'portrait';
 type Color = 'color' | 'bw';
 type NUp = 1 | 2 | 4;
-// Sheet layout: 1/2/4 slides per sheet, or the speaker-notes handout (slide + its notes).
+// Sheet layout: 1/2/4 slides per sheet, or the handout (each slide + its `@handout` words; never a speaker note).
 type Layout = '1' | '2' | '4' | 'handout';
 type Opts = { paper: Paper; orientation: Orient; color: Color; layout: Layout };
 const DEFAULT_OPTS: Opts = { paper: 'auto', orientation: 'auto', color: 'color', layout: '1' };
@@ -132,6 +133,24 @@ const STAGE_PAD_Y = 48;
 type MeasureRegistry = { idle: (ms?: number) => Promise<boolean>; settle: () => number };
 const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
 	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
+
+/** A handout page's words in the drawer preview. When they overflow the box, the print continues them on the next
+ *  page (`paginateHandoutLines`), and the preview says so instead of clipping without a word. */
+function HandoutPreviewText({ text, style }: { text: string; style: React.CSSProperties }) {
+	const ref = React.useRef<HTMLDivElement | null>(null);
+	const [more, setMore] = React.useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the words or the box change.
+	React.useLayoutEffect(() => {
+		const el = ref.current;
+		if (el) setMore(el.scrollHeight > el.clientHeight + 1);
+	}, [text, style.width, style.height]);
+	return (
+		<div ref={ref} className="pod-notes" style={style}>
+			{text}
+			{more ? <span className="pod-notes-more">Continues on the next page</span> : null}
+		</div>
+	);
+}
 
 /** The panel's one print frame and the document it holds (see `printHtmlDoc`). */
 type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean; onLoaded: () => void };
@@ -356,12 +375,13 @@ export function PrintOptionsPanel({
 		return () => { alive = false; };
 	}, [options, printSrc, palette, mode, extraTheme, extraCss]);
 
-	// Layout → the two derived knobs: slides-per-sheet (grid) OR the notes handout.
+	// Layout → the two derived knobs: slides-per-sheet (grid) OR the handout.
 	const handout = opts.layout === 'handout';
 	const nup: NUp = handout ? 1 : (Number(opts.layout) as NUp);
 	const gw = render?.geom?.w || 1280;
 	const gh = render?.geom?.h || 720;
-	const sheet = resolvePrintSheet(gw, gh, opts);
+	// A handout reads like a report page: `auto` paper and orientation mean portrait Letter (handout-sheet.mjs).
+	const sheet = handout ? resolveHandoutSheet(gw, gh, opts) : resolvePrintSheet(gw, gh, opts);
 	// Placement rects for the current sheet → each as a % of the sheet element (resolution-
 	// independent, no pixel measuring). Handout = the slide's top-band region; else the
 	// N-up cells (nup=1 is a single full-page cell).
@@ -379,10 +399,12 @@ export function PrintOptionsPanel({
 	const sheetsTotal = Math.max(1, Math.ceil((sections.length || 1) / nup));
 	const pageIdx = Math.min(slide, sheetsTotal - 1);
 	// Speaker notes per slide (shared notesCore boundary) — for the handout preview + PDF.
-	const slideNotes = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideNotes(sections) : []), [sections]);
+	// The handout's words: each slide's `@handout` (the four notes, engineering/decisions/2026-11-20-four-notes.md). Never
+	// `@note`: speaker notes are the presenter's, and a printed handout goes to the room (owner, 2026-12-14).
+	const slideHandouts = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideHandouts(sections) : []), [sections]);
 	const marginX = ((9 / 25.4) / (sheet.pageW / 96)) * 100; // 9mm as % of sheet width
 	const marginY = ((9 / 25.4) / (sheet.pageH / 96)) * 100;
-	const layoutLabel = handout ? ' · notes handout' : nup > 1 ? ` · ${nup}-up` : '';
+	const layoutLabel = handout ? ' · handout' : nup > 1 ? ` · ${nup}-up` : '';
 	const dims = `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]} · ${sheet.orientation} · ${Math.round((sheet.pageW / 96) * 72)} × ${Math.round((sheet.pageH / 96) * 72)} pt${layoutLabel}`;
 	// Sheet pixel size: the largest sheet-aspect rect that fits the measured stage box.
 	const aspect = sheet.pageW / sheet.pageH;
@@ -472,7 +494,7 @@ export function PrintOptionsPanel({
 	const buildPdf = React.useCallback(async (): Promise<string> => {
 		if (!render) throw new Error('deck not ready');
 		if (cachedForCurrent && builtPdf) return builtPdf.url;
-		const s = resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
+		const s = handout ? resolveHandoutSheet(render.geom.w, render.geom.h, { paper, orientation }) : resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
 		const ex = await import('@/components/studio/export/deck-export.js');
 		// Reuse the rasterized slide images when only paper/orientation/layout moved (render
 		// unchanged) — the assemble below re-places them, no re-rasterize. N-up and the notes
@@ -492,7 +514,7 @@ export function PrintOptionsPanel({
 		}
 		const blob = await ex.assembleSheetPdf(imgs.images, imgs.geom, name, { deck: name, engine: 'lattice' }, {
 			sheet: { pageW: s.pageW, pageH: s.pageH }, pageFormat: imgs.pageFormat, nup, handout,
-			notes: handout ? slideNotes.map((n) => n || '') : undefined,
+			notes: handout ? slideHandouts.map((n) => n || '') : undefined,
 			onStatus: (m: string) => { if (mountedRef.current) setStatus(m); },
 		});
 		const missing = ex.missingImageReason(imageFailures);
@@ -505,7 +527,7 @@ export function PrintOptionsPanel({
 		if (prevUrl && prevUrl !== url) { setTimeout(() => { try { URL.revokeObjectURL(prevUrl); } catch { /* noop */ } }, 60_000); }
 		if (mountedRef.current) setBuiltPdf({ render, paper, orientation, layout, file, url, blob });
 		return url;
-	}, [render, name, paper, orientation, layout, nup, handout, slideNotes, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
+	}, [render, name, paper, orientation, layout, nup, handout, slideHandouts, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
 
 	// On iOS the Download button hands download.js the bytes, which the share sheet needs
 	// (download-ios.js); every other device gets the plain download.
@@ -692,10 +714,8 @@ export function PrintOptionsPanel({
 							const slideIdx = pageIdx * nup + k;
 							return <iframe key={`${slideIdx}:${docsGen}`} title={`Print preview slide ${slideIdx + 1}`} className="pod-frame" scrolling="no" srcDoc={doc} style={{ left: `${cr.left}%`, top: `${cr.top}%`, width: `${cr.width}%`, height: `${cr.height}%` }} />;
 						})}
-						{notesRect ? (
-							<div className="pod-notes" style={{ left: `${notesRect.left}%`, top: `${notesRect.top}%`, width: `${notesRect.width}%`, height: `${notesRect.height}%` }}>
-								{(slideNotes[pageIdx] || '').trim() || <span className="pod-notes-empty">No notes for this slide.</span>}
-							</div>
+						{notesRect && (slideHandouts[pageIdx] || '').trim() ? (
+							<HandoutPreviewText text={(slideHandouts[pageIdx] || '').trim()} style={{ left: `${notesRect.left}%`, top: `${notesRect.top}%`, width: `${notesRect.width}%`, height: `${notesRect.height}%` }} />
 						) : null}
 						<span className="pod-safe" style={{ inset: `${marginY}% ${marginX}%` }} />
 					</div>
@@ -714,14 +734,14 @@ export function PrintOptionsPanel({
 			</div>
 
 			<div className="space-y-4">
-				<Field label="Paper size" hint="Auto = least-wasteful fit">
+				<Field label="Paper size" hint={handout ? 'Auto = US Letter for a handout' : 'Auto = least-wasteful fit'}>
 					<Seg opts={[['auto', 'Auto'], ['letter', 'Letter'], ['legal', 'Legal'], ['a4', 'A4']]} value={opts.paper} onPick={(v) => seg('paper', v as Paper)()} />
 				</Field>
-				<Field label="Orientation" hint="Auto follows the deck">
+				<Field label="Orientation" hint={handout ? 'Auto = portrait for a handout' : 'Auto follows the deck'}>
 					<Seg opts={[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']]} value={opts.orientation} onPick={(v) => seg('orientation', v as Orient)()} />
 				</Field>
-				<Field label="Layout" hint="N-up or a notes handout">
-					<Seg opts={[['1', '1-up'], ['2', '2-up'], ['4', '4-up'], ['handout', 'Notes']]} value={opts.layout} onPick={(v) => seg('layout', v as Layout)()} />
+				<Field label="Layout" hint="N-up, or a handout with each slide's handout notes">
+					<Seg opts={[['1', '1-up'], ['2', '2-up'], ['4', '4-up'], ['handout', 'Handout']]} value={opts.layout} onPick={(v) => seg('layout', v as Layout)()} />
 				</Field>
 				<Field label="Color" hint="B&W is toner-safe">
 					<Seg opts={[['color', 'Color'], ['bw', 'Black & white']]} value={opts.color} onPick={(v) => seg('color', v as Color)()} />
@@ -792,7 +812,7 @@ const STYLE = `
 .pod-frame{position:absolute;border:0;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 5px 14px -8px rgba(20,35,56,.35);transition:left .3s,top .3s,width .3s,height .3s;}
 .pod-safe{position:absolute;border:1px dashed color-mix(in srgb,#142338 24%,transparent);border-radius:2px;pointer-events:none;}
 .pod-notes{position:absolute;overflow:hidden;border-top:1px solid color-mix(in srgb,#142338 16%,transparent);padding-top:3px;color:#28323c;font-size:6px;line-height:1.4;text-align:left;white-space:pre-wrap;word-break:break-word;transition:left .3s,top .3s,width .3s,height .3s;}
-.pod-notes-empty{color:#9aa4ae;font-style:italic;}
+.pod-notes-more{position:absolute;right:0;bottom:0;padding-left:8px;background:#fff;color:#7a848e;font-size:5.5px;font-style:italic;}
 .pod-prep{width:70%;display:grid;place-items:center;}
 .pod-bar{width:100%;max-width:190px;height:4px;border-radius:4px;background:color-mix(in srgb,#ffffff 12%,transparent);overflow:hidden;}
 .pod-bar i{display:block;height:100%;width:30%;background:var(--accent);border-radius:4px;animation:podslide 1.1s ease-in-out infinite;}

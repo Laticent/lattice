@@ -43,6 +43,9 @@ test('handoutRegions bands the slide over its notes, both inside the sheet', () 
 	const { slide, notes } = handoutRegions(1280, 720, 816, 1056, 'page');
 	assert.ok(notes.y >= slide.y + slide.h - 1e-3); // notes below the slide
 	assert.ok(notes.y + notes.h <= 1056 - PRINT_SAFE_PX + 1e-3); // inside the safe margin
+	// The slide sits at the top of the sheet and its words start right below it, not after an empty band.
+	assert.equal(slide.y, PRINT_SAFE_PX);
+	assert.ok(notes.y - (slide.y + slide.h) <= PRINT_SAFE_PX, `gap ${notes.y - (slide.y + slide.h)}`);
 });
 
 test('buildPrintCss emits the paper @page keyword + a fitted zoom', () => {

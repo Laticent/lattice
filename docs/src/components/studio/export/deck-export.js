@@ -66,10 +66,11 @@ import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
-import { buildSrcdoc, handoutRegions, nUpCells } from '../../../playground/deck-preview.js';
+import { buildSrcdoc, handoutRegions, nUpCells, PRINT_SAFE_PX } from '../../../playground/deck-preview.js';
 import { embedComponentsInMarkdown } from '../../../playground/layout-core.generated.js';
 import { addPageStickyNotes } from '../../../playground/pdf-sticky-notes.js';
 import { downloadBlob } from '../download.js';
+import { paginateHandoutLines, resolveHandoutSheet } from './handout-sheet.mjs';
 import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
@@ -2131,8 +2132,9 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 // re-rasterize). `opts.sheet` = { pageW, pageH, fit } in px @96dpi; `opts.pageFormat`
 // matches how `images` were encoded; `opts.nup` (1|2|4) packs multiple slides per sheet
 // in a grid (default 1 → one fit+centered slide per page); `opts.handout` (with
-// `opts.notes` — one string per slide) prints the speaker-notes handout instead (slide on
-// top, its notes below, one slide per page). Annotations (comment sticky notes) are
+// `opts.notes` — each slide's `@handout` text, never its speaker note) prints the handout
+// instead: the slide on top, its words below, and words that do not fit continue on the
+// next page (`paginateHandoutLines`), never cut. Annotations (comment sticky notes) are
 // intentionally OUT of scope here — the Print drawer never carries them; the color-PDF/
 // legacy lanes own that path.
 export async function assembleSheetPdf(images, geom, name, meta, opts) {
@@ -2180,7 +2182,9 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 			hook.done();
 		}
 	};
-	const pages = handout ? images.length : Math.ceil(images.length / nup) || 1;
+	// A handout page plan: each slide's wrapped words split across as many pages as they need.
+	const plan = handout ? handoutPlan(pdf, regions, pageH, images.length, notes) : null;
+	const pages = handout ? plan.length : Math.ceil(images.length / nup) || 1;
 	for (let p = 0; p < pages; p++) {
 		if (p > 0) pdf.addPage([pageW, pageH], orientation);
 		// White page under the fit+centered slides so the letterbox bands print white, not
@@ -2188,9 +2192,10 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 		pdf.setFillColor(255, 255, 255);
 		pdf.rect(0, 0, pageW, pageH, 'F');
 		if (handout) {
-			if (onStatus) onStatus('Placing slide ' + (p + 1) + ' of ' + images.length + '…', { current: p, total: images.length });
-			place(p, regions.slide.x, regions.slide.y, regions.slide.w, regions.slide.h);
-			drawHandoutNotes(pdf, regions.notes, notes[p]);
+			const page = plan[p];
+			if (onStatus) onStatus('Placing slide ' + (page.slide + 1) + ' of ' + images.length + '…', { current: page.slide, total: images.length });
+			if (!page.continued) place(page.slide, regions.slide.x, regions.slide.y, regions.slide.w, regions.slide.h);
+			drawHandoutLines(pdf, page, regions, pageW);
 		} else {
 			for (let k = 0; k < nup; k++) {
 				const idx = p * nup + k;
@@ -2212,6 +2217,34 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 	return pdf.output('blob');
 }
 
+/** Each rendered slide's handout words, from the four-notes kernel: the `@handout` field and nothing else. One entry per
+ *  section, `''` where a slide has none. Exported so a test pins that a speaker note never reaches a printed page. */
+export async function handoutWords(html) {
+	return (await slideChannelRecord(html)).map((r) => r?.handout || '');
+}
+
+// ── Handout PDF — the PDF export's "Include handout notes" ─────────────────────
+// The same pages the Print drawer's Handout layout prints: each slide on top, its `@handout`
+// words below, continued on the next page when they do not fit, on portrait Letter by default
+// (`resolveHandoutSheet`). The words come from the four-notes kernel (`slideChannelRecord` →
+// notes-core `slideNoteRecord`), the handout field only: a speaker note (`@note`), `@say` and
+// `@alt` never print (owner, 2026-12-14). Resolves to a degradation reason, like exportPdf.
+export async function exportHandoutPdf(render, name, onStatus, meta, opts) {
+	const words = await handoutWords(render.html);
+	const imageFailures = createImageFailureLog();
+	const out = await rasterizeDeckImages(render, onStatus, { pageFormat: opts?.pageFormat, fonts: opts?.fonts, imageFailures });
+	const sheet = resolveHandoutSheet(out.geom.w, out.geom.h, { paper: opts?.paper, orientation: opts?.orientation });
+	// The words are read from the engine's HTML, the pictures from the capture frame. Both come from one render today;
+	// if they ever disagree, every page after the gap would print another slide's words, so stop rather than print.
+	if (words.length !== out.images.length) {
+		throw new Error(`The handout could not match its words to its slides (${words.length} notes for ${out.images.length} slides), so no PDF was made.`);
+	}
+	const notes = out.images.map((_, i) => words[i] || '');
+	const blob = await assembleSheetPdf(out.images, out.geom, name, meta, { sheet, pageFormat: out.pageFormat, handout: true, notes, onStatus });
+	download(blob, `${safeName(name)}.pdf`);
+	return missingImageReason(imageFailures);
+}
+
 /** A picture's name for jsPDF: a SHA-256 of all of its bytes (`assembleSheetPdf`). Without Web Crypto (an insecure page), two
  *  independent 32-bit hashes of every byte plus the length: no two different slides a deck can hold share it. */
 async function pictureName(bytes) {
@@ -2229,38 +2262,51 @@ async function pictureName(bytes) {
 	return `p${bytes.length}-${a.toString(16)}-${b.toString(16)}`;
 }
 
-// Draw a slide's speaker notes into the handout's notes band: a hairline rule at the top,
-// then the note text wrapped to the band width and clipped to its height (a very long note
-// is truncated with an ellipsis rather than spilling onto the slide above or off the page).
-// px doc units (px_scaling): font size is points, so px → pt is ×0.75. Empty note → just
-// a faint "No notes for this slide." placeholder so the page still reads as a handout.
-function drawHandoutNotes(pdf, region, note) {
-	pdf.setDrawColor(210, 210, 210);
-	pdf.setLineWidth(1);
-	pdf.line(region.x, region.y, region.x + region.w, region.y);
-	const text = (note || '').trim();
-	const FONT_PX = 15;
-	const lineH = FONT_PX * 1.4;
+// The handout's words, drawn as real text (Helvetica: jsPDF's own face, no font to embed). 15px
+// type on a 1.4 line, in px doc units (px_scaling), so px → pt is ×0.75.
+const HANDOUT_FONT_PX = 15;
+const HANDOUT_LINE_PX = HANDOUT_FONT_PX * 1.4;
+
+// One entry per PDF page: `{ slide, lines, continued }`. The first page of a slide holds as many
+// lines as fit under it; the rest continue on text-only pages across the whole printable area.
+// A slide with no `@handout` text is one page, the slide alone, with no rule and no placeholder.
+function handoutPlan(pdf, regions, pageH, count, notes) {
 	pdf.setFont('helvetica', 'normal');
-	pdf.setFontSize(FONT_PX * 0.75); // px → pt
-	const padTop = Math.round(lineH * 0.9);
-	if (!text) {
-		pdf.setTextColor(170, 170, 170);
-		pdf.setFont('helvetica', 'italic');
-		pdf.text('No notes for this slide.', region.x, region.y + padTop);
-		return;
+	pdf.setFontSize(HANDOUT_FONT_PX * 0.75);
+	const padTop = Math.round(HANDOUT_LINE_PX * 0.9);
+	const firstCap = Math.floor((regions.notes.h - padTop) / HANDOUT_LINE_PX) + 1;
+	const nextTop = PRINT_SAFE_PX + HANDOUT_LINE_PX * 2; // under the "continued" line
+	const nextCap = Math.floor((pageH - PRINT_SAFE_PX - nextTop) / HANDOUT_LINE_PX) + 1;
+	const plan = [];
+	for (let i = 0; i < count; i++) {
+		const text = String(notes[i] || '').trim();
+		const lines = text ? pdf.splitTextToSize(text, regions.notes.w) : [];
+		for (const page of paginateHandoutLines(lines, firstCap, nextCap)) plan.push({ slide: i, ...page });
+	}
+	return plan;
+}
+
+// Draw one page's handout lines: under the slide (a hairline rule, then the words), or on a
+// continuation page (a small "Slide N, continued" line, then the words from the top).
+function drawHandoutLines(pdf, page, regions, pageW) {
+	if (!page.lines.length) return;
+	pdf.setFont('helvetica', 'normal');
+	pdf.setFontSize(HANDOUT_FONT_PX * 0.75);
+	let top;
+	if (page.continued) {
+		pdf.setTextColor(130, 130, 130);
+		pdf.setFontSize(12 * 0.75);
+		pdf.text(`Slide ${page.slide + 1}, continued`, regions.notes.x, PRINT_SAFE_PX + 12);
+		pdf.setFontSize(HANDOUT_FONT_PX * 0.75);
+		top = PRINT_SAFE_PX + HANDOUT_LINE_PX * 2;
+	} else {
+		pdf.setDrawColor(210, 210, 210);
+		pdf.setLineWidth(1);
+		pdf.line(regions.notes.x, regions.notes.y, Math.min(regions.notes.x + regions.notes.w, pageW - PRINT_SAFE_PX), regions.notes.y);
+		top = regions.notes.y + Math.round(HANDOUT_LINE_PX * 0.9);
 	}
 	pdf.setTextColor(40, 40, 40);
-	const lines = pdf.splitTextToSize(text, region.w);
-	const maxLines = Math.max(1, Math.floor((region.h - padTop) / lineH) + 1);
-	let shown = lines;
-	if (lines.length > maxLines) {
-		// Re-wrap the last visible line WITH the ellipsis appended so it can't overrun the
-		// band width (a bare slice + '…' could push one glyph into the right safe margin).
-		const last = pdf.splitTextToSize(`${String(lines[maxLines - 1] || '')}…`, region.w)[0];
-		shown = [...lines.slice(0, maxLines - 1), last];
-	}
-	pdf.text(shown, region.x, region.y + padTop, { lineHeightFactor: 1.4 });
+	pdf.text(page.lines, regions.notes.x, top, { lineHeightFactor: 1.4 });
 }
 
 // The shared core of exportPdf (which downloads) and renderPdfBlob (which hands

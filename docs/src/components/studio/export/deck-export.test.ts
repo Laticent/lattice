@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
-import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, computedUrlSpans, createImageFailureLog, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
+import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, computedUrlSpans, createImageFailureLog, handoutWords, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
 
 // The rasterize → assemble split (item 1 of 2026-06-14-deck-print-styling.md).
 // `rasterizeDeckImages` needs a real browser rasterizer (html-to-image), so it is
@@ -116,6 +116,54 @@ describe('assembleSheetPdf — place cached images on a paper sheet', () => {
 		// A4/Letter PORTRAIT MediaBox (816×0.75=612 wide, 1056×0.75=792 tall).
 		expect(mediaBoxes(text)[0]).toMatch(/612/);
 		expect(mediaBoxes(text)[0]).toMatch(/792/);
+	});
+
+	it('handout words that do not fit continue on the next page, never cut', async () => {
+		const long = Array.from({ length: 140 }, (_, i) => `Sentence ${i + 1} of the reading text for this slide.`).join(' ');
+		const text = await decode(await assembleSheetPdf([PNG, PNG], { w: 1280, h: 720 }, 'p', meta, {
+			sheet: { pageW: 816, pageH: 1056 }, pageFormat: 'png', handout: true, notes: [long, 'Short.'],
+		}));
+		// Slide 1 takes its own page plus at least one continuation page; slide 2 its own page.
+		expect(pageCount(text)).toBeGreaterThanOrEqual(3);
+	});
+});
+
+// THE PRINTED HANDOUT CARRIES `@handout` AND NOTHING ELSE (owner, 2026-12-14: "@handout ... should be the only source
+// for the notes in print"). A speaker note is the presenter's; `@say` and `@alt` have their own surfaces. This drives the
+// real four-notes kernel over a rendered deck holding all four, then draws the handout and reads back every string the
+// PDF writer was asked to draw. It fails if a speaker note, a say or an alt line ever reaches a printed page.
+describe('the printed handout never prints a speaker note', () => {
+	const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+	const meta = { deck: 'd', engine: 'lattice' };
+	const html =
+		'<section data-lattice-slide="1"><h1>One</h1><!-- @note{SECRET speaker note} --><!-- @say{SPOKEN line} --><!-- @alt{ALT text} --><!-- @handout{READER words for slide one} --></section>' +
+		'<section data-lattice-slide="2"><h1>Two</h1><!-- @note{SECRET only a note} --></section>';
+
+	it('handoutWords reads the handout field only, empty where a slide has none', async () => {
+		expect(await handoutWords(html)).toEqual(['READER words for slide one', '']);
+	});
+
+	it('assembleSheetPdf writes those words into the PDF and no speaker, say or alt text', async () => {
+		const blob = await assembleSheetPdf([PNG, PNG], { w: 1280, h: 720 }, 'p', meta, {
+			sheet: { pageW: 816, pageH: 1056 }, pageFormat: 'png', handout: true, notes: await handoutWords(html),
+		});
+		// Every content stream, inflated: the strings the PDF actually draws (`(…) Tj`), not what the code meant to.
+		const { inflateSync } = await import('node:zlib');
+		const raw = Buffer.from(await decode(blob), 'latin1');
+		const drawn: string[] = [];
+		const bin = raw.toString('latin1');
+		for (const m of bin.matchAll(/stream\r?\n/g)) {
+			const start = (m.index ?? 0) + m[0].length;
+			const stop = bin.indexOf('endstream', start);
+			try {
+				drawn.push(inflateSync(raw.subarray(start, stop)).toString('latin1'));
+			} catch {
+				// an image stream or an uncompressed one: no text to read
+			}
+		}
+		const all = drawn.join('\n');
+		expect(all).toContain('READER words for slide one');
+		for (const leak of ['SECRET', 'SPOKEN', 'ALT text', 'No notes']) expect(all).not.toContain(leak);
 	});
 });
 
