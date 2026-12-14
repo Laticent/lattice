@@ -4,7 +4,7 @@
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), answerStop (what an answer to a question takes back),
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
  * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
@@ -279,6 +279,8 @@ function keepBorderlineIfAlone(out, text) {
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
+/** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
+export const hasClearStop = (sentence) => CLEAR_STOP.test(String(sentence));
 
 /**
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
