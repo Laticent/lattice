@@ -63,28 +63,26 @@ describe('the layout menu keeps its open question through a render where the sli
 	});
 });
 
+type Title = { heading: boolean; recorded: string; guess: string | null };
+/** The menu on STATS, over a Compose double whose slide reads as `title`. */
+function openTitled(title: Title) {
+	const info = { current: 'stats', fit: () => 'keeps', original: {} };
+	const setTitle = vi.fn(async (_i: number, _t: string) => true);
+	const restoreLayout = vi.fn(() => true);
+	const handle = { layoutOf: () => info, starterEditable: () => true, applyLayout: vi.fn(() => true), restoreLayout, titleOf: vi.fn(async () => title), setTitle } as unknown as ComposeHandle;
+	const anchor = document.createElement('button');
+	document.body.append(anchor);
+	const props = { req: { slideIndex: 0, anchor }, onDone: vi.fn(), compose: { current: handle }, components, frontMatter: '', axes: {}, phone: false, preview: { options: {} as never } };
+	const view = render(<LayoutMenuHost {...props} slides={[STATS]} />);
+	return { setTitle, restoreLayout, info, props, view };
+}
+
 // THE TITLE FIELD (lente §3.4; moved here from a row on the slide's top edge, owner 2026-12-13): a slide with no heading names
 // itself in the menu. The guess is tagged; typed words apply live (owner, 2026-12-14); a slide with a heading shows no field.
 describe('the layout menu’s title field', () => {
-	function open(title: { heading: boolean; recorded: string; guess: string | null }) {
-		const info = { current: 'stats', fit: () => 'keeps', original: {} };
-		const setTitle = vi.fn(async () => true);
-		const handle = {
-			layoutOf: () => info,
-			starterEditable: () => true,
-			applyLayout: vi.fn(() => true),
-			restoreLayout: vi.fn(() => true),
-			titleOf: vi.fn(async () => title),
-			setTitle,
-		} as unknown as ComposeHandle;
-		const anchor = document.createElement('button');
-		document.body.append(anchor);
-		render(<LayoutMenuHost req={{ slideIndex: 0, anchor }} onDone={vi.fn()} compose={{ current: handle }} slides={[STATS]} components={components} frontMatter="" axes={{}} phone={false} preview={{ options: {} as never }} />);
-		return { setTitle };
-	}
 
 	it('shows the guess, tagged, and writes typed words live, after a pause', async () => {
-		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const { setTitle } = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		expect(field.value).toBe('By the numbers');
 		expect(screen.getByText('Guess')).toBeTruthy();
@@ -102,7 +100,7 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('a write that lands while the author keeps typing leaves the newer words in the field', async () => {
-		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const { setTitle } = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		let land: (ok: boolean) => void = () => {};
 		setTitle.mockImplementationOnce(() => new Promise<boolean>((r) => (land = r)));
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
@@ -122,7 +120,7 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('Enter writes at once; a recorded title waits for a change', async () => {
-		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
+		const { setTitle } = openTitled({ heading: false, recorded: 'Figures', guess: null });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		expect(field.value).toBe('Figures');
 		fireEvent.keyDown(field, { key: 'Enter' });
@@ -133,7 +131,7 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('Escape in the field puts back just the field, written or not, and keeps the menu open', async () => {
-		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
+		const { setTitle } = openTitled({ heading: false, recorded: 'Figures', guess: null });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		fireEvent.change(field, { target: { value: 'Figures, 2026' } });
 		fireEvent.keyDown(field, { key: 'Enter' });
@@ -152,7 +150,7 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('Escape takes a title back out of a slide that had none', async () => {
-		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const { setTitle } = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		fireEvent.change(field, { target: { value: 'Figures' } });
 		fireEvent.keyDown(field, { key: 'Enter' });
@@ -163,14 +161,14 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('a close keeps an edited title, and never writes an untouched guess', async () => {
-		const first = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const first = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		await screen.findByRole('textbox', { name: 'Title' });
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 		expect(first.setTitle).not.toHaveBeenCalled();
 	});
 
 	it('Done writes the words the author typed', async () => {
-		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const { setTitle } = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		const field = await screen.findByRole('textbox', { name: 'Title' });
 		fireEvent.change(field, { target: { value: 'Figures that matter' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -178,7 +176,7 @@ describe('the layout menu’s title field', () => {
 	});
 
 	it('shows no field on a slide with a heading', async () => {
-		open({ heading: true, recorded: '', guess: null });
+		openTitled({ heading: true, recorded: '', guess: null });
 		await screen.findByRole('button', { name: 'Done' });
 		await act(async () => {});
 		expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
@@ -187,19 +185,7 @@ describe('the layout menu’s title field', () => {
 
 describe('the close toast after a title-only visit', () => {
 	it('says the slide is titled, not that it has a new layout', async () => {
-		const info = { current: 'stats', fit: () => 'keeps', original: {} };
-		const handle = {
-			layoutOf: () => info,
-			starterEditable: () => true,
-			applyLayout: vi.fn(() => true),
-			restoreLayout: vi.fn(() => true),
-			titleOf: vi.fn(async () => ({ heading: false, recorded: '', guess: null })),
-			setTitle: vi.fn(async () => true),
-		} as unknown as ComposeHandle;
-		const anchor = document.createElement('button');
-		document.body.append(anchor);
-		const props = { req: { slideIndex: 0, anchor }, onDone: vi.fn(), compose: { current: handle }, components, frontMatter: '', axes: {}, phone: false, preview: { options: {} as never } };
-		const view = render(<LayoutMenuHost {...props} slides={[STATS]} />);
+		const { props, view } = openTitled({ heading: false, recorded: '', guess: null });
 		const field = await screen.findByRole('textbox', { name: 'Title' });
 		fireEvent.change(field, { target: { value: 'Figures' } });
 		await act(async () => fireEvent.keyDown(field, { key: 'Enter' }));
@@ -211,19 +197,7 @@ describe('the close toast after a title-only visit', () => {
 
 	it('a close that writes typed words says so once the write lands, and its Undo puts the slide back', async () => {
 		vi.mocked(notifyAction).mockClear();
-		const info = { current: 'stats', fit: () => 'keeps', original: {} };
-		const restoreLayout = vi.fn(() => true);
-		const handle = {
-			layoutOf: () => info,
-			starterEditable: () => true,
-			applyLayout: vi.fn(() => true),
-			restoreLayout,
-			titleOf: vi.fn(async () => ({ heading: false, recorded: '', guess: 'By the numbers' })),
-			setTitle: vi.fn(async () => true),
-		} as unknown as ComposeHandle;
-		const anchor = document.createElement('button');
-		document.body.append(anchor);
-		render(<LayoutMenuHost req={{ slideIndex: 0, anchor }} onDone={vi.fn()} compose={{ current: handle }} slides={[STATS]} components={components} frontMatter="" axes={{}} phone={false} preview={{ options: {} as never }} />);
+		const { restoreLayout, info } = openTitled({ heading: false, recorded: '', guess: 'By the numbers' });
 		const field = await screen.findByRole('textbox', { name: 'Title' });
 		fireEvent.change(field, { target: { value: 'Figures' } });
 		// Done, with the slides prop never updated: the host reads the slide from Compose after the write.

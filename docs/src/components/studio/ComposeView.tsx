@@ -3117,23 +3117,17 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return { heading, recorded, guess: core ? core.titleGuess(serializeSlideNode(slide), { layout: slideComponent(slide) }) || null : null };
 		},
 		async setTitle(index: number, title: string) {
-			const value = title.replace(/\s+/g, ' ').trim();
 			// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
 			const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
 			const v = viewRef.current;
 			if (!writer || !v || index < 0 || index >= v.state.doc.childCount) return false;
-			let pos = 0;
-			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
 			const node = v.state.doc.child(index);
 			if (layoutBlocker(node)) return false;
-			const directives = [...((node.attrs.directives as string[]) || [])];
-			const at = directives.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
-			// '' takes the title back out (the title field's Escape, on a slide that had none): a record left empty goes too.
-			const written = value ? writer.setTitleField(at >= 0 ? directives[at] : '', value) : at >= 0 ? writer.clearTitleField(directives[at]) : null;
-			if (written === null || (at >= 0 && written === directives[at])) return false;
-			if (at >= 0 && written === '') directives.splice(at, 1);
-			else if (at >= 0) directives[at] = written;
-			else directives.unshift(written);
+			// '' takes the title back out (the title field's Escape, on a slide that had none).
+			const directives = writer.retitleDirectives((node.attrs.directives as string[]) || [], title);
+			if (!directives) return false;
+			let pos = 0;
+			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
 			v.dispatch(v.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Name slide'));
 			return true;
 		},

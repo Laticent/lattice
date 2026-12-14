@@ -152,67 +152,7 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 
 function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle, pendingTitle }: LayoutMenuProps & { pendingTitle: React.MutableRefObject<(() => PendingTitle | undefined) | null> }) {
 	const [confirm, setConfirm] = React.useState<string | null>(null);
-	// The title field's words, and whether the author has typed in it: typing writes them live; an untouched guess is never written.
-	const [draft, setDraft] = React.useState('');
-	const [edited, setEdited] = React.useState(false);
-	const shownTitle = title && !title.heading ? title.recorded || title.guess || '' : '';
-	const [titleFrom, setTitleFrom] = React.useState(shownTitle);
-	const saveTitle = (): PendingTitle | undefined => {
-		const t = draft.replace(/\s+/g, ' ').trim();
-		if (!title || title.heading || !t || t === title.recorded) return undefined;
-		const written = onTitle?.(t);
-		if (!written) return undefined;
-		// Written: the field takes the slide's next reading, whatever the writer made of the words (it may escape some).
-		void written.then((ok) => {
-			// Only when the field still holds those words and no write waits: a key since then stays the author's.
-			if (!ok || typing.current || latestDraft.current.replace(/\s+/g, ' ').trim() !== t) return;
-			setEdited(false);
-			setTitleFrom('\u0000');
-		});
-		return { title: t, written };
-	};
-	// LIVE: a pause after the last key writes the words. A close before the pause writes them at once (`pendingTitle`).
-	const typing = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-	const stopTyping = () => {
-		if (typing.current) clearTimeout(typing.current);
-		typing.current = null;
-	};
-	// Unmounting drops a pending write: the menu stays mounted between opens, and a close writes before it hides.
-	React.useEffect(
-		() => () => {
-			if (typing.current) clearTimeout(typing.current);
-		},
-		[],
-	);
-	const latestDraft = React.useRef(draft);
-	latestDraft.current = draft;
-	const latestSave = React.useRef(saveTitle);
-	latestSave.current = saveTitle;
-	const flush = () => {
-		stopTyping();
-		return saveTitle();
-	};
-	pendingTitle.current = open && edited ? flush : null;
-	// What the field held at the open, and whether this visit wrote a title: Escape in the field puts both back.
-	const opened = React.useRef<{ draft: string; recorded: string; wrote: boolean }>({ draft: '', recorded: '', wrote: false });
-	const restoreTitle = () => {
-		stopTyping();
-		const at = opened.current;
-		setDraft(at.draft);
-		setEdited(false);
-		if (at.wrote) {
-			at.wrote = false;
-			void onTitle?.(at.recorded);
-		}
-	};
-	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
-	if (titleFrom !== shownTitle) {
-		setTitleFrom(shownTitle);
-		if (!edited || (!!title?.recorded && title.recorded === draft.replace(/\s+/g, ' ').trim())) {
-			setDraft(shownTitle);
-			setEdited(false);
-		}
-	}
+	const titleField = useTitleDraft({ open, title, onTitle, pendingTitle });
 	// How many previews the pool has given a frame since this open (`PreviewPool` onSettle), as `data-pool-held` on the menu: the
 	// signal a test waits on before it counts frames, instead of a guessed delay.
 	const [held, setHeld] = React.useState(0);
@@ -223,13 +163,8 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 		if (open) {
 			setConfirm(null);
 			setHeld(0);
-			setDraft(shownTitle);
-			setEdited(false);
-			opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
-		} else stopTyping();
+		}
 	}
-	// The slide's title is read after the open: until the author types, the field's reading is what Escape puts back.
-	if (open && !edited && !opened.current.wrote) opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
 	const root = React.useRef<HTMLDivElement>(null);
 	// The arrow keys walk every control in order (Home / End jump to the ends), so the menu is one list to a keyboard.
 	const onKeyDown = (e: React.KeyboardEvent) => {
@@ -329,24 +264,7 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 					</span>
 				</div>
 				{title && !title.heading && (
-					<TitleField
-						draft={draft}
-						guess={!edited && !title.recorded && !!title.guess && draft === title.guess}
-						onDraft={(t) => {
-							setDraft(t);
-							setEdited(true);
-							stopTyping();
-							typing.current = setTimeout(() => {
-								typing.current = null;
-								if (latestSave.current()) opened.current.wrote = true;
-							}, TITLE_PAUSE_MS);
-						}}
-						onSave={() => {
-							if (flush()) opened.current.wrote = true;
-						}}
-						restorable={draft !== opened.current.draft || opened.current.wrote}
-						onRestore={restoreTitle}
-					/>
+					<TitleField {...titleField} />
 				)}
 				{looks.length > 1 && (
 					<div className="px-1 pb-2">
@@ -396,6 +314,134 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 			</div>
 		</div>
 	);
+}
+
+/** A new request's visit: what the slide was, so the visit can be put back in one step; null when it cannot be read. */
+function startVisit(req: LayoutRequest, info: { original: unknown; current: string } | null | undefined, slides: string[]): Visit | null {
+	return info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current } : null;
+}
+
+/** What a visit changed, said once: a title alone is not a new layout. */
+function wording(done: { index: number; titled?: string; reshaped?: boolean }, cls: string) {
+	const named = done.titled ? `titled “${done.titled}”` : '';
+	if (!named) return `Slide ${done.index + 1} is now ${cls}.`;
+	return done.reshaped ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is ${named}.`;
+}
+
+/** One line of the field's words, as the record would hold them. */
+const oneLine = (t: string) => t.replace(/\s+/g, ' ').trim();
+/** The words a write would put in the record, or '' when there is nothing to write. */
+const toWrite = (draft: string, title?: LayoutTitle | null) => {
+	const t = oneLine(draft);
+	return title && !title.heading && t !== title.recorded ? t : '';
+};
+/** A new reading refills the field unless the author's own, unwritten words are in it. */
+const refills = (edited: boolean, draft: string, title?: LayoutTitle | null) => !edited || (!!title?.recorded && title.recorded === oneLine(draft));
+
+/** What the field shows for a reading: the record's title, else the guess; nothing on a slide with a heading. */
+const readingOf = (title?: LayoutTitle | null) => (title && !title.heading ? title.recorded || title.guess || '' : '');
+
+/** LIVE: a pause after the last key writes the words; a close before the pause writes them at once (`pendingTitle`). */
+function usePause() {
+	const typing = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const stopTyping = () => {
+		if (typing.current) clearTimeout(typing.current);
+		typing.current = null;
+	};
+	// Unmounting drops a pending write: the menu stays mounted between opens, and a close writes before it hides.
+	React.useEffect(
+		() => () => {
+			if (typing.current) clearTimeout(typing.current);
+		},
+		[],
+	);
+	return { typing, stopTyping };
+}
+
+/** The field still shows the slide's guess, untouched. */
+const isGuess = (edited: boolean, draft: string, title?: LayoutTitle | null) => !edited && !title?.recorded && !!title?.guess && draft === title.guess;
+
+/** The Title field's state: its words, typed or read, written live after a pause; Escape puts back what it held at the open. */
+function useTitleDraft({ open, title, onTitle, pendingTitle }: { open: boolean; title?: LayoutTitle | null; onTitle?: (t: string) => Promise<boolean> | undefined; pendingTitle: React.MutableRefObject<(() => PendingTitle | undefined) | null> }) {
+	// The title field's words, and whether the author has typed in it: typing writes them live; an untouched guess is never written.
+	const [draft, setDraft] = React.useState('');
+	const [edited, setEdited] = React.useState(false);
+	const shownTitle = readingOf(title);
+	const [titleFrom, setTitleFrom] = React.useState(shownTitle);
+	const saveTitle = (): PendingTitle | undefined => {
+		const t = toWrite(draft, title);
+		if (!t) return undefined;
+		const written = onTitle?.(t);
+		if (!written) return undefined;
+		// Written: the field takes the slide's next reading, whatever the writer made of the words (it may escape some).
+		void written.then((ok) => {
+			// Only when the field still holds those words and no write waits: a key since then stays the author's.
+			if (!ok || typing.current || oneLine(latestDraft.current) !== t) return;
+			setEdited(false);
+			setTitleFrom('\u0000');
+		});
+		return { title: t, written };
+	};
+	const { typing, stopTyping } = usePause();
+	const latestDraft = React.useRef(draft);
+	latestDraft.current = draft;
+	const latestSave = React.useRef(saveTitle);
+	latestSave.current = saveTitle;
+	const flush = () => {
+		stopTyping();
+		return saveTitle();
+	};
+	pendingTitle.current = open && edited ? flush : null;
+	// What the field held at the open, and whether this visit wrote a title: Escape in the field puts both back.
+	const opened = React.useRef<{ draft: string; recorded: string; wrote: boolean }>({ draft: '', recorded: '', wrote: false });
+	const restoreTitle = () => {
+		stopTyping();
+		const at = opened.current;
+		setDraft(at.draft);
+		setEdited(false);
+		if (at.wrote) {
+			at.wrote = false;
+			void onTitle?.(at.recorded);
+		}
+	};
+	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
+	if (titleFrom !== shownTitle) {
+		setTitleFrom(shownTitle);
+		if (refills(edited, draft, title)) {
+			setDraft(shownTitle);
+			setEdited(false);
+		}
+	}
+	// Kept mounted between opens, so each open starts from the slide's reading.
+	const [wasOpen, setWasOpen] = React.useState(open);
+	if (wasOpen !== open) {
+		setWasOpen(open);
+		if (open) {
+			setDraft(shownTitle);
+			setEdited(false);
+			opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
+		} else stopTyping();
+	}
+	// The slide's title is read after the open: until the author types, the field's reading is what Escape puts back.
+	if (open && !edited && !opened.current.wrote) opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
+	return {
+		draft,
+		guess: isGuess(edited, draft, title),
+		onDraft: (t: string) => {
+			setDraft(t);
+			setEdited(true);
+			stopTyping();
+			typing.current = setTimeout(() => {
+				typing.current = null;
+				if (latestSave.current()) opened.current.wrote = true;
+			}, TITLE_PAUSE_MS);
+		},
+		onSave: () => {
+			if (flush()) opened.current.wrote = true;
+		},
+		restorable: draft !== opened.current.draft || opened.current.wrote,
+		onRestore: restoreTitle,
+	};
 }
 
 /** The Title field: a slide with no heading names itself here. Save, or Enter, writes it; a guess is tagged until edited. */
@@ -472,10 +518,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	const slidesNow = React.useRef(slides);
 	slidesNow.current = slides;
 	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
-	if (req && visit.current?.req !== req) {
-		const info = compose.current?.layoutOf(req.slideIndex);
-		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current } : null;
-	}
+	if (req && visit.current?.req !== req) visit.current = startVisit(req, compose.current?.layoutOf(req.slideIndex), slides);
 	const v = req ? visit.current : null;
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
 	React.useEffect(() => {
@@ -568,11 +611,6 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 				if (!undo()) notify(`That slide changed, so the ${what} wasn't undone.`);
 			},
 		});
-	// Say what the visit changed: a title alone is not a new layout.
-	const wording = (done: Visit, cls: string) => {
-		const named = done.titled ? `titled “${done.titled}”` : '';
-		return named && !done.reshaped ? `Slide ${done.index + 1} is ${named}.` : named ? `Slide ${done.index + 1} is now ${cls}, ${named}.` : `Slide ${done.index + 1} is now ${cls}.`;
-	};
 	const onClose = (pending?: PendingTitle) => {
 		const done = visit.current;
 		visit.current = null;
