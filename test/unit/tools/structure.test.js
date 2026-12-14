@@ -396,7 +396,7 @@ test('the live manifests: every hostApi entry is a file in its plugin folder', (
 // ignore rules for these paths, so the test runs on the code alone and not on the machine's git (HARD RULE #32).
 test('an unresolved import fails, and names a missing build-made bundle as unbuilt', () => {
   const { unresolvedProblem } = require('../../../tools/structure.js');
-  const ignored = (target) => /^docs\/src\/playground\/[^/]+\.generated\.js$/.test(target) || ['lib/core/dagre-bundle.generated.js', 'lib/core/callout-browser-bundle.generated.js', 'lib/export/picture-callouts-page.generated.js'].includes(target);
+  const ignored = (target) => /^docs\/src\/playground\/[^/]+\.generated\.js$/.test(target) || ['lib/core/dagre-bundle.generated.js', 'lib/core/callout-browser-bundle.generated.js', 'lib/export/picture-callouts-page.generated.js', 'lib/export/anima-player-bundle.generated.mjs', 'lib/export/chart-reveal-player-bundle.generated.mjs', 'lib/export/guide-player-bundle.generated.mjs', 'lib/export/speech-projection-bundle.generated.mjs'].includes(target);
   const r = run(graph([['lib/core/a.js', []]]));
   assert.equal(structureProblems({ ...r, unresolved: ['lib/core/a.js -> ./no-such-file.js'] }).length, 1, 'still one problem per unresolved import');
   for (const u of [
