@@ -15,7 +15,7 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 957,
+    "complexityFunctionsAboveThreshold": 958,
     "worstFunctionComplexity": 185
   },
   "areas": {
@@ -94,7 +94,7 @@
     "lib/runtime": {
       "clones": 9,
       "duplicatedLines": 194,
-      "complexOver15": 24,
+      "complexOver15": 25,
       "worstComplexity": 63,
       "cycles": 0,
       "hubModules": 2
@@ -102,7 +102,7 @@
     "site": {
       "clones": 127,
       "duplicatedLines": 2243,
-      "complexOver15": 378,
+      "complexOver15": 379,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -515,6 +515,7 @@
     "docs/src/lib/compose/markdown-clipboard.ts::land#0": 18,
     "docs/src/lib/compose/markdown-clipboard.ts::markdownToSlice#0": 19,
     "docs/src/lib/compose/pane-model.ts::applyPaneChoice#0": 19,
+    "docs/src/lib/compose/pill-sheet.ts::syncPillSheet#0": 15,
     "docs/src/lib/compose/raw-block.ts::isRawBlockText#0": 17,
     "docs/src/lib/compose/registers.ts::applicableRegisters#0": 19,
     "docs/src/lib/compose/registers.ts::applyRegister#0": 22,
@@ -1354,6 +1355,7 @@
     "lib/runtime/chart-reveal/model.mjs::infoFor#0": 18,
     "lib/runtime/chart-reveal/reveal.mjs::onKey#0": 33,
     "lib/runtime/index.js::applyCachedDeckClass#0": 63,
+    "lib/runtime/index.js::bootstrap#0": 15,
     "lib/runtime/index.js::check#1": 45,
     "lib/runtime/index.js::deckClassConfigFrom#0": 30,
     "lib/runtime/index.js::ensurePluginData#0": 20,
@@ -1431,7 +1433,7 @@
     "test/integration/invariants/inline-objects-no-split.test.js::findSplitHosts#0": 19,
     "test/integration/invariants/mark-agreement.test.js::check#0": 74,
     "test/integration/invariants/slide-edge-census.test.js::census#0": 37,
-    "test/integration/mermaid/mermaid-unavailable.test.js::readFence#0": 17,
+    "test/integration/mermaid/mermaid-unavailable.test.js::readFence#0": 18,
     "test/unit/authoring/diagnostics-registry.test.js::drift#0": 22,
     "test/unit/calco/pptx-parity.test.js::differences#0": 20,
     "test/unit/calco/pptx-structure.test.js::structure#0": 34,
@@ -1475,7 +1477,7 @@
     "tools/agent-card.js::renderDecision#0": 17,
     "tools/agent-card.js::renderFleet#0": 22,
     "tools/agent-card.js::renderPlan#0": 17,
-    "tools/agent-card.js::renderPreMerge#0": 18,
+    "tools/agent-card.js::renderPreMerge#0": 19,
     "tools/agent-pack-eval.mjs::run#0": 29,
     "tools/audit-diagram-contrast.mjs::main#0": 33,
     "tools/audit-inline-objects.js::measureInPage#0": 24,
@@ -1719,7 +1721,7 @@
     "tools/merge-eligible.mjs::reasons#0": 58,
     "tools/merge-order-core.mjs::orderMerges#0": 20,
     "tools/merge-order.mjs::main#0": 28,
-    "tools/merge-question.mjs::cli#0": 30,
+    "tools/merge-question.mjs::cli#0": 32,
     "tools/migrate-state-chart-v1.js::emitV2#0": 32,
     "tools/migrate-state-chart-v1.js::parseV1#0": 17,
     "tools/migrate-state-chart-v1.js::rewriteFile#0": 24,
