@@ -222,9 +222,11 @@ describe('exemption', () => {
 		expect(exempt).toBeNull();
 		expect(allow['connect-src']).toEqual([...LIVE_RELAYS].sort());
 		const p = policyFor(page(''), allow);
-		for (const url of LIVE_RELAYS) expect(p).toMatch(new RegExp(`connect-src [^;]* ${url.replace(/[.]/g, '\\.')}[ ;]`));
-		// Never the whole scheme: a bare `wss:` would let any script reach any socket server.
-		expect(p).not.toMatch(/ wss:(?:[ ;]|$)/);
+		// The directive's own sources, token by token: each relay exactly, and never the whole scheme (a bare `wss:` would
+		// let any script reach any socket server).
+		const connect = (p.split(';').find((d) => d.trim().startsWith('connect-src ')) ?? '').trim().split(/\s+/);
+		expect(connect).toEqual(expect.arrayContaining(LIVE_RELAYS));
+		expect(connect).not.toContain('wss:');
 		// A page whose code opens no socket gets none.
 		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': {} })).allow)).not.toContain('wss:');
 	});
