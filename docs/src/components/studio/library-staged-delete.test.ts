@@ -10,9 +10,10 @@ vi.mock('./media-store', () => ({
 	},
 }));
 
-const { purgeStagedShelf, restoreShelfDelete, SHELF_STAGED_LS, stagedShelfIds, stageShelfDelete, takeShelfDelete } = await import('./library-staged-delete');
+const { clearStagedShelf, purgeStagedShelf, restoreShelfDelete, SHELF_STAGED_LS, stagedShelfIds, stageShelfDelete, takeShelfDelete } = await import('./library-staged-delete');
 
 afterEach(() => {
+	vi.useRealTimers();
 	localStorage.clear();
 	deleted.length = 0;
 });
@@ -40,6 +41,21 @@ describe('Library staged delete', () => {
 		expect(await purgeStagedShelf()).toBe(2);
 		expect(deleted).toEqual(['theme:t1', 'media:p1']);
 		expect(stagedShelfIds('media')).toEqual(new Set(['broken']));
+	});
+	it('a boot leaves alone a record staged inside the window: another tab may still show its Undo', async () => {
+		vi.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+		stageShelfDelete('theme', 'young');
+		expect(await purgeStagedShelf(7000)).toBe(0);
+		expect(stagedShelfIds('theme')).toEqual(new Set(['young']));
+		vi.setSystemTime(1_000_000 + 7001);
+		expect(await purgeStagedShelf(7000)).toBe(1);
+		expect(deleted).toEqual(['theme:young']);
+	});
+	it('clearing the Library forgets every staged delete', () => {
+		stageShelfDelete('media', 'p1');
+		clearStagedShelf();
+		expect(localStorage.getItem(SHELF_STAGED_LS)).toBeNull();
+		expect(restoreShelfDelete('media', 'p1')).toBe(false);
 	});
 	it('reads a corrupt stored list as empty', () => {
 		localStorage.setItem(SHELF_STAGED_LS, '{not json');

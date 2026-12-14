@@ -5,7 +5,8 @@
 // (`purgeStagedShelf`), and nothing is left hidden but undeleted.
 
 export type ShelfKind = 'media' | 'theme' | 'component' | 'finish' | 'scene' | 'plugin' | 'refdoc';
-type Staged = { kind: ShelfKind; id: string };
+// `t`: when it was staged, so another tab's boot leaves a live Undo window alone.
+type Staged = { kind: ShelfKind; id: string; t?: number };
 
 export const SHELF_STAGED_LS = 'lattice-library-staged-deletes';
 
@@ -30,7 +31,7 @@ const same = (a: Staged, kind: ShelfKind, id: string) => a.kind === kind && a.id
 
 /** Hide a record from the shelf and keep it for Undo. */
 export function stageShelfDelete(kind: ShelfKind, id: string): void {
-	save([...load().filter((s) => !same(s, kind, id)), { kind, id }]);
+	save([...load().filter((s) => !same(s, kind, id)), { kind, id, t: Date.now() }]);
 }
 /** Bring a staged record back. False when it is no longer staged (the purge already took it). */
 export function restoreShelfDelete(kind: ShelfKind, id: string): boolean {
@@ -63,10 +64,18 @@ export async function deleteShelfRecord(kind: ShelfKind, id: string): Promise<vo
 	return (await import('./reference-doc-store')).deleteRefDoc(id);
 }
 
-/** A boot finishes the deletes whose Undo window closed with the tab. Resolves how many went. */
-export async function purgeStagedShelf(): Promise<number> {
+/** Forget every staged delete: the Library was cleared, so there is nothing left to bring back. */
+export function clearStagedShelf(): void {
+	save([]);
+}
+
+/** A boot finishes the deletes whose Undo window closed with the tab. `minAgeMs` skips one staged more recently than
+ *  that: another open tab may still be showing its Undo. Resolves how many went. */
+export async function purgeStagedShelf(minAgeMs = 0): Promise<number> {
 	let n = 0;
+	const now = Date.now();
 	for (const s of stagedShelf()) {
+		if (minAgeMs && s.t && now - s.t < minAgeMs) continue;
 		if (!takeShelfDelete(s.kind, s.id)) continue;
 		try {
 			await deleteShelfRecord(s.kind, s.id);

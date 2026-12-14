@@ -5393,12 +5393,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		void decksReady()
 			.then(() => {
-				for (const id of stagedDeckDeletes()) purgeStagedDeck(id);
+				for (const id of stagedDeckDeletes(ACTION_DURATION + 1000)) purgeStagedDeck(id);
 			})
 			.catch(() => {});
 		// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
 		import('./library-staged-delete')
-			.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf() : 0))
+			.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(ACTION_DURATION + 1000) : 0))
 			.then((n) => { if (n) refreshAssets(); })
 			.catch(() => {});
 	}, []);

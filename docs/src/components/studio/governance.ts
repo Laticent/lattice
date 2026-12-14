@@ -184,6 +184,7 @@ export async function clearLibraryAssets(): Promise<void> {
 	// A save that died between its file and its row leaves a file no row names (media-store `saveMedia`). Clearing
 	// the Library means every photo, so the media folders are emptied too, not only the files rows name.
 	await (await import('./media-vault')).clearMediaFolders();
+	(await import('./library-staged-delete')).clearStagedShelf(); // nothing left for an Undo to bring back
 }
 
 export async function clearDownloadedModels(): Promise<void> {

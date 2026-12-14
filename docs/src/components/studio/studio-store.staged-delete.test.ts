@@ -1,10 +1,13 @@
 // A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit). These pin the store's
 // half: a staged deck leaves the list but keeps its text until it is purged, Undo puts it back at its old place, and a
 // stage that outlives its tab is still listed for the next boot to finish.
-import { afterEach, describe, expect, it } from 'vitest';
-import { createDeck, loadDeckList, loadSource, purgeDeckDelete, restoreDeckDelete, saveSource, stageDeckDelete, stagedDeckDeletes } from './studio-store';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clearAllDecks, createDeck, loadDeckList, loadSource, purgeDeckDelete, restoreDeckDelete, saveSource, stageDeckDelete, stagedDeckDeletes } from './studio-store';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+	localStorage.clear();
+	vi.useRealTimers();
+});
 
 const ids = () => loadDeckList().map((d) => d.id);
 
@@ -53,6 +56,25 @@ describe('a staged deck delete', () => {
 		restoreDeckDelete(d.id);
 		expect(purgeDeckDelete(d.id)).toBe(false);
 		expect(loadSource(d.id)).toBe('# Saved\n\nbody');
+	});
+
+	it('a boot leaves alone a deck staged inside the window: another tab may still show its Undo', () => {
+		vi.useFakeTimers({ now: 1_000_000 });
+		const d = createDeck('Fresh');
+		stageDeckDelete(d.id);
+		expect(stagedDeckDeletes(7000), 'staged just now').toEqual([]);
+		vi.setSystemTime(1_000_000 + 7001);
+		expect(stagedDeckDeletes(7000), 'its window has ended').toEqual([d.id]);
+	});
+
+	it('Delete everything forgets a staged deck, so a late Undo brings back nothing', () => {
+		const d = createDeck('Private');
+		saveSource(d.id, '# Private');
+		stageDeckDelete(d.id);
+		clearAllDecks();
+		expect(localStorage.getItem('lattice-studio-staged-deletes')).toBeNull();
+		expect(restoreDeckDelete(d.id)).toBe(false);
+		expect(ids()).not.toContain(d.id);
 	});
 
 	it('refuses a deck that is not on the list', () => {
