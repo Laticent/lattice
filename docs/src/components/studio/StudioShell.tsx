@@ -3827,20 +3827,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const next = list[0] ?? DECKS[0];
 			sourceOwnerRef.current = next.id;
 			setDeck(next);
-			const open = () => {
-				if (deckIdRef.current !== next.id) return;
+			const show = () => {
 				const text = deckSourceFor(next);
 				setSource(text, LOAD);
 				goToChunk(0, { after: text });
 				setMobilePane(bootPhonePane(text));
 			};
-			// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
-			// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-			// A save of it meanwhile is refused by the shelf's guard.
-			if (deckLoaded(next.id)) open();
+			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
+			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
+			// deck's id, and the next keystroke saved it over that deck.
+			if (deckLoaded(next.id)) show();
 			else {
+				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
+				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
+				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
 				setSource('', LOAD);
-				void decksReady().then(open).catch(() => {});
+				void decksReady()
+					.then(() => {
+						if (deckIdRef.current === next.id) show();
+					})
+					.catch(() => {});
 			}
 		}
 		notify('Deck deleted.');
