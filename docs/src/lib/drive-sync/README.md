@@ -128,6 +128,11 @@ before its picture; the shelf and the deck's photo map read the rows again when 
 - **The same photo added twice is one file.** A save whose bytes a Library file already holds names that file instead
   of writing a second (`media-store.ts` `saveMedia`), so sync uploads it once; a delete removes the file only with the
   last record that names it.
+- **Undoing the one-file piece is not one revert.** Once it ships, two records can name one file. A plain revert brings
+  back the old `deleteAsset`, which removes a record's file unconditionally, so deleting one of the two would take the
+  other's photo for good. To undo it, remove only the reuse (`sameBytes` in `saveMedia`) and KEEP the "remove only when no
+  record names it" checks (`media-vault.ts` `removeMediaFiles`, and the move-back's check in `media-vault-move.ts`) for
+  at least one release, as long as any device may still hold two records on one file.
 - **Record and file move as a pair.** A Library file trashed in Drive goes up again, with every record here that names
   it, when this device still lists the photo (`LibraryHooks.keeps`). So Drive never holds a record without its file (the
   same photo under two names, deleted under one) or a file without its record; a photo deleted on one device and still

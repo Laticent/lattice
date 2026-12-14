@@ -10,7 +10,9 @@
 //
 // THE PATH IS THE FIRST RECORD'S ID: `Library/Images/<id>.<ext>`, `Library/Videos/<id>.<ext>`. The same bytes saved
 // again under another name reuse that file (media-store `saveMedia`), so one file can back two records, and a delete
-// removes it only with the last record that names it (asset-store `deleteAsset`). A photo's name can
+// removes it only with the last record that names it (asset-store `deleteAsset`). NOT ONE REVERT: undoing the reuse must
+// keep that check (`removeMediaFiles`, and the move-back's) for at least a release, or deleting one of two records that
+// share a file takes the other's photo (lib/drive-sync/README.md, "Undoing the one-file piece"). A photo's name can
 // change (a rename keeps the old one as an alias) and its scope can flip, and neither should move bytes. A
 // vault move rewrites only the index (its blobs are content-addressed), so giving the files human names
 // when sync makes the folder visible is a cheap move, not a second migration.
