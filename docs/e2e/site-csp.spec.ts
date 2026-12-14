@@ -285,11 +285,12 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko every control on the libra
 		});
 	});
 	// A press can start work that outlives the network and the idle main thread: Calco's "Write" packs a zip in
-	// chunks, then saves it through a download link. A `goto` made while that save is still coming lost the race on Gecko,
-	// "Navigation to /libraries/cartiglio/ is interrupted by another navigation to the same URL" (1 run in 2,
-	// 2026-12-14): the download link landed mid-navigation. So a page is settled only when no region says it is mid-update
-	// (`aria-busy`, which Calco holds from the click to the save) and every download link the page clicked has
-	// reached Playwright as a download.
+	// chunks, then saves it through a download link. A `goto` made while that save was still coming lost the race on
+	// Gecko, "Navigation to /libraries/cartiglio/ is interrupted by another navigation to the same URL" (3 runs in 8 at
+	// --workers=8, 2026-12-14): the download link landed mid-navigation. So a page is settled only when no region says it
+	// is mid-update (`aria-busy`, which Calco holds from the click until it hands the file to `downloadBlob`), every
+	// download link the page clicked has reached Playwright as a download, and a quiet period added no new link. The last
+	// part is for iPhone: `downloadBlob` there loads a chunk first, so the link comes after `aria-busy` has cleared.
 	let downloadsSeen = 0;
 	let downloadsSeenAtLoad = 0; // the in-page count starts again with each document
 	page.on('download', () => downloadsSeen++);
@@ -302,11 +303,17 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko every control on the libra
 	});
 	/** No request in flight and the main thread idle, twice in a row (barriers.ts `pageSettler`). */
 	const quiet = pageSettler(page);
+	const startedOnPage = () => page.evaluate(() => (window as unknown as { __downloadsStarted: number }).__downloadsStarted);
 	const settle = async () => {
 		await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
-		const started = await page.evaluate(() => (window as unknown as { __downloadsStarted: number }).__downloadsStarted);
-		await expect.poll(() => downloadsSeen, { message: 'every download the page started reached Playwright' }).toBeGreaterThanOrEqual(downloadsSeenAtLoad + started);
-		await quiet();
+		// Each pass needs a new download link to repeat, so the loop ends.
+		for (let started = await startedOnPage(); ; ) {
+			await expect.poll(() => downloadsSeen, { message: 'every download the page started reached Playwright' }).toBeGreaterThanOrEqual(downloadsSeenAtLoad + started);
+			await quiet();
+			const now = await startedOnPage();
+			if (now === started) break;
+			started = now;
+		}
 	};
 
 	const pressedOn: Record<string, number> = {};
@@ -477,14 +484,13 @@ test.describe('under the service worker', () => {
 			// Wait on the font gate's own signal, not on network idle: the worker keeps the network busy
 			// (it revalidates in the background), and `networkidle` timed out under --workers=4. A refused
 			// face is reported when it is fetched, which is before the gate settles.
-			// A refusal already seen is the answer, so the poll carries it: a refused runtime leaves the gate shut, and the
-			// failure then names what was refused instead of only that the gate never opened.
+			// A refusal already seen ends the wait too: a refused runtime leaves the gate shut, and the assertion below then
+			// names what was refused, at once, instead of a 30 s poll saying only that the gate never opened.
 			await expect
 				.poll(async () => {
-					const refused = await violations();
-					if (refused.length) return refused;
+					if ((await violations()).length) return true;
 					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
-				}, { message: `${route}: a preview frame's font gate opened, with nothing refused`, timeout: 30_000 })
+				}, { message: `${route}: a preview frame's font gate opened, or something was refused`, timeout: 30_000 })
 				.toBe(true);
 			expect(await violations(), route).toEqual([]);
 		}

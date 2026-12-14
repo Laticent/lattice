@@ -334,8 +334,8 @@ const faces = previewFontFaceCss();
 			async function download(format: 'odp' | 'pptx') {
 				const btns = [$<HTMLButtonElement>('#odpBtn'), $<HTMLButtonElement>('#pptxBtn')];
 				btns.forEach((b) => { b.disabled = true; });
-				// The status region says it is mid-update until the file is handed over, set before the first await so it holds
-				// from the click on. A screen reader waits for the final line; site-csp.spec.ts waits for it before it leaves.
+				// The status region says it is mid-update until the file goes to downloadBlob, set before the first await so it
+				// holds from the click on. A screen reader waits for the final line; site-csp.spec.ts waits for it before it leaves.
 				statusEl.setAttribute('aria-busy', 'true');
 				try {
 					if (lifted) setLift(false);
