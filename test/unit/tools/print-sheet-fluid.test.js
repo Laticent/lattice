@@ -42,3 +42,15 @@ test('buildFluidPrintCss keeps the engine design unit on a canvas wider than 16:
 	assert.doesNotMatch(hd, /--_wide-gutter/, '16:9 has no gutter');
 	assert.match(hd, /\.lattice>section section\{--_sec-1cqi:inherit!important;--_sec-1cqh:inherit!important;\}/);
 });
+
+test('buildFluidPrintCss centers each slide on its page: a transform, never a margin (WebKitGTK drops it after a break)', () => {
+	const drop = (css) => Number((css.match(/translateY\(calc\(1cqi \* ([\d.]+)\)\)/) || [])[1] || 0);
+	// A4 portrait: 726 x 1055 px of printable sheet; a 16:9 slide 726 px wide is 408 px tall.
+	const a4 = buildFluidPrintCss(1280, 720, { paper: 'a4', orientation: 'portrait' });
+	const expected = ((1123 - 2 * PRINT_SAFE_PX) / (794 - 2 * PRINT_SAFE_PX)) * 100 - 56.25;
+	assert.ok(Math.abs(drop(a4) - expected / 2) < 0.7, `A4 portrait drops about half the spare height: ${drop(a4)}`);
+	// Legal landscape barely has spare height; a slide whose height fills the sheet does not move.
+	assert.ok(drop(buildFluidPrintCss(1280, 720, {})) < 1);
+	assert.match(buildFluidPrintCss(720, 1280, { orientation: 'landscape' }), /transform:none!important/);
+	assert.doesNotMatch(a4.replace(/margin:0!important|margin:0;|margin:9mm/g, ''), /margin/);
+});

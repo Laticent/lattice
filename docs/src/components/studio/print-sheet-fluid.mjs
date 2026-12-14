@@ -8,8 +8,8 @@ import { PRINT_SAFE_PX, resolvePrintSheet } from '../../../../lib/core/print-she
 
 /** `buildPrintCss` for WebKitGTK: the same `@page`, then the fluid rules below. */
 export function buildFluidPrintCss(gw, gh, opts) {
-	const { paper, orientation, pageH } = resolvePrintSheet(gw, gh, opts || {});
-	return `@page{size:${paper} ${orientation};margin:9mm;}` + fluidPrintRules(gw, gh, pageH);
+	const { paper, orientation, pageW, pageH } = resolvePrintSheet(gw, gh, opts || {});
+	return `@page{size:${paper} ${orientation};margin:9mm;}` + fluidPrintRules(gw, gh, pageW, pageH);
 }
 
 // The fluid print rules — for an engine that ignores `@page` size and margin and lays the page out
@@ -41,9 +41,21 @@ export function buildFluidPrintCss(gw, gh, opts) {
 // height, with half the extra width as `--_wide-gutter` (lib/engine/css.js orientationCss), both as
 // shares of the printed width. A `<section>` nested inside a slide (bg-image.js and backdrop.js
 // accept one) carries its own screen stamp, so it inherits the slide's printed unit instead.
-function fluidPrintRules(gw, gh, pageH) {
+//
+// Each slide sits in the middle of its page, as the drawer's preview and PDF place it
+// (fitSlideOnSheet). A margin cannot do it: WebKitGTK drops a top margin after a page break, and a
+// fixed one pushed slides onto blank pages. So the slide is moved down with a transform, which
+// leaves pagination alone, by half the sheet's spare height in the slide's own width units (`cqi`
+// of `.lattice`). Measured against the drawer's sheet, it stays centered on any portrait paper
+// picked in the dialog (every named GTK paper is portrait, and a landscape setup prints blank).
+function fluidPrintRules(gw, gh, pageW, pageH) {
 	// The widest slide whose height fits the sheet's printable height (2px guard, as above).
 	const capW = Math.floor(((pageH - 2 * PRINT_SAFE_PX - 2) * gw) / gh);
+	const contentW = pageW - 2 * PRINT_SAFE_PX;
+	const contentH = pageH - 2 * PRINT_SAFE_PX;
+	// The slide's width on the sheet, then half the spare height in 1% of it (0.5cqi under, for rounding).
+	const slideW = Math.min(contentW, capW);
+	const drop = Math.max(0, Number((Math.floor((((contentH / slideW) * 100 - (gh / gw) * 100) / 2) * 100) / 100 - 0.5).toFixed(2)));
 	const ratio = (gh / gw).toFixed(6);
 	const wf = printWideFactor(gw, gh);
 	const unit = wf === 1 ? '1cqi' : `calc(1cqi * ${wf})`;
@@ -56,7 +68,7 @@ function fluidPrintRules(gw, gh, pageH) {
 		'.lattice{visibility:visible!important;height:auto!important;overflow:visible!important;filter:none!important;' +
 		`display:block!important;padding-inline:max(0px,calc((100% - ${capW}px) / 2))!important;container-type:inline-size!important;}` +
 		`.lattice>section{--_sec-1cqi:${unit}!important;--_sec-1cqh:calc(1cqi * ${ratio})!important;${gutter}` +
-		'content-visibility:visible!important;transform:none!important;margin:0!important;zoom:1!important;' +
+		`content-visibility:visible!important;transform:${drop > 0 ? `translateY(calc(1cqi * ${drop}))` : 'none'}!important;margin:0!important;zoom:1!important;` +
 		`width:min(100%,${capW}px)!important;height:auto!important;aspect-ratio:${gw}/${gh}!important;` +
 		'box-shadow:none!important;outline:none!important;break-after:page;break-inside:avoid;}' +
 		'.lattice>section:last-child{break-after:auto;}' +
