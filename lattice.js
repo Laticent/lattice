@@ -1293,11 +1293,18 @@ function handOverIds(doc) {
 function exportEachLens(planLenses) {
   const os = require('node:os');
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
+  let lenses = null;
+  let failure = null;
   try {
-    return planLenses.map((lens) => exportOneLens(lens, path.join(scratch, `${lens.id}.html`)));
+    lenses = planLenses.map((lens) => exportOneLens(lens, path.join(scratch, `${lens.id}.html`)));
+  } catch (e) {
+    failure = e;
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+  // Exit only once the scratch folder is gone: process.exit inside the try would skip the finally.
+  if (failure) handOverFail(failure.message);
+  return lenses;
 }
 
 function exportOneLens(lens, out) {
@@ -1305,7 +1312,7 @@ function exportOneLens(lens, out) {
   const r = spawnSync(process.execPath, [__filename, ...lensChildArgs(out), '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) {
     process.stderr.write(r.stderr || '');
-    handOverFail(`view "${lens.id}" did not export (above)`);
+    throw new Error(`view "${lens.id}" did not export (above)`);
   }
   return { id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') };
 }

@@ -163,10 +163,14 @@ describe('--lens export (#1853) and the #2053 check', () => {
   test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
     const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
     const out = path.join(dir, 'deck.html');
-    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    // The CLI's own temp folder, so the check below sees only this run's scratch folder.
+    const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));
+    const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'all'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TMPDIR: tmp }, ...EXPORT_WATCH });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /view "brief" did not export/);
     assert.equal(fs.existsSync(out), false);
+    // A failed view still removes the scratch folder its views were written to.
+    assert.deepEqual(fs.readdirSync(tmp).filter((n) => n.startsWith('lattice-lenses-')), []);
   });
 
   test('--lens to a .lattice refuses and writes nothing: a .lattice runs no browser, so the #2053 check cannot run', async () => {
