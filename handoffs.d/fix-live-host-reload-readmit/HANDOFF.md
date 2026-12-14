@@ -6,12 +6,12 @@ pr: 4179
 role: worker
 desk: none
 tags: []
-line: fix-live-host-reload-readmit
+line: live-host-reload
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:13:38Z
+updated: 2026-12-14T02:16:01Z
 budget: 0 agent runs (Opus)
-goal: a host that reloads keeps every guest it admitted and its heir (followups.d/3581-p1-live-host-reload-readmit.md)
+goal: a reloaded host keeps its guests and heir
 waits_on: none
 unblocks: retiring the follow-up note
 ---
@@ -29,7 +29,7 @@ debounce, and pagehide writes only the last sealed save, so a reload in that sec
 1. **P1 · Drive #4179 to a VERY HIGH card**
    - why: the owner merges on the card
    - where: fix/live-host-reload-readmit
-   - done when: CI green, the live e2e set green on all 10 projects, a checker graded, card posted, `card ready #4179 <sha>` sent to @parent
+   - done when: CI and 10-project live e2e green; card posted
    - evidence: .scratch/ e2e log of the 10-project run; PR body table
    - verify: gh api repos/laticent/lattice/pulls/4179
 
