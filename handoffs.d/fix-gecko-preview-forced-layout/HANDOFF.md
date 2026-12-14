@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-gecko-preview-forced-layout
 state: working
-updated: 2026-12-14T12:53:11Z
+updated: 2026-12-14T12:54:56Z
 budget: 0 agent runs (Opus)
-goal: find and fix the Firefox forced-layout console line on the Studio preview frame
+goal: end the Firefox forced-layout console line
 waits_on: "owner answer on the #4201 decision card; #4194 merging"
 unblocks: none
 ---
@@ -23,11 +23,11 @@ Root cause found: Gecko Bug 2087325 (fixed in Firefox 161). A parent ResizeObser
 
 ## Next steps, in order
 1. **P1 · Act on the owner's answer once #4194 merges**
-   - why: the allowance lives in #4194's docs/e2e/console-quiet.spec.ts, on its branch only
-   - where: docs/e2e/console-quiet.spec.ts, followups.d/4194-p2-gecko-forced-layout-in-preview-frame.md (retire it)
-   - done when: the gecko run allows no forced-layout line on Firefox 161 or newer
-   - evidence: engineering/decisions/2026-12-14-gecko-forced-layout-in-preview-frame.md
-   - verify: npx playwright test e2e/console-quiet.spec.ts --project=gecko (and with launchOptions.executablePath set to firefox-1586)
+   - why: the allowance is on #4194's branch
+   - where: docs/e2e/console-quiet.spec.ts
+   - done when: no allowance on Firefox 161+
+   - evidence: the 2026-12-14 decision note
+   - verify: the console-quiet gecko run
 
 ## Gotchas met
 - Playwright 1.65.2 drives Firefox 162 (build 1586, from `npx playwright-core@1.66.0 install firefox`) through `launchOptions.executablePath`.
