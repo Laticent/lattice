@@ -48,7 +48,7 @@ import { createFocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
-import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, lensMembers, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
+import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
@@ -172,6 +172,7 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
+import { lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -2388,14 +2389,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// `viewChunks` is the same set as FULL-deck chunk indices, which is how the hub and the rail
 	// address slides. Paired by position, never looked up by text: `slides.indexOf(text)` sent
 	// every duplicate of a slide to the first copy.
-	// A lens that selects by section (Lente note §3.2) is read off the deck's Doc, which knows its sections; a tag lens as
-	// before. Hidden slides are never in a view either way.
-	const viewChunks = React.useMemo(() => {
-		if (composeLens === 'full') return slides.map((_, i) => i);
-		const def = lensReg.lenses.find((l) => l.id === composeLens);
-		if (def?.select && deckIndex.doc.units.length === slides.length) return lensMembers(deckIndex.doc, composeLens, def).filter((i) => !deckIndex.doc.hidden(i));
-		return presentationIndices(slides, composeLens, lensReg);
-	}, [slides, composeLens, lensReg, deckIndex]);
+	const viewChunks = React.useMemo(() => lensViewChunks(slides, composeLens, lensReg, deckIndex.doc), [slides, composeLens, lensReg, deckIndex]);
 	const viewSlides = React.useMemo(() => (composeLens === 'full' ? slides : viewChunks.map((i) => slides[i])), [slides, composeLens, viewChunks]);
 	const viewChunksRef = React.useRef(viewChunks);
 	viewChunksRef.current = viewChunks;
@@ -5144,6 +5138,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [presentFrozen, setPresentFrozen] = React.useState<{ slides: string[]; fm: string; authoredFm: string } | null>(null);
 	const presentSourceRef = React.useRef({ slides, fm: previewFm, authoredFm: fm });
 	presentSourceRef.current = { slides, fm: previewFm, authoredFm: fm };
+	// What Present shows: the source frozen when it opened, or the live one.
+	const presentSource = presentFrozen ?? presentSourceRef.current;
 	// A member following the presentation freezes too, so the same index is still the same slide.
 	const presentTogether = livePresentingToAll || presentByRoom;
 	// A member who joins mid-presentation opens before the shared deck is bound: binding it re-freezes,
@@ -6013,22 +6009,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Memoized: this joins the WHOLE deck, and the shell re-renders far more often than the
 	// deck changes (every panel toggle, every clock tick). The value is what DeckPreview diffs
 	// by string value, so a stable identity also keeps the render deps honest.
-	// UNDER A LENS, THE DECK A READER GETS (the Lente note §4.3): the same cut `--lens` exports (lib/core/lente-cut.mjs),
-	// so a carried setting from a slide outside the lens still reaches its slides, and the author approves what ships.
-	// Loaded on the first lens preview, so a session that never picks a lens never carries it.
-	const [lensCut, setLensCut] = React.useState<typeof import('../../../../lib/core/lente-cut.mjs') | null>(null);
-	React.useEffect(() => {
-		if (composeLens === 'full' || lensCut) return;
-		let live = true;
-		import('../../../../lib/core/lente-cut.mjs').then((m) => live && setLensCut(m));
-		return () => {
-			live = false;
-		};
-	}, [composeLens, lensCut]);
-	const editorSample = React.useMemo(() => {
-		const cut = composeLens !== 'full' && lensCut ? lensCut.lensPreviewDeck(previewFm + slides.join(SLIDE_SEP), viewChunks, slides.length) : null;
-		return cut ?? previewFm + viewSlides.join(SLIDE_SEP);
-	}, [previewFm, viewSlides, composeLens, lensCut, slides, viewChunks]);
+	const editorSample = useLensEditorSample(composeLens, previewFm, slides, viewSlides, viewChunks);
 	// The alignment fallback (DeckPreview's `slideMarkdown`): the shown slide ALONE. Used when the
 	// engine's section count disagrees with `viewSlides.length` — a `split: headings`
 	// deck, where one authored slide becomes several sections and an index cannot name the shown
@@ -9872,7 +9853,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						</button>
 					}
 				>
-					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentFrozen?.slides ?? slides} frontMatter={presentFrozen?.fm ?? previewFm} lensFrontMatter={presentFrozen?.authoredFm ?? fm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
+					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentSource.slides} frontMatter={presentSource.fm} lensFrontMatter={presentSource.authoredFm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
 				</React.Suspense>
 			)}
 			{cmdPalette}

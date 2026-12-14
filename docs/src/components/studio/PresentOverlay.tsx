@@ -10,11 +10,12 @@ import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
 import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
+import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
 import { type PaceName, slideBeatMs } from '@/lib/cadenza';
-import { docLensEligibility, FULL_LENS_ID, type LensProjection, type LensRegistry, openDoc } from '@/lib/lente-host';
+import { FULL_LENS_ID, type LensProjection, type LensRegistry } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 import { alreadyGreets, alreadyThanks, BOOKEND_GAP_MS, greetingPeriod, greetingText, resolveBookends } from '@/lib/resolve-bookends';
 import { DELIVERY_STYLES, frontMatterDelivery, resolveDelivery } from '@/lib/resolve-delivery';
@@ -33,7 +34,6 @@ import { beatOverride, DEFAULT_LOOKAHEAD, onNarrationPrefsChange, pacePref, reso
 import { narrateChartScript } from '@/playground/read-along-core.generated.js';
 import { applyReadAloudDebugParam, onReadAloudOverlayEnabledChange, readAloudOverlayEnabled } from '@/playground/readaloud-overlay-prefs';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 // The frozen shared transport kernel (HARD RULE #1) — the SAME swipe geometry the
 // vanilla export player uses, so a swipe means the same thing in both surfaces.
 import { keyAction, PRESENT_KEYMAP, stepMove } from '../../../../lib/core/present-transport.mjs';
@@ -256,15 +256,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Resolving ELIGIBILITY HERE — before the id is ever selected — is what lets the landing lever
 	// fail soft without weakening the fail-closed projection below: an ineligible id is never set as
 	// the active lens, so the projection never has to fall open to honor a default.
-	// The deck as the export reads it (lib/core/lente-cut.mjs), the one every reader gate asks: membership honors a lens's
-	// `select`, and an approval is checked under v2 or the old rule (Lente note §4). The AUTHORED front matter, not the
-	// venue picked here: a venue preview is not an edit, and must not read as drift.
-	const gateFrontMatter = lensFrontMatter ?? deckFrontMatter;
-	const lensDoc = React.useMemo(() => openDoc(latticeCutAdapter, gateFrontMatter + slides.join(SLIDE_SEP)), [gateFrontMatter, slides]);
-	// Every lens's eligibility, once per edit: the landing view, the picker, the projection and follow all read this, so a
-	// render hashes nothing (an approval hash reads the whole deck).
-	const eligibility = React.useMemo(() => new Map(lensDoc.registry.lenses.map((l) => [l.id, docLensEligibility(lensDoc, l.id)])), [lensDoc]);
-	const eligibilityOf = React.useCallback((id: string): LensProjection => eligibility.get(id) ?? { status: 'unavailable', reason: 'unknown' }, [eligibility]);
+	const { lensDoc, eligibilityOf } = useLensEligibility(lensFrontMatter, deckFrontMatter, slides);
 	const landingLens = React.useMemo<PresentLens>(() => {
 		if (!registry?.default || registry.default === FULL_LENS_ID) return 'full';
 		return eligibilityOf(registry.default).status === 'ok' ? registry.default : 'full';

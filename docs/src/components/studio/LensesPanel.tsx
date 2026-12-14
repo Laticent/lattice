@@ -492,12 +492,7 @@ function LensRow({
 					{status === 'empty' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">No slides yet. {catalogReady ? 'Suggest a starting set, or tag slides by hand below' : 'Tag slides by hand below'} — then preview and approve.</p>}
 					{status === 'hidden' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">This view is staged (hidden) — readers aren’t offered it even once approved. It’s here for you to build and preview.</p>}
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
-					{oldRule && (
-						<p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-							Approved under the old rule, which does not check the deck’s settings and styles.{' '}
-							<button type="button" onClick={onApprove} className="font-semibold text-foreground underline underline-offset-2">Approve again</button> to check them too.
-						</p>
-					)}
+					<OldRuleNote show={oldRule} onApprove={onApprove} />
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
 
@@ -568,5 +563,17 @@ function LensRow({
 				</div>
 			)}
 		</li>
+	);
+}
+
+/** A lens approved under the old rule reads approved, but its approval skips the deck's settings and styles (Lente note
+ *  §4.2): say so, and offer the one-click way to approve it under v2. */
+function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void }) {
+	if (!show) return null;
+	return (
+		<p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+			Approved under the old rule, which does not check the deck’s settings and styles.{' '}
+			<button type="button" onClick={onApprove} className="font-semibold text-foreground underline underline-offset-2">Approve again</button> to check them too.
+		</p>
 	);
 }

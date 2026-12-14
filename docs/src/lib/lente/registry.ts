@@ -34,7 +34,7 @@ const INDENTED_RE = /^\s+\S/;
 /** A parsed lens entry plus the per-deck override verbs (`drop`) the merge consumes. */
 type ParsedEntry = { def: Partial<LensDef> & { id: string }; drop: boolean };
 
-/** Unquote a scalar. A double-quoted value is a JSON string (emitInline writes labels with
+/** Unquote a scalar. A double-quoted value is a JSON string (emitInlineDelta writes labels with
  *  JSON.stringify), so parse it as one — reversing every escape (`\"`, `\n`, `\t`, `\\`), not just
  *  the two the naive version handled. Falls back gracefully on a malformed literal. */
 function stripQuotes(v: string): string {
@@ -50,7 +50,7 @@ function stripQuotes(v: string): string {
 
 /** Split an inline-map body on TOP-LEVEL commas only (a comma inside quotes stays put — the fix for
  *  the host splitter's documented comma fragility, design doc §3.2). A backslash inside a quoted run
- *  escapes the next character, so an escaped quote (`\"`, which emitInline writes) does NOT close the
+ *  escapes the next character, so an escaped quote (`\"`, which emitInlineDelta writes) does NOT close the
  *  string — otherwise a label with an odd number of quotes would swallow the following comma and
  *  corrupt every field after it. */
 function splitTopLevel(body: string): string[] {
@@ -116,20 +116,28 @@ function parseInlineMap(id: string, body: string): ParsedEntry {
 			case 'kind': if (raw === 'rung' || raw === 'cut') def.kind = raw as LensKind; break;
 			case 'approved': def.approved = stripQuotes(raw); break;
 			case 'drop': drop = raw === 'true'; break;
-			case 'select': { const m = inlineMap(raw); const list = m.sections ? inlineList(m.sections) : null; if (list) def.select = { sections: list }; break; }
-			case 'layout': {
-				const m = inlineMap(raw);
-				const layout: LensLayout = {};
-				if (m.size) layout.size = stripQuotes(m.size);
-				if (m.split) layout.split = stripQuotes(m.split);
-				if (layout.size || layout.split) def.layout = layout;
-				break;
-			}
-			case 'compose': if (raw) def.compose = raw; break;
-			default: break; // forward-compatible: ignore unknown keys
+			default: readV2Key(def, key, raw); // v2 keys, or an unknown key (forward-compatible: ignored)
 		}
 	}
 	return { def, drop };
+}
+
+/** The approval-v2 keys of an inline lens map (Lente note §3.2, §3.3): `select`, `layout`, `compose`. Anything else is
+ *  an unknown key, ignored so an older reader skips a newer field. */
+function readV2Key(def: Partial<LensDef>, key: string, raw: string): void {
+	if (key === 'select') {
+		const m = inlineMap(raw);
+		const list = m.sections ? inlineList(m.sections) : null;
+		if (list) def.select = { sections: list };
+	} else if (key === 'layout') {
+		const m = inlineMap(raw);
+		const layout: LensLayout = {};
+		if (m.size) layout.size = stripQuotes(m.size);
+		if (m.split) layout.split = stripQuotes(m.split);
+		if (layout.size || layout.split) def.layout = layout;
+	} else if (key === 'compose' && raw) {
+		def.compose = raw;
+	}
 }
 
 /** Read every `id: { … }` child under the `lenses:` header. Returns entries in document order. */
@@ -218,20 +226,10 @@ function v2Parts(d: LensDef): string[] {
 	return out;
 }
 
-function emitInline(d: LensDef): string {
-	const parts = [`label: ${JSON.stringify(d.label)}`, `base: ${d.base}`];
-	if (d.single) parts.push('single: true');
-	if (d.hidden) parts.push('hidden: true');
-	if (d.order != null) parts.push(`order: ${d.order}`);
-	if (d.kind === 'rung') parts.push('kind: rung');
-	parts.push(...v2Parts(d));
-	if (d.approved) parts.push(`approved: ${JSON.stringify(d.approved)}`);
-	return `  ${d.id}: { ${parts.join(', ')} }`;
-}
-
 /** Emit the canonical `lenses:` block (excludes the implicit `full`). Empty registry => ''. */
 export function emitRegistry(reg: LensRegistry): string {
-	const body = reg.lenses.filter((l) => l.id !== FULL_LENS_ID).map(emitInline);
+	// With no workspace default, nothing can re-inherit, so the delta form writes exactly the canonical entry.
+	const body = reg.lenses.filter((l) => l.id !== FULL_LENS_ID).map((d) => emitInlineDelta(d, undefined));
 	return body.length ? `lenses:\n${body.join('\n')}` : '';
 }
 
@@ -253,7 +251,7 @@ export function isPristineInherited(lens: LensDef, def: LensDef | undefined): bo
 	);
 }
 
-/** Emit a MATERIALIZED lens in the delta. Like emitInline, but for a lens that overrides an inherited
+/** Emit one lens entry. With no `wsDef` it is the canonical entry `emitRegistry` writes. For a lens that overrides an inherited
  *  workspace default it must also record fields the deck CLEARED — an omitted boolean would re-inherit
  *  the workspace value on the next read (parse merges `{...wsDef, ...deckDef}`), silently resurrecting a
  *  `single`/`hidden` the author turned off (e.g. promoting a staged view to readers). So when the

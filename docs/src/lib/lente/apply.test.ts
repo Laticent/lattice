@@ -5,37 +5,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type DocEdit, type DocWriter, lensRegistryUnchanged, type Op } from './apply.js';
+import { cut, FENCE } from './course-cut.fixture.js';
 import { type Applied, applyOps, type Doc, type DocAdapter, normalizeUnit, openDoc, pages, type UnitSpan } from './doc.js';
 import { parseLensRegistry } from './registry.js';
 import type { LensTagCarrier } from './tags.js';
 
-// Lessons are separated by a line `====`; the settings sit between `+++` fences at the top. A lesson is hidden by a line
-// `HIDDEN`. The writer keeps every lesson's own bytes and every separator; a new lesson is written between `\n====\n`.
-const SEP = /^====[ \t]*(?:\n|$)/gm;
-const FENCE = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n/;
-
-function cut(text: string): UnitSpan[] {
-	const fm = FENCE.exec(text);
-	const body = fm ? fm[0].length : 0;
-	const out: UnitSpan[] = [];
-	let at = body;
-	const push = (a: number, b: number) => {
-		const s = text.slice(a, b);
-		const lead = s.length - s.trimStart().length;
-		if (lead === s.length && a === body && b === text.length) return;
-		const parts = [lead];
-		const re = /^## /gm;
-		for (let m = re.exec(s); m; m = re.exec(s)) if (m.index > lead) parts.push(m.index);
-		out.push({ from: a, start: a + lead, end: b, parts });
-	};
-	SEP.lastIndex = body;
-	for (let m = SEP.exec(text); m; m = SEP.exec(text)) {
-		push(at, m.index);
-		at = m.index + m[0].length;
-	}
-	push(at, text.length);
-	return out;
-}
+// Lessons are separated by a line `====`; the settings sit between `+++` fences at the top (./course-cut.fixture.ts). A
+// lesson is hidden by a line `HIDDEN`. The writer keeps every lesson's own bytes and every separator; a new lesson is
+// written between `\n====\n`.
 
 /** A lesson's own content: its text with leading and trailing blank lines dropped (the one normalization's edges). */
 const content = (s: string) => s.replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '');

@@ -4,30 +4,11 @@
 // writes. Lattice's cut is held by test/unit/core/lente-cut.test.js.
 
 import { describe, expect, it } from 'vitest';
-import { type DocAdapter, openDoc, type UnitSpan } from './doc.js';
+import { cut, FENCE } from './course-cut.fixture.js';
+import { type DocAdapter, openDoc } from './doc.js';
 import { handOver, lensKeep, materialize } from './materialize.js';
 import { approvalHash } from './project.js';
 import type { LensTagCarrier } from './tags.js';
-
-const FENCE = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n/;
-const SEP = /^====[ \t]*(?:\n|$)/gm;
-
-function cut(text: string): UnitSpan[] {
-	const fm = FENCE.exec(text);
-	let at = fm ? fm[0].length : 0;
-	const out: UnitSpan[] = [];
-	const push = (a: number, b: number) => {
-		const lead = text.slice(a, b).length - text.slice(a, b).trimStart().length;
-		out.push({ from: a, start: a + lead, end: b, parts: [lead] });
-	};
-	SEP.lastIndex = at;
-	for (let m = SEP.exec(text); m; m = SEP.exec(text)) {
-		push(at, m.index);
-		at = m.index + m[0].length;
-	}
-	push(at, text.length);
-	return out;
-}
 
 const lensLine: LensTagCarrier = {
 	read: (src) => /^lens:[ \t]*(.*)$/m.exec(src)?.[1].trim() ?? null,

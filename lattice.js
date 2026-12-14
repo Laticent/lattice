@@ -1251,64 +1251,84 @@ if (flags.lenses) handOverExport();
  * that fails stops the whole file. lib/export/lens-handover.js wraps the players. Exits when done.
  */
 function handOverExport() {
-  const fail = (why) => {
-    console.error(`error: --lenses: nothing exported, because ${why}.`);
-    process.exit(1);
-  };
-  if (flags.lens) fail('it cannot be combined with --lens (one view) — pick one');
-  if (!flags.player || !String(outFile || '').toLowerCase().endsWith('.html')) fail('it builds a player: add --player and write a .html file');
-  if (!mdFile || mdFile === '-' || LATTICE_INPUT) fail('it reads a Markdown deck file');
+  handOverPreflight();
   const { handOver, openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
   const doc = openDoc(latticeCutAdapter, readFileOrDie(mdFile, 'source markdown'));
-  // `all` is every view an author approved; `full`, the whole deck, is never approved, so it goes only when named
-  // (`--lenses full,board`): a file meant for "the approved views" must not carry every slide.
-  const ids = String(flags.lenses).trim() === 'all'
-    ? doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id)
-    : String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
-  if (!ids.length) fail('the deck has no reader view of its own to hand over (name `full` to send the whole deck)');
+  const ids = handOverIds(doc);
+  if (!ids.length) handOverFail('the deck has no reader view of its own to hand over (name `full` to send the whole deck)');
   const plan = handOver(doc, ids);
   for (const l of plan.left) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
-  if (!plan.lenses.length) fail('no view named is approved and current');
-  // Each view through this CLI, `--lens <id>`, into a scratch file. Every other argument is passed as given.
-  const os = require('node:os');
-  const { spawnSync } = require('node:child_process');
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
-  const args = process.argv.slice(2);
-  const lenses = [];
-  try {
-    for (const lens of plan.lenses) {
-      const out = path.join(scratch, `${lens.id}.html`);
-      const childArgs = [];
-      for (let i = 0; i < args.length; i++) {
-        const a = args[i];
-        if (a === '--lenses') { i++; continue; }
-        if (a.startsWith('--lenses=')) continue;
-        if (a === outFile) childArgs.push(out);
-        else if (a === `--output=${outFile}` || a === `-o=${outFile}`) childArgs.push(`--output=${out}`);
-        else childArgs.push(a);
-      }
-      const r = spawnSync(process.execPath, [__filename, ...childArgs, '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-      if (r.status !== 0) {
-        process.stderr.write(r.stderr || '');
-        fail(`view "${lens.id}" did not export (above)`);
-      }
-      lenses.push({ id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') });
-    }
-  } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
-  }
+  if (!plan.lenses.length) handOverFail('no view named is approved and current');
+  const lenses = exportEachLens(plan.lenses);
   const { handOverHtml } = require('./lib/export/lens-handover.js');
   const { directives } = require('./lib/engine/directives').parseFrontMatter(doc.text);
   const html = handOverHtml({ title: String(directives.title || path.basename(outFile, '.html')), lang: String(directives.lang || 'en'), lenses });
   fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
   fs.writeFileSync(outFile, html);
-  if (!QUIET) {
-    for (const l of lenses) console.log(`  view "${l.id}": ${(Buffer.byteLength(l.html) / 1024).toFixed(0)} KB`);
-    console.log(`HTML: ${outFile} · ${lenses.length} view(s) · ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
-    console.log('  Each view is its own document, but the file holds every view in it: anyone who has the file can read them all.');
-  }
+  if (!QUIET) reportHandOver(lenses, html);
   process.exit(0);
+}
+
+/** What `--lenses` needs before it reads the deck: no `--lens`, a player written to `.html`, a Markdown deck file. */
+function handOverPreflight() {
+  if (flags.lens) handOverFail('it cannot be combined with --lens (one view) — pick one');
+  if (!flags.player || !String(outFile || '').toLowerCase().endsWith('.html')) handOverFail('it builds a player: add --player and write a .html file');
+  if (!mdFile || mdFile === '-' || LATTICE_INPUT) handOverFail('it reads a Markdown deck file');
+}
+
+function handOverFail(why) {
+  console.error(`error: --lenses: nothing exported, because ${why}.`);
+  process.exit(1);
+}
+
+/** The views `--lenses` names. `all` is every view an author approved; `full`, the whole deck, is never approved, so it
+ *  goes only when named (`--lenses full,board`): a file meant for "the approved views" must not carry every slide. */
+function handOverIds(doc) {
+  if (String(flags.lenses).trim() === 'all') return doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id);
+  return String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** Each view through this CLI, `--lens <id>`, into a scratch file; every other argument is passed as given. */
+function exportEachLens(planLenses) {
+  const os = require('node:os');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
+  try {
+    return planLenses.map((lens) => exportOneLens(lens, path.join(scratch, `${lens.id}.html`)));
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+function exportOneLens(lens, out) {
+  const { spawnSync } = require('node:child_process');
+  const r = spawnSync(process.execPath, [__filename, ...lensChildArgs(out), '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr || '');
+    handOverFail(`view "${lens.id}" did not export (above)`);
+  }
+  return { id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') };
+}
+
+/** This run's arguments for one view's child export: `--lenses` dropped, the output pointed at `out`. */
+function lensChildArgs(out) {
+  const args = process.argv.slice(2);
+  const childArgs = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--lenses') { i++; continue; }
+    if (a.startsWith('--lenses=')) continue;
+    if (a === outFile) childArgs.push(out);
+    else if (a === `--output=${outFile}` || a === `-o=${outFile}`) childArgs.push(`--output=${out}`);
+    else childArgs.push(a);
+  }
+  return childArgs;
+}
+
+function reportHandOver(lenses, html) {
+  for (const l of lenses) console.log(`  view "${l.id}": ${(Buffer.byteLength(l.html) / 1024).toFixed(0)} KB`);
+  console.log(`HTML: ${outFile} · ${lenses.length} view(s) · ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
+  console.log('  Each view is its own document, but the file holds every view in it: anyone who has the file can read them all.');
 }
 
 // Under `--lens`: the deck as written and the lens's deck, for the #2053 check (`checkLensStyle`).
@@ -4169,6 +4189,12 @@ async function checkLensStyle(browser) {
   return lensStyleVerdict;
 }
 
+/** The deck text this export wrote. Under `--lens`, the lens's deck, so advice names the slides and the overflow of the
+ *  file that was written. */
+function exportedDeckText() {
+  return LENS_DECKS ? LENS_DECKS.cut : fs.readFileSync(mdFile, 'utf8');
+}
+
 /** Content types for a deck file the capture page reads from the deck folder (see `deckRelativeFile` in `renderBody`). */
 const CAPTURE_TYPES = {
   '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -5153,8 +5179,7 @@ async function renderBody(browser, g, closeBrowser) {
         clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
         footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
       };
-      // Under `--lens`, the lens's deck: the advice names the slides and the overflow of the file that was written.
-      const p = grace.plan(LENS_DECKS ? LENS_DECKS.cut : fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
+      const p = grace.plan(exportedDeckText(), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
       for (const line of grace.describe(p)) console.warn(line);
     } catch (e) {
       console.warn(`  ↳ grace: not checked (${e.message.split('\n')[0]}).`);
