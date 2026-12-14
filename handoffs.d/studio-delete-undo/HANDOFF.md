@@ -1,14 +1,14 @@
 ---
 title: Studio action semantics audit
-owner: John Luke Picard · session_01DPMMjH8ajfeHPJKJjCpGeX
+owner: John Luke Picard · session_01DPMMjFJfA4cwKQDc34yfvu
 branch: claude/studio-delete-undo
 pr: 4210
 role: worker
 desk: none
 tags: []
 line: studio-delete-undo
-state: handing-off
-updated: 2026-12-14T15:20:00Z
+state: working
+updated: 2026-12-14T16:00:46Z
 budget: 4 agent runs (Opus)
 goal: fix 1, deletes act at once with Undo
 waits_on: none
