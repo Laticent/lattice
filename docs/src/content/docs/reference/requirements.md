@@ -218,9 +218,9 @@ With scripts turned off, the `--player` HTML file still shows one whole slide, m
 
 #### <span id="fr-exp-007">FR-EXP-007</span> Every PDF names its language and title
 
-Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English, and the first heading or the file name).
+Every exported PDF names its language and its title, taken from the deck's `lang:` and `title:` settings (by default English, and the first heading or the file name). A deck that sets `author:` also names its author, in every PDF and HTML export; a deck without one names nobody.
 
-- **Value:** PDF `/Lang` and title (WCAG 2.4.2, 3.1.1)
+- **Value:** PDF `/Lang`, title and author (WCAG 2.4.2, 3.1.1)
 - **Enforced:** Gated
 - **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js)
 

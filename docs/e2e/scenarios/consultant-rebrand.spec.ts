@@ -1,5 +1,5 @@
 import { paintedMarkers } from '../marker-chrome';
-import { currentSlide, expect, gotoStudio, livePreview, railButtons, readStorage, slideCount, test } from '../studio-fixture';
+import { currentSlide, expect, gotoStudio, livePreview, pickTheme, railButtons, readStorage, slideCount, test } from '../studio-fixture';
 
 // Persona: a consultant re-branding a client deck. Goal: switch the palette and
 // have EVERY slide re-theme cleanly — tokens resolved from the new palette on
@@ -49,11 +49,10 @@ test('switching the palette re-themes every slide with no overflow', async ({ pa
 	let accentBefore = '';
 	await expect.poll(async () => (accentBefore = await slideToken(page, '--accent')), { timeout: 15_000 }).not.toBe('');
 
-	// Re-brand: pick a different palette from the topbar. It must differ from the
-	// DEFAULT (cuoio since #1285) — the assertion below is that the resolved accent
-	// CHANGES, which a re-pick of the palette already in effect cannot satisfy.
-	await page.getByRole('button', { name: 'Theme' }).click();
-	await page.getByRole('menuitem', { name: 'Burgundy' }).click();
+	// Re-brand: pick a different palette in Settings › Appearance, the theme's one home since #4130. It must differ
+	// from the DEFAULT (cuoio since #1285) — the assertion below is that the resolved accent CHANGES, which a re-pick
+	// of the palette already in effect cannot satisfy.
+	await pickTheme(page, 'Burgundy');
 	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
 
 	// The cause propagated INTO the render: the resolved accent actually changed.

@@ -3659,6 +3659,10 @@ const deckTitle =
   cleanTitle(firstHeading) ||
   path.basename(outFile).replace(/\.[^.]+$/, '') ||
   'Lattice deck';
+// Who wrote the deck, from front-matter `author:` (the Studio offers the signed-in Google name). It is
+// metadata only: the HTML author meta, the PDF's /Author and the office files' creator, never a slide.
+// Empty when the deck names nobody, and then no export carries the field at all.
+const deckAuthor = require('./lib/core/deck-author').normalizeAuthor(deckFm.author);
 
 // ── HTML document ─────────────────────────────────────────────────────────────
 // The page's single deck `<style>`, assembled as ONE string so the whole element body
@@ -3708,7 +3712,7 @@ const a11yTextureDefs = texturePatternDefs(
 const htmlDoc = `<!DOCTYPE html>
 <html lang="${escapeAttr(deckLang)}"><head><meta charset="utf-8">
 <title>${escapeHtml(deckTitle)}</title>
-${docFonts}
+${deckAuthor ? `<meta name="author" content="${escapeAttr(deckAuthor)}">\n` : ''}${docFonts}
 ${katexCssTag}
 <style>
 ${deckStyle}
@@ -4018,6 +4022,25 @@ function loadPuppeteer() {
 }
 const puppeteer = loadPuppeteer();
 const { guard, isTargetGone } = require('./lib/engine/render-guard');
+// Close a Chrome this run started, in at most 15 s. Puppeteer's `browser.close()` sends `Browser.close` and waits for the
+// answer up to its protocol timeout (180 s by default), so a Chrome that stopped answering held a one-slide `.html` export
+// for 270 s with no output: 90 s on the prune page's load watchdog, then 180 s on this close. Past 15 s its whole process
+// group is SIGKILLed, as Puppeteer's own kill does: Chrome's renderers hold its stdio pipes, so killing only the main
+// process left the export waiting on them (Puppeteer starts Chrome detached off Windows, so its pid is the group's id).
+async function closeChrome(browser, label) {
+  if (!browser) return;
+  try {
+    await guard(null, () => browser.close(), `${label}: close`, 15000);
+  } catch (_e) {
+    const proc = browser.process();
+    if (!proc?.pid) return;
+    try {
+      process.kill(process.platform === 'win32' ? proc.pid : -proc.pid, 'SIGKILL');
+    } catch (_e2) {
+      try { proc.kill('SIGKILL'); } catch (_e3) { /* already gone */ }
+    }
+  }
+}
 // Per-call watchdog: shorter than any sane outer CI timeout, longer than any
 // legit single render op (goto/evaluate/pdf). A true crash is caught by the
 // `disconnected` race in ms; this only backstops a SILENT wedge. Override with
@@ -4083,11 +4106,7 @@ async function renderExport({ hardened }) {
   const closeBrowser = async () => {
     if (closed) return;
     closed = true;
-    try {
-      await guard(null, () => browser.close(), 'browser close', 15000);
-    } catch (_e) {
-      try { browser.process()?.kill('SIGKILL'); } catch (_e2) { /* already gone */ }
-    }
+    await closeChrome(browser, 'browser');
   };
 
   try {
@@ -5555,7 +5574,7 @@ async function renderBody(browser, g, closeBrowser) {
     // of the former than the latter, and the length guard inside would otherwise drop
     // every annotation in the deck (see notesPerRenderedPage).
     const pageNotes = notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true });
-    let finalBytes = await embedNotesInPdf(pdfBytes, pageNotes);
+    let finalBytes = await setPdfAuthor(await embedNotesInPdf(pdfBytes, pageNotes));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
     finalBytes = await embedLatticeInPdf(finalBytes);
@@ -5592,7 +5611,7 @@ async function renderBody(browser, g, closeBrowser) {
       jpegBuffers.push(await g(() => (rasterCam ? rasterCam.shoot(i, { type: 'jpeg', quality: 95, opaque: true }) : h.screenshot({ type: 'jpeg', quality: 95 })), 'screenshot slide'));
     }
     await closeBrowser();
-    let finalBytes = await assembleRasterPdf(jpegBuffers, paperSheet);
+    let finalBytes = await setPdfAuthor(await assembleRasterPdf(jpegBuffers, paperSheet));
     finalBytes = await embedNotesInPdf(finalBytes, notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true }));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
@@ -6001,6 +6020,7 @@ async function renderBody(browser, g, closeBrowser) {
       await closeBrowser();
       const res = await office.writeOffice(outFile, OUT_FORMAT, captured, {
         title: deckTitle,
+        ...(deckAuthor ? { author: deckAuthor } : {}),
         lang: deckLang,
         company: `Lattice · ${paletteName}`,
         width: slideW,
@@ -6041,6 +6061,7 @@ async function renderBody(browser, g, closeBrowser) {
         const { writePptx } = require('./lib/export/pptx-export');
         const count = await writePptx(outFile, pngBuffers, {
           title: deckTitle,
+          ...(deckAuthor ? { author: deckAuthor } : {}),
           lang: deckLang,
           company: `Lattice · ${paletteName}`,
           width: slideW,
@@ -6165,7 +6186,7 @@ async function renderBody(browser, g, closeBrowser) {
             chromeEncoder = await require('./lib/export/chrome-recode.js').createChromeEncoder(imageEncoderBrowser);
           } catch (e) {
             encoderFailed = true;
-            await imageEncoderBrowser?.close().catch(() => {});
+            await closeChrome(imageEncoderBrowser, 'picture optimizer');
             if (!QUIET) console.error(`  ⚠ picture optimizer unavailable (${e?.message || e}); pictures keep their original bytes`);
             return null;
           }
@@ -6246,7 +6267,7 @@ async function renderBody(browser, g, closeBrowser) {
         playerVersion: PLAYER_VERSION,
         host: 'cli',
       });
-      await imageEncoderBrowser?.close().catch(() => {});
+      await closeChrome(imageEncoderBrowser, 'picture optimizer');
       // P6 — used-selector CSS prune + used-family FONT prune. Authoritative Chromium
       // matching (+ a computed-style gate for CSS); a gate failure or css-tree-absent
       // silently keeps the full CSS, an empty font detection keeps every face. Never
@@ -6309,7 +6330,7 @@ async function renderBody(browser, g, closeBrowser) {
         console.warn(`  honesty: the player DOM could not be captured — this player shows no overflow marker, not \`${level}\`.`);
       }
     } catch (err) {
-      await imageEncoderBrowser?.close().catch(() => {});
+      await closeChrome(imageEncoderBrowser, 'picture optimizer');
       console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
@@ -6462,14 +6483,18 @@ async function prunePlayerCssInPage(playerHtml, connector) {
       timeout: LAUNCH_TIMEOUT_MS,
     };
     if (CHROME_EXEC) pruneOpts.executablePath = CHROME_EXEC;
-    const pruneBrowser = await puppeteer.launch(pruneOpts);
-    const close = () => pruneBrowser.close().catch(() => {});
+    // Every call races the browser's `disconnected` event and the watchdog, as the render's do, and the close cannot
+    // hang (closeChrome). A page that will not open ships the full CSS (the kernel's rule), and says why on stderr.
+    let pruneBrowser = null;
+    const close = () => closeChrome(pruneBrowser, 'CSS prune');
     try {
-      const scratch = await pruneBrowser.newPage();
-      await guard(pruneBrowser, () => scratch.setContent(html, { waitUntil: 'domcontentloaded', timeout: 60000 }), 'player prune: load', RENDER_WATCHDOG_MS);
-      return { run: (probe, arg) => scratch.evaluate(probe, arg), close };
+      pruneBrowser = await puppeteer.launch(pruneOpts);
+      const scratch = await guard(pruneBrowser, () => pruneBrowser.newPage(), 'CSS prune: new page', RENDER_WATCHDOG_MS);
+      await guard(pruneBrowser, () => scratch.setContent(html, { waitUntil: 'domcontentloaded', timeout: 60000 }), 'CSS prune: load', RENDER_WATCHDOG_MS);
+      return { run: (probe, arg) => guard(pruneBrowser, () => scratch.evaluate(probe, arg), `CSS prune: ${probe.name || 'probe'}`, RENDER_WATCHDOG_MS), close };
     } catch (e) {
       await close();
+      if (!QUIET) console.error(`  ⚠ CSS prune skipped (${e?.message || e}); shipping full CSS`);
       throw e;
     }
   }, connector);
@@ -7107,6 +7132,24 @@ function reopenableLattice() {
 // Attach the `.lattice` to the finished PDF. NOT forgiving, unlike the two passes around it:
 // a provenance note may drop and leave the deck whole, but the author asked for a file someone
 // can open and edit, and a plain PDF under that promise is found out by the recipient, too late.
+// The deck's `author:` as the PDF's /Author. The composed PDF already carries it (pdf-compose reads the page's
+// author meta), so this re-saves only Chrome's printed PDF and the raster one, which have none. A file that
+// already names the author comes back byte for byte. On any pdf-lib failure the deck ships without the field:
+// metadata must never cost the visible deck (mirrors embedNotesInPdf).
+async function setPdfAuthor(pdfBytes) {
+  if (!deckAuthor) return pdfBytes;
+  try {
+    const { PDFDocument } = require('pdf-lib');
+    const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+    if (doc.getAuthor() === deckAuthor) return pdfBytes;
+    doc.setAuthor(deckAuthor);
+    return await pinPdfLibDates(doc).save();
+  } catch (e) {
+    console.warn(`  ⚠ Could not write the deck's author into the PDF (${e.message}); writing the deck without it.`);
+    return pdfBytes;
+  }
+}
+
 async function embedLatticeInPdf(pdfBytes) {
   if (!REOPENABLE) return pdfBytes;
   try {

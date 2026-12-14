@@ -140,7 +140,7 @@ test.describe('descriptions a screen reader hears', () => {
 		const bad = options.map((n) => (problem(n) ? `"${n.name}": "${n.desc}" ${problem(n)}` : null)).filter(Boolean);
 		expect(bad, bad.join('\n')).toEqual([]);
 		expect(nodes.some((n) => n.role === 'combobox' && n.name === 'Command palette'), 'the search field has a name').toBe(true);
-		// Lesson rows and documentation hits (Pagefind) render only on a query; check them too.
+		// Lesson rows and documentation hits render only on a query; check them too.
 		await dialog.getByRole('combobox').fill('chart');
 		await expect(dialog.locator('[data-lesson]').first()).toBeVisible();
 		const typed = (await axNodes(cdp)).filter((n) => n.role === 'option');

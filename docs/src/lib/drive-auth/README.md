@@ -6,7 +6,7 @@ as amended on 2026-12-11).
 
 | File | What it is |
 |---|---|
-| `protocol.ts` | The token context's message API. No message returns the token. `adopt` names the expected account; `confirm` and `discard` close a mismatch and a late reply |
+| `protocol.ts` | The token context's message API. No message returns the token. `adopt` names the expected account; `confirm` and `discard` close a mismatch and a late reply; `drive` makes one Drive call for sync (slice 6) and returns its status, four reply headers (`DRIVE_REPLY_HEADERS`) and body |
 | `token-core.ts` | The token's one holder: `getAccessToken()` (the seam a later broker would replace), Drive calls, `about.get` for the name, photo and login hint, sign-out with a revoke |
 | `token.worker.ts` | The dedicated worker that runs `TokenCore`: page script cannot read its memory |
 | `client.ts` | The page's side: one lazily started worker, kept in a module closure, a promise per call |
@@ -16,7 +16,7 @@ as amended on 2026-12-11).
 | `config.ts` | The owner's Google Web client ID (public by design). Its JavaScript origins are the owner's to set in Google's console |
 
 **The flag.** The Library shows the account chip (`components/studio/AccountChip.tsx`) only when
-`localStorage['lattice:drive']` is `on`. Sync (slice 6) ships behind the same flag.
+`localStorage['lattice:drive']` is `on`. Sync (slice 6, `../drive-sync/README.md`) ships behind the same flag.
 
 **Renewal: the quiet pause** (ruling 9, amended 2026-12-11). The token lasts about an hour. When it
 lapses, nothing opens on its own: the chip reads "Sync paused · tap to resume". Only a storage action

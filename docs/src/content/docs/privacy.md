@@ -73,7 +73,10 @@ this device the whole time.
 Your name shows on the Library's account button. It also fills in the "Your name" field when you
 start or join a Live session, and you can change it there. Lattice keeps a name you type there, but
 not your account's own name, so Disconnect leaves no copy of it. Lattice sends your name to the other people
-in a Live session only if you leave it in that field, as it always has. Your photo stays on this
+in a Live session only if you leave it in that field, as it always has. Your name is also offered in a deck's **Settings ▸ General ▸ Author** field when that field is empty. It goes
+into the deck only if you press Enter to keep it. Once it is there it is part of the deck: it travels with the deck
+wherever the deck goes, and every export carries it in the file's details (a PDF's Author, a web page's author tag).
+Disconnect does not remove it; clear the field to take it out. Your photo stays on this
 device: Lattice shows it on the account button and its menu, and nowhere else.
 
 **Who sees what:**

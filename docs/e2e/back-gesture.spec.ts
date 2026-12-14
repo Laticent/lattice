@@ -76,8 +76,9 @@ test.describe('@webkit-phone the back gesture never leaves the Studio (#1226)', 
 		await step(page, 1, tap(page.getByRole('button', { name: 'Menu' })));
 		await expect(title(page)).toHaveText(MENU);
 
-		await step(page, 2, tap(page.getByRole('button', { name: 'Themes', exact: true })));
-		await expect(title(page)).toHaveText('Themes');
+		// Show me is the drawer's one door since #4130 (Themes moved to Settings › Appearance).
+		await step(page, 2, tap(page.getByRole('button', { name: 'Show me', exact: true })));
+		await expect(title(page)).toHaveText('Show me');
 
 		// A door pops to the index — the sheet stays open. This is the step the reverted
 		// implementation got wrong: the door never opened at all.

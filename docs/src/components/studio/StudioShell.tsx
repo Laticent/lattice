@@ -36,7 +36,6 @@ import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
 import { CODE_APPROVALS_KEY, codePackagesStamp, PREVIEW_PAINTED, setCodePackages, setPlugins, setWaits } from '@/lib/code-packages/entry';
 import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages/wait';
-
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { type DeckIndex, deckOutliner, deckPageCount } from '@/lib/deck-outline';
@@ -104,6 +103,7 @@ import { useDeckFileDrop } from './deck-drop';
 import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
+import { deckHitsFor } from './deck-search-palette';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
@@ -1422,8 +1422,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Every surface a StudioDrawer row can launch. The drawer comes back when the LAST of
 	// them closes — see `drawerPendingReturn` above for why this is a set, not a wrapper.
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
-	// re-springs the drawer on top of it the moment it opens.
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen;
+	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
+	// as it closes (Advanced › Crash reports › View).
+	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen || crashOpen;
 	React.useEffect(() => {
 		if (!drawerPendingReturn || drawerChildOpen) return;
 		setDrawerPendingReturn(false);
@@ -3409,6 +3410,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setDeckName = (v: string) => settingsWrite('Deck name', (s) => writeFrontMatterLine(s, 'title', v.trim() || null));
 	const setHeaderText = (v: string) => settingsWrite('Header', (s) => writeFrontMatterLine(s, 'header', v.trim() || null));
 	const setFooterText = (v: string) => settingsWrite('Footer', (s) => writeFrontMatterLine(s, 'footer', v.trim() || null));
+	// The deck's `author:`: export metadata only (PDF Author, the HTML author meta), never on a slide. The field
+	// offers the signed-in Google name (account-store `accountName`, '' when signed out or the Drive flag is off).
+	const deckAuthorText = getFrontMatter(source, 'author') ?? '';
+	// Loaded after first paint, not imported: the account store would add about 1 KB to the Studio's eager JS
+	// (check:route-budget). Read again when the tab regains focus, so a sign-in elsewhere shows up on return.
+	const [accountNameText, setAccountNameText] = React.useState('');
+	React.useEffect(() => {
+		let live = true;
+		const read = () => void import('../../lib/drive-auth/account-store').then((m) => { if (live) setAccountNameText(m.accountName()); }).catch(() => {});
+		read();
+		window.addEventListener('focus', read);
+		return () => { live = false; window.removeEventListener('focus', read); };
+	}, []);
+	const setDeckAuthor = (v: string) => settingsWrite('Author', (s) => writeFrontMatterLine(s, 'author', v.replace(/\s+/g, ' ').trim() || null));
 	// The deck's TERM registry, `terms:`, as one list (2026-11-16-terms-registry.md). Committing writes
 	// the one `terms:` block, losslessly, through the settings funnel (Undo toast + reactivity).
 	const terms = React.useMemo(() => termEntries(fm), [fm]);
@@ -7530,6 +7545,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					placeholder="Follows the cover heading"
 					onCommit={setDeckName}
 				/>
+				<TextRow
+					setting="author"
+					desc="Who wrote this deck."
+					find="author name byline creator metadata"
+					help={<>Goes into every export's details, as the PDF's Author and the web page's author tag. It never shows on a slide. {accountNameText ? <>While you are signed in, an empty field offers your Google name: press Enter to keep it.</> : <>Blank leaves the exports without an author.</>}</>}
+					value={deckAuthorText}
+					placeholder={accountNameText || 'e.g. Ada Lovelace'}
+					suggestion={accountNameText}
+					onCommit={setDeckAuthor}
+				/>
 				<Field setting="lang" desc="The deck's language." find="language" help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>
 					<LanguageSelect
 						value={deckLang || LANG_AUTO}
@@ -9006,6 +9031,33 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	];
 	commandsRef.current = studioCommands;
 
+	// DECK SEARCH (S3 of the search-engine plan, #4118): ⌘K finds a deck by what is in it, not only by its title.
+	// The index lives in a worker and is saved in IndexedDB (`lib/deck-search-host.ts`); each ⌘K open syncs it, which
+	// sends only the decks whose text moved. It waits for the shelf: before it hydrates, a vault deck's text is not here.
+	// The client loads on the first ⌘K open, not with the Studio: the route budget (docs/route-budget.d/4154-deck-search.md).
+	const deckTextRef = React.useRef<(d: StudioDeck) => string>(() => '');
+	deckTextRef.current = (d) => (d.id === deck.id ? sourceRef.current : deckSourceFor(d));
+	const deckListRef = React.useRef(deckList);
+	deckListRef.current = deckList;
+	// A search waits for this open's sync, so one typed before the shelf hydrated still sees every deck: the palette
+	// asks once per keystroke and would otherwise keep an empty answer until the next one.
+	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
+	React.useEffect(() => {
+		if (!cmdOpen) return;
+		deckSyncRef.current = Promise.all([decksReady(), import('@/lib/deck-search-client')])
+			.then(([, m]) => m.studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
+			.catch(() => {});
+	}, [cmdOpen]);
+	const deckSearch = React.useMemo(
+		() => ({
+			search: (q: string) =>
+				deckHitsFor(q, deckSyncRef.current, () => import('@/lib/deck-search-client'), (id) => {
+					const d = deckListRef.current.find((x) => x.id === id);
+					return d ? deckTextRef.current(d) : null;
+				}),
+		}),
+		[],
+	);
 	const cmdProps = {
 				open: cmdOpen,
 				onOpenChange: setCmdOpen,
@@ -9017,6 +9069,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				lessons: LESSONS,
 				onLesson: startLesson,
 				decks: deckList,
+				deckSearch,
 				palettes: BUILTIN_PALETTES,
 				onPickDeck: loadDeck,
 				onPalette: applyPalette,
@@ -10120,8 +10173,11 @@ function Toggle({ on, onClick, label }: { on?: boolean; onClick?: () => void; la
 // empty commit clears the setting.
 //
 // The geometry is `Field`'s, not its own — see the note there.
-function TextRow({ label, setting, desc, help, find, value, placeholder, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; onCommit: (v: string) => void }) {
+function TextRow({ label, setting, desc, help, find, value, placeholder, suggestion, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; /** A value to prefill when the field is focused empty (the author's Google name). Enter or an edit keeps it; leaving untouched writes nothing. */ suggestion?: string; onCommit: (v: string) => void }) {
 	const [draft, setDraft] = React.useState(value);
+	// True while the field shows the suggestion the author has not yet accepted: a ref, since Enter clears it and
+	// blurs in the same tick, before React would re-render with new state.
+	const prefilled = React.useRef(false);
 	// A real <label htmlFor> (not a bare span) so tapping the label focuses the field,
 	// and aria-describedby so a screen reader announces the help line (incl. "Blank
 	// hides it") — the one sentence that explains the show/hide behavior.
@@ -10138,9 +10194,19 @@ function TextRow({ label, setting, desc, help, find, value, placeholder, onCommi
 				aria-describedby={desc ? descId : undefined}
 				value={draft}
 				placeholder={placeholder}
-				onChange={(e) => setDraft(e.target.value)}
-				onBlur={() => { if (draft !== value) onCommit(draft); }}
-				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+				onFocus={(e) => {
+					if (draft || !suggestion) return;
+					const el = e.currentTarget;
+					prefilled.current = true;
+					setDraft(suggestion);
+					requestAnimationFrame(() => el.select());
+				}}
+				onChange={(e) => { prefilled.current = false; setDraft(e.target.value); }}
+				onBlur={() => {
+					if (prefilled.current) { prefilled.current = false; setDraft(value); return; }
+					if (draft !== value) onCommit(draft);
+				}}
+				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); prefilled.current = false; e.currentTarget.blur(); } }}
 				// Takes the row's remaining width, so its right edge lands where every
 				// dropdown's does. The 116px floor is `Control`'s own min-width — the field
 				// can never be squeezed narrower than the dropdowns it sits among, however
