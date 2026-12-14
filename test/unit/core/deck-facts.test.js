@@ -232,3 +232,53 @@ describe('deck facts: own facts read the slide text through the engine and lint 
     assert.deepEqual(JSON.parse(canonicalJson(f)), JSON.parse(JSON.stringify(f)));
   });
 });
+
+// ── F3: derived folds per lens, with shown and written (§2.3) ─────────────────
+
+const { derivedFact, usesComponent } = await import('../../../lib/core/deck-facts.mjs');
+const LENS_DECK =
+  '---\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{title, lens=exec} -->\n\n# Deck\n\n---\n\n<!-- @meta{divider} -->\n\n# Part A\n\n---\n\n## One\n\nfour words are here\n\n## One b\n\n---\n\n<!-- @meta{kpi, hide} -->\n\n## Hidden\n\nsecret words\n\n---\n\n<!-- @meta{closing, lens=exec} -->\n\n# Thanks\n';
+
+describe('deck facts: derived folds (§2.3)', () => {
+  const doc = openDeck(LENS_DECK);
+  const get = (name, lens) => derivedFact(doc, name, lens ? { lens } : {}).value;
+  it('shown and written differ exactly by the hidden slides', () => {
+    assert.equal(get('slides.written') - get('slides.shown'), 1);
+    assert.equal(get('pages.written') - get('pages.shown'), 1);
+    assert.equal(get('words.written') - get('words.shown'), proseWordCount('<!-- @meta{kpi, hide} -->\n\n## Hidden\n\nsecret words'));
+  });
+  it('pages count heading splits as the engine does (Lente pages)', () => {
+    assert.equal(get('slides.shown'), 4);
+    assert.equal(get('pages.shown'), 5);
+  });
+  it('a lens folds only its members', () => {
+    assert.equal(get('slides.shown', 'exec'), 2);
+    assert.deepEqual(get('components', 'exec'), ['closing', 'title']);
+    assert.deepEqual(get('sections', 'exec'), [{ title: null, slides: 1 }, { title: 'Part A', slides: 1 }]);
+    assert.deepEqual(derivedFact(doc, 'slides.shown', { lens: 'nope' }), { absent: true });
+  });
+  it('components, has.* and uses read the shown slides', () => {
+    assert.deepEqual(get('components'), ['closing', 'content', 'divider', 'title']);
+    assert.equal(get('has.closing'), true);
+    assert.equal(get('has.agenda'), false);
+    assert.deepEqual(usesComponent(doc, 'closing'), { value: true });
+    assert.deepEqual(usesComponent(doc, 'kpi'), { value: false }, 'the kpi slide is hidden');
+  });
+  it('uses() is unknown, never false, when a shown slide carries a word no catalog knows (§3.1)', () => {
+    const odd = openDeck('<!-- @meta{class="timeline-v2"} -->\n\n# A\n');
+    assert.deepEqual(usesComponent(odd, 'timeline'), { unknown: true, catalog: CATALOG_VERSION });
+    assert.deepEqual(usesComponent(odd, 'content'), { value: true });
+  });
+  it('talk time is an estimate, from shown words at the rehearsal pace', () => {
+    const a = derivedFact(openDeck(`# A\n\n${'word '.repeat(270)}\n`), 'talkMinutes');
+    assert.deepEqual(a, { value: 2, estimate: true });
+  });
+  it('a fold is remembered per revision, and a new revision folds again', () => {
+    assert.equal(derivedFact(doc, 'components'), derivedFact(doc, 'components'));
+    const next = doc.type(LENS_DECK.replace('kpi, hide', 'kpi')).doc;
+    assert.deepEqual(derivedFact(next, 'components').value, ['closing', 'content', 'divider', 'kpi', 'title']);
+  });
+  it('FAILING ARM: a deck fact name is not a derived fact', () => {
+    assert.deepEqual(derivedFact(doc, 'deck.size'), { unknown: true, catalog: CATALOG_VERSION });
+  });
+});

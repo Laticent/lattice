@@ -49,6 +49,8 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classEntries, slideClassValue } from '../lib/core/class-entries.mjs';
+import { deckSetting } from '../lib/core/deck-facts.mjs';
+import { frontMatterBlockMatch } from '../lib/core/front-matter-block.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
@@ -121,8 +123,11 @@ function corpus() {
 }
 
 // ── One slide ────────────────────────────────────────────────────────────────────────────────
-const FRONT = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-const deckClass = (src) => (src.match(FRONT)?.[1].match(/^class:\s*(.+)$/m)?.[1] ?? '').replace(/["']/g, '').trim();
+// The deck's `class:`, its last column-0 line, as the engine reads it (the deck facts note, 2026-12-12 §8 question 4).
+const deckClass = (src) => {
+  const a = deckSetting(frontMatterBlockMatch(src)?.[1] ?? '', 'class');
+  return 'value' in a ? String(a.value.declared).replace(/["']/g, '').trim() : '';
+};
 function slideClass(src, fallback) {
   // The class in force, a comment or a record (`@meta{layout=…}`), last one winning as in the engine: the shared reader.
   const cls = slideClassValue(src);

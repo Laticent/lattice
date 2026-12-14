@@ -170,6 +170,86 @@
       "tier": "pane",
       "type": "record",
       "since": 1
+    },
+    "slides.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "slides.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "pages.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "pages.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "words.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "words.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "components": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "uses": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.closing": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.title": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.agenda": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "media": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "fences": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "plugins": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "sections": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "talkMinutes": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
     }
   }
 }
