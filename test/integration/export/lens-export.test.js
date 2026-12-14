@@ -132,6 +132,32 @@ describe('--lens export (#1853) and the #2053 check', () => {
     const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
     assert.match(docs[0], /Backstage/, 'the full deck holds every slide');
     assert.doesNotMatch(docs[1], /Backstage|Not for the board/, 'the board view holds only its own slides');
+
+    // In a real browser: the picker swaps the sandboxed frame's player, and the keys reach it there.
+    const browser = await require('puppeteer').launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    try {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 1440, height: 900 });
+      await page.goto(`file://${out}`, { waitUntil: 'load' });
+      const player = async (want) => {
+        await page.waitForFunction((w) => document.getElementById('lh-frame').title === w, { timeout: 30000 }, want);
+        const frame = await (await page.$('#lh-frame')).contentFrame();
+        await frame.waitForSelector('#lp-count');
+        return frame;
+      };
+      const count = (frame) => frame.$eval('#lp-count', (el) => el.textContent.trim());
+      let frame = await player('Full deck');
+      assert.equal(await count(frame), '1 / 5');
+      await page.select('#lh-lens', '1');
+      frame = await player('For the board');
+      await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '1 / 3', { timeout: 30000 });
+      assert.doesNotMatch(await frame.content(), /Backstage|Not for the board/);
+      await frame.click('#lp-stage');
+      await page.keyboard.press('ArrowRight');
+      await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '2 / 3', { timeout: 30000 });
+    } finally {
+      await browser.close();
+    }
   });
 
   test('--player --lenses stops the whole file when one view fails the #2053 check', async () => {
