@@ -119,6 +119,39 @@ function snapshot(label, decks) {
   return results;
 }
 
+// Pixel-diff two PNGs (paths or Buffers) in pure JavaScript (pngjs, a root devDependency): the
+// changed-pixel COUNT, like pixelDiff's ImageMagick AE metric below, without needing ImageMagick on
+// the machine. The Studio-vs-player control check (docs/e2e/control-parity.spec.ts, lib/ui/README.md)
+// runs on the PR e2e job, which installs no apt packages by design (owner, #3034), and a pure decode
+// is the same on every runner.
+// A pixel differs when any channel (R, G, B or A) moves by more than `opts.tolerance` (0-255,
+// default 0: exact). Different sizes fail up front (pixels = -1, with a note), never compare the
+// overlap. `opts.diffPng` writes an overlay: changed pixels red over a faded copy of the first image.
+function pngDiff(a, b, opts = {}) {
+  const { PNG } = require('pngjs');
+  const load = (x) => PNG.sync.read(Buffer.isBuffer(x) ? x : fs.readFileSync(x));
+  const A = load(a);
+  const B = load(b);
+  const total = A.width * A.height;
+  if (A.width !== B.width || A.height !== B.height) return { pixels: -1, total, note: `size ${A.width}x${A.height}→${B.width}x${B.height}` };
+  const tol = opts.tolerance || 0;
+  const out = opts.diffPng ? new PNG({ width: A.width, height: A.height }) : null;
+  let pixels = 0;
+  for (let i = 0; i < A.data.length; i += 4) {
+    const moved = Math.max(Math.abs(A.data[i] - B.data[i]), Math.abs(A.data[i + 1] - B.data[i + 1]), Math.abs(A.data[i + 2] - B.data[i + 2]), Math.abs(A.data[i + 3] - B.data[i + 3])) > tol;
+    if (moved) pixels++;
+    if (out) {
+      const g = (A.data[i] + A.data[i + 1] + A.data[i + 2]) / 3;
+      out.data[i] = moved ? 255 : 255 - (255 - g) * 0.25;
+      out.data[i + 1] = moved ? 0 : 255 - (255 - g) * 0.25;
+      out.data[i + 2] = moved ? 0 : 255 - (255 - g) * 0.25;
+      out.data[i + 3] = 255;
+    }
+  }
+  if (out) fs.writeFileSync(opts.diffPng, PNG.sync.write(out));
+  return { pixels, total, ...(opts.diffPng ? { diffPng: opts.diffPng } : {}) };
+}
+
 // Rasterize two PDFs page-by-page (pdftoppm 72dpi) and pixel-diff each page
 // with ImageMagick `compare -metric AE`. The metric is changed-pixel COUNT.
 //
@@ -368,6 +401,20 @@ function parseDecks(argv) {
 
 function main(argv) {
   const [cmd, ...rest] = argv;
+  if (cmd === 'png') {
+    // Positional paths are what is left once each `--flag value` pair is taken out, so flags go anywhere.
+    const VALUED = new Set(['--tolerance', '--diff']);
+    const [a, b] = rest.filter((x, i) => !x.startsWith('--') && !VALUED.has(rest[i - 1]));
+    if (!a || !b) {
+      process.stderr.write('usage: pixel-check png <a.png> <b.png> [--tolerance N] [--diff out.png]\n');
+      return 2;
+    }
+    const opt = (k) => { const i = rest.indexOf(k); return i === -1 ? undefined : rest[i + 1]; };
+    const r = pngDiff(a, b, { tolerance: Number(opt('--tolerance') || 0), diffPng: opt('--diff') });
+    process.stdout.write(`${r.pixels < 0 ? r.note : `${r.pixels} of ${r.total} pixels differ`}\n`);
+    return r.pixels === 0 ? 0 : 1;
+  }
+
   ensureChrome();
 
   if (cmd === 'snapshot') {
@@ -411,10 +458,11 @@ function main(argv) {
     '  pixel-check diff <label> [--decks a,b,c] [--json]',
     '  pixel-check clean [<label>]',
     '  pixel-check ls',
+    '  pixel-check png <a.png> <b.png> [--tolerance N] [--diff out.png]',
   ].join('\n') + '\n');
   return 2;
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { snapshot, diff, clean, ls, pixelDiff, montageTriptych, pngsToPdf, keepMontageError };
+module.exports = { snapshot, diff, clean, ls, pixelDiff, pngDiff, montageTriptych, pngsToPdf, keepMontageError };

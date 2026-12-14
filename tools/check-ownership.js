@@ -4163,6 +4163,25 @@ function hexInsideVar(css, idx) {
   return depth > 0;
 }
 
+// The shared control layer is the only place a control's look lives (lib/ui/README.md): the owner's
+// "how do we prevent drift if we upgrade radixui?" (2026-12-14). Pure checks in check-control-layer.js.
+function checkControlLayer(errors) {
+  const ccl = require('./check-control-layer.js');
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const problems = [
+    ...ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }),
+    ...ccl.playerProblems(read('lib/export/player-core.mjs')),
+    ...['button', 'dropdown-menu', 'toolbar'].flatMap((n) => ccl.studioProblems(`docs/src/components/ui/${n}.tsx`, read(`docs/src/components/ui/${n}.tsx`))),
+    ...ccl.tailwindProblems(read('docs/src/styles/tailwind.css')),
+    ...ccl.siteFocusProblems(read('docs/src/styles/native-widgets.css')),
+    ...ccl.radixDocProblems(read('lib/ui/README.md'), Object.fromEntries(
+      fs.readdirSync(path.join(ROOT, 'docs/src/components/ui')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+        .map((f) => [f, read(`docs/src/components/ui/${f}`)]),
+    )),
+  ];
+  for (const p of problems) errors.push(`control layer: ${p}`);
+}
+
 // HARD RULE #3 gate — keep raw hex out of the engine's layout CSS; use `var(--token)`. Budget 0
 // + the SANCTIONED allowlist above; `*.tokens.css` and `var(…)` fallback defaults are exempt.
 function checkHexLiterals(errors) {
@@ -16937,6 +16956,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkControlLayer(errors);
   checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
@@ -17235,6 +17255,7 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkControlLayer,
   checkImportantBudget,
   countImportant,
   IMPORTANT_BUDGET,
