@@ -4,8 +4,8 @@ owner: John Luke Picard · session_01DPMMjEcMFHqYfEWkA9H1c7
 branch: fix/ipad-menu-closes-on-redraw
 pr: 4169
 role: worker
-desk: flaky
-tags: []
+desk: none
+tags: [desk:flaky, area:studio]
 line: fix-ipad-menu-closes-on-redraw
 state: working
 updated: 2026-12-14T00:38:38Z
