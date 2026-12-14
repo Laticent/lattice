@@ -833,6 +833,24 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toBeInTheDocument();
 	});
 
+	// A pick closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a `flushSync` and closes the
+	// menu after it returns, so a close left to Radix is a second render of the whole shell, with the new deck already
+	// shown and the menu still open. Counted per commit, not timed: no commit may show deck B with the menu open.
+	it('a deck pick closes the switcher in the same commit that shows the new deck', async () => {
+		const user = userEvent.setup();
+		const stale: string[] = [];
+		const onRender = () => {
+			for (const trigger of document.querySelectorAll<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]')) {
+				if (trigger.textContent?.includes('FY27 Product Strategy')) stale.push(trigger.textContent);
+			}
+		};
+		render(<React.Profiler id="shell" onRender={onRender}><StudioShell options={options} /></React.Profiler>);
+		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
+		await user.click(await screen.findByText('FY27 Product Strategy'));
+		expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toHaveAttribute('aria-expanded', 'false');
+		expect(stale).toEqual([]);
+	});
+
 	it('counts a source change as activity for the quiet gate, which holds the font warm-up', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
