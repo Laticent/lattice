@@ -365,6 +365,29 @@ export class DeckVault {
 		});
 	}
 
+	/**
+	 * Bring a deleted deck back from the vault's Trash (lib/vault/README.md §The Trash): deck.md FIRST, so a deck made
+	 * again at this id refuses the whole restore (`exists`) before any old doc file lands in its folder, then every doc
+	 * file its delete put in the Trash (bookkeeping removes erase, so nothing else under the folder has a `purgeAt`). The
+	 * shelf hears it as it hears a deck sync brought (`emitSynced`), so the deck gets its index entry back.
+	 */
+	restore(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			await this.vault.restore(deckPath(id));
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true, tombstones: true })) {
+				if (e.purgeAt !== undefined) await this.vault.restore(e.path);
+			}
+			this.docs.delete(id);
+			this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Every file of a deleted deck still in the vault's Trash: what "Delete now" purges. */
+	async trashed(id: string): Promise<string[]> {
+		const all = await this.vault.list('', { recursive: true, tombstones: true });
+		return all.filter((e) => e.purgeAt !== undefined && (e.path === deckPath(id) || e.path.startsWith(`${deckMetaDir(id)}/`))).map((e) => e.path);
+	}
+
 	/** Hear deck.md changes another tab made, and those sync made in this tab (`syncRefresh`, `syncAdopt`, `syncRemove`). */
 	watch(fn: (id: string, change: Change) => void): () => void {
 		const own = (id: string, c: Change) => fn(id, c);

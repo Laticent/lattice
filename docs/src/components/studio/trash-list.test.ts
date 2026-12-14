@@ -1,0 +1,189 @@
+// @vitest-environment node
+// The Deleted tab's data (trash-list.ts): what the vault's Trash lists, and Restore and Delete now. Photos run the real
+// Library over fake IndexedDB (save, delete through asset-store.js, which writes the record to the Trash first:
+// media-trash.ts); decks run a real DeckVault over a memory vault. Every clock is the test's own (HARD RULE #32).
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openMemoryVault } from '@/lib/vault/memory';
+import type { VaultHandle } from '@/lib/vault/types';
+import { DeckVault } from './deck-vault';
+import { deleteAsset, listAssets } from './library/asset-store.js';
+import { LIBRARY_SCOPE, listMedia, type NewMedia, putSyncedRow, saveMedia } from './media-store';
+import { parseRecord } from './media-sync';
+import { studioVault } from './media-vault';
+import { titleFromSource } from './studio-store';
+import { type DeletedItem, deletedLabel, deleteNow, listDeleted, RestoreRefused, restoreDeleted, type TrashDeps } from './trash-list';
+
+if (typeof localStorage === 'undefined') {
+	const m = new Map<string, string>();
+	(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
+		getItem: (k) => m.get(k) ?? null,
+		setItem: (k, v) => void m.set(k, String(v)),
+		removeItem: (k) => void m.delete(k),
+	};
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const bytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255);
+const photo = (name: string, b: Uint8Array): NewMedia => ({
+	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([b as BlobPart], { type: 'image/png' }), mime: 'image/png',
+	bytes: b.length, width: 4, height: 4, sourceName: `${name}.png`, original: true,
+});
+
+describe('photos in the Trash', () => {
+	const vault = async () => {
+		const v = await studioVault();
+		if (!v) throw new Error('no vault');
+		return v;
+	};
+	let announced = 0;
+	const deps: TrashDeps = {
+		vault,
+		titleOf: (t) => titleFromSource(t, 'Untitled deck'),
+		parseRecord,
+		restoreDeck: async () => {},
+		deckFiles: async () => [],
+		putRow: putSyncedRow,
+		announce: () => void announced++,
+	};
+	async function empty() {
+		for (const a of await listAssets()) await deleteAsset(a.id);
+		await (await vault()).purge({ before: Number.POSITIVE_INFINITY });
+	}
+	beforeEach(async () => {
+		announced = 0;
+		await empty();
+	});
+	afterEach(empty);
+
+	it('a deleted photo is listed by name, restores to the Library with its file, and tells the Library', async () => {
+		const saved = await saveMedia(photo('red-door', bytes(256, 1)), 7);
+		await deleteAsset(saved.id);
+		expect((await listMedia()).map((m) => m.name)).toEqual([]);
+		const [item] = await listDeleted(deps);
+		expect(item).toMatchObject({ key: `media:${saved.id}`, kind: 'image', id: saved.id, name: 'red-door' });
+		expect(item.purgeAt - item.deletedAt).toBe(7 * DAY);
+		await restoreDeleted(item, deps);
+		expect((await listMedia()).map((m) => m.name)).toEqual(['red-door']);
+		expect(announced).toBe(1);
+		const file = await (await vault()).read(saved.vault as string);
+		expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes(256, 1));
+		expect(await listDeleted(deps)).toEqual([]);
+	});
+
+	it('a photo whose name another photo took since refuses, says why, and stays in Deleted', async () => {
+		const first = await saveMedia(photo('logo', bytes(64, 2)), 7);
+		await deleteAsset(first.id);
+		await saveMedia(photo('logo', bytes(64, 3)), 8);
+		const [item] = await listDeleted(deps);
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(RestoreRefused);
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/named “logo” is already in the Library/);
+		expect((await listDeleted(deps)).map((i) => i.key)).toEqual([`media:${first.id}`]);
+		expect((await listMedia()).length).toBe(1);
+	});
+
+	it('Delete now purges the photo and its record: it leaves the list and cannot come back', async () => {
+		const saved = await saveMedia(photo('gone', bytes(128, 4)), 7);
+		await deleteAsset(saved.id);
+		const [item] = await listDeleted(deps);
+		await deleteNow(item, deps);
+		expect(await listDeleted(deps)).toEqual([]);
+		await expect((await vault()).readDeleted(saved.vault as string)).rejects.toMatchObject({ code: 'not-found' });
+		await expect(restoreDeleted(item, deps)).rejects.toMatchObject({ code: 'not-found' });
+	});
+
+	it('a photo sharing its bytes with a live one restores its record alone, and the shared file stays', async () => {
+		const a = await saveMedia(photo('twin-a', bytes(96, 5)), 7);
+		const b = await saveMedia(photo('twin-b', bytes(96, 5)), 8);
+		expect(b.vault).toBe(a.vault);
+		await deleteAsset(a.id);
+		const [item] = await listDeleted(deps);
+		await restoreDeleted(item, deps);
+		expect((await listMedia()).map((m) => m.name).sort()).toEqual(['twin-a', 'twin-b']);
+	});
+});
+
+describe('decks in the Trash', () => {
+	let t = Date.UTC(2026, 11, 14);
+	let v: VaultHandle;
+	let dv: DeckVault;
+	let deps: TrashDeps;
+	beforeEach(async () => {
+		let n = 0;
+		v = await openMemoryVault({ now: () => t, randomId: () => `id-${++n}` });
+		dv = new DeckVault({ vault: v, slot: 0, now: () => t });
+		deps = {
+			vault: async () => v,
+			titleOf: (s) => titleFromSource(s, 'Untitled deck'),
+			parseRecord,
+			restoreDeck: (id) => dv.restore(id),
+			deckFiles: (id) => dv.trashed(id),
+			putRow: async () => 'added',
+			announce: () => {},
+		};
+	});
+
+	it('a deleted deck is listed by its title, newest deleted first, and restores with its text', async () => {
+		await dv.save('q3', '', '# Q3 review\n\n- revenue up\n');
+		await dv.promoteAll();
+		await dv.save('old', '', '# Old plan\n');
+		await dv.promoteAll();
+		await dv.remove('old');
+		t += DAY;
+		await dv.remove('q3');
+		const items = await listDeleted(deps);
+		expect(items.map((i) => [i.kind, i.id, i.name])).toEqual([
+			['deck', 'q3', 'Q3 review'],
+			['deck', 'old', 'Old plan'],
+		]);
+		const heard: string[] = [];
+		dv.watch((id) => heard.push(id));
+		await restoreDeleted(items[0], deps);
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n\n- revenue up\n');
+		expect(heard).toEqual(['q3']);
+		expect((await listDeleted(deps)).map((i) => i.id)).toEqual(['old']);
+	});
+
+	it('a deck made again at its id since the list was read refuses the restore; no old doc file comes back', async () => {
+		await dv.save('d', '', '# First\n');
+		await dv.promoteAll();
+		await dv.remove('d');
+		// The tab read Deleted, then the deck was made again at that id (sync, or another tab).
+		const item = (await listDeleted(deps)).find((i) => i.id === 'd') as DeletedItem;
+		await dv.save('d', '', '# Second\n');
+		await dv.promoteAll();
+		const before = await dv.trashed('d');
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/already on your shelf/);
+		expect(await dv.fullText('d')).toBe('# Second\n');
+		expect(await dv.trashed('d')).toEqual(before);
+		// And a fresh read no longer lists it: its deck.md is live.
+		expect((await listDeleted(deps)).map((i) => i.id)).toEqual([]);
+	});
+
+	it('Delete now purges every file of the deck: it leaves the list and its restore refuses', async () => {
+		await dv.save('d', '', '# Doomed\n');
+		await dv.promoteAll();
+		await dv.remove('d');
+		expect((await dv.trashed('d')).length).toBeGreaterThan(1);
+		const [item] = await listDeleted(deps);
+		await deleteNow(item, deps);
+		expect(await dv.trashed('d')).toEqual([]);
+		expect(await listDeleted(deps)).toEqual([]);
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/no longer in Deleted/);
+	});
+});
+
+describe('the words on a row', () => {
+	const at = Date.UTC(2026, 11, 14, 12);
+	it.each([
+		[at - 30_000, at + 7 * DAY, 'Deleted just now · 7 days left'],
+		[at - 5 * 60_000, at + 7 * DAY - 5 * 60_000, 'Deleted 5 min ago · 7 days left'],
+		[at - 3 * 3_600_000, at + 7 * DAY - 3 * 3_600_000, 'Deleted 3 h ago · 7 days left'],
+		[at - DAY - 60_000, at + 6 * DAY - 60_000, 'Deleted yesterday · 6 days left'],
+		[at - 2 * DAY, at + 5 * DAY, 'Deleted 2 days ago · 5 days left'],
+		[at - 6 * DAY - 2 * 3_600_000, at + DAY - 2 * 3_600_000, 'Deleted 6 days ago · 22 h left'],
+		[at - 7 * DAY + 20 * 60_000, at + 20 * 60_000, 'Deleted 6 days ago · less than an hour left'],
+	])('deleted %i, purged %i: %s', (deletedAt, purgeAt, want) => {
+		expect(deletedLabel({ deletedAt, purgeAt }, at)).toBe(want);
+	});
+});

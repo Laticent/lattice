@@ -182,8 +182,9 @@ export function mediaSyncHooks(vault: VaultHandle, onArrived: () => void = annou
 	};
 }
 
-/** Photos arrived from another device: this tab and every other tab of the Studio read the shelf again. */
-function announce() {
+/** Photos arrived (from another device, or back from the Trash): this tab and every other tab of the Studio read the
+ *  shelf again. */
+export function announce() {
 	if (typeof window === 'undefined') return;
 	window.dispatchEvent(new Event(MEDIA_SYNCED_EVENT));
 	try {
