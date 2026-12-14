@@ -50,8 +50,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 merge through the command center**: I merge a PR by typing `merge #N` (or picking it in the one merge
 question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`;
 `afk` merges every VERY HIGH card graded on its current head until `back`; `revert #N` undoes one; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
-§Merging); authorization covers the head at the time I said it, squash by default. Three bot PR classes auto-merge (backlog
-mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
+§Merging); authorization covers the head at the time I said it, squash by default. Four bot PR classes auto-merge (backlog
+mirror, release, nightly bless, Dependabot per `workflow/automation.md`); none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
 effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
