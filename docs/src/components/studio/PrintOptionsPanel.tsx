@@ -494,29 +494,34 @@ export function PrintOptionsPanel({
 	const buildPdf = React.useCallback(async (): Promise<string> => {
 		if (!render) throw new Error('deck not ready');
 		if (cachedForCurrent && builtPdf) return builtPdf.url;
-		const s = handout ? resolveHandoutSheet(render.geom.w, render.geom.h, { paper, orientation }) : resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
 		const ex = await import('@/components/studio/export/deck-export.js');
-		// Reuse the rasterized slide images when only paper/orientation/layout moved (render
-		// unchanged) — the assemble below re-places them, no re-rasterize. N-up and the notes
-		// handout change only placement, so they too ride the cache. Otherwise rasterize once.
-		let imgs = imgCache && imgCache.render === render ? imgCache : null;
 		// An image the capture cannot fetch no longer fails the build — it is simply left
 		// out. That must not be silent here either: this drawer's own status line is
 		// transient, so the reason goes to the toast, exactly as the Share sheet does it.
-		// It is announced AFTER the assemble below, never here: a build that then throws
+		// It is announced AFTER the build below, never here: a build that then throws
 		// would otherwise tell the author their print deck was "ready" and immediately that
 		// it could not be built.
 		const imageFailures = ex.createImageFailureLog();
-		if (!imgs) {
-			const out = await ex.rasterizeDeckImages(await withExportMarker(render), (m: string) => { if (mountedRef.current) setStatus(m); }, { imageFailures });
-			imgs = { render, images: out.images, geom: out.geom, pageFormat: out.pageFormat };
-			if (mountedRef.current) setImgCache(imgs);
+		const onStatus = (m: string) => { if (mountedRef.current) setStatus(m); };
+		let blob: Blob;
+		if (handout) {
+			// The handout has its own writer: the deck's vector pages on the handout grid, its `@handout` words set as text in
+			// the deck's faces (deck-export.js `buildHandoutPdf`). It reads the slides itself, so it skips the picture cache.
+			blob = await ex.buildHandoutPdf(await withExportMarker(render), name, onStatus, { deck: name, engine: 'lattice' }, { paper, orientation, imageFailures });
+		} else {
+			const s = resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
+			// Reuse the rasterized slide images when only paper/orientation/layout moved (render
+			// unchanged) — the assemble below re-places them, no re-rasterize. Otherwise rasterize once.
+			let imgs = imgCache && imgCache.render === render ? imgCache : null;
+			if (!imgs) {
+				const out = await ex.rasterizeDeckImages(await withExportMarker(render), onStatus, { imageFailures });
+				imgs = { render, images: out.images, geom: out.geom, pageFormat: out.pageFormat };
+				if (mountedRef.current) setImgCache(imgs);
+			}
+			blob = await ex.assembleSheetPdf(imgs.images, imgs.geom, name, { deck: name, engine: 'lattice' }, {
+				sheet: { pageW: s.pageW, pageH: s.pageH }, pageFormat: imgs.pageFormat, nup, onStatus,
+			});
 		}
-		const blob = await ex.assembleSheetPdf(imgs.images, imgs.geom, name, { deck: name, engine: 'lattice' }, {
-			sheet: { pageW: s.pageW, pageH: s.pageH }, pageFormat: imgs.pageFormat, nup, handout,
-			notes: handout ? slideHandouts.map((n) => n || '') : undefined,
-			onStatus: (m: string) => { if (mountedRef.current) setStatus(m); },
-		});
 		const missing = ex.missingImageReason(imageFailures);
 		if (missing) notify(`Print deck built — but ${missing}.`, { duration: DEGRADED_TOAST_MS });
 		// Named on the URL itself, so the PDF opened in a tab shows and saves under the deck's
@@ -527,7 +532,7 @@ export function PrintOptionsPanel({
 		if (prevUrl && prevUrl !== url) { setTimeout(() => { try { URL.revokeObjectURL(prevUrl); } catch { /* noop */ } }, 60_000); }
 		if (mountedRef.current) setBuiltPdf({ render, paper, orientation, layout, file, url, blob });
 		return url;
-	}, [render, name, paper, orientation, layout, nup, handout, slideHandouts, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
+	}, [render, name, paper, orientation, layout, nup, handout, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
 
 	// On iOS the Download button hands download.js the bytes, which the share sheet needs
 	// (download-ios.js); every other device gets the plain download.
