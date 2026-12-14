@@ -24,7 +24,7 @@ export function pdfColor(pdfLib, css) {
 /**
  * @param {object} a
  * @param {typeof import('pdf-lib')} a.pdfLib
- * @param {object} [a.fontkit]  @pdf-lib/fontkit, needed when `faces` carries TTF bytes
+ * @param {object} [a.fontkit]  the pdf-lib fontkit build, needed when `faces` carries TTF bytes
  * @param {Uint8Array|null} a.deckPdf  the deck's slide-per-page PDF; its page i is slide i
  * @param {{ title: string, notes: string[] }[]} a.slides  each slide's title and `@handout` paragraphs
  * @param {{ W: number, H: number }} a.sheet  the paper in points
