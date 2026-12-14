@@ -154,13 +154,14 @@ open deck and restores. A restore is a patch like any other, so it can be undone
 - **An edit session is one step, and Escape can take it back** (added 2026-12-14, the owner's
   Escape rule from #4212, option A). A live-edit panel calls `begin(label, origin)` and gets
   `done()` and `cancel()`. Unlike a drag, a session has no quiet timeout, and another origin's
-  commit does not end it: that commit is its own step, and the session's later commits start a
-  new step under the same label. `done()` keeps everything. `cancel()` puts back exactly the
+  commit (or a mark) does not end it: that commit is its own step, and the session's later commits
+  start a new step under the same label, so a session can show as more than one step. `done()` keeps everything. `cancel()` puts back exactly the
   session's own changes as one new step ("Discard link edit"), so Undo brings them back, and
   keeps every other origin's writes, moved past as they landed. When another write touched the
-  session's text (overlapping it or sitting right against it), or an undo, redo or outside change
-  moved the history under it, `cancel()` refuses and changes nothing: a partial revert would
-  leave text nobody wrote. The tracker is `session.ts`; its reference model is `session.test.ts`.
+  session's text (overlapping it or sitting right against it), or an undo, redo, restore or outside
+  change moved the history under it, `cancel()` refuses and changes nothing: a partial revert would
+  leave text nobody wrote. A session that wrote nothing still standing cancels as a no-op, whatever
+  moved meanwhile. The tracker is `session.ts`; its reference model is `session.test.ts`.
 
 ### 2.2 Redo is not a trap door
 

@@ -76,6 +76,74 @@ describe('an edit session', () => {
 		expect(h.steps().length).toBe(steps);
 	});
 
+	it('an untouched session cancels cleanly, even after an undo or an outside change', () => {
+		const h = new History('d', 'a');
+		at(h, 1, 1, 'b', 'compose');
+		const s = h.begin('Panel', 'panel');
+		h.undo(); // someone else's step moves, but the panel wrote nothing
+		h.sync('changed elsewhere');
+		expect(s.cancel()).toEqual({ ok: true, id: null });
+	});
+
+	it('an undo or redo with nothing to move does not spoil the session', () => {
+		const h = new History('d', 'a');
+		const s = h.begin('Panel', 'p');
+		expect(h.undo()).toBeNull();
+		at(h, 1, 1, 'b', 'p');
+		expect(h.redo()).toBeNull();
+		expect(s.cancel()).toEqual({ ok: true, id: expect.any(Number) });
+		expect(h.text).toBe('a');
+	});
+
+	// A redo can only follow an undo (a session's own commit clears the redo branch), and the undo already spoils.
+	it('refuses after a restore moved the history under it', () => {
+		const g = new History('d', 'abcdef');
+		const t = g.begin('Edit', 'p');
+		at(g, 0, 0, 'Z', 'p');
+		const m = g.mark('After Z');
+		at(g, 7, 7, 'X', 'compose');
+		g.restore(m); // takes away only the far X, nowhere near the session's Z
+		expect(g.text).toBe('Zabcdef');
+		expect(t.cancel()).toEqual({ ok: false, reason: 'conflict' });
+	});
+
+	it('another origin’s commit or a mark splits the session into steps; cancel still takes back all of it', () => {
+		const h = new History('d', 'one two');
+		const s = h.begin('Panel', 'p');
+		at(h, 0, 3, 'ONE', 'p');
+		at(h, 7, 7, '!', 'compose');
+		at(h, 4, 7, 'TWO', 'p');
+		h.mark('Saved');
+		at(h, 3, 3, ',', 'p');
+		expect(h.steps().map((x) => x.label)).toEqual(['Panel', 'Typing', 'Panel', 'Panel']);
+		expect(s.cancel('Discard panel')).toEqual({ ok: true, id: expect.any(Number) });
+		expect(h.text).toBe('one two!');
+	});
+
+	it('a batch or a drag inside a session still records the session’s own change for cancel', () => {
+		const h = new History('d', 'abc');
+		const s = h.begin('Panel', 'p');
+		h.batch('Fix all', () => {
+			at(h, 0, 1, 'A', 'p');
+			at(h, 2, 3, 'C', 'p');
+		});
+		h.openGroup('Drag');
+		at(h, 1, 2, 'B', 'p');
+		h.closeGroup();
+		expect(h.text).toBe('ABC');
+		expect(s.cancel()).toEqual({ ok: true, id: expect.any(Number) });
+		expect(h.text).toBe('abc');
+	});
+
+	it('cancel holds when the caps fold old steps away mid-session', () => {
+		const h = new History('d', 'abc', { limits: { entries: 2 } });
+		const s = h.begin('Panel', 'p');
+		at(h, 3, 3, 'd', 'p');
+		for (let i = 0; i < 5; i++) at(h, 0, 0, String(i), `o${i}`); // five steps from other origins fold the session's away
+		expect(s.cancel()).toEqual({ ok: true, id: expect.any(Number) });
+		expect(h.text).toBe('43210abc');
+	});
+
 	it('a newer begin ends the old one as done; a stale handle refuses', () => {
 		const h = new History('d', 'a');
 		const s1 = h.begin('One', 'p');

@@ -384,9 +384,10 @@ export class History<M = unknown> {
 				if (!live()) return { ok: false, reason: 'closed' };
 				const s = this.session as NonNullable<History<M>['session']>;
 				this.endSession();
+				// Nothing the session wrote is still there: nothing to put back, whatever moved meanwhile.
+				if (s.tracker.empty) return { ok: true, id: null };
 				const next = s.tracker.revert(this.text_);
 				if (next === null) return { ok: false, reason: 'conflict' };
-				if (s.tracker.empty) return { ok: true, id: null };
 				this.closeGroup();
 				const r = this.commit({ base: this.head, next, label: discard ?? `Discard ${s.label}`, origin: s.origin });
 				this.closeGroup();
@@ -415,7 +416,6 @@ export class History<M = unknown> {
 
 	undo(): Move | null {
 		this.guardBatch('undo');
-		this.spoilSession();
 		if (this.outside !== null) {
 			// Record the outside change as one step, and stop: the next ⌘Z undoes it.
 			this.recordGap();
@@ -426,6 +426,7 @@ export class History<M = unknown> {
 		}
 		const step = this.done.pop();
 		if (!step) return null;
+		this.spoilSession(); // the text moves under the session
 		step.open = null;
 		this.groupLabel = null;
 		this.groupOrigin = null;
@@ -440,10 +441,10 @@ export class History<M = unknown> {
 
 	redo(): Move | null {
 		this.guardBatch('redo');
-		this.spoilSession();
 		if (this.outside !== null) return null;
 		const step = this.undone.pop();
 		if (!step) return null;
+		this.spoilSession();
 		const before = this.text_;
 		let text = before;
 		text = applyPatch(text, step.net);
@@ -529,6 +530,7 @@ export class History<M = unknown> {
 		// actually shows.
 		this.recordGap();
 		this.closeGroup();
+		this.spoilSession(); // a restore is a jump in history, like an undo
 		const target = this.textOfMark(m);
 		const before = this.text_;
 		const name = label ?? `Restored "${m.label}"`;
