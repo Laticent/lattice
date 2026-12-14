@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: feat-studio-print-handout
 state: working
-updated: 2026-12-14T02:27:00Z
+updated: 2026-12-14T02:29:18Z
 budget: 0 agent runs (Opus)
 goal: the printed handout prints @handout and only @handout, flowing on portrait pages
 waits_on: owner export sign-off (dark and light renders)
