@@ -41,7 +41,7 @@ jobs:
       contents: read
       issues: write
     env:
-      LIVE_URL: https://lattice.invalid  # TEMPORARY: force a failure
+      LIVE_URL: https://lattice.style  # TEMPORARY: the passing half
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
