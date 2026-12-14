@@ -169,3 +169,11 @@ test('a value pill is read as the words the slide shows, not its braces', () => 
   // A record the pill cannot spell stays code on the slide, and is read as written; so is ordinary code.
   assert.equal(slideToSpeech('## Plan\n\n- Licenses `{1.5, target=2}`\n- Run `npm test`'), 'Plan. Licenses {1.5, target=2}. Run npm test.');
 });
+
+test('under the literal register a record is read as the characters the slide shows', () => {
+  // `inline-code: literal` (examples/inline-code-literal.md) turns the grammar off: `{1.5}` is drawn as code, not a pill.
+  assert.equal(slideToSpeech('## X\n\n- A `{1.5}`', { frontMatter: 'marp: true\ninline-code: literal' }), 'X. A {1.5}.');
+  assert.equal(slideToSpeech('<!-- @meta{class=inline-code-literal} -->\n\n## X\n\n- A `{STABLE, c2}`'), 'X. A {STABLE, c2}.');
+  // A slide that only NAMES the register in its prose is not under it.
+  assert.equal(slideToSpeech('## X\n\nThe `inline-code-literal` class. A `{1.5}`'), 'X. The inline-code-literal class. A 1.5');
+});

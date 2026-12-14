@@ -2351,3 +2351,50 @@ test('a record in a list after the chart is read as the pill the engine draws, n
   assert.match(out, /FY25\. Licenses 1\.5\.$/);
   assert.doesNotMatch(out, /\{1\.5\}/);
 });
+
+test("a literal deck's record after the chart is read as written, as the slide shows it", () => {
+  const md = [
+    '<!-- @meta{class=stacked-bar} -->', '', '## A', '',
+    '- FY23', '  - Licenses `{18.4}`', '  - Services `{6.2}`', '- FY24', '  - Licenses `{19.1}`', '  - Services `{7.0}`', '',
+    'Note', '- FY25', '  - Licenses `{STABLE, c2}` and `{1.5}`',
+  ].join('\n');
+  assert.match(narrateChart(md, { frontMatter: 'marp: true\ninline-code: literal' }), /Licenses \{STABLE, c2\} and \{1\.5\}\.$/);
+  assert.match(narrateChart(md.replace('class=stacked-bar', 'class=stacked-bar inline-code-literal')), /Licenses \{STABLE, c2\} and \{1\.5\}\.$/);
+  assert.match(narrateChart(md), /Licenses STABLE and 1\.5\.$/);
+});
+
+test('a record is read as the engine draws it, pill or literal, for every way a deck or slide sets the register', () => {
+  // The engine's rule (lib/engine/slides.js `slideIsInlineCodeLiteral`) against the narrators' (slide-speech.js
+  // `isLiteralSlide`), on the engine's own render: a pill reads 1.5, literal code reads {1.5}. A fenced or inline-code
+  // example, a note that names the token, a suffixed token and an old `_class:` comment set nothing, as in the engine.
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const { slideToSpeech } = require('../../../lib/core/slide-speech.js');
+  const engine = createEngine();
+  const chart = (head) => `${head}\n\n## A\n\n- FY23\n  - Licenses \`{18.4}\`\n  - Services \`{6.2}\`\n- FY24\n  - Licenses \`{19.1}\`\n  - Services \`{7.0}\`\n\nNote\n- FY25\n  - Licenses \`{1.5}\`\n`;
+  const bar = '<!-- @meta{class=stacked-bar} -->';
+  const cases = [
+    ['', bar],
+    ['inline-code: literal', bar],
+    ['inline-code: Literal', bar],
+    ['class: inline-code-literal', bar],
+    ['class: lead inline-code-literal', bar],
+    ['', '<!-- @meta{class=stacked-bar inline-code-literal} -->'],
+    ['', `${bar}\n\n\`\`\`\n<!-- @meta{class=inline-code-literal} -->\n\`\`\``],
+    ['', `${bar}\n\nWrite \`<!-- @meta{class=inline-code-literal} -->\` to turn it off.`],
+    ['', `${bar}\n<!-- remember: inline-code-literal is the register -->`],
+    ['', '<!-- @meta{class=stacked-bar inline-code-literal-x} -->'],
+    ['', `${bar}\n<!-- _class: inline-code-literal -->`],
+  ];
+  const said = (t) => (/\{1\.5\}/.test(t) ? 'literal' : /Licenses 1\.5/.test(t) ? 'pill' : 'neither');
+  for (const [fm, head] of cases) {
+    const slide = chart(head);
+    const frontMatter = `marp: true${fm ? `\n${fm}` : ''}`;
+    const out = engine.render(`---\n${frontMatter}\n---\n\n${slide}`);
+    const html = typeof out === 'string' ? out : out.html;
+    const tail = html.slice(html.indexOf('FY25'));
+    const drawn = /lat-pill[^>]*>1\.5</.test(tail) ? 'pill' : /<code[^>]*>\{1\.5\}<\/code>/.test(tail) ? 'literal' : 'neither';
+    assert.notEqual(drawn, 'neither', `the engine drew the record for ${JSON.stringify([fm, head])}`);
+    assert.equal(said(narrateChart(slide, { frontMatter })), drawn, `chart narration for ${JSON.stringify([fm, head])}`);
+    assert.equal(said(slideToSpeech(slide, { frontMatter })), drawn, `base narration for ${JSON.stringify([fm, head])}`);
+  }
+});
