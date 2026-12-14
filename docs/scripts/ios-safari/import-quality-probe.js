@@ -69,9 +69,9 @@ async function latticeImportQualityProbe(images, big) {
 		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
 		// 1. Open the Library the way this layout does (library-probe.js).
 		const how = await until('a way into the Library', () => (button('Open Library') ? 'toolbar' : button('Menu') ? 'menu' : button('More controls') ? 'more-controls' : null));
-		// The menu can open while the Studio is still settling and close on the next render (harness #1 on 6805f27 timed out
-		// on the Library entry at a width four earlier runs passed): open it, wait for the entry, and open it again if the
-		// entry has not shown (#32: wait for the signal, not a fixed time).
+		// One opening, then wait for the entry (#32: wait for the signal). The 4x reopen this used to carry hid a slow menu:
+		// its body was a lazy chunk behind the Studio's boot (15 to 23 s on a cold iPad simulator); #4169 ships it with the
+		// shell, so the menu opens on the first tap (the flake desk, 2026-12-14).
 		const openMenu = async () => {
 			if (how === 'menu') return button('Menu')?.click();
 			const trigger = button('More controls');
@@ -86,13 +86,8 @@ async function latticeImportQualityProbe(images, big) {
 		if (how === 'toolbar') button('Open Library').click();
 		else {
 			const entryNow = () => [...document.querySelectorAll('[role="dialog"][data-state="open"] button, [role="menuitem"]')].find((b) => live(b) && b.textContent.trim().startsWith('Library'));
-			let entry = null;
-			for (let attempt = 1; attempt <= 4 && !entry; attempt++) {
-				await openMenu();
-				entry = await until('the Library entry', entryNow, 8000).catch(() => null);
-				if (!entry) result.steps.push({ name: `the Library entry did not show (attempt ${attempt}); opening the menu again`, pass: true, detail: '' });
-			}
-			if (!entry) throw new Error('timed out waiting for the Library entry after 4 openings');
+			await openMenu();
+			const entry = await until('the Library entry', entryNow);
 			entry.click();
 		}
 		const input = await until("the Library's file input", () => document.querySelector('[data-testid="library-import-input"]'));
