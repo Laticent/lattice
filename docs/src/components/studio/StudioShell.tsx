@@ -163,6 +163,7 @@ import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progres
 import { ReshapePicker } from './ReshapePicker';
 import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
+import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -190,7 +191,7 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, menuBodyPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
@@ -8792,8 +8793,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	 */
 	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
 	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
-	// with Theme, Light / dark and Show me drilling in) loads on the first hover, focus or press of ☰, so
-	// none of it rides /studio/'s eager bundle. The handlers live here, where the state is.
+	// with Theme, Light / dark and Show me drilling in) ships with the shell; see `overflowMenu`. The handlers
+	// live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: () => setShareOpen(true),
@@ -8812,36 +8813,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
-	// Open at once when the body is loaded (hover, focus and the idle warm-up usually got it there); otherwise
-	// finish the load first, so the menu never opens empty and fills in. A failed load opens too, so the
-	// chunk-load card with its Reload action shows.
-	const openMenu = (open: boolean) => {
-		if (!open) return setMenuOpen(false);
-		if (menuBodyPanel.getState().status === 'pending' || menuBodyPanel.getState().status === 'idle') void menuBodyPanel.load().then(() => setMenuOpen(true));
-		else setMenuOpen(true);
-	};
+	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
+	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15 to over 30 s (#4169).
 	const overflowMenu = (
-		<DropdownMenu open={menuOpen} onOpenChange={openMenu}>
+		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" data-inline-search-keep-open="" className="w-56 overflow-hidden p-0">
 				<ScrollFade className="max-h-[70vh] overflow-y-auto p-1">
-					<PanelLoader panel={menuBodyPanel} shell={() => null}>
-						{(Body) => (
-							<Body
-								width={bp === 'tablet' ? 'tablet' : 'desktop'}
-								tours={TOURS}
-								toursOn={toursOn && !demoActive}
-								run={menuRunWrapped}
-								twin={menuTwin}
-								mode={mode === 'dark' ? 'dark' : 'light'}
-								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
-								onStartTour={(id) => fromOverflow(() => showMe(id))()}
-								mac={isMacLike()}
-							/>
-						)}
-					</PanelLoader>
+					<StudioMenuBody
+						width={bp === 'tablet' ? 'tablet' : 'desktop'}
+						tours={TOURS}
+						toursOn={toursOn && !demoActive}
+						run={menuRunWrapped}
+						twin={menuTwin}
+						mode={mode === 'dark' ? 'dark' : 'light'}
+						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
+						onStartTour={(id) => fromOverflow(() => showMe(id))()}
+						mac={isMacLike()}
+					/>
 				</ScrollFade>
 			</DropdownMenuContent>
 		</DropdownMenu>
