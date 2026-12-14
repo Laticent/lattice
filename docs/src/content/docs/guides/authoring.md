@@ -8,8 +8,8 @@ A Lattice deck is a run of slides, and each slide uses one named
 [Studio](/studio/) you write in **Compose**: type a headline and its
 points, and pick the slide's layout from the layout button above it. The
 layout decides the structure, and what you write fills its **slots**: the
-title, the cards, the closing insight. **Deck settings** (palette, finish,
-header, footer, page numbers) apply to every slide. You never set fonts,
+title, the cards, the closing insight. **Deck settings**, in the **Deck**
+panel (palette, finish, header, footer, page numbers), apply to every slide. You never set fonts,
 colors, or positions by hand.
 
 ## The Markdown underneath
@@ -389,12 +389,11 @@ only pictures of the slides. Import says so and doesn't guess. Ask the sender fo
 
 ## Deck setup (front matter without the YAML)
 
-In the [Studio](/studio/), the **Deck** panel holds the whole-deck settings,
-so you never hand-write the `---` block. The [Playground](/playground/)'s
-**Deck setup** drawer — the sliders button beside the settings chip — does the
-same for a Markdown deck: it edits the front matter through plain controls, and
-the Markdown body stays content-only. It
-covers the whole-deck settings: the **deck name** (see Naming the deck above),
+In the [Studio](/studio/), the **Deck** panel holds these settings, so you
+never hand-write the `---` block. In the [Playground](/playground/), the
+**Deck setup** drawer (the sliders button beside the settings chip) edits the
+front matter through plain controls, and the Markdown body stays content-only.
+The drawer covers the whole-deck settings: the **deck name** (see Naming the deck above),
 **theme**, slide **size** (landscape HD / 4K /
 Standard, plus social/mobile Square / Portrait / Story / Mobile),
 **page numbers**, running **header** / **footer**, **inline validation** on/off,

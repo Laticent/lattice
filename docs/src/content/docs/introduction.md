@@ -16,15 +16,15 @@ before the meeting.
 You write the deck in **Compose** the way you write a memo: a headline
 and the points under it, one slide at a time. For each slide you pick a
 layout from a menu ("split panel", "verdict grid", "big number"), and
-Lattice handles the design: your team's colors and type, the spacing, and
-a check of every slide as you go. Every deck comes out of the same frame,
+Lattice handles the design: your team's colors and type and the spacing,
+and it checks each slide as you go. Every deck comes out of the same frame,
 so every deck reads like one team made it.
 
 Start in the [Studio](/studio/). It runs in your browser, with no account
 and nothing to install, and it exports PowerPoint and PDF. Underneath,
 every deck is an open plain-text file in Markdown, the format GitHub
-READMEs use. You own it, Git can show what changed, and the same deck
-also builds from a terminal.
+READMEs use. You own it, Git shows what changed, and the same file builds
+from a terminal.
 
 ## See it first
 
@@ -116,7 +116,7 @@ anything that gets emailed and stands on its own.
   ([where are my decks kept?](/faq/#where-are-my-decks-kept)).
   **Lattice Studio Desktop**, the same Studio in a native window, is on
   its way for teams that want an installed app.
-- **Source, CLI and agents.** Every deck is a plain-text Markdown file
+- **Source, CLI and automation.** Every deck is a plain-text Markdown file
   you can open in Source view or any editor. Keep it in Git, render it
   with one command in a build, or let an AI agent write it from the
   [agent contract](/agents/start.md). See

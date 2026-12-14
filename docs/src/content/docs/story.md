@@ -5,7 +5,7 @@ description: Why Laticent exists, and what Lattice and lattice.style mean — st
 
 **Laticent** is structure with taste — the project behind **Lattice**,
 which turns what you write into boardroom-quality decks, starting in the
-Studio in your browser. Here is where it came from, and what *Lattice*
+Studio, right in your browser. Here is where it came from, and what *Lattice*
 means.
 
 *— Sharmarke Aden, who builds Lattice*

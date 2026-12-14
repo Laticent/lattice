@@ -13,12 +13,12 @@ The [Studio](/studio/) runs in your browser tab. You don't need an account
 or an install, and your decks stay in that browser, on that device.
 
 1. **Open the [Studio](/studio/)** and start a deck: press ⌘K (Ctrl+K on
-   Windows) and choose **New deck**. An empty deck opens in **Compose**, with
-   a line to write on and four starting slides.
+   Windows) and choose **New deck**. It opens in **Compose**, with a line to
+   write on and a choice of four starting slides.
 2. **Write like a memo.** Type a headline, then the points under it. Text you
    paste into Compose arrives as slides.
 3. **Pick a layout.** The layout button above each slide lists the layouts
-   that fit it, each with when to use it. A pick applies at once, and Undo
+   that fit it, each with a note on when to use it. A pick applies at once, and Undo
    takes it back.
 4. **Ask Chat, if you like.** Open **Chat** and say what you want: draft the
    slides from your notes, tighten the wording, turn numbers into a chart. In
@@ -30,8 +30,9 @@ or an install, and your decks stay in that browser, on that device.
    fit, and **Fix all issues** applies its fixes.
 7. **Export.** **Share…** gives you a PDF, a PowerPoint, a web page and more.
 
-For a guided tour with the keyboard shortcuts, open the "Your first deck, in
-the Studio." sample deck there, or [read it as a PDF](/examples/getting-started.pdf).
+For a guided tour with the keyboard shortcuts, open the sample deck "Your
+first deck, in the Studio" in the Studio, or
+[read it as a PDF](/examples/getting-started.pdf).
 
 ## Supported browsers
 
