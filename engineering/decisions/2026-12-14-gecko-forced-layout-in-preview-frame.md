@@ -1,12 +1,12 @@
 ---
 status: proposed
-summary: Firefox's "Layout was forced before the page was fully loaded" line on the Studio's preview frame is a Gecko bug, not our code. When a page has a ResizeObserver, Gecko's "update the rendering" step flushes layout for every document in the frame tree, and up to Firefox 160 that flush force-starts layout in a subframe that is still loading. Mozilla fixed it in Firefox 161 (Bug 2087325, 2026-11-05). Cost on Firefox 159: 2.2 ms once per full preview write, nothing visible. Playwright 1.65.2 ships Firefox 159; 1.66.0 ships Firefox 162, which logs no such line. Closing the allowance in #4194's console test needs a Playwright move, which is the owner's call (§5).
+summary: Firefox's "Layout was forced before the page was fully loaded" line on the Studio's preview frame is a Gecko bug, not our code. When a page has a ResizeObserver, Gecko's "update the rendering" step flushes layout for every document in the frame tree, and up to Firefox 161 that flush force-starts layout in a subframe that is still loading. Mozilla fixed it in Firefox 162 (Bug 2087325, landed 2026-11-05). Cost on Firefox 159: 2.2 ms once per full preview write, nothing visible. Playwright 1.65.2 ships Firefox 159; 1.66.0 ships Firefox 162, which logs no such line. Closing the allowance in #4194's console test needs a Playwright move, which is the owner's call (§5).
 ---
 
 # Firefox: the preview frame's "Layout was forced" line is Gecko Bug 2087325
 
 **Date:** 2026-12-14 · **Status:** proposed (the decision in §5 is open) · **Scope:** the Studio's `iframe.live`
-preview frame on Firefox 160 and earlier. No product code changes. Follows #4194 and
+preview frame on Firefox 161 and earlier. No product code changes. Follows #4194 and
 `followups.d/4194-p2-gecko-forced-layout-in-preview-frame.md`.
 
 ## 1. The answer
@@ -20,14 +20,14 @@ Two conditions together produce the line:
    still in `<head>`, held there by the font-gate `<script src>`, the blob stylesheet, or just because srcdoc parsing runs
    in later tasks.
 
-Up to Firefox 160, that tree walk called `Document::FlushPendingNotifications` on each subdocument. On a document whose
+Up to Firefox 161, that tree walk called `Document::FlushPendingNotifications` on each subdocument. On a document whose
 pres shell has not initialized, that flushes the HTML parser's sink, and the sink calls `StartLayout(true)`, which logs
 `ForcedLayoutStart` (`dom/base/nsContentSink.cpp`) with no script on the stack. That is why the line has `line: 0`, why
 no recorder inside the frame ever saw a read, and why the same srcdoc on a blank page stayed quiet: a blank page has no
 ResizeObserver.
 
 Mozilla fixed it in [Bug 2087325](https://bugzilla.mozilla.org/show_bug.cgi?id=2087325), "Don't force layout
-initialization of subdocuments" (changeset `2bf13d31e55e`, 2026-11-05, Firefox 161). The walk now flushes a
+initialization of subdocuments" (changeset `2bf13d31e55e`, landed 2026-11-05). It ships in Firefox 162: the `FIREFOX_161_0_RELEASE` tag of `mozilla-release` still has the unguarded walk, and `FIREFOX_162_0_RELEASE` has the guard (#4194's session found this; I checked both tags). The walk now flushes a
 subdocument's pres shell only `if (ps->DidInitialize())`.
 
 ## 2. How it was found
@@ -61,8 +61,10 @@ All runs use Playwright 1.65.2, the `gecko` project and the `build:e2e` site fro
 | neither (an inline `<style>`, two body elements) | yes | 2 of 3 |
 | blob `<link>` + slow head script | **no** | **0 of 3** |
 
-So nothing in the frame's markup closes the window. Reordering the head or inlining the sheet does not help, and a
-frame kept `display: none` until it loads would hide it from the runtime's own layout reads.
+So inlining the sheet does not close the window, and a frame kept `display: none` until it loads would hide it from
+the runtime's own layout reads. Moving the head's sheet and scripts to the top of `<body>` narrows it: #4194 (head
+`5f77a60`) measured 9 of 9 writes forced before and 0 of 9 after on its own Firefox 159 harness, and about 1 write in 3
+in the real Studio. My bare-page arm with no head script still saw 2 of 3, so the window narrows but does not close.
 
 ## 4. Was there a real cost?
 
@@ -78,7 +80,7 @@ style-only flush and no reflow, and layout starts when the parser reaches `<body
 
 The full Firefox 162 console of the same session on `main`'s build holds only the lines #4194 already removes (the CSP
 `'strict-dynamic'` note and the runtime bootstrap log) and the harness's own service-worker line. With #4194 merged and
-Firefox 161 or later, the console is fully clean.
+Firefox 162 or later, the console is fully clean.
 
 ## 5. The open decision: how #4194's allowance goes
 
@@ -87,8 +89,8 @@ Firefox 161 or later, the console is fully clean.
 | Option | What changes | For | Against |
 |---|---|---|---|
 | **A. Move the suite to Playwright 1.66.0, then delete the allowance** | `docs/package.json` and the lockfile; the `mcr.microsoft.com/playwright:v1.65.1-noble` image pins in `studio-e2e-nightly.yml` and `apt-cache-warm.yml`; Chromium 1255→1259 and WebKit 2388→2405 too | The test then pins a fully clean console with no exceptions | It touches CI jobs and moves all three browsers, so it re-baselines the whole e2e tier. That is the deps desk's line of work, not this one |
-| **B. Gate the allowance on Firefox ≤ 160, and fail on 161+** | One spec file, after #4194 merges | Ships now. The line becomes a test failure the moment the suite's Firefox carries the fix, so the entry cannot outlive the bug | Until the suite moves, the `gecko` run still lets one line through |
-| C. Work around it in the Studio | Product code | Quiet on Firefox 159 and 160 (ESR users) | No cheap mechanism exists (§3). It would add a workaround for 2 ms and one console line on old Firefox, against a bug Mozilla has already fixed |
+| **B. Gate the allowance on Firefox ≤ 161, and fail on 162+** | One spec file, after #4194 merges | Ships now. The line becomes a test failure the moment the suite's Firefox carries the fix, so the entry cannot outlive the bug | Until the suite moves, the `gecko` run still lets one line through |
+| C. Work around it in the Studio | Product code | Quiet on Firefox 159 to 161 (and ESR users without an uplift) | #4194's head reorder already narrows the window to about 1 write in 3, and nothing closes it (§3). More would add a workaround for 2 ms and one console line on old Firefox, against a bug Mozilla has already fixed |
 
 **Recommendation: B now, with A as the deps desk's Playwright 1.66 bump, which then deletes the gated entry.**
 
