@@ -4,6 +4,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
+import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -614,7 +615,11 @@ export const shelfInternals = {
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
+	decksReady: () => decksReady(),
+	titleFromSource,
+	SRC_PREFIX,
 };
+bindShelf(shelfInternals);
 
 function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	seedBoot();
