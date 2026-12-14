@@ -93,10 +93,13 @@ function bootTicks() {
  * the last read, each with its start time, so a hung tree can be killed whole without hitting a pid the kernel has
  * since given to another process.
  * @param {number} root
- * @returns {{ read: () => number | null, live: () => { pid: number, start: string }[] }}
+ * `ever()` lists every process any walk found in the tree, with its process group: one that left the tree since (its
+ * parent exited, so init adopted it) is still the watched child's, and a hang must not leave it running.
+ * @returns {{ read: () => number | null, live: () => { pid: number, start: string }[], ever: () => { pid: number, start: string, pgid: number }[] }}
  */
 function treeCpu(root) {
   const best = new Map(); // `${pid}:${start time}` -> highest own CPU ticks seen; the start time tells a reused pid apart
+  const everSeen = new Map(); // the same key -> { pid, start, pgid }
   let alive = [];
   const read = () => {
     const kids = new Map();
@@ -114,7 +117,7 @@ function treeCpu(root) {
       if (!f) continue;
       const pid = Number(name);
       const ppid = Number(f[1]);
-      own.set(pid, { ticks: Number(f[11]) + Number(f[12]), start: f[19] }); // f[19]: start time, field 22
+      own.set(pid, { ticks: Number(f[11]) + Number(f[12]), start: f[19], pgid: Number(f[2]) }); // f[19]: start time, field 22
       if (!kids.has(ppid)) kids.set(ppid, []);
       kids.get(ppid).push(pid);
     }
@@ -122,9 +125,10 @@ function treeCpu(root) {
     alive = [];
     for (const todo = [root]; todo.length; ) {
       const pid = todo.pop();
-      const { ticks, start } = own.get(pid);
+      const { ticks, start, pgid } = own.get(pid);
       alive.push({ pid, start });
       const key = `${pid}:${start}`;
+      if (!everSeen.has(key)) everSeen.set(key, { pid, start, pgid });
       best.set(key, Math.max(best.get(key) ?? 0, ticks));
       for (const k of kids.get(pid) ?? []) todo.push(k);
     }
@@ -132,7 +136,13 @@ function treeCpu(root) {
     for (const t of best.values()) ticks += t;
     return (ticks * 1000) / USER_HZ;
   };
-  return { read, live: () => alive };
+  return { read, live: () => alive, ever: () => [...everSeen.values()] };
+}
+
+/** This process's own process group, which a hang never kills (it holds the test runner), or 0 when `/proc` cannot say. */
+function ownGroup() {
+  const f = statFields('self');
+  return f ? Number(f[2]) : 0;
 }
 
 /** Whether this platform has process groups to put a child in (Windows has none). */
@@ -240,7 +250,15 @@ function runNode(script, args = [], opts = {}) {
       // before the child exited are ours, and each is killed by pid.
       const members = group && tree ? groupMembers(child.pid) : [];
       const ours = exitedAt === null ? members : members.filter(({ start }) => Number(start) <= exitedAt);
-      const seenLive = [...(tree?.live() ?? []), ...ours];
+      // Every process a walk ever found that is still the same process, not only those on the last walk: one whose parent
+      // exited was adopted by init and left the tree, and the last walk cannot see it (#4147: a Chromium the watch had
+      // counted outlived the kill). With each, the members of its process group, unless that group is this process's
+      // own: Chromium runs in a group of its own, so its browser and every helper it started are reached that way even
+      // when the walk lost the browser itself.
+      const ever = (tree?.ever() ?? []).filter(({ pid, start }) => running(pid, start));
+      const mine = ownGroup();
+      const groups = [...new Set(ever.map(({ pgid }) => pgid))].filter((g) => g > 0 && g !== mine && !(group && g === child.pid));
+      const seenLive = [...(tree?.live() ?? []), ...ours, ...ever, ...groups.flatMap((g) => groupMembers(g))];
       const procs = [...new Map(seenLive.filter(({ pid, start }) => running(pid, start)).map((p) => [p.pid, p])).values()];
       if (group && exitedAt === null) {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
