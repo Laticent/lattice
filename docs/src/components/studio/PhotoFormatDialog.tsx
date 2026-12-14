@@ -78,20 +78,28 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 	// Camera photos only: PNG is offered disabled, with the reason (the owner, 2026-12-14). Known within a few milliseconds
 	// (it reads each file's first bytes), so PNG settles before a person reaches for it.
 	const [pngPointless, setPngPointless] = React.useState(false);
+	// The check itself, so Add can wait for it if pressed in its first milliseconds.
+	const pngCheck = React.useRef<Promise<boolean>>(Promise.resolve(false));
+	// Set when PNG was remembered but this batch is all photos: the fallback is not a choice, so it is not remembered.
+	const fellBack = React.useRef(false);
 	React.useEffect(() => {
 		setSizes(null);
 		setPngPointless(false);
+		fellBack.current = false;
 		if (!files?.length) return;
 		setFormat(loadPhotoFormat());
 		let stop = false;
-		pngGainsNothing(files)
-			.then((p) => {
-				if (stop || !p) return;
-				setPngPointless(true);
-				// A PNG remembered from a screenshot is no choice for a photo: fall back to the default.
-				setFormat((f) => (f === 'png' ? DEFAULT_PHOTO_FORMAT : f));
-			})
-			.catch(() => {});
+		pngCheck.current = pngGainsNothing(files).catch(() => false);
+		pngCheck.current.then((p) => {
+			if (stop || !p) return;
+			setPngPointless(true);
+			// A PNG remembered from a screenshot is no choice for a photo: fall back to the default, for this batch only.
+			setFormat((f) => {
+				if (f !== 'png') return f;
+				fellBack.current = true;
+				return DEFAULT_PHOTO_FORMAT;
+			});
+		});
 		measureFormats(files, () => stop)
 			.then((s) => !stop && setSizes(s))
 			.catch(() => {});
@@ -119,7 +127,10 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 						Pick how {n === 1 ? 'it is' : 'they are'} stored. Smaller files load faster and fit more in a Lattice project; bigger ones keep more detail.
 					</DialogDescription>
 				</DialogHeader>
-				<RadioGroup aria-label="Photo format" className="flex flex-col items-stretch gap-2" value={format} onValueChange={(v) => setFormat(v as PhotoFormat)}>
+				<RadioGroup aria-label="Photo format" className="flex flex-col items-stretch gap-2" value={format} onValueChange={(v) => {
+						fellBack.current = false;
+						setFormat(v as PhotoFormat);
+					}}>
 					{PHOTO_FORMATS.map((f) => {
 						const unavailable = (f === 'webp' && !webpOk) || (f === 'png' && pngPointless);
 						const b = bytesOf(f);
@@ -181,9 +192,12 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 					<Button variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
 					<Button
 						size="sm"
-						onClick={() => {
-							savePhotoFormat(format);
-							onConfirm(format);
+						onClick={async () => {
+							// Never PNG for photos, even when Add beats the check by a few milliseconds.
+							const chosen = format === 'png' && (await pngCheck.current) ? DEFAULT_PHOTO_FORMAT : format;
+							// A fallback the person did not pick leaves their remembered choice alone.
+							if (!(fellBack.current && chosen === DEFAULT_PHOTO_FORMAT)) savePhotoFormat(chosen);
+							onConfirm(chosen);
 						}}
 					>
 						{`Add ${noun}`}

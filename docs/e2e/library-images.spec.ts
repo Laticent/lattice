@@ -487,6 +487,36 @@ for (const engine of [' @gecko', ' @webkit-tablet']) test(`@smoke adding a photo
 	expect(Math.abs(stored.bytes - jpeg) / jpeg).toBeLessThan(0.1);
 });
 
+// A REMEMBERED PNG IS NOT A CHOICE FOR PHOTOS, AND NOT FORGOTTEN BY THEM. Last time the person stored a screenshot as PNG;
+// now they add a camera photo. The dialog opens on the default instead of the greyed PNG, stores that, and leaves the
+// remembered PNG for the next screenshot (the grader of #4153, 2026-12-14).
+test('a remembered PNG falls back to the default for a photo and is still remembered after', async ({ page }) => {
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.evaluate(() => localStorage.setItem('lattice-photo-format', 'png'));
+	await openLibraryImages(page, 1440);
+	await page.evaluate(async () => {
+		const c = document.createElement('canvas');
+		c.width = 800;
+		c.height = 600;
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		g.fillStyle = '#26466d';
+		g.fillRect(0, 0, 800, 600);
+		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/jpeg', 0.9));
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], 'Bay.jpg', { type: 'image/jpeg' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	const dialog = page.getByRole('dialog', { name: /Add 1 photo/ });
+	await expect(dialog.getByRole('radio', { name: 'PNG' })).toBeDisabled();
+	await expect(dialog.getByRole('radio', { name: 'Keep original' })).toHaveAttribute('aria-checked', 'true');
+	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
+	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/jpeg');
+	expect(await page.evaluate(() => localStorage.getItem('lattice-photo-format')), 'the remembered PNG is kept for the next screenshot').toBe('png');
+});
+
 // PNG STAYS ON OFFER WHERE IT KEEPS SOMETHING: a PNG (a screenshot, a logo, anything see-through) can be stored as PNG.
 for (const engine of [' @gecko', ' @webkit-tablet']) test(`a PNG picture keeps PNG on offer and stores it as PNG${engine}`, async ({ page }) => {
 	await gotoStudio(page);

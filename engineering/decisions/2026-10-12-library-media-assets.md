@@ -141,7 +141,8 @@ shows its file dialog and a drag-and-drop onto the Library accepts the same type
   the highest that reads at or under the target; the same simulator then stored a q98 import at exactly q90. Chromium
   and Firefox read back exact (q1 to q100) and encode once. The probe is `docs/scripts/ios-safari/import-quality-probe.js`
   (`PROBE=import-quality`, run on the warm macOS harness). **PNG is not offered for camera photos** (the owner, iPhone,
-  2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG): when every picked file's bytes say JPEG or HEIC (`pngGainsNothing`),
+  2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG): when every picked file is a JPEG by its bytes or a HEIC by the browser's type or its name (`pngGainsNothing`; no
+  byte sniff reads HEIC),
   the dialog shows PNG disabled, with "No sharper than the original" and the measured cost, the way it shows WebP in a
   browser that cannot write it. A PNG, AVIF or WebP in the batch keeps PNG on offer: those can be see-through.
 - **Photos are re-encoded on import (before 2026-12-13).** JPEG and HEIC always go through a canvas: capped to a
@@ -193,8 +194,8 @@ the import's own encoder (`media-import.ts` `measureFormats`, a sample of up to 
 |---|---|---|
 | Keep original (default since 2026-11-13) | the file's pixels and type, metadata cut (`media-scrub.ts`), no resize; HEIC and AVIF become JPEG | largest |
 | JPEG (the default until 2026-11-13) | lossy at the source's own quality, at most 90 (q0.88 before 2026-12-13); a JPEG at its own size keeps its cleaned original when smaller; long edge at most 2560 px, transparency painted white | |
-| WebP | lossy q0.82, same cap, transparency kept; hidden where the browser cannot write WebP | about two thirds of JPEG |
-| PNG | lossless, same cap; a PNG already under the cap is kept as it is | several times JPEG for a photograph |
+| WebP | lossy q0.82, same cap, transparency kept; shown disabled ("Not in this browser") where the browser cannot write WebP | about two thirds of JPEG |
+| PNG | lossless, same cap; a PNG already under the cap is kept as it is; shown disabled ("No gain for photos") when every picked file is a camera photo (2026-12-14) | several times JPEG for a photograph |
 
 PNG is offered but not recommended for photographs: on a photo-like test image PNG was 5.1 MB at 1920 px and 8.3 MB at 2560 px
 against 0.9 and 1.3 MB for JPEG (synthetic proxy, `python3` + PIL; no real photos were reachable). The last choice is remembered.
