@@ -23,10 +23,9 @@ function latticeIosSaveElement(kind) {
 		return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && cs.visibility !== 'hidden' && cs.pointerEvents !== 'none' && !b.closest('[inert],[aria-hidden="true"]');
 	};
 	const buttons = (root) => [...(root || document).querySelectorAll('button')].filter(reachable);
-	const dialog = document.querySelector('[role="dialog"]');
 	if (kind === 'share') return buttons().find((b) => b.getAttribute('aria-label') === 'Share' || iosSaveText(b) === 'Share') || null;
-	if (kind === 'pdf') return buttons(dialog).find((b) => /^PDF\b/.test(iosSaveText(b))) || null;
-	if (kind === 'download') return buttons(dialog).find((b) => /^Download PDF/.test(iosSaveText(b)) && !b.disabled) || null;
+	if (kind === 'pdf') return buttons().find((b) => /^PDF\b/.test(iosSaveText(b))) || null;
+	if (kind === 'download') return buttons().find((b) => /^Download PDF/.test(iosSaveText(b)) && !b.disabled) || null;
 	if (kind === 'save') {
 		const toaster = document.querySelector('[data-sonner-toaster]');
 		return buttons(toaster).find((b) => iosSaveText(b) === 'Save') || null;
