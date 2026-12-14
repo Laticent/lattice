@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
+import { capQuotaAtUsage } from './storage-quota';
 
 // The storage vault on real engines (slice 1, engineering/decisions/2026-11-22-local-first-drive-storage.md §10).
 // The unit suite runs the vault over stand-ins; only a browser has a real OPFS, a real dedicated worker
@@ -218,9 +219,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		});
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next write is refused by the browser.
-			const cdp = await profile.newCDPSession(page);
-			const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
-			await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(page.url()).origin, quotaSize: usage });
+			await capQuotaAtUsage(profile, page);
 		} else {
 			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts, the same reason):
 			// the write's journal line is refused once, as a full disk refuses it. A purge appends no journal line, so the

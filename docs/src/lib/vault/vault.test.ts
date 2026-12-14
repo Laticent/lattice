@@ -16,21 +16,8 @@ import { idbIndex } from './idb-index';
 import { memoryBlobs, memoryIndex, openMemoryVault } from './memory';
 import { writeBlob } from './opfs-write';
 import { normalizePath, sha256 } from './path';
+import { mulberry32, text } from './seeded.test-helper';
 import type { Change, Rec, VaultHandle } from './types';
-
-const text = async (b: Blob) => new TextDecoder().decode(new Uint8Array(await b.arrayBuffer()));
-
-/** mulberry32: a seeded generator, so a failing run reproduces from its printed seed (HARD RULE #32). */
-function mulberry32(seed: number) {
-	let a = seed >>> 0;
-	return () => {
-		a = (a + 0x6d2b79f5) >>> 0;
-		let t = a;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
 
 /** Deterministic ids and clock, so records compare exactly. */
 function determinism() {

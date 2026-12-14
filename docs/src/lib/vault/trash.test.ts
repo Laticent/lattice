@@ -15,22 +15,11 @@ import { idbBlobs } from './idb-blobs';
 import { idbIndex } from './idb-index';
 import { type MemoryBlobStore, memoryBlobs, memoryIndex } from './memory';
 import { sha256 } from './path';
+import { mulberry32, text } from './seeded.test-helper';
 import type { Change, VaultHandle } from './types';
 
-const text = async (b: Blob) => new TextDecoder().decode(new Uint8Array(await b.arrayBuffer()));
 const enc = (s: string) => new TextEncoder().encode(s);
 const DAY = 24 * 60 * 60 * 1000;
-
-function mulberry32(seed: number) {
-	let a = seed >>> 0;
-	return () => {
-		a = (a + 0x6d2b79f5) >>> 0;
-		let t = a;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
 
 /** A clock that moves only when the test moves it, and seeded ids. */
 function determinism() {
@@ -210,16 +199,21 @@ for (const backing of BACKINGS) {
 	});
 }
 
+/** Two tabs: two vaults over one memory blob store and one IndexedDB index, under one lock and one clock. */
+async function twoTabs(name: string, blobs: BlobStore = memoryBlobs()) {
+	const index = idbIndex(`trash-${name}-${++dbn}`, new IDBFactory());
+	const locks = memoryLocks();
+	const clock = determinism();
+	const a = await openVault({ blobs, index, locks, ...clock });
+	const b = await openVault({ blobs, index, locks, ...clock });
+	return { blobs, clock, a, b };
+}
+
 describe('the Trash across tabs: two vaults, one store, one lock', () => {
 	for (const seed of [3, 11, 2026]) {
 		it(`two tabs sweeping, restoring and rewriting at once never free bytes a file holds, and purge each tombstone once (seed ${seed})`, async () => {
 			const rnd = mulberry32(seed);
-			const blobs = memoryBlobs();
-			const index = idbIndex(`trash-tabs-${seed}-${++dbn}`, new IDBFactory());
-			const locks = memoryLocks();
-			const clock = determinism();
-			const a = await openVault({ blobs, index, locks, ...clock });
-			const b = await openVault({ blobs, index, locks, ...clock });
+			const { blobs, clock, a, b } = await twoTabs(`tabs-${seed}`);
 			const N = 40;
 			for (let i = 0; i < N; i++) await a.write(`f${i}.md`, `body ${i % 7}`);
 			for (let i = 0; i < N; i++) {
@@ -300,12 +294,7 @@ describe('the IndexedDB index: no version change', () => {
 
 describe('the Trash across tabs: racing restores', () => {
 	it('two tabs restoring one file at once: exactly one brings it back, the other is told it exists', async () => {
-		const blobs = memoryBlobs();
-		const index = idbIndex(`trash-race-${++dbn}`, new IDBFactory());
-		const locks = memoryLocks();
-		const clock = determinism();
-		const a = await openVault({ blobs, index, locks, ...clock });
-		const b = await openVault({ blobs, index, locks, ...clock });
+		const { a, b } = await twoTabs('race');
 		for (let i = 0; i < 20; i++) {
 			await a.write('d.md', `round ${i}`);
 			await a.remove('d.md');
