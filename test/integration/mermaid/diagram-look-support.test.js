@@ -166,8 +166,9 @@ describe('C4 keeps the deck palette and still needs the label re-center', { skip
   test('a C4 box carries the palette fill, not Mermaid\'s stock navy', () => {
     const [r] = render(false, [C4], PALETTE);
     assert.ok(r.ok, 'the C4 fixture renders');
-    assert.match(r.svg, /c4-person[\s\S]*?fill:var\(--cat-1-pale\)/, 'the person box takes fillType0\'s token');
-    assert.match(r.svg, /c4-system[\s\S]*?fill:var\(--cat-2-pale\)/, 'the system box takes fillType1\'s token');
+    // `(?:(?!c4-)…)` stops a match at the next C4 element, so another box's fill cannot satisfy it.
+    assert.match(r.svg, /c4-person"(?:(?!c4-)[\s\S])*?fill:var\(--cat-1-pale\)/, 'the person box takes fillType0\'s token');
+    assert.match(r.svg, /c4-system"(?:(?!c4-)[\s\S])*?fill:var\(--cat-2-pale\)/, 'the system box takes fillType1\'s token');
     assert.doesNotMatch(r.svg, /#ABCDEF|#FEDCBA/i, 'no baked palette hex: a box frozen at one scheme breaks the dark toggle');
     assert.doesNotMatch(r.svg, /#08427B/i, 'no stock C4 navy survives');
   });
