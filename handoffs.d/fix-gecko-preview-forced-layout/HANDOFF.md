@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: gecko-forced-layout
 state: working
-updated: 2026-12-14T13:10:16Z
+updated: 2026-12-14T13:39:26Z
 budget: 0 agent runs (Opus)
 goal: end the Firefox forced-layout console line
-waits_on: "owner answer on the #4201 decision card; #4194 merging"
+waits_on: "#4194 merging"
 unblocks: none
 ---
 
@@ -19,7 +19,7 @@ unblocks: none
 Root cause found: Gecko Bug 2087325 (fixed in Firefox 162). A parent ResizeObserver makes Firefox 161 and earlier force-start layout in a loading subframe. Decision note committed; draft PR #4201; ❓ card posted (issuecomment-7699522430).
 
 ## Open questions
-- Limit #4194's allowance to Firefox 161 and earlier (recommended), upgrade Playwright to 1.66.0, or work around it in the Studio.
+None. Owner answered (relayed by the command center session_01DPMMjEdJoA1BcdPpUq9DMd, 2026-12-14 13:35Z): allow the line on Firefox 161 and earlier, fail on 162+; land after #4194 merges; one checker at most, effort low.
 
 ## Next steps, in order
 1. **P1 · Act on the owner's answer once #4194 merges**
