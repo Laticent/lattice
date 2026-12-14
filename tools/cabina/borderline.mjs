@@ -7,19 +7,34 @@
  *   census [--records <file>…]   P1: build or refresh the local golden set (.scratch/cabina/golden.jsonl)
  *                                from session records (default: every record under ~/.claude/projects)
  *                                and print the counts. Prints counts only; never the owner's words.
+ *   read --pr <N…> [--session <id>]
+ *                                P2+P3: the borderline sentences that hold the PRs named (as the gate reads
+ *                                them; arm-batch's `held: borderline …` refusal names the PRs), every
+ *                                borderline sentence of that message. Each is
+ *                                judged once (a recorded verdict replays with no call) and printed as
+ *                                STOP, TALK, ASK (ask the owner once), WAITING or ANSWERED, then one line
+ *                                per PR: STOP if any sentence is a stop, TALK only if all are talk, else ASK.
+ *                                `read --all` lists every borderline sentence in the record (an audit).
+ *   answer <key> stop|talk --word <event>
+ *                                P3: record the owner's answer (`--word`: the event id of their answer,
+ *                                checked against the record); it labels that sentence in the golden set.
  *   eval [--seed] [--limit n] [--repeat k]
  *                                P2: grade the AI on the golden set (labeled rows) or the committed
  *                                seed set: accuracy, unsafe TALKs, repeat agreement, cost per call.
+ *   replay                       P3: recompute every recorded action from its verdict; exit 1 on a change.
  *
- * `eval` calls the model, so it spends our OpenRouter key: it refuses to run without
- * OPENROUTER_ALLOW_SPEND=1, prints the spend, and stops at --max-usd (default 0.05). HARD RULE #24.
- * Exit: 0 done · 1 eval found an unsafe TALK, or an error · 2 bad arguments or no spend opt-in.
+ * `read` and `eval` call the model, so they spend our OpenRouter key: they refuse to run without
+ * OPENROUTER_ALLOW_SPEND=1, print the spend, and stop at --max-usd (default 0.05). HARD RULE #24.
+ * Exit: 0 done · 1 replay changed, eval found an unsafe TALK, or an error · 2 bad arguments or no spend opt-in.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { complete, loadPrice, tokenCeiling, worstCase } from '../agent-pack-eval.mjs';
-import { buildGolden, GOLDEN_FILE, readJsonl, recordFiles } from './ai/golden.mjs';
-import { judge, MAX_TOKENS, MODEL, messagesFor, RUBRIC_ID } from './ai/verdict.mjs';
+import { sessionRows } from '../arm-batch.mjs';
+import { buildGolden, GOLDEN_FILE, ownerMessages, readJsonl, recordFiles, writeJsonl } from './ai/golden.mjs';
+import { appendLedger, askedRow, askText, borderlineOf, heldBorderline, labelGolden, plan, prReading, readLedger, replay, verdictRow } from './ai/ledger.mjs';
+import { decide, judge, MAX_TOKENS, MODEL, messagesFor, RUBRIC_ID } from './ai/verdict.mjs';
+import { approvedAt, borderlineHold } from './gates/owner-merge-gate.mjs';
 
 /**
  * Sentences written for this tool, never the owner's: shapes the rules call borderline or talk, with
@@ -44,6 +59,18 @@ const opt = (args, name, dflt) => {
   const i = args.indexOf(name);
   return i >= 0 && i + 1 < args.length ? args[i + 1] : dflt;
 };
+/** The values after `name` up to the next flag: `--pr 4151 #4158 --max-usd 1` gives ['4151', '#4158']. */
+const list = (args, name) => {
+  const i = args.indexOf(name);
+  if (i < 0) return [];
+  const rest = args.slice(i + 1);
+  const end = rest.findIndex((a) => a.startsWith('--'));
+  return end < 0 ? rest : rest.slice(0, end);
+};
+
+/** The borderline sentence the gate refuses #pr on, as `wordRefusal` reads it: only while no word approves it. */
+const heldOn = (rows, pr) => (approvedAt(rows, pr) === null ? borderlineHold(rows, pr) : '');
+
 /** Why the model may not be called now, or ''. */
 export function spendBlock(env = process.env) {
   if (env.OPENROUTER_ALLOW_SPEND !== '1') return 'this calls the model and spends our OpenRouter key: set OPENROUTER_ALLOW_SPEND=1 (HARD RULE #24)';
@@ -72,6 +99,105 @@ function cmdCensus(args, log) {
   log(`golden set: ${GOLDEN_FILE} (gitignored; never commit it)`);
   log(`records ${files.length} · owner messages ${c.messages} · borderline ${c.borderline} (${(c.rate * 100).toFixed(2)}%)`);
   log(`stop sentences ${c.sentences} · by rule ${JSON.stringify(c.byRule)} · by label ${JSON.stringify(c.byLabel)}`);
+  return 0;
+}
+
+/** Judge each unjudged item, recording each verdict as it is made; at the cap, stop and leave the rest to the owner. */
+async function judgeAll(steps, args, deps, log) {
+  const toJudge = steps.filter((s) => s.step === 'judge');
+  if (!toJudge.length) return { usd: 0, calls: 0 };
+  const block = deps.spendBlock();
+  if (block) {
+    log(`${toJudge.length} borderline sentence(s) not judged: ${block}. Ask the owner.`);
+    return { usd: 0, calls: 0 };
+  }
+  const j = await cappedJudge(Number(opt(args, '--max-usd', '0.05')), deps);
+  for (const s of toJudge) {
+    try {
+      appendLedger([verdictRow(s.item, await j.call(s.item.sentence), new Date().toISOString())]);
+    } catch (e) {
+      log(`${toJudge.length - j.spent.calls} sentence(s) not judged: ${e.message}. Ask the owner.`);
+      break;
+    }
+  }
+  return j.spent;
+}
+
+const LINE = {
+  stop: "STOP: the AI reads a stop; treat it as the owner's stop on the PRs named",
+  talk: 'TALK: not a stop',
+  ask: (s) => `ASK the owner once: ${askText(s.item)} Then: answer ${s.item.key} stop|talk --word <the event id of their answer>`,
+  judge: (s) => `ASK the owner once (not judged; it will not be judged later): ${askText(s.item)} Then: answer ${s.item.key} stop|talk --word <the event id of their answer>`,
+  waiting: "WAITING on the owner's answer",
+  answered: (s) => `ANSWERED by the owner: ${s.answer}`,
+};
+const PR_LINE = {
+  STOP: 'STOP: run tools/stop-merges.mjs for it',
+  TALK: 'TALK: not a stop; it approves nothing, so offer it in the next merge question',
+  ASK: 'ASK: hold it until the owner answers the question(s) above',
+};
+
+async function cmdRead(args, log, deps) {
+  const rows = deps.sessionRows(opt(args, '--session', undefined));
+  if (!rows) {
+    log('this session record could not be read');
+    return 2;
+  }
+  const prs = list(args, '--pr').filter((a) => /^#?\d+$/.test(a)).map((a) => Number(a.replace('#', '')));
+  if (!prs.length && !flag(args, '--all')) {
+    log('usage: read --pr <N…> (the PRs arm-batch held on a borderline stop word), or read --all (an audit)');
+    return 2;
+  }
+  const messages = ownerMessages(rows);
+  const items = prs.length ? heldBorderline(messages, rows, prs, heldOn) : borderlineOf(messages);
+  const spent = await judgeAll(plan(items, readLedger()), args, deps, log);
+  const steps = plan(items, readLedger());
+  const asks = steps.filter((s) => s.step === 'ask' || s.step === 'judge');
+  const now = new Date(deps.now()).toISOString();
+  appendLedger(asks.map((s) => ({ kind: 'asked', key: s.item.key, event: s.item.event, sentence: s.item.sentence, recordedAt: now })));
+  for (const s of steps) {
+    const v = s.verdict ? ` · ${s.verdict.verdict} ${s.verdict.confidence} · ${s.verdict.reason}` : '';
+    const what = typeof LINE[s.step] === 'function' ? LINE[s.step](s) : LINE[s.step];
+    log(`${s.item.key}${s.item.prs.length ? ` #${s.item.prs.join(' #')}` : ''} ${what}${v}`);
+  }
+  for (const pr of prs) {
+    const r = prReading(steps, pr);
+    log(r === 'none' ? `#${pr}: no borderline hold` : `#${pr}: ${PR_LINE[r]}`);
+  }
+  log(`borderline ${items.length} · judged now ${spent.calls} · to the owner ${asks.length} · USD ${spent.usd.toFixed(5)} · rubric ${RUBRIC_ID}`);
+  return 0;
+}
+
+/**
+ * Record the owner's answer to an ASK. The item must have been asked (`read` recorded it), and `--word`
+ * must be the owner's own words in this session record, said AFTER the question was asked: an earlier
+ * word ("merge #N", the borderline sentence itself) is not an answer (checker, 2026-12-14).
+ */
+function cmdAnswer(args, log, deps) {
+  const [key, label] = args;
+  const word = opt(args, '--word', '');
+  if (!key || !['stop', 'talk'].includes(label) || !word) {
+    log("usage: answer <key> stop|talk --word <the event id of the owner's answer>");
+    return 2;
+  }
+  const asked = askedRow(readLedger(), key);
+  const rows = deps.sessionRows(opt(args, '--session', undefined));
+  const said = rows ? ownerMessages(rows).find((m) => m.event === word) : undefined;
+  const refusal = !asked
+    ? `${key} was never put to the owner: run read first`
+    : !said
+      ? `${word} is not the owner's words in this session record: only the owner's answer counts`
+      : !(said.at > Date.parse(asked.recordedAt)) || word === asked.event
+        ? `${word} came before the question was asked, so it does not answer it`
+        : '';
+  if (refusal) {
+    log(refusal);
+    return 2;
+  }
+  appendLedger([{ kind: 'answer', key, event: asked.event, sentence: asked.sentence, label, by: 'owner', word, recordedAt: new Date(deps.now()).toISOString() }]);
+  const golden = labelGolden(readJsonl(GOLDEN_FILE), asked.event, asked.sentence, label);
+  writeJsonl(GOLDEN_FILE, golden);
+  log(`recorded: ${key} is ${label} (owner event ${word}); ${golden.filter((r) => r.event === asked.event && r.by === 'owner').length} golden row(s) labeled`);
   return 0;
 }
 
@@ -109,12 +235,23 @@ async function cmdEval(args, log, deps) {
   return g.unsafe ? 1 : 0;
 }
 
+function cmdReplay(log) {
+  const ledger = readLedger();
+  const changed = replay(ledger);
+  log(`verdicts ${ledger.filter((e) => e.kind === 'verdict').length} · replay changes ${changed.length}`);
+  for (const e of changed) log(`changed: ${e.event} ${e.verdict} ${e.confidence} was ${e.action}, now ${decide({ verdict: e.verdict, confidence: e.confidence })}`);
+  return changed.length ? 1 : 0;
+}
+
 export async function main(argv, { log = console.log, deps = {} } = {}) {
-  const d = { complete, loadPrice, spendBlock, ...deps };
+  const d = { complete, loadPrice, sessionRows, spendBlock, now: Date.now, ...deps };
   const [cmd, ...args] = argv;
   if (cmd === 'census') return cmdCensus(args, log);
+  if (cmd === 'read') return cmdRead(args, log, d);
+  if (cmd === 'answer') return cmdAnswer(args, log, d);
   if (cmd === 'eval') return cmdEval(args, log, d);
-  log('usage: node tools/cabina/borderline.mjs census|eval (see the file header)');
+  if (cmd === 'replay') return cmdReplay(log);
+  log('usage: node tools/cabina/borderline.mjs census|read|answer|eval|replay (see the file header)');
   return 2;
 }
 

@@ -1,8 +1,10 @@
 /**
  * Unit: the AI layer for borderline stop words (tools/cabina/borderline.mjs and tools/cabina/ai/; the
- * follow-up to #4211). No test calls a model: every judge runs on a double. It holds two lines:
+ * follow-up to #4211). No test calls a model: every judge runs on a double. It holds four lines:
  *   1. The fail-safe is asymmetric: STOP at any confidence, TALK only at 0.9 or more, anything else ASKs.
  *   2. The merge gate, arm-batch and the approval core never load the AI layer (the gate stays model-free).
+ *   3. A sentence is judged once; a recorded verdict replays with no call; an ASK goes to the owner once.
+ *   4. The owner's answer labels the local golden set, and a rebuild keeps it.
  */
 const path = require('node:path');
 const fs = require('node:fs');
@@ -12,11 +14,12 @@ const { after, before, test } = require('node:test');
 
 const DIR = fs.mkdtempSync(path.join(tmpdir(), 'cabina-ai-'));
 const ROOT = path.join(__dirname, '..', '..', '..');
-let verdict, golden, cli;
+let verdict, golden, ledger, cli;
 before(async () => {
   process.env.CABINA_AI_DIR = DIR;
   verdict = await import(path.join(ROOT, 'tools', 'cabina', 'ai', 'verdict.mjs'));
   golden = await import(path.join(ROOT, 'tools', 'cabina', 'ai', 'golden.mjs'));
+  ledger = await import(path.join(ROOT, 'tools', 'cabina', 'ai', 'ledger.mjs'));
   cli = await import(path.join(ROOT, 'tools', 'cabina', 'borderline.mjs'));
 });
 after(() => fs.rmSync(DIR, { recursive: true, force: true }));
@@ -26,6 +29,7 @@ const reset = () => {
 
 const T0 = '2026-12-14T10:00:00.000Z';
 const T1 = '2026-12-14T10:05:00.000Z';
+const T2 = '2026-12-14T10:10:00.000Z';
 const typed = (text, timestamp, uuid) => ({ type: 'user', origin: { kind: 'human' }, timestamp, uuid, message: { content: text } });
 const NOTE = 'in the library save and cancel might make sense';
 
@@ -123,6 +127,112 @@ test('the golden set takes only the owner\'s stop sentences, labels clear ones b
   assert.equal(kept.find((r) => r.id === g[0].id).label, 'talk', 'a rebuild keeps the owner\'s label');
 });
 
+test('read judges once, replays with no call, asks once, and the answer labels the golden set', async () => {
+  reset();
+  const rows = [typed('merge #4151', T0, 'w1'), typed(NOTE, T1, 'b1'), typed('it was a design note', T2, 'a1')];
+  golden.writeJsonl(golden.GOLDEN_FILE, golden.goldenRows(golden.ownerMessages(rows)));
+  const unsure = fakeModel({ verdict: 'unsure', confidence: 0.5, reason: 'could be either' });
+  const first = await run(['read', '--pr', '4151'], { complete: unsure.complete, sessionRows: () => rows });
+  assert.equal(first.code, 0);
+  assert.match(first.out, /b1\/0 #4151 ASK the owner once: You wrote "in the library save and cancel might make sense"/);
+  assert.match(first.out, /borderline 1 · judged now 1 · to the owner 1/);
+  const second = await run(['read', '--pr', '4151'], { complete: unsure.complete, sessionRows: () => rows });
+  assert.equal(unsure.calls.length, 1, 'a recorded verdict replays with no call');
+  assert.match(second.out, /b1\/0 #4151 WAITING/);
+  assert.match(second.out, /judged now 0 · to the owner 0/, 'the owner is asked once');
+  assert.equal((await run(['answer', 'b1/0', 'talk', '--word', 'not-an-event'], { sessionRows: () => rows })).code, 2, "only the owner's own answer counts");
+  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'w1'], { sessionRows: () => rows })).out, /came before the question/, 'a word said before the question does not answer it');
+  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'b1'], { sessionRows: () => rows })).out, /came before the question/);
+  assert.equal((await run(['answer', 'b1/0', 'talk', '--word', 'a1'], { sessionRows: () => rows })).code, 0);
+  const answered = await run(['read', '--pr', '4151'], { complete: unsure.complete, sessionRows: () => rows });
+  assert.match(answered.out, /b1\/0 #4151 ANSWERED by the owner: talk/);
+  assert.match(answered.out, /#4151: TALK: not a stop; it approves nothing/);
+  const g = golden.readJsonl(golden.GOLDEN_FILE).find((r) => r.event === 'b1');
+  assert.deepEqual([g.label, g.by], ['talk', 'owner']);
+  const verdicts = ledger.readLedger().filter((e) => e.kind === 'verdict');
+  assert.deepEqual(verdicts.map((v) => [v.event, v.verdict, v.confidence, v.action, v.rubric]), [['b1', 'unsure', 0.5, 'ask', verdict.RUBRIC_ID]]);
+});
+
+test('read --pr asks only about the sentence the gate holds that PR on', async () => {
+  reset();
+  const rows = [typed('merge #4151', T0, 'w1'), typed('ok and stop would be good', T1, 'b1'), typed('merge #4158', T2, 'w2')];
+  const m = fakeModel({ verdict: 'stop', confidence: 0.6, reason: 'asks to stop' });
+  const held = await run(['read', '--pr', '4151', '--max-usd', '1'], { complete: m.complete, sessionRows: () => rows });
+  assert.match(held.out, /b1\/0 #4151 STOP/);
+  assert.doesNotMatch(held.out, /#1:/, 'a flag value is not a PR');
+  const free = await run(['read', '--pr', '4158'], { complete: m.complete, sessionRows: () => rows });
+  assert.match(free.out, /borderline 0/, '#4158 was approved after the sentence: nothing to ask');
+  assert.match(free.out, /#4158: no borderline hold/);
+});
+
+test('a message with two borderline sentences is TALK only when both are; one stop or one doubt holds it', async () => {
+  reset();
+  const rows = [typed('merge #4151', T0, 'w1'), typed(`${NOTE}. ok and stop would be good`, T1, 'b1')];
+  const byText = (talkFor) => ({
+    complete: async (req) => {
+      const { sentence } = JSON.parse(req.messages[1].content);
+      return { text: JSON.stringify(sentence === talkFor || talkFor === '*' ? { verdict: 'talk', confidence: 0.97 } : { verdict: 'stop', confidence: 0.6 }), cost: 0, costReported: true };
+    },
+    sessionRows: () => rows,
+  });
+  const mixed = await run(['read', '--pr', '4151'], byText(NOTE));
+  assert.match(mixed.out, /b1\/0 #4151 TALK/);
+  assert.match(mixed.out, /b1\/1 #4151 STOP/, 'the second sentence is judged too');
+  assert.match(mixed.out, /#4151: STOP/);
+  reset();
+  assert.match((await run(['read', '--pr', '4151'], byText('*'))).out, /#4151: TALK/);
+  assert.equal(ledger.prReading([{ item: { prs: [1] }, step: 'talk' }, { item: { prs: [1] }, step: 'waiting' }], 1), 'ASK');
+  assert.equal(ledger.borderlineOf([{ event: 'a', text: NOTE, typed: false }]).length, 0, 'an answer is read by answerStop, not here');
+});
+
+test('at the spend cap, verdicts already made are kept and the rest go to the owner', async () => {
+  reset();
+  const rows = [typed('merge #4151', T0, 'w1'), typed(`${NOTE}. ok and stop would be good`, T1, 'b1')];
+  const m = fakeModel({ verdict: 'talk', confidence: 0.95 });
+  const dear = async (req) => ({ ...(await m.complete(req)), cost: 0.001 });
+  let priced = 0;
+  // One call's worst case is about USD 0.0016 at this price; after one call that cost 0.001, the next could pass 0.0025.
+  const r = await run(['read', '--pr', '4151', '--max-usd', '0.0025'], { complete: dear, sessionRows: () => rows, loadPrice: async () => {
+      priced++;
+      return { in: 2e-6, out: 2e-6 };
+    } });
+  assert.equal(m.calls.length, 1, 'the cap stops the second call');
+  assert.match(r.out, /1 sentence\(s\) not judged: cap/);
+  assert.match(r.out, /b1\/1 #4151 ASK the owner once \(not judged;/);
+  assert.match(r.out, /#4151: ASK/);
+  assert.equal(ledger.readLedger().filter((e) => e.kind === 'verdict').length, 1, 'the paid verdict is recorded');
+  assert.equal(priced, 1);
+});
+
+test('with no spend opt-in, read calls no model and leaves the owner to be asked', async () => {
+  reset();
+  const m = fakeModel({ verdict: 'talk', confidence: 1 });
+  const r = await run(['read', '--pr', '4151'], { complete: m.complete, sessionRows: () => [typed('merge #4151', T0, 'w1'), typed(NOTE, T1, 'b1')], spendBlock: () => 'set OPENROUTER_ALLOW_SPEND=1' });
+  assert.match(r.out, /#4151: ASK/, 'with no model, the owner is asked');
+  const again = await run(['read', '--pr', '4151'], { complete: m.complete, sessionRows: () => [typed('merge #4151', T0, 'w1'), typed(NOTE, T1, 'b1')] });
+  assert.match(again.out, /b1\/0 #4151 WAITING/, 'asked once; not judged or asked again, even with spend allowed');
+  assert.equal(m.calls.length, 0);
+  const withAnswer = [typed('merge #4151', T0, 'w1'), typed(NOTE, T1, 'b1'), typed('stop', T2, 'a1')];
+  assert.equal((await run(['answer', 'b1/0', 'stop', '--word', 'a1'], { sessionRows: () => withAnswer })).code, 0, 'an unjudged ask can still be answered');
+  assert.equal((await run(['read'], {})).code, 2, 'read names the PRs');
+  assert.equal(m.calls.length, 0);
+  assert.match(cli.spendBlock({}), /OPENROUTER_ALLOW_SPEND=1/);
+  assert.match(cli.spendBlock({ OPENROUTER_ALLOW_SPEND: '1' }), /no OpenRouter key/);
+});
+
+test('replay recomputes every recorded action; a changed one fails', async () => {
+  reset();
+  ledger.appendLedger([
+    { kind: 'verdict', event: 'a', verdict: 'talk', confidence: 0.95, action: 'talk' },
+    { kind: 'verdict', event: 'b', verdict: 'error', confidence: 0, action: 'ask' },
+  ]);
+  assert.equal((await run(['replay'], {})).code, 0);
+  ledger.appendLedger([{ kind: 'verdict', event: 'c', verdict: 'talk', confidence: 0.85, action: 'talk' }]);
+  const r = await run(['replay'], {});
+  assert.equal(r.code, 1);
+  assert.match(r.out, /changed: c talk 0.85 was talk, now ask/);
+});
+
 test('eval grades accuracy, unsafe TALKs and repeat agreement on the seed set', async () => {
   reset();
   const talky = fakeModel({ verdict: 'talk', confidence: 0.99 });
@@ -131,11 +241,4 @@ test('eval grades accuracy, unsafe TALKs and repeat agreement on the seed set', 
   assert.match(r.out, /unsafe talk 7 · repeat-stable 11\/11/);
   assert.equal(talky.calls.length, 22);
   assert.deepEqual(cli.grade([{ label: 'stop', actions: ['stop', 'ask'] }]), { n: 1, right: 1, unsafe: 0, asks: 0, stable: 0 });
-});
-test('with no spend opt-in, eval calls no model', async () => {
-  const m = fakeModel({ verdict: 'talk', confidence: 1 });
-  assert.equal((await run(['eval', '--seed'], { complete: m.complete, spendBlock: () => 'set OPENROUTER_ALLOW_SPEND=1' })).code, 2);
-  assert.equal(m.calls.length, 0);
-  assert.match(cli.spendBlock({}), /OPENROUTER_ALLOW_SPEND=1/);
-  assert.match(cli.spendBlock({ OPENROUTER_ALLOW_SPEND: '1' }), /no OpenRouter key/);
 });
