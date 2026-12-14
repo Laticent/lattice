@@ -975,4 +975,13 @@ for (const engine of ['', ' @webkit-phone'])
 		const name = dialog.getByLabel('Name', { exact: true });
 		await name.focus();
 		await expect.poll(async () => (await name.boundingBox())?.y ?? 0, { message: 'the focused field is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
+		// And the way back up: from the end, focus the first field. It must come in below the picture, not under it.
+		await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (el) el.scrollTop = el.scrollHeight;
+		});
+		const description = dialog.getByLabel('Description', { exact: true });
+		await description.focus();
+		await expect.poll(async () => (await description.boundingBox())?.y ?? 0, { message: 'the field focused on the way up is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
 	});
