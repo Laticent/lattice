@@ -67,7 +67,7 @@ test('the kit ships both modules as byte copies; the kit build refuses a stale o
     assert.deepEqual(kit.assembleKit(tmp).errors, [], 'a faithful copy of the kit is clean');
     const [rel, from] = kit.SHARED[0];
     fs.writeFileSync(path.join(tmp, rel), `${fs.readFileSync(path.join(ROOT, from), 'utf8')}// drift\n`);
-    assert.match(kit.assembleKit(tmp).errors.join('\n'), new RegExp(`${rel.replace(/[.]/g, '\\.')}: stale copy of ${from}`));
+    assert.ok(kit.assembleKit(tmp).errors.join('\n').includes(`${rel}: stale copy of ${from}`), 'a drifted copy is refused');
     fs.rmSync(path.join(tmp, rel));
     assert.doesNotMatch(kit.assembleKit(tmp).errors.join('\n'), /stale copy/, 'a fixture kit without the copy is not held to it');
     assert.match(kit.staleShared().join('\n') || 'real kit clean', /real kit clean/);
