@@ -1,0 +1,209 @@
+// The edit session (engineering/decisions/2026-10-27-filo-undo-history.md §2.1): `begin(label, origin)` → `done` or
+// `cancel`. Cancel puts back exactly the session's own changes and keeps other origins' writes, or refuses when another
+// write touched the session's text. The fuzz arm checks it against a reference model that knows nothing of regions:
+// every character carries who wrote it, and a cancel must equal the text with the session's characters taken out and
+// the characters it deleted put back.
+import { describe, expect, it } from 'vitest';
+import { History } from './history';
+
+const at = (h: History, from: number, to: number, insert: string, origin: string) => h.commit({ base: h.head, edits: [{ from, to, insert }], label: 'Typing', origin });
+
+describe('an edit session', () => {
+	it('is one step, with no quiet timeout, and done keeps it', () => {
+		let t = 0;
+		const h = new History('d', 'link: a', { now: () => t });
+		const s = h.begin('Link edit', 'link');
+		at(h, 6, 7, 'b', 'link');
+		t += 60_000; // far past the 2 s a drag group waits
+		at(h, 7, 7, 'c', 'link');
+		s.done();
+		expect(h.text).toBe('link: bc');
+		expect(h.steps().map((x) => x.label)).toEqual(['Link edit']);
+		expect(s.open).toBe(false);
+		h.undo();
+		expect(h.text).toBe('link: a');
+	});
+
+	it('cancel puts back only its own changes, keeps another origin’s, and is one undoable step', () => {
+		const h = new History('d', 'title\n\nlink: a');
+		const s = h.begin('Link edit', 'link');
+		at(h, 13, 14, 'https://x', 'link');
+		at(h, 0, 5, 'Heading', 'compose'); // someone else, elsewhere, mid-session
+		at(h, h.text.length, h.text.length, '/y', 'link');
+		expect(h.text).toBe('Heading\n\nlink: https://x/y');
+		expect(s.cancel('Discard link edit')).toEqual({ ok: true, id: expect.any(Number) });
+		expect(h.text).toBe('Heading\n\nlink: a');
+		expect(h.state().undoLabel).toBe('Discard link edit');
+		h.undo(); // Undo on the toast brings the edit back
+		expect(h.text).toBe('Heading\n\nlink: https://x/y');
+	});
+
+	it('refuses to cancel when another write touched its text, and changes nothing', () => {
+		const h = new History('d', 'link: a');
+		const s = h.begin('Link edit', 'link');
+		at(h, 6, 7, 'bcd', 'link');
+		at(h, 7, 8, 'X', 'peer'); // inside the session's text
+		const before = h.text;
+		expect(s.cancel()).toEqual({ ok: false, reason: 'conflict' });
+		expect(h.text).toBe(before);
+		expect(s.open).toBe(false);
+	});
+
+	it('refuses when another write lands right against its text: which side wins would be a guess', () => {
+		const h = new History('d', 'link: abc');
+		const s = h.begin('Link edit', 'link');
+		at(h, 6, 9, '', 'link'); // the session deleted "abc"
+		at(h, 6, 6, 'Z', 'peer'); // a peer types exactly there: "Zabc" or "abcZ" after a cancel?
+		expect(s.cancel()).toEqual({ ok: false, reason: 'conflict' });
+		expect(h.text).toBe('link: Z');
+	});
+
+	it('refuses after an undo moved the history under it', () => {
+		const h = new History('d', 'a');
+		const s = h.begin('Edit', 'p');
+		at(h, 1, 1, 'b', 'p');
+		h.undo();
+		expect(s.cancel()).toEqual({ ok: false, reason: 'conflict' });
+	});
+
+	it('a cancel with nothing left to put back records nothing', () => {
+		const h = new History('d', 'a');
+		const s = h.begin('Edit', 'p');
+		at(h, 1, 1, 'b', 'p');
+		at(h, 1, 2, '', 'p'); // typed and taken back
+		const steps = h.steps().length;
+		expect(s.cancel()).toEqual({ ok: true, id: null });
+		expect(h.steps().length).toBe(steps);
+	});
+
+	it('a newer begin ends the old one as done; a stale handle refuses', () => {
+		const h = new History('d', 'a');
+		const s1 = h.begin('One', 'p');
+		at(h, 1, 1, 'b', 'p');
+		const s2 = h.begin('Two', 'q');
+		expect(s1.open).toBe(false);
+		expect(s1.cancel()).toEqual({ ok: false, reason: 'closed' });
+		expect(s2.open).toBe(true);
+		expect(h.text).toBe('ab');
+	});
+
+	it('closeGroup from the host does not split the session’s step', () => {
+		const h = new History('d', 'a');
+		const s = h.begin('Edit', 'p');
+		at(h, 1, 1, 'b', 'p');
+		h.closeGroup();
+		at(h, 2, 2, 'c', 'p');
+		s.done();
+		expect(h.steps().map((x) => x.label)).toEqual(['Edit']);
+	});
+});
+
+// ── The reference model ───────────────────────────────────────────────────────────────────────────────────────────────
+// A character is { ch, by, gone }: `by` is 'base', 'own' or 'other'; `gone` marks a character the session deleted (a
+// tombstone, kept so the model knows what a cancel restores). Only visible characters are in the text. A cancel is
+// expected to succeed when no other write touched the session's characters (nor sat right against them), and then to
+// equal the text with own characters removed and tombstones revived.
+
+type Ch = { ch: string; by: 'base' | 'own' | 'other'; gone: boolean };
+
+function rng(seed: number) {
+	let s = seed;
+	return () => {
+		s = (s * 1103515245 + 12345) & 0x7fffffff;
+		return s / 0x7fffffff;
+	};
+}
+
+function fuzz(seed: number, ops: number): { cancelled: boolean; refused: boolean; checked: boolean } {
+	const r = rng(seed);
+	const int = (n: number) => Math.floor(r() * n);
+	const base = 'The quick brown fox jumps.';
+	const h = new History('d', base);
+	let model: Ch[] = [...base].map((ch) => ({ ch, by: 'base', gone: false }));
+	const visible = () => model.filter((c) => !c.gone);
+	const vis = () => visible().map((c) => c.ch).join('');
+	// The model index of visible position `p` (model.length for the end).
+	const idx = (p: number) => {
+		let n = 0;
+		for (let i = 0; i < model.length; i++) {
+			if (model[i].gone) continue;
+			if (n === p) return i;
+			n++;
+		}
+		return model.length;
+	};
+	let touched = false;
+	const s = h.begin('Edit', 'own');
+	for (let k = 0; k < ops; k++) {
+		const len = vis().length;
+		const from = int(len + 1);
+		const to = Math.min(len, from + (r() < 0.5 ? 0 : int(4)));
+		const own = r() < 0.6;
+		const insert = r() < 0.2 && to > from ? '' : 'xyz'.slice(0, 1 + int(3));
+		if (from === to && insert === '') continue;
+		// A write that leaves the text as it was is no write: history records nothing, so neither does the model.
+		const cur = vis();
+		if (cur.slice(0, from) + insert + cur.slice(to) === cur) continue;
+		// The model's side, before the write lands: does an other-write touch the session's characters?
+		const lo = idx(from);
+		const hi = idx(to);
+		if (!own) {
+			// The visible neighbors just outside [from, to), and everything (tombstones included) from the left neighbor to the right one.
+			const left = from > 0 ? idx(from - 1) : 0;
+			const right = to < len ? idx(to) : model.length - 1;
+			for (let i = left; i <= Math.min(right, model.length - 1); i++) {
+				const c = model[i];
+				if (c.gone || c.by === 'own') touched = true;
+			}
+		}
+		// Apply to the model: delete visible chars in [lo, hi), insert new ones before model index hi.
+		const next: Ch[] = [];
+		for (let i = 0; i < model.length; i++) {
+			if (i === hi) for (const ch of insert) next.push({ ch, by: own ? 'own' : 'other', gone: false });
+			const c = model[i];
+			if (i >= lo && i < hi && !c.gone) {
+				// A deleted character: the session's own text just goes; anything else the session deletes is a tombstone.
+				// Anything else (the session's own text, or another writer's delete) is gone for good.
+				if (own && c.by !== 'own') next.push({ ...c, gone: true });
+				continue;
+			}
+			next.push(c);
+		}
+		if (hi >= model.length) for (const ch of insert) next.push({ ch, by: own ? 'own' : 'other', gone: false });
+		model = next;
+		const res = at(h, from, to, insert, own ? 'own' : 'other');
+		expect(res.ok || res.reason === 'noop').toBe(true);
+		expect(h.text, `seed ${seed} op ${k}: history and model disagree`).toBe(vis());
+	}
+	const expected = model.filter((c) => c.by !== 'own').map((c) => c.ch).join('');
+	const before = h.text;
+	const out = s.cancel();
+	if (out.ok) {
+		// Untouched, a cancel must equal the model. Touched, it may still succeed: the tracker knows where the session's
+		// net change came to nothing (a "y" replaced with "y"), which the per-character model cannot see.
+		if (!touched) expect(h.text, `seed ${seed}: a successful cancel must equal the model`).toBe(expected);
+		return { cancelled: true, refused: false, checked: !touched };
+	}
+	expect(out.reason).toBe('conflict');
+	expect(h.text, `seed ${seed}: a refused cancel changes nothing`).toBe(before);
+	expect(touched, `seed ${seed}: refused, but no other write touched the session's text`).toBe(true);
+	return { cancelled: false, refused: true, checked: false };
+}
+
+describe('the edit session against the reference model', () => {
+	it('every cancel equals the model, and refuses only when another write touched its text (2,000 seeds)', () => {
+		let cancelled = 0;
+		let refused = 0;
+		let checked = 0;
+		for (let seed = 1; seed <= 2000; seed++) {
+			const r = fuzz(seed, 3 + (seed % 12));
+			if (r.cancelled) cancelled++;
+			if (r.refused) refused++;
+			if (r.checked) checked++;
+		}
+		// Both arms must actually run, or the test proves nothing.
+		expect(cancelled).toBeGreaterThan(200);
+		expect(refused).toBeGreaterThan(200);
+		expect(checked, 'untouched cancels compared against the model').toBeGreaterThan(200);
+	});
+});
