@@ -1,5 +1,5 @@
 ---
-title: 🦊 Studio · last Firefox console line
+title: 🦊 Firefox console line
 owner: John Luke Picard · session_01DPMMjHrMCnVYDjT3qmPXVB
 branch: fix/gecko-preview-forced-layout
 pr: 4201
@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-gecko-preview-forced-layout
 state: working
-updated: 2026-12-14T12:54:56Z
+updated: 2026-12-14T12:56:34Z
 budget: 0 agent runs (Opus)
 goal: end the Firefox forced-layout console line
 waits_on: "owner answer on the #4201 decision card; #4194 merging"
