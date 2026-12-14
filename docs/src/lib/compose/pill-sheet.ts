@@ -107,6 +107,11 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		const win = frame?.contentWindow;
 		const section = doc?.querySelector('section');
 		if (!doc || !win || !section) return adopted !== null;
+		// NOT WHILE THE FRAME IS STILL PARSING. Its tokens are not final yet, and reading its computed style forces a style
+		// flush in a document the parser has not finished (measured in Firefox 159: the one parent read in a loading
+		// preview frame). The frame's `load` schedules the next sync (ComposeView). Gecko's "Layout was forced before the
+		// page was fully loaded" warning has a second trigger this does not remove; see followups.d (Studio console noise).
+		if (doc.readyState === 'loading') return adopted !== null;
 		const rules = collectPillRules(Array.from(doc.styleSheets));
 		if (!rules.length) return adopted !== null;
 		const cs = win.getComputedStyle(section);
