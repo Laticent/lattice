@@ -29,6 +29,7 @@
 //   npm run bench / bench:check                    # the group inside the whole bench
 
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +53,8 @@ export const LENTE_BUDGETS = Object.freeze({
   'facts · watch dispatch, 20 watchers · 1,000 slides': 0.2,
   'facts · type() + 4 watched facts · 100 slides': 2,
   'facts · type() + 4 watched facts · 1,000 slides': 4.5,
+  'facts · cssModules on request (p50) · 100 slides': 15,
+  'facts · cssModules on request (p50) · 1,000 slides': 120,
 });
 
 const RUNS = 5;
@@ -166,6 +169,13 @@ function applyRun(openDeck, applyDeck, text0) {
   return pct(out, 0.95);
 }
 
+/** The style index a host serves (tools/style-needs-lattice.js), built once. */
+let builtIndex = null;
+function styleIndex() {
+  builtIndex ??= createRequire(import.meta.url)('../../tools/style-needs-lattice.js').buildLatticeIndex({ verified: false }).index;
+  return builtIndex;
+}
+
 /** A one-character edit at the middle slide of `doc`: the next Doc and its change. */
 function nudge(doc, k) {
   const u = doc.units[Math.floor(doc.units.length / 2)];
@@ -234,6 +244,19 @@ function factsRows(facts, openDeck, text) {
         return time(() => host.advance(next, change));
       })(r);
     }, 0.95],
+    // The CSS estimate, asked once per revision as a host asks it (on request, never per key), records already read.
+    ['cssModules on request (p50)', (_r) => {
+      const index = styleIndex();
+      const out = [];
+      let doc = openDeck(text);
+      for (let k = 0; k < 7; k++) {
+        const { doc: next } = nudge(doc, k);
+        facts.recordsFor(next);
+        out.push(time(() => facts.cssModulesEstimate(next, { index })));
+        doc = next;
+      }
+      return out.slice(2);
+    }, 0.5],
     // One key as a host with four watched facts pays it: type(), then advance().
     ['type() + 4 watched facts', (_r) => {
       const host = facts.createDeckFacts(openDeck(text));

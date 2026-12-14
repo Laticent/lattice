@@ -246,6 +246,11 @@
       "type": "list",
       "since": 1
     },
+    "cssModules": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
     "talkMinutes": {
       "tier": "derived",
       "type": "number",

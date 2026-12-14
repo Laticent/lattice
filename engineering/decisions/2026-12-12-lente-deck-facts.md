@@ -668,6 +668,33 @@ The owner answered every reader disagreement on 2026-12-12 (§8), so F3 settles 
 | F5 | **The CSS path**: `lattice css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
 | F6 | **`lattice facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
 
+### 7.1 As built (2026-12-14, PR #4141)
+
+The six slices are built in `lib/core/deck-facts.mjs`, `lib/cli/facts.mjs` and `lib/cli/css.mjs`. Where the build differs
+from the table above, and why:
+
+- **The folds read their own records, not `doc.facts()`.** That call fingerprints every slide (SHA-256 over its text) on
+  each revision, about 1.5 ms at 1,000 slides, which a key with a watched fact would pay every time. The folds keep one
+  record per slide per revision, read a slide's incoming carry from the adapter's `state.carry`, and reuse every record a
+  change did not touch. A test holds the records equal to `doc.facts()` over 300 random edits. The hook stays, installed by
+  deck-facts when it loads, so the Studio's startup path carries no facts reader.
+- **The lens tag is read in the adapter's one settings pass**, beside class and hide: the lens carrier's field read cost
+  110 µs a slide. It equals the carrier on every corpus slide.
+- **Style tokens are on request** (`slide(id).tokens`, `cssModulesEstimate`), not in the slide record: the Markdown scan
+  is the costliest reader, and only the CSS path asks for it (§4.1).
+- **`slide.role` is not built**: §2.2 names it without a meaning. Adding it is additive (§3 rule 2).
+- **F6 was built before F5**: its CLI is deck-facts' second consumer, which the structure check's `lib/core`
+  single-consumer ceiling asks a new file to have.
+- **`lattice css` renders through the plain `.html` export** (its per-file prune and computed-style gate), so it needs no
+  matcher of its own. The non-default theme question (§5): answered yes; the theme's tokens are in the pruned sheet.
+  Measured: 114 slides of 14 sampled decks render pixel-identical with the pruned sheet.
+- **Kept, not deleted:** the Studio's deck-chip count (`studio-store.ts`), on the startup path, where deck-facts would ship
+  every reader; it already reads Lente's pages. The style loader's `warm` hint: the estimate needs a module's tags too
+  (the chart module wants the `svg` the engine draws), so it would stop prefetching charts.
+- **Waiting for PR #4137**, which holds the files they touch: the `facts` and `css` dispatch in `lattice.js` (with the
+  changeset); `slideClassDirectives` (lint-core.js) and `commentClassReader` (lente/index.ts); the `.lattice` title rule
+  (lattice.js); `divider light` (agenda-autofill.js with lint-core.js); lint's `splitsOnHeadings`.
+
 ## 8. Questions for the owner, answered
 
 The owner answered all eight on 2026-12-12, in the Lente desk's session by the question tool (Q6 to Q8 recorded on #4063,

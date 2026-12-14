@@ -30,8 +30,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { classEntries } from '../lib/core/class-entries.mjs';
-import { deckSetting } from '../lib/core/deck-facts.mjs';
+import { cssModulesEstimate, deckSetting } from '../lib/core/deck-facts.mjs';
 import { frontMatterBlockMatch } from '../lib/core/front-matter-block.mjs';
+import { openDeck } from '../lib/core/lente-host.mjs';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -216,9 +217,14 @@ async function auditDeck(browser, deck, tmp) {
   const matchedBytes = await page.evaluate(pageTruth, { mods: modules.map((m) => m.text), readProps });
   const truth = matchedBytes.map((b) => b !== 0); // -1 (unparseable) counts as used
   const hint = hintFlags(markdownTokens(md));
+  // The deck facts estimate (lib/core/deck-facts.mjs `cssModulesEstimate`): the source-side prediction a live loader would
+  // use, which must fail closed. Its misses against the selector truth are the deck facts note's F5 proof (§5, §7).
+  const est = new Set(cssModulesEstimate(openDeck(md), { index, runtime }).value);
+  const factsNeed = index.map((_, k) => est.has(k));
   const fn = (flags) => flags.map((f, i) => (truth[i] && !f ? i : -1)).filter((i) => i >= 0);
   const fnHtml = fn(need);
   const fnHint = fn(hint);
+  const fnFacts = fn(factsNeed);
   Object.assign(r, {
     ok: true,
     modules: modules.length,
@@ -238,6 +244,10 @@ async function auditDeck(browser, deck, tmp) {
     hintBytes: sum(hint),
     hintFalseNegatives: fnHint.map((i) => modules[i].id),
     hintFalseNegativeBytes: sum(modules.map((_, i) => fnHint.includes(i))),
+    factsModules: factsNeed.filter(Boolean).length,
+    factsBytes: sum(factsNeed),
+    factsFalseNegatives: fnFacts.map((i) => modules[i].id),
+    factsFalseNegativeBytes: sum(modules.map((_, i) => fnFacts.includes(i))),
     elements: await page.evaluate(() => document.querySelectorAll('section, section *').length),
   });
   if (gate) {
@@ -273,7 +283,8 @@ async function auditDeck(browser, deck, tmp) {
 
 // ---- main ------------------------------------------------------------------------------------------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'style-needs-'));
-const browser = await (engine === 'webkit' ? webkit : chromium).launch();
+// `CHROME_PATH` (the CLI's own variable) points Chromium at an installed browser when the pinned Playwright's is absent.
+const browser = await (engine === 'webkit' ? webkit : chromium).launch(engine !== 'webkit' && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const results = [];
 let next = 0;
 const worker = async () => {
@@ -313,6 +324,8 @@ console.log(`  false negatives   ${ok.reduce((a, r) => a + r.htmlFalseNegatives.
 console.log(`  scan cost         median ${med(ok.map((r) => r.verifiedMs))} ms in the page (token filter, then querySelector on the met alternatives)`);
 console.log(`hints alone load    median ${kb(med(ok.map((r) => r.hintBytes)))}`);
 console.log(`  false negatives   ${ok.reduce((a, r) => a + r.hintFalseNegatives.length, 0)} modules across ${ok.filter((r) => r.hintFalseNegatives.length).length} decks (${kb(ok.reduce((a, r) => a + r.hintFalseNegativeBytes, 0))} of CSS missing in total)`);
+console.log(`deck facts estimate median ${kb(med(ok.map((r) => r.factsBytes)))} (${med(ok.map((r) => r.factsModules))} modules)`);
+console.log(`  false negatives   ${ok.reduce((a, r) => a + r.factsFalseNegatives.length, 0)} modules across ${ok.filter((r) => r.factsFalseNegatives.length).length} decks (${kb(ok.reduce((a, r) => a + r.factsFalseNegativeBytes, 0))} of CSS missing in total)`);
 if (gate) {
   const bad = ok.filter((r) => r.gate && Object.values(r.gate).some((x) => x.differing > 0));
   console.log(`custom-property sets differing (informational): ${ok.filter((r) => r.tokensDiffering > 0).length} of ${ok.length} decks`);

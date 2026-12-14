@@ -396,3 +396,34 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     assert.deepEqual(t.panes, []);
   });
 });
+
+// ── F5: the CSS estimate, which fails closed (§5) ─────────────────────────────
+
+const { cssModulesEstimate } = await import('../../../lib/core/deck-facts.mjs');
+const { buildLatticeIndex } = require('../../../tools/style-needs-lattice.js');
+
+describe('deck facts: cssModules, an estimate that folds what a per-slide scan misses (§5)', () => {
+  const built = buildLatticeIndex({ verified: false });
+  const ids = (doc, o = {}) => cssModulesEstimate(doc, { index: built.index, ...o }).value.map((k) => built.modules[k].id);
+  it('is always an estimate, and needs the host\'s style index', () => {
+    const a = cssModulesEstimate(openDeck('# A\n'), { index: built.index });
+    assert.equal(a.estimate, true);
+    assert.throws(() => cssModulesEstimate(openDeck('# A\n'), {}), /needs the style index/);
+  });
+  it('a pane\'s component counts, though no slide names it', () => {
+    const deck = '<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=kpi} -->\n\n### A\n\n1. 4%\n   - up\n\n<!-- @meta{pane=list} -->\n\n### B\n\nwords\n';
+    assert.ok(ids(openDeck(deck)).includes('component:kpi'));
+  });
+  it('a lens member\'s carried class counts, though the carry sits outside the lens', () => {
+    const deck = '---\nlenses:\n  e: { label: "E", base: none }\n---\n\n<!-- @meta{divider, carry} -->\n\n# Part\n\n---\n\n<!-- @meta{lens=e} -->\n\n# Inside\n';
+    assert.ok(ids(openDeck(deck), { lens: 'e' }).includes('component:divider'));
+  });
+  it('the front matter\'s own tokens count: a finish the deck sets in front matter', () => {
+    const plain = new Set(ids(openDeck('# A\n')));
+    const finished = ids(openDeck('---\nfinish: atrium\n---\n\n# A\n'));
+    assert.ok(finished.some((id) => /finish/.test(id) && !plain.has(id)), finished.filter((id) => /finish/.test(id)).join(' '));
+  });
+  it('a lens the deck lacks is absent', () => {
+    assert.deepEqual(cssModulesEstimate(openDeck('# A\n'), { index: built.index, lens: 'nope' }), { absent: true });
+  });
+});
