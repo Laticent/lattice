@@ -3,124 +3,147 @@ title: Pentimento
 description: A philosophy of interaction for any tool. Every mark can be taken back, so the tool acts first and asks only when it cannot.
 ---
 
-**Every mark can be taken back, so the tool acts first and asks only when it cannot.**
+Every mark can be taken back, so the tool acts first and asks only when
+it cannot. That one line decides what a button says, what Escape does,
+when a dialog appears, and how deletes and suggestions behave. It isn't
+a rule for one app. It holds for any tool people make things in.
 
-That one line decides what a button says, what Escape does, when a dialog
-appears, and how deletes, suggestions and settings behave. It holds for any
-tool people make things in, not only Lattice.
+## The word
 
-*Pentimento* is Italian, from *pentirsi*, "to change one's mind." In painting,
-a pentimento is an earlier stroke the artist painted over. Sometimes you can
-still see it beneath the finished picture. The painter changed course without
-starting again, and the canvas kept the history. A good tool lets people work
-the same way.
+*Pentimento* is Italian, from *pentirsi*, "to change one's mind." In a
+painting, it's an earlier stroke the artist painted over. Look closely
+at an old canvas and you can sometimes still see it underneath: an arm
+that was raised, then lowered; a head turned the other way. The painter
+changed course without starting again, and the picture kept the history.
 
-It sits beside **Filo**, the thread of Undo. Filo is what makes the promise
-true: because it can walk back any mark in the document, the tool has no
-reason to stop and ask there.
+That's the whole idea. A good tool lets you work the way a painter does
+— boldly, because nothing you do is final until you say so. Pentimento
+sits beside **Filo**, the thread of Undo that runs through everything
+you do in a document. Filo is what makes the promise true. Because it
+can walk back any mark in the document, the tool has no reason to stop
+and ask.
 
-## One question
+## 1. Ask one question
 
-Ask it of every moment where a tool might interrupt someone:
+Most software interrupts you out of nervousness. *Are you sure?* it asks,
+about something you just decided, and you click Yes without reading,
+because you were sure. You've learned to click through, and so has
+everyone. The warning protects no one.
 
-> **Can Undo take this back?**
+So ask a different question, of every moment where a tool might
+interrupt someone: **can Undo take this back?**
 
-If the answer is yes, act now and let Undo be the safety net. If the answer
-is no, or the act touches other people, that is the one place a question
-earns its cost.
+If it can, act now and let Undo be the safety net. If it can't, or the
+act touches other people, that is the one place a question earns its
+cost. Everything else on this page follows from that.
 
-## Four kinds of action
+## 2. There are four kinds of action
 
-Every action is one of four kinds. The kind sets the buttons, and for a panel, what closing does.
+Every action a tool offers falls into one of four kinds. Name the kind
+and you've named the buttons, and for a panel, what closing it does.
 
-### Live: *Tratto*, the stroke
+**Live — *Tratto*, the stroke.** The change lands as you make it, the way
+a brushstroke lands on the canvas. There's no Save, because there's
+nothing to save: Undo already holds it. When you're finished, **Done**
+closes the panel, and Escape, Back or a tap outside close it the same
+way, keeping what you did. Undo and Reset are there if you change your
+mind. Most edits should be live.
 
-**When:** Undo can take it back. **Buttons:** Done, Undo, Reset.
+**Staged — *Vernice*, the varnish.** Varnish seals a painting, and it goes
+on once, at the end. A staged edit is for the rare place Undo can't
+reach: a record stored outside the document, a key, an account value.
+You fill it in, then commit once, with **Save** or with the verb that
+names the result, such as **Download PDF**. Close it with no changes and
+it simply closes. Close it with changes and it asks first: *Discard
+changes?*
 
-The change applies as you make it, and there is no Save. When you finish,
-Done closes the panel. Escape, Back and a tap outside close it too, and keep
-the change. Most edits should be live.
+**Proposal.** Someone else suggests the change, often an AI. It waits
+for you, and you **Apply** or **Discard** it. Once applied, it's an
+ordinary mark like any other, so Undo takes it back.
 
-### Staged: *Vernice*, the varnish
+**Delete.** The thing goes at once, and a toast says what went, with an
+**Undo** button. The tool keeps the data while Undo can still reach it.
+Only when a delete truly can't come back does it ask first — in one
+dialog, with a button that names the act. *Delete deck*, not OK. Typing
+a name to confirm is reserved for the rare act that wipes everything.
 
-**When:** Undo cannot reach where it writes. **Buttons:** Cancel, and Save or the verb.
+## 3. It makes four promises
 
-Varnish seals a painting, and it goes on once, at the end. Use a staged edit
-only where Undo cannot reach: a record stored outside the document, a key, an
-account value. You fill it in, then commit once with Save or with the verb
-that names the result, such as Download PDF. Closing with no changes
-closes. Closing with changes asks *Discard changes?* first.
+Strip the kinds down and four promises are left.
 
-### Proposal
-
-**When:** someone else, such as an AI, suggests it. **Buttons:** Apply, Discard, then Undo.
-
-The tool offers a change, and it stays until you answer. An applied proposal
-is then an ordinary mark, so Undo takes it back.
-
-### Delete
-
-**When:** something is removed. **Buttons:** Undo, on the toast.
-
-The item goes at once, and a toast says what went, with an Undo button. Keep
-the data while Undo can still reach it, at least until the toast ends. Only when a delete cannot come back does the
-tool ask first, in one dialog whose button names the act: Delete deck, not
-OK. Keep a typed confirmation for the rare act that wipes everything.
-
-## Four promises
-
-1. **Act, then offer Undo.** If Undo can take it back, don't ask and don't stage.
-2. **No gesture loses work without asking.** Escape, Back and a tap outside
-   keep a live edit, except that Escape in a field you are typing in puts
-   the old text back. Before they drop a staged edit, they ask.
+1. **Act, then offer Undo.** If Undo can take it back, don't ask and
+   don't stage.
+2. **No gesture loses work without asking.** Escape, Back and a tap
+   outside keep a live edit — except Escape in a field you're typing in,
+   which puts the old text back. Before any of them drop a staged edit,
+   they ask.
 3. **A button says what it does.** It carries the verb, never OK.
-4. **Friction is earned.** Only an act that cannot come back, or that
+4. **Friction is earned.** Only an act that can't come back, or that
    touches other people, gets a question.
 
-## Two Escape rules
+Keep those four and people stop bracing. They try things, because
+trying costs nothing.
 
-- **In a field you are typing in,** Escape puts the old text back.
-- **Anywhere else,** Escape closes. A live edit keeps your changes, the
-  same as Done. A staged edit with changes asks first.
+## 4. Escape means two things, and only two
 
-Back and a tap outside follow the second rule. In a staged form with
-changes, all three ask before they discard.
+Escape is the most overloaded key on the keyboard. In one app it saves;
+in the next it throws your work away; in a third it does nothing at all.
+So people stop pressing it, and the key goes to waste. Pentimento gives
+it two meanings.
 
-## Words we never use
+**In a field you're typing in,** Escape puts the old text back. You
+started typing, thought better of it, and want the field as it was.
 
-- **OK** and **Yes**: they say nothing about what happens. Name the act.
-- **Are you sure?** and **Sure?**: if Undo can take it back, don't ask. If it
-  can't, say what will be lost.
-- **Confirm** on its own: confirm what? Use the verb.
-- **Bring back** or **Restore** for the last change: that is **Undo**.
-- **Close** on anything that edits: that is **Done**.
+**Anywhere else,** Escape closes. A live edit keeps your changes, the
+same as Done. A staged edit with changes asks first.
+
+Back and a tap outside follow the second rule. That's all of it — two
+rules, and the key becomes safe to press again.
+
+## 5. Some words never appear
+
+The words on a button are the last thing a person reads before they act.
+Some words say nothing, so they never appear.
+
+**OK** and **Yes** don't say what happens; name the act instead. **Are you
+sure?** is either unneeded, because Undo can take it back, or too vague,
+because it doesn't say what will be lost. **Confirm** on its own leaves
+open what is being confirmed. **Bring back** and **Restore** for the last change are
+just Undo wearing a costume. And **Close** on anything that edits is
+**Done**, because the person did something and the word should say so.
 
 ## Where it comes from
 
-None of this is new. Pentimento gathers what good tools already do and
-makes it one rule.
+None of this is new. Good tools have been circling it for decades;
+Pentimento gathers what they already do into one rule.
 
-- Aza Raskin, [Never use a warning when you mean undo](https://alistapart.com/article/neveruseawarning/):
-  people learn to click through warnings, so a warning protects no one. Undo does.
-- Apple Human Interface Guidelines on [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo),
+- Aza Raskin made the case in
+  [Never use a warning when you mean undo](https://alistapart.com/article/neveruseawarning/):
+  people learn to click through warnings, so a warning protects no one.
+  Undo does.
+- Apple's Human Interface Guidelines on
+  [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo),
   [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts),
   [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) and
   [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers):
-  a button names its action, and a popover keeps its changes when you tap outside.
+  a button names its action, and a popover keeps its changes when you
+  tap outside.
 - Material Design 3 on [Dialogs](https://m3.material.io/components/dialogs/guidelines)
-  and [Snackbars](https://m3.material.io/components/snackbar/guidelines): a delete
-  shows a snackbar with Undo instead of a dialog.
-- Nielsen Norman Group, [Confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/):
+  and [Snackbars](https://m3.material.io/components/snackbar/guidelines):
+  a delete shows a snackbar with Undo instead of a dialog.
+- Nielsen Norman Group on
+  [Confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/):
   ask rarely, and only for consequences people can't reverse.
 
 ## How Lattice practices it
 
-[Lattice Studio](/studio/) follows Pentimento: the editor applies changes as
-you make them, Filo keeps every step, and a question appears only where Undo
-cannot reach. Where the Studio still falls short, we fix the Studio, not the rule.
+[Lattice Studio](/studio/) is built on Pentimento. The editor applies
+changes as you make them, Filo keeps every step, and a question appears
+only where Undo can't reach. Where the Studio still falls short, we fix
+the Studio, not the rule.
 
-The binding contract for anyone building a Lattice surface, the button rule
-and the Escape rules, lives in
+If you're building a Lattice surface, the binding contract, the button
+rule and the Escape rules, lives in
 [`design/editorial.md`](https://github.com/Laticent/lattice/blob/main/design/editorial.md).
-This page explains the why; that file is the rule a change is checked against.
-See also [Principles](/principles/).
+This page explains why; that file is what a change is checked against.
+The convictions behind the rest of Lattice are on [Principles](/principles/).
