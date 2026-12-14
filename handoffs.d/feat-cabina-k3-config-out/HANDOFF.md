@@ -5,14 +5,17 @@ branch: feat/cabina-k3-config-out
 pr: 4175
 role: worker
 desk: none
-tags: [line:cabina-core, plan:issue-4058]
+tags:
+  - line:cabina-core
+  - plan:issue-4058
 line: cabina-core
 state: working
-updated: 2026-12-14T01:32:00Z
+checkpoint: 25% (picard)
+updated: 2026-12-14T02:41:25Z
 budget: 0 agent runs (Opus); K3 checker (1, option B) asked of the owner
-goal: K3 of plan #4058, one card format and parser in the core (card reads and posts through the adapter moved to K5)
+goal: K3 of plan
 waits_on: none
-unblocks: K4 and K5 of plan #4058
+unblocks: K4 and K5 of plan
 ---
 
 ## Where it stands
