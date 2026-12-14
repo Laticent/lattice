@@ -155,7 +155,7 @@ describe('ExportOptionsPanel', () => {
 		expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ steps: true, handoutNotes: false }));
 	});
 
-	it('offers handout notes only on a PDF of a deck that has them, off by default; on, the PDF is a handout and nothing else rides', () => {
+	it('offers handout notes only on a PDF of a deck that has them, on by default; on, the PDF is a handout and nothing else rides', () => {
 		const onExport = vi.fn();
 		const plain = '# One\n\n<!-- @note{a speaker note} -->\n';
 		const { unmount } = render(<ExportOptionsPanel deckId={DECK} source={plain} onBack={() => {}} onExport={onExport} />);
@@ -165,15 +165,20 @@ describe('ExportOptionsPanel', () => {
 		const deck = '# One\n\n<!-- @handout{Read this later.} -->\n';
 		render(<ExportOptionsPanel deckId={DECK} source={deck} onBack={() => {}} onExport={onExport} />);
 		const toggle = screen.getByRole('switch', { name: /include handout notes/i });
-		expect(toggle).toHaveAttribute('aria-checked', 'false');
-		fireEvent.click(screen.getByRole('switch', { name: /add comments as sticky notes/i }));
-		fireEvent.click(toggle);
-		fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
-		expect(onExport).toHaveBeenLastCalledWith(expect.objectContaining({ handoutNotes: true, commentsInPdf: false, steps: false, embedSource: false }));
+		expect(toggle).toHaveAttribute('aria-checked', 'true');
 		// The switches a handout ignores say so: off and disabled while it is on.
 		expect(screen.getByRole('switch', { name: /add comments as sticky notes/i })).toHaveAttribute('aria-checked', 'false');
 		expect(screen.getByRole('switch', { name: /add comments as sticky notes/i })).toBeDisabled();
 		expect(screen.getByRole('switch', { name: /re-openable in lattice/i })).toBeDisabled();
+		// Off: the plain slide-per-page PDF, with what rides along.
+		fireEvent.click(toggle);
+		fireEvent.click(screen.getByRole('switch', { name: /add comments as sticky notes/i }));
+		fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+		expect(onExport).toHaveBeenLastCalledWith(expect.objectContaining({ handoutNotes: false, commentsInPdf: true }));
+		// On again: a handout, and nothing else rides.
+		fireEvent.click(toggle);
+		fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+		expect(onExport).toHaveBeenLastCalledWith(expect.objectContaining({ handoutNotes: true, commentsInPdf: false, steps: false, embedSource: false }));
 	});
 
 	it('a handout note inside a code fence is an example, not a note', async () => {

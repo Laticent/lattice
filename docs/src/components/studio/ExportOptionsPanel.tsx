@@ -66,8 +66,9 @@ export function ExportOptionsPanel({
 	const [stepsOn, setSteps] = React.useState(false);
 	const hasSteps = React.useMemo(() => deckSteps(source), [source]);
 	const isPdf = format === 'pdf';
-	// Off by default: a handout is something you ask for (owner, 2026-12-14). Offered on a PDF of a deck with handout notes.
-	const [handoutOn, setHandout] = React.useState(false);
+	// On by default: a deck with handout notes was written to be read later, so its PDF carries them
+	// (owner, 2026-12-14). Offered on a PDF of a deck with handout notes; off gives the plain PDF.
+	const [handoutOn, setHandout] = React.useState(true);
 	const hasHandouts = React.useMemo(() => deckHasHandouts(source), [source]);
 	const handout = isPdf && hasHandouts && handoutOn;
 	const isOffice = format === 'pptx' || format === 'odp';
