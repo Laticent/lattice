@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.58,
+    "duplicatedPercent": 1.57,
     "duplicateClones": 474,
     "deadFiles": 0,
     "deadExports": 0,
@@ -15,7 +15,7 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 956,
+    "complexityFunctionsAboveThreshold": 957,
     "worstFunctionComplexity": 185
   },
   "areas": {
@@ -54,7 +54,7 @@
     "lib/core": {
       "clones": 90,
       "duplicatedLines": 1661,
-      "complexOver15": 241,
+      "complexOver15": 242,
       "worstComplexity": 173,
       "cycles": 0,
       "hubModules": 1
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2545,
-      "duplicatedLines": 45407,
+      "clones": 2542,
+      "duplicatedLines": 45331,
       "complexOver15": 81,
       "worstComplexity": 288,
       "cycles": 0,
@@ -148,7 +148,7 @@
     "docs/scripts/check-preview-render.mjs::main#0": 23,
     "docs/scripts/check-route-budget.mjs::evaluatePlanAllowance#0": 25,
     "docs/scripts/check-route-budget.mjs::main#0": 65,
-    "docs/scripts/csp.mjs::classify#0": 19,
+    "docs/scripts/csp.mjs::classify#0": 23,
     "docs/scripts/csp.mjs::main#0": 28,
     "docs/scripts/csp.mjs::writesInlineFrameScript#0": 19,
     "docs/scripts/diagram-flash-bench.mjs::main#0": 64,
@@ -910,6 +910,7 @@
     "lib/core/carousel.js::splitCodeCards#0": 22,
     "lib/core/carousel.js::splitPassage#0": 23,
     "lib/core/chart-narration.js::narrateBullet#0": 25,
+    "lib/core/chart-narration.js::narrateChartSlide#0": 15,
     "lib/core/chart-narration.js::narrateDataSeries#0": 51,
     "lib/core/chart-narration.js::narrateEpCurve#0": 16,
     "lib/core/chart-narration.js::narrateGantt#0": 32,
