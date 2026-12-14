@@ -233,7 +233,8 @@ describe('class-directive scan ≡ the engine, over the committed corpus', () =>
     }
     // 3 since 2026-11-09: test/integration/invariants/mark-agreement/fixtures/split-headings.md joined the corpus.
     assert.equal(skipped, 3, 'the boundary-divergence set should stay at the three `split: headings` decks');
-    assert.equal(paneSplit, 1, 'and the pane-split set at examples/image-pane-story.md');
+    // 2 since 2026-12-14: test/fixtures/facts/decks/panes-media-hidden.md (the deck facts fixtures) joined the corpus.
+    assert.equal(paneSplit, 2, 'and the pane-split set at examples/image-pane-story.md and the deck facts panes fixture');
     assert.ok(compared > 200, `expected 200+ comparable decks, compared ${compared}`);
     // Print the live figures so the PR/ADR/CHANGELOG numbers can be re-read off a
     // run instead of transcribed once and left to rot across rebases — every one of
