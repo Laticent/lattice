@@ -135,6 +135,14 @@ type MeasureRegistry = { idle: (ms?: number) => Promise<boolean>; settle: () => 
 const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
 	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
 
+/** A slide's title for the handout preview: the text of its first heading, parsed by the browser (inert: a parsed document
+ *  never runs scripts or loads anything). */
+function headingText(html: string): string {
+	if (typeof DOMParser === 'undefined') return '';
+	const doc = new DOMParser().parseFromString(html, 'text/html');
+	return (doc.querySelector('h1, h2, h3')?.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
 /** One page of the handout plan (handout-layout.mjs `layoutHandout`), numbered for the running head. */
 type HandoutPage = ReturnType<typeof layoutHandout>[number] & { number: number };
 
@@ -421,8 +429,9 @@ export function PrintOptionsPanel({
 		const W = sheet.pageW * 0.75;
 		const H = sheet.pageH * 0.75;
 		const slidesData = sections.map((sec, i) => ({
-			// The drawer's sections are the engine's HTML: the title is the first heading's text.
-			title: (String(sec).match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i)?.[1] || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim(),
+			// The drawer's sections are the engine's HTML: the title is the first heading's text, read by the browser's own
+			// parser (never a regex over markup), and only ever shown as React text.
+			title: headingText(String(sec)),
 			notes: String(slideHandouts[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
 		}));
 		const pages = layoutHandout(slidesData, { W, H, gw, gh, fonts: { note: measure(`400 ${HANDOUT_TYPE.note.size}px Outfit, sans-serif`), title: measure(`700 ${HANDOUT_TYPE.title.size}px 'Playfair Display', serif`) } });
