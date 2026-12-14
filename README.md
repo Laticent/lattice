@@ -13,32 +13,32 @@
 On npm it is `@laticent/lattice`; the command is `lattice`.
 
 Write a deck like a memo, and Lattice designs every slide. Decks come out boardroom-ready, as PDF,
-PowerPoint, HTML, ODP or PNG sets, and every deck your team sends matches.
+PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
 **Start in [Lattice Studio](https://lattice.style/studio/).** It runs in your browser, with no
 account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
-go. **Chat**, on your own AI account, can draft and tighten slides, and each change waits for your
-Apply. **Share…** exports a PDF or a PowerPoint.
+go. **Chat** uses your own AI account to draft and tighten slides; nothing changes until you press
+Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
+native window, is built from `desktop/` in this repository and has no public release yet.
 
-Every slide reads as ink on paper and passes WCAG AA. The components speak each field's language:
-KaTeX with Definition/Theorem/Proof cards and derivation chains for mathematicians and quants;
-gantt charts, kanban boards and roadmaps for project leads; all 25 Mermaid diagram types and
-side-by-side code diffs for engineers; statute stacks, authority chains and obligation matrices
-for lawyers and compliance; radar, quadrant and KPI components for analysts.
+Slides read as ink on paper, and every palette passes WCAG AA. Each field gets its own components.
+Mathematicians and quants get KaTeX with Definition/Theorem/Proof cards and derivation chains.
+Project leads get Gantt charts, kanban boards and roadmaps, and engineers get all 25 Mermaid
+diagram types and side-by-side code diffs. Lawyers and compliance teams get statute stacks,
+authority chains and obligation matrices, and analysts get radar, quadrant and KPI components.
 
-**Underneath, every deck is a plain-text Markdown file you own.** **Source** view in the Studio
-shows it. Git diffs it line by line, and the `lattice` command line in this repository renders it
-in a build or CI job, the same way the Studio does. AI agents write it from a short contract
+**Underneath, every deck is a plain-text Markdown file you own.** The Studio's Source view
+shows it. Git diffs it line by line, and the `lattice` command renders it in a build or CI job,
+as the Studio does. AI agents write it from a short contract
 ([`/agents/start.md`](https://lattice.style/agents/start.md)). The rest of this README is that
 developer track: install, render, embed and test.
 
 Lattice Style is the first product of **Laticent**, the project born
 from a refusal to keep fighting the slide tools we all use, one that
 builds deck-quality documents with the discipline of a design system.
-([Read the story](#why-laticent-exists).) **Lattice Studio Desktop**, the same Studio in a native
-window, is built from `desktop/` in this repository and has no public release yet.
+([Read the story](#why-laticent-exists).)
 
 ## Why Laticent exists
 

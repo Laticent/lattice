@@ -1,12 +1,11 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice. This page covers Live sessions in the Studio and who sees your IP address there, and what Lattice would keep if you connect Google Drive, which is still being tested and is off for everyone.
+description: Who can see what when you use Lattice — Live sessions in the Studio and who sees your IP address there, and what Lattice would keep from Google Drive. Drive sync is still being tested and is off for everyone.
 ---
 
 This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio,
 where your device talks to other people's devices, and **Google Drive**, where your browser would
-talk to Google. Drive sync is still being tested: it is off for everyone, and the Studio offers no
-way to connect it. The last section lists where each answer comes from.
+talk to Google. Drive sync is not available yet. The last section lists where each answer comes from.
 
 ## Live sessions: who sees your IP address
 
@@ -47,8 +46,8 @@ someone else's server instead.
 ## Google Drive: what Lattice keeps
 
 **Drive sync is not offered yet.** It is still being tested, so it is off for everyone and the
-Studio shows no way to connect it. This section says what happens once it is on and you connect
-Drive from the Library. Until you do, nothing in it happens. Lattice has no server here either: your browser talks to Google directly.
+Studio offers no way to connect it. This section describes what will happen once it is on and you
+connect Drive from the Library. Lattice has no server here either: your browser talks to Google directly.
 
 **Lattice sees only the files it creates in your Drive.** Google calls this access `drive.file`.
 Lattice cannot list, open or change anything else in your Drive.
