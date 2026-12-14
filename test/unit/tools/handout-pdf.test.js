@@ -103,9 +103,9 @@ test('the header geometry the writer and the drawer preview share', async () => 
 		const g = headerGeometry(p);
 		assert.equal(g.titleTop, p.header.y + LAYOUT.LABEL_BLOCK + LAYOUT.TITLE_PAD);
 		assert.equal(g.ruleY, g.titleTop + p.titleLines.length * TYPE.title.lead + LAYOUT.TITLE_PAD);
-		// Landscape notes start under the header's hairline; portrait notes start level with the title.
-		if (W > H) assert.equal(p.linesTop, g.ruleY + LAYOUT.TITLE_GAP);
-		else assert.equal(p.linesTop, g.titleTop);
+		// On a sheet the notes start under the header's hairline, in both orientations.
+		assert.equal(p.linesTop, g.ruleY + LAYOUT.TITLE_GAP);
+		assert.equal(g.moreX, p.notes.x + (p.lines.at(-1).x || 0));
 	}
 });
 
@@ -161,4 +161,30 @@ test('a deck whose only readable face is a symbols file still prints its words, 
 	const arrow = runs.find((r) => r.y === growth.y && r.x > growth.x && r.x < done.x);
 	assert.ok(arrow, 'the symbol run sits between the words on their line');
 	assert.equal(done.y, growth.y);
+});
+
+test('a long portrait note is drawn in two columns on the page', async () => {
+	const { writeHandoutPdf } = await import(WRITER);
+	const { handoutGrid } = await import(pathToFileURL(path.join(ROOT, 'docs/src/components/studio/export/handout-layout.mjs')).href);
+	const S = pdfLib.StandardFonts;
+	const long = Array.from({ length: 260 }, (_, i) => `word${i}`).join(' ');
+	const bytes = await writeHandoutPdf({
+		pdfLib, deckPdf: null, sheet: { W: 612, H: 792 }, geom: { w: 1280, h: 720 }, deckTitle: 'T',
+		slides: [{ title: 'Long', notes: [long] }],
+		faces: { note: S.Helvetica, title: S.TimesRomanBold, label: S.Courier, head: S.Helvetica },
+		colors: { ink: '#333', head: '#111', muted: '#666', rule: '#999', accent: '#555' },
+	});
+	// The left edge of every 10 pt run (the notes' size): the page's left column and the second column.
+	const doc = await pdfLib.PDFDocument.load(bytes);
+	const c = doc.getPages()[0].node.Contents();
+	const streams = c instanceof pdfLib.PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+	const edges = new Set();
+	for (const s of streams) {
+		const raw = Buffer.from(s.getContents());
+		let body;
+		try { body = zlib.inflateSync(raw).toString('latin1'); } catch { body = raw.toString('latin1'); }
+		for (const m of body.matchAll(/ 10 Tf[\s\S]*?1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) edges.add(Math.round(+m[1]));
+	}
+	const g = handoutGrid(612, 792);
+	assert.deepEqual([...edges].sort((a, b) => a - b), [g.L, Math.round(g.L + (g.cw - 24) / 2 + 24)]);
 });

@@ -25,8 +25,13 @@ summary: The printed handout prints @handout notes and nothing else, set on one 
    36 pt margins, 12 columns, 24 pt gutters, every gap a step of the 8 px scale.
    - Landscape: the slide takes 7 columns, the notes the 5 beside it. Under the slide a full-width line would run
      past 120 characters.
-   - Portrait: the slide spans the width; under it a 5-column rail holds the notes header, and the notes take the
-     rest.
+   - Portrait: the slide spans the width; under it the header (label, title, hairline) runs the full width and
+     the notes sit beneath it, as one block, the way the landscape column reads. A short note is one column at the
+     reading measure; a note longer than 12 lines in one column is set in two balanced columns of about 50
+     characters, and continues in two columns (owner, 2026-12-14: "if the text is long two columns, if it is not
+     one column"). The first cut put the header in a 5-column rail beside the notes; the owner found the title
+     stranded over empty space, and the rail went.
+   - Landscape stays as signed off: notes beside the slide, one column.
    - Running head: the deck title in the body face, "Page 2 of 4" in mono caps, over a hairline. No footer.
 3. **Type on the `--fs-*` ratios at a 10 pt reading size.** Notes 10/15 in the deck's body face, never smaller;
    labels 7 pt (the meta ratio); note titles 13/18 in the heading face (the h4 ratio); the running head 8.5 pt.

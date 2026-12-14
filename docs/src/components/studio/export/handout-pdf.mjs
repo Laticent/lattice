@@ -145,9 +145,9 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 		rule(page, hx, g.ruleY, g.ruleW);
 		// The notes, line by line, then the marker when they continue.
 		for (const l of p.lines) {
-			draw(page, l.t, p.notes.x, baseline(p.linesTop + l.y, TYPE.note.lead, TYPE.note.size, F.note), F.note, TYPE.note.size, C.ink);
+			draw(page, l.t, p.notes.x + (l.x || 0), baseline(p.linesTop + l.y, TYPE.note.lead, TYPE.note.size, F.note), F.note, TYPE.note.size, C.ink);
 		}
-		if (p.more) tracked(page, 'CONTINUED AFTER THIS PAGE', p.notes.x, labelY(g.moreTop), C.accent);
+		if (p.more) tracked(page, 'CONTINUED AFTER THIS PAGE', g.moreX, labelY(g.moreTop), C.accent);
 	});
 	return doc.save();
 }

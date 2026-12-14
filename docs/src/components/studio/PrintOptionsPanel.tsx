@@ -172,13 +172,13 @@ function HandoutPreviewPage({ page, W, widthPx, deckTitle, total }: { page: Hand
 						{page.titleLines.join(' ')}
 					</span>
 					<span className="pod-rule" style={{ left: pt(head.x), width: pt(g.ruleW), top: pt(g.ruleY) }} />
-					{page.lines.map((l: { t: string; y: number; para: number }) => (
-						<span key={`${l.para}:${l.y}`} style={{ position: 'absolute', left: pt(page.notes.x), top: pt(page.linesTop + l.y), font: `400 ${pt(HANDOUT_TYPE.note.size)}/${pt(HANDOUT_TYPE.note.lead)} Outfit, sans-serif`, whiteSpace: 'nowrap', color: 'var(--pod-ink)' }}>
+					{page.lines.map((l: { t: string; y: number; x?: number; para: number }) => (
+						<span key={`${l.x || 0}:${l.para}:${l.y}`} style={{ position: 'absolute', left: pt(page.notes.x + (l.x || 0)), top: pt(page.linesTop + l.y), font: `400 ${pt(HANDOUT_TYPE.note.size)}/${pt(HANDOUT_TYPE.note.lead)} Outfit, sans-serif`, whiteSpace: 'nowrap', color: 'var(--pod-ink)' }}>
 							{l.t}
 						</span>
 					))}
 					{page.more ? (
-						<span style={{ ...label, left: pt(page.notes.x), top: pt(g.moreTop), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
+						<span style={{ ...label, left: pt(g.moreX), top: pt(g.moreTop), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
 					) : null}
 				</>
 			) : null}

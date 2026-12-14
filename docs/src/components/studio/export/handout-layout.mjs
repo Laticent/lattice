@@ -20,6 +20,9 @@ export const TYPE = {
 };
 export const PARA_GAP = 6;
 export const MEASURE = 300; // 30 em at 10 pt: about 60 characters, inside the 45-75 reading range
+// A portrait note longer than this, set in one column, goes into two columns instead (owner, 2026-12-14: "if the text is
+// long two columns, if it is not one column"). Twelve lines is about a paragraph and a half.
+export const LONG_LINES = 12;
 const LABEL_BLOCK = TYPE.label.lead; // "Slide 02"
 const TITLE_PAD = 6; // above and below the title, then its hairline
 const TITLE_GAP = 12; // hairline to the first line of notes
@@ -44,8 +47,9 @@ function fitBox(w, h, gw, gh) {
 /**
  * Where one slide-per-page sheet puts the slide, the notes header (label and title) and the notes.
  * Landscape: the slide takes 7 columns, the notes the 5 beside it, under their header.
- * Portrait: the slide spans the width; under it a 5-column rail holds the header and the notes take
- * the rest. `withNotes` false: the slide alone, centered with a caption line under it.
+ * Portrait: the slide spans the width; under it the header runs the full width over its hairline, and the notes sit
+ * under the header, in one column or, when long, two (`cols`). `withNotes` false: the slide alone, centered with a
+ * caption line under it.
  */
 export function sheetLayout(W, H, gw, gh, withNotes) {
 	const g = handoutGrid(W, H);
@@ -61,23 +65,28 @@ export function sheetLayout(W, H, gw, gh, withNotes) {
 		const area = g.span(7);
 		const { w, h } = fitBox(area, g.ch, gw, gh);
 		const nx = g.L + area + GUTTER;
-		const nw = g.R - nx;
-		return { grid: g, slide: { x: g.L, y: g.top, w, h }, header: { x: nx, y: g.top, w: Math.min(nw, MEASURE) }, notes: { x: nx, y: g.top, w: Math.min(nw, MEASURE), bottom: g.bot, below: true } };
+		const nw = Math.min(g.R - nx, MEASURE);
+		return { grid: g, slide: { x: g.L, y: g.top, w, h }, header: { x: nx, y: g.top, w: nw }, ruleW: nw, notes: { x: nx, y: g.top, w: nw, bottom: g.bot, below: true } };
 	}
 	const { w, h } = fitBox(g.cw, g.ch * 0.55, gw, gh);
 	const y = g.top + h + GUTTER;
-	const rail = g.span(5);
-	const nx = g.L + rail + GUTTER;
-	return { grid: g, slide: { x: g.L + (g.cw - w) / 2, y: g.top, w, h }, header: { x: g.L, y, w: rail }, notes: { x: nx, y: y + BODY_DROP, w: Math.min(g.R - nx, MEASURE), bottom: g.bot, below: false } };
+	return { grid: g, slide: { x: g.L + (g.cw - w) / 2, y: g.top, w, h }, ...portraitBlock(g, y) };
 }
 
-/** A continued page: the header where the sheet's would be, the notes in the same column. */
+/** The portrait notes block from `y` down: a full-width header and rule, notes in one column or two. */
+function portraitBlock(g, y) {
+	const colW = (g.cw - GUTTER) / 2;
+	return { header: { x: g.L, y, w: g.cw }, ruleW: g.cw, notes: { x: g.L, y, w: Math.min(g.cw, MEASURE), colW, col2: colW + GUTTER, bottom: g.bot, below: true } };
+}
+
+/** A continued page: the header where the sheet's would be, the notes in the same column(s). */
 export function continuedLayout(W, H) {
 	const g = handoutGrid(W, H);
-	const land = W > H;
-	const rail = land ? g.span(7) : g.span(5);
+	if (W <= H) return { grid: g, ...portraitBlock(g, g.top) };
+	const rail = g.span(7);
 	const nx = g.L + rail + GUTTER;
-	return { grid: g, header: { x: g.L, y: g.top, w: rail }, notes: { x: nx, y: g.top + BODY_DROP, w: Math.min(g.R - nx, MEASURE), bottom: g.bot, below: false } };
+	const nw = Math.min(g.R - nx, MEASURE);
+	return { grid: g, header: { x: g.L, y: g.top, w: rail }, ruleW: Math.min(rail, nw), notes: { x: nx, y: g.top + BODY_DROP, w: nw, bottom: g.bot, below: false } };
 }
 
 /**
@@ -115,7 +124,7 @@ export function headerHeight(titleLines) {
 
 /**
  * Fill a column of height `room` with paragraphs of lines. Returns the lines that fit (each with its
- * offset from the column top) and the paragraphs left over. A break keeps at least 2 lines on each
+ * offset from the column top), the paragraphs left over, and `restStart`, the index of the paragraph `rest` begins with. A break keeps at least 2 lines on each
  * side; the column then ends on the full line before the break, with `MORE` reserved for the marker.
  */
 export function fillColumn(paras, room) {
@@ -141,11 +150,11 @@ export function fillColumn(paras, room) {
 			lines.slice(0, k).forEach((t, i) => {
 				placed.push({ t, y: y + gap + i * lead, para: p });
 			});
-			return { placed, rest: [lines.slice(k), ...restAfter], more: true };
+			return { placed, rest: [lines.slice(k), ...restAfter], more: true, restStart: p };
 		}
-		return { placed, rest: paras.slice(p), more: placed.length > 0 };
+		return { placed, rest: paras.slice(p), more: placed.length > 0, restStart: p };
 	}
-	return { placed, rest: [], more: false };
+	return { placed, rest: [], more: false, restStart: paras.length };
 }
 
 function fitsAll(paras, room) {
@@ -154,10 +163,46 @@ function fitsAll(paras, room) {
 	return y <= room;
 }
 
+const heightOf = (placed) => (placed.length ? placed[placed.length - 1].y + TYPE.note.lead : 0);
+const lineCount = (paras) => paras.reduce((n, p) => n + p.length, 0);
+
+/**
+ * Fill two columns of height `room`, the second `x` points right of the first. When everything fits, the columns are
+ * balanced: the first is as short as it can be while the second still fits beside it. Otherwise the first fills and the
+ * second takes the rest, with the same 2-line rule at each break.
+ */
+export function fillTwo(paras, room, x) {
+	const lead = TYPE.note.lead;
+	const both = (r) => {
+		const a = fillColumn(paras, Math.min(room, r));
+		const b = fillColumn(a.rest, room);
+		return { a, b };
+	};
+	const full = both(room);
+	if (!full.b.rest.length) {
+		for (let r = lead * 2; r <= room; r += lead) {
+			const { a, b } = both(r + MORE);
+			if (a.placed.length && !b.rest.length && heightOf(b.placed) <= heightOf(a.placed) + lead) return pack(a, b, x, false);
+		}
+	}
+	return pack(full.a, full.b, x, full.b.more || full.b.rest.length > 0);
+	function pack(a, b, dx, more) {
+		// The second column's paragraphs, numbered from where the first column stopped (one paragraph can span both).
+		const placed = [...a.placed, ...b.placed.map((l) => ({ ...l, x: dx, para: l.para + a.restStart }))];
+		return { placed, rest: b.rest, more };
+	}
+}
+
+/** Fill a notes box: one column, or two (`cols`) at the box's column width. */
+function fillBox(paras, box, room, cols) {
+	return cols ? fillTwo(paras, room, box.col2) : fillColumn(paras, room);
+}
+
 /**
  * The whole handout: one sheet per slide, then any continued pages in slide order.
  * `slides`: [{ notes: string[] (paragraphs), title: string }]. `fonts.note`, `fonts.title`:
- * `(text) => width in pt` at the TYPE sizes. Returns pages the writer and the preview draw.
+ * `(text) => width in pt` at the TYPE sizes. Returns pages the writer and the preview draw. Each line is `{ t, y, x?, para }`,
+ * `x` its column's offset from `notes.x`.
  */
 export function layoutHandout(slides, { W, H, gw, gh, fonts }) {
 	const pages = [];
@@ -169,23 +214,28 @@ export function layoutHandout(slides, { W, H, gw, gh, fonts }) {
 		}
 		const L = sheetLayout(W, H, gw, gh, true);
 		const titleLines = breakLines(s.title || `Slide ${i + 1}`, L.header.w, fonts.title);
-		const paras = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
+		// Portrait: a long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages.
+		const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
+		const cols = Boolean(L.notes.colW) && lineCount(single) > LONG_LINES;
+		const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
 		const top = L.notes.below ? L.notes.y + headerHeight(titleLines.length) : L.notes.y;
-		let { placed, rest, more } = fillColumn(paras, L.notes.bottom - top);
-		pages.push({ kind: 'sheet', index: i, ...L, titleLines, linesTop: top, lines: placed, more });
+		let { placed, rest, more } = fillBox(paras, L.notes, L.notes.bottom - top, cols);
+		pages.push({ kind: 'sheet', index: i, ...L, cols, titleLines, linesTop: top, lines: placed, more });
 		while (rest.length) {
 			const C = continuedLayout(W, H);
 			const ctitle = breakLines(s.title || `Slide ${i + 1}`, C.header.w, fonts.title);
-			({ placed, rest, more } = fillColumn(rest, C.notes.bottom - C.notes.y));
+			const ctop = C.notes.below ? C.notes.y + headerHeight(ctitle.length) : C.notes.y;
+			const room = C.notes.bottom - ctop;
+			({ placed, rest, more } = fillBox(rest, C.notes, room, cols && Boolean(C.notes.colW)));
 			if (!placed.length) {
 				// A single paragraph taller than a whole column: place what fits, line by line.
-				const room = Math.floor((C.notes.bottom - C.notes.y - MORE) / TYPE.note.lead);
+				const fit = Math.floor((room - MORE) / TYPE.note.lead);
 				const first = rest[0];
-				placed = first.slice(0, room).map((t, k) => ({ t, y: k * TYPE.note.lead, para: 0 }));
-				rest = [first.slice(room), ...rest.slice(1)].filter((p) => p.length);
+				placed = first.slice(0, fit).map((t, k) => ({ t, y: k * TYPE.note.lead, para: 0 }));
+				rest = [first.slice(fit), ...rest.slice(1)].filter((p) => p.length);
 				more = rest.length > 0;
 			}
-			pages.push({ kind: 'cont', index: i, ...C, titleLines: ctitle, linesTop: C.notes.y, lines: placed, more });
+			pages.push({ kind: 'cont', index: i, ...C, cols, titleLines: ctitle, linesTop: ctop, lines: placed, more });
 		}
 	});
 	return pages;
@@ -201,8 +251,16 @@ export function headerGeometry(page) {
 	const labelTop = page.header.y;
 	const titleTop = labelTop + LABEL_BLOCK + TITLE_PAD;
 	const ruleY = titleTop + page.titleLines.length * TYPE.title.lead + TITLE_PAD;
-	const lastLine = page.lines.length ? page.lines[page.lines.length - 1].y + TYPE.note.lead : 0;
-	return { labelTop, titleTop, ruleY, ruleW: Math.min(page.header.w, page.notes.w), moreTop: page.linesTop + lastLine + 6 };
+	const last = page.lines.length ? page.lines[page.lines.length - 1] : null;
+	const lastLine = last ? last.y + TYPE.note.lead : 0;
+	return {
+		labelTop,
+		titleTop,
+		ruleY,
+		ruleW: page.ruleW ?? Math.min(page.header.w, page.notes.w),
+		moreTop: page.linesTop + lastLine + 6,
+		moreX: page.notes.x + (last?.x || 0),
+	};
 }
 
 export const LAYOUT = { LABEL_BLOCK, TITLE_PAD, TITLE_GAP, MORE, BODY_DROP };
