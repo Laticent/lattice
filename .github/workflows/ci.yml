@@ -305,6 +305,12 @@ jobs:
               # The exemplar decks are staged into the docs build; keep an
               # exemplars-only change re-running the docs job.
               - 'exemplars/**'
+              # The core builders write the Studio's bundled cores (docs/src/playground/*.generated.js). A
+              # builder-only change reshapes those chunks, so it re-runs docs-build, docs-test and
+              # studio-smoke (#4195 skipped all three).
+              - 'tools/build-*-core.js'
+              - 'tools/lib/share-esm.js'
+              - 'tools/prepare.js'
               - '.github/workflows/ci.yml'
             # The exported player's no-JS controls, re-run in WebKit (`player-webkit`).
             # Keep this list in step with the `mq` step's pattern above.
