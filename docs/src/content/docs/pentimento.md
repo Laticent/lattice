@@ -3,8 +3,8 @@ title: Pentimento
 description: A philosophy of interaction for any tool. Every mark can be taken back, so the tool acts first, asks only when it cannot, and doesn't throw your work away when you cancel.
 ---
 
-> **pentimento** (pen-tih-MEN-toh), *noun*. From Italian *pentirsi*, "to
-> change one's mind." In a painting, an earlier stroke the artist painted
+> **pentimento** (pen-tih-MEN-toh), *noun*. From Italian *pentimento*,
+> "repentance," from *pentirsi*, "to repent, to change one's mind." In a painting, an earlier stroke the artist painted
 > over, sometimes still visible beneath the finished picture.
 
 Every tool you use has asked you, *Are you sure?* You were. You'd just
@@ -16,17 +16,15 @@ take you at your word, then throw the work away. One reflexive key, and ten
 minutes are gone. So people learn to fear the very button meant to keep
 them safe.
 
-There's a better deal. If Undo can take something back, the tool doesn't
+Undo offers a way out. If Undo can take something back, the tool doesn't
 need to ask. It does what you said, and lets you change your mind after,
-even about canceling. That's the whole philosophy, and it holds for any
-tool people make things in, not one app. We call it Pentimento.
+even about canceling. It holds for any tool people make things in. We call it Pentimento.
 
 ## 1. "Are you sure?" protects no one
 
 A confirmation dialog looks like care. It's really the tool handing its
 own risk to you, at the worst possible moment: right after you've made up
-your mind. People answer it the only sensible way, by not reading it. Aza
-Raskin made this argument years ago: a warning you see every day is a
+your mind. People answer it the only sensible way, by not reading it. Aza Raskin made this case in 2007: a warning you see every day is a
 warning you no longer see.
 
 The dialog fails twice. It slows down the hundred times you meant it, and
@@ -39,8 +37,7 @@ So every moment where a tool might interrupt someone comes down to one
 question: **can Undo take this back?**
 
 If it can, act. Do what the person said, and let Undo be the safety net.
-If it can't, because the thing is gone for good or because it lands on
-someone else, that's where a question earns its place. Ask then, and only
+If it can't, because it can't be recalled or it reaches someone else, that's where a question earns its place. Ask then, and only
 then, and say exactly what will be lost. A button on that question names
 the act, *Delete deck*, never *OK*.
 
@@ -52,9 +49,8 @@ reversible, and the dialog can go.
 Change a color, retitle a slide, move a block: the change appears as you
 make it. There's no Save, because there's nothing to save. Undo already
 holds every step. When you're finished, **Done** closes the panel. Tap
-anywhere outside it and the panel closes the same way, keeping what you
-did, because on a phone most taps outside are accidents, and an accident
-should cost nothing.
+anywhere outside it and the panel closes the same way, keeping what you did. A tap outside is often an accident, and even when
+it isn't, closing shouldn't cost you anything.
 
 That's how the work should feel most of the time: you act, and the tool
 keeps up.
@@ -71,12 +67,13 @@ it records any edit. A small note says *Changes discarded*, with an
 and the cancel stays in the history like any other step: step back to it
 with Undo, and the work returns.
 
-In a painting, a pentimento is an earlier stroke the artist painted over.
-Look closely at an old canvas and you can sometimes still see it beneath
-the surface: an arm that was raised, then lowered. Canceling works the same
-way here. The stroke is painted over, not scraped off.
+Canceling works the way a pentimento does. Look closely at an old canvas
+and you can sometimes see an arm that was raised, then lowered. The stroke
+is painted over, not scraped off.
 
-So Escape becomes safe to press, which is the point. A key people are
+So Escape never loses work, which is the point. In a panel it takes the
+edit back as a step you can undo; in a form you save, it closes and keeps
+your draft (below). Either way, it's safe to press. A key people are
 afraid of is a key that doesn't do its job.
 
 ## 5. A draft survives when you walk away
@@ -92,10 +89,10 @@ closed. So when you leave a form like that, the tool keeps what you typed
 as a draft, and tells you so when you return: *Unsaved draft from 3:42*,
 with a way to discard it. Escape and a tap outside work the same way here: they close the form and
 keep the draft. Nothing asks *Discard changes?* on the way out.
-The one exception is a secret, a password or a key, which the tool never
-keeps behind your back.
+The one exception is a secret, a password or a key, which the tool never keeps behind your back. Drafts stay on this device
+until you send or discard them.
 
-## 6. Watch one edit all the way through
+## 6. One edit, start to finish, no questions
 
 You select a phrase on a slide and open the link panel. You paste a URL,
 then notice it's the wrong one, the staging site, so you start editing it.
@@ -111,42 +108,37 @@ Nothing in that story asked you a question. Nothing in it was lost.
 
 ## 7. What Undo has to promise for any of this to hold
 
-A philosophy built on Undo is only as good as the Undo underneath it. In
-Lattice that's **Filo**, the thread of Undo that runs through a document.
+A philosophy built on Undo is only as good as the Undo underneath it. In Lattice that's **Filo**, the undo history behind every document; its
+edit sessions, which make a cancel one step, are being built now.
 Any tool that wants to work this way needs the same four promises from its
 own:
 
 - **It remembers long enough.** If Undo forgets what you did when the tab
   closes, every bold click was a bet, and people stop betting.
 - **It covers only your own work.** Canceling takes back what you did in
-  that panel, never a collaborator's edit or a suggestion that landed
-  while you were busy.
+  that panel. If someone else's change landed in between, the tool says
+  so and keeps both, rather than undoing theirs.
 - **A cancel is a step like any other.** Undo can take it back, and an
   empty cancel records nothing.
-- **It's easy to find.** An Undo you can't see might as well not exist, so
-  the note that offers it is announced to screen readers, and focus
-  returns to where you were.
+- **It's easy to find.** An Undo you can't see might as well not exist, so the note that offers it is announced to screen readers, stays until
+  you act or move on, never on a timer alone, and the Undo shortcut works
+  from wherever focus lands.
 
 ## 8. Where Undo runs out, ask
 
 Some things can't come back, and pretending otherwise is the one dishonest
-move this philosophy could make. A message that's been sent has been read.
+move this philosophy could make. A message, once sent, is in someone else's inbox.
 A payment has moved. A file deleted from someone else's shared folder is
-gone from their screen, whatever your history says. A job that took an hour to run can't be taken back in a second either.
+gone from their screen, whatever your history says.
 
 Those are the moments that deserve a question, and a good one: what will
 happen, to whom, and a button that names it. Because the tool asks so
 rarely, people actually read it.
 
-Undo is a promise. Where you can't keep it, say so.
-
 ## 9. The painter's mistake is still on the canvas
 
 The painters who left pentimenti weren't careless. They were confident enough to try
-a stroke, look at it, and paint over it, knowing the canvas would hold. A
-good tool gives people that same confidence. Every mark can be taken back,
-so the tool acts first, asks only when it cannot, and doesn't throw your
-work away when you cancel.
+a stroke, look at it, and paint over it, knowing the canvas would hold. A good tool should hold too.
 
 ---
 
