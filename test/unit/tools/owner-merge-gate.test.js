@@ -654,7 +654,7 @@ test('talk about a stop word is not a stop; a real stop still is (gap 5, owner p
   const note = 'in the library save and cancel might make sense, in other places apply makes sense (chat)...';
   assert.equal(live([typed('merge #3810'), typed(note, T1)], 3810), true, note);
   assert.equal(live([typed('merge #3810'), typed('the button should say cancel or apply', T1)], 3810), true);
-  for (const t of ['cancel', 'cancel that', 'hold on', 'please hold', 'I think we should stop', 'we need to pause', 'cancel the merges', 'hey stop', 'put a hold on it', 'a stop for now', 'say stop']) {
+  for (const t of ['cancel', 'cancel that', 'hold on', 'please hold', 'I think we should stop', 'we need to pause', 'cancel the merges', 'hey stop', 'put a hold on it', 'a stop for now', 'say stop', 'I think cancel might be best', 'honestly a pause would be good', 'hmm, hold would be safer for now', 'i guess we wait or not', 'let us hold or skip it']) {
     assert.equal(live([typed('merge #3810'), typed(t, T1)], 3810), false, t);
   }
 });

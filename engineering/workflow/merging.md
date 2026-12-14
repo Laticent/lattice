@@ -106,9 +106,10 @@
        everything).
      A stop word that is only talked about is not a stop (owner's pick A, 2026-12-14: a design note,
      "save and cancel might make sense", revoked live merge words). In a message that approves nothing,
-     every stop still counts except a stop word used as a name: after `called`, `labeled` or `word`, or
-     before `might`, `could`, `would`, `makes`, `button`, `option`, `label`, `key` or `or` ("cancel might
-     make sense", "the stop button"). `hey stop`, `put a hold on it` and `go ahead and stop it` still stop.
+     every stop still counts except a stop word used as a name: after `called`, `labeled` or `word`;
+     before `button`, `option`, `label` or `key` ("the stop button"); or after `and`, `or` or `say` and
+     before `might`, `could`, `would`, `makes` or `or` ("save and cancel might make sense"). `hey stop`,
+     `put a hold on it`, `I think cancel might be best` and `let us hold or skip it` still stop.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`

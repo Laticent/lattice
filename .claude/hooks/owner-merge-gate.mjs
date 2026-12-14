@@ -584,20 +584,25 @@ function revocations(text) {
 /**
  * Whether a clear stop in a sentence that names no PR is a stop at all (owner's pick A, 2026-12-14: the
  * design note "in the library save and cancel might make sense, …" revoked live merge words). It fails
- * safe: every stop counts, except a stop word used as a NAME for a word or a button: after "called",
- * "labeled" or "word", or before "might", "could", "would", "makes", "button", "option", "label", "key"
- * or "or" ("save and cancel might …", "the stop button", "say cancel or apply"). "put a hold on it",
- * "a stop for now" and "say stop" still stop (checker, 2026-12-14).
+ * safe: every stop counts, except a stop word used as a NAME for a word or a button:
+ *   - after "called", "labeled" or "word";
+ *   - before "button", "option", "label" or "key" ("the stop button");
+ *   - after "and", "or" or "say" AND before "might", "could", "would", "makes" or "or" ("save and cancel
+ *     might …", "say cancel or apply"). Either half alone is still a stop: "I think cancel might be
+ *     best", "let us hold or skip it" (checker, 2026-12-14).
  * A sentence stops when any one of its stop words counts. PURE.
  */
 const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
-const STOP_NAMED_AFTER = /^\s+(?:might|could|would|makes?|buttons?|options?|labels?|keys?|or)\b/i;
+const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
+const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
+const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
 function stopCounts(sentence) {
   const re = new RegExp(CLEAR_STOP.source, 'gi');
   for (const m of sentence.matchAll(re)) {
     const before = sentence.slice(0, m.index);
     const after = sentence.slice(m.index + m[0].length);
-    if (!STOP_NAMED_BEFORE.test(before) && !STOP_NAMED_AFTER.test(after)) return true;
+    const named = STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after) || (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after));
+    if (!named) return true;
   }
   return false;
 }
