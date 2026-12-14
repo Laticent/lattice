@@ -850,6 +850,8 @@ class SlideView {
 		private describeDelete?: (index: number) => string,
 		// The layout button's opener (LayoutMenu.tsx, via StudioShell): the slide, and the button to anchor the menu to.
 		private openLayout?: (getPos: () => number | undefined, anchor: HTMLElement) => void,
+		// Others are in a Live session, so a delete asks first (`askBeforeDelete`), read lazily like the rest.
+		private askFirst?: () => boolean,
 	) {
 		this.node = node;
 		this.locked = !!node.attrs.locked;
@@ -876,7 +878,7 @@ class SlideView {
 		this.collapseBtn = this.btn('Collapse slide', 'chevron-down', () => this.toggleCollapse(), 'cs-sc-cap');
 		this.dangerGroup = document.createElement('div');
 		this.dangerGroup.className = 'cs-sb-danger';
-		this.deleteBtn = this.btn('Delete slide', 'trash-2', () => this.askDelete(), 'cs-sc-cap cs-sc-delete');
+		this.deleteBtn = this.btn('Delete slide', 'trash-2', () => (this.askFirst?.() ? this.askDelete() : this.remove()), 'cs-sc-cap cs-sc-delete');
 		this.dangerGroup.append(this.deleteBtn);
 		line.append(this.collapseBtn, this.dangerGroup);
 
@@ -1154,7 +1156,7 @@ class SlideView {
 	 * deck each time. The neighbor that slid into the deleted slide's place is the slide a
 	 * reader is now looking at, so that is where the caret belongs.
 	 */
-	private commit(nodes: PMNode[], fallbackIndex?: number) {
+	private commit(nodes: PMNode[], fallbackIndex?: number, step?: { label: string; undo: string }) {
 		const { state } = this.view;
 		// Preserve the caret's slide across the full-doc rebuild. The delete cap now acts on NON-active
 		// slides too, so deleting a slide OTHER than the caret's must not fling the caret to doc start
@@ -1182,7 +1184,8 @@ class SlideView {
 				tr.setSelection(noteSafe(tr.doc, Selection.near(tr.doc.resolve(Math.min(off + 1, tr.doc.content.size)))));
 			}
 		}
-		this.view.dispatch(tr);
+		// A step of its own, with the words its Undo toast shows (`UNDO_NOTE`, read where the change is emitted).
+		this.view.dispatch(step ? closeFiloGroup(tr).setMeta(STEP_LABEL, step.label).setMeta(UNDO_NOTE, step.undo) : tr);
 		this.view.focus();
 	}
 	private insertBelow() {
@@ -1193,8 +1196,10 @@ class SlideView {
 		nodes.splice(i + 1, 0, blank);
 		this.commit(nodes);
 	}
-	// Two-step delete: the button asks in place (like the app's other delete actions), auto-cancels.
-	// Works on a LOCKED slide too — removing a whole slide is a structural `slideOp` (waved through
+	// One tap deletes and the toast offers Undo (design/editorial.md §Studio buttons that commit): Filo records the delete
+	// as one step, so a question first would be a second safety net. It asks in place only while other people are in a
+	// Live session (`askFirst`), as the slide strip does: their view changes too, and an Undo after they have typed may no
+	// longer apply. Works on a LOCKED slide too — removing a whole slide is a structural `slideOp` (waved through
 	// by the structural guard), not a content round-trip, so it's safe even for a slide Compose can't
 	// otherwise edit. (Guarding it here would leave a dead trash button and drop a capability the
 	// pre-divider bar had.)
@@ -1223,8 +1228,10 @@ class SlideView {
 		if (nodes.length <= 1) return; // a deck always keeps at least one slide
 		const i = this.index();
 		if (i < 0) return;
+		// The toast says what went: a block whose headings split it takes every slide it renders (§12 item 2).
+		const what = this.describeDelete?.(i) || 'this slide';
 		nodes.splice(i, 1);
-		this.commit(nodes, i);
+		this.commit(nodes, i, { label: 'Delete slide', undo: `Deleted ${what}.` });
 	}
 	/** One layout button: the slide's component name and a chevron. The quiet copy (`ghost`) on an inactive slide
 	 *  first makes its slide the active one, then opens the menu from the pill's button, so the menu always has one anchor. */
@@ -2710,6 +2717,8 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
  */
 /** A transaction's name in the one undo history (Filo), when it is not "Typing" or "Change pane": Refine's `AI: …`. */
 const STEP_LABEL = 'composeStepLabel';
+/** The toast a step raises with its Undo ("Deleted slide 4."): set by a structural op that acts without asking. */
+const UNDO_NOTE = 'composeUndoNote';
 
 /**
  * The selection Refine may rewrite in Compose: non-empty, inside ONE textblock that is not code, on a slide Compose
@@ -2800,7 +2809,7 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string }) => void; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, live = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string }) => void; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const onChangeRef = React.useRef(onChange);
@@ -3440,6 +3449,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const slideBlocksRef = React.useRef(slideBlocks);
 	const describeDeleteRef = React.useRef(describeDelete);
 	describeDeleteRef.current = describeDelete;
+	const askBeforeDeleteRef = React.useRef(askBeforeDelete);
+	askBeforeDeleteRef.current = askBeforeDelete;
 	slideBlocksRef.current = slideBlocks;
 	// The per-class FENCE map — a `_class` name → the fence language its own grammar
 	// skeleton writes (`diagram` → mermaid, `code` → js). Same build-static route and
@@ -3780,7 +3791,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				}),
 				nodeViews: {
 					slide: (node, nodeView, getPos, decorations) =>
-						new SlideView(node, nodeView, getPos as () => number, decorations, (i) => onOpenSlideSettingsRef.current?.(i), () => slideHeadingsRef.current, onInsertBelowRef.current ? (i) => onInsertBelowRef.current?.(i) : undefined, mountIsland, () => slideBlocksRef.current, mountInsert, (i) => describeDeleteRef.current?.(i) ?? 'this slide', onOpenLayoutMenuRef.current ? openLayout : undefined),
+						new SlideView(node, nodeView, getPos as () => number, decorations, (i) => onOpenSlideSettingsRef.current?.(i), () => slideHeadingsRef.current, onInsertBelowRef.current ? (i) => onInsertBelowRef.current?.(i) : undefined, mountIsland, () => slideBlocksRef.current, mountInsert, (i) => describeDeleteRef.current?.(i) ?? 'this slide', onOpenLayoutMenuRef.current ? openLayout : undefined, () => askBeforeDeleteRef.current),
 					comment: (node, nodeView, getPos) => new CommentView(node, nodeView, getPos as () => number | undefined),
 					image: imageNodeView,
 					inline_math: mathInlineNodeView,
@@ -3856,7 +3867,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL) } : undefined);
+								(retiringRef.current ?? onChangeRef.current)(merged, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined);
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
@@ -3865,7 +3876,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 							liveHoldRef.current = null;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL) } : undefined);
+							(retiringRef.current ?? onChangeRef.current)(src, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined);
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.

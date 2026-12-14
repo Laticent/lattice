@@ -26,7 +26,7 @@ tooltip and `aria-label`) that lead the slide strip (`slideOps`, `StudioShell.ts
 |---|---|---|---|---|---|---|
 | Icon row leading the strip (`slideOps`) | – | yes | no | yes | yes | yes (tap twice) |
 | Editor header `+ Add` | – | yes | no | – | – | – |
-| Compose slide bar | – | below | no | – | – | yes (confirm) |
+| Compose slide bar | – | below | no | – | – | yes (confirm; one tap with Undo since #4210) |
 | Slide pills (`SlideRail.tsx`) | yes | – | – | – | – | – |
 | Slide map (`StudioMap.tsx` over `MapRail.tsx`, Veduta) | yes | – | – | – | – | – |
 | Present overview grid (`SlideOverview.tsx`) | yes | – | – | – | – | – |
@@ -245,7 +245,9 @@ any other stack, so the rebase onto it replaced that slide history rather than k
   write of a strip op is a step of its own there (`stopCapturing` on both sides, live-controller `structural`), so one
   ⌘Z takes back exactly the op.
 - Delete is one tap; it asks first only while others are in a Live session. A strip delete takes one rendered slide
-  (item 4), so the "3 or more slides" case cannot arise there; Compose's block delete keeps its own ask.
+  (item 4), so the "3 or more slides" case cannot arise there. Compose's block delete asked every time until
+  2026-12-14; it now follows the same rule, one tap and a toast whose Undo names what went ("Deleted “Pricing” (3
+  slides)."), asking first only while others are live (#4210, `design/editorial.md` §Studio buttons that commit).
 - Kept from the first build: the Live controller's echo filter clears on a Studio write, so a write that brings back an
   earlier text reaches the shared deck (it predates this PR); and deleting the LAST slide lands on the new last slide
   (a clamp one short since before this PR).

@@ -6,7 +6,7 @@
 // registry wait.ts reads to know which fence belongs to which plugin. It loads with the door, never on the Studio's
 // first load: only a Studio that holds a plugin needs it.
 
-import { PREVIEW_PAINTED } from './entry';
+import { PREVIEW_PAINTED } from './shared';
 import type { Entry, Shot } from './wait';
 
 // The same keys wait.ts reads, written here so this chunk does not pull wait.ts in.

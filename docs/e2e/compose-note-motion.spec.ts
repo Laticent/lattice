@@ -267,7 +267,6 @@ test.describe('notes and motion in Compose', () => {
 		await page.getByRole('textbox', { name: 'note text' }).pressSequentially(' EDITED');
 		// Slide Two's own control (the toolbar's Delete slide acts on the slide with the caret).
 		await page.locator('.cs-slide', { hasText: 'Body two.' }).getByRole('button', { name: 'Delete slide' }).click();
-		await page.getByRole('button', { name: 'Confirm delete slide' }).click();
 		await expect.poll(() => savedDeck(page)).toContain('<!-- @note{old note EDITED} -->');
 		// The note's words and the deletion reach the saved deck in two writes, so wait for the second one too. A single read
 		// right after the first found slide Two still saved in 4 of 30 runs at 4 workers, and the deletion landed within half a

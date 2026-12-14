@@ -10,6 +10,7 @@
 // one property definition.
 
 import { DRAW_KINDS } from '../../../lib/plugins/draw-kinds.generated.mjs';
+import { drawKindIsDown, markDrawKindDown } from './preview-draw-kinds';
 
 type Job = { kind: string } & Record<string, unknown>;
 
@@ -25,11 +26,9 @@ const impl = () => import('./preview-draw-host-impl');
 // installs its stand-in (lib/plugins/draw-shims.mjs) only for a kind the host offers, and the preview builders skip the library's preload.
 // The list is the plugins whose manifests declare `draw` (the registry build writes it): adding a plugin adds its kind here by itself.
 const KINDS: readonly string[] = DRAW_KINDS;
+
 // A kind whose frame could not load its library (offline, a stale deploy) leaves the list, so the next preview frame loads the library itself.
-const down = new Set<string>();
-export const markDrawKindDown = (kind: string) => void down.add(kind);
-/** Has the page given this kind back? For good: nothing takes a kind off `down`, so the page draws it until it reloads. */
-export const drawKindIsDown = (kind: string) => down.has(kind);
+export { drawKindIsDown, markDrawKindDown };
 
 /** The host's own code could not load (offline before it was ever fetched, a stale deploy): the kind leaves the list and
  *  the page draws it itself, as when its frame cannot open (`drawUnavailable`, read by the runtime's Mermaid pass). */
@@ -44,7 +43,7 @@ export function installPreviewDrawHost(win: Window = window): void {
 	Object.defineProperty(win, '__latticeDrawHost', {
 		value: Object.freeze({
 			get kinds() {
-				return Object.freeze(KINDS.filter((k) => !down.has(k)));
+				return Object.freeze(KINDS.filter((k) => !drawKindIsDown(k)));
 			},
 			draw: (job: Job) => impl().then((m) => m.draw(job), (e) => Promise.reject(unavailable(job.kind, e))),
 			warm: (kind: string) => void impl().then((m) => m.warm(kind), () => markDrawKindDown(kind)),

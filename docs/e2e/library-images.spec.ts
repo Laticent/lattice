@@ -235,11 +235,10 @@ for (const vw of WIDTHS) {
 		rows = await storedMedia(page);
 		expect(rows[0]).toMatchObject({ name: 'team', scope: 'library' });
 
-		// Two-tap delete.
+		// One tap: the card leaves at once, and the record goes when the toast's Undo window ends.
 		await del.click();
-		await card.getByRole('button', { name: /Confirm delete team/ }).click();
 		await expect(page.locator('[data-media-card="team"]')).toHaveCount(0);
-		expect(await storedMedia(page)).toHaveLength(0);
+		await expect.poll(() => storedMedia(page), { timeout: 20_000 }).toHaveLength(0);
 		await page.screenshot({ path: testInfo.outputPath(`images-scope-${width}.png`) });
 	});
 	});
