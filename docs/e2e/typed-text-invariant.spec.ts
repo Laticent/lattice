@@ -238,8 +238,8 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await expect.poll(() => deckEditorText(page)).not.toContain(said);
 		// The flush's write lands before the reload. A reload while it is still in flight loses the edit today: the
 		// boot cache backs up only the ACTIVE deck's cut-off save, and the deck just left is no longer active
-		// (deck-shelf-io.ts hydrate). That gap is followups.d/4219-p1-switch-then-reload-loses-unsaved-edit.md; its fix
-		// adds a test that reloads at once. This test holds what is true now: the switch carries the edit.
+		// (deck-shelf-io.ts hydrate). The storage desk fixes that gap on `fix/switch-then-reload-keeps-edit`, with a test
+		// that reloads at once. This test holds what is true now: the switch carries the edit.
 		await expect.poll(async () => (await storedDecks(page))[`Decks/${id}.md`] !== before[`Decks/${id}.md`], { timeout: 45_000 }).toBe(true);
 		await reload(page);
 		expect(await deckEditorText(page)).not.toContain(said);
