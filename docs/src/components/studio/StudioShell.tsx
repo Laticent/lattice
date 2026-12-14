@@ -3451,6 +3451,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 		setView('compose');
 	}
+	// A pick from the deck menu closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a
+	// `flushSync` and closes the menu only after it returns, so leaving the close to Radix renders the whole shell a
+	// second time, with the deck already switched (the 🧪 flake desk's StudioShell.test.tsx:750 profile).
+	function pickDeck(d: StudioDeck) {
+		setDeckMenuOpen(false);
+		loadDeck(d);
+	}
 	// New / rename / delete — all persisted via the store, then reflected in the
 	// live deck list and switcher.
 	// A new deck opens EMPTY, with the caret ready in Compose's one line (#3782 A1; the owner's D1 answer "A"): Compose
@@ -8910,7 +8917,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
-					<DropdownMenuItem key={d.id} onSelect={() => loadDeck(d)} className="group">
+					<DropdownMenuItem key={d.id} onSelect={() => pickDeck(d)} className="group">
 						<span className={cn('size-2 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
 						<span className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
