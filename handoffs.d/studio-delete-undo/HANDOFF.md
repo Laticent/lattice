@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-delete-undo
 state: working
-updated: 2026-12-14T16:00:46Z
+updated: 2026-12-14T16:54:20Z
 budget: 4 agent runs (Opus)
 goal: fix 1, deletes act at once with Undo
 waits_on: none
