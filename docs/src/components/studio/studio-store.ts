@@ -989,6 +989,54 @@ export function deleteDeck(id: string): void {
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
 }
 
+// ── A deck delete with Undo (design/editorial.md §Studio buttons that commit) ─────────────────────
+// A delete leaves the list at once and keeps the deck's data until the Undo window ends: `stageDeckDelete`
+// takes it off the list, `restoreDeckDelete` puts it back where it was, `purgeDeckDelete` deletes the data.
+// The staged ids are stored, so a tab closed inside the window still finishes the delete at the next boot
+// (`stagedDeckDeletes`), and a deck is never left half-deleted.
+const STAGED_DELETES_LS = 'lattice-studio-staged-deletes'; // [{ entry, at }]
+type StagedDelete = { entry: IndexEntry; at: number };
+function loadStaged(): StagedDelete[] {
+	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
+}
+function saveStaged(list: StagedDelete[]): void {
+	if (list.length) write(STAGED_DELETES_LS, list);
+	else remove(STAGED_DELETES_LS);
+}
+/** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
+export function stageDeckDelete(id: string): boolean {
+	const index = loadIndex();
+	const at = index.findIndex((e) => e.id === id);
+	if (at < 0) return false;
+	saveStaged([...loadStaged().filter((s) => s.entry.id !== id), { entry: index[at], at }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	clearActiveDeckIf(id);
+	return true;
+}
+/** Put a staged deck back at its old place in the list. False when it is no longer staged (already purged). */
+export function restoreDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	const s = staged.find((x) => x.entry.id === id);
+	if (!s) return false;
+	const index = loadIndex().filter((e) => e.id !== id);
+	index.splice(Math.min(s.at, index.length), 0, s.entry);
+	saveIndex(index);
+	saveStaged(staged.filter((x) => x !== s));
+	return true;
+}
+/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
+export function purgeDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	if (!staged.some((x) => x.entry.id === id)) return false;
+	saveStaged(staged.filter((x) => x.entry.id !== id));
+	deleteDeck(id);
+	return true;
+}
+/** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab. */
+export function stagedDeckDeletes(): string[] {
+	return loadStaged().map((s) => s.entry.id);
+}
+
 // ── Privacy & Data (Workspace → Privacy & Data tab) ─────────────────────────
 // This module already owns the knowledge of which keys make up deck CONTENT
 // (as opposed to settings/instructions, kept deliberately separate below) — so
