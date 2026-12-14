@@ -2339,3 +2339,15 @@ test('stripTrailingPills: one pass reads the same as the per-pill regex it repla
   assert.ok(perChar(1600) <= 4, `${perChar(1600).toFixed(2)} per character at 1,600 pills`);
   assert.ok(Math.abs(perChar(1600) - perChar(100)) < 0.5, 'the work per character grew with the pill count');
 });
+
+test('a record in a list after the chart is read as the pill the engine draws, not its braces', () => {
+  // The rows end at the paragraph; the engine draws `{1.5}` in the list after it as a pill reading 1.5.
+  const md = [
+    '<!-- @meta{class=stacked-bar} -->', '', '## A', '',
+    '- FY23', '  - Licenses `{18.4}`', '  - Services `{6.2}`', '- FY24', '  - Licenses `{19.1}`', '  - Services `{7.0}`', '',
+    'Note', '- FY25', '  - Licenses `{1.5}`',
+  ].join('\n');
+  const out = narrateChart(md);
+  assert.match(out, /FY25\. Licenses 1\.5\.$/);
+  assert.doesNotMatch(out, /\{1\.5\}/);
+});
