@@ -12,11 +12,11 @@ tags:
 line: dry
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:13:22Z
+updated: 2026-12-14T02:15:41Z
 budget: 4 agent runs (Opus)
 goal: a measured DRY assessment, then the owner-approved lean plan (3 PRs) shipped with its guards
-waits_on: CI green on the head, then the owner's merge of
-unblocks: S2 (render paths, chart kernels) and S3 (worst functions under 50); Optimize's lib cycle row to 0
+waits_on: "CI green on the head, then the merge of #4158"
+unblocks: plan PRs 2 and 3; the lib cycle row to 0
 ---
 
 ## Where it stands
@@ -37,15 +37,15 @@ None. The owner chose per-function complexity (a) in this session.
 1. **P1 · get CI green on the head, post the card, send `card ready #4158 <sha>`**
    - why: until it merges, main is ungated and drifts
    - where: PR 4158
-   - done when: the newest `ci` check on the head is success and the card is on the PR
+   - done when: ci green on the head; card posted
    - evidence: the CI run and the card comment
-   - verify: `npm run queue:precheck`; if lint fails on drift, re-bless on `pull/4158/merge` (never merge main for drift, #16)
-2. **P2 · after merge: post-merge standup and brief, then start S2 (render paths, chart kernels) on a new branch from main**
+   - verify: queue:precheck; drift: re-bless on the merge ref
+2. **P2 · after merge: standup, then plan PR 2**
    - why: S2 is the shipped duplication with a correctness risk
-   - where: lib/integrations/markdown-it/plugins.js, lib/runtime/index.js, lattice.js, lib/plugins/chart-family/kinds/{flowchart,state-chart,bar,stacked-bar,histogram,ep-curve}
+   - where: render paths (#1) and the chart kernels
    - done when: those clone families are gone, and the ratchet blessed down
    - evidence: the before/after quality rows
-   - verify: `npm run quality:check`, a checker on lib/core and lib/engine
+   - verify: quality:check and a checker
 
 ## Gotchas met
 - GitHub runs no pull_request workflows while the PR conflicts: check `mergeable_state` when CI does not start.
