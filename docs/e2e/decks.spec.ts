@@ -55,8 +55,8 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 
 // Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
 // under the next deck's id (a check of the deck ref that could not pass before the switch committed), so the next
-// save wrote it over that deck (S6c; StudioShell `afterDeckGone`).
-test('deleting the open deck opens the next deck with its own text, and saves nothing over it', async ({ page }) => {
+// save wrote it over that deck (StudioShell `finishRemoveDeck`).
+test('deleting the open deck opens the next deck with its own text, and saves nothing over it @crosswidth @webkit-phone @gecko @parity', async ({ page }) => {
 	await gotoStudio(page);
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
@@ -64,8 +64,10 @@ test('deleting the open deck opens the next deck with its own text, and saves no
 	await appendToEditor(page, '# Doomed deck\n\n- delete me');
 	await expect.poll(() => deckEditorText(page)).toContain('delete me');
 	await deckSwitcher(page).click();
-	await page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first().hover();
-	await page.getByRole('button', { name: 'Delete Doomed deck' }).click();
+	// The row's trash button shows on hover, which touch has none of: the click goes to the button itself, so the switch
+	// after the delete is tested on every engine and input (the fix does not depend on how the click arrives).
+	await expect(page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first()).toBeVisible();
+	await page.locator('button[aria-label="Delete Doomed deck"]').dispatchEvent('click');
 	await expectNotice(page, 'Deck deleted');
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toHaveCount(0);

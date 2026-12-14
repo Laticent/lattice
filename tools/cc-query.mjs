@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pushedAtOf } from './arm-batch.mjs';
+import { newestCardOf } from './cabina/core/card-read.mjs';
 import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
@@ -105,7 +106,7 @@ async function prFacts(reader, repo, n) {
     reader.pages(`repos/${repo}/pulls/${n}/commits`),
     loginOf(reader),
   ]);
-  const card = comments.filter((c) => new RegExp(`🚦 Pre-merge — #${n}\\b`).test(c.body || '')).pop();
+  const card = newestCardOf(comments, n);
   const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   // The newest 🗺️ plan card, for the oracle's stale-plan check.
   const plan = comments.filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();

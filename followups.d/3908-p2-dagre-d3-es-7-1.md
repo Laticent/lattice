@@ -18,6 +18,11 @@ why now   — Dependabot's routine root group (#3908) asks for `dagre-d3-es` ^7.
             exact version. 7.1.0 would sit nested under `packages/lattice/` and reach only
             consumer installs, so the CLI path there and the inlined bundles would run two
             different layout engines (HARD RULE #1).
+            Since 2026-12-13 `.github/dependabot.yml` ignores `dagre-d3-es` (owner, command center:
+            "stop offers by dagre-d3-es for now"), so Dependabot stops offering a bump that would
+            land in `packages/lattice` alone, as #3908 and #4090 did. The ignore only stops the
+            offers; this note stays open until the adoption below lands, and that change deletes
+            the ignore entry in the same commit.
 where     — 7.1.0 replaces `lodash-es` with `es-toolkit/compat` across `src/dagre/` and
             `src/graphlib/`; the other edits are cosmetic (a dead `delta = 0`, a dead `pathV`
             assignment). Adopting it means hoisting 7.1.0 at the root (mermaid keeps a nested
@@ -25,6 +30,7 @@ where     — 7.1.0 replaces `lodash-es` with `es-toolkit/compat` across `src/da
             `THIRD-PARTY-LICENSES.txt` beside lodash-es.
 done when — the repo's own build, tests and bundles resolve 7.1.0; golden-diff is green or each
             moved flowchart and state chart is signed off; the license file names es-toolkit.
-evidence  — `node -e 'require.resolve("dagre-d3-es/src/dagre/index.js",{paths:["lib/core"]})'`
+evidence  — the `dagre-d3-es` entry is gone from `.github/dependabot.yml`;
+            `node -e 'require.resolve("dagre-d3-es/src/dagre/index.js",{paths:["lib/core"]})'`
             points at 7.1.0; golden-diff output; dark and light renders of a flowchart deck.
 verify    — tier 1 checker; export sign-off from the owner (exported bytes change).

@@ -17,10 +17,12 @@ test('no nonce: no script-src, so every other caller is unchanged', () => {
 	assert.doesNotMatch(subresourceCspPolicy({ fontOrigins: ['https://lattice.dev'] }), /script-src/);
 });
 
-test('a nonce: nonce + strict-dynamic + eval (function-plot), the host origin as the fallback, never unsafe-inline', () => {
+test('a nonce: nonce + strict-dynamic + eval (function-plot), no host source, never unsafe-inline', () => {
 	const p = subresourceCspPolicy({ scriptNonce: NONCE, fontOrigins: ['https://lattice.dev'] });
 	const script = p.split('; ').find((d) => d.startsWith('script-src'));
-	assert.equal(script, `script-src 'nonce-${NONCE}' 'strict-dynamic' 'unsafe-eval' https://lattice.dev`);
+	// No host source beside 'strict-dynamic': every supported engine ignores it there, and Gecko warns
+	// about it on every preview render ("Ignoring … within script-src: 'strict-dynamic' specified").
+	assert.equal(script, `script-src 'nonce-${NONCE}' 'strict-dynamic' 'unsafe-eval'`);
 	assert.doesNotMatch(p, /unsafe-inline|unsafe-hashes/);
 	// The subresource directives are still all there.
 	for (const d of ['img-src', 'media-src', 'font-src', 'connect-src', "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(p.includes(d), d);
@@ -32,10 +34,10 @@ test('a malformed nonce is refused rather than written into the policy', () => {
 	}
 });
 
-test('an origin that is not exactly an origin does not reach script-src', () => {
+test('no origin, well-formed or not, reaches script-src', () => {
 	const p = subresourceCspPolicy({ scriptNonce: NONCE, fontOrigins: ['https://a.dev/path', "https://b.dev 'unsafe-inline'", 'https://ok.dev'] });
 	const script = p.split('; ').find((d) => d.startsWith('script-src'));
-	assert.equal(script, `script-src 'nonce-${NONCE}' 'strict-dynamic' 'unsafe-eval' https://ok.dev`);
+	assert.equal(script, `script-src 'nonce-${NONCE}' 'strict-dynamic' 'unsafe-eval'`);
 });
 
 // single-slide-render.ts stamps the nonce on the drawn-library preloads by matching their opening

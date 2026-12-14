@@ -3872,7 +3872,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			};
 			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
 			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
-			// deck's id, and the next keystroke saved it over that deck (S6c, found by drive-sync-live.spec.ts).
+			// deck's id, and the next keystroke saved it over that deck (#4209).
 			if (deckLoaded(next.id)) show();
 			else {
 				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
