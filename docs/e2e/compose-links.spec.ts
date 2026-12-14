@@ -46,7 +46,7 @@ test.describe('links in Compose', () => {
 		await expect(panel(page)).toHaveCount(0);
 	});
 
-	test('@crosswidth @gecko @webkit-tablet @webkit-phone a click on a link shows its address; a new one changes only the address, and Remove keeps the words', async ({ page }) => {
+	test('@smoke @phone-smoke @crosswidth @gecko @webkit-tablet @webkit-phone a click on a link shows its address; a new one changes only the address, and Remove keeps the words', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await expect(address(page)).toHaveValue('https://example.com/notes');

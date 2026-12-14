@@ -1205,7 +1205,8 @@ jobs:
   # gating tier and only break specs overnight (#780). This runs just the tiny
   # `@smoke` subset (shell paints · Inspector opens + writes front-matter · both
   # panels no-overflow) on the PR path, so that class of drift fails FAST instead
-  # of next-morning-on-main.
+  # of next-morning-on-main. A second step runs the `@phone-smoke` subset on
+  # `webkit-phone` from the same build (owner, 2026-12-14; see that step).
   #
   # ADVISORY, deliberately: this job is ABSENT from the required `ci` gate's `needs`
   # (like `golden-diff`), so a red here reports but does NOT block merge or jam the
@@ -1293,7 +1294,26 @@ jobs:
       # this step (measured locally, 155 tests: 11.9 min recorded, 8.2 min not) and the job sat at its cap; a
       # failure still uploads its screenshot and error context below. The nightly suite still records.
       - name: Run Studio E2E @smoke subset
+        id: smoke
         run: npm run test:e2e:smoke -- --retries=0
+        working-directory: docs
+        env:
+          CI: 'true'
+          E2E_RECORD: 'off'
+          E2E_PREBUILT: '1'
+      # THE PHONE GUARD (owner, 2026-12-14: "run a small Studio browser-test subset on every PR"). Five `@phone-smoke`
+      # tests on `webkit-phone`: the ☰ menu's back gesture and crash report (#4130 broke both, red only on WebKit) and
+      # the Compose click popovers and editor lint underline. WebKit comes from GitHub's cache (25 s on player-webkit);
+      # the tests take about 30 s on 2 workers. It runs after a red desktop step too, so one run reports both, and the
+      # same build serves both, so the guard costs no second site build.
+      - name: Install Playwright WebKit, from the cache
+        if: ${{ !cancelled() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure') }}
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: Run Studio E2E @phone-smoke subset (WebKit, phone)
+        if: ${{ !cancelled() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure') }}
+        run: npm run test:e2e:smoke:phone -- --retries=0
         working-directory: docs
         env:
           CI: 'true'

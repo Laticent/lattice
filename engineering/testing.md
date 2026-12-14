@@ -93,7 +93,8 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   `docs/playwright.config.ts`: Chromium at desktop, tablet and phone widths with and without touch,
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
-  `@smoke` subset on `desktop`; the full suite runs in the Studio E2E nightly.
+  `@smoke` subset on `desktop` and the `@phone-smoke` subset on `webkit-phone`
+  (`npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
@@ -113,7 +114,9 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **CI runs Playwright with 2 workers**; #34's load evidence runs at 4, as a margin.
 - **CI load is not your laptop's.** A loaded runner reorders paints, timers and network replies.
   A race that never fails in a single-worker run can fail at 4 workers (Part 2).
-- **Per-PR coverage is the smoke subset.** A spec outside `@smoke` runs only in the nightly.
+- **Per-PR coverage is the smoke subset.** A test outside `@smoke` and `@phone-smoke` runs only in the nightly.
+  Tag a test `@smoke` when a regression there would reach users before the nightly caught it, and
+  `@phone-smoke` as well when it fails only on WebKit (each costs every PR its run time; the job's cap is 20 min).
 
 ## Experience tier
 
