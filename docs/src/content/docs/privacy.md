@@ -102,7 +102,7 @@ you to reconnect, and your local work carries on.
 - The wording on the Live start card and the lobby, which link here:
   `docs/src/components/studio/live/LivePanel.tsx` and `LiveLobby.tsx`.
 - The connection itself: `docs/src/lib/tavola/adapters/trystero.ts` (Trystero over Nostr relays),
-  and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
+  `docs/src/components/studio/live/live-relays.js`, the five public relays it uses, and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
 - The design and its review: `engineering/decisions/2026-10-06-studio-live-collaboration.md`, §12.
 - Google Drive: the sign-in and the token worker, `docs/src/lib/drive-auth/` (`token-core.ts` makes
   every Drive call, and `account-store.ts` is everything kept in this browser), and the account
