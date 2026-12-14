@@ -21,24 +21,37 @@ These are the words for the parts of a slide, in the docs and in the Studio. Use
 | **eyebrow** | A short tag above the title: where the slide sits in the argument. | `` `Context` `` above the title |
 | **deck title** | The document's name: the file, the browser tab, the PDF's title. | `title:` in front matter |
 
-The Studio never says "name" for any of these, and never calls a pane's heading a title.
+The Studio is to say "title" and "heading" only: never "name", and never "title" for a pane's
+heading. Today it still does both (the Compose tag on a pane's `###`, the `title-missing` messages);
+the follow-up Studio change makes it so.
 
-**Every slide and every pane has one, even when it is not drawn.** The outline, a lens, the chat,
-the player's article and screen readers all read the title and the headings. A few components draw
-no title (a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the
-title or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
-`<!-- @meta{pane=chart, title=…} -->`), nothing on the slide changes, and every reader above still
-gets it. The `no-title` modifier hides a drawn pane heading the same way.
+**Every slide and every pane has one, even when it is not drawn.** A few components draw no title
+(a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the title
+or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
+`<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. Today the outline and a
+lens read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint.
+The player's article and screen readers do not read it yet; that is planned. The `no-title`
+modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
+page, so screen readers still read it.
 
 **Lattice fills it in; the author can change it.** We don't control what an author types, and we
 don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
 words, by a fixed rule with no AI: the eyebrow, else the component's own label (a quote's
-attribution, a big number's figure and caption, a contact's name), else the opening words. The
-author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`.
+attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
+six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
+offer is a starting point: it is often a label, not a sentence. It is skipped when it runs past
+eight words or repeats another title, so today a slide can be left with no offer. A fourth step is
+decided and not built yet: the component's name and the slide number ("Quote · slide 7"), so an
+offer always exists.
 
 **Edit it where it sits.** A drawn title or heading is edited on the slide. One that is not shown
-is edited in the same place, the spot a drawn one would take, never in a menu. Menus hold choices
-(a layout, a look); words are written where they belong.
+is to be edited in the same place, the spot a drawn one would take, never in a menu: menus hold
+choices (a layout, a look), and words are written where they belong. That is the agreed design; the
+Studio today edits it in a row on Compose's slide bar, and the follow-up Studio change moves it.
+
+**Known gap.** The code that finds a slide's title takes its first heading at any level, so on a
+pane slide with no `##`, the first pane's `###` counts as the slide's title. The model says a slide's
+title is its `##` (or `#`) alone; the follow-up Studio change brings the code in line.
 
 ## Titles are complete sentences
 

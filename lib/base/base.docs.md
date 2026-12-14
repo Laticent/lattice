@@ -141,7 +141,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 - **A marker names the component, then its modifiers, then `no-title`:**
   `<!-- @meta{pane=team-profile sides} -->`, `<!-- @meta{pane=list takeaway no-title} -->`. The
   modifiers reach the pane as a slide's `class=` would carry them.
-- **Every pane has a heading**: it says what the pane is for. It is set in the
+- **Give every pane a heading**: it says what the pane is for. It is set in the
   eyebrow's voice, as a label: the slide's `##` makes the point, and each pane names what it holds
   ("Revenue by line", "Findings by vendor"). Keep it short: a label reads best at five words or
   fewer. A pane shows one label, so an eyebrow pill written above
