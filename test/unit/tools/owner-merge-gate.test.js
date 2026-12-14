@@ -648,3 +648,32 @@ test('a stray "#" in a typed merge list is a typo, not the end of the list (real
   assert.deepEqual([...g.namedPrs('merge #4083 # 120 files changed')], [4083], 'a stray # never makes a count a PR');
   for (const t of ['merge #4083\n## 4116 notes', 'merge #4083\n# 4116 broke main', 'merge #4083\n4116 broke main']) assert.deepEqual([...g.namedPrs(t)], [4083], `a line break ends the list: ${JSON.stringify(t)}`);
 });
+
+test('talk about a stop word is not a stop; a real stop still is (gap 5, owner pick A, 2026-12-14)', () => {
+  // Before pick A this design note silently revoked the owner's words for #4151 and #4158. Now it is
+  // borderline: it still holds, but names itself so the owner is asked (owner, 2026-12-14).
+  const note = 'in the library save and cancel might make sense, in other places apply makes sense (chat)...';
+  assert.equal(live([typed('merge #3810'), typed(note, T1)], 3810), false, note);
+  assert.equal(g.revocations(note).borderline.length, 1, 'the note is put to the owner');
+  assert.equal(live([typed('merge #3810'), typed('the button should say cancel or apply', T1)], 3810), true);
+  for (const t of ['cancel', 'cancel that', 'hold on', 'please hold', 'I think we should stop', 'we need to pause', 'cancel the merges', 'hey stop', 'put a hold on it', 'a stop for now', 'say stop', 'I think cancel might be best', 'honestly a pause would be good', 'hmm, hold would be safer for now', 'i guess we wait or not', 'let us hold or skip it']) {
+    assert.equal(live([typed('merge #3810'), typed(t, T1)], 3810), false, t);
+  }
+});
+
+test('a borderline stop holds and names the sentence for the owner; a clear stop or talk does not (owner, 2026-12-14)', () => {
+  // The failing arm: before the three-way split these were either talk (merged anyway) or a plain stop.
+  for (const t of ['ok and stop would be good', 'yes and wait might be smart', 'or wait could you', 'I would say stop would be best', 'pr looks good and stop could be smart', 'merge later and hold might be best', 'honestly I say wait might be wise', 'ship nothing and wait could help']) {
+    const r = g.revocations(t);
+    assert.equal(r.all, true, `${t}: holds like a stop`);
+    assert.deepEqual(r.borderline, [t], `${t}: named for the owner`);
+  }
+  assert.equal(g.revocations('ok and stop would be good. stop.').borderline, undefined, 'a clear stop beside it is a plain stop');
+  assert.equal(g.revocations('the button should say cancel or apply').all, false, 'talk: say X or Y');
+  assert.equal(g.revocations('the stop button is ugly').all, false, 'talk: a named button');
+  const row = (text, timestamp, uuid) => ({ ...typed(text, timestamp), uuid });
+  const rows = [row('merge #3810', T0, 'w1'), row('ok and stop would be good', T1, 'b1')];
+  const why = g.armDecision({ rows, pr: 3810, words: ['w1'], pushedAt: () => Date.parse(T0) - 1 });
+  assert.equal(why, 'held: borderline stop word, ask the owner: "ok and stop would be good"');
+  assert.equal(g.borderlineHold([row('merge #3810', T0, 'w1'), row('stop', T1, 's1')], 3810), '', 'a clear stop is not borderline');
+});

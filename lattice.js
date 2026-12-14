@@ -4062,6 +4062,12 @@ async function stampPictureCalloutsForExport(sampler, html) {
   }
 }
 
+// A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it on a
+// pull or branch switch: the --player warning says how to get it back. Kept out of renderBody, whose complexity is gated.
+function unbuiltPlayerHint(err) {
+  return /\.generated\.m?js/.test(String(err?.message)) ? ' Run `npm run build` to rebuild the player bundles.' : '';
+}
+
 async function renderBody(browser, g, closeBrowser) {
   // A `bleed` slide's ink, decided from its photo before the page loads (stampBleedInkForExport, above).
   const sampler = scratchSampler(browser, g);
@@ -6149,7 +6155,7 @@ async function renderBody(browser, g, closeBrowser) {
       }
     } catch (err) {
       await closeChrome(imageEncoderBrowser);
-      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
+      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.${unbuiltPlayerHint(err)}`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
     // The fluid viewer runs the BUNDLED RUNTIME, which resolves the overflow level

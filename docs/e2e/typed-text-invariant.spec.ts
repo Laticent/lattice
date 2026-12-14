@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
 import { deckEditorText, onVault, showEditor, test, type } from './vault-profile';
 
@@ -286,9 +287,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
-			const cdp = await profile.newCDPSession(page);
-			const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
-			await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(page.url()).origin, quotaSize: usage });
+			await capQuotaAtUsage(profile, page);
 		} else {
 			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts measured it):
 			// the vault index's writes throw QuotaExceededError.

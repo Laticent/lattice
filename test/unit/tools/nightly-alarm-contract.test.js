@@ -107,6 +107,8 @@ const MEASUREMENT_FLOOR = {
 };
 
 const COMMENTS_ONLY = {
+  'live-check.yml::live':
+    'a live site — one green run proves only that moment, and a CDN can still hold a stale page; a person closes',
   'integration-nightly.yml::nightly':
     'baseline-scored — test/oracle/family-*.json, test/oracle/player-contrast.json and the ' +
     'committed golden PDFs, each with its own bless script',

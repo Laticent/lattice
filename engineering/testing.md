@@ -177,6 +177,22 @@ shape.
 
 ---
 
+### The live check
+
+Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
+subset against the **deployed** site, `https://lattice.style`: after each successful "Deploy docs site"
+run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
+only the deploy can break: hosting, caching, paths and a file the deploy left out.
+
+- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
+  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
+- **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
+  names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
+- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
+  comments on it; a person closes it.
+- **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
+  Chromium binary when the preinstalled one predates the pinned Playwright.
+
 ## Part 2 — Write a test that cannot flake
 
 A test passes or fails on the code alone (HARD RULE #32). Before you write one that waits, times,

@@ -104,6 +104,20 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
+     A stop word that is only talked about is not a stop (owner's pick A, 2026-12-14: a design note,
+     "save and cancel might make sense", revoked live merge words). In a message that approves nothing,
+     each sentence with a stop word reads one of three ways (`stopClass` in tools/cabina/core/words.mjs;
+     owner, 2026-12-14: "anything borderline gets put to me for clarification"):
+     - **talk**, which holds nothing: every stop word is used as a name, after `called`, `labeled` or
+       `word`, before `button`, `option`, `label` or `key` ("the stop button"), or `say X or Y`
+       ("say cancel or apply");
+     - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
+       `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
+       ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
+       `held: borderline stop word, ask the owner: "<sentence>"`; the command center asks the owner once,
+       and the owner's answer (a new `merge #N`, or a stop) decides;
+     - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
+     A message is borderline only when nothing else in it stops.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`
