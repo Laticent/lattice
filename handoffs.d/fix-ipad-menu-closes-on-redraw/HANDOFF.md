@@ -14,7 +14,7 @@ checkpoint: 25% (picard)
 updated: 2026-12-14T02:12:39Z
 budget: 0 agent runs (Opus)
 goal: the ☰ menu opened during load stays open on iPad;
-waits_on: none
+waits_on: #4173 (shard-4 watchdog fix), then merge main + ci:run label
 unblocks: none
 ---
 
@@ -28,7 +28,7 @@ unblocks: none
 
 - iPad sim (harness 49202447070 #1 on b308c29): eager menu focused +176 ms after the open, Library live +932 ms; lazy build was +15.7 s and once >30 s. Probe now times from the open and fails over 5 s.
 
-- Checker (card grader): HIGH, limited by Evidence (no real iPad). Its 3 findings fixed: stale menuRun comment, 9 stray re-indents, "15 to over 30 s" wording.
+- Checker (card grader, 2 rounds): HIGH on 207dc02, limited by Evidence (no real iPad); ceiling who: device: iPad Pro. Its 3 findings fixed: stale menuRun comment, 9 stray re-indents, "15 to over 30 s" wording.
 - Shard 4/4 red = watchdog false kill, fix #4173 (Flake Desk). After #4173 lands: merge main in, card, `card ready #4169`.
 
 ## Open questions
