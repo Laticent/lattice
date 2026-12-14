@@ -3136,7 +3136,7 @@ function attachmentCut() {
 const slides = STRIP_NOTES || STRIP_SAY ? strippedSlidesOrAuthored() : slidesAsAuthored;
 // EVERY SLIDE HIDDEN: there is nothing to export, and the writers below would ship an empty file with exit 0.
 if (!slides.length && slidesAsAuthored.hiddenSections?.length) {
-  console.error(`error: every slide in this deck is hidden (\`<!-- hide -->\`), so there is nothing to export. Show at least one slide.`);
+  console.error(`error: every slide in this deck is hidden (\`@meta{hide}\`), so there is nothing to export. Show at least one slide.`);
   process.exit(1);
 }
 const slideNotes = notesCore.extractSlideNotes(slides);

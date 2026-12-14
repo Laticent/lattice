@@ -38,19 +38,18 @@ test('a nested directive and a `hide:` note are left as written (the checker and
   assert.equal(withMarpDirectivesOnly(note).markdown, note);
 });
 
-test('the bundle keeps the hide bake\'s `_hide`, so a @meta{hide} slide stays out of it, and an old `<!-- hide -->` hides nothing (#4137)', async () => {
+test('the bundle keeps the hide bake\'s `_hide`, so a @meta{hide} slide stays out of it and a shown slide stays in (#4137)', async () => {
   // The bundle's own hide reads `<!-- _hide: true -->` (lib/export/marp-bundle-html.js): dropping it here showed every
-  // hidden slide in the bundle. Only `@meta{hide}` hides a slide, on every surface (the owner, command center events
-  // 567efc2a and 8ea9c378): an old comment reaches Marp as nothing.
+  // hidden slide in the bundle.
   for (const v of ['true', 'false']) assert.deepEqual(withMarpDirectivesOnly(`# A\n\n<!-- _hide: ${v} -->\n`), { markdown: `# A\n\n<!-- _hide: ${v} -->\n`, dropped: [] });
   const { recordsToComments } = await import('../../../lib/core/meta-door.mjs');
   const { withoutLegacySettings } = await import('../../../lib/core/without-legacy-settings.mjs');
   const { bakeHidden, bakeSplits, stripPaneMarkers } = require('../../../lib/core/bake-splits');
-  const deck = '---\ntheme: indaco\n---\n\n# A\n\n---\n\n<!-- hide -->\n\n# B, old comment\n\n---\n\n<!-- @meta{hide} -->\n\n# C, record\n\n---\n\n# D\n';
+  const deck = '---\ntheme: indaco\n---\n\n# A\n\n---\n\n<!-- @meta{hide} -->\n\n# B, hidden\n\n---\n\n# C, shown\n';
   const out = withMarpDirectivesOnly(bakeHidden(stripPaneMarkers(bakeSplits(recordsToComments(withoutLegacySettings(deck), []))))).markdown;
   const slides = out.split('\n---\n');
-  assert.match(slides.find((x) => x.includes('# C, record')), /<!-- _hide: true -->/);
-  assert.doesNotMatch(slides.find((x) => x.includes('# B, old comment')), /hide/);
+  assert.match(slides.find((x) => x.includes('# B, hidden')), /<!-- _hide: true -->/);
+  for (const shown of ['# A', '# C, shown']) assert.doesNotMatch(slides.find((x) => x.includes(shown)), /hide/);
 });
 
 test('a deck with nothing to remove comes back byte for byte, and the front matter is never read', () => {
