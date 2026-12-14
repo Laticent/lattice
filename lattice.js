@@ -6149,7 +6149,10 @@ async function renderBody(browser, g, closeBrowser) {
       }
     } catch (err) {
       await closeChrome(imageEncoderBrowser);
-      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
+      // A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it
+      // on a pull or branch switch: say how to get it back.
+      const unbuilt = /\.generated\.m?js/.test(String(err?.message)) ? ' Run `npm run build` to rebuild the player bundles.' : '';
+      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.${unbuilt}`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
     // The fluid viewer runs the BUNDLED RUNTIME, which resolves the overflow level
