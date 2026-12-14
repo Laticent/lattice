@@ -81,35 +81,48 @@ export function titleStep(title) {
  * @param {{ message: string, title: string, labels: string[], reviewed: string[] }} pr
  * @returns {{ arm: boolean, reason: string }}
  */
+/** Why one dependency keeps its PR from merging on green, or null when it may. */
+function depHold(d, labels) {
+  if (d.updateType === 'version-update:semver-major') return `${d.name} is a major`;
+  if (d.group === 'reviewed') return `${d.name} is in the reviewed group`;
+  if (d.group === 'minor' && !labels.includes(REVIEWED_LABEL)) {
+    return `minor group without ${REVIEWED_LABEL}: the deps desk has not read its release notes`;
+  }
+  const known = d.group === 'security' || d.group === 'patch' || d.group === 'minor';
+  // Ungrouped and typeless is a security update: version updates of patches and minors are all grouped.
+  if (!known && !isUngroupedSecurity(d)) {
+    return `${d.name}: group ${d.group ?? 'none'}, ${d.updateType ?? 'no update type'} is not a merge-on-green kind`;
+  }
+  return null;
+}
+
+const isUngroupedSecurity = (d) => d.group === null && d.updateType === null;
+
+/**
+ * A security update names no update type: take the step from the title. A single-package title has one;
+ * a group title ("bump the security group …") has none, and the security group only takes what Dependabot
+ * calls patch and minor. Dependabot calls 0.26 → 0.27 a minor, so a grouped 0.x step can arm where a
+ * single-package title showing it would be held: the owner's word was "security fixes (patch/minor)".
+ */
+function securityStepHold(deps, title) {
+  if (!deps.some((d) => d.group === 'security' || isUngroupedSecurity(d))) return null;
+  const step = titleStep(title);
+  if (step === 'major') return 'a security fix that needs a major waits for the owner';
+  if (step === null && !deps.every((d) => d.group === 'security')) return 'an ungrouped update whose step the title does not show';
+  return null;
+}
+
 export function classify({ message, title, labels, reviewed }) {
   const deps = parseUpdates(message);
   if (deps.length === 0) return { arm: false, reason: 'no updated-dependencies block in the head commit' };
   const held = deps.find((d) => reviewed.some((p) => matches(d.name, p)));
   if (held) return { arm: false, reason: `${held.name} is in the reviewed group: export bytes or the sanitizer wait for the owner` };
   for (const d of deps) {
-    if (d.updateType === 'version-update:semver-major') return { arm: false, reason: `${d.name} is a major` };
-    if (d.group === 'reviewed') return { arm: false, reason: `${d.name} is in the reviewed group` };
-    if (d.group === 'minor' && !labels.includes(REVIEWED_LABEL)) {
-      return { arm: false, reason: `minor group without ${REVIEWED_LABEL}: the deps desk has not read its release notes` };
-    }
-    const known = d.group === 'security' || d.group === 'patch' || d.group === 'minor';
-    // Ungrouped and typeless is a security update: version updates of patches and minors are all grouped.
-    if (!known && !(d.group === null && d.updateType === null)) {
-      return { arm: false, reason: `${d.name}: group ${d.group ?? 'none'}, ${d.updateType ?? 'no update type'} is not a merge-on-green kind` };
-    }
+    const why = depHold(d, labels);
+    if (why) return { arm: false, reason: why };
   }
-  // A security update names no update type: take the step from the title. A single-package title has one;
-  // a group title ("bump the security group …") has none, and the security group only takes what Dependabot
-  // calls patch and minor. Dependabot calls 0.26 → 0.27 a minor, so a grouped 0.x step can arm where a
-  // single-package title showing it would be held: the owner's word was "security fixes (patch/minor)".
-  const securityLike = deps.some((d) => d.group === 'security' || (d.group === null && d.updateType === null));
-  if (securityLike) {
-    const step = titleStep(title);
-    if (step === 'major') return { arm: false, reason: 'a security fix that needs a major waits for the owner' };
-    if (step === null && !deps.every((d) => d.group === 'security')) {
-      return { arm: false, reason: 'an ungrouped update whose step the title does not show' };
-    }
-  }
+  const why = securityStepHold(deps, title);
+  if (why) return { arm: false, reason: why };
   return { arm: true, reason: deps.map((d) => `${d.name} (${d.group ?? 'security'})`).join(', ') };
 }
 
