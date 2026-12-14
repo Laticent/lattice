@@ -320,6 +320,20 @@ async function sniffedMime(file: File): Promise<string> {
 	return sniffImageMime(new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())) ?? mimeOf(file);
 }
 
+/** A camera photo: lossy, and never see-through. Re-saved as PNG it keeps every compression artifact exactly and gains
+ *  nothing, at several times the bytes (the owner's iPhone, 2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG). AVIF and
+ *  WebP stay out: either can carry transparency, which PNG keeps. */
+const CAMERA_PHOTO = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/heic', 'image/heif']);
+
+/** True when EVERY picked file is a camera photo, so PNG would only make it bigger (the format dialog then offers PNG
+ *  disabled, with the reason). One PNG, screenshot or see-through file in the batch keeps PNG on offer. Reads each file's
+ *  first bytes only. */
+export async function pngGainsNothing(files: File[]): Promise<boolean> {
+	if (!files.length) return false;
+	for (const f of files) if (!CAMERA_PHOTO.has(await sniffedMime(f))) return false;
+	return true;
+}
+
 export type FormatSizes = {
 	/** The files' size as picked. */
 	pickedBytes: number;

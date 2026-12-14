@@ -140,7 +140,10 @@ shows its file dialog and a drag-and-drop onto the Library accepts the same type
   importer reads each JPEG it writes back with `jpegQuality` and, only when it reads high, searches the setting down to
   the highest that reads at or under the target; the same simulator then stored a q98 import at exactly q90. Chromium
   and Firefox read back exact (q1 to q100) and encode once. The probe is `docs/scripts/ios-safari/import-quality-probe.js`
-  (`PROBE=import-quality`, run on the warm macOS harness).
+  (`PROBE=import-quality`, run on the warm macOS harness). **PNG is not offered for camera photos** (the owner, iPhone,
+  2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG): when every picked file's bytes say JPEG or HEIC (`pngGainsNothing`),
+  the dialog shows PNG disabled, with "No sharper than the original" and the measured cost, the way it shows WebP in a
+  browser that cannot write it. A PNG, AVIF or WebP in the batch keeps PNG on offer: those can be see-through.
 - **Photos are re-encoded on import (before 2026-12-13).** JPEG and HEIC always go through a canvas: capped to a
   2560 px long edge, written as JPEG at quality 0.88, record marked `original: false`. The
   re-encode is what removes the phone's GPS and EXIF from the stored bytes, and it bakes the EXIF

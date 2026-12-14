@@ -465,23 +465,55 @@ for (const engine of [' @gecko', ' @webkit-tablet']) test(`@smoke adding a photo
 	expect(await storedMedia(page)).toHaveLength(0);
 	// Every option shows a measured size, never a placeholder, once the encoders have run.
 	const size = (f: string) => dialog.locator(`[data-format-size="${f}"]`);
-	for (const f of ['original', 'jpeg', 'png']) await expect(size(f)).toContainText(/MB|KB/, { timeout: 60_000 });
+	for (const f of ['original', 'jpeg']) await expect(size(f)).toContainText(/MB|KB/, { timeout: 60_000 });
 	const mb = async (f: string) => {
 		const m = /([\d.]+)\s*(MB|KB)/.exec((await size(f).innerText()) || '');
 		return m ? Number(m[1]) * (m[2] === 'MB' ? 1_000_000 : 1_000) : Number.NaN;
 	};
-	const [orig, jpeg, png] = [await mb('original'), await mb('jpeg'), await mb('png')];
-	// The claim the dialog makes in words: PNG is much bigger than JPEG for a photograph.
-	expect(png, `PNG (${png}) is larger than JPEG (${jpeg})`).toBeGreaterThan(jpeg * 2);
+	const [orig, jpeg] = [await mb('original'), await mb('jpeg')];
 	expect(orig).toBeGreaterThan(0);
 	await expect(dialog.getByText('Smallest', { exact: true })).toBeVisible();
-	await dialog.getByRole('radio', { name: 'PNG' }).click();
+	// PNG for a camera photo keeps every JPEG artifact at several times the bytes, so it is offered disabled, with the
+	// reason and the measured cost (the owner, iPhone, 2026-12-14).
+	const png = dialog.getByRole('radio', { name: 'PNG' });
+	await expect(png).toBeDisabled();
+	await expect(size('png')).toHaveText('No gain for photos');
+	await expect(png).toContainText(/No sharper than the original, and about [\d.]+× the size/, { timeout: 60_000 });
+	await dialog.getByRole('radio', { name: 'JPEG' }).click();
+	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
+	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/jpeg');
+	const stored = (await storedMedia(page))[0];
+	// The size shown for JPEG is the size stored, within the measurement's own rounding.
+	expect(Math.abs(stored.bytes - jpeg) / jpeg).toBeLessThan(0.1);
+});
+
+// PNG STAYS ON OFFER WHERE IT KEEPS SOMETHING: a PNG (a screenshot, a logo, anything see-through) can be stored as PNG.
+for (const engine of [' @gecko', ' @webkit-tablet']) test(`a PNG picture keeps PNG on offer and stores it as PNG${engine}`, async ({ page }) => {
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await openLibraryImages(page, 1440);
+	await page.evaluate(async () => {
+		const c = document.createElement('canvas');
+		c.width = 900;
+		c.height = 600;
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		g.fillStyle = '#2b7a5a';
+		g.fillRect(0, 0, 900, 600);
+		g.clearRect(300, 200, 300, 200);
+		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	const dialog = page.getByRole('dialog', { name: /Add 1 photo/ });
+	await expect(dialog.locator('[data-format-size="png"]')).toContainText(/MB|KB/, { timeout: 60_000 });
+	const png = dialog.getByRole('radio', { name: 'PNG' });
+	await expect(png).toBeEnabled();
+	await png.click();
 	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
 	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/png');
-	const stored = (await storedMedia(page))[0];
-	expect(stored.original, 'a JPEG converted to PNG is no longer the camera file').toBe(false);
-	// The size shown for PNG is the size stored, within the measurement's own rounding.
-	expect(Math.abs(stored.bytes - png) / png).toBeLessThan(0.1);
 });
 
 // THE DIALOG HOLDS ITS PLACE WHILE THE SIZES LAND. The dialog is centered on both axes, and each option's size, bar

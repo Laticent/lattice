@@ -3,7 +3,7 @@
 // no image decoder, so a jsdom test would only confirm a stub); it is exercised on the real
 // Studio, not here.
 import { describe, expect, it } from 'vitest';
-import { classifyMedia, encodeAtMostQuality, gifRefusal, JPEG_QUALITY_CAP, jpegTargetQuality, MAX_IMAGE_EDGE, mimeOf, planImage, uniqueName } from './media-import';
+import { classifyMedia, encodeAtMostQuality, gifRefusal, JPEG_QUALITY_CAP, jpegTargetQuality, MAX_IMAGE_EDGE, mimeOf, planImage, pngGainsNothing, uniqueName } from './media-import';
 
 describe('mimeOf', () => {
 	it('trusts the browser’s type, else infers from the extension (iOS hands back HEIC with none)', () => {
@@ -111,5 +111,23 @@ describe('uniqueName', () => {
 		expect(uniqueName('img', new Set())).toBe('img');
 		expect(uniqueName('img', new Set(['img']))).toBe('img-2');
 		expect(uniqueName('img', new Set(['img', 'img-2', 'img-3']))).toBe('img-4');
+	});
+});
+
+describe('pngGainsNothing: PNG is offered only where it can keep something', () => {
+	const file = (bytes: number[], name: string, type = '') => new File([new Uint8Array([...bytes, ...new Array(64).fill(0)])], name, { type });
+	const JPEG = [0xff, 0xd8, 0xff, 0xe0];
+	const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+	const HEIC = [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63];
+	it('says so for camera photos, by their bytes', async () => {
+		expect(await pngGainsNothing([file(JPEG, 'a.jpg')])).toBe(true);
+		expect(await pngGainsNothing([file(JPEG, 'a.jpg'), file(HEIC, 'b.heic')])).toBe(true);
+		// The bytes decide, not the name: a JPEG named .png is still a photo.
+		expect(await pngGainsNothing([file(JPEG, 'shot.png', 'image/png')])).toBe(true);
+	});
+	it('keeps PNG on offer for a PNG, or a batch with one in it, and for nothing picked', async () => {
+		expect(await pngGainsNothing([file(PNG, 'screen.png')])).toBe(false);
+		expect(await pngGainsNothing([file(JPEG, 'a.jpg'), file(PNG, 'logo.png')])).toBe(false);
+		expect(await pngGainsNothing([])).toBe(false);
 	});
 });
