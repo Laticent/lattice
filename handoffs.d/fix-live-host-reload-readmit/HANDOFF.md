@@ -9,7 +9,7 @@ tags: []
 line: live-host-reload
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T12:10:05Z
+updated: 2026-12-14T13:32:08Z
 budget: 1 agent run (Opus)
 goal: a reloaded host keeps its guests and heir
 waits_on: PR 4173 (unit shard 4/4 hang-watcher) and the deck-outline flake (flake desk)
