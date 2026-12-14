@@ -86,9 +86,8 @@ a note says what went, with an **Undo** button.
 That only works if the thing isn't really gone. So the tool doesn't erase
 what you deleted. It marks it deleted and keeps it out of sight for a stated time, and the
 note says how long: long enough that you'll notice the mistake, short
-enough that the space comes back. If you want it gone now, the list of
-deleted things erases it. The note's Undo button takes the mark off, and so does the list of
-deleted things if you only notice later. When the time is up, the tool
+enough that the space comes back. The note's Undo button takes the mark off, and so does the list of
+deleted things if you only notice later. If you want it gone now, the list erases it. When the time is up, the tool
 clears it for good. Until then, a deleted file is a stroke painted over, still there if you
 need it.
 
