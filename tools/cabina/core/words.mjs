@@ -168,13 +168,15 @@ export const PR_NUMBERS = (s) => [...s.matchAll(/#?(\d{3,})(?![\d-])/g)].map((m)
  * all); `prs`: the PRs it names after the stop word ("don't merge #N", "hold #N", "cancel #N", "not #N");
  * `keep`: PRs an `all` leaves approved ("except #N"). Questions count: a stop errs toward holding. PURE.
  */
+/** A group word: "them", "these", "those", "'em". */
+const GROUP = /\b(?:them|these|those|'?em)\b/i;
+
 export function revocations(text) {
   const t = unquoted(clean(text));
   const out = { all: false, group: false, prs: new Set(), keep: new Set() };
   // An opening stop whose first clause names no PR ("stop merging, #M broke main") stops everything;
   // "stop #N" names what it stops.
   const firstClause = t.split(/[,;:.!?\n]/)[0];
-  const GROUP = /\b(?:them|these|those|'?em)\b/i;
   if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
     out.all = true;
     const keep = KEEP.exec(t);
@@ -215,22 +217,11 @@ export function revocations(text) {
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
       } else if (strong) {
-        const how = stopClass(sentence);
-        if (how === 'talk') continue;
-        // A borderline stop holds like a stop (fail safe); `borderline` names it so the owner is asked.
-        if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
-        if (GROUP.test(sentence)) out.group = true;
-        else out.all = true;
+        wideStop(out, sentence);
       }
     }
   }
-  // Borderline only when nothing else in the message stops: with those sentences taken out, it holds nothing.
-  if (out.borderline) {
-    let rest = t;
-    for (const b of out.borderline) rest = rest.replace(b, ' ');
-    const r = revocations(rest);
-    if (r.all || r.group || r.prs.size) delete out.borderline;
-  }
+  if (out.borderline) keepBorderlineIfAlone(out, t);
   return out;
 }
 
@@ -264,6 +255,26 @@ export function stopClass(sentence) {
     return 'stop';
   }
   return worst;
+}
+
+/**
+ * The wide read's verdict on one clear-stop sentence that names no PR: talk holds nothing; a borderline
+ * stop holds like a stop (fail safe) and is named in `out.borderline` so the owner is asked.
+ */
+function wideStop(out, sentence) {
+  const how = stopClass(sentence);
+  if (how === 'talk') return;
+  if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
+  if (GROUP.test(sentence)) out.group = true;
+  else out.all = true;
+}
+
+/** A message is borderline only when nothing else in it stops: with those sentences out, it holds nothing. */
+function keepBorderlineIfAlone(out, text) {
+  let rest = text;
+  for (const b of out.borderline) rest = rest.replace(b, ' ');
+  const r = revocations(rest);
+  if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */

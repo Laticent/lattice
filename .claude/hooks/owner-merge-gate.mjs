@@ -532,13 +532,15 @@ const PR_NUMBERS = (s) => [...s.matchAll(/#?(\d{3,})(?![\d-])/g)].map((m) => Num
  * all); `prs`: the PRs it names after the stop word ("don't merge #N", "hold #N", "cancel #N", "not #N");
  * `keep`: PRs an `all` leaves approved ("except #N"). Questions count: a stop errs toward holding. PURE.
  */
+/** A group word: "them", "these", "those", "'em". */
+const GROUP = /\b(?:them|these|those|'?em)\b/i;
+
 function revocations(text) {
   const t = unquoted(clean(text));
   const out = { all: false, group: false, prs: new Set(), keep: new Set() };
   // An opening stop whose first clause names no PR ("stop merging, #M broke main") stops everything;
   // "stop #N" names what it stops.
   const firstClause = t.split(/[,;:.!?\n]/)[0];
-  const GROUP = /\b(?:them|these|those|'?em)\b/i;
   if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
     out.all = true;
     const keep = KEEP.exec(t);
@@ -579,22 +581,11 @@ function revocations(text) {
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
       } else if (strong) {
-        const how = stopClass(sentence);
-        if (how === 'talk') continue;
-        // A borderline stop holds like a stop (fail safe); `borderline` names it so the owner is asked.
-        if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
-        if (GROUP.test(sentence)) out.group = true;
-        else out.all = true;
+        wideStop(out, sentence);
       }
     }
   }
-  // Borderline only when nothing else in the message stops: with those sentences taken out, it holds nothing.
-  if (out.borderline) {
-    let rest = t;
-    for (const b of out.borderline) rest = rest.replace(b, ' ');
-    const r = revocations(rest);
-    if (r.all || r.group || r.prs.size) delete out.borderline;
-  }
+  if (out.borderline) keepBorderlineIfAlone(out, t);
   return out;
 }
 
@@ -628,6 +619,26 @@ function stopClass(sentence) {
     return 'stop';
   }
   return worst;
+}
+
+/**
+ * The wide read's verdict on one clear-stop sentence that names no PR: talk holds nothing; a borderline
+ * stop holds like a stop (fail safe) and is named in `out.borderline` so the owner is asked.
+ */
+function wideStop(out, sentence) {
+  const how = stopClass(sentence);
+  if (how === 'talk') return;
+  if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
+  if (GROUP.test(sentence)) out.group = true;
+  else out.all = true;
+}
+
+/** A message is borderline only when nothing else in it stops: with those sentences out, it holds nothing. */
+function keepBorderlineIfAlone(out, text) {
+  let rest = text;
+  for (const b of out.borderline) rest = rest.replace(b, ' ');
+  const r = revocations(rest);
+  if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
@@ -826,6 +837,12 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
    * back since, as [{ uuid, at }]: `uuid` is the event the words came in (a typed turn, a queued message, or
    * the answer to a question), `at` what the head is checked against (see approvedAt). PURE.
    */
+  /** Whether a stop `r` reaches #pr, given the merge question asked before it (or none). PURE. */
+  function stopHits(r, pr, question) {
+    const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
+    return (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
+  }
+
   function approvals(rows, pr, kind = 'merge') {
     const questions = mergeQuestions(rows);
     const texts = ownerTexts(rows);
@@ -834,11 +851,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     let stopped = Number.NEGATIVE_INFINITY;
     for (const o of texts) {
       if (!o.typed && !o.stopOnly) continue;
-      const r = o.stop || revocations(o.text);
-      const question = latestQuestion(o.msgAt);
-      const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
-      const hit = (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
-      if (!hit) continue;
+      if (!stopHits(o.stop || revocations(o.text), pr, latestQuestion(o.msgAt))) continue;
       if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
       else if (o.msgAt > stopped) stopped = o.msgAt;
     }
@@ -903,10 +916,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
         why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
       }
     } else {
-      const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
-      why = held
-        ? `held: borderline stop word, ask the owner: "${held}"`
-        : withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+      why = notApproved(rows, pr, words, kind, withHint);
     }
     // A word on an old head does not block afk on a regraded new one (the regraded-head rule).
     if (afkNow && words.includes(afkNow)) {
@@ -935,11 +945,16 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     for (const o of ownerTexts(rows)) {
       if (!o.typed && !o.stopOnly) continue;
       const r = o.stop || revocations(o.text);
-      const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
-      const inGroup = r.group && (q ? q.prs.some((x) => x.pr === pr) : true);
-      if ((r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr)) last = r;
+      if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
     }
     return last?.borderline?.[0] || '';
+  }
+
+  /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
+  function notApproved(rows, pr, words, kind, withHint) {
+    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
+    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
   /** Why the owner's own word does not cover #pr at its current head, or ''. */
