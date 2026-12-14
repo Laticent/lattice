@@ -304,8 +304,9 @@ the list, the scan to `wss://`, and an unlisted socket origin to a build failure
 The script had drifted (it typed into the Markdown editor, and the Studio now opens in Compose), fixed here. It then
 stops at a Live defect the outage had hidden: after the HOST reloads, a member is not let back in on their own but
 waits to be admitted, and the heir step after it never shows. The same happens on the dev server, which carries no
-policy, so it is not this change: reported to the command center and logged
-(`followups.d/3581-p1-live-host-reload-readmit.md`).
+policy, so it is not this change: reported to the command center. Fixed in #4179: the host sealed a new admission on
+a one-second debounce, so a reload in that second resumed from the save made at the session's start, with no rejoin
+tokens and the term from before the heir's cert.
 
 **Not checked.** The measurements come from one cloud sandbox, through its proxy, over about half an hour; damus and
 nos.lol may fail there and work elsewhere (rate limits on shared cloud addresses are common), and a relay's uptime over

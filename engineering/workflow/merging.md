@@ -179,6 +179,10 @@
   device can (`ceiling who: owner` or `device: …`), the choice is merge or hold, asked once, and a device
   check stays on the devices desk's list as UNVERIFIED (owner, 2026-12-06, Workflow 1.0: "raise or merge"
   was asked again and again about PRs no agent could raise). The answer is final; steering is followed.
+  Two exceptions ask once more at the same head and level, then never (owner's picks, 2026-12-14):
+  after the owner tested the PR themselves, the question is asked right away at the card's current
+  level with no regrade round (`"reask": "owner-tested"`); after "raise it", once the session reports it
+  could not raise (`"reask": "raise-failed"`). `tools/merge-question.mjs` keeps the one-re-ask record.
 - **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte Carlo
   on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated 24 taps a day
   falling to 15, the 90th-percentile wait still under today's). A `card ready` line opens no dialog: the

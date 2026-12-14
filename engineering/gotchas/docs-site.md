@@ -710,8 +710,10 @@ owe nothing here. See
   `data-assessed-chars` on `[data-studio-root]`), then `unmount()` (it cancels the timers not yet fired), then
   `await vi.dynamicImportSettled()`, which waits until no module is still loading. Never
   `dangerouslyIgnoreUnhandledErrors` or an `onUnhandledError` filter.
+  Every file now does that last step itself: `docs/vitest.setup.ts` drains in an `afterAll`, so a
+  file can no longer end mid-import. A test still waits for its own signal.
 - **To check by hand:** product code's `console` output is not shown in these runs; log with
   `process.getBuiltinModule('fs').appendFileSync(…)`. An arm that holds an import must use Node's
   `timers.setTimeout`, because jsdom's timers stop at teardown. A fixed delay rarely hits the gap: show the leak
   as "the test ended before the held import landed" instead.
-- **Found:** 2026-12-14, #4168.
+- **Found:** 2026-12-14, #4168; shared drain added the same day.

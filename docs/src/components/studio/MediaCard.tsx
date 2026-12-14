@@ -1,7 +1,7 @@
 import { Image as ImageIcon, Layers, Lock, Pencil, Play, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { DeleteBtn } from './delete-btn';
+import { TrashBtn } from './delete-btn';
 import { bytesElsewhere, useBytesWhen } from './media-remote';
 import { LIBRARY_SCOPE, type MediaRecord } from './media-store';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
@@ -57,7 +57,7 @@ export function useObjectUrl(blob: Blob | undefined): string | null {
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
 
-export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confirmLabel, onArm, onCancel, onDelete, onScope, onOpen, fresh }: {
+export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, onDelete, onScope, onOpen, fresh }: {
 	m: MediaRecord;
 	/** Added a moment ago: rings the card so a fresh import is easy to find. */
 	fresh?: boolean;
@@ -67,10 +67,6 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 	usedIn: number;
 	/** How many decks OTHER than the open one reference it: while any does, it cannot be kept to this deck. */
 	usedElsewhere: number;
-	armed: boolean;
-	confirmLabel: string;
-	onArm: () => void;
-	onCancel: () => void;
 	onDelete: () => void;
 	onScope: (scope: string) => void;
 	/** Open the detail view: the picture large, and its description, credit, date and name to edit. */
@@ -167,7 +163,7 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 						<Pencil className="size-3.5" aria-hidden />
 					</button>
 					)}
-					<DeleteBtn labelClass={confirmLabel} armed={armed} onArm={onArm} onConfirm={onDelete} onCancel={onCancel} label={m.name} />
+					<TrashBtn onClick={onDelete} label={m.name} />
 				</div>
 			</div>
 		</div>

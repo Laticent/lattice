@@ -463,10 +463,31 @@ describe('Compose delete takes a slide’s notes with it', () => {
 		const view = theView();
 		const first = view.dom.querySelectorAll('.cs-slide')[0];
 		(first.querySelector('[aria-label="Delete slide"]') as HTMLElement).click();
-		(first.querySelector('[aria-label="Confirm delete slide"]') as HTMLElement).click();
 		const after = out.at(-1) ?? '';
 		expect(after).not.toContain('Narrate one');
 		expect(after).toMatch(/# Two\n\nbody two\n\n<!-- @say\{Narrate two\} -->/);
+	});
+	// design/editorial.md §Studio buttons that commit: a delete acts at once and offers Undo, never a question first.
+	it('one tap deletes, as its own step, and names what went for the Undo toast', () => {
+		const deck = ['# One\n\nbody one', '# Two\n\nbody two'].join('\n\n---\n\n');
+		const out: { src: string; meta?: { close?: boolean; label?: string; undo?: string } }[] = [];
+		render(<ComposeView source={deck} onChange={(src, meta) => out.push({ src, meta })} describeDelete={() => '“One”'} />);
+		const first = theView().dom.querySelectorAll('.cs-slide')[0];
+		(first.querySelector('[aria-label="Delete slide"]') as HTMLElement).click();
+		expect(first.querySelector('[aria-label="Confirm delete slide"]')).toBeNull();
+		const last = out.at(-1);
+		expect(last?.src).not.toContain('# One');
+		expect(last?.meta).toEqual({ close: true, label: 'Delete slide', undo: 'Deleted “One”.' });
+	});
+	it('asks first while others are in a Live session, as the slide strip does', () => {
+		const deck = ['# One\n\nbody one', '# Two\n\nbody two'].join('\n\n---\n\n');
+		const out: string[] = [];
+		render(<ComposeView source={deck} onChange={(src) => out.push(src)} askBeforeDelete />);
+		const first = theView().dom.querySelectorAll('.cs-slide')[0];
+		(first.querySelector('[aria-label="Delete slide"]') as HTMLElement).click();
+		expect(out.at(-1) ?? deck, 'the first tap only asks').toContain('# One');
+		(first.querySelector('[aria-label="Confirm delete slide"]') as HTMLElement).click();
+		expect(out.at(-1)).not.toContain('# One');
 	});
 });
 

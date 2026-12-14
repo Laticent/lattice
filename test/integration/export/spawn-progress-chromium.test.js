@@ -45,6 +45,21 @@ const CHROMIUM_CHILD = `
 /** The argv for a `node -e` Chromium child in page state `state`. */
 const chromiumChild = (pidFile, state) => [CHROMIUM_CHILD, path.join(ROOT, 'node_modules', 'puppeteer'), CHROME, pidFile, state];
 
+/** A survivor's `/proc/<pid>/stat` line (ppid, process group, state, start time), for the failure message. */
+function statLine(pid) {
+  try {
+    return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').trim();
+  } catch {
+    return 'gone';
+  }
+}
+
+/** The watch's kill list from its hang report, e.g. "(killed pid 101, 102)": the child's source spans lines, so the
+ * report's first line does not reach it. */
+function killedList(report) {
+  return report.match(/\((?:killed pid [^)]*|no process of its tree was left to kill)\)/)?.[0] ?? '(no kill list in the report)';
+}
+
 /** Whether `pid` still runs (present and not a zombie). runNode rejects only once the tree is dead, so no wait here. */
 function running(pid) {
   try {
@@ -63,15 +78,19 @@ describe('runNode watches a Chromium tree', { skip: (process.platform !== 'linux
     const pids = pidFile();
     // The budget is small so the arm is quick; EXPORT_WATCH's own budget is sized for a full export.
     const watch = { ...EXPORT_WATCH, cpuBudgetMs: 5000 };
-    await assert.rejects(runNode('-e', chromiumChild(pids, 'spin'), { cwd: ROOT, ...watch }), /spun \d+ s of CPU without exiting/);
+    let hang = '';
+    await assert.rejects(runNode('-e', chromiumChild(pids, 'spin'), { cwd: ROOT, ...watch }).catch((e) => { hang = e.message; throw e; }), /spun \d+ s of CPU without exiting/);
     const chrome = Number(fs.readFileSync(pids, 'utf8'));
-    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang`);
+    // #4147 saw this fail once in CI with no cause found; the message carries what the next one needs: the watch's own
+    // report (it names the pids it killed) and the survivor's /proc stat line.
+    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang ${killedList(hang)}\nstat: ${statLine(chrome)}`);
   });
 
   test('failing arm: a page that never answers is a hang, though an idle Chromium still ticks', async () => {
     const pids = pidFile();
-    await assert.rejects(runNode('-e', chromiumChild(pids, 'wait'), { cwd: ROOT, ...EXPORT_WATCH }), /used \d+ ms of CPU in 10 s, no more than an idle process/);
+    let hang = '';
+    await assert.rejects(runNode('-e', chromiumChild(pids, 'wait'), { cwd: ROOT, ...EXPORT_WATCH }).catch((e) => { hang = e.message; throw e; }), /used \d+ ms of CPU in 10 s, no more than an idle process/);
     const chrome = Number(fs.readFileSync(pids, 'utf8'));
-    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang`);
+    assert.equal(running(chrome), false, `Chromium ${chrome} outlived the hang ${killedList(hang)}\nstat: ${statLine(chrome)}`);
   });
 });

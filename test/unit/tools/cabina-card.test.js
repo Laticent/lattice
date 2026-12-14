@@ -44,6 +44,9 @@ test('every reader picks the same card: the newest for that PR, never one for an
   assert.equal(card.readCard(card.newestCardOf(comments, 12).body).level, 'VERY HIGH');
   assert.equal(card.readCard(card.newestCardOf(comments, 123).body).level, 'HIGH');
   assert.equal(card.newestCardOf(comments, 1), undefined);
+  // The living relay comment quotes a 🚦 heading; it is never the newest card (gap 3, #4195).
+  const living = { body: `<!-- relay-handoff -->\n${comments.find((c) => card.isCardFor(c.body, 12)).body}` };
+  assert.equal(card.newestCardOf([...comments, living], 12), card.newestCardOf(comments, 12));
   assert.equal(card.newestCardOf(undefined, 12), undefined);
   assert.equal(card.readCard(''), null);
   assert.equal(card.cardField(body(12, 'LOW'), 'pick'), '');

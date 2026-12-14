@@ -658,8 +658,10 @@ function renderPreMerge(d, page) {
   );
   page.field('graded by', d.confidence.graded_by, 'confidence.graded_by');
   // The maker does not grade its own card (workflow/pre-merge-card.md §Pre-merge card, "Who grades").
-  if (/^\s*(self|maker|me|myself|the maker|this session|nobody|none)\s*([,.;:(]|$)/i.test(d.confidence.graded_by)) {
-    page.errors.push('confidence.graded_by: the maker cannot grade its own card; name the checker that did');
+  // The merge tools read only a checker's grade (afk's afkCardReason, tools/merge-eligible.mjs), so the
+  // card refuses any other grader here rather than at merge time (seen on #4190 and #4192).
+  if (!/^checker\b/i.test(String(d.confidence.graded_by).trim())) {
+    page.errors.push('confidence.graded_by: the maker cannot grade its own card; start with "checker" and name the checker that did');
   }
   page.field('raise it', d.raise_it, 'raise_it');
   if (/^\s*(nothing|none|n\/a)\b/i.test(d.raise_it) && d.proof.not_run) {
@@ -705,6 +707,11 @@ function renderPreMerge(d, page) {
     // The base as given: `main` and `origin/main` can differ by a stale local branch.
     page.section(`GROWTH — vs ${d.growth.base}, from git`);
     for (const line of growthLines(d.growth)) page.raw(line, 'growth');
+  }
+  // The merge tools match a card to the PR head by its 7-character sha, so a card naming none is refused.
+  // A sha mixes digits and a-f, so a hex-only word ("defaced") or a plain number does not count.
+  if (!/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/.test(page.lines.join('\n'))) {
+    page.errors.push('the card names no head sha (7+ hex characters); say which head the checker graded, e.g. in proof.ran');
   }
 }
 

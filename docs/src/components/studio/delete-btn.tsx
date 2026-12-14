@@ -1,12 +1,10 @@
 import { Trash2 } from 'lucide-react';
 import * as React from 'react';
 
-// The two-tap delete, shared by the Library and the Workspace sheet's Data tab (HARD RULE
-// #15: one delete affordance). In its own module so the Workspace sheet does not pull the
-// whole Library onto the Studio's startup path.
-// Two-tap delete (matches the slide-toolbar pattern) — first tap arms, second
-// confirms. Exported so other Studio surfaces (the Workspace Privacy & Data tab)
-// reuse the same delete affordance instead of re-styling their own (HARD RULE #15).
+// The delete buttons, in their own module so the Workspace sheet does not pull the whole Library onto the Studio's
+// startup path (HARD RULE #15: one delete affordance). `TrashBtn` is the one-tap delete the Library uses, whose Undo is
+// on the toast. `DeleteBtn` is the two-tap delete the Workspace sheet's Data tab still uses for what cannot be undone:
+// first tap arms, second confirms.
 //
 // Owns its own un-arm behavior rather than leaning on each caller to remember
 // it: a "Sure?" left alone is a footgun waiting for an accidental later click
@@ -43,6 +41,12 @@ export function DeleteBtn({ armed, onArm, onConfirm, onCancel, label, labelClass
 		// Before this PR, Esc here did nothing and only the 3s timer disarmed it.
 		<button ref={ref} type="button" onClick={onConfirm} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); } }} aria-label={`Confirm delete ${label}`} className="flex items-center gap-1 rounded-lg border border-[color-mix(in_srgb,var(--fail,#c0392b)_40%,transparent)] bg-[color-mix(in_srgb,var(--fail,#c0392b)_12%,transparent)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--fail,#c0392b)]"><Trash2 className="size-3.5" /><span className={labelClass}>Sure?</span></button>
 	) : (
-		<button type="button" onClick={onArm} aria-label={`Delete ${label}`} className="grid place-items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:text-[var(--fail,#c0392b)]"><Trash2 className="size-3.5" /></button>
+		<TrashBtn onClick={onArm} label={label} />
 	);
+}
+
+/** The one-tap delete: the Library's, whose Undo is on the toast (design/editorial.md §Studio buttons that commit). The
+ *  two-tap `DeleteBtn` above shows it at rest. */
+export function TrashBtn({ onClick, label }: { onClick: () => void; label: string }) {
+	return <button type="button" onClick={onClick} aria-label={`Delete ${label}`} className="grid place-items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:text-[var(--fail,#c0392b)]"><Trash2 className="size-3.5" /></button>;
 }
