@@ -51,7 +51,9 @@ Studio today edits it in a row on Compose's slide bar, and the follow-up Studio 
 
 **Known gap.** The code that finds a slide's title takes its first heading at any level, so on a
 pane slide with no `##`, the first pane's `###` counts as the slide's title. The model says a slide's
-title is its `##` (or `#`) alone; the follow-up Studio change brings the code in line.
+title is its `##` (or `#`) alone. The fix belongs in `lib/core/slide-title.mjs` (`slideTitles`,
+`headingText`) and `lib/authoring/slide-titles.js` (`titleCensus`), tracked in
+`followups.d/4227-p2-slide-title-ignores-pane-headings.md`.
 
 ## Titles are complete sentences
 
