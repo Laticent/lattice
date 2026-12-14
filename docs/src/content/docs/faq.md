@@ -10,15 +10,14 @@ story.
 
 ### How is Lattice different from PowerPoint, Google Slides, Marp or Slidev?
 
-PowerPoint and Google Slides give every author a blank canvas of boxes to move. That makes it easy
-for a team's decks to drift off-brand, and slow to line things up by hand. In the Studio you write
-in **Compose**, like a document, and pick each slide's layout from a menu. The engine sets the
-type, the spacing and the contrast.
+PowerPoint and Google Slides give every author a blank canvas of boxes to move, so a team's decks
+drift off-brand and lining things up by hand is slow. In the Studio you write the words and choose
+a layout for each slide. The engine sets the type, the spacing and the contrast.
 
 Marp and Slidev are Markdown tools for developers. Lattice doesn't ask your teammates to write
-Markdown or maintain CSS, yet every deck is still an open plain-text file underneath. You also
-gain named layouts, checks that know each layout's rules, reader views for different audiences,
-and PowerPoint export. The [comparison](/comparison/#vs-marp) says where Lattice wins and where it
+Markdown or maintain CSS, yet every deck is still a plain-text file underneath. Lattice adds named
+layouts, checks that know each layout's rules, reader views for different audiences, and
+PowerPoint export. The [comparison](/comparison/#vs-marp) says where Lattice wins and where it
 loses.
 
 ### Do I need to know Markdown?
@@ -38,8 +37,8 @@ file in a build or a CI job.
 
 One engine draws both. A slide's layout comes from its structure and the deck's design tokens,
 not from boxes placed by hand, so the same text and palette always give the same design. The
-Studio's preview, its exports and the command line all use that engine, and every layout carries
-regression tests that gate each release.
+Studio's preview, its exports and the command line all use that engine, and every layout has
+regression tests that must pass before each release.
 
 ### Do I need an account, or to install anything?
 
@@ -56,13 +55,13 @@ one. See the [privacy page](/privacy/) for how a live session connects.
 
 Lattice opens Markdown, and the PDFs and PowerPoints it exported with **Re-openable in Lattice**
 on. It doesn't convert someone else's PowerPoint or PDF. Paste the text into a new deck instead,
-and ask the chat to shape it into slides.
+and ask Chat to shape it into slides.
 
 ## AI and reader views
 
 ### What does the AI do, and what can't it do?
 
-The Studio's chat works on the deck you have open. It can draft slides, tighten wording, find
+The Studio's **Chat** works on the deck you have open. It can draft slides, tighten wording, find
 and replace across the deck, turn numbers into a chart, and run the deck's checks. It has three
 modes:
 
@@ -77,13 +76,13 @@ switch it off and nothing else in the Studio changes.
 
 ### Will the AI make up numbers or break my brand?
 
-It can't style a slide by hand. The chat changes a deck only through a fixed set of tools: it
-edits slide text, picks from the layouts Lattice ships, and can switch the deck to another of
-Lattice's palettes. The engine then lays out every slide by fixed rules, so no model sets the
-type, the spacing or a color, and the same text and palette always give the same design.
+Not the design. Chat changes a deck only through a short list of tools: it edits slide text,
+picks from the layouts Lattice ships, and can switch the deck to another of Lattice's palettes.
+The engine then lays out every slide by fixed rules, so no model sets the type, the spacing or a
+color.
 
-The words are different. A model can get a fact or a number wrong, so in Review mode every
-change shows you exactly what it would edit before you press **Apply**. What a slide says is
+Numbers and facts are another matter. A model can get one wrong, so in Review mode every change
+shows you what it would edit before you press **Apply**. What a slide says is
 still yours to check.
 
 ### Can I make a shorter version of a deck for a different audience?
@@ -91,7 +90,7 @@ still yours to check.
 Yes, with **Reader views**. A reader view is a set of slides you pick from the deck, such as the
 bottom line for an executive or the evidence for a reviewer, saved under a name. It never edits
 or rewrites a slide; it only chooses which ones a reader sees. You approve each view, and if a
-slide in it changes later, the view asks for your approval again before anyone sees it. Reader
+slide in it changes later, the view asks for your approval again before a reader sees it. Reader
 views need no AI.
 
 ## Privacy, formats and licensing
@@ -105,26 +104,26 @@ one file. The backup leaves out your AI key.
 
 ### Does my deck ever leave my device?
 
-Not unless you turn on a feature that sends it, and each one says where:
+Not unless you turn on a feature that sends it. Each one, and where it sends data:
 
 - **Chat**, on your own key, sends the deck text it needs to the AI provider you chose:
   OpenRouter, OpenAI, Anthropic or Google.
 - **An on-device model** is downloaded once, from Hugging Face and jsDelivr; after that it runs on
-  your device. While it stays selected, the Studio loads its code from jsDelivr again each time it
-  opens.
-- **A live editing link** connects the browsers in the session directly. Public servers help them
+  your device. While it stays selected, the Studio loads its code from jsDelivr again each time
+  you open the Studio.
+- **A live link** connects the browsers in the session directly. Public servers help them
   find each other but never see the deck.
 - **A video** on a slide loads from its site (YouTube, Vimeo, Instagram or TikTok) when you play
   it.
 
 The Studio has no analytics and no telemetry, and it loads its fonts and code from this site. With
 these features off, you can check this yourself: your browser's Network tab shows the Studio
-talking only to this site. A picture your deck links from another site is blocked, not fetched,
+talking only to this site. An image linked from another site is blocked, not fetched,
 until you choose **Import them**. The [privacy page](/privacy/) covers live sessions in full.
 
 ### What can I export?
 
-From **Share…** in the Studio: a PDF, a PowerPoint, a single web page that works offline, a
+From **Share…** in the Studio: a PDF, a PowerPoint, a LibreOffice (ODP) file, a single web page that works offline, a
 print, a set of images, a `.lattice` project, or a Marp bundle. For a PDF or a PowerPoint, turn
 on **Re-openable in Lattice** and the file carries the deck inside it, so Lattice can open it
 again and you can keep editing.
@@ -147,14 +146,14 @@ under which license.
 
 ### Does the AGPL apply to the decks I make?
 
-No. The AGPL never covered your words, images or data, and using Lattice to write and export
+No. The AGPL doesn't cover your words, images or data, and using Lattice to write and export
 decks puts no obligation on them. A PDF, PowerPoint or ODP export carries no engine code. An HTML
 export does carry engine code, and the
 [Lattice Output Exception](https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS) lets
 you share it on any terms you choose.
 
 The AGPL's conditions apply to the engine itself: if you redistribute it, serve it to browsers in
-your own web app, or run a modified version as a network service, you must make your engine
+your own web app, or run a modified version as a network service, you must make the engine
 source available under the same license. To build Lattice into a closed-source product on
 different terms, ask Laticent about a commercial license; the
 [license section of the README](https://github.com/Laticent/lattice#license) says how.
