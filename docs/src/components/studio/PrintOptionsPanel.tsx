@@ -36,7 +36,7 @@ import { notify } from '@/lib/notify';
 // Read synchronously: ShareSheet, which renders this panel, loads only after loadAuthoring()
 // (studio-panels.ts).
 import { authoring } from '@/playground/authoring-door.js';
-import { buildSrcdoc, handoutRegions, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
+import { buildSrcdoc, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
@@ -44,6 +44,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
+import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, layoutHandout } from './export/handout-layout.mjs';
 import { resolveHandoutSheet } from './export/handout-sheet.mjs';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
@@ -134,20 +135,43 @@ type MeasureRegistry = { idle: (ms?: number) => Promise<boolean>; settle: () => 
 const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
 	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
 
-/** A handout page's words in the drawer preview. When they overflow the box, the print continues them on the next
- *  page (`paginateHandoutLines`), and the preview says so instead of clipping without a word. */
-function HandoutPreviewText({ text, style }: { text: string; style: React.CSSProperties }) {
-	const ref = React.useRef<HTMLDivElement | null>(null);
-	const [more, setMore] = React.useState(false);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the words or the box change.
-	React.useLayoutEffect(() => {
-		const el = ref.current;
-		if (el) setMore(el.scrollHeight > el.clientHeight + 1);
-	}, [text, style.width, style.height]);
+/** One page of the handout plan (handout-layout.mjs `layoutHandout`), numbered for the running head. */
+type HandoutPage = ReturnType<typeof layoutHandout>[number] & { number: number };
+
+/** One handout page in the drawer preview, drawn from the same plan the PDF writer draws (handout-layout.mjs): the running
+ *  head, the slide's label and title over a hairline, its notes, and the marker when they continue. Sizes are points
+ *  scaled to the sheet's pixel width; the faces are the house pair, so a line can break a word earlier or later than the
+ *  PDF, which sets the deck's own faces. */
+function HandoutPreviewPage({ page, W, widthPx, deckTitle, total }: { page: HandoutPage; W: number; widthPx: number; deckTitle: string; total: number }) {
+	const k = widthPx / W; // px per point
+	const pt = (v: number) => `${(v * k).toFixed(2)}px`;
+	const label = { position: 'absolute' as const, font: `500 ${pt(HANDOUT_TYPE.label.size)}/${pt(HANDOUT_TYPE.label.lead)} 'JetBrains Mono', monospace`, letterSpacing: `${HANDOUT_TYPE.label.track}em`, textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const };
+	const head = page.header;
 	return (
-		<div ref={ref} className="pod-notes" style={style}>
-			{text}
-			{more ? <span className="pod-notes-more">Continues on the next page</span> : null}
+		<div className="pod-handout" aria-hidden="true">
+			<span style={{ ...label, left: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), font: `400 ${pt(HANDOUT_TYPE.head.size)}/${pt(HANDOUT_TYPE.head.lead)} Outfit, sans-serif`, letterSpacing: 0, textTransform: 'none', color: 'var(--pod-ink-head)' }}>{deckTitle}</span>
+			<span style={{ ...label, right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), color: 'var(--pod-ink-muted)' }}>Page {page.number} of {total}</span>
+			<span className="pod-rule" style={{ left: pt(HANDOUT_MARGIN), right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_MARGIN) }} />
+			{head ? (
+				<>
+					<span style={{ ...label, left: pt(head.x), top: pt(head.y), color: 'var(--pod-ink-accent)' }}>
+						Slide {String(page.index + 1).padStart(2, '0')}
+						{page.kind === 'cont' ? <span style={{ color: 'var(--pod-ink-muted)' }}> · continued</span> : null}
+					</span>
+					<span style={{ position: 'absolute', left: pt(head.x), top: pt(head.y + HANDOUT_TYPE.label.lead + 6), width: pt(head.w), font: `700 ${pt(HANDOUT_TYPE.title.size)}/${pt(HANDOUT_TYPE.title.lead)} 'Playfair Display', serif`, color: 'var(--pod-ink-head)' }}>
+						{page.titleLines.join(' ')}
+					</span>
+					<span className="pod-rule" style={{ left: pt(head.x), width: pt(Math.min(head.w, page.notes.w)), top: pt(head.y + HANDOUT_TYPE.label.lead + 12 + page.titleLines.length * HANDOUT_TYPE.title.lead) }} />
+					{page.lines.map((l: { t: string; y: number; para: number }) => (
+						<span key={`${l.para}:${l.y}`} style={{ position: 'absolute', left: pt(page.notes.x), top: pt(page.linesTop + l.y), font: `400 ${pt(HANDOUT_TYPE.note.size)}/${pt(HANDOUT_TYPE.note.lead)} Outfit, sans-serif`, whiteSpace: 'nowrap', color: 'var(--pod-ink)' }}>
+							{l.t}
+						</span>
+					))}
+					{page.more ? (
+						<span style={{ ...label, left: pt(page.notes.x), top: pt(page.linesTop + (page.lines.at(-1)?.y ?? 0) + HANDOUT_TYPE.note.lead + 6), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
+					) : null}
+				</>
+			) : null}
 		</div>
 	);
 }
@@ -382,11 +406,34 @@ export function PrintOptionsPanel({
 	const gh = render?.geom?.h || 720;
 	// A handout reads like a report page: `auto` paper and orientation mean portrait Letter (handout-sheet.mjs).
 	const sheet = handout ? resolveHandoutSheet(gw, gh, opts) : resolvePrintSheet(gw, gh, opts);
+	// The handout's words: each slide's `@handout` (the four notes, engineering/decisions/2026-11-20-four-notes.md). Never
+	// `@note`: speaker notes are the presenter's, and a printed handout goes to the room (owner, 2026-12-14).
+	const slideHandouts = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideHandouts(sections) : []), [sections]);
+	// The handout plan the PDF writer draws (handout-layout.mjs), in points, measured here with the house faces.
+	const handoutPlan = React.useMemo(() => {
+		if (!handout || typeof document === 'undefined') return null;
+		const ctx = document.createElement('canvas').getContext('2d');
+		const measure = (font: string) => (t: string) => {
+			if (!ctx) return t.length * 5;
+			ctx.font = font;
+			return ctx.measureText(t).width;
+		};
+		const W = sheet.pageW * 0.75;
+		const H = sheet.pageH * 0.75;
+		const slidesData = sections.map((sec, i) => ({
+			// The drawer's sections are the engine's HTML: the title is the first heading's text.
+			title: (String(sec).match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i)?.[1] || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim(),
+			notes: String(slideHandouts[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
+		}));
+		const pages = layoutHandout(slidesData, { W, H, gw, gh, fonts: { note: measure(`400 ${HANDOUT_TYPE.note.size}px Outfit, sans-serif`), title: measure(`700 ${HANDOUT_TYPE.title.size}px 'Playfair Display', serif`) } });
+		return { W, H, pages: pages.map((p, n) => ({ ...p, number: n + 1 })) as HandoutPage[], deckTitle: slidesData[0]?.title || name };
+	}, [handout, sections, slideHandouts, sheet.pageW, sheet.pageH, gw, gh, name]);
 	// Placement rects for the current sheet → each as a % of the sheet element (resolution-
-	// independent, no pixel measuring). Handout = the slide's top-band region; else the
-	// N-up cells (nup=1 is a single full-page cell).
-	const handoutBands = handout ? handoutRegions(gw, gh, sheet.pageW, sheet.pageH, 'page') : null;
-	const cells = handoutBands ? [handoutBands.slide] : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
+	// independent, no pixel measuring). Handout = the slide's place on its first page (points → the sheet's px); else
+	// the N-up cells (nup=1 is a single full-page cell).
+	const handoutPage = handoutPlan?.pages.find((p) => p.kind === 'sheet' && p.index === Math.min(slide, Math.max(0, sections.length - 1))) || null;
+	const handoutSlide = handoutPage?.slide ? { x: handoutPage.slide.x / 0.75, y: handoutPage.slide.y / 0.75, w: handoutPage.slide.w / 0.75, h: handoutPage.slide.h / 0.75 } : null;
+	const cells = handout ? (handoutSlide ? [handoutSlide] : []) : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
 	const pct = (r: { x: number; y: number; w: number; h: number }) => ({
 		left: (r.x / sheet.pageW) * 100,
 		top: (r.y / sheet.pageH) * 100,
@@ -394,14 +441,9 @@ export function PrintOptionsPanel({
 		height: (r.h / sheet.pageH) * 100,
 	});
 	const cellRects = cells.map(pct);
-	const notesRect = handoutBands ? pct(handoutBands.notes) : null;
 	// The preview + pager page by SHEET. Handout is one slide per sheet; N-up packs `nup`.
 	const sheetsTotal = Math.max(1, Math.ceil((sections.length || 1) / nup));
 	const pageIdx = Math.min(slide, sheetsTotal - 1);
-	// Speaker notes per slide (shared notesCore boundary) — for the handout preview + PDF.
-	// The handout's words: each slide's `@handout` (the four notes, engineering/decisions/2026-11-20-four-notes.md). Never
-	// `@note`: speaker notes are the presenter's, and a printed handout goes to the room (owner, 2026-12-14).
-	const slideHandouts = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideHandouts(sections) : []), [sections]);
 	const marginX = ((9 / 25.4) / (sheet.pageW / 96)) * 100; // 9mm as % of sheet width
 	const marginY = ((9 / 25.4) / (sheet.pageH / 96)) * 100;
 	const layoutLabel = handout ? ' · handout' : nup > 1 ? ` · ${nup}-up` : '';
@@ -415,7 +457,8 @@ export function PrintOptionsPanel({
 	const availW = box.w ? Math.max(60, box.w - STAGE_PAD_X) : 300;
 	const availH = box.h ? Math.max(60, box.h - STAGE_PAD_Y) : 170;
 	const sheetH = Math.min(availH, availW / aspect);
-	const sheetPx = { width: `${Math.round(sheetH * aspect)}px`, height: `${Math.round(sheetH)}px` };
+	const sheetWidthPx = Math.round(sheetH * aspect);
+	const sheetPx = { width: `${sheetWidthPx}px`, height: `${Math.round(sheetH)}px` };
 	// THE STAGE TAKES ITS HEIGHT FROM THE PAPER. It was a fixed 180px, so the sheet was 264x160 at
 	// every width: 66% of the desktop drawer's stage, with dark bands either side, and a portrait
 	// sheet shrank to ~100px wide. Now the sheet fills the stage's width and the stage wraps it.
@@ -719,10 +762,11 @@ export function PrintOptionsPanel({
 							const slideIdx = pageIdx * nup + k;
 							return <iframe key={`${slideIdx}:${docsGen}`} title={`Print preview slide ${slideIdx + 1}`} className="pod-frame" scrolling="no" srcDoc={doc} style={{ left: `${cr.left}%`, top: `${cr.top}%`, width: `${cr.width}%`, height: `${cr.height}%` }} />;
 						})}
-						{notesRect && (slideHandouts[pageIdx] || '').trim() ? (
-							<HandoutPreviewText text={(slideHandouts[pageIdx] || '').trim()} style={{ left: `${notesRect.left}%`, top: `${notesRect.top}%`, width: `${notesRect.width}%`, height: `${notesRect.height}%` }} />
-						) : null}
-						<span className="pod-safe" style={{ inset: `${marginY}% ${marginX}%` }} />
+						{handoutPage && handoutPlan ? (
+							<HandoutPreviewPage page={handoutPage} W={handoutPlan.W} widthPx={sheetWidthPx} deckTitle={handoutPlan.deckTitle} total={handoutPlan.pages.length} />
+						) : (
+							<span className="pod-safe" style={{ inset: `${marginY}% ${marginX}%` }} />
+						)}
 					</div>
 				) : (
 					<div className="pod-prep"><div className="pod-bar"><i /></div></div>
@@ -816,8 +860,8 @@ const STYLE = `
 .pod-cell{position:absolute;}
 .pod-frame{position:absolute;border:0;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 5px 14px -8px rgba(20,35,56,.35);transition:left .3s,top .3s,width .3s,height .3s;}
 .pod-safe{position:absolute;border:1px dashed color-mix(in srgb,#142338 24%,transparent);border-radius:2px;pointer-events:none;}
-.pod-notes{position:absolute;overflow:hidden;border-top:1px solid color-mix(in srgb,#142338 16%,transparent);padding-top:3px;color:#28323c;font-size:6px;line-height:1.4;text-align:left;white-space:pre-wrap;word-break:break-word;transition:left .3s,top .3s,width .3s,height .3s;}
-.pod-notes-more{position:absolute;right:0;bottom:0;padding-left:8px;background:#fff;color:#7a848e;font-size:5.5px;font-style:italic;}
+.pod-handout{position:absolute;inset:0;pointer-events:none;overflow:hidden;text-align:left;--pod-ink:#544639;--pod-ink-head:#1e1a15;--pod-ink-muted:#766854;--pod-ink-rule:#8f887d;--pod-ink-accent:#7a5a10;}
+.pod-rule{position:absolute;height:0;border-top:0.5px solid var(--pod-ink-rule);}
 .pod-prep{width:70%;display:grid;place-items:center;}
 .pod-bar{width:100%;max-width:190px;height:4px;border-radius:4px;background:color-mix(in srgb,#ffffff 12%,transparent);overflow:hidden;}
 .pod-bar i{display:block;height:100%;width:30%;background:var(--accent);border-radius:4px;animation:podslide 1.1s ease-in-out infinite;}
