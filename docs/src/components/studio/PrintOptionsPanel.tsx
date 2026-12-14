@@ -41,7 +41,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
-import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
+import { frontMatterBlock, getFrontMatter, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, headerGeometry, layoutHandout } from './export/handout-layout.mjs';
@@ -437,8 +437,8 @@ export function PrintOptionsPanel({
 			notes: String(slideHandouts[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
 		}));
 		const pages = layoutHandout(slidesData, { W, H, gw, gh, fonts: { note: measure(`400 ${HANDOUT_TYPE.note.size}px Outfit, sans-serif`), title: measure(`700 ${HANDOUT_TYPE.title.size}px 'Playfair Display', serif`) } });
-		return { W, H, pages: pages.map((p, n) => ({ ...p, number: n + 1 })) as HandoutPage[], deckTitle: slidesData[0]?.title || name };
-	}, [handout, sections, slideHandouts, sheet.pageW, sheet.pageH, gw, gh, name]);
+		return { W, H, pages: pages.map((p, n) => ({ ...p, number: n + 1 })) as HandoutPage[], deckTitle: getFrontMatter(source, 'title') || slidesData[0]?.title || name };
+	}, [handout, sections, slideHandouts, sheet.pageW, sheet.pageH, gw, gh, name, source]);
 	// Placement rects for the current sheet → each as a % of the sheet element (resolution-
 	// independent, no pixel measuring). Handout = the slide's place on its first page (points → the sheet's px); else
 	// the N-up cells (nup=1 is a single full-page cell).

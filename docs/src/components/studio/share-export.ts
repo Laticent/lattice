@@ -1401,7 +1401,7 @@ export async function shareHandoutPdf(options: SingleSlideOptions, source: strin
 	const render = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
 	const ex = await exporters();
 	const { loadSettings } = await import('./studio-store');
-	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'lattice' }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'lattice', title: getFrontMatter(source, 'title') || undefined }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** PowerPoint (image-slides, full-bleed). Each image's alt text is the slide's
