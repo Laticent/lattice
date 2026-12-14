@@ -40,7 +40,9 @@ head's `lattice-frame-agents.js`, which runs 35 ms later. No page script is on t
 
 ## 3. A/B evidence
 
-All runs use Playwright 1.65.2, the `gecko` project and the `build:e2e` site from `main` at `5396f13`.
+All runs use this repo's Playwright 1.65.2 test runner, the `gecko` project and the `build:e2e` site from `main` at
+`5396f13`. Its own Firefox is 159; the Firefox 162 rows drive Playwright 1.66.0's build 1586 through
+`launchOptions.executablePath` (§6).
 
 **In the Studio** (a prose deck, then four edits; "forced" is the number of `Layout was forced` lines in one run):
 
@@ -107,4 +109,6 @@ Run the Firefox profiler on a Playwright `gecko` test with `launchOptions.env`:
 `MOZ_PROFILER_STARTUP_FEATURES=js,stackwalk,cpu,markersallthreads,nostacksampling`, `MOZ_PROFILER_STARTUP_FILTERS=GeckoMain`.
 Find the `about:srcdoc` page's `innerWindowID` in the profile's `pages`, then read that window's
 `DoFlushPendingNotifications` markers and their `stack` cause in the content process's `GeckoMain` thread. To try
-another Firefox, set `launchOptions.executablePath` to that build. Playwright 1.65.2 drives build 1586 (Firefox 162).
+another Firefox, set `launchOptions.executablePath` to that build. Firefox 162 is Playwright 1.66.0's build 1586
+(`npx playwright-core@1.66.0 install firefox`), and this repo's 1.65.2 test runner drives it that way
+(`browser.version()` reports `162.0`).
