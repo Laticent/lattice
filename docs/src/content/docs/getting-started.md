@@ -15,7 +15,7 @@ or an install, and your decks stay in that browser, on that device.
 1. **Open the [Studio](/studio/)** and start a deck: press ⌘K (Ctrl+K on
    Windows) and choose **New deck**. It opens in **Compose**, with a line to
    write on and a choice of four starting slides.
-2. **Write like a memo.** Type a headline, then the points under it. Text you
+2. **Write like a memo.** Type a headline, then the points under it. Markdown you
    paste into Compose arrives as slides.
 3. **Pick a layout.** The layout button above each slide lists the layouts
    that fit it, each with a note on when to use it. A pick applies at once, and Undo
