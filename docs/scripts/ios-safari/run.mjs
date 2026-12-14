@@ -1664,7 +1664,13 @@ async function elementClickIn(id, source, expr) {
 	const el = await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn ${expr};`, args: [] });
 	const ref = el?.['element-6066-11e4-a52e-4f735466cecf'] ?? (el ? Object.values(el)[0] : null);
 	if (!ref) return false;
-	await wd('POST', `/session/${id}/element/${ref}/click`, {});
+	try {
+		await wd('POST', `/session/${id}/element/${ref}/click`, {});
+	} catch (e) {
+		// Still animating in, or covered for a moment: not tapped yet, so the caller's poll tries again.
+		if (/element not interactable|element click intercepted|stale element/.test(String(e.message))) return false;
+		throw e;
+	}
 	return true;
 }
 
@@ -1699,7 +1705,10 @@ async function runIosSaveProbe(id) {
 	for (const [kind, name, ms] of [['share', 'tap Share', 30000], ['pdf', 'tap the PDF row', 60000], ['download', 'tap Download PDF', 120000]]) {
 		const tapped = await tap(kind, ms);
 		step(name, tapped);
-		if (!tapped) return done(`could not ${name}`);
+		if (!tapped) {
+			deviceScreenshot(`failed-${kind}`);
+			return done(`could not ${name}`);
+		}
 	}
 	// The export takes seconds: then the file waits behind the Save notice. A fast one opens the sheet at once.
 	const landed = await pollUntil(async () => {

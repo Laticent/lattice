@@ -15,7 +15,14 @@ const iosSaveText = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
 /** The element the next tap goes to: `share`, `pdf`, `download` or `save`. Null until it is on screen. */
 function latticeIosSaveElement(kind) {
-	const buttons = (root) => [...(root || document).querySelectorAll('button')].filter((b) => b.offsetParent !== null || b.getClientRects().length);
+	// Only a button a finger can reach: on screen, drawn, and not inside an inert or hidden subtree (the phone keeps some
+	// toolbar controls in the DOM, hidden, and Safari refuses a WebDriver click on those as "not interactable").
+	const reachable = (b) => {
+		const r = b.getBoundingClientRect();
+		const cs = getComputedStyle(b);
+		return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && cs.visibility !== 'hidden' && cs.pointerEvents !== 'none' && !b.closest('[inert],[aria-hidden="true"]');
+	};
+	const buttons = (root) => [...(root || document).querySelectorAll('button')].filter(reachable);
 	const dialog = document.querySelector('[role="dialog"]');
 	if (kind === 'share') return buttons().find((b) => b.getAttribute('aria-label') === 'Share' || iosSaveText(b) === 'Share') || null;
 	if (kind === 'pdf') return buttons(dialog).find((b) => /^PDF\b/.test(iosSaveText(b))) || null;
