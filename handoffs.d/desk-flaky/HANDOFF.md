@@ -13,10 +13,10 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:13:52Z
+updated: 2026-12-14T02:15:50Z
 budget: 0 agent runs (Opus)
-goal: main's red and flaky tests each have one owner and a root-cause fix (#33,
-waits_on: owner —
+goal: every red test on main has one owner and a root fix
+waits_on: owner, PR 4150 merge and PR 4173 raise
 unblocks: every PR's CI and the merge queue
 ---
 
