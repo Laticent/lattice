@@ -166,7 +166,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'ios-save' ? await runIosSaveProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1224,7 +1224,13 @@ async function runPresentLandscapeProbe(id) {
 		if (r?.error) throw new Error(`${what}: ${r.error}`);
 		return r;
 	};
-	const shot = deviceScreenshot;
+	const shot = (name) => {
+		try {
+			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+		} catch (e) {
+			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
+		}
+	};
 	const out = { wantHeading: `${PRESENT_TITLE_LANDSCAPE}.` };
 	try {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
@@ -1447,7 +1453,10 @@ async function runPresentKeepaliveProbe(id) {
 	// for a slow simulator to stretch into a long press. Scripted touches did exactly that on three of four macOS runs
 	// (holds of 406 to 25318 ms). The element comes back from a sync script as a WebDriver reference, as focus-sync does.
 	const elementClick = async (expr) => {
-		if (!(await elementClickIn(id, source, expr))) throw new Error(`no element for ${expr}`);
+		const el = await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn ${expr};`, args: [] });
+		const ref = el?.['element-6066-11e4-a52e-4f735466cecf'] ?? (el ? Object.values(el)[0] : null);
+		if (!ref) throw new Error(`no element for ${expr}`);
+		await wd('POST', `/session/${id}/element/${ref}/click`, {});
 	};
 	const r = {};
 	let error = '';
@@ -1644,107 +1653,6 @@ async function runNarratedExportProbe(id) {
 	const steps = [...first.steps, ...parts.flatMap((p) => p.steps || [])];
 	const ok = parts.every((p) => p.ok);
 	return { ok, error: ok ? undefined : parts.filter((p) => !p.ok).map((p) => p.error).join('; '), ua: parts[0].ua ?? first.ua, width: first.width, steps };
-}
-
-/** Screenshot the booted device itself (simctl): it shows what a WebDriver screenshot cannot, such as the share sheet. */
-function deviceScreenshot(name) {
-	try {
-		execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-	} catch (e) {
-		console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
-	}
-}
-
-/**
- * WebDriver's ELEMENT click on the element `expr` returns from a sync script (`source` defines it): a real user gesture
- * to Safari, which grants activation, with no finger hold for a slow simulator to stretch into a long press. False when
- * `expr` finds nothing.
- */
-async function elementClickIn(id, source, expr) {
-	const el = await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn ${expr};`, args: [] });
-	const ref = el?.['element-6066-11e4-a52e-4f735466cecf'] ?? (el ? Object.values(el)[0] : null);
-	if (!ref) return false;
-	try {
-		await wd('POST', `/session/${id}/element/${ref}/click`, {});
-	} catch (e) {
-		// Still animating in, or covered for a moment: not tapped yet, so the caller's poll tries again.
-		if (/element not interactable|element click intercepted|stale element/.test(String(e.message))) return false;
-		throw e;
-	}
-	return true;
-}
-
-/** Poll `test` once a second until it answers truthy or `ms` pass; null on time-out. */
-async function pollUntil(test, ms) {
-	const t0 = Date.now();
-	while (Date.now() - t0 < ms) {
-		const v = await test();
-		if (v) return v;
-		await new Promise((r) => setTimeout(r, 1000));
-	}
-	return null;
-}
-
-/**
- * The iOS save path on real Mobile Safari (PROBE=ios-save, ios-save-probe.js, #4158): export a PDF from the Studio with
- * WebDriver ELEMENT clicks (real gestures to Safari), wait for the "Save" notice download-ios.js raises (its state in
- * download-pending.js), tap Save, and read what Safari's own `navigator.share` was handed: one named PDF, no title. The
- * device is screenshot with the notice up and after the Save tap, where the native share sheet should be open. If the
- * export ends while the Export tap still counts, the sheet opens straight away with no notice; that passes too, and the
- * steps say which path ran. Run it with the warm harness or by hand; it has no suite entry.
- */
-async function runIosSaveProbe(id) {
-	const source = fs.readFileSync(path.join(here, 'ios-save-probe.js'), 'utf8');
-	const state = () => wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn latticeIosSaveState();`, args: [] });
-	const tap = (kind, ms) => pollUntil(() => elementClickIn(id, source, `latticeIosSaveElement(${JSON.stringify(kind)})`), ms);
-	const first = await studioPage(id, 'ios-save-probe.js', 'latticeIosSaveSetup');
-	const steps = [...(first.steps || [])];
-	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
-	const done = (error) => ({ ok: !error && steps.every((s) => s.pass), error, ua: first.ua, width: first.width, steps });
-	if (!first.ok) return done(first.error);
-	for (const [kind, name, ms] of [['share', 'tap Share', 30000], ['pdf', 'tap the PDF row', 60000], ['download', 'tap Download PDF', 120000]]) {
-		const tapped = await tap(kind, ms);
-		const screen = tapped ? '' : await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn latticeIosSaveScreen();`, args: [] }).catch((e) => String(e.message));
-		step(name, tapped, screen);
-		if (!tapped) {
-			deviceScreenshot(`failed-${kind}`);
-			return done(`could not ${name}`);
-		}
-	}
-	// The export takes seconds: then the file waits behind the Save notice. A fast one opens the sheet at once.
-	const landed = await pollUntil(async () => {
-		const st = await state();
-		return st.saveShown || st.calls.length ? st : null;
-	}, 300000);
-	step('the export ends in a Save notice or the share sheet', landed, landed ? '' : 'neither within 300 s');
-	if (!landed) return done('no Save notice and no share');
-	const direct = !landed.saveShown && landed.calls.length > 0;
-	deviceScreenshot(direct ? 'sheet-direct' : 'save-notice');
-	if (!direct) {
-		step('one Save notice, naming a .pdf', landed.toasts.filter((t) => /\.pdf is ready/.test(t)).length === 1, landed.toasts.join(' | '));
-		step('nothing shared before the Save tap', landed.calls.length === 0, String(landed.calls.length));
-		const tapped = await tap('save', 5000);
-		step('tap Save', tapped);
-		if (!tapped) return done('the Save button went away');
-		await pollUntil(async () => ((await state()).calls.length ? true : null), 30000);
-		await new Promise((r) => setTimeout(r, 3000));
-		deviceScreenshot('sheet-after-save');
-	}
-	iosSaveVerdict(await state(), direct, step);
-	return done(steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined);
-}
-
-/** What Safari's own share was handed after the save, as steps: one named PDF, files only, with the tap counted. */
-function iosSaveVerdict(st, direct, step) {
-	const call = st.calls[0];
-	const one = !!call && call.names.length === 1;
-	step('which path ran', true, direct ? 'direct: the sheet opened from the Export tap' : 'notice: Save, then the sheet');
-	step('Safari was handed exactly one share', st.calls.length === 1, String(st.calls.length));
-	step('one named PDF file', one && /\.pdf$/.test(call.names[0]) && call.types[0] === 'application/pdf' && call.sizes[0] > 1000, JSON.stringify(call || null));
-	step('files only, no title', !!call && call.keys.join(',') === 'files', call ? call.keys.join(',') : '');
-	step('the tap counted when the sheet was asked for', !!call?.activation, String(call?.activation));
-	step('Safari answered the share', !!st.answers[0] && !/^rejected: NotAllowedError/.test(st.answers[0]), st.answers[0] || 'no answer');
-	step('the Save notice is gone after the tap', direct || !st.saveShown, st.toasts.join(' | '));
 }
 
 /**
