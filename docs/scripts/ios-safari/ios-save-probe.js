@@ -80,6 +80,18 @@ async function latticeIosSaveSetup() {
 	return { ok: !!share0 && canShareFiles, error: share0 ? (canShareFiles ? undefined : 'canShare refuses a PDF') : 'no navigator.share', steps, ua: navigator.userAgent, width: innerWidth };
 }
 
+/** What a finger could reach now, for a failed tap's report: each reachable button's text or label, and the open sheets. */
+// biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
+function latticeIosSaveScreen() {
+	const reach = [...document.querySelectorAll('button')].filter((b) => {
+		const r = b.getBoundingClientRect();
+		return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && !b.closest('[inert],[aria-hidden="true"]');
+	});
+	const label = (b) => (b.getAttribute('aria-label') || iosSaveText(b)).slice(0, 40);
+	const dialogs = [...document.querySelectorAll('[role="dialog"]')].map((d) => `${d.getAttribute('aria-label') || d.getAttribute('data-state') || '?'}:${Math.round(d.getBoundingClientRect().width)}`);
+	return `buttons: ${reach.map(label).join(' | ')} ; dialogs: ${dialogs.join(', ') || 'none'}`;
+}
+
 /** What the page shows and what Safari was handed, now. */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
 function latticeIosSaveState() {

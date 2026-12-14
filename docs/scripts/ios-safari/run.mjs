@@ -1704,7 +1704,8 @@ async function runIosSaveProbe(id) {
 	if (!first.ok) return done(first.error);
 	for (const [kind, name, ms] of [['share', 'tap Share', 30000], ['pdf', 'tap the PDF row', 60000], ['download', 'tap Download PDF', 120000]]) {
 		const tapped = await tap(kind, ms);
-		step(name, tapped);
+		const screen = tapped ? '' : await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn latticeIosSaveScreen();`, args: [] }).catch((e) => String(e.message));
+		step(name, tapped, screen);
 		if (!tapped) {
 			deviceScreenshot(`failed-${kind}`);
 			return done(`could not ${name}`);
