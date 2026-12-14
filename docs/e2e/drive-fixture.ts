@@ -20,7 +20,7 @@ const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) {
 		.then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
 } }; } } } };`;
 
-export type Google = { account: string; asks: Array<{ prompt: string; hint: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
+export type Google = { account: string; asks: Array<{ prompt: string; hint: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number; refuse?: boolean };
 
 /** Stubs Google for `ctx`. `device` names the fake Drive device this context is (two contexts are two devices). */
 export async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 }, device = 'a'): Promise<Google> {
@@ -30,6 +30,8 @@ export async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Googl
 	});
 	await ctx.exposeBinding('__e2eGisToken', (_source, ask: Google['asks'][number]) => {
 		g.asks.push({ prompt: ask.prompt, hint: ask.hint, client: ask.client, scope: ask.scope });
+		// `refuse`: Google's window closed with no answer, so a paused sign-in stays paused (a screenshot of that state).
+		if (g.refuse) return { error_type: 'popup_closed' };
 		const token = drive.token(g.account);
 		g.issued.push(token);
 		return { access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' };
@@ -145,7 +147,8 @@ export const chip = (page: Page) => page.locator('[data-drive-chip]:visible');
 
 /** A reloaded tab starts with sync paused (the quiet pause, ruling 9): the chip's tap renews, and sync resumes. */
 export async function resume(page: Page) {
-	await openLibrary(page);
+	// Wide, the Library stays docked, and its button would close it.
+	if (!(await page.getByTestId('library-import-input').count())) await openLibrary(page);
 	await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
 	await chip(page).click();
 	await expect(chip(page)).toHaveAttribute('data-sync-phase', 'synced', CADENCE);
@@ -165,6 +168,7 @@ export async function connect(page: Page, shot = false) {
 		// The chip's sync line, for the card's screenshots at each project's width (SYNC_SHOTS=<dir>).
 		await chip(page).click();
 		await expect(page.locator('[data-drive-status]')).toHaveText('Synced to Google Drive');
+		await expect(page.locator('[data-drive-saved]')).toHaveText(/^Saved to Drive at /);
 		// The menu fades in: shoot once ITS animations are done (the page has others that never end), or the shot catches
 		// it half transparent.
 		const menu = page.getByRole('menu');

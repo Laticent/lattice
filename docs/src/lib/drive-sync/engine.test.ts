@@ -365,6 +365,43 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 	}
 	const mdOf = (drive: FakeDrive) => drive.files().find((f) => f.path === 'Lattice/Decks/d.md' && !f.trashed);
 
+	// The red team on S6c: a delete must stick. A device keeps a deleted deck only for an edit of its own that reached
+	// Drive at or after the tombstone (Drive's clock on both), never for old files a compaction renamed, or a delete
+	// push cut off midway. (A pull that failed after taking a tombstone cannot misread it: no await sits between taking
+	// it and applying it, and this device's own tombstones are a record of their own, `ownTombs`.)
+	it('a deck compacted and then deleted on one device stays deleted on a device that slept through both', async () => {
+		const { clock, a, b } = await pair(lines('# Deck'));
+		b.engine.stop();
+		for (let i = 0; i < COMPACT_AT + 2; i++) {
+			await edit(a, 'd', (t) => `${t}a${i}\n`);
+			await a.decks.promoteAll();
+			await run(clock, a);
+		}
+		await run(clock, a);
+		await a.decks.remove('d');
+		await run(clock, a);
+		b.engine.start();
+		for (let i = 0; i < 3; i++) await run(clock, b, a);
+		expect(await b.decks.readDeck('d')).toBeNull();
+		expect(await a.decks.readDeck('d')).toBeNull();
+	});
+
+	it('a delete push cut off midway sends the tombstone first, so no device sends the deck back', async () => {
+		const { drive, clock, a, b } = await pair(lines('bye'));
+		await clock.advance(ROOT_SETTLE_MS + 60_000); // a settled root: the only search left is the tombstone folder's
+		await run(clock, a, b);
+		await a.decks.remove('d');
+		// The tombstone's folder lookup fails once: the push stops there. Before S6c's review the doc files were already
+		// in the trash by then, and B read them as gone with no tombstone and sent them back.
+		const f = drive.fault({ device: 'a', method: 'GET', path: /q=/, status: 400, times: 1 });
+		await run(clock, a);
+		expect(f.hits).toBe(1);
+		await run(clock, a);
+		for (let i = 0; i < 3; i++) await run(clock, b, a);
+		expect(await b.decks.readDeck('d')).toBeNull();
+		expect(await a.decks.readDeck('d')).toBeNull();
+	});
+
 	it('adopts two plain-LF edits made in Drive in a row, each once, on both devices', async () => {
 		const { drive, clock, a, b } = await pair(lines('alpha', 'beta'));
 		const id = mdOf(drive)?.id as string;
@@ -690,7 +727,7 @@ describe('sync engine: the recovery point (S6c)', () => {
 		await a.engine.onVisibility();
 		expect(await inDrive(drive)).toContain('before hide');
 		expect(a.engine.status().phase).toBe('synced');
-		// Hidden, nothing polls; the next edit (another tab's promotion) still goes up a debounce later.
+		// Hidden, nothing polls.
 		const polls = drive.calls.filter((c) => c.kind === 'changes').length;
 		await clock.advance(POLL_IDLE_MS);
 		expect(drive.calls.filter((c) => c.kind === 'changes').length).toBe(polls);
@@ -727,11 +764,46 @@ describe('sync engine: the recovery point (S6c)', () => {
 		await run(clock, a);
 		expect(a.engine.status().phase).toBe('paused');
 		expect(a.engine.status().savedAt).toBe(t2);
-		// It survives a restart: a new engine on the same store reads it back before its first cycle ends.
+		// The store keeps it, so a restart starts from it.
 		expect((await (a.engine as unknown as { d: { store: { get(x: string): Promise<{ savedAt?: number } | null> } } }).d.store.get(drive.permissionId('me')))?.savedAt).toBe(t2);
 	});
 
 	const CLOSE_SEEDS = (process.env.S6C_SEEDS ?? '5,17,29,43,61,79').split(',').map(Number);
+	it('"Saved to Drive at" stays put when another tab writes an update file while a push runs (after its journal read)', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		a.engine.start();
+		await a.decks.save('d', '', 'start\n');
+		await clock.advance(PROMOTE_MS + WRITE_DEBOUNCE_MS);
+		await run(clock, a);
+		await clock.advance(30_000);
+		const t1 = a.engine.status().savedAt as number;
+		// Another tab's promotion lands right after this push read the journal: too late to be sent in it.
+		const vault = a.vault as unknown as { journal: (seq: number) => Promise<unknown> };
+		const journal = vault.journal.bind(a.vault);
+		let once = true;
+		vault.journal = async (seq) => {
+			const recs = await journal(seq);
+			if (once) {
+				once = false;
+				await a.vault.write('.lattice/decks/d/updates/other-0000000099.yjsu', new Uint8Array([0]));
+			}
+			return recs;
+		};
+		await clock.advance(POLL_ACTIVE_MS); // this cycle's cut is past t1: only the guard keeps the point at t1
+		await a.engine.idle();
+		await a.engine.idle();
+		expect(drive.files().some((f) => f.path.endsWith('/other-0000000099.yjsu'))).toBe(false);
+		expect(once).toBe(false);
+		expect(a.engine.status().savedAt).toBe(t1);
+		const stuck = t1;
+		// The next cycle sends it, and the point moves on.
+		await run(clock, a);
+		expect(drive.files().some((f) => f.path.endsWith('/other-0000000099.yjsu'))).toBe(true);
+		expect(a.engine.status().savedAt).toBeGreaterThan(stuck as number);
+	});
+
 	for (const seed of CLOSE_SEEDS) {
 		it(`no edit is lost when a tab closes at any point: each saved edit is in Drive once after the next start (seed ${seed})`, async () => {
 			const rand = seeded(seed);
@@ -823,6 +895,14 @@ describe('sync engine: the recovery point (S6c)', () => {
 			const text = await inDrive(drive);
 			const lines = text.split('\n');
 			console.log(`seed ${seed}: ${closes} closes, ${kept.length} saves returned, ${maybe.length} cut off`);
+			if (process.env.S6C_DEBUG) {
+				const Y = await import('yjs');
+				for (const f of drive.files().filter((x) => x.path.startsWith('Lattice/.lattice/decks/d/') && /\.yjsu?$/.test(x.path))) {
+					const dec = Y.decodeUpdate(f.bytes as Uint8Array);
+					const items = dec.structs.map((st) => `${st.id.client}:${st.id.clock}+${st.length}${(st as { content?: { str?: string } }).content?.str ? `"${(st as { content: { str: string } }).content.str.replace(/\n/g, '|')}"` : ''}`);
+					console.log(f.path.replace('Lattice/.lattice/decks/d/', ''), f.trashed ? 'T' : '', items.join(' '));
+				}
+			}
 			expect(closes).toBeGreaterThan(0);
 			for (const tok of kept) expect(lines.filter((l) => l === tok).length, `${tok} once in Drive (seed ${seed})`).toBe(1);
 			for (const tok of maybe) expect(lines.filter((l) => l === tok).length, `${tok} at most once (seed ${seed})`).toBeLessThanOrEqual(1);

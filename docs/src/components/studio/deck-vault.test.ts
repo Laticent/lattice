@@ -621,6 +621,36 @@ describe('history that sync can merge (the inversion review)', () => {
 		expect(await a.readDeck('d')).toBe('# N\n\n- one\n- two\n- typed after\n');
 		expect(await new DeckVault({ vault, slot: 1 }).fullText('d')).toBe('# N\n\n- one\n- two\n- typed after\n');
 	});
+	it('a tab that stops between the stamp and deck.md leaves a deck.md the stamp knows: no line doubled or dropped (S6c)', async () => {
+		// The tab stops after the first of its two readable writes (deck.md and the stamp), whichever goes first.
+		let left = Number.POSITIVE_INFINITY;
+		const v = new Proxy(vault, {
+			get(t, k, r) {
+				const f = Reflect.get(t, k, r);
+				if (k === 'write')
+					return (path: string, ...rest: unknown[]) => {
+						if ((path === deckPath('d') || path.endsWith('/head.json')) && --left < 0) return Promise.reject(new Error('the tab closed'));
+						return (f as (...a: unknown[]) => unknown).call(t, path, ...rest);
+					};
+				return typeof f === 'function' ? f.bind(t) : f;
+			},
+		}) as VaultHandle;
+		const one = new DeckVault({ vault: v, slot: 0 });
+		await one.save('d', '', '# D\n\n- one\n');
+		left = 1;
+		await expect(one.save('d', '# D\n\n- one\n', '# D\n\n- one\n- two\n')).rejects.toThrow('the tab closed');
+		// A second tab adds a line and stops at its first readable write: the doc moves past deck.md.
+		left = 0;
+		const two = new DeckVault({ vault: v, slot: 1 });
+		await expect(two.save('d', '# D\n\n- one\n- two\n', '# D\n\n- one\n- two\n- three\n')).rejects.toThrow('the tab closed');
+		left = Number.POSITIVE_INFINITY;
+		// A third tab opens the deck: deck.md and its stamp disagree, and the stamp must still know deck.md, or deck.md reads
+		// as an edit made outside Lattice and its last line is adopted a second time.
+		const three = new DeckVault({ vault, slot: 2 });
+		expect(await three.fullText('d')).toBe('# D\n\n- one\n- two\n- three\n');
+		await three.save('d', '# D\n\n- one\n- two\n- three\n', '# D\n\n- one\n- two\n- three\n- four\n');
+		expect(await three.readDeck('d')).toBe('# D\n\n- one\n- two\n- three\n- four\n');
+	});
 	it('reads a deck.md with CRLF and a BOM as LF text with no BOM', async () => {
 		await vault.write(deckPath('w'), '\uFEFF# W\r\n- one\r\n');
 		const dv = new DeckVault({ vault, slot: 0 });

@@ -139,7 +139,7 @@ export async function hydrate(): Promise<void> {
 				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
 				else if (t === null && op === 'remove' && S.isVaultDeck(id) && !S.hasLegacySource(id) && S.loadIndex().some((x) => x.id === id)) {
 					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here.
-					if (!listChanged(id)) deleteDeck(id);
+					if (!listChanged(id)) deleteDeck(id, { files: false });
 				}
 				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
 				// which gives it an index entry.
@@ -215,6 +215,12 @@ export async function hydrate(): Promise<void> {
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
 		pagehideOn = true;
+		// With Drive on, this tab tells the tab that syncs when it is visible and used (drive-presence.ts, S6c).
+		try {
+			if (localStorage.getItem('lattice:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
+		} catch {
+			// No storage: no Drive either.
+		}
 		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
 		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
 		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});

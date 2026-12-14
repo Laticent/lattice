@@ -37,8 +37,10 @@ notice.
    | `.lattice/decks/<id>/head.json` | The stamp: deck.md's SHA-256 and the doc snapshot it was written from |
 
    A save takes the deck's Web Lock. It applies every file another tab wrote, merges, then writes the pending file,
-   then deck.md, then the stamp. A tab that takes a slot first turns the slot's leftover pending files into update
-   files, so a closed tab loses nothing.
+   then the stamp, then deck.md (the other way round until S6c, 2026-12-14: the stamp now names the deck.md it replaces
+   as `prev`, so a tab that stops between the two never leaves a deck.md that reads as an outside edit). A tab that takes
+   a slot first turns the slot's leftover pending files into update files, and since S6c it also adopts those of any
+   slot no tab holds (Web Locks' `query`), so a closed tab loses nothing even while another tab lives.
 3. **The shelf.** Its synchronous half and the guard are in `studio-store.ts`. The vault side is in
    `deck-shelf-io.ts` (hydration, each deck's ordered write queue, the move's hand-overs), and the shell's side is in
    `deck-shelf-shell.ts`. Both of those load on first use, to keep the Studio's eager bundle small. Every deck read

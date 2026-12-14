@@ -419,7 +419,7 @@ Measured cost, one device for an hour on the fake Drive: 36,000 to 112,000 units
 
 **Required in slice 6, so usage stays low before Google ever refuses** (the owner's ruling, 2026-11-22):
 
-- **Idle polling slows down.** The engine polls every 60 s only while the tab is visible and was used in the last
+- **Idle polling slows down.** The engine polls every 60 s (10 s since S6c, above) only while the tab is visible and was used in the last
   5 minutes. After that it polls every 5 minutes, and a hidden tab does not poll. Focus and a local write still
   trigger an immediate poll.
 - **Large media downloads on open.** On a second device, an image or video over 5 MB arrives as its metadata and a

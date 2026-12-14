@@ -70,10 +70,12 @@ slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `O
 **Only a delete made in Lattice deletes a deck elsewhere.** Deleting a deck uploads a Drive-only tombstone,
 `.lattice/deleted/<id>.json`, before deck.md goes to the trash; another device that pulls the tombstone removes the
 deck, unless the deck changed there since its last sync, in which case the tombstone goes to the trash and every file
-of the deck goes up again (§6.3, "comes back"). The tombstone lists the deck's doc files its device had seen (`known`,
-S6c): a device that holds any other doc file of the deck (an edit made there, or one from a third device) keeps it and
-sends it back, even when that edit already went up before the tombstone came down, which a 4 s promotion makes likely.
-A device ignores its own tombstone when the changes feed brings it back. In an open Studio, a deck another device
+of the deck goes up again (§6.3, "comes back"). A device also keeps it when one of its own update files reached Drive at or after the tombstone
+(both are Drive's `createdTime`; S6c): an edit made there that the delete could not have seen, even when it went up
+before the tombstone came down, which a 4 s promotion makes likely. Bases do not count (a compaction writes one with no
+new edit), so a device that slept through a compaction and a delete deletes too. A delete's tombstone goes up before any
+of its files go to the trash, so a push cut off midway never shows another device files gone with no tombstone. A device
+skips its own tombstones (`ownTombs`) when the changes feed brings them back. In an open Studio, a deck another device
 deleted leaves the deck list at once; if it was open, the Studio opens the first deck left and says so, unless the
 person typed in it since its last save, in which case the save keeps the deck (a save to a deck with no files writes
 its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A file gone from
@@ -182,19 +184,26 @@ saying Synced the moment a save writes one, not at the next cycle.
 
 The account chip's menu says when Drive last held every edit made in this browser (`SyncStatus.savedAt`, kept in the
 engine's state and in `localStorage['lattice:drive-saved-at']` for other tabs and a paused tab). A cycle moves it only when
-every doc and Library file went up, and only as far as the oldest edit still waiting in this tab (read before the push
-reads the journal). A pending file another tab of this browser holds stops it, since this tab cannot know its age. While
+every doc and Library file here is what Drive holds after the push (one another tab wrote while it ran stops it), and
+only as far as the oldest edit still waiting in this tab (read before the push reads the journal). A pending file another tab of this browser holds stops it, since this tab cannot know its age. While
 sync is paused, offline or stopped, the line adds that later edits stay in this browser until sync resumes. A sign-out
 forgets it.
 
 ## Leaving a tab
 
-Hidden (`visibilitychange`), the tab promotes every pending edit and pushes at once, with no debounce: measured 106 to
-365 ms to Drive on Chromium, WebKit and Gecko (`drive-sync-live.spec.ts`). Closing (`pagehide`) does the same, as far as
-the page lives, but the token worker closes with the page, and on all three engines nothing reached Drive before the
-page was gone, whether it closed directly or was hidden first (measured 2026-12-14). So a closing tab guarantees only
-what it already wrote here: the pending file (on every save) and the boot cache. The next start adopts the pending file
-as an update file and sends it once sync resumes (a reload pauses sync until a tap, until the token broker ships).
+Hidden (`visibilitychange`), the tab promotes every pending edit and pushes at once, with no debounce: 105 to 365 ms to
+the fake Drive in Playwright on Chromium, WebKit and Gecko (`drive-sync-live.spec.ts`). Closing (`pagehide`) does the
+same, as far as the page lives. In Playwright nothing reached the fake Drive before the page was gone, on all three
+engines, whether it closed directly or was hidden first. That is Playwright's close, which also ends the routed requests;
+what a real browser sends while it closes a tab is UNVERIFIED (HARD RULE #23), and a `keepalive` request is not open to
+it, since the token lives in a worker that closes with the page. So a closing tab promises only what it already wrote
+here: the pending file (on every save) and the boot cache. The next start adopts the pending file as an update file and
+sends it once sync resumes (a reload pauses sync until a tap, until the token broker ships); a tab that is still open
+adopts it too, within a minute, when no tab holds its slot (`DeckVault.adoptLeftovers`).
+
+**Which tab polls.** One tab of a browser syncs (the Web Lock). Every other visible tab tells it, over a BroadcastChannel,
+every 30 s and when used (`drive-presence.ts`), so a hidden tab that syncs keeps the pace of the tab the person looks at:
+10 s while that tab is used, 5 minutes when it is not.
 
 **Big files** (over 5 MB, outside `.lattice/`) stay in Drive as a record (`remoteOnly` in the status) until
 `fetchRemote(path)` brings them in.
@@ -227,7 +236,7 @@ in the PR body. It covers: a new deck carried across and edited both ways; two d
 outside edit adopted once when both devices adopt it; a delete carried, and a deck edited here after another device
 deleted it coming back; Library files both ways, big ones left in Drive, no second upload of the same bytes; Synced
 only after a poll since focus; paused on sign-out; a full Drive and a trashed folder as states with their ways out;
-another account refused; the cadence (60 s, 5 minutes, hidden, debounce); 429 and 403 `rateLimitExceeded` retried
+another account refused; the cadence (10 s while used, 5 minutes idle, none hidden, writes neither adding polls nor delaying them); 429 and 403 `rateLimitExceeded` retried
 with seeded backoff and `Retry-After` (seed 7); a reply lost after Drive did the work; the hour's quota units; and a
 seeded property test (seeds 11, 23, 37, 41, 53, 67) of two devices editing at random, online and off, converging with
 every edit kept exactly once; then what the review trio found: two LF outside edits in a row adopted once each; a
@@ -271,9 +280,11 @@ test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, a
   narrows this to presses before that pull.
 - **An outside edit whose stamp's head file is not found** (its upload failed after deck.md's; the next push retries it)
   falls back to a three-way merge from the doc's text, which keeps local edits but is not idempotent across devices.
-- **Closing a tab sends nothing to Drive** on Chromium, WebKit or Gecko (§Leaving a tab): its last 4 s of edits, or more
-  while sync is paused, wait in this browser until the next start and a tap. A real phone's app switch, which hides the
-  page and keeps it alive a while, is UNVERIFIED.
+- **A closing tab cannot promise Drive anything** (§Leaving a tab): its last 4 s of edits, or more while sync is paused,
+  wait in this browser until the next start and a tap. A real browser's close and a real phone's app switch, which hides
+  the page and keeps it alive a while, are UNVERIFIED.
+- **Each update file is later trashed by a compaction**: about 720 an hour of typing, in the person's Drive trash for 30
+  days, among the decks they deleted there.
 - **A Studio that is visible but unused for 5 minutes** polls every 5 minutes, so another device's change can take that
   long to show there; focusing the tab polls at once.
 - **"Saved to Drive at" waits while another tab of this browser holds an unsent edit**: it never claims too much, but it

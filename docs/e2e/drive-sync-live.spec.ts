@@ -136,9 +136,25 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 		expect(drive.transportErrors).toEqual([]);
 	});
 
+	test('a hidden tab that syncs keeps polling while another tab of the browser is visible and used', async ({ devices }) => {
+		const { a, b } = await pair(devices);
+		// B's first tab syncs (it holds the lock). A second tab opens on the same deck; it never syncs itself.
+		const b2 = await devices.b.newPage();
+		await gotoStudio(b2);
+		await expect.poll(() => deckText(b2), { timeout: 30_000 }).toContain('- first line');
+		// The person hides the tab that syncs and works in the second one (drive-presence.ts tells the first).
+		await b.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		await b2.keyboard.press('Shift');
+		await type(a, '\n- seen in the second tab');
+		await expect.poll(() => deckText(b2), LIVE).toContain('seen in the second tab');
+	});
+
 	test('a hidden tab sends its edit at once; a closing tab sends what it can, and the next start sends the rest', async ({ devices }) => {
 		const drive = fakeDrive();
-		await stubGoogle(devices.a, drive, undefined, 'a');
+		const google = await stubGoogle(devices.a, drive, undefined, 'a');
 		const a = await devices.a.newPage();
 		await seedDeck(a);
 		await connect(a);
@@ -189,6 +205,19 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 			// The next start: sync resumes on a tap (the quiet pause), and the edit goes up.
 			page = await devices.a.newPage();
 			await gotoStudio(page);
+			if (process.env.SYNC_SHOTS && how === 'close') {
+				// Paused, the chip names the recovery point and says later edits wait here (the card's screenshots only).
+				await showLibrary(page);
+				google.refuse = true;
+				await chip(page).click();
+				await expect(page.locator('[data-drive-saved]')).toHaveText(/edits after that stay in this browser until sync resumes$/);
+				const menu = page.getByRole('menu');
+				await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
+				await page.screenshot({ path: `${process.env.SYNC_SHOTS}/paused-${test.info().project.name}-${process.env.SYNC_VIEWPORT ?? 'default'}-${process.env.SYNC_SCHEME ?? 'light'}.png` });
+				await page.keyboard.press('Escape');
+				google.refuse = false;
+				await closeLibrary(page);
+			}
 			await resume(page);
 			await expect.poll(() => mdText(drive), CADENCE).toContain(tok);
 		}

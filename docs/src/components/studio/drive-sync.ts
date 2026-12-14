@@ -9,6 +9,7 @@
 import { driveAccount } from '@/lib/drive-auth/account';
 import { tokenContext } from '@/lib/drive-auth/client';
 import type { SyncEngine, SyncStatus } from '@/lib/drive-sync/engine';
+import { anyVisible, setLeader, wirePresence } from './drive-presence';
 import { SYNC_PHASE_KEY } from './storage-copy';
 
 export type StudioSync = SyncStatus & { leader: boolean };
@@ -89,15 +90,26 @@ export function wireDriveSync(): void {
 	a.subscribe(follow);
 	follow();
 	addEventListener('focus', () => engine?.onFocus());
-	// Hidden: the engine sends every pending edit at once (S6c, send on leave). Closing: the same, as far as the page lives
-	// (a tab that closes fires `visibilitychange` first in every engine we test; `pagehide` covers the rest).
-	document.addEventListener('visibilitychange', () => engine?.onVisibility());
+	// Hidden: the engine sends every pending edit at once (S6c, send on leave), and polls on only while another tab of this
+	// browser is visible. Closing: the same, as far as the page lives (`pagehide`).
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') void engine?.flush();
+		else void engine?.onVisibility();
+	});
 	addEventListener('pagehide', () => void engine?.flush());
+	wirePresence();
 	// Another tab's sync moved the recovery point: this tab's chip shows it too.
 	addEventListener('storage', (e) => {
-		if (e.key === SAVED_AT_KEY) for (const fn of listeners) fn();
+		if (e.key !== SAVED_AT_KEY) return;
+		current = { ...current }; // a new snapshot, or React keeps the old render (useSyncExternalStore compares it)
+		for (const fn of listeners) fn();
 	});
-	for (const ev of ['keydown', 'pointerdown'] as const) addEventListener(ev, () => engine?.noteActivity(), { passive: true, capture: true });
+	for (const ev of ['keydown', 'pointerdown'] as const)
+		addEventListener(
+			ev,
+			() => engine?.noteActivity(),
+			{ passive: true, capture: true },
+		);
 }
 
 function start(): Promise<void> {
@@ -143,8 +155,16 @@ function start(): Promise<void> {
 				decks: decks?.syncHooks() ?? null,
 				library: mediaSyncHooks(vault),
 				seed: (Math.random() * 2 ** 31) >>> 0,
+				visible: anyVisible,
 			});
 			engine.subscribe((s) => publish({ ...s, leader: true }));
+			const e = engine;
+			setLeader({
+				onPeer(used, appeared) {
+					if (used) e.noteActivity();
+					if (appeared) void e.onVisibility(); // this tab is hidden and another became visible: poll again
+				},
+			});
 			engine.start();
 		} finally {
 			starting = null;
@@ -162,6 +182,7 @@ function releaseNow() {
 
 function stop() {
 	generation++;
+	setLeader(null);
 	// A sign-out forgets the recovery point: it named the account's Drive. A pause keeps it (the chip still shows it).
 	if (driveAccount().get().phase === 'disconnected') {
 		try {

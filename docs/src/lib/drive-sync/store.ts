@@ -35,6 +35,8 @@ export type SyncState = {
 	heads: Record<string, string>;
 	/** Drive-only deck tombstones (`.lattice/deleted/<id>.json`): deck id → file id. */
 	tombs: Record<string, string>;
+	/** The tombstones this device uploaded: deck id → file id. Its own come back through the changes feed and are skipped. */
+	ownTombs?: Record<string, string>;
 	/** Files over the big-media threshold that stay in Drive until opened (§6.3): path → what Drive holds. */
 	remote: Record<string, { id: string; sha: string; bytes: number }>;
 	/** Paths the journal named that are not on Drive yet. Kept, so trimming the journal loses none. */

@@ -170,8 +170,6 @@ export class SyncEngine {
 	private sleeping = 0;
 	/** The root's format mark was checked this run (`compactOne`). */
 	private formatChecked = false;
-	/** The doc files this device had synced when the current push began: a tombstone names those of its deck (`known`). */
-	private pushKnown: readonly string[] = [];
 	/** When a young root was last checked against Drive's oldest (ROOT_CHECK_MS). */
 	private rootCheckedAt = Number.NEGATIVE_INFINITY;
 	/** Decks whose compaction removed nothing, by the update-file count then: tried again once the count changes. */
@@ -224,7 +222,7 @@ export class SyncEngine {
 			if (this.st.phase === 'synced' && changes.some((c) => PENDING_RE.test(c.path))) this.set({ phase: 'syncing' });
 			// Only a write that can go up starts a cycle: an update file, a base, a Library file. A save writes the pending file
 			// and deck.md every 400 ms, and neither can go up until the update file exists (§6.4), so they would only spend
-			// polls; the regular poll promotes pending edits once their minute is up (`promoteDue`).
+			// polls; the tab promotes pending edits 4 s after the oldest, and that update file starts a cycle (S6c).
 			if (changes.some((c) => triggers(c.path) || (c.from !== undefined && triggers(c.from)))) this.noteWrite();
 		});
 		void this.kick();
@@ -266,7 +264,7 @@ export class SyncEngine {
 		await this.kick('write');
 	}
 
-	/** The person used the tab (a key, a click): keeps the 60 s cadence. */
+	/** The person used the tab (a key, a click), or another visible tab of this browser was (drive-presence.ts): keeps the 10 s cadence. */
 	noteActivity(): void {
 		const idle = this.clock.now() - this.lastUsed >= ACTIVE_WINDOW_MS;
 		this.lastUsed = this.clock.now();
@@ -380,10 +378,11 @@ export class SyncEngine {
 				// update file this push sends, and an edit promoted while it runs is newer than `since`.
 				const cut = this.clock.now();
 				const mine = this.decks?.unsaved?.() ?? { since: null, paths: [] };
-				waiting = await this.push(state);
+				const pushed = await this.push(state);
+				waiting = pushed.waiting;
 				// Every doc and Library file is up (a deck.md waiting on its update file is only the readable copy), and no
 				// other tab of this browser holds edits of an age this tab cannot know.
-				const left = state.dirty.some((p) => !DECK_MD_RE.test(p));
+				const left = pushed.unsent || state.dirty.some((p) => !DECK_MD_RE.test(p));
 				if (!left && waiting.every((p) => mine.paths.includes(p))) saved = Math.min(cut, mine.since ?? cut);
 				if (!state.dirty.length) await this.compactOne(state);
 			}
@@ -601,17 +600,22 @@ export class SyncEngine {
 				if (tomb) {
 					if (!it.file) {
 						if (state.tombs[tomb] === it.id) delete state.tombs[tomb];
+						if (state.ownTombs?.[tomb] === it.id) delete state.ownTombs[tomb];
 						continue;
 					}
 					// This device's own tombstone, back through the changes feed: its files went when it deleted the deck, and a file
-					// that arrived since is another device's edit made before it saw the delete, which that device brings back.
-					if (state.tombs[tomb] === it.id) continue;
+					// that arrived since is another device's edit, which that device brings back (below). Recorded apart from
+					// `tombs`, so a pull that fails after taking a tombstone never mistakes it for its own on the retry.
+					if (state.ownTombs?.[tomb] === it.id) continue;
 					state.tombs[tomb] = it.id;
 					const paths = [...local.keys()].filter((p) => DECK_MD_RE.exec(p)?.[1] === tomb || DECK_FILE_RE.exec(p)?.[1] === tomb);
-					// The deleting device saw only the doc files its tombstone names. A doc file here it never saw (an edit made
-					// here, or one from a third device) is an edit the delete did not know about, even when this device already
-					// sent it up: the deck comes back (S6c's review: a promotion pushed before the pull let the delete win).
-					if (!changedDecks.has(tomb) && (await this.unseenBy(it.id, paths))) changedDecks.add(tomb);
+					// An update file of this device's that reached Drive at or after the tombstone is an edit made here that the
+					// delete could not have seen, even when it already went up before the tombstone came down (a 4 s promotion
+					// makes that likely): the deck comes back. Both times are Drive's clock. Bases are left out: a compaction
+					// writes one with no new edit in it (S6c's review).
+					const mine = `.lattice/decks/${tomb}/updates/${this.device}-`;
+					const at = it.file.createdTime ?? '';
+					if (at && paths.some((p) => p.startsWith(mine) && (state.files[p]?.created ?? '') >= at)) changedDecks.add(tomb);
 					if (changedDecks.has(tomb)) {
 						// Edited here after another device deleted it: it comes back, whole. The tombstone goes, every file goes up again.
 						await this.api.trash(it.id).catch(() => {});
@@ -713,21 +717,6 @@ export class SyncEngine {
 		if (arrived.length) await this.d.library?.arrived(arrived);
 	}
 
-	/** True when the tombstone `fileId` names the doc files its device had seen and some doc file here is not among them.
-	 *  A tombstone without that list (written before S6c) leaves the decision to the changed-since-sync check. */
-	private async unseenBy(fileId: string, paths: readonly string[]): Promise<boolean> {
-		let known: unknown;
-		try {
-			known = (JSON.parse(new TextDecoder().decode(await this.api.download(fileId))) as { known?: unknown }).known;
-		} catch (err) {
-			if (err instanceof SyncError && (err.code === 'offline' || err.code === 'auth' || err.code === 'quota')) throw err;
-			return false;
-		}
-		if (!Array.isArray(known)) return false;
-		const seen = new Set(known.filter((k): k is string => typeof k === 'string'));
-		return paths.some((p) => DOC_FILE_RE.test(p) && !seen.has(p));
-	}
-
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {
 		const remoteSha = f.sha256Checksum ?? '';
 		const props = f.appProperties ?? {};
@@ -801,8 +790,9 @@ export class SyncEngine {
 
 	// ── Push ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-	/** Push what changed. Returns the pending edit files that wait here for their update file (not synced yet). */
-	private async push(state: SyncState): Promise<string[]> {
+	/** Push what changed. Returns the pending edit files that wait here for their update file (not synced yet), and
+	 *  whether any synced file here is still not what Drive holds (`unsent`): one another tab wrote while this ran. */
+	private async push(state: SyncState): Promise<{ waiting: string[]; unsent: boolean }> {
 		const recs = await this.d.vault.journal(state.seq);
 		const dirty = new Set(state.dirty);
 		for (const r of recs) {
@@ -815,7 +805,6 @@ export class SyncEngine {
 			for (const p of Object.keys(state.files)) dirty.add(p);
 		}
 		const maxSeq = recs.length ? recs[recs.length - 1].seq : state.seq;
-		this.pushKnown = Object.keys(state.files).filter((p) => DOC_FILE_RE.test(p));
 		const pendingDecks = new Set<string>();
 		const waiting: string[] = [];
 		for (const p of local.keys()) {
@@ -828,7 +817,11 @@ export class SyncEngine {
 		const left: string[] = [];
 		// Every write before any trash (the checker's finding 4): a compaction's new base reaches Drive before an old base
 		// whose name sorts ahead of it is trashed, so no other device ever sees a deck with neither.
-		const order = [...dirty].filter(syncs).sort((x, y) => Number(!local.has(x)) - Number(!local.has(y)) || byRank(x, y));
+		// Among the removals, a deck's deck.md first (S6c's review): its tombstone goes up before any doc file goes to the
+		// trash, so a push cut off midway never leaves another device seeing the doc files go with no tombstone, which
+		// reads as a trashed folder and sends them all back.
+		const gone = (x: string) => !local.has(x);
+		const order = [...dirty].filter(syncs).sort((x, y) => Number(gone(x)) - Number(gone(y)) || (gone(x) ? Number(!DECK_MD_RE.test(x)) - Number(!DECK_MD_RE.test(y)) : 0) || byRank(x, y));
 		let failure: unknown = null;
 		for (const path of order) {
 			if (failure) {
@@ -847,7 +840,10 @@ export class SyncEngine {
 		this.scanned = true;
 		if (maxSeq > 0) await this.d.vault.trimJournal(maxSeq).catch(() => {});
 		if (failure) throw failure;
-		return waiting;
+		// A file another tab promoted while this push ran: too late for the journal read, so not sent, while its pending file
+		// was already gone from the listing. It is in `local`, and Drive does not hold it yet (the inversion review's finding 2).
+		const unsent = [...local].some(([p, e]) => syncs(p) && !DECK_MD_RE.test(p) && !state.remote[p] && state.files[p]?.local !== e.sha256);
+		return { waiting, unsent };
 	}
 
 	/** One path up. Returns false when it must wait (a deck.md whose doc files are not up yet). */
@@ -861,11 +857,9 @@ export class SyncEngine {
 			// moved or trashed in Drive (which never deletes a deck), then the file itself to the trash.
 			if (gone && !state.tombs[gone]) {
 				const tp = tombPath(gone);
-				// `known`: the deck's doc files this device had synced. Another device deletes the deck only if it holds none
-				// this device never saw (`unseenBy`), so an edit made there after this delete is never lost to it.
-				const known = this.pushKnown.filter((p) => DECK_FILE_RE.exec(p)?.[1] === gone);
-				const t = await this.api.upload({ name: nameOf(tp), parent: await this.folderFor(state, dirOf(tp)), bytes: enc.encode(JSON.stringify({ deck: gone, by: this.device, known })), mime: 'application/json' });
+				const t = await this.api.upload({ name: nameOf(tp), parent: await this.folderFor(state, dirOf(tp)), bytes: enc.encode(JSON.stringify({ deck: gone, by: this.device })), mime: 'application/json' });
 				state.tombs[gone] = t.id;
+				(state.ownTombs ??= {})[gone] = t.id;
 			}
 			await this.api.trash(mine.id).catch((err) => (err instanceof SyncError && err.status === 404 ? undefined : Promise.reject(err)));
 			delete state.files[path];

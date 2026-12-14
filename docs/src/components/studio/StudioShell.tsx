@@ -2564,6 +2564,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored });
 	}, []);
 
+	/** Whether the open deck may change under a live session (set beside `useLiveSession`, below). */
+	const liveLeaveRef = React.useRef<() => boolean>(() => true);
 	// SYNC, NO REFRESH (S6c): sync brought a deck from another device, or another device deleted one. The list shows it
 	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
 	React.useEffect(() => {
@@ -2575,12 +2577,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// Typed here and not saved yet: the edits keep the deck. Saving them writes the whole text (a deck with no files
 			// saves as a new base, deck-vault.ts), and sync brings the deck back on every device (lib/drive-sync/README.md,
 			// Deletes). Nothing typed here is lost to a delete made elsewhere.
-			if (open && sourceRef.current !== loadSource(removed)) {
+			// A live session shows this deck to others: it stays, the same as typing keeps it.
+			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
 				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
 				return;
 			}
-			deleteDeckStore(removed);
+			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
+			// could take a base another tab just wrote to keep the deck (S6c's review).
+			deleteDeckStore(removed, { files: false });
 			filoDropRef.current(removed);
 			afterDeckGoneRef.current(removed);
 			if (open) notify('Another device deleted this deck.', { description: 'Google Drive keeps it in its trash for 30 days.' });
@@ -5174,6 +5179,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return d.id;
 		},
 	});
+	liveLeaveRef.current = () => live.mayLeaveDeck();
 	const liveRecordsIn = live.collab?.records ?? NO_RECORDS;
 	React.useEffect(() => setSessionRecords(liveRecordsIn), [liveRecordsIn]);
 	const liveLook = live.collab?.look ?? null;
