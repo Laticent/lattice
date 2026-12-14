@@ -167,8 +167,9 @@ function playwrightPath() {
 let pwEnginesError = null;
 before(async () => {
   if (path.resolve(playwrightPath() || '') !== DOCS_PLAYWRIGHT) return; // another copy: its owner installs its browsers
-  const { ensureEngines } = await import(pathToFileURL(path.join(ROOT, 'docs', 'scripts', 'e2e-ensure-browsers.mjs')).href);
   try {
+    // Inside the try: a docs install that cannot load the installer fails WebKit and Firefox, never Chromium.
+    const { ensureEngines } = await import(pathToFileURL(path.join(ROOT, 'docs', 'scripts', 'e2e-ensure-browsers.mjs')).href);
     await ensureEngines(['webkit', 'firefox'], '[export-check]');
   } catch (e) {
     pwEnginesError = e.message;
