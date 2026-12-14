@@ -107,8 +107,10 @@ one file. The backup leaves out your AI key.
 Not unless you turn on a feature that sends it. Each one, and where it sends data:
 
 - **Chat**, on your own key, sends the deck text it needs to the AI provider you chose:
-  OpenRouter, OpenAI, Anthropic or Google.
-- **An on-device model** is downloaded once, from Hugging Face and jsDelivr; after that it runs on
+  OpenRouter, OpenAI, Anthropic or Google. Describing a new component to the AI also downloads a
+  small search model, once, from Hugging Face and jsDelivr, so the Studio can spot one you
+  already have.
+- **An on-device model** is downloaded once, from Hugging Face, jsDelivr and GitHub; after that it runs on
   your device. While it stays selected, the Studio loads its code from jsDelivr again each time
   you open the Studio.
 - **A live link** connects the browsers in the session directly. Public servers help them
@@ -150,7 +152,8 @@ No. The AGPL doesn't cover your words, images or data, and using Lattice to writ
 decks puts no obligation on them. A PDF, PowerPoint or ODP export carries no engine code. An HTML
 export does carry engine code, and the
 [Lattice Output Exception](https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS) lets
-you share it on any terms you choose.
+you share it on any terms you choose. A Marp bundle carries engine code too: the exception covers
+a deck that Marp renders from it, but not the bundle itself, which stays under the AGPL.
 
 The AGPL's conditions apply to the engine itself: if you redistribute it, serve it to browsers in
 your own web app, or run a modified version as a network service, you must make the engine
