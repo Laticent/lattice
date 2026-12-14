@@ -143,10 +143,14 @@ Round log of slice 2 (history; the items it leaves open are the residuals named 
                paragraph makes the second paragraph the lead), with a corpus shape that pins it; the oracle's comment no longer says the
                narrator and lint agree "by construction" (they agree where the engine's tokens are the parser's); lint's token parse is
                memoized per slide text (invalidated on `setBoundaryPluginsOff`), so a per-keystroke lint re-parses only the slide that changed.
-               Left, each low and logged: (a) the narrators' boundary parser under a host that narrows plugins. Since #4165 the read-along core
-               imports the page's `lib/core/boundary-parser.mjs` instead of inlining a copy, so `plugin-admission.ts`'s switch now reaches
-               the parser the narrators use. Still OPEN: a probe on #4165 (a `stacked-bar` slide with a record row inside `$$`) narrated the
-               same with math on and off, and nothing compares the narrators with the engine under math off; the fix is that comparison;
+               Left, each low and logged: (a) RETIRED (fix/narration-trailing-records): the narrators' boundary parser under a host that narrows plugins.
+               Since #4165 the read-along core imports the page's `lib/core/boundary-parser.mjs`, so `plugin-admission.ts` switches the
+               narrators' parser (pinned by docs/src/components/studio/chart-narration.test.ts). A probe against the engine itself
+               (`createEngine()` vs `createEngine({ math: false })`) found no shape where math admission changes the chart's rows: `$$`
+               between rows, lazily continuing a row, an indented `$$` block in an item, a row inside `$$`, inline `$$` in a label, and
+               a record row inside `$$` after the chart. The one mismatch it showed held with math on too: a record in a list after the
+               chart read as `{1.5}` where the engine draws a pill reading 1.5; `slideToSpeech` now reads a plain value pill as its
+               text, through the engine's inline kernel;
                (b) about twenty engine core rules rewrite tokens before the pill pass, and `strip_heading_periods` (`no-period`) empties a trailing
                `.` after a record, so on `bullet no-period` with `### EMEA \`{1.5, target=3}\`.` the engine claims a record the narrator and
                lint do not (identical at 0bcab12): the corpus has no class modifiers; (c) heatmap cells written ``` ``{1.5}`` ``` are claimed by the engine and the browser and missed by the narrator's `RECORD_CELL` (lint agrees
