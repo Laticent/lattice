@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { pageSettler } from './barriers';
+import { BASE_URL } from './storage-pin';
 import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 
 // THE STRICT CSP HOLDS ON THE PAGES THAT CARRY IT (#3207, stage 1; docs/scripts/csp.mjs).
@@ -447,9 +448,21 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 // worker answered, so on the second page a visitor opened it refused the frame's own runtime, agents
 // file and theme fonts, and the preview fell back to the default serif (measured 2026-11-19; Chromium
 // and WebKit were clean). csp.mjs names the site's own origins beside `'self'`, which Gecko matches.
+//
+// SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://lattice.style alone;
+// served from localhost, Gecko under the worker refuses the frame's own lattice-runtime.js, the preview's font gate never
+// opens, and this cell used to spend its 30 s poll on that instead of saying it (2 runs in 2 on a full build, none in 12
+// on `build:e2e`, 2026-12-14). That is the page as a Gecko visitor would meet it on a mis-named deploy, so it fails, but
+// up front and by name: `build:e2e` names `http://localhost:*`, the way a deploy names its own origin.
 test.describe('under the service worker', () => {
 	test.use({ serviceWorkers: 'allow' });
 	test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the preview pages load with no violation once the service worker controls them', async ({ page }) => {
+		const scriptSrc = /script-src ([^;]*)/.exec(fs.readFileSync(path.join(DIST, 'components', 'chart', 'bar', 'index.html'), 'utf8'))?.[1].split(' ') ?? [];
+		const served = new URL(BASE_URL);
+		expect(
+			scriptSrc.filter((o) => o === served.origin || o === `${served.protocol}//${served.hostname}:*`),
+			`dist/'s policy names ${scriptSrc.filter((o) => /^https?:/.test(o)).join(' ')}, not ${served.origin}, where it is served: build it with \`npm run build:e2e\``,
+		).toHaveLength(1);
 		const violations = await watchViolations(page);
 		await page.goto('/getting-started/');
 		// A page is controlled only from the navigation after the worker activates, so wait for it, then walk.
@@ -464,8 +477,14 @@ test.describe('under the service worker', () => {
 			// Wait on the font gate's own signal, not on network idle: the worker keeps the network busy
 			// (it revalidates in the background), and `networkidle` timed out under --workers=4. A refused
 			// face is reported when it is fetched, which is before the gate settles.
+			// A refusal already seen is the answer, so the poll carries it: a refused runtime leaves the gate shut, and the
+			// failure then names what was refused instead of only that the gate never opened.
 			await expect
-				.poll(() => Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean)), { timeout: 30_000 })
+				.poll(async () => {
+					const refused = await violations();
+					if (refused.length) return refused;
+					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
+				}, { message: `${route}: a preview frame's font gate opened, with nothing refused`, timeout: 30_000 })
 				.toBe(true);
 			expect(await violations(), route).toEqual([]);
 		}
