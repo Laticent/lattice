@@ -3903,25 +3903,8 @@ function loadPuppeteer() {
 }
 const puppeteer = loadPuppeteer();
 const { guard, isTargetGone } = require('./lib/engine/render-guard');
-// Close a Chrome this run started, in at most 15 s. Puppeteer's `browser.close()` sends `Browser.close` and waits for the
-// answer up to its protocol timeout (180 s by default), so a Chrome that stopped answering held a one-slide `.html` export
-// for 270 s with no output: 90 s on the prune page's load watchdog, then 180 s on this close. Past 15 s its whole process
-// group is SIGKILLed, as Puppeteer's own kill does: Chrome's renderers hold its stdio pipes, so killing only the main
-// process left the export waiting on them (Puppeteer starts Chrome detached off Windows, so its pid is the group's id).
-async function closeChrome(browser, label) {
-  if (!browser) return;
-  try {
-    await guard(null, () => browser.close(), `${label}: close`, 15000);
-  } catch (_e) {
-    const proc = browser.process();
-    if (!proc?.pid) return;
-    try {
-      process.kill(process.platform === 'win32' ? proc.pid : -proc.pid, 'SIGKILL');
-    } catch (_e2) {
-      try { proc.kill('SIGKILL'); } catch (_e3) { /* already gone */ }
-    }
-  }
-}
+// Every Chrome this run starts closes in at most 15 s, then its process group is killed (lib/export/close-chrome.js).
+const { closeChrome } = require('./lib/export/close-chrome.js');
 // Per-call watchdog: shorter than any sane outer CI timeout, longer than any
 // legit single render op (goto/evaluate/pdf). A true crash is caught by the
 // `disconnected` race in ms; this only backstops a SILENT wedge. Override with
