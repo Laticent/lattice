@@ -1,11 +1,11 @@
 ---
-status: proposed
-summary: Firefox's "Layout was forced before the page was fully loaded" line on the Studio's preview frame is a Gecko bug, not our code. When a page has a ResizeObserver, Gecko's "update the rendering" step flushes layout for every document in the frame tree, and up to Firefox 161 that flush force-starts layout in a subframe that is still loading. Mozilla fixed it in Firefox 162 (Bug 2087325, landed 2026-11-05). Cost on Firefox 159: 2.2 ms once per full preview write, nothing visible. Playwright 1.65.2 ships Firefox 159; 1.66.0 ships Firefox 162, which logs no such line. Closing the allowance in #4194's console test needs a Playwright move, which is the owner's call (§5).
+status: in-progress
+summary: Firefox's "Layout was forced before the page was fully loaded" line on the Studio's preview frame is a Gecko bug, not our code. When a page has a ResizeObserver, Gecko's "update the rendering" step flushes layout for every document in the frame tree, and up to Firefox 161 that flush force-starts layout in a subframe that is still loading. Mozilla fixed it in Firefox 162 (Bug 2087325, landed 2026-11-05). Cost on Firefox 159: 2.2 ms once per full preview write, nothing visible. Playwright 1.65.2 ships Firefox 159; 1.66.0 ships Firefox 162, which logs no such line. The owner chose to let the line through on Firefox 161 and earlier only, so it fails #4194's console test on 162 or later (§5).
 ---
 
 # Firefox: the preview frame's "Layout was forced" line is Gecko Bug 2087325
 
-**Date:** 2026-12-14 · **Status:** proposed (the decision in §5 is open) · **Scope:** the Studio's `iframe.live`
+**Date:** 2026-12-14 · **Status:** in progress (§5: the owner chose option B; ships with #4201) · **Scope:** the Studio's `iframe.live`
 preview frame on Firefox 161 and earlier. No product code changes. Follows #4194 and
 `followups.d/4194-p2-gecko-forced-layout-in-preview-frame.md`.
 
@@ -82,7 +82,7 @@ The full Firefox 162 console of the same session on `main`'s build holds only th
 `'strict-dynamic'` note and the runtime bootstrap log) and the harness's own service-worker line. With #4194 merged and
 Firefox 162 or later, the console is fully clean.
 
-## 5. The open decision: how #4194's allowance goes
+## 5. The decision: how #4194's allowance goes
 
 #4194's `docs/e2e/console-quiet.spec.ts` lets the line through because the suite's Firefox is 159. The options:
 
@@ -93,6 +93,12 @@ Firefox 162 or later, the console is fully clean.
 | C. Work around it in the Studio | Product code | Quiet on Firefox 159 to 161 (and ESR users without an uplift) | #4194's head reorder already narrows the window to about 1 write in 3, and nothing closes it (§3). More would add a workaround for 2 ms and one console line on old Firefox, against a bug Mozilla has already fixed |
 
 **Recommendation: B now, with A as the deps desk's Playwright 1.66 bump, which then deletes the gated entry.**
+
+**Decided (owner, 2026-12-14, relayed by the command center): B.** `docs/e2e/console-quiet.spec.ts` lets the line
+through only when the browser is Firefox at major version `LAST_UNFIXED_FIREFOX` (161) or lower. Measured on the
+`build:e2e` site from `main` at `f33d63f`: the spec passes 5 of 5 on Firefox 159 and 5 of 5 on Firefox 162 (build 1586,
+where the entry is off). With the bound lowered to 158, Firefox 159 fails the spec on the line in 2 runs of 5, so the
+entry is what keeps 159 green, and 162 needs none.
 
 ## 6. Reproduce
 

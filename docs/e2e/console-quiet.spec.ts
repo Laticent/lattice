@@ -26,12 +26,13 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //     (styles/fonts.css), and on a slow first load Gecko keeps the fallback and says so. That is the policy working,
 //     and whether it fires depends on the machine's load, so the test cannot pin it either way (#32). Firefox files it
 //     under CSS, which its console hides by default.
-//   · "Layout was forced before the page was fully loaded" from a preview frame. Firefox 159-161 flush a frame still
-//     parsing its <head> whenever the parent has a ResizeObserver; Firefox 162 skips such a frame, and on 162 neither
-//     production nor this build logs it (Marionette capture, #4194). Moving the sheet and the font gate out of <head>
-//     narrowed the window on 159-161 but cannot close it, and this suite drives Playwright's Firefox 159, so the
-//     line still lands there on some runs. The structure that narrows it is pinned in
-//     single-slide-render.shared-sheet.test.ts ("leaves nothing in <head> the parser would wait on").
+//   · "Layout was forced before the page was fully loaded" from a preview frame, ON FIREFOX 161 AND EARLIER ONLY.
+//     A Gecko bug: with a ResizeObserver on the parent, Firefox 159-161 force-start layout in a frame still parsing its
+//     <head>. Firefox 162 fixed it (Bug 2087325; engineering/decisions/2026-12-14-gecko-forced-layout-in-preview-frame.md),
+//     and on 162 neither production nor this build logs it (#4194, #4201). Moving the sheet and the font gate out of
+//     <head> narrowed the window on 159-161 but cannot close it; that structure is pinned in
+//     single-slide-render.shared-sheet.test.ts ("leaves nothing in <head> the parser would wait on"). On Firefox 162 or
+//     later the line fails this test like any other, so the entry retires itself when Playwright's Firefox moves.
 
 /** The mermaid hydrator's wall-clock deadline (lib/plugins/mermaid/mermaid.hydrate.js `MERMAID_WAIT_MS`). */
 const MERMAID_WAIT_MS = 10_000;
@@ -57,13 +58,23 @@ const LET_THROUGH = [
 	/^Service Worker registration blocked by Playwright$/,
 	/^\[JavaScript Warning: "Failed to create WebGL context: WebGL creation failed:/,
 	/^\[JavaScript Error: "downloadable font: font-display timeout, webfont not used/,
-	/^\[JavaScript Warning: "Layout was forced before the page was fully loaded\. .*\{file: "about:srcdoc"/,
 ];
 
-function record(page: Page): string[] {
+/** The Gecko forced-layout line, let through only where Gecko Bug 2087325 is unfixed (Firefox 161 and earlier). */
+const FORCED_LAYOUT = /^\[JavaScript Warning: "Layout was forced before the page was fully loaded\. .*\{file: "about:srcdoc"/;
+/** The last Firefox major without the fix: `FIREFOX_161_0_RELEASE` has the unguarded walk, `FIREFOX_162_0_RELEASE` the guard. */
+const LAST_UNFIXED_FIREFOX = 161;
+
+/** Does this browser carry Gecko Bug 2087325, so the forced-layout line is the browser's and not ours? */
+function geckoForcesSubframeLayout(browserName: string, version: string): boolean {
+	return browserName === 'firefox' && Number.parseInt(version, 10) <= LAST_UNFIXED_FIREFOX;
+}
+
+function record(page: Page, browserName: string): string[] {
 	const seen: string[] = [];
+	const allow = geckoForcesSubframeLayout(browserName, page.context().browser()?.version() ?? '') ? [...LET_THROUGH, FORCED_LAYOUT] : LET_THROUGH;
 	const keep = (where: string, text: string) => {
-		if (LET_THROUGH.some((re) => re.test(text))) return;
+		if (allow.some((re) => re.test(text))) return;
 		seen.push(`${where} ${text.slice(0, 400)}`);
 	};
 	page.on('console', (m: ConsoleMessage) => keep(`[${m.type()} ${m.location().url || '?'}]`, m.text()));
@@ -71,8 +82,8 @@ function record(page: Page): string[] {
 	return seen;
 }
 
-test('a prose deck in the Studio writes nothing to the console @gecko', async ({ page }) => {
-	const seen = record(page);
+test('a prose deck in the Studio writes nothing to the console @gecko', async ({ page, browserName }) => {
+	const seen = record(page, browserName);
 	await gotoStudio(page);
 	await setEditorContent(page, PROSE_DECK);
 	await expect(livePreview(page).getByRole('heading', { name: 'A second slide' })).toBeVisible();
