@@ -391,22 +391,24 @@ describe('the Trash under quota pressure', () => {
 		['IndexedDB index', () => idbIndex(`trash-quota-${++dbn}`, new IDBFactory())],
 	] as const) {
 	it(`a write that storage refuses purges the oldest tombstones first, only as many as it needs, then lands (${name})`, async () => {
-		const blobs = cappedBlobs(1000);
+		const K = 1024;
+		const blobs = cappedBlobs(2048 * K + 100 * K);
 		const clock = determinism();
 		const v = await openVault({ blobs, index: makeIndex(), locks: memoryLocks(), ...clock });
 		for (let i = 0; i < 4; i++) {
-			await v.write(`Library/Images/p${i}.png`, sized(200, i + 1));
+			await v.write(`Library/Images/p${i}.png`, sized(512 * K, i + 1));
 			await v.remove(`Library/Images/p${i}.png`);
 			clock.advance(DAY);
 		}
 		await v.write('Decks/live.md', 'kept\n');
-		// 805 of 1000 bytes used; this write needs 300, so the two oldest go (p0, then p1) and p2, p3 stay restorable.
-		await v.write('Library/Images/new.png', sized(300, 9));
+		// 2 MiB of 2.1 MiB used; a 300 KiB write frees at least ROOM_FLOOR_BYTES (1 MiB), so the two oldest go (p0, then
+		// p1) and p2, p3 stay restorable.
+		await v.write('Library/Images/new.png', sized(300 * K, 9));
 		await v.settled();
 		await expect(v.restore('Library/Images/p0.png')).rejects.toMatchObject({ code: 'not-found' });
 		await expect(v.restore('Library/Images/p1.png')).rejects.toMatchObject({ code: 'not-found' });
 		await v.restore('Library/Images/p3.png');
-		expect((await v.read('Library/Images/p3.png')).size).toBe(200);
+		expect((await v.read('Library/Images/p3.png')).size).toBe(512 * K);
 		expect(await text(await v.read('Decks/live.md'))).toBe('kept\n');
 		expect((await v.list('', { recursive: true, tombstones: true })).find((e) => e.path === 'Library/Images/p2.png')?.purgeAt).toBeDefined();
 	});

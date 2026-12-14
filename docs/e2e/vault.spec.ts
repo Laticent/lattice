@@ -204,6 +204,55 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		expect(await page.evaluate(() => window.vaultHarness.readText('Decks/gone.md'))).toBe('deleted by mistake\n');
 	});
 
+	test('a full disk: a write makes room by purging the oldest deleted file, keeps the newer one, and lands', async ({ profile, browserName }) => {
+		const page = await profile.newPage();
+		await open(page);
+		// Three photos in the Trash, deleted oldest first. Paths sort the same way, so even a tie in deletion time purges
+		// in that order (oldest `purgeAt`, then path). A refused write frees at least 1 MiB (core.ts ROOM_FLOOR_BYTES: a
+		// Chromium OPFS write needs about that much headroom), so the two oldest go and the newest stays.
+		await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			for (const [name, seed] of [['a-old', 21], ['b-mid', 22], ['c-new', 23]] as const) await h.writeBytes(`Library/Images/${name}.png`, 768 * 1024, seed);
+			for (const name of ['a-old', 'b-mid', 'c-new']) await h.remove(`Library/Images/${name}.png`);
+			await h.settled();
+		});
+		if (browserName === 'chromium') {
+			// REAL: the origin's quota is set to exactly what it already uses, so the next write is refused by the browser.
+			const cdp = await profile.newCDPSession(page);
+			const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+			await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(page.url()).origin, quotaSize: usage });
+		} else {
+			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts, the same reason):
+			// the write's journal line is refused once, as a full disk refuses it. A purge appends no journal line, so the
+			// refusal reaches the vault's quota path and nothing else.
+			await page.evaluate(() => {
+				const add = IDBObjectStore.prototype.add;
+				let refuse = 1;
+				IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+					if (refuse > 0 && this.transaction.db.name === 'lattice-vault' && this.name === 'journal') {
+						refuse--;
+						throw new DOMException('injected full disk', 'QuotaExceededError');
+					}
+					return add.apply(this, args);
+				};
+			});
+		}
+		const out = await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			const wrote = await h.writeBytes('Library/Images/new.png', 64 * 1024, 24).then(
+				() => 'ok',
+				(err) => `refused: ${(err as Error).name}`,
+			);
+			const trash = (await h.listAll()).filter((e) => e.purgeAt !== null).map((e) => e.path);
+			return { wrote, trash, size: wrote === 'ok' ? await h.readSize('Library/Images/new.png') : 0 };
+		});
+		expect(out.wrote).toBe('ok');
+		expect(out.size).toBe(64 * 1024);
+		// The two oldest deleted photos made the room; the newest is still in the Trash and restores.
+		expect(out.trash).toEqual(['Library/Images/c-new.png']);
+		expect(await page.evaluate(async () => (await window.vaultHarness.restore('Library/Images/c-new.png')).revision)).toBeGreaterThan(0);
+	});
+
 	test('a write in one tab reaches the other tab', async ({ profile }) => {
 		const page = await profile.newPage();
 		await open(page);

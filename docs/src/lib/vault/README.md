@@ -66,7 +66,9 @@ deleted by mistake can come back. The Trash list in the Studio is a later slice;
   before it (`VersionError` on its next reopen) and which no revert can undo. The sweep runs at open and hourly, under
   the exclusive lock, over one small record per path.
 - **Quota pressure.** A vault write or remove that storage refuses with `QuotaExceededError` purges the oldest
-  tombstones, about the bytes it needs and twice that each round, and tries again. It fails only once the Trash holds
+  tombstones, the bytes it needs but at least 1 MiB (`ROOM_FLOOR_BYTES`), twice that each round, and tries again.
+  The floor is measured: Chromium's OPFS writes reserve quota in chunks, so a 1 KB write was refused with 600 KB free
+  and accepted with 1.1 MB free. `docs/e2e/vault.spec.ts` drives it on Chromium against a real quota. It fails only once the Trash holds
   nothing more to give back. A purge frees a blob before it rewrites the tombstone's record, since on a full disk the
   index can refuse even that. Stores outside the vault (Library rows, checkpoints, chats) share the origin's quota but
   do not purge; a media save they refuse erases the file it just wrote rather than trash it. No check of

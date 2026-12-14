@@ -43,6 +43,12 @@ import { type Change, type Entry, type JournalRecord, type ListOptions, type Met
 
 /** How long a removed file stays in the Trash before its bytes are purged (owner, 2026-12-14). */
 export const TRASH_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * The least a quota purge frees before it tries the write again. Chromium's OPFS writes reserve quota in chunks: a 1 KB
+ * write through a sync access handle was refused with 600 KB free and accepted with 1.1 MB free (measured 2026-12-14,
+ * Playwright Chromium, `Storage.overrideQuotaForOrigin`), so freeing only the write's own bytes leaves it refused.
+ */
+export const ROOM_FLOOR_BYTES = 1024 * 1024;
 /** How many tombstones one purge pass reads at a time. */
 const PURGE_BATCH = 64;
 
@@ -404,12 +410,12 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		return purging;
 	};
 	/**
-	 * Run a storage step; when storage refuses it for space, purge the oldest tombstones (about `bytes` worth, more each
-	 * round) and run it again, until it lands or the Trash holds nothing more to give back. The step must hold no vault
+	 * Run a storage step; when storage refuses it for space, purge the oldest tombstones (the write's bytes, at least
+	 * `ROOM_FLOOR_BYTES`, twice that each round) and run it again, until it lands or the Trash holds nothing more to give back. The step must hold no vault
 	 * lock when it throws, since a purge takes the exclusive one.
 	 */
 	const withRoom = async <T>(bytes: number, step: () => Promise<T>): Promise<T> => {
-		let need = Math.max(1, bytes);
+		let need = Math.max(ROOM_FLOOR_BYTES, bytes);
 		for (;;) {
 			try {
 				return await step();
