@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/components/ui/keep-mounted';
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
+import { PillTabs } from '@/components/ui/pill-tabs';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
@@ -253,6 +254,8 @@ const Foundry = React.lazy(() => {
 // lazy, so they load when the tab is shown rather than in the Studio's startup JavaScript
 // (docs/route-budget.json — eagerly it cost the studio route 7.6 KB gz).
 const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
+// The Deleted tab of the version-history sheet (the vault's Trash): loaded only when that tab is shown.
+const DeletedList = React.lazy(() => import('./DeletedList'));
 // Shown once on a first visit and once at the end of the welcome tour, so it rides its own chunk.
 const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ default: m.WelcomeCard })));
 const FindBar = React.lazy(() => import('./FindBar'));
@@ -1091,6 +1094,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [setActiveSettings]);
 	const setInspectorScope = React.useCallback((s: 'slide' | 'deck') => setActiveSettings(s), [setActiveSettings]);
 	const [historyOpen, setHistoryOpen] = React.useState(false); // Version-history sheet (an action, not a deck setting — lives outside the inspector)
+	// Its two tabs: History (the open deck's saved versions) and Deleted (every deck and photo in the vault's Trash).
+	const [historyTab, setHistoryTab] = React.useState<'history' | 'deleted'>('history');
+	const openDeleted = React.useCallback(() => {
+		setHistoryTab('deleted');
+		setHistoryOpen(true);
+	}, []);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
 	const [view, setView] = React.useState<'compose' | 'foundry' | 'article'>('compose');
 	// The editor pane's editing MODE: the rich Compose surface (Option B continuous note) or
@@ -3803,6 +3812,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
 		// learns only when the author leaves the deck.
 		const goneName = id === deck.id ? deckTitle : decks.find((d) => d.id === id)?.title;
+		// The open deck's last keystrokes are saved first (the save debounce may not have fired): its Undo, and the vault's
+		// Trash after the Undo window, then hold the deck as it was, not as it was a moment ago. The shelf queues each deck's
+		// work in order, so this save lands before the delete's own.
+		if (id === deck.id) flushActiveDeck();
 		if (!stageDeckDelete(id)) return;
 		const list = loadDeckList();
 		setDecks(list);
@@ -8985,6 +8998,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{/* Beside New deck, because it IS a new deck — one made from a file: a .lattice,
 				    Markdown, a webpage export, or a PDF / PowerPoint exported re-openable. */}
 				<DropdownMenuItem onSelect={() => importInputRef.current?.click()}><Upload className="size-4" />Import deck…</DropdownMenuItem>
+				{/* Deleted decks wait 7 days in the vault's Trash; this opens the version-history sheet on its Deleted tab. */}
+				<DropdownMenuItem onSelect={openDeleted}><Trash2 className="size-4" />Deleted</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -9409,7 +9424,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						issues={issues}
 						onFixAll={fixAllIssues}
 						fixableIssues={fixableIssues}
-						onVersionHistory={() => setHistoryOpen(true)}
+						onVersionHistory={() => {
+							setHistoryTab('history');
+							setHistoryOpen(true);
+						}}
 						onFind={openFind}
 						onLenses={() => setLensesOpen(true)}
 						onLive={openLive}
@@ -9679,7 +9697,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									)}
 									{libraryOpen && (
 										<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} shell={(body) => <LibraryShell docked open onOpenChange={(v) => (v ? setLibraryOpen(true) : collapsePane())}>{body}</LibraryShell>}>
-											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyPalette} onApplyFinish={(name) => { const token = `finish-${name}`; setFinish(token); notify(`Applied ${token}.`); }} onInsert={opInsert} onEditTheme={editTheme} onEditComponent={editComponent} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
+											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyPalette} onApplyFinish={(name) => { const token = `finish-${name}`; setFinish(token); notify(`Applied ${token}.`); }} onInsert={opInsert} onEditTheme={editTheme} onEditComponent={editComponent} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onOpenDeleted={openDeleted} onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
 										</PanelLoader></PanelDrillBack>
 									)}
 								</ResizablePanel>
@@ -9827,12 +9845,30 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					icon={<History />}
 					title="Version history"
 				/>
-				{/* The zero state OWNS the empty panel rather than floating at the top of it,
+				{/* Two tabs (the owner's pick, 2026-12-14): History, this deck's saved versions, and Deleted, every deck and
+				    photo in the vault's Trash. One panel, so a deleted deck is found where its versions were. */}
+				<div className="border-b border-border bg-card px-4 py-2">
+					<PillTabs
+						ariaLabel="History or deleted items"
+						dense
+						value={historyTab}
+						onValueChange={(v) => setHistoryTab(v as 'history' | 'deleted')}
+						tabs={[
+							{ value: 'history', label: 'History', icon: <History className="size-3.5" /> },
+							{ value: 'deleted', label: 'Deleted', icon: <Trash2 className="size-3.5" /> },
+						]}
+					/>
+				</div>
+				{historyTab === 'deleted' ? (
+					<React.Suspense fallback={null}>
+						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} />
+					</React.Suspense>
+				) : /* The zero state OWNS the empty panel rather than floating at the top of it,
 				    and it carries the lede the header used to. Measured before this change:
 				    73% of the sheet was blank under a single 12px line — the worst dead air in
 				    the app, and exactly the kind that argues for a shorter sheet when the real
-				    gap is a blank slate. */}
-				{checkpoints.length === 0 ? (
+				    gap is a blank slate. */
+				checkpoints.length === 0 ? (
 					<PanelBody center>
 						<PanelEmpty
 							icon={<History />}
@@ -9880,6 +9916,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							onEditComponent={editComponent}
 							onEditFinish={editFinish}
 							onOpenDeck={importDeckFile}
+							onOpenDeleted={openDeleted}
 							onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshAssets(); }}
 						/>
 					)}

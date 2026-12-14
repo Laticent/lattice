@@ -164,7 +164,7 @@ function leftWords(ms: number): string {
 
 /** The Studio's own deps: its shared vault, its deck engine and its Library. Loaded on first use, off the boot path. */
 export async function studioTrashDeps(): Promise<TrashDeps> {
-	const [{ studioVault }, { shelfEngine }, { titleFromSource }, { parseRecord, announce }, { putSyncedRow }] = await Promise.all([
+	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource }, { parseRecord, announce }, { putSyncedRow }] = await Promise.all([
 		import('./media-vault'),
 		import('./deck-shelf-io'),
 		import('./studio-store'),
@@ -180,7 +180,12 @@ export async function studioTrashDeps(): Promise<TrashDeps> {
 		vault: () => studioVault(),
 		titleOf: (text) => titleFromSource(text, 'Untitled deck'),
 		parseRecord,
-		restoreDeck: async (id) => (await engine()).restore(id),
+		// The shelf reads the vault again before the restore returns, so the deck has its index entry when the switcher
+		// next reads the list (deck-shelf-io.ts `hydrate`, as for a deck sync brings).
+		restoreDeck: async (id) => {
+			await (await engine()).restore(id);
+			await hydrate();
+		},
 		deckFiles: async (id) => (await engine()).trashed(id),
 		putRow: putSyncedRow,
 		announce,
