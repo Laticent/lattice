@@ -80,6 +80,22 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	const [unreadable, setUnreadable] = React.useState(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new URL is a new chance for the picture to draw
 	React.useEffect(() => setUnreadable(false), [url]);
+	// The picture opened full screen from its frame.
+	const [full, setFull] = React.useState(false);
+	// The pinned picture's height plus the scroll area's 16 px gap: how far below the top a focused field stops (scroll-padding-top).
+	const [pad, setPad] = React.useState<number | null>(null);
+	const pinObserver = React.useRef<ResizeObserver | null>(null);
+	const pinRef = React.useCallback((el: HTMLDivElement | null) => {
+		pinObserver.current?.disconnect();
+		pinObserver.current = null;
+		if (!el) return;
+		const measure = () => setPad(el.offsetHeight + 16);
+		measure();
+		pinObserver.current = new ResizeObserver(measure);
+		pinObserver.current.observe(el);
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a closed dialog, or another photo, starts with the full-screen view shut
+	React.useEffect(() => setFull(false), [open, url]);
 	const [name, setName] = React.useState('');
 	// The Name field as it is NOW: a Suggest answer can arrive after the person has typed their own, and must not replace it.
 	const nameNow = React.useRef('');
@@ -237,18 +253,20 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 					}}
 				>
 					{/* scroll-padding-top: a field brought into view by focus (Tab, or the phone moving to the next field) stops below the
-					    pinned picture, not under it. The pad is the picture's frame plus its gap. */}
-					<div className="grid min-h-0 flex-1 scroll-pt-[calc(clamp(160px,30dvh,240px)+1.25rem)] touch-pan-y touch-pinch-zoom content-start gap-4 overflow-x-hidden overflow-y-auto px-5 pb-4 sm:px-6">
+					    pinned picture, not under it. The picture's height follows its shape, so the pad is measured (pinPad), not guessed. */}
+					<div className="grid min-h-0 flex-1 touch-pan-y touch-pinch-zoom content-start gap-4 overflow-x-hidden overflow-y-auto px-5 pb-4 sm:px-6" style={pad === null ? undefined : { scrollPaddingTop: pad }}>
 						{/* The picture stays in view while the fields scroll under it, the way Compose pins its live preview
-						    (STICKY_PREVIEW, in the dialog's own color), and keeps its size: it used to scroll away and shrink to a
-						    strip on a phone, more so with the keyboard up (the owner, iPhone, 2026-12-14). Framed in the
-						    Library's style; the whole picture shows (not cropped like the card), since this is where its description
-						    is written. */}
-						<div className={cn(STICKY_PREVIEW, 'bg-background')} data-media-detail-picture>
-							<div className="flex h-[clamp(160px,30dvh,240px)] items-center justify-center overflow-hidden rounded-xl border border-border bg-[var(--bg-alt)]">
-								{url && !unreadable && <img src={url} alt={m.caption ?? ''} className="h-full w-full object-contain" draggable={false} onError={() => setUnreadable(true)} />}
-								{url && unreadable && <PhotoPlaceholder className="h-full w-full" />}
-							</div>
+						    (STICKY_PREVIEW, in the dialog's own color). The whole picture shows, uncropped, since this is where its
+						    description is written, in a frame capped at a third of the window's height that shrinks to the picture's
+						    shape, so there are no side bars (the owner, iPhone, 2026-12-14: "takes too much space"; "Whole, but
+						    shorter"). Tapping it opens the picture full screen. */}
+						<div ref={pinRef} className={cn(STICKY_PREVIEW, 'flex justify-center bg-background')} data-media-detail-picture>
+							{url && !unreadable && (
+								<button type="button" className="block max-w-full overflow-hidden rounded-xl border border-border bg-[var(--bg-alt)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => setFull(true)} aria-label="Show the picture full screen" data-media-detail-zoom>
+									<img src={url} alt={m.caption ?? ''} className="block h-auto max-h-[33dvh] w-auto max-w-full" draggable={false} onError={() => setUnreadable(true)} />
+								</button>
+							)}
+							{url && unreadable && <PhotoPlaceholder className="h-[min(33dvh,160px)] w-full rounded-xl border border-border" />}
 						</div>
 
 						<div className="grid min-w-0 gap-2">
@@ -370,6 +388,14 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						<Button type="submit" disabled={!canSave}>Save</Button>
 					</DialogFooter>
 				</form>
+				{/* Full screen: the whole picture as large as the screen allows. A tap anywhere, Escape or the close button returns to
+				    the details, with the fields as they were. Nested inside the details dialog, so closing it closes only itself. */}
+				<Dialog open={full && !!url && !unreadable} onOpenChange={setFull}>
+					<DialogContent className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-black p-0 shadow-none sm:max-w-none [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:opacity-90" data-media-detail-full onClick={() => setFull(false)}>
+						<DialogTitle className="sr-only">asset:{m.name}</DialogTitle>
+						{url && <img src={url} alt={m.caption ?? ''} className="block max-h-dvh max-w-full object-contain" draggable={false} />}
+					</DialogContent>
+				</Dialog>
 			</DialogContent>
 		</Dialog>
 	);
