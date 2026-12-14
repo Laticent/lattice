@@ -17,9 +17,15 @@ export const CARD_TITLE = '🚦 Pre-merge — #';
 /** Whether a comment body is the 🚦 card for #pr. */
 export const isCardFor = (body, pr) => new RegExp(`${CARD_TITLE}${pr}\\b`).test(body || '');
 
-/** The newest 🚦 card for #pr among comments in posting order, or undefined. */
+/** The living relay comment's marker: a comment that STARTS with it is the session's handoff record. */
+const LIVING = '<!-- relay-handoff -->';
+
+/**
+ * The newest 🚦 card for #pr among comments in posting order, or undefined. The living relay comment
+ * quotes a 🚦 heading and is edited at every checkpoint, so it is never a card.
+ */
 export function newestCardOf(comments, pr) {
-  const cards = (comments || []).filter((c) => isCardFor(c.body, pr));
+  const cards = (comments || []).filter((c) => !String(c.body || '').startsWith(LIVING) && isCardFor(c.body, pr));
   return cards[cards.length - 1];
 }
 
