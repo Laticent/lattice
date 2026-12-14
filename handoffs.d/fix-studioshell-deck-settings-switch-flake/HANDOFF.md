@@ -2,14 +2,14 @@
 title: 🧪 Flake · StudioShell.test.tsx:750 load timeout
 owner: John Luke Picard · session_01DPMMjHsyvkRJssZkugm8PX
 branch: fix/studioshell-deck-settings-switch-flake
-pr: none yet
+pr: 4185
 role: worker
 desk: none
 tags: []
 line: fix-studioshell-deck-settings-switch-flake
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:44:05Z
+updated: 2026-12-14T02:46:43Z
 budget: 0 agent runs (Opus)
 goal: StudioShell.test.tsx:750 and the three tests beside it hold well under the 20 s budget under 4-way load, with no timeout change
 waits_on: Flake Desk relay of the command center's push approval
