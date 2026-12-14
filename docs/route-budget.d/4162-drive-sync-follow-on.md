@@ -1,0 +1,3 @@
+studio: +260
+The Studio decides at startup whether to load the outside-edit review of Drive sync: a flag read and a lazy mount in StudioShell (+178 gzip bytes measured locally), the delete path's call into the lazy media module that keeps a file two photo records share (+38), and pinned versions kept past the 25-version cap (+22); 238 measured against main, rounded up for CI's own measure.
+Given back first: the storage wording and the backup reminder load on use, the review takes the slot writer through deck-ops so it no longer splits into its own chunk, and the pinned-version save and the shared-file check moved into lazy modules (1,572 bytes down to 238).

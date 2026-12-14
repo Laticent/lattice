@@ -1144,9 +1144,9 @@ export function WorkspaceSheet({
 						<div className="flex flex-col gap-2">
 							<GroupLabel icon={<FolderTree className="size-3.5" />}>Where decks live</GroupLabel>
 							{driveConnected() ? (
-								<div className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5" data-decks-live="drive">
+								<div className="flex flex-col gap-0.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5" data-decks-live="drive">
 									<div className="text-[13px] font-semibold text-[var(--text-heading)]">This browser and your Google Drive</div>
-									<div className="mt-0.5 text-[11px] text-muted-foreground">Your decks and Library sync to a Lattice folder in your own Drive. The account button in the Library shows the sync and disconnects.</div>
+									<div className="text-[11px] text-muted-foreground">Your decks and Library sync to a Lattice folder in your own Drive. The account button in the Library shows the sync and disconnects.</div>
 								</div>
 							) : (
 							<>

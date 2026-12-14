@@ -1111,13 +1111,6 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	return capped([cp, ...list]);
 }
 
-/** A version that never falls out of the cap (`capped`): the safety copy a review of an outside edit saves before it
- *  shows (§6.4, "The review's safety version"). Settles once durable, like `saveCheckpointDurably`. */
-export function savePinnedCheckpoint(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
-	if (loadCheckpoints(deckId).some((c) => c.pinned && c.source === source)) return Promise.resolve(true);
-	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source), pinned: true };
-	return appendCheckpoint(deckId, cp);
-}
 
 /**
  * `saveCheckpoint`, but settles once the checkpoint is durable: true when it is stored (or

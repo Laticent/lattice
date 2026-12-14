@@ -16,8 +16,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
+import { appendCheckpoint, type Checkpoint } from './checkpoint-store';
 import { applyChoices, type Choice, type ReviewRecord, type ReviewRow, reviewPath, reviewRows } from './outside-review';
 import type { SourceIntent } from './studio-filo';
+import { loadCheckpoints, slideCount } from './studio-store';
 
 /** The answer goes in as one undo step under this label. `restore` rewrites much of the deck: one trimmed replace. */
 export const REVIEW_INTENT: SourceIntent = { label: 'Review of the Drive edit', origin: 'restore' };
@@ -101,14 +103,23 @@ export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { recor
  * Shows the review for the open deck when this device holds its claim. `source` is the editor's text now; `apply`
  * puts a new text in as one undo step.
  */
-export function OutsideReviewHost({ deckId, source, apply }: { deckId: string; source: () => string; apply: (text: string, intent: SourceIntent) => void }) {
+/** A version that never falls out of the cap (checkpoint-store `capped`): the safety copy saved before a review shows
+ *  (§6.4, "The review's safety version"). Settles once durable. Here, not in studio-store, so the Studio's eager bundle
+ *  carries none of it (check:route-budget). */
+function savePinnedCheckpoint(deckId: string, source: string, label: string, ts: number): Promise<boolean> {
+	if (loadCheckpoints(deckId).some((c) => c.pinned && c.source === source)) return Promise.resolve(true);
+	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source), pinned: true };
+	return appendCheckpoint(deckId, cp);
+}
+
+export default function OutsideReviewHost({ deckId, source, apply }: { deckId: string; source: () => string; apply: (text: string, intent: SourceIntent) => void }) {
 	const [record, setRecord] = React.useState<ReviewRecord | null>(null);
 	const later = React.useRef<string | null>(null);
 	React.useEffect(() => {
 		let live = true;
 		let stop = () => {};
 		const look = async () => {
-			const [{ shelfEngine }, { savePinnedCheckpoint }] = await Promise.all([import('./deck-shelf-io'), import('./studio-store')]);
+			const { shelfEngine } = await import('./deck-shelf-io');
 			const dv = await shelfEngine();
 			if (!dv || !live) return;
 			const rec = await dv.review(deckId);

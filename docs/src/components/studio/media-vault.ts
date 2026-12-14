@@ -98,6 +98,16 @@ export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
 	return mediaFileLocks.request('lattice-media-files', 'exclusive', fn);
 }
 
+/** Remove a media file unless another record still names it: one file can hold the bytes of two records (the same
+ *  photo added under two names, media-store `saveMedia`). Checked under the lock a reusing save takes; a failed read of
+ *  the records keeps the file (a leak, never a broken photo). `rows` lists the records of the file's kind. */
+export async function removeUnnamedFile(path: string, rows: () => Promise<readonly { vault?: unknown }[]>): Promise<void> {
+	await withMediaFiles(async () => {
+		const others = await rows().catch(() => null);
+		if (others && !others.some((a) => a.vault === path)) await removeVaultFile(path);
+	});
+}
+
 /** Remove every file in the media folders, whether or not a row names it: Clear Library and Delete everything. */
 export async function clearMediaFolders(): Promise<void> {
 	const v = await studioVault();

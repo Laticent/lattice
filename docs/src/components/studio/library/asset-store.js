@@ -399,12 +399,7 @@ export async function deleteAsset(id) {
   // Loaded only for a vault row, so the Studio's eager bundle does not carry the vault (check:route-budget).
   if (row && typeof row.vault === 'string') {
     const mv = await import('../media-vault');
-    // One file can hold the bytes of two records (the same photo added under two names, media-store `saveMedia`):
-    // the file goes only when no other record names it, checked under the lock a reusing save takes.
-    await mv.withMediaFiles(async () => {
-      const others = await listAssets(row.kind).catch(() => null);
-      if (others && !others.some((a) => a.vault === row.vault)) await mv.removeVaultFile(row.vault);
-    });
+    await mv.removeUnnamedFile(row.vault, () => listAssets(row.kind));
     // Its record for Drive sync (media-sync.ts): gone here, so the engine moves Drive's copy to the trash.
     await mv.removeVaultFile(`${mv.MEDIA_RECORD_DIR}/${id}.json`);
   }

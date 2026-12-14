@@ -3,7 +3,6 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
 import { samplesBaseFor } from '@/lib/samples-base';
-import { backupNudgeLine } from './storage-copy';
 import './asset-render-hook';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -259,7 +258,7 @@ const FindBar = React.lazy(() => import('./FindBar'));
 const LayoutMenuHost = React.lazy(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
 const ClipNotice = React.lazy(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
 // The review of an edit made outside Lattice (Drive sync, §6.4): loaded only behind the Drive flag.
-const OutsideReviewHost = React.lazy(() => import('./OutsideReview').then((m) => ({ default: m.OutsideReviewHost })));
+const OutsideReviewHost = React.lazy(() => import('./OutsideReview'));
 // The slide map is loaded when the reader first turns it on (the eager bundle is budgeted).
 const StudioMap = React.lazy(() => import('./StudioMap'));
 const ReadArticle = React.lazy(() => import('./ReadArticle').then((m) => ({ default: m.ReadArticle })));
@@ -1922,7 +1921,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		try {
 			return localStorage.getItem('lattice:drive') === 'on';
 		} catch {
-			return false;
+			return false; // storage blocked: no Drive either
 		}
 	});
 	deckIdRef.current = deck.id;
@@ -4474,9 +4473,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (shouldNudgeBackup(now)) {
 			markBackupNudged(now);
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
-			// With Drive connected the decks are in Drive too, so "only in this browser" would be false (§9.1).
-			const line = backupNudgeLine(edited);
-			if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
+			// With Drive connected the decks are in Drive too, so "only in this browser" would be false (§9.1). Loaded here,
+			// on the rare nudge, so the eager bundle carries none of it (check:route-budget).
+			void import('./storage-copy').then(({ backupNudgeLine }) => {
+				const line = backupNudgeLine(edited);
+				if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
+			});
 		}
 	}, []);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a

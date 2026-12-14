@@ -14,7 +14,7 @@
 // longer in the deck as Drive left it is skipped and counted, never guessed at.
 
 import { buildDeckIndex } from '@/lib/deck-outline';
-import { deckEdit } from '@/lib/deck-slots.mjs';
+import { deckEdit } from './deck-ops';
 
 export type ReviewRecord = {
 	v: 1;
