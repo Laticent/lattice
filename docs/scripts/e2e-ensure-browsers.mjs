@@ -66,6 +66,20 @@ export function enginesFor(config, filters) {
 	return out;
 }
 
+/**
+ * The engines to install: the ones the selected projects launch, plus Chromium every time. A spec on a
+ * WebKit or Gecko project still exports through the CLI, which drives Chromium
+ * (`PUPPETEER_EXECUTABLE_PATH: chromium.executablePath()`, code-copy-engines and five more specs). A
+ * `--project=gecko` run on a fresh sandbox failed six of those cells with "Browser was not found at …
+ * chromium-1255" (2026-12-14).
+ * @param {Parameters<typeof enginesFor>[0]} config
+ * @param {readonly string[]} filters
+ * @returns {Set<Engine>}
+ */
+export function enginesToInstall(config, filters) {
+	return new Set([...enginesFor(config, filters), 'chromium']);
+}
+
 /** @param {Engine} e */
 const installed = (e) => fs.existsSync(ENGINES[e].executablePath());
 
@@ -82,32 +96,43 @@ function run(args) {
 
 /** @param {import('@playwright/test').FullConfig} config */
 export default async function ensureBrowsers(config) {
-	const missing = [...enginesFor(config, selectedProjects(process.argv))].filter((e) => !installed(e));
+	await ensureEngines([...enginesToInstall(config, selectedProjects(process.argv))]);
+}
+
+/**
+ * Install each engine this Playwright copy cannot find, off CI, and throw if one is still missing.
+ * Also what a node test that drives this copy calls before it launches WebKit or Firefox
+ * (test/integration/export-nightly/npm-plugin-export-check.test.js).
+ * @param {readonly Engine[]} engines
+ * @param {string} [tag] the prefix of every line it prints
+ */
+export async function ensureEngines(engines, tag = '[e2e]') {
+	const missing = engines.filter((e) => !installed(e));
 	if (!missing.length) return;
 	const installable = missing;
 	if (installable.length && !process.env.CI) {
-		console.log(`[e2e] installing ${installable.join(', ')} for the selected projects (about 30 s, once per machine)…`);
+		console.log(`${tag} installing ${installable.join(', ')} (about 30 s, once per machine)…`);
 		// The system libraries first: without them the binary installs and then cannot launch.
 		// They need root on Linux; elsewhere (a developer's Mac) they are already there.
 		if (process.platform === 'linux' && run(['install-deps', ...installable]) !== 0) {
 			// A binary without its libraries downloads fine and then cannot launch, which is the
 			// same dead end this step exists to remove: stop here and say how to fix it.
 			throw new Error(
-				`[e2e] installing the system libraries for ${installable.join(', ')} failed (it needs root). ` +
+				`${tag} installing the system libraries for ${installable.join(', ')} failed (it needs root). ` +
 					`Run: sudo npx playwright install-deps ${installable.join(' ')}. A missing browser is never a reason a test did not run.`,
 			);
 		}
 		// The CDN drops a transfer now and then ("server closed connection", seen 2026-10-15);
 		// a retry is what a person would do, so three attempts before the run fails.
 		for (let attempt = 1; attempt <= 3 && installable.some((e) => !installed(e)); attempt++) {
-			if (attempt > 1) console.log(`[e2e] install attempt ${attempt} of 3…`);
+			if (attempt > 1) console.log(`${tag} install attempt ${attempt} of 3…`);
 			run(['install', ...installable.filter((e) => !installed(e))]);
 		}
 	}
 	const still = missing.filter((e) => !installed(e));
 	if (still.length) {
 		throw new Error(
-			`[e2e] ${still.join(', ')} is not installed and the selected projects need it. ` +
+			`${tag} ${still.join(', ')} is not installed and this run needs it. ` +
 				`Install it from docs/: npx playwright install-deps ${still.join(' ')} && npx playwright install ${still.join(' ')}.` +
 				' A missing browser is never a reason a test did not run.',
 		);
