@@ -1536,7 +1536,7 @@
     "tools/build.js::main#0": 25,
     "tools/cabina/adapters/claude-code.mjs::answeredAsks#0": 19,
     "tools/cabina/core/approval.mjs::afkCardReason#0": 16,
-    "tools/cabina/core/approval.mjs::approvals#0": 31,
+    "tools/cabina/core/approval.mjs::approvals#0": 26,
     "tools/cabina/core/approval.mjs::armDecision#0": 17,
     "tools/cabina/core/words.mjs::answerStop#0": 28,
     "tools/cabina/core/words.mjs::groupApprovals#0": 22,
