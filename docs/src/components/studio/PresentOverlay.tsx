@@ -700,7 +700,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				// panel below — never this, which is what the room hears and reads.
 				chart: script?.text ?? null,
 				projected: aligned ? (projected.texts[i] ?? '') : null,
-				fallback: aligned ? null : slideToSpeech(md),
+				fallback: aligned ? null : slideToSpeech(md, chartDeck),
 			});
 			// EMPHASIS ONLY WHERE THE RESOLVED TEXT IS STILL THE PROJECTED TEXT. The spans are char
 			// offsets into the string the projection built; a say override or narrateChart's

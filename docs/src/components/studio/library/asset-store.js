@@ -397,5 +397,5 @@ export async function deleteAsset(id) {
   });
   await deleteAssetVersions(id);
   // Loaded only for a vault row, so the Studio's eager bundle does not carry the vault (check:route-budget).
-  if (row && typeof row.vault === 'string') await (await import('../media-vault')).removeVaultFile(row.vault);
+  if (row && typeof row.vault === 'string') await (await import('../media-vault')).removeMediaFiles(row, () => listAssets(row.kind));
 }

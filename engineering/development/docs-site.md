@@ -85,8 +85,11 @@ single source of truth in `docs/src/lib/nav.mjs` (`appsNav` and `contentNav` inl
 `catalogNav` = the Libraries and Plugins hub links) — add a new top-level entry there. The interactive bits live in the
 `NavActions.tsx` island (search/command palette via `CommandMenu.tsx`, the mobile Sheet).
 The universal search is the ⌘K command palette: it navigates anywhere, switches theme,
-and full-text-searches the docs via Starlight's Pagefind index (built site only — in
-`npm run dev` the palette still navigates/themes, just without doc-text results).
+and full-text-searches the docs through the site's MiniSearch index, which
+`scripts/build-search-index.mjs` writes to `dist/search/docs-index.json` after `astro build` (built site
+only — in `npm run dev` the palette still navigates/themes, just without doc-text results). A page is in
+the index when it marks an element `data-pagefind-body`: Starlight does that on each docs page, and the
+name outlived Pagefind. `npm run check:search-index` fails a build whose index lost a page.
 
 ### React StrictMode on the island roots
 
@@ -322,7 +325,8 @@ npm ci                       # docs is a SEPARATE package; root install misses i
 npm run build:e2e            # astro build (+ portal/playground sync) → dist/
 npm run preview:e2e &        # astro preview on :4321 (playwright reuses it locally)
 npm run test:e2e             # full suite, all three projects
-npm run test:e2e:smoke       # the @smoke chrome subset only (desktop, ~20s)
+npm run test:e2e:smoke       # the @smoke chrome subset only (desktop, 8-10 min)
+npm run test:e2e:smoke:phone # the @phone-smoke subset (webkit-phone, ~30 s)
 npm run test:e2e -- e2e/inspector.spec.ts --project=desktop   # one spec
 npx playwright test --project=desktop --grep @perf             # preview render-path perf
 ```
@@ -596,8 +600,12 @@ presence, or location**:
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 
-The `@smoke`-tagged subset is the chrome sanity net: 155 tests on the desktop
-project, about 8 minutes on 4 cores with 2 workers, plus the site build. **On CI
+The `@smoke`-tagged subset is the chrome sanity net: 204 tests on the desktop
+project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
+job then runs the five `@phone-smoke` tests on `webkit-phone`
+(`npm run test:e2e:smoke:phone`, about 30 s) against the same build: the ☰ menu,
+Compose click popovers and lint underlines, each of which regressed recently, the
+☰ menu on WebKit alone. **On CI
 it records no trace and no video** (`E2E_RECORD=off`, set only on that job):
 recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still

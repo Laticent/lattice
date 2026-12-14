@@ -84,6 +84,9 @@ npx knip                 # reads knip.jsonc
 
 ## Reading the results
 
+**Scope.** Complexity and duplication skip `vendor/` folders (third-party bundles we ship but do
+not write, which `knip.jsonc` ignores too), as well as minified and generated files.
+
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
 derives the bucket list from `lib/components/` *at config-load time* rather
 than hardcoding it — CLAUDE.md's own "12 component buckets" line has already
@@ -113,7 +116,9 @@ check with `git rev-parse --is-shallow-repository`) truncates it to whatever
 commits happen to be fetched, which has nothing to do with whether the code
 actually got better or worse. Read it as informational context, and re-run
 with more history (`git fetch --unshallow`) before trusting it for a real
-decision. A pair coupling with its own *generated* twin (e.g. a
+decision. The tool skips a shallow clone's boundary commits (`.git/shallow`): git shows
+each one adding the whole tree, and before 2026-12-13 its 12,966 files overflowed the pair map and
+crashed `npm run quality`. A pair coupling with its own *generated* twin (e.g. a
 `lib/theme/*.js` source file and its `docs/src/playground/theme-core.
 generated.js` bundle) is healthy, expected coupling, not a smell — read the
 list with that in mind rather than flagging every high pair as a problem.

@@ -20,7 +20,8 @@
   too. (`list_events` on the session, `kinds: ["user"]`, shows the same ids.) The words cover this
   repository only. Before it queues a PR, arm-batch reads this session's record
   and checks the rules below against that event, using the rules as they are on `origin/main`. The
-  merge gate hook, `.claude/hooks/owner-merge-gate.mjs`, applies the same rules to GitHub's own merge
+  merge gate hook, `.claude/hooks/owner-merge-gate.mjs` (generated as one file from the approval core in
+  `tools/cabina/`: edit there, then `npm run build`), applies the same rules to GitHub's own merge
   tools (`merge_pull_request`, `enable_pr_auto_merge`), matched by name, and to a Bash command only when
   it begins by running `arm-batch` or `revert.mjs` with `--arm`: it refuses a subagent's run, and a run
   with no `--word` (an old checkout's tool). Nothing else in a Bash command is read: a comment, a commit

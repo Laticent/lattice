@@ -2339,3 +2339,75 @@ test('stripTrailingPills: one pass reads the same as the per-pill regex it repla
   assert.ok(perChar(1600) <= 4, `${perChar(1600).toFixed(2)} per character at 1,600 pills`);
   assert.ok(Math.abs(perChar(1600) - perChar(100)) < 0.5, 'the work per character grew with the pill count');
 });
+
+test('a record in a list after the chart is read as the pill the engine draws, not its braces', () => {
+  // The rows end at the paragraph; the engine draws `{1.5}` in the list after it as a pill reading 1.5.
+  const md = [
+    '<!-- @meta{class=stacked-bar} -->', '', '## A', '',
+    '- FY23', '  - Licenses `{18.4}`', '  - Services `{6.2}`', '- FY24', '  - Licenses `{19.1}`', '  - Services `{7.0}`', '',
+    'Note', '- FY25', '  - Licenses `{1.5}`',
+  ].join('\n');
+  const out = narrateChart(md);
+  assert.match(out, /FY25\. Licenses 1\.5\.$/);
+  assert.doesNotMatch(out, /\{1\.5\}/);
+});
+
+test("a literal deck's record after the chart is read as written, as the slide shows it", () => {
+  const md = [
+    '<!-- @meta{class=stacked-bar} -->', '', '## A', '',
+    '- FY23', '  - Licenses `{18.4}`', '  - Services `{6.2}`', '- FY24', '  - Licenses `{19.1}`', '  - Services `{7.0}`', '',
+    'Note', '- FY25', '  - Licenses `{STABLE, c2}` and `{1.5}`',
+  ].join('\n');
+  assert.match(narrateChart(md, { frontMatter: 'marp: true\ninline-code: literal' }), /Licenses \{STABLE, c2\} and \{1\.5\}\.$/);
+  assert.match(narrateChart(md.replace('class=stacked-bar', 'class=stacked-bar inline-code-literal')), /Licenses \{STABLE, c2\} and \{1\.5\}\.$/);
+  assert.match(narrateChart(md), /Licenses STABLE and 1\.5\.$/);
+});
+
+test('a record is read as the engine draws it, pill or literal, for every way a deck or slide sets the register', () => {
+  // The engine's rule (lib/engine/slides.js `slideIsInlineCodeLiteral`) against the narrators' (slide-speech.js
+  // `isLiteralSlide`), on the engine's own render: a pill reads 1.5, literal code reads {1.5}. A fenced or inline-code
+  // example, a note that names the token, a suffixed token and an old `_class:` comment set nothing, as in the engine.
+  const { createEngine } = require('../../../lib/engine/index.js');
+  const { slideToSpeech } = require('../../../lib/core/slide-speech.js');
+  const engine = createEngine();
+  const chart = (head) => `${head}\n\n## A\n\n- FY23\n  - Licenses \`{18.4}\`\n  - Services \`{6.2}\`\n- FY24\n  - Licenses \`{19.1}\`\n  - Services \`{7.0}\`\n\nNote\n- FY25\n  - Licenses \`{1.5}\`\n`;
+  const bar = '<!-- @meta{class=stacked-bar} -->';
+  const cases = [
+    ['', bar],
+    ['inline-code: literal', bar],
+    ['inline-code: Literal', bar],
+    ['class: inline-code-literal', bar],
+    ['class: lead inline-code-literal', bar],
+    ['', '<!-- @meta{class=stacked-bar inline-code-literal} -->'],
+    ['', `${bar}\n\n\`\`\`\n<!-- @meta{class=inline-code-literal} -->\n\`\`\``],
+    ['', `${bar}\n\nWrite \`<!-- @meta{class=inline-code-literal} -->\` to turn it off.`],
+    ['', `${bar}\n<!-- remember: inline-code-literal is the register -->`],
+    ['', '<!-- @meta{class=stacked-bar inline-code-literal-x} -->'],
+    ['', `${bar}\n<!-- _class: inline-code-literal -->`],
+    // Only a top-level comment block is a setting, as in the engine (the boundary parser's block grammar).
+    ['', `${bar}\n\nIntro.\n\n    <!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\n> Note\n>\n> <!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\nText <!-- @meta{class=inline-code-literal} --> here.`],
+    ['', `${bar}\n\n<!-- @meta{class=inline-code-literal} -->`],
+    // …and only a block whose every line is one whole comment: inside `<div>`, with words after it, two on a line, or
+    // split over lines, it is not.
+    ['', `${bar}\n\n<div>\n<!-- @meta{class=inline-code-literal} -->\n</div>`],
+    ['', `${bar}\n\n<!-- @meta{class=inline-code-literal} --> trailing words`],
+    ['', `${bar}\n\n<!--\n@meta{class=inline-code-literal}\n-->`],
+    ['', `${bar}\n\n<!-- note --><!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\n<!-- a --> words <!-- @meta{class=inline-code-literal} -->`],
+    ['', `${bar}\n\n<!-- @meta{class=wide} -->\n<!-- @meta{class=stacked-bar inline-code-literal} -->`],
+  ];
+  const said = (t) => (/\{1\.5\}/.test(t) ? 'literal' : /Licenses 1\.5/.test(t) ? 'pill' : 'neither');
+  for (const [fm, head] of cases) {
+    const slide = chart(head);
+    const frontMatter = `marp: true${fm ? `\n${fm}` : ''}`;
+    const out = engine.render(`---\n${frontMatter}\n---\n\n${slide}`);
+    const html = typeof out === 'string' ? out : out.html;
+    const tail = html.slice(html.indexOf('FY25'));
+    const drawn = /lat-pill[^>]*>1\.5</.test(tail) ? 'pill' : /<code[^>]*>\{1\.5\}<\/code>/.test(tail) ? 'literal' : 'neither';
+    assert.notEqual(drawn, 'neither', `the engine drew the record for ${JSON.stringify([fm, head])}`);
+    assert.equal(said(narrateChart(slide, { frontMatter })), drawn, `chart narration for ${JSON.stringify([fm, head])}`);
+    assert.equal(said(slideToSpeech(slide, { frontMatter })), drawn, `base narration for ${JSON.stringify([fm, head])}`);
+  }
+});
