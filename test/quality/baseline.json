@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2562,
-      "duplicatedLines": 45625,
+      "clones": 2563,
+      "duplicatedLines": 45640,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -341,7 +341,7 @@
     "docs/src/components/studio/media-sync.ts::parseRecord#0": 32,
     "docs/src/components/studio/media-urls.ts::refreshAssetUrls#0": 19,
     "docs/src/components/studio/MediaCard.tsx::MediaCard#0": 45,
-    "docs/src/components/studio/MediaDetailDialog.tsx::MediaDetailDialog#0": 35,
+    "docs/src/components/studio/MediaDetailDialog.tsx::MediaDetailDialog#0": 40,
     "docs/src/components/studio/model-error.ts::describeModelError#0": 44,
     "docs/src/components/studio/motion/MotionReceipt.tsx::MotionReceipt#0": 27,
     "docs/src/components/studio/motion/MotionStudio.tsx::Empty#0": 19,
