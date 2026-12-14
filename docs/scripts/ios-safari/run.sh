@@ -16,7 +16,8 @@
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
 # and captures the device screen (office-capture.mjs). PROBE=narrated-export exports a 30-slide deck as a narrated Webpage
 # three times on the loaded runner, against a fake voice in the page, never OpenRouter (narrated-export-probe.js, PR 4085;
-# run through the warm harness, not a registered suite). Run from the repo root after `npm ci` and `npm run build` (the
+# run through the warm harness, not a registered suite). PROBE=ios-save exports a PDF on an iPhone and taps Save into
+# the real share sheet (ios-save-probe.js, #4158; warm harness only, like narrated-export). Run from the repo root after `npm ci` and `npm run build` (the
 # platform-suites job does both).
 #
 # The simulator recipe is the one that is known to work on hosted runners (aletheia-works/formicarium#129):
@@ -169,6 +170,8 @@ families='iPad iPhone'
 [ "$PROBE" = present-narration ] && families='iPhone'
 # The Present keep-alive probe is the owner's case too: Present on an iPhone, where full screen falls back to immersive (#3333).
 [ "$PROBE" = present-keepalive ] && families='iPhone'
+# The iOS save probe is the owner's iPhone case too: Export, Save, the share sheet (#4158).
+[ "$PROBE" = ios-save ] && families='iPhone'
 # The Present landscape probe turns the simulator sideways (#3304): the iPad Pro 13-inch, the widest iPad screen, and an
 # iPhone, where the captions ride over the slide. run.mjs turns it through Simulator.app.
 [ "$PROBE" = present-landscape ] && families='iPad iPhone'
