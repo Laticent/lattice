@@ -19,8 +19,8 @@ PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one loo
 account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
-go. **Chat** uses your own AI account to draft and tighten slides; nothing changes until you press
-Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
+go. **Chat** uses your own AI account to draft and tighten slides; in Review mode, the default,
+nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
 native window, is built from `desktop/` in this repository and has no public release yet.
 
 Slides read as ink on paper, and every palette passes WCAG AA. Each field gets its own components.
