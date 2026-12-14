@@ -114,12 +114,13 @@ async function switchTo(page: Page, title: string): Promise<void> {
 }
 
 /** Delete the deck titled `title` from the switcher. The row's trash button shows on hover, which touch has none of,
- *  so the click goes to the button itself (as decks.spec.ts does). */
+ *  so the click goes to the button itself (as decks.spec.ts does). A delete acts at once and offers Undo (#4210):
+ *  "Deleted “<title>”." names the deck; its files go when the Undo window ends. */
 async function deleteDeck(page: Page, title: string): Promise<void> {
 	await deckSwitcher(page).click();
 	await expect(page.getByRole('menuitem').filter({ hasText: title }).first()).toBeVisible();
 	await page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click');
-	await expectNotice(page, 'Deck deleted');
+	await expectNotice(page, /^Deleted “|^Deck deleted/);
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toHaveCount(0);
 }
@@ -173,7 +174,8 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await expect.poll(() => deckEditorText(page)).toContain(said);
 		await reload(page);
 		await expect.poll(() => deckEditorText(page)).toContain(said);
-		await expect.poll(async () => Object.keys(await storedDecks(page))).not.toContain(`Decks/${other}.md`);
+		// Its files go once the Undo window (6 s) ends.
+		await expect.poll(async () => Object.keys(await storedDecks(page)), { timeout: 30_000 }).not.toContain(`Decks/${other}.md`);
 		await othersUnchanged(page, before, [other]);
 	});
 
