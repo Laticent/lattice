@@ -14,9 +14,6 @@ on:
     types: [completed]
   schedule:
     - cron: '17 15 * * *' # daily 15:17 UTC, clear of the 04:00-06:00 nightly cluster
-  # TEMPORARY (raise loop on #4221): one real-runner run before merge; removed before the card.
-  pull_request:
-    paths: ['.github/workflows/live-check.yml']
   workflow_dispatch:
     inputs:
       url:
