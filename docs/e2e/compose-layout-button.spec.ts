@@ -241,6 +241,6 @@ test('@mobile @webkit-phone a phone typing a title keeps the field and Done abov
 		await expect.poll(async () => { const b = await el.boundingBox(); return b ? b.y + b.height : Number.POSITIVE_INFINITY; }, { message: `${name} is under the keyboard` }).toBeLessThanOrEqual(visibleBottom);
 	}
 	// Typed with the keyboard up: it lands live, before any close.
-	await field.fill('The whole idea');
-	await expect.poll(() => deckSource(page)).toContain('title=The whole idea');
+	await field.fill('A whole new idea');
+	await expect.poll(() => deckSource(page)).toContain('title=A whole new idea');
 });
