@@ -459,10 +459,13 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		await run(clock, b);
 		await run(clock, a);
 		expect(await a.decks.fullText('d')).toBe('second\n');
+		const inTrash = async () => (await a.vault.list('.lattice/decks/d', { recursive: true, tombstones: true })).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
+		const before = await inTrash();
+		expect(before.length).toBeGreaterThan(0);
 		await expect(restoreDeck(a, 'd')).rejects.toMatchObject({ code: 'exists' });
 		expect(await a.decks.fullText('d')).toBe('second\n');
-		// No old doc file came back into the new deck's folder.
-		expect((await a.vault.list('.lattice/decks/d', { recursive: true, tombstones: true })).filter((e) => e.purgeAt !== undefined).length).toBeGreaterThan(0);
+		// No old doc file came back into the new deck's folder: every one is still in the Trash.
+		expect(await inTrash()).toEqual(before);
 	});
 
 	it('is not Synced while an edit waits in a pending file', async () => {
