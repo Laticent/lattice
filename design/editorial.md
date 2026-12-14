@@ -7,13 +7,59 @@ you where to put text. This file tells you how it should sound.
 **Scope: words ON a slide.** For the words we write *about* the work — chat
 replies, issues, PR bodies, changelog fragments, docs, code comments — the
 contract is [engineering/house-style.md](../engineering/house-style.md)
-(HARD RULE #30). The two agree on voice and disagree on shape: a slide header is
+(HARD RULE #30). The two agree on voice and disagree on shape: a slide title is
 a complete sentence, an issue title is not.
 
-## Headers are complete sentences
+## One title per slide, one heading per pane
 
-Every H2 (`## ...`) is a complete declarative sentence. Not a noun phrase,
-not a fragment, not a question.
+These are the words for the parts of a slide, in the docs and in the Studio. Use no others.
+
+| Word | What it is | Written as |
+|---|---|---|
+| **title** | The slide's one sentence: the claim the slide makes. Every slide has exactly one. | `##` (or `#`) |
+| **heading** | A pane's short tag: what the pane holds. Every pane has one. A slide has one title and any number of pane headings. | `###` in a pane |
+| **eyebrow** | A short tag above the title: where the slide sits in the argument. | `` `Context` `` above the title |
+| **deck title** | The document's name: the file, the browser tab, the PDF's title. | `title:` in front matter |
+
+The Studio is to say "title" and "heading" only: never "name", and never "title" for a pane's
+heading. Today it still does both (the Compose tag on a pane's `###`, the `title-missing` messages);
+the follow-up Studio change makes it so.
+
+**Every slide and every pane has one, even when it is not drawn.** A few components draw no title
+(a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the title
+or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
+`<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. Today the outline and a
+lens read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint.
+The player's article and screen readers do not read it yet; that is planned. The `no-title`
+modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
+page, so screen readers still read it.
+
+**Lattice fills it in; the author can change it.** We don't control what an author types, and we
+don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
+words, by a fixed rule with no AI: the eyebrow, else the component's own label (a quote's
+attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
+six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
+offer is a starting point: it is often a label, not a sentence. It is skipped when it runs past
+eight words or repeats another title, so today a slide can be left with no offer. A fourth step is
+decided and not built yet: the component's name and the slide number ("Quote · slide 7"), so an
+offer always exists.
+
+**Edit it where it sits.** A drawn title or heading is edited on the slide. One that is not shown
+is to be edited in the same place, the spot a drawn one would take, never in a menu: menus hold
+choices (a layout, a look), and words are written where they belong. That is the agreed design; the
+Studio today edits it in a row on Compose's slide bar, and the follow-up Studio change moves it.
+
+**Known gap.** The code that finds a slide's title takes its first heading at any level, so on a
+pane slide with no `##`, the first pane's `###` counts as the slide's title. The model says a slide's
+title is its `##` (or `#`) alone. The fix belongs in `lib/core/slide-title.mjs` (`slideTitles`,
+`headingText`) and `lib/authoring/slide-titles.js` (`titleCensus`), tracked in
+`followups.d/4227-p2-slide-title-ignores-pane-headings.md`.
+
+## Titles are complete sentences
+
+Every title (`## ...`) is a complete declarative sentence. Not a noun phrase,
+not a fragment, not a question. A pane heading is the exception: it is a short
+tag, five words or fewer, not a sentence.
 
 ```md
 ## The scoring policy is signed by the calibration loop.  ← yes
