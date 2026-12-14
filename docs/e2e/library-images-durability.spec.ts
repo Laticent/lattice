@@ -312,6 +312,21 @@ async function cardDecoded(page: Page, name: string): Promise<number> {
 	});
 }
 
+// A reload inside the Undo window: the new page's boot skips the young entry (another tab may still offer its Undo), so
+// its second pass, once the window ends, must finish the delete, or the photo stays hidden but never deleted.
+test('a photo deleted just before a reload is still deleted once its Undo window ends @crosswidth', async ({ page }) => {
+	await gotoStudio(page);
+	await openLibraryImages(page);
+	await addPhoto(page, 'Brief.png');
+	const card = page.locator('[data-media-card="brief"]');
+	await expect(card).toBeVisible();
+	await card.getByRole('button', { name: 'Delete brief' }).click();
+	await expect(card).toHaveCount(0);
+	await page.reload();
+	await waitForStudioPaint(page);
+	await expect.poll(async () => (await shelf(page)).map((r) => r.name), { timeout: 20_000 }).toEqual([]);
+});
+
 test('a new photo keeps its bytes in the storage vault, and shows after a reload @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	await openLibraryImages(page);

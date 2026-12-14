@@ -2,7 +2,8 @@
 // (studio-store.ts `stageDeckDelete`): the record leaves the shelf at once and stays in its store until the Undo window
 // ends. `stageShelfDelete` hides it, `restoreShelfDelete` brings it back, `takeShelfDelete` hands it to the purge.
 // The staged rows are stored, so a tab closed inside the window still finishes the delete at the next boot
-// (`purgeStagedShelf`), and nothing is left hidden but undeleted.
+// (`purgeStagedShelf`, run at boot and again once the last window has ended), and nothing is left hidden but
+// undeleted.
 
 export type ShelfKind = 'media' | 'theme' | 'component' | 'finish' | 'scene' | 'plugin' | 'refdoc';
 // `t`: when it was staged, so another tab's boot leaves a live Undo window alone.

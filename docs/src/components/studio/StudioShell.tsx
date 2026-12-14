@@ -5389,18 +5389,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	filoDropRef.current = filoDropDeck;
 	// A deck delete whose Undo window closed with the tab (`stageDeckDelete`) finishes here, once the shelf is read.
+	// An entry staged inside the last window is skipped (another tab may still offer its Undo); the second pass, once that
+	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per boot; `purgeStagedDeck` reads refs.
 	React.useEffect(() => {
-		void decksReady()
-			.then(() => {
-				for (const id of stagedDeckDeletes(ACTION_DURATION + 1000)) purgeStagedDeck(id);
-			})
-			.catch(() => {});
-		// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
-		import('./library-staged-delete')
-			.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(ACTION_DURATION + 1000) : 0))
-			.then((n) => { if (n) refreshAssets(); })
-			.catch(() => {});
+		const window_ = ACTION_DURATION + 1000;
+		const purgeStaged = () => {
+			void decksReady()
+				.then(() => {
+					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+				})
+				.catch(() => {});
+			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
+			import('./library-staged-delete')
+				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(window_) : 0))
+				.then((n) => { if (n) refreshAssets(); })
+				.catch(() => {});
+		};
+		purgeStaged();
+		const again = setTimeout(purgeStaged, window_ + 500);
+		return () => clearTimeout(again);
 	}, []);
 
 	// What the last undo or redo did, for assistive tech (`Announce`). A sighted author sees it: the
