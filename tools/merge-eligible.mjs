@@ -64,6 +64,8 @@ export const NEVER_PATHS = [
   // arming tool and what it imports, which the gate runs from main; the lock tool and relay readers;
   // the usage reader; the merge order; the question tools; the hook runner config.
   /^tools\/arm-batch[^/]*\.mjs$/,
+  // the approval core and its adapters, inlined into the gate, and the generator that writes it (cabina-core K2)
+  /^tools\/(cabina\/|build-merge-gate\.mjs$)/,
   /^tools\/(pr-overlap-core|gh-pr-reader|ask-once)\.mjs$/,
   /^tools\/merge-order[^/]*\.mjs$/,
   /^tools\/baton\.js$/,

@@ -1,5 +1,5 @@
-// The Trystero transport: peers find each other over public Nostr relays (Trystero's default
-// strategy) and then talk over WebRTC. The link secret is Trystero's room password, so the
+// The Trystero transport: peers find each other over public Nostr relays (Trystero's Nostr
+// strategy; the app passes the relay list, `relayUrls`) and then talk over WebRTC. The link secret is Trystero's room password, so the
 // relays carry only encrypted offers. Measured 2026-10-06 on trystero@0.26.0: 5/5 joins, median
 // 973 ms from opening the link to a synced document (the note's §7).
 //
@@ -18,8 +18,9 @@ export const TAVOLA_APP_ID = 'laticent-tavola-v1';
 
 export type TrysteroOptions = {
 	appId?: string;
-	/** Override the relay list (tests, or a self-hosted relay). */
-	relayUrls?: string[];
+	/** The relays to announce on. Without it Trystero derives 5 from its own list of 29 by the app id, which a page under
+	 *  a Content-Security-Policy cannot name in advance. Trystero 0.26 reads it as `relayConfig.urls`. */
+	relayUrls?: readonly string[];
 	rtcConfig?: RTCConfiguration;
 	/** TURN servers, added after Trystero's public STUN servers (an `rtcConfig.iceServers` would
 	 *  replace those instead). Empty by default: the Studio's slot is `live-ice.ts`. */
@@ -174,7 +175,7 @@ export function audioStatsFrom(reports: Iterable<Rtp>, prev: AudioCounters | und
 
 export function trysteroTransport(room: string, secret: string, opts: TrysteroOptions = {}): Transport {
 	// Cap what Trystero buffers for a message (red team, 2026-10-20 live-uniform-experience note §6 rule 8).
-	const r = joinRoom({ appId: opts.appId ?? TAVOLA_APP_ID, password: secret, maxReceiveBytes: MAX_RECEIVE_BYTES, ...(opts.relayUrls ? { relayUrls: opts.relayUrls } : {}), ...(opts.rtcConfig ? { rtcConfig: opts.rtcConfig } : {}), ...(opts.turnConfig?.length ? { turnConfig: opts.turnConfig } : {}) }, room);
+	const r = joinRoom({ appId: opts.appId ?? TAVOLA_APP_ID, password: secret, maxReceiveBytes: MAX_RECEIVE_BYTES, ...(opts.relayUrls?.length ? { relayConfig: { urls: [...opts.relayUrls] } } : {}), ...(opts.rtcConfig ? { rtcConfig: opts.rtcConfig } : {}), ...(opts.turnConfig?.length ? { turnConfig: opts.turnConfig } : {}) }, room);
 	const counters = new Map<string, AudioCounters>();
 	const wire = r.makeAction<Uint8Array>('tavola');
 	const started = Date.now();

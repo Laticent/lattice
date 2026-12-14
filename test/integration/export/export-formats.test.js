@@ -1826,4 +1826,41 @@ describe('export-formats', () => {
     assert.equal(String(doc.catalog.lookup(PDFName.of('Lang'))?.decodeText?.() ?? doc.catalog.lookup(PDFName.of('Lang'))), 'fr', 'PDF should carry /Lang from the deck lang: front-matter');
     assert.equal(doc.getTitle(), 'Q3 Board Review', 'PDF should carry the deck title from title: front-matter');
   });
+
+  // The deck's `author:` reaches every writer's metadata and never a slide: the composed PDF (pdf-compose reads the
+  // page's author meta), Chrome's printed PDF and the raster PDF (lattice.js `setPdfAuthor`), and the HTML and player
+  // shells (the author meta). A deck with no `author:` names nobody: no writer invents one.
+  test('the deck author reaches every PDF writer and the HTML shells, and only when set', async () => {
+    const dir = tmpDir();
+    const src = path.join(dir, 'authored.md');
+    fs.writeFileSync(src, '---\ntitle: Q3 Board Review\nauthor: "Ada  Lovelace & Co"\ntheme: indaco\n---\n\n# Hello\n\nSome text.\n');
+    const bare = path.join(dir, 'bare.md');
+    // A `<meta name="author">` written inside a slide is content, not the deck's author: no writer may take it.
+    fs.writeFileSync(bare, '---\ntitle: Q3 Board Review\ntheme: indaco\n---\n\n# Hello\n\n<meta name="author" content="Mallory">\n\nSome text.\n');
+    const { PDFDocument } = require('pdf-lib');
+    const render = (input, name, flags) => {
+      const out = path.join(dir, name);
+      const r = runNodeSync(EMULATOR, [input, out, '--quiet', ...flags], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
+      assert.equal(r.status, 0, `emulator failed on ${name}: ${r.stderr}`);
+      return fs.readFileSync(out);
+    };
+    const pdfAuthor = async (bytes) => (await PDFDocument.load(bytes, { updateMetadata: false })).getAuthor();
+    for (const [name, flags] of [['composed.pdf', []], ['chrome.pdf', ['--chrome-pdf']], ['raster.pdf', ['--raster']]]) {
+      assert.equal(await pdfAuthor(render(src, name, flags)), 'Ada Lovelace & Co', `${name} should carry the deck author as /Author`);
+    }
+    assert.equal(await pdfAuthor(render(bare, 'bare.pdf', [])), undefined, 'a deck with no author: names nobody');
+    const meta = '<meta name="author" content="Ada Lovelace &amp; Co">';
+    assert.ok(render(src, 'page.html', []).toString('utf8').includes(meta), 'the HTML shell carries the author meta');
+    assert.ok(render(src, 'player.html', ['--player']).toString('utf8').includes(meta), 'the player carries the author meta');
+    assert.ok(!/<head>[\s\S]*name="author"[\s\S]*<\/head>/.test(render(bare, 'bare.html', ['--player']).toString('utf8').split('<body')[0] + '</head>'), 'no head author meta without author:');
+    // The office files: the picture .pptx (pptx-export.js) and the OpenDocument writer (office-export.js) name the
+    // deck's author as the creator; a deck with none names no creator in the .pptx, and never this author in the .odp.
+    const JSZip = require('jszip');
+    const part = async (bytes, name) => (await JSZip.loadAsync(bytes)).file(name).async('string');
+    const core = await part(render(src, 'deck.pptx', []), 'docProps/core.xml');
+    assert.match(core, /<dc:creator>Ada Lovelace &amp; Co<\/dc:creator>/, 'the .pptx names the deck author as its creator');
+    assert.doesNotMatch(await part(render(bare, 'bare.pptx', []), 'docProps/core.xml'), /<dc:creator>/, 'a .pptx of a deck with no author: names no creator');
+    assert.match(await part(render(src, 'deck.odp', []), 'meta.xml'), /<meta:initial-creator>Ada Lovelace &amp; Co<\/meta:initial-creator>/, 'the .odp names the deck author as its creator');
+    assert.doesNotMatch(await part(render(bare, 'bare.odp', []), 'meta.xml'), /Ada Lovelace/, 'an .odp of a deck with no author: does not name one');
+  });
 });

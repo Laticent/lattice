@@ -45,7 +45,9 @@ function toDoc(id, src, fallbackTitle) {
 	};
 }
 
-export function deckCorpus(root) {
+/** The deck corpus as raw files: id, the title the Studio would show (front matter, else the first
+ *  heading, else the file name) and the Markdown. studio-decks.mjs feeds these to the shipped code. */
+export function deckSources(root) {
 	const files = [
 		...walk(join(root, 'exemplars'), (f) => f.endsWith('.md') && f !== 'README.md'),
 		...walk(join(root, 'examples'), (f) => f.endsWith('.md') && f !== 'README.md'),
@@ -53,8 +55,15 @@ export function deckCorpus(root) {
 	];
 	return files.map((f) => {
 		const id = relative(root, f).replace(/\.md$/, '').replace('test/integration/baseline-decks/', 'baseline/');
-		return toDoc(id, readFileSync(f, 'utf8'), id.split('/').pop());
+		const text = readFileSync(f, 'utf8');
+		const { title, rest } = frontMatter(text);
+		const head = rest.match(/^#{1,3}\s+(.+)$/m);
+		return { id, title: title || (head ? head[1] : id.split('/').pop()), text };
 	});
+}
+
+export function deckCorpus(root) {
+	return deckSources(root).map(({ id, text }) => toDoc(id, text, id.split('/').pop()));
 }
 
 export function docsCorpus(root) {

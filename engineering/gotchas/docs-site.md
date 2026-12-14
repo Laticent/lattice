@@ -113,6 +113,12 @@ worker blocked, 0 with the origin named).
 `test.use({ serviceWorkers: 'allow' })`, after one navigation: `site-csp.spec.ts` "under the service
 worker" is the guard, and it is red without the named origins.
 
+**The same refusal from a build made for another origin.** `npm run build` names
+`https://lattice.style` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
+Gecko cell meets this refusal for real, and it used to show only as a 30 s timeout on the font gate.
+It now fails at once: "dist/'s policy names https://lattice.style, not http://localhost:4321 … build
+it with `npm run build:e2e`" (2026-12-14). Run the e2e on `build:e2e`, as CI does.
+
 ## `build:check` fails: "embeds a `<style>` element but does not call `sanitizeStyleText`" (HARD RULE #22)
 
 The **stylesheet** channel of the same frame. A preview builder assembles one
@@ -671,3 +677,19 @@ owe nothing here. See
 - **Found:** 2026-12-07, while counting Mermaid passes. Not an Astro bump: the guard is in every 7.x we
   have installed (7.4.7 before #3787, 7.4.14 after). The clone's history is too shallow to show when the
   draw frame first met it.
+
+## A docs test throws "Vitest cannot read the bytes of a jsdom Blob" on `URL.createObjectURL`
+
+- **Symptom:** under vitest 5, every docs test that makes an object URL from a `Blob` (a photo tile, a
+  poster, a backup download) fails with `TypeError: Vitest cannot read the bytes of a jsdom Blob`, or
+  times out waiting for a URL that never arrives (#4092: 23 tests in five Studio files).
+- **Cause:** vitest 5 swaps the global `URL` for one whose `createObjectURL` copies a jsdom `Blob` into a
+  Node `Blob`. To read the bytes it requires `jsdom/lib/generated/idl/utils.js` by bare id (jsdom ≥ 28.1)
+  before `jsdom/lib/jsdom/living/generated/utils.js`. The docs run jsdom 25, so the first id is missing
+  from `docs/node_modules`; Node climbs to the repository root's jsdom 29 and returns ITS
+  `implForWrapper`, which knows nothing of the docs copy's blobs.
+- **Fix:** `docs/patches/vitest+5.1.2.patch` resolves both ids from the jsdom copy vitest loaded. Its row
+  in `docs/patches/README.md` says when to drop it.
+- **To check by hand:** `cd docs && node -p "require('module').createRequire(require.resolve('vitest/package.json')).resolve('jsdom/lib/generated/idl/utils.js')"`
+  prints a path under the ROOT `node_modules`: the trap is still there, and only the patch keeps it shut.
+- **Found:** 2026-12-13, upgrading the docs to vitest 5.1.2.

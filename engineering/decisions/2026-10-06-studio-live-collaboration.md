@@ -415,7 +415,7 @@ Everything except signaling is peer to peer:
 | Document, awareness, chat | Yjs sync messages (`y-protocols`) over an `RTCDataChannel` | browsers |
 | Audio / video | media tracks on the **same** `RTCPeerConnection` | browsers |
 | Encryption | DTLS / SRTP between peers (always on in WebRTC); AES-GCM on signaling with the link secret | browsers |
-| Signaling (matchmaking) | [Trystero](https://github.com/dmotz/trystero) (MIT) over its default Nostr strategy — public relays, no account; BitTorrent trackers as the second strategy | third parties, free |
+| Signaling (matchmaking) | [Trystero](https://github.com/dmotz/trystero) (MIT) over its default Nostr strategy — public relays, no account; BitTorrent trackers as the second strategy. Since 2026-12-14, five relays we pick by measurement (`docs/src/components/studio/live/live-relays.js`), because the Studio's content security policy has to name each one (`2026-12-11-studio-csp.md` §8) | third parties, free |
 | STUN | a public STUN server | third party, free |
 | TURN | a config slot, off by default (`LIVE_TURN` in `docs/src/components/studio/live/live-ice.ts`; the options, measured, are roadmap §3.1) | nobody, until the owner picks one |
 

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { confirmPhotoFormat } from './photo-format';
-import { CHROME, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { CHROME, closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -97,9 +97,7 @@ function deckSwitcher(page: Page) {
 }
 
 async function closeWorkspace(page: Page) {
-	// Focus is already inside the dialog (we just used it), so Escape closes the dialog and nothing else.
-	await page.getByRole('dialog', { name: 'Settings' }).press('Escape');
-	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
+	await closeSettings(page);
 }
 
 async function shelf(page: Page): Promise<{ name: string; scope: string; bytes: number; caption: string | null }[]> {

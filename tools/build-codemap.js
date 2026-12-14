@@ -121,9 +121,11 @@ const FOLDERS = {
   'docs/src/lib/deck-outline/': 'The deck as an outline, so the Markdown and Compose editors keep the same place in it.',
   'docs/src/lib/vault/': 'The vault: one folder-shaped storage interface for Studio data, backed by OPFS and IndexedDB in the browser and by memory in tests.',
   'docs/src/lib/drive-auth/': 'Signing in to Google Drive: the token worker that holds the access token and makes every Drive call, the GIS token client, and the account kept in this browser.',
+  'docs/src/lib/drive-sync/': 'Syncing the vault to Google Drive: the sync engine (pull, push, cadence, honest status), the Drive calls with seeded backoff, which paths sync, and the engine’s own state.',
   'docs/src/lib/vetrina-exemplars/': 'Exemplar walkthroughs and a stress battery that prove the Vetrina library on a host other than the Studio.',
   'docs/src/lib/vetrina-narration/': 'The seam that lets a Vetrina walkthrough narrate with Cadenza timing, with no audio needed.',
   // tools/
+  'tools/cabina/': 'The approval core behind the owner merge gate, its Claude Code and GitHub adapters, and the gate\'s entry; `tools/build-merge-gate.mjs` inlines them into `.claude/hooks/owner-merge-gate.mjs` (cabina-core K2).',
   'tools/css-ab/': 'Builds A/B variants of a CLI export, one per CSS speed lever, and checks they render with identical computed styles (2026-12-05 CSS architecture note §2.9).',
   'tools/css-census/': 'Finds the rules in `dist/lattice.css` that no deck matches and what could produce their classes (`tools/css-census/run.sh`; 2026-12-05 CSS architecture note).',
   'tools/dom-bakeoff/': 'A measured bake-off of HTML parsers against the DOM contract the engine uses.',

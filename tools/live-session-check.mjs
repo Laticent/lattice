@@ -126,6 +126,16 @@ log(`guest admitted and bound after ${Date.now() - tOpen} ms from opening the li
 log(`network path (guest's connections): ${JSON.stringify(await pathsOf(guest))}`);
 await guest.waitForTimeout(1500);
 
+// The Studio opens in Compose; the typing steps drive the Markdown source editor, so each page switches to it after
+// it loads (here, and again after every reload or new page below).
+const toSource = async (page) => {
+	if (await page.locator('.cm-content').first().isVisible()) return;
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await page.locator('.cm-content').first().waitFor({ timeout: 15000 });
+};
+await toSource(host);
+await toSource(guest);
+
 // Guest types in the editor; the host must see it.
 const gEditor = guest.locator('.cm-content').first();
 await gEditor.click();
@@ -400,6 +410,7 @@ await host.waitForSelector('button[aria-label="Admit Chen"]', { timeout: 30000 }
 await host.locator('button[aria-label="Admit Chen"]').click();
 await guest2.waitForSelector('[data-live-pill]', { timeout: 30000 });
 log('second guest in');
+await toSource(guest2);
 // No secret at rest: the link's secret must not appear in either browser's storage (CodeQL).
 const secret = link.split('#live=')[1].split('.')[1];
 const leaks = async (page) => page.evaluate((sec) => [localStorage, sessionStorage].some((st) => Object.keys(st).some((k) => (st.getItem(k) ?? '').includes(sec))), secret);
@@ -410,6 +421,7 @@ await host.reload({ waitUntil: 'networkidle' });
 await host.waitForSelector('[data-live-pill]', { timeout: 60000 });
 await host.waitForFunction(() => document.querySelector('[data-live-pill] button')?.getAttribute('aria-label')?.includes('Chen'), null, { timeout: 60000 });
 log(`host reloaded and the session resumed with Chen in, after ${Date.now() - tReload} ms`);
+await toSource(host);
 await host.locator('.cm-content').first().click();
 await host.keyboard.press('Control+Home');
 await host.keyboard.type('<!-- after reload -->\n');
@@ -419,6 +431,7 @@ const tGuestReload = Date.now();
 await guest2.reload({ waitUntil: 'networkidle' });
 await guest2.waitForSelector('[data-live-pill]', { timeout: 60000 });
 log(`guest reloaded and rejoined without a knock, after ${Date.now() - tGuestReload} ms`);
+await toSource(guest2);
 // Regency: the host's network drops (its connections close, and no new one can form), so Chen, the
 // heir, hosts; a line is written meanwhile; the network comes back and the host takes the session
 // back, with the line.
@@ -463,6 +476,7 @@ await guest3.getByRole('button', { name: 'Ask to join' }).click();
 await guest2.waitForSelector('button[aria-label="Admit Dana"]', { timeout: 30000 });
 await guest2.locator('button[aria-label="Admit Dana"]').click();
 await guest3.waitForSelector('[data-live-pill]', { timeout: 30000 });
+await toSource(guest3);
 await guest2.locator('.cm-content').first().click();
 await guest2.keyboard.press('Control+Home');
 await guest2.keyboard.type('<!-- Chen hosting -->\n');
