@@ -159,3 +159,21 @@ test('a pipe in prose, or a heading over a rule, is not a table', () => {
   assert.equal(slideToSpeech('Plain a | b prose.'), 'Plain a | b prose.');
   assert.ok(!slideToSpeech('Setext | heading\n---\n\nx').includes(','), 'cell counts must match, as GFM requires');
 });
+
+test('a value pill is read as the words the slide shows, not its braces', () => {
+  // The engine draws `{1.5}` as a pill reading 1.5 (lib/core/inline-code-directives.js); the narration says the same.
+  assert.equal(slideToSpeech('## Plan\n\n- Licenses `{1.5}`\n- Status `{done}`'), 'Plan. Licenses 1.5. Status done.');
+  assert.equal(slideToSpeech('## Plan\n\nLicenses `{40%}` this year.'), 'Plan. Licenses 40% this year.');
+  // A double-backtick span is the same pill on the slide, padded or not.
+  assert.equal(slideToSpeech('## Plan\n\nLicenses ``{1.5}`` now and `` {2.5} `` later.'), 'Plan. Licenses 1.5 now and 2.5 later.');
+  // A record the pill cannot spell stays code on the slide, and is read as written; so is ordinary code.
+  assert.equal(slideToSpeech('## Plan\n\n- Licenses `{1.5, target=2}`\n- Run `npm test`'), 'Plan. Licenses {1.5, target=2}. Run npm test.');
+});
+
+test('under the literal register a record is read as the characters the slide shows', () => {
+  // `inline-code: literal` (examples/inline-code-literal.md) turns the grammar off: `{1.5}` is drawn as code, not a pill.
+  assert.equal(slideToSpeech('## X\n\n- A `{1.5}`', { frontMatter: 'marp: true\ninline-code: literal' }), 'X. A {1.5}.');
+  assert.equal(slideToSpeech('<!-- @meta{class=inline-code-literal} -->\n\n## X\n\n- A `{STABLE, c2}`'), 'X. A {STABLE, c2}.');
+  // A slide that only NAMES the register in its prose is not under it.
+  assert.equal(slideToSpeech('## X\n\nThe `inline-code-literal` class. A `{1.5}`'), 'X. The inline-code-literal class. A 1.5');
+});

@@ -2155,6 +2155,7 @@
     "/^<section\\b[^>]*>/": "safe",
     "/^<section\\b[^>]*>/i": "safe",
     "/^<span /": "safe",
+    "/^<span class=\"lat-pill\"[^>]*>([^<]*)<\\/span>$/": "safe",
     "/^<span[\\s>]/": "safe",
     "/^<style\\b/i": "safe",
     "/^<svg/": "safe",

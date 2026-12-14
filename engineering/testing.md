@@ -69,9 +69,10 @@ produce the slides we expect, with the page count we expect.
 - **One engine.** Integration renders with Chromium only. WebKit and Gecko layout is not exercised.
   One exception, nightly only: `npm-plugin-export-check` (`test/integration/export-nightly/`, run by
   `test:integration:nightly`) drives WebKit and Firefox through docs' Playwright, and an engine that
-  cannot start fails it rather than skipping. A fresh sandbox has neither, so install them first:
-  `node docs/node_modules/playwright-core/cli.js install-deps webkit firefox && node docs/node_modules/playwright-core/cli.js install webkit firefox`,
-  then run it with `LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`.
+  cannot start fails it rather than skipping. Off CI it installs whichever of the two the docs copy
+  of Playwright lacks before it starts (`ensureEngines` in `docs/scripts/e2e-ensure-browsers.mjs`, the
+  e2e suite's installer), so a fresh sandbox runs it as is; on CI, where `integration-nightly.yml`
+  installs them, it only checks.
 - **Linux only.** The per-PR runners are Linux. Font fallback, file-system case rules and sandboxing
   differ on macOS and Windows.
 - **No user.** Nobody types, taps or scrolls. Interaction is out of scope here.

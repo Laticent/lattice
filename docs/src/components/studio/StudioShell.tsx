@@ -3404,6 +3404,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setDeckName = (v: string) => settingsWrite('Deck name', (s) => writeFrontMatterLine(s, 'title', v.trim() || null));
 	const setHeaderText = (v: string) => settingsWrite('Header', (s) => writeFrontMatterLine(s, 'header', v.trim() || null));
 	const setFooterText = (v: string) => settingsWrite('Footer', (s) => writeFrontMatterLine(s, 'footer', v.trim() || null));
+	// The deck's `author:`: export metadata only (PDF Author, the HTML author meta), never on a slide. The field
+	// offers the signed-in Google name (account-store `accountName`, '' when signed out or the Drive flag is off).
+	const deckAuthorText = getFrontMatter(source, 'author') ?? '';
+	// Loaded after first paint, not imported: the account store would add about 1 KB to the Studio's eager JS
+	// (check:route-budget). Read again when the tab regains focus, so a sign-in elsewhere shows up on return.
+	const [accountNameText, setAccountNameText] = React.useState('');
+	React.useEffect(() => {
+		let live = true;
+		const read = () => void import('../../lib/drive-auth/account-store').then((m) => { if (live) setAccountNameText(m.accountName()); }).catch(() => {});
+		read();
+		window.addEventListener('focus', read);
+		return () => { live = false; window.removeEventListener('focus', read); };
+	}, []);
+	const setDeckAuthor = (v: string) => settingsWrite('Author', (s) => writeFrontMatterLine(s, 'author', v.replace(/\s+/g, ' ').trim() || null));
 	// The deck's TERM registry, `terms:`, as one list (2026-11-16-terms-registry.md). Committing writes
 	// the one `terms:` block, losslessly, through the settings funnel (Undo toast + reactivity).
 	const terms = React.useMemo(() => termEntries(fm), [fm]);
@@ -3437,6 +3451,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setMobilePane(bootPhonePane(text));
 		}
 		setView('compose');
+	}
+	// A pick from the deck menu closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a
+	// `flushSync` and closes the menu only after it returns, so leaving the close to Radix renders the whole shell a
+	// second time, with the deck already switched (the 🧪 flake desk's StudioShell.test.tsx:750 profile).
+	function pickDeck(d: StudioDeck) {
+		setDeckMenuOpen(false);
+		loadDeck(d);
 	}
 	// New / rename / delete — all persisted via the store, then reflected in the
 	// live deck list and switcher.
@@ -7507,6 +7528,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					placeholder="Follows the cover heading"
 					onCommit={setDeckName}
 				/>
+				<TextRow
+					setting="author"
+					desc="Who wrote this deck."
+					find="author name byline creator metadata"
+					help={<>Goes into every export's details, as the PDF's Author and the web page's author tag. It never shows on a slide. {accountNameText ? <>While you are signed in, an empty field offers your Google name: press Enter to keep it.</> : <>Blank leaves the exports without an author.</>}</>}
+					value={deckAuthorText}
+					placeholder={accountNameText || 'e.g. Ada Lovelace'}
+					suggestion={accountNameText}
+					onCommit={setDeckAuthor}
+				/>
 				<Field setting="lang" desc="The deck's language." find="language" help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>
 					<LanguageSelect
 						value={deckLang || LANG_AUTO}
@@ -8877,7 +8908,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
-					<DropdownMenuItem key={d.id} onSelect={() => loadDeck(d)} className="group">
+					<DropdownMenuItem key={d.id} onSelect={() => pickDeck(d)} className="group">
 						<span className={cn('size-2 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
 						<span className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
@@ -10115,8 +10146,11 @@ function Toggle({ on, onClick, label }: { on?: boolean; onClick?: () => void; la
 // empty commit clears the setting.
 //
 // The geometry is `Field`'s, not its own — see the note there.
-function TextRow({ label, setting, desc, help, find, value, placeholder, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; onCommit: (v: string) => void }) {
+function TextRow({ label, setting, desc, help, find, value, placeholder, suggestion, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; /** A value to prefill when the field is focused empty (the author's Google name). Enter or an edit keeps it; leaving untouched writes nothing. */ suggestion?: string; onCommit: (v: string) => void }) {
 	const [draft, setDraft] = React.useState(value);
+	// True while the field shows the suggestion the author has not yet accepted: a ref, since Enter clears it and
+	// blurs in the same tick, before React would re-render with new state.
+	const prefilled = React.useRef(false);
 	// A real <label htmlFor> (not a bare span) so tapping the label focuses the field,
 	// and aria-describedby so a screen reader announces the help line (incl. "Blank
 	// hides it") — the one sentence that explains the show/hide behavior.
@@ -10133,9 +10167,19 @@ function TextRow({ label, setting, desc, help, find, value, placeholder, onCommi
 				aria-describedby={desc ? descId : undefined}
 				value={draft}
 				placeholder={placeholder}
-				onChange={(e) => setDraft(e.target.value)}
-				onBlur={() => { if (draft !== value) onCommit(draft); }}
-				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+				onFocus={(e) => {
+					if (draft || !suggestion) return;
+					const el = e.currentTarget;
+					prefilled.current = true;
+					setDraft(suggestion);
+					requestAnimationFrame(() => el.select());
+				}}
+				onChange={(e) => { prefilled.current = false; setDraft(e.target.value); }}
+				onBlur={() => {
+					if (prefilled.current) { prefilled.current = false; setDraft(value); return; }
+					if (draft !== value) onCommit(draft);
+				}}
+				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); prefilled.current = false; e.currentTarget.blur(); } }}
 				// Takes the row's remaining width, so its right edge lands where every
 				// dropdown's does. The 116px floor is `Control`'s own min-width — the field
 				// can never be squeezed narrower than the dropdowns it sits among, however
