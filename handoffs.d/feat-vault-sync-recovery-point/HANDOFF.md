@@ -11,7 +11,7 @@ tags:
   - claim:test:docs/e2e/deck-vault.spec.ts#148
 line: storage-vault
 state: working
-updated: 2026-12-14T13:47:58Z
+updated: 2026-12-14T13:50:08Z
 budget: 0 agent runs (Opus) of this slice's 4 (the trio and one card grader); the line's cap is 38
 goal: "S6c, the sync recovery point: edits in Drive in about 5 s, sent on leave, no refresh between Studios (#3581)"
 waits_on: none
