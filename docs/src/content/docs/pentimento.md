@@ -17,11 +17,10 @@ that was raised, then lowered; a head turned the other way. The painter
 changed course without starting again, and the picture kept the history.
 
 That's the whole idea. A good tool lets you work the way a painter does
-— boldly, because nothing you do is final until you say so. Pentimento
-sits beside **Filo**, the thread of Undo that runs through everything
-you do in a document. Filo is what makes the promise true. Because it
-can walk back any mark in the document, the tool has no reason to stop
-and ask.
+— boldly, because anything you do can be taken back. Pentimento
+sits beside **Filo**, the thread of Undo that runs through your work. Filo is what makes
+the promise true: because it can walk back any mark, the tool has no
+reason to stop and ask.
 
 ## 1. Ask one question
 
@@ -34,8 +33,7 @@ So ask a different question, of every moment where a tool might
 interrupt someone: **can Undo take this back?**
 
 If it can, act now and let Undo be the safety net. If it can't, or the
-act touches other people, that is the one place a question earns its
-cost. Everything else on this page follows from that.
+act touches other people, a question earns its cost there and nowhere else. Everything else on this page follows from that.
 
 ## 2. There are four kinds of action
 
@@ -54,7 +52,7 @@ on once, at the end. A staged edit is for the rare place Undo can't
 reach: a record stored outside the document, a key, an account value.
 You fill it in, then commit once, with **Save** or with the verb that
 names the result, such as **Download PDF**. Close it with no changes and
-it simply closes. Close it with changes and it asks first: *Discard
+it closes. Close it with changes and it asks first: *Discard
 changes?*
 
 **Proposal.** Someone else suggests the change, often an AI. It waits
@@ -71,8 +69,8 @@ a name to confirm is reserved for the rare act that wipes everything.
 
 Strip the kinds down and four promises are left.
 
-1. **Act, then offer Undo.** If Undo can take it back, don't ask and
-   don't stage.
+1. **Act, then offer Undo.** If Undo can take it back and it touches only your work, don't ask
+   and don't stage.
 2. **No gesture loses work without asking.** Escape, Back and a tap
    outside keep a live edit — except Escape in a field you're typing in,
    which puts the old text back. Before any of them drop a staged edit,
