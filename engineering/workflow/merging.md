@@ -109,11 +109,11 @@
      each sentence with a stop word reads one of three ways (`stopClass` in tools/cabina/core/words.mjs;
      owner, 2026-12-14: "anything borderline gets put to me for clarification"):
      - **talk**, which holds nothing: every stop word is used as a name, after `called`, `labeled` or
-       `word`, before `button`, `option`, `label` or `key` ("the stop button"), or listed after a
-       content word and `and`/`or`/`say` with `might`, `could`, `would`, `makes` or `or` after it
-       ("save and cancel might make sense");
-     - **borderline**, which holds like a stop: the listed shape with no content word before the
-       `and`/`or` ("ok and stop would be good", "or wait could you"). arm-batch and the gate refuse with
+       `word`, before `button`, `option`, `label` or `key` ("the stop button"), or `say X or Y`
+       ("say cancel or apply");
+     - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
+       `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
+       ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
        `held: borderline stop word, ask the owner: "<sentence>"`; the command center asks the owner once,
        and the owner's answer (a new `merge #N`, or a stop) decides;
      - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).

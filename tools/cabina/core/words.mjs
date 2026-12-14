@@ -238,18 +238,16 @@ export function revocations(text) {
  * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
  * 2026-12-14, then "anything borderline gets put to me for clarification"). PURE and deterministic.
  *   - talk: every stop word in it is used as a NAME: after "called", "labeled" or "word"; before
- *     "button", "option", "label" or "key" ("the stop button"); or listed after a content word and
- *     "and/or/say" with a modal after it ("save and cancel might make sense", "say cancel or apply").
- *   - borderline: the listed shape, but with no content word before the "and/or" ("ok and stop would
- *     be good", "or wait could you"). It holds like a stop, and the owner is asked.
+ *     "button", "option", "label" or "key" ("the stop button"); or "say X or Y" ("say cancel or apply").
+ *   - borderline: a stop word after "and/or/say" with "might/could/would/makes/or" after it ("save and
+ *     cancel might make sense", "ok and stop would be good", "pr looks good and stop could be smart").
+ *     Talk or a real stop, the words cannot tell: it holds like a stop, and the owner is asked.
  *   - stop: anything else. A sentence takes its strongest reading: one real stop makes it a stop.
  */
 const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
 const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
 const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
 const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
-/** A word before "and/or" that says the list is talk, not an interjection: "save and cancel". */
-const LIST_HEAD = /(?:^|\s)(?!(?:ok|okay|yes|yeah|no|so|and|or|but|then|hmm|well|please|pls|hey|sure|right|fine|thanks)\b)[a-z][\w'-]*\s+(?:and|or)\s+$/i;
 export function stopClass(sentence) {
   const re = new RegExp(CLEAR_STOP.source, 'gi');
   let worst = 'talk';
@@ -258,7 +256,8 @@ export function stopClass(sentence) {
     const after = sentence.slice(m.index + m[0].length);
     if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
     if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
-      if (/\bsays?\s+$/i.test(before) || LIST_HEAD.test(before)) continue;
+      // "say cancel or apply" names two choices; every other listed shape may be a real stop, so ask.
+      if (/\bsays?\s+$/i.test(before) && /^\s+or\b/i.test(after)) continue;
       worst = 'borderline';
       continue;
     }
