@@ -7,7 +7,7 @@
 
 # Lattice Style
 
-[![Open Lattice Studio](https://img.shields.io/badge/Open-Lattice%20Studio-8a5a14)](https://lattice.style/studio/) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Lattice Studio](https://img.shields.io/badge/Open-Lattice%20Studio-8a5a14)](https://lattice.style/studio/)
 
 **Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/lattice`; the command is `lattice`.
