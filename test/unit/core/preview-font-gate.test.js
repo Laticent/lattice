@@ -360,7 +360,12 @@ describe('preview font gate — the injection order at every call site', () => {
 					`${site.file} emits the fontgate agent after the slide markup. The parent reveals once \`.lattice\` exists, so ` +
 						'a gate parsed after it reads as "no gate" and the frame reveals early.',
 				);
-				assert.ok(src.includes(site.painted), `${site.file}: the reveal no longer waits for \`.lattice\` (frameHasPainted)`);
+				// In frameHasPainted's own body: the call appears elsewhere in the file too, so a file-wide match would pass
+				// with the reveal no longer waiting for the slide.
+				const fn = src.indexOf('function frameHasPainted(');
+				assert.ok(fn !== -1, `${site.file} no longer defines frameHasPainted`);
+				const body = src.slice(fn, src.indexOf('\n}', fn));
+				assert.ok(body.includes(site.painted), `${site.file}: frameHasPainted no longer waits for \`.lattice\``);
 			});
 			continue;
 		}
