@@ -2,7 +2,7 @@
 marp: true
 theme: cuoio
 pagination: true
-header: "Lattice · The printed handout"
+header: "Q3 business review"
 ---
 
 # The printed handout
