@@ -103,7 +103,14 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 								<span className="flex flex-wrap gap-x-1.5 text-[11px] leading-snug text-muted-foreground">
 									{[KIND_WORD[item.kind], ...deletedLabel(item, t).split(' · ')].map((part, i) => (
 										<React.Fragment key={part}>
-											{i > 0 && <span aria-hidden>·</span>}
+											{/* The spaces are for the row's text (what a screen reader reads, and a search finds); a flex row
+											    draws none of them, so the gap is the only space on screen. */}
+											{i > 0 && (
+												<>
+													{' '}
+													<span aria-hidden>·</span>{' '}
+												</>
+											)}
 											<span>{part}</span>
 										</React.Fragment>
 									))}
