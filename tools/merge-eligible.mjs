@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * RETIRED AS A MERGE PATH (owner, 2026-12-05, #3810): nothing merges without the owner's word, so the
- * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `cardField` (from tools/cabina/core/card-read.mjs),
- * `ejectedReason`, `proxyRerun`) still serve tools/merge-question.mjs and tools/cc-query-core.mjs;
+ * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `ejectedReason`, `proxyRerun`)
+ * still serve tools/merge-question.mjs and tools/cc-query-core.mjs; it reads cards with the approval core's
+ * tools/cabina/core/card-read.mjs;
  * trimming the eligibility rules below is followups.d/3810-p3-trim-merge-eligible.md.
  *
  * What it answered: may this PR merge without the owner's word? The safe-to-undo flow (the owner's decisions, 2026-12-01: phase 1 "A", event 88a9ec6d; D1 A, D2 B,
