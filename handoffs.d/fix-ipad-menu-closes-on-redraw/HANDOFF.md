@@ -8,11 +8,11 @@ desk: none
 tags:
   - desk:flaky
   - area:studio
-line: fix-ipad-menu-closes-on-redraw
+line: ipad-menu-redraw
 state: working
 updated: 2026-12-14T00:38:59Z
 budget: 0 agent runs (Opus)
-goal: the ☰ menu opened at any moment during load shows its Library row and stays open on iPad, and
+goal: the ☰ menu opened during load stays open on iPad; #4153 drops its retry
 waits_on: none
 unblocks: none
 ---
@@ -29,7 +29,7 @@ None.
 ## Next steps, in order
 1. **P1 · Get the iPad simulator timeline**
    - why: no local engine reproduces; root cause needs the real surface
-   - where: `/harness sh` on #4169: `PROBE=menu-open bash docs/scripts/ios-safari/run.sh`
+   - where: harness on #4169, PROBE=menu-open
    - done when: the timeline names what closes or withholds the menu
    - evidence: harness reply comment on #4169
    - verify: read the probe JSON steps
