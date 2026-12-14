@@ -124,6 +124,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { openDeck, slideSettings } = await import('../../../lib/core/lente-host.mjs');
 const { scanMetaSource } = await import('../../../lib/core/meta-scan.mjs');
+const { recordLensCarrier } = await import('../../../lib/core/lens-carrier.mjs');
 const { slideFacts, carriedInto } = await import('../../../lib/core/deck-facts.mjs');
 const { proseWordCount } = require('../../../lib/core/prose-words.js');
 const ROOT = path.resolve(import.meta.dirname, '../../..');
@@ -149,6 +150,8 @@ describe('deck facts: resolved class, against the engine reader on every corpus 
           const got = new Set([u.facts.component, ...u.facts.variant, ...u.facts.modifiers, ...u.facts.unrecognized]);
           if (!want.some((w) => w === u.facts.component)) got.delete('content'); // the default the engine appends
           assert.deepEqual([...got].sort(), [...expect].sort(), `${dir}/${f} slide ${i + 1}`);
+          // The lens tag, read in the adapter's one settings pass, equals the lens carrier's own read.
+          assert.deepEqual(u.facts.lens, recordLensCarrier.read(doc.unitText(i)).split(/\s+/).filter(Boolean).sort(), `${dir}/${f} slide ${i + 1} lens`);
         });
       }
     }
@@ -280,5 +283,116 @@ describe('deck facts: derived folds (§2.3)', () => {
   });
   it('FAILING ARM: a deck fact name is not a derived fact', () => {
     assert.deepEqual(derivedFact(doc, 'deck.size'), { unknown: true, catalog: CATALOG_VERSION });
+  });
+});
+
+// ── F4: the host API and watch(), with §4.1's semantics ───────────────────────
+
+const { createDeckFacts, factsStats, recordsFor } = await import('../../../lib/core/deck-facts.mjs');
+
+describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
+  const SRC = '---\nsize: hd\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{lens=exec} -->\n\n# A\n\n---\n\n## B\n\nwords here\n';
+  const step = (facts, edit) => {
+    const { doc, change } = facts.doc.type(edit(facts.doc.text));
+    return facts.advance(doc, change);
+  };
+  it('a watcher is called only when a watched answer moves, once per revision, with every name that moved', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    const calls = [];
+    facts.watch(['slides.shown', 'words.shown', 'deck.size'], {}, (moved) => calls.push(moved.map((m) => m.name)));
+    step(facts, (t) => `${t}\n---\n\n# C\n`); // a slide, no words
+    step(facts, (t) => t.replace('words here', 'words here too')); // words only
+    step(facts, (t) => t.replace('size: hd', 'size: square\nlang: fr')); // the deck size
+    step(facts, (t) => t.replace('lang: fr', 'lang: de')); // nothing watched moves
+    assert.deepEqual(calls, [['slides.shown'], ['words.shown'], ['deck.size']]);
+  });
+  it('the baseline is stored, not delivered; a move carries before and after', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    const calls = [];
+    facts.watch(['slides.shown'], {}, (moved, revision) => calls.push({ moved, revision }));
+    assert.equal(calls.length, 0);
+    const r = step(facts, (t) => `${t}\n---\n\n# C\n`);
+    assert.deepEqual(calls[0].moved, [{ name: 'slides.shown', before: { value: 2 }, after: { value: 3 } }]);
+    assert.equal(calls[0].revision, r.change.revision);
+    assert.deepEqual(r.moved, calls[0].moved);
+  });
+  it('a callback that edits the deck does not re-enter: its revision is delivered after, in order', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    const seen = [];
+    let edited = false;
+    facts.watch(['slides.shown'], {}, (moved) => {
+      seen.push(moved[0].after.value);
+      if (!edited) {
+        edited = true;
+        step(facts, (t) => `${t}\n---\n\n# D\n`);
+        seen.push('returned');
+      }
+    });
+    step(facts, (t) => `${t}\n---\n\n# C\n`);
+    assert.deepEqual(seen, [3, 'returned', 4]);
+  });
+  it('a lens watcher folds its lens; a deleted lens moves to absent', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    const calls = [];
+    facts.watch(['slides.shown'], { lens: 'exec' }, (moved) => calls.push(moved));
+    step(facts, (t) => t.replace('words here', 'more words')); // not a member
+    step(facts, (t) => t.replace('  exec: { label: "Exec", base: none }\n', ''));
+    assert.deepEqual(calls, [[{ name: 'slides.shown', lens: 'exec', before: { value: 1 }, after: { absent: true } }]]);
+  });
+  it('an unsubscribed watcher hears nothing; no watcher, no work', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    const stop = facts.watch(['slides.shown'], {}, () => assert.fail('unsubscribed'));
+    stop();
+    const before = factsStats.records;
+    step(facts, (t) => `${t}\n---\n\n# C\n`);
+    assert.equal(factsStats.records, before, 'nothing was computed for a name no one watches');
+  });
+  it('a watched key recomputes only the slide it edited', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    facts.watch(['words.shown'], {}, () => {});
+    const before = factsStats.records;
+    step(facts, (t) => t.replace('words here', 'words here now'));
+    assert.equal(factsStats.records - before, 1);
+  });
+  it('the fold records equal doc.facts() after every one of 300 random edits', () => {
+    let seed = 7;
+    const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648) % n);
+    const pieces = ['<!-- @meta{divider, carry} -->\n\n# Part\n', '# Plain\n\nwords', '<!-- @meta{kpi} -->\n\n## K\n\n- 1', '<!-- @meta{closing} -->\n\n# End\n', '## H\n\n![a](b.png)\n\n## H2\n'];
+    const facts = createDeckFacts(openDeck(`---\nclass: dark\n---\n\n${pieces.join('\n\n---\n\n')}\n`));
+    facts.watch(['words.shown', 'components'], {}, () => {});
+    for (let k = 0; k < 300; k++) {
+      const t = facts.doc.text;
+      const at = t.indexOf('---', 8) + 4 + rnd(Math.max(1, t.length - t.indexOf('---', 8) - 4));
+      const op = rnd(4);
+      const next = op === 0 ? `${t.slice(0, at)}\n\n---\n\n${pieces[rnd(pieces.length)]}\n${t.slice(at)}` : op === 1 ? `${t.slice(0, at)}${t.slice(Math.min(t.length, at + 1 + rnd(40)))}` : op === 2 ? `${t.slice(0, at)}x${t.slice(at)}` : t.replace('class: dark', rnd(2) ? 'class: dark' : 'class: print');
+      const { doc, change } = facts.doc.type(next);
+      facts.advance(doc, change);
+      const want = doc.facts().units.map((u) => [u.id, u.facts]);
+      const got = derivedFact(doc, 'slides.written').value;
+      assert.equal(got, want.length, `edit ${k}: slide count`);
+      assert.deepEqual(recordsFor(doc), want, `edit ${k}`);
+    }
+  });
+  it('cssModules is never watched on the typing path', () => {
+    assert.throws(() => createDeckFacts(openDeck(SRC)).watch(['cssModules'], {}, () => {}), /never watched on the typing path/);
+  });
+  it('get, setting and slide answer through the catalog, with the five states', () => {
+    const facts = createDeckFacts(openDeck('<!-- @meta{class="timeline-v2"} -->\n\n# A\n'));
+    assert.deepEqual(facts.get('slides.written'), { value: 1 });
+    assert.deepEqual(facts.get('deck.narrationVoice'), { unknown: true, catalog: CATALOG_VERSION });
+    assert.deepEqual(facts.get('uses', { component: 'content' }), { value: true });
+    assert.deepEqual(facts.setting('theme'), { absent: true });
+    const s = facts.slide(facts.doc.units[0].id);
+    assert.deepEqual(s.component, { unrecognized: true, raw: 'timeline-v2' });
+    assert.deepEqual(s.title, { value: 'A' });
+    assert.equal(facts.slide('s99~nope'), null);
+  });
+  it('style tokens come on request, never in the slide record (the costly scan, §4.1)', () => {
+    const facts = createDeckFacts(openDeck('<!-- @meta{kpi, class=dark} -->\n\n## K\n\n- 1 $x$\n'));
+    const id = facts.doc.units[0].id;
+    assert.equal('tokens' in facts.doc.facts().units[0].facts, false);
+    const t = facts.slide(id).tokens.value;
+    assert.ok(t.c.includes('kpi') && t.c.includes('dark') && t.c.includes('katex'), t.c.join(' '));
+    assert.deepEqual(t.panes, []);
   });
 });
