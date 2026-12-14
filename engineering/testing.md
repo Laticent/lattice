@@ -179,9 +179,9 @@ only the deploy can break: hosting, caching, paths and a file the deploy left ou
   Planned on the studio-watch line: the merge queue runs all of them.
 - **The weekly device pass** (`devices-weekly.yml`, Tuesdays) dispatches `platform-suites.yml` with the
   suites that cover the `devices` journeys: the live journeys in Windows Edge (`npm run test:live:edge`,
-  suite `studio-journeys-edge-windows`) and four iPhone Safari probes (undo, storage, photo, present).
-  Its failures land on the platform suites' own issue. iOS has no Studio journey probe yet
-  (`followups.d/4221-p2-ios-studio-journey-probe.md`).
+  suite `studio-journeys-edge-windows`) and four iPhone Safari probes (undo, present, and two nearby checks: chat storage, the photo check).
+  Its failures land on the platform suites' own issue. Gaps (J4 anywhere, J5 and J7 as written, J1, J2
+  and J8 on iPhone) are listed in the workflow header and `followups.d/4221-p2-ios-studio-journey-probe.md`.
 - **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
   names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
 - **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run

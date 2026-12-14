@@ -6,14 +6,16 @@ name: Devices weekly
 # supervisor's one re-run of a job that never started, and its "Nightly platform suites failed" issue all
 # apply unchanged. No email, no page.
 #
-# JOURNEY -> SUITE (iPhone unless named)
-#   J1 open, J2 text survives reload, J8 PDF  studio-journeys-edge-windows (Edge; iOS: none yet, see below)
-#   J3 undo, redo                             ios-safari-undo-iphone
-#   J5 storage holds what was written        ios-safari-chat-storage-iphone
-#   J7 import a picture                       ios-safari-photo-iphone
-#   J9 present                                ios-safari-present-landscape-iphone
-# Not on iOS yet: J1, J2, J4 and J8 need a Studio journey probe for the Simulator
-# (followups.d/4221-p2-ios-studio-journey-probe.md).
+# WHAT EACH SUITE COVERS (journeys from docs/e2e-live/journeys.ts; the owner asked for J1-J5 and J7-J9)
+#   studio-journeys-edge-windows        Edge: J1 open, J2 text survives reload, J8 PDF (and J6, J13: the
+#                                       `live` subset, docs/e2e-live/live-site.spec.ts)
+#   ios-safari-undo-iphone              iPhone: J3 undo and redo
+#   ios-safari-present-landscape-iphone iPhone: J9 present
+#   ios-safari-chat-storage-iphone      iPhone: chat threads survive a reload (storage, not J5 itself)
+#   ios-safari-photo-iphone             iPhone: the photo check on an added picture (near J7, not import)
+# NOT COVERED YET: J4 (switch, rename, delete decks) anywhere; J5 (two tabs, full storage, closed tab)
+# and J7 (import) as written; J1, J2 and J8 on iPhone; J3, J5, J7 and J9 in Edge.
+# followups.d/4221-p2-ios-studio-journey-probe.md tracks the gap.
 #
 # COST. The repository is public, so GitHub-hosted macOS and Windows minutes are free.
 on:
