@@ -544,7 +544,6 @@
     "docs/src/lib/editor-diagnostics.js::buildVocabSets#0": 16,
     "docs/src/lib/editor-diagnostics.js::findingsToDiagnostics#0": 47,
     "docs/src/lib/filo/history.fuzz.test.ts::fuzz#0": 59,
-    "docs/src/lib/filo/history.ts::commit#0": 16,
     "docs/src/lib/filo/narrow.ts::matches#0": 21,
     "docs/src/lib/filo/snapshot.ts::replaySnapshot#0": 19,
     "docs/src/lib/fluido/pack.ts::knuthPlass#0": 15,
