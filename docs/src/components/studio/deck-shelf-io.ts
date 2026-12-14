@@ -58,7 +58,29 @@ export function reset(): void {
  *  its write was still in flight, so a reload then lost the edit (studio-watch, followups 4219 p1). The next boot
  *  saves each again from the vault's text, as it does the boot cache's (`hydrate`). */
 export const UNSAVED_LS = 'lattice-studio-unsaved';
-type Kept = { text: string; base?: string };
+/** `by`: the Web Lock of the tab that kept it, held for that tab's life. Another tab leaves a copy whose owner still
+ *  lives alone, since that tab's own save is still landing, and replaying it there too would add the edit twice. */
+type Kept = { text: string; base?: string; by?: string };
+let tabLock: string | null | undefined;
+/** This tab's lock, taken on first use and held until the tab closes; null without Web Locks. */
+function heldTabLock(): string | null {
+	if (tabLock !== undefined) return tabLock;
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	if (!locks?.request) return (tabLock = null);
+	tabLock = `lattice-tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+	void locks.request(tabLock, () => new Promise<void>(() => {})).catch(() => {});
+	return tabLock;
+}
+/** The Web Locks held now by any tab of this browser; empty where the browser cannot say. */
+async function heldLocks(): Promise<Set<string>> {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	if (!locks?.query) return new Set();
+	try {
+		return new Set(((await locks.query()).held ?? []).map((l) => l.name ?? ''));
+	} catch {
+		return new Set();
+	}
+}
 function readUnsaved(): Record<string, Kept> {
 	const v = shelfOf().read<Record<string, Kept>>(UNSAVED_LS);
 	return v && typeof v === 'object' ? v : {};
@@ -71,7 +93,8 @@ function writeUnsaved(all: Record<string, Kept>): void {
 export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
 	if (!chains.has(left.id)) return;
 	const all = readUnsaved();
-	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}) };
+	const by = heldTabLock();
+	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}), ...(by ? { by } : {}) };
 	writeUnsaved(all);
 }
 /** A save of `id` with `source` landed: a kept copy of that text is in the vault now. */
@@ -212,7 +235,9 @@ export async function hydrate(): Promise<void> {
 	if (changed) shelfOf().saveIndex(index);
 	const cache = shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS);
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
-	const unsaved = readUnsaved();
+	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
+	const held = await heldLocks();
+	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id)?.text;

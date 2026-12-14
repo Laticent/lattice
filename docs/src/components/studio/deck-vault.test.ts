@@ -539,6 +539,40 @@ describe('the boot cache after a cut-off save', () => {
 		expect(mem.get(UNSAVED_LS)).toBeUndefined();
 		expect(await text(deckPath('deck-b'))).toBe(deckB);
 	});
+	it('leaves a kept copy alone while the tab that kept it lives (its own save is landing), and replays it once that tab is gone', async () => {
+		seedLegacy();
+		saveActiveDeck('deck-a', 0);
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		const realWrite = vault.write.bind(vault);
+		vault.write = (() => new Promise(() => {})) as never;
+		saveSource('deck-a', `${deckA}- kept by a live tab\n`, { fromShell: true });
+		saveActiveDeck('deck-b', 0);
+		await expect.poll(() => mem.get(UNSAVED_LS)).toBeTruthy();
+		vault.write = realWrite;
+		// The copy names its tab's lock, and that tab still holds it: a second tab opening now must not save it too.
+		const kept = JSON.parse(mem.get(UNSAVED_LS) as string);
+		kept['deck-a'].by = 'lattice-tab-alive';
+		mem.set(UNSAVED_LS, JSON.stringify(kept));
+		const nav = globalThis.navigator as unknown as { locks?: unknown };
+		const had = nav.locks;
+		Object.defineProperty(globalThis.navigator, 'locks', { value: { query: async () => ({ held: [{ name: 'lattice-tab-alive' }] }) }, configurable: true });
+		try {
+			reload();
+			await decksReady();
+			await deckVaultSettled();
+			expect(await text(deckPath('deck-a'))).toBe(deckA);
+			expect(JSON.parse(mem.get(UNSAVED_LS) as string)['deck-a'].text).toBe(`${deckA}- kept by a live tab\n`);
+		} finally {
+			Object.defineProperty(globalThis.navigator, 'locks', { value: had, configurable: true });
+		}
+		// That tab closed without its save landing: the next start replays the copy.
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- kept by a live tab\n`);
+		expect(mem.get(UNSAVED_LS)).toBeUndefined();
+	});
 	it('drops a kept copy the vault has moved past, and a save that landed leaves none behind', async () => {
 		seedLegacy();
 		saveActiveDeck('deck-a', 0);
