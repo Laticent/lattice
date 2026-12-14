@@ -310,6 +310,7 @@ jobs:
               # studio-smoke (#4195 skipped all three).
               - 'tools/build-*-core.js'
               - 'tools/lib/share-esm.js'
+              - 'tools/lib/lastra-closure.js'
               - 'tools/prepare.js'
               - '.github/workflows/ci.yml'
             # The exported player's no-JS controls, re-run in WebKit (`player-webkit`).
