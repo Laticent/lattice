@@ -214,39 +214,57 @@ export function revocations(text) {
           out.all = true;
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
-      } else if (strong && stopCounts(sentence)) {
+      } else if (strong) {
+        const how = stopClass(sentence);
+        if (how === 'talk') continue;
+        // A borderline stop holds like a stop (fail safe); `borderline` names it so the owner is asked.
+        if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
         if (GROUP.test(sentence)) out.group = true;
         else out.all = true;
       }
     }
   }
+  // Borderline only when nothing else in the message stops: with those sentences taken out, it holds nothing.
+  if (out.borderline) {
+    let rest = t;
+    for (const b of out.borderline) rest = rest.replace(b, ' ');
+    const r = revocations(rest);
+    if (r.all || r.group || r.prs.size) delete out.borderline;
+  }
   return out;
 }
 
 /**
- * Whether a clear stop in a sentence that names no PR is a stop at all (owner's pick A, 2026-12-14: the
- * design note "in the library save and cancel might make sense, …" revoked live merge words). It fails
- * safe: every stop counts, except a stop word used as a NAME for a word or a button:
- *   - after "called", "labeled" or "word";
- *   - before "button", "option", "label" or "key" ("the stop button");
- *   - after "and", "or" or "say" AND before "might", "could", "would", "makes" or "or" ("save and cancel
- *     might …", "say cancel or apply"). Either half alone is still a stop: "I think cancel might be
- *     best", "let us hold or skip it" (checker, 2026-12-14).
- * A sentence stops when any one of its stop words counts. PURE.
+ * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
+ * 2026-12-14, then "anything borderline gets put to me for clarification"). PURE and deterministic.
+ *   - talk: every stop word in it is used as a NAME: after "called", "labeled" or "word"; before
+ *     "button", "option", "label" or "key" ("the stop button"); or listed after a content word and
+ *     "and/or/say" with a modal after it ("save and cancel might make sense", "say cancel or apply").
+ *   - borderline: the listed shape, but with no content word before the "and/or" ("ok and stop would
+ *     be good", "or wait could you"). It holds like a stop, and the owner is asked.
+ *   - stop: anything else. A sentence takes its strongest reading: one real stop makes it a stop.
  */
 const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
 const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
 const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
 const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
-function stopCounts(sentence) {
+/** A word before "and/or" that says the list is talk, not an interjection: "save and cancel". */
+const LIST_HEAD = /(?:^|\s)(?!(?:ok|okay|yes|yeah|no|so|and|or|but|then|hmm|well|please|pls|hey|sure|right|fine|thanks)\b)[a-z][\w'-]*\s+(?:and|or)\s+$/i;
+export function stopClass(sentence) {
   const re = new RegExp(CLEAR_STOP.source, 'gi');
+  let worst = 'talk';
   for (const m of sentence.matchAll(re)) {
     const before = sentence.slice(0, m.index);
     const after = sentence.slice(m.index + m[0].length);
-    const named = STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after) || (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after));
-    if (!named) return true;
+    if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
+    if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
+      if (/\bsays?\s+$/i.test(before) || LIST_HEAD.test(before)) continue;
+      worst = 'borderline';
+      continue;
+    }
+    return 'stop';
   }
-  return false;
+  return worst;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */

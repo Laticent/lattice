@@ -572,39 +572,57 @@ function revocations(text) {
           out.all = true;
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
-      } else if (strong && stopCounts(sentence)) {
+      } else if (strong) {
+        const how = stopClass(sentence);
+        if (how === 'talk') continue;
+        // A borderline stop holds like a stop (fail safe); `borderline` names it so the owner is asked.
+        if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
         if (GROUP.test(sentence)) out.group = true;
         else out.all = true;
       }
     }
   }
+  // Borderline only when nothing else in the message stops: with those sentences taken out, it holds nothing.
+  if (out.borderline) {
+    let rest = t;
+    for (const b of out.borderline) rest = rest.replace(b, ' ');
+    const r = revocations(rest);
+    if (r.all || r.group || r.prs.size) delete out.borderline;
+  }
   return out;
 }
 
 /**
- * Whether a clear stop in a sentence that names no PR is a stop at all (owner's pick A, 2026-12-14: the
- * design note "in the library save and cancel might make sense, …" revoked live merge words). It fails
- * safe: every stop counts, except a stop word used as a NAME for a word or a button:
- *   - after "called", "labeled" or "word";
- *   - before "button", "option", "label" or "key" ("the stop button");
- *   - after "and", "or" or "say" AND before "might", "could", "would", "makes" or "or" ("save and cancel
- *     might …", "say cancel or apply"). Either half alone is still a stop: "I think cancel might be
- *     best", "let us hold or skip it" (checker, 2026-12-14).
- * A sentence stops when any one of its stop words counts. PURE.
+ * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
+ * 2026-12-14, then "anything borderline gets put to me for clarification"). PURE and deterministic.
+ *   - talk: every stop word in it is used as a NAME: after "called", "labeled" or "word"; before
+ *     "button", "option", "label" or "key" ("the stop button"); or listed after a content word and
+ *     "and/or/say" with a modal after it ("save and cancel might make sense", "say cancel or apply").
+ *   - borderline: the listed shape, but with no content word before the "and/or" ("ok and stop would
+ *     be good", "or wait could you"). It holds like a stop, and the owner is asked.
+ *   - stop: anything else. A sentence takes its strongest reading: one real stop makes it a stop.
  */
 const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
 const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
 const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
 const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
-function stopCounts(sentence) {
+/** A word before "and/or" that says the list is talk, not an interjection: "save and cancel". */
+const LIST_HEAD = /(?:^|\s)(?!(?:ok|okay|yes|yeah|no|so|and|or|but|then|hmm|well|please|pls|hey|sure|right|fine|thanks)\b)[a-z][\w'-]*\s+(?:and|or)\s+$/i;
+function stopClass(sentence) {
   const re = new RegExp(CLEAR_STOP.source, 'gi');
+  let worst = 'talk';
   for (const m of sentence.matchAll(re)) {
     const before = sentence.slice(0, m.index);
     const after = sentence.slice(m.index + m[0].length);
-    const named = STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after) || (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after));
-    if (!named) return true;
+    if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
+    if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
+      if (/\bsays?\s+$/i.test(before) || LIST_HEAD.test(before)) continue;
+      worst = 'borderline';
+      continue;
+    }
+    return 'stop';
   }
-  return false;
+  return worst;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
@@ -880,7 +898,10 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
         why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
       }
     } else {
-      why = withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+      const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
+      why = held
+        ? `held: borderline stop word, ask the owner: "${held}"`
+        : withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
     }
     // A word on an old head does not block afk on a regraded new one (the regraded-head rule).
     if (afkNow && words.includes(afkNow)) {
@@ -899,10 +920,31 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     return { merge: [...new Set(approvals(rows, pr).map((a) => a.uuid).filter(Boolean))], afk: afkEvent(rows, now) };
   }
 
+  /**
+   * The sentence of the owner's latest stop on #pr when that stop was borderline (words.mjs `stopClass`),
+   * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
+   */
+  function borderlineHold(rows, pr) {
+    const questions = mergeQuestions(rows);
+    let last = null;
+    for (const o of ownerTexts(rows)) {
+      if (!o.typed && !o.stopOnly) continue;
+      const r = o.stop || revocations(o.text);
+      const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
+      const inGroup = r.group && (q ? q.prs.some((x) => x.pr === pr) : true);
+      if ((r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr)) last = r;
+    }
+    return last?.borderline?.[0] || '';
+  }
+
   /** Why the owner's own word does not cover #pr at its current head, or ''. */
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    if (at === null) {
+      const held = borderlineHold(rows, pr);
+      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
     let pushed;
     try {
@@ -1011,7 +1053,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     return afkCardReason(facts || { comments: [] }, pr);
   }
 
-  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
+  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
 }
 
 // ── tools/cabina/gates/owner-merge-gate.mjs ──
@@ -1058,7 +1100,7 @@ export const AFK_NEVER = [
 ];
 
 const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, ownerLogins: OWNER_LOGINS, afkNever: AFK_NEVER, afkHours: AFK_HOURS });
-export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
+export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
 export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };

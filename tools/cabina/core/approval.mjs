@@ -174,7 +174,10 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
         why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
       }
     } else {
-      why = withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+      const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
+      why = held
+        ? `held: borderline stop word, ask the owner: "${held}"`
+        : withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
     }
     // A word on an old head does not block afk on a regraded new one (the regraded-head rule).
     if (afkNow && words.includes(afkNow)) {
@@ -193,10 +196,31 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
     return { merge: [...new Set(approvals(rows, pr).map((a) => a.uuid).filter(Boolean))], afk: afkEvent(rows, now) };
   }
 
+  /**
+   * The sentence of the owner's latest stop on #pr when that stop was borderline (words.mjs `stopClass`),
+   * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
+   */
+  function borderlineHold(rows, pr) {
+    const questions = mergeQuestions(rows);
+    let last = null;
+    for (const o of ownerTexts(rows)) {
+      if (!o.typed && !o.stopOnly) continue;
+      const r = o.stop || revocations(o.text);
+      const q = questions.filter((x) => !(x.at > o.msgAt)).at(-1);
+      const inGroup = r.group && (q ? q.prs.some((x) => x.pr === pr) : true);
+      if ((r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr)) last = r;
+    }
+    return last?.borderline?.[0] || '';
+  }
+
   /** Why the owner's own word does not cover #pr at its current head, or ''. */
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    if (at === null) {
+      const held = borderlineHold(rows, pr);
+      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
     let pushed;
     try {
@@ -305,5 +329,5 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
     return afkCardReason(facts || { comments: [] }, pr);
   }
 
-  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
+  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
 }

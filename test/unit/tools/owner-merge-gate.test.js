@@ -658,3 +658,19 @@ test('talk about a stop word is not a stop; a real stop still is (gap 5, owner p
     assert.equal(live([typed('merge #3810'), typed(t, T1)], 3810), false, t);
   }
 });
+
+test('a borderline stop holds and names the sentence for the owner; a clear stop or talk does not (owner, 2026-12-14)', () => {
+  // The failing arm: before the three-way split these were either talk (merged anyway) or a plain stop.
+  for (const t of ['ok and stop would be good', 'yes and wait might be smart', 'or wait could you']) {
+    const r = g.revocations(t);
+    assert.equal(r.all, true, `${t}: holds like a stop`);
+    assert.deepEqual(r.borderline, [t], `${t}: named for the owner`);
+  }
+  assert.equal(g.revocations('ok and stop would be good. stop.').borderline, undefined, 'a clear stop beside it is a plain stop');
+  assert.equal(g.revocations('in the library save and cancel might make sense, in other places apply makes sense').all, false, 'talk');
+  const row = (text, timestamp, uuid) => ({ ...typed(text, timestamp), uuid });
+  const rows = [row('merge #3810', T0, 'w1'), row('ok and stop would be good', T1, 'b1')];
+  const why = g.armDecision({ rows, pr: 3810, words: ['w1'], pushedAt: () => Date.parse(T0) - 1 });
+  assert.equal(why, 'held: borderline stop word, ask the owner: "ok and stop would be good"');
+  assert.equal(g.borderlineHold([row('merge #3810', T0, 'w1'), row('stop', T1, 's1')], 3810), '', 'a clear stop is not borderline');
+});
