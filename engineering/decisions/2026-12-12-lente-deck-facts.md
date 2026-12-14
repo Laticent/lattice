@@ -649,7 +649,7 @@ the typing path (§4.1); F5 may index `defines` per slide so a one-slide edit re
 | A fold, deck or lens | ≤ 0.1 / ≤ 0.2 ms p95 |
 | A watch dispatch, 20 watchers | ≤ 0.1 / ≤ 0.2 ms p95 |
 | `cssModules` on request | ≤ 15 / ≤ 120 ms p50 |
-| `type()` with four watched facts (not `cssModules`) | inside 2026-12-11 §7's gate (≤ 2 / ≤ 4.5 ms p95): a watched edit adds at most recompute + fold + dispatch, about 0.15 ms at 1,000 slides |
+| A watched key's facts share: four watched facts (not `cssModules`), `advance()` after the key's `type()` | ≤ 0.6 / ≤ 0.6 ms p95; the keystroke keeps its own 2026-12-11 §7 gate (≤ 2 / ≤ 4.5 ms p95). The owner split the combined gate on 2026-12-14 (#4141): the keystroke alone used 3.3 to 4.15 ms of 4.5 at p95, so the combined number flipped on noise |
 
 With no watcher, facts cost nothing on the typing path.
 

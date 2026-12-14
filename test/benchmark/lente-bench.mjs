@@ -42,7 +42,7 @@ export const LENTE_BUDGETS = Object.freeze({
   'lente · apply() one op · 100 slides': 2,
   'lente · apply() one op · 1,000 slides': 8,
   // The deck facts gates (engineering/decisions/2026-12-12-lente-deck-facts.md §6): all facts cold at the median, the rest
-  // at p95, each the median of five runs. A key with four watched facts stays inside §7's type() gate.
+  // at p95, each the median of five runs.
   'facts · all cold (p50) · 100 slides': 5,
   'facts · all cold (p50) · 1,000 slides': 40,
   'facts · one slide recomputed · 100 slides': 0.2,
@@ -51,8 +51,10 @@ export const LENTE_BUDGETS = Object.freeze({
   'facts · a fold · 1,000 slides': 0.2,
   'facts · watch dispatch, 20 watchers · 100 slides': 0.1,
   'facts · watch dispatch, 20 watchers · 1,000 slides': 0.2,
-  'facts · type() + 4 watched facts · 100 slides': 2,
-  'facts · type() + 4 watched facts · 1,000 slides': 4.5,
+  // The owner's answer on #4141 (2026-12-14, through the command center): the keystroke keeps its own §7 gate (the
+  // `lente · type()` rows), and the facts' share of a watched key gets its own, 0.6 ms.
+  'facts · a watched key, the facts share · 100 slides': 0.6,
+  'facts · a watched key, the facts share · 1,000 slides': 0.6,
   'facts · cssModules on request (p50) · 100 slides': 15,
   'facts · cssModules on request (p50) · 1,000 slides': 120,
 });
@@ -257,16 +259,15 @@ function factsRows(facts, openDeck, text) {
       }
       return out.slice(2);
     }, 0.5],
-    // One key as a host with four watched facts pays it: type(), then advance().
-    ['type() + 4 watched facts', (_r) => {
+    // The facts' share of one key, as a host with four watched facts pays it: `advance()` after the key's `type()`
+    // (untimed: that is the keystroke's own row). The edited slide's record, the folds, the diffs and the call.
+    ['a watched key, the facts share', (_r) => {
       const host = facts.createDeckFacts(openDeck(text));
       host.watch(NAMES, {}, () => {});
       const out = [];
       for (let k = 0; k < N + 20; k++) {
-        const ms = time(() => {
-          const { doc: next, change } = nudge(host.doc, k);
-          host.advance(next, change);
-        });
+        const { doc: next, change } = nudge(host.doc, k);
+        const ms = time(() => host.advance(next, change));
         if (k >= 20) out.push(ms);
       }
       return out;
