@@ -2,9 +2,17 @@
 // write queue, and the move's hand-overs. The synchronous half, and the guard, are in studio-store.ts.
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
 
+import type { Change } from '@/lib/vault';
 import type { DeckVault } from './deck-vault';
 import { DECKS } from './decks';
-import { decksReady, shelfInternals as S, SRC_PREFIX, titleFromSource } from './studio-store';
+import { DECK_LIST_EVENT, decksReady, deleteDeck, shelfInternals as S, SRC_PREFIX, titleFromSource } from './studio-store';
+
+/** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
+ *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
+function listChanged(removed?: string): boolean {
+	if (typeof dispatchEvent !== 'function') return false;
+	return !dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
+}
 
 let engineP: Promise<DeckVault | null> | null = null;
 /** This tab's one deck engine (null with no vault). The move uses it too, so the tab holds one Web Lock slot. */
@@ -91,8 +99,11 @@ function heardDeck(id: string, text: string, from?: string): void {
 	if (e?.text === text) return;
 	const base = from ?? e?.base ?? text;
 	const active = S.loadActiveDeck()?.deckId === id;
+	const title = S.listTitleOf(text);
+	const retitled = e !== undefined && S.listTitleOf(e.text) !== title;
 	S.shelf.set(id, { text, base: active && S.mergedListeners.size ? base : text });
-	S.recordListTitles({ [id]: [JSON.stringify(text).length, S.listTitleOf(text)] });
+	S.recordListTitles({ [id]: [JSON.stringify(text).length, title] });
+	if (retitled) listChanged(); // another device renamed it: the list shows the new name
 	if (active) {
 		S.writeBootCache(id);
 		for (const fn of S.mergedListeners) fn({ deckId: id, from: base, text });
@@ -114,7 +125,7 @@ export async function hydrate(): Promise<void> {
 	// load, #33). What the watch hears while the read runs waits in `heardEarly` and is read once the shelf is built.
 	const heardEarly = new Set<string>();
 	let live = false;
-	const onChange = (id: string) => {
+	const onChange = (id: string, op: Change['op'] = 'write') => {
 		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
@@ -124,6 +135,12 @@ export async function hydrate(): Promise<void> {
 			.then((t) => {
 				if (chains.has(id) || S.shelf.get(id)?.text !== seen) return;
 				if (t !== null && S.isVaultDeck(id) && !S.hasLegacySource(id)) heardDeck(id, t);
+				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
+				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
+				else if (t === null && op === 'remove' && S.isVaultDeck(id) && !S.hasLegacySource(id) && S.loadIndex().some((x) => x.id === id)) {
+					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here.
+					if (!listChanged(id)) deleteDeck(id);
+				}
 				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
 				// which gives it an index entry.
 				else if (t !== null && !S.hasLegacySource(id) && !S.loadIndex().some((x) => x.id === id)) rehydrateSoon();
@@ -132,8 +149,8 @@ export async function hydrate(): Promise<void> {
 	};
 	stopWatch?.();
 	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
-	const stop = dv.watch((id) => {
-		if (live) onChange(id);
+	const stop = dv.watch((id, c) => {
+		if (live) onChange(id, c.op);
 		else heardEarly.add(id);
 	});
 	stopWatch = stop;
@@ -171,7 +188,10 @@ export async function hydrate(): Promise<void> {
 			changed = true;
 		}
 	}
-	if (changed) S.saveIndex(index);
+	if (changed) {
+		S.saveIndex(index);
+		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
+	}
 	const cache = S.read<{ id?: string; base?: string }>(S.BOOT_SRC_LS);
 	for (const [id, text] of texts) {
 		if (S.hasLegacySource(id)) continue;
@@ -195,7 +215,15 @@ export async function hydrate(): Promise<void> {
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
 		pagehideOn = true;
-		addEventListener('pagehide', () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
+		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
+		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
+		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});
+		addEventListener('pagehide', promote);
+		if (typeof document !== 'undefined') {
+			document.addEventListener('visibilitychange', () => {
+				if (document.visibilityState === 'hidden') promote();
+			});
+		}
 	}
 }
 

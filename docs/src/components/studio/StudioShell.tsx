@@ -192,7 +192,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2564,6 +2564,30 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored });
 	}, []);
 
+	// SYNC, NO REFRESH (S6c): sync brought a deck from another device, or another device deleted one. The list shows it
+	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
+	React.useEffect(() => {
+		const onList = (e: Event) => {
+			const removed = (e as CustomEvent<{ removed?: string }>).detail?.removed;
+			if (!removed) return setDecks(loadDeckList());
+			e.preventDefault(); // this Studio takes the removal on itself
+			const open = removed === deckIdRef.current && sourceOwnerRef.current === removed;
+			// Typed here and not saved yet: the edits keep the deck. Saving them writes the whole text (a deck with no files
+			// saves as a new base, deck-vault.ts), and sync brings the deck back on every device (lib/drive-sync/README.md,
+			// Deletes). Nothing typed here is lost to a delete made elsewhere.
+			if (open && sourceRef.current !== loadSource(removed)) {
+				flushNowRef.current();
+				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				return;
+			}
+			deleteDeckStore(removed);
+			filoDropRef.current(removed);
+			afterDeckGoneRef.current(removed);
+			if (open) notify('Another device deleted this deck.', { description: 'Google Drive keeps it in its trash for 30 days.' });
+		};
+		window.addEventListener(DECK_LIST_EVENT, onList);
+		return () => window.removeEventListener(DECK_LIST_EVENT, onList);
+	}, []);
 	const decksClearedRef = React.useRef(false);
 	React.useEffect(() => {
 		const onCleared = () => { decksClearedRef.current = true; };
@@ -2781,6 +2805,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			saveSourceGuarded(deck.id, latest);
 		}
 	}, [deck.id, saveSourceGuarded, hub]);
+	const flushNowRef = React.useRef(flushActiveDeck);
+	flushNowRef.current = flushActiveDeck;
 	// The backup path (workspace-backup.packWorkspace → requestSourceFlush) asks
 	// for an immediate write-through, so a download can't race the 400ms timer
 	// above — without this, a JUST-edited built-in deck could drop out of the
@@ -3821,30 +3847,43 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				}
 			})
 			.catch(() => {});
+		afterDeckGone(id);
+		notify('Deck deleted.');
+	}
+	/** The deck list after a deck went (deleted here, or by sync from another device): the open deck moves to the first
+	 *  one left. */
+	function afterDeckGone(id: string) {
 		const list = loadDeckList();
 		setDecks(list);
 		if (id === deck.id) {
 			const next = list[0] ?? DECKS[0];
 			sourceOwnerRef.current = next.id;
 			setDeck(next);
-			const open = () => {
-				if (deckIdRef.current !== next.id) return;
+			const show = () => {
 				const text = deckSourceFor(next);
 				setSource(text, LOAD);
 				goToChunk(0, { after: text });
 				setMobilePane(bootPhonePane(text));
 			};
-			// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
-			// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-			// A save of it meanwhile is refused by the shelf's guard.
-			if (deckLoaded(next.id)) open();
+			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
+			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
+			// deck's id, and the next keystroke saved it over that deck (S6c, found by drive-sync-live.spec.ts).
+			if (deckLoaded(next.id)) show();
 			else {
+				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
+				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
+				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
 				setSource('', LOAD);
-				void decksReady().then(open).catch(() => {});
+				void decksReady()
+					.then(() => {
+						if (deckIdRef.current === next.id) show();
+					})
+					.catch(() => {});
 			}
 		}
-		notify('Deck deleted.');
 	}
+	const afterDeckGoneRef = React.useRef(afterDeckGone);
+	afterDeckGoneRef.current = afterDeckGone;
 	function applyPalette(name: string) {
 		setPalette(name);
 		// Persist to a Studio-scoped key (not the shared docs key) so the choice

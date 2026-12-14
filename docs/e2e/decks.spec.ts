@@ -1,4 +1,4 @@
-import { deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test } from './studio-fixture';
+import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test, waitForStudioPaint } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the
 // switcher title are the oracles, asserted relative to the seeded deck set.
@@ -51,4 +51,30 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its row reads "No slides" until the first keystroke.
 	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No slides');
 	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(firstCount as string);
+});
+
+// Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
+// under the next deck's id (a check of the deck ref that could not pass before the switch committed), so the next
+// save wrote it over that deck (S6c; StudioShell `afterDeckGone`).
+test('deleting the open deck opens the next deck with its own text, and saves nothing over it', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expectNotice(page, 'New deck created');
+	await appendToEditor(page, '# Doomed deck\n\n- delete me');
+	await expect.poll(() => deckEditorText(page)).toContain('delete me');
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first().hover();
+	await page.getByRole('button', { name: 'Delete Doomed deck' }).click();
+	await expectNotice(page, 'Deck deleted');
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await expect.poll(() => deckEditorText(page)).not.toContain('delete me');
+	const shown = (await deckEditorText(page)) ?? '';
+	expect(shown.length).toBeGreaterThan(0);
+	// What the next deck stores is its own text, not the deleted one's: a reload shows the same.
+	await page.reload();
+	await waitForStudioPaint(page);
+	await expect.poll(() => deckEditorText(page)).toBe(shown);
+	expect(await deckEditorText(page)).not.toContain('delete me');
 });

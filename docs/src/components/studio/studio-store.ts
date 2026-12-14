@@ -1087,6 +1087,9 @@ export function clearAllDecks(): void {
  *  every saveSource call for the rest of its lifetime (it's about to be
  *  torn down by a reload anyway; see clearAllDecks above for why this exists). */
 export const DECKS_CLEARED_EVENT = 'lattice:decks-cleared';
+/** Fired when the deck list changed under the open Studio: sync brought a deck (`detail` empty) or another device deleted
+ *  one (`detail.removed`), so the list and the open deck follow with no reload (S6c, deck-shelf-io.ts). */
+export const DECK_LIST_EVENT = 'lattice:deck-list';
 
 // ── Version history (checkpoints) ──────────────────────────────────────────
 // Stored in IndexedDB behind a synchronous cache, with failed writes reported rather

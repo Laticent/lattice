@@ -7,8 +7,9 @@ import { Tip } from '@/components/ui/tooltip';
 import { joinBase } from '@/lib/base-url.mjs';
 import { type AccountState, driveAccount, type Person } from '@/lib/drive-auth/account';
 import { cn } from '@/lib/utils';
-import { driveSync, type StudioSync, wireDriveSync } from './drive-sync';
+import { driveSync, type StudioSync, savedAt, wireDriveSync } from './drive-sync';
 import { initials } from './live/live-model';
+import { savedLine } from './storage-copy';
 
 // The Library's account chip (design §7 and §4.2 of engineering/decisions/2026-11-22-local-first-drive-storage.md;
 // slice 5). Its own module, loaded only when the Drive flag is on, so no one else pays for it. It shows who is
@@ -191,6 +192,7 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 
 	const paused = state.phase === 'paused';
 	const words = state.phase === 'connected' ? syncLine(sync) : PHASE_WORDS[state.phase];
+	const saved = savedLine(sync.leader ? (sync.savedAt ?? savedAt()) : savedAt(), state.phase, sync.phase);
 	const trouble = state.phase === 'connected' && (sync.phase === 'quota' || sync.phase === 'folder-missing' || sync.phase === 'update-required' || sync.phase === 'error' || sync.phase === 'offline');
 	return (
 		<>
@@ -234,6 +236,11 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 							<span className="text-[11.5px] leading-snug text-muted-foreground" data-drive-status>
 								{state.error ?? words}
 							</span>
+							{saved && (
+								<span className="text-[11.5px] leading-snug text-muted-foreground" data-drive-saved>
+									{saved}
+								</span>
+							)}
 						</span>
 					</DropdownMenuLabel>
 					<DropdownMenuSeparator />

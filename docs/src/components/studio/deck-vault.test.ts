@@ -611,6 +611,16 @@ describe('history that sync can merge (the inversion review)', () => {
 		const back = await new DeckVault({ vault, slot: 1 }).moveIn('d', '# N\n\n- vault text\n- old tab\n');
 		expect(back).toBe('# N\n\n- vault text\n- old tab\n');
 	});
+	it('a save to a deck whose files went (another device deleted it while it was open here) keeps the whole text (S6c)', async () => {
+		const a = new DeckVault({ vault, slot: 0 });
+		await a.save('d', '', '# N\n\n- one\n- two\n');
+		await a.syncRemove('d'); // sync heard the other device's delete
+		// The editor still shows the deck and saves what the person typed since: the whole text comes back, not only the
+		// typed line, which a three-way merge from the old text onto an empty doc would leave.
+		await a.save('d', '# N\n\n- one\n- two\n', '# N\n\n- one\n- two\n- typed after\n');
+		expect(await a.readDeck('d')).toBe('# N\n\n- one\n- two\n- typed after\n');
+		expect(await new DeckVault({ vault, slot: 1 }).fullText('d')).toBe('# N\n\n- one\n- two\n- typed after\n');
+	});
 	it('reads a deck.md with CRLF and a BOM as LF text with no BOM', async () => {
 		await vault.write(deckPath('w'), '\uFEFF# W\r\n- one\r\n');
 		const dv = new DeckVault({ vault, slot: 0 });

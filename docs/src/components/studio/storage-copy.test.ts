@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Where the decks are, in words true with Drive sync on and off (§9.1 of the local-first storage design).
 import { beforeEach, describe, expect, it } from 'vitest';
-import { backupNudgeLine, decksLiveLine, driveConnected, storedHereLine } from './storage-copy';
+import { backupNudgeLine, decksLiveLine, driveConnected, savedLine, savedTime, storedHereLine } from './storage-copy';
 
 const m = new Map<string, string>();
 (globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'clear'> }).localStorage = {
@@ -44,5 +44,18 @@ describe('storage copy', () => {
 		const stored = storedHereLine();
 		expect(stored).not.toMatch(/Nothing here reaches a server|local to this device/);
 		expect(stored).toMatch(/deletes them on your other devices/);
+	});
+
+	it('says when Drive last held every edit, and while sync is stopped, that later edits wait here (S6c)', () => {
+		const now = new Date(2026, 11, 14, 15, 50).getTime();
+		const at = new Date(2026, 11, 14, 15, 42).getTime();
+		expect(savedTime(at, now, 'en-US')).toBe('3:42 PM');
+		expect(savedTime(new Date(2026, 11, 12, 9, 5).getTime(), now, 'en-US')).toBe('Dec 12, 9:05 AM');
+		expect(savedLine(null, 'connected', 'synced', now, 'en-US')).toBeNull();
+		expect(savedLine(at, 'connected', 'synced', now, 'en-US')).toBe('Saved to Drive at 3:42 PM');
+		expect(savedLine(at, 'connected', 'syncing', now, 'en-US')).toBe('Saved to Drive at 3:42 PM');
+		for (const [phase, sync] of [['paused', 'off'], ['connected', 'offline'], ['connected', 'quota'], ['connected', 'error'], ['mismatch', 'off']]) {
+			expect(savedLine(at, phase, sync, now, 'en-US')).toBe('Saved to Drive at 3:42 PM · edits after that stay in this browser until sync resumes');
+		}
 	});
 });
