@@ -69,9 +69,10 @@ produce the slides we expect, with the page count we expect.
 - **One engine.** Integration renders with Chromium only. WebKit and Gecko layout is not exercised.
   One exception, nightly only: `npm-plugin-export-check` (`test/integration/export-nightly/`, run by
   `test:integration:nightly`) drives WebKit and Firefox through docs' Playwright, and an engine that
-  cannot start fails it rather than skipping. A fresh sandbox has neither, so install them first:
-  `node docs/node_modules/playwright-core/cli.js install-deps webkit firefox && node docs/node_modules/playwright-core/cli.js install webkit firefox`,
-  then run it with `LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`.
+  cannot start fails it rather than skipping. Off CI it installs whichever of the two the docs copy
+  of Playwright lacks before it starts (`ensureEngines` in `docs/scripts/e2e-ensure-browsers.mjs`, the
+  e2e suite's installer), so a fresh sandbox runs it as is; on CI, where `integration-nightly.yml`
+  installs them, it only checks.
 - **Linux only.** The per-PR runners are Linux. Font fallback, file-system case rules and sandboxing
   differ on macOS and Windows.
 - **No user.** Nobody types, taps or scrolls. Interaction is out of scope here.
@@ -174,9 +175,10 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
 - **Assert on work done, not on milliseconds.** Count calls, nodes or bytes
   (`test/helpers/work-count.js`). Speed belongs to `npm run bench` (F1, #19).
 - **Fail a child process on a hang, not on a total.** Run a Node child through `runNode` (async) or
-  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU of the child's whole process tree,
-  Chromium included, and fails a tree that spins or sits idle, never a slow one. A `lattice.js` export takes
-  `EXPORT_WATCH` (F4).
+  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU and disk reads of the child's whole
+  process tree, Chromium included, and fails a tree that spins or sits idle, never a slow one. Disk reads count
+  because a process waiting on a slow disk uses no CPU: a cold export on a CI runner was killed as hung for that
+  (#4162). A `lattice.js` export takes `EXPORT_WATCH` (F4).
 - **Read state after it settles.** Await the state you need, then assert; compare only what the test
   is about (F3).
 - **Own your inputs.** Seed every random draw and print the seed (F5). Stub the network (F6). Give

@@ -163,6 +163,7 @@ import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progres
 import { ReshapePicker } from './ReshapePicker';
 import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
+import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -190,7 +191,7 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, menuBodyPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
@@ -257,6 +258,8 @@ const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ defa
 const FindBar = React.lazy(() => import('./FindBar'));
 const LayoutMenuHost = React.lazy(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
 const ClipNotice = React.lazy(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
+// The review of an edit made outside Lattice (Drive sync, §6.4): loaded only behind the Drive flag.
+const OutsideReviewHost = React.lazy(() => import('./OutsideReview'));
 // The slide map is loaded when the reader first turns it on (the eager bundle is budgeted).
 const StudioMap = React.lazy(() => import('./StudioMap'));
 const ReadArticle = React.lazy(() => import('./ReadArticle').then((m) => ({ default: m.ReadArticle })));
@@ -1422,8 +1425,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Every surface a StudioDrawer row can launch. The drawer comes back when the LAST of
 	// them closes — see `drawerPendingReturn` above for why this is a set, not a wrapper.
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
-	// re-springs the drawer on top of it the moment it opens.
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen;
+	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
+	// as it closes (Advanced › Crash reports › View).
+	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen || crashOpen;
 	React.useEffect(() => {
 		if (!drawerPendingReturn || drawerChildOpen) return;
 		setDrawerPendingReturn(false);
@@ -1913,6 +1917,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The Library photos the editor completes `asset:` against. Read when you type an image reference: the registry (and the
 	// shelf) load on that first use, scoped to the OPEN deck so its own photos are offered beside the shared ones.
 	const deckIdRef = React.useRef(deck.id);
+	// Behind the Drive flag (lib/drive-auth/account-store.ts DRIVE_FLAG_KEY), read once: the outside-edit review mounts.
+	const [driveOn] = React.useState(() => {
+		try {
+			return localStorage.getItem('lattice:drive') === 'on';
+		} catch {
+			return false; // storage blocked: no Drive either
+		}
+	});
 	deckIdRef.current = deck.id;
 	// The spend ledger books each charge under the open deck, so the chat can say what THIS deck has cost.
 	React.useEffect(() => setSpendDeck(deck.id), [deck.id]);
@@ -3402,6 +3414,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setDeckName = (v: string) => settingsWrite('Deck name', (s) => writeFrontMatterLine(s, 'title', v.trim() || null));
 	const setHeaderText = (v: string) => settingsWrite('Header', (s) => writeFrontMatterLine(s, 'header', v.trim() || null));
 	const setFooterText = (v: string) => settingsWrite('Footer', (s) => writeFrontMatterLine(s, 'footer', v.trim() || null));
+	// The deck's `author:`: export metadata only (PDF Author, the HTML author meta), never on a slide. The field
+	// offers the signed-in Google name (account-store `accountName`, '' when signed out or the Drive flag is off).
+	const deckAuthorText = getFrontMatter(source, 'author') ?? '';
+	// Loaded after first paint, not imported: the account store would add about 1 KB to the Studio's eager JS
+	// (check:route-budget). Read again when the tab regains focus, so a sign-in elsewhere shows up on return.
+	const [accountNameText, setAccountNameText] = React.useState('');
+	React.useEffect(() => {
+		let live = true;
+		const read = () => void import('../../lib/drive-auth/account-store').then((m) => { if (live) setAccountNameText(m.accountName()); }).catch(() => {});
+		read();
+		window.addEventListener('focus', read);
+		return () => { live = false; window.removeEventListener('focus', read); };
+	}, []);
+	const setDeckAuthor = (v: string) => settingsWrite('Author', (s) => writeFrontMatterLine(s, 'author', v.replace(/\s+/g, ' ').trim() || null));
 	// The deck's TERM registry, `terms:`, as one list (2026-11-16-terms-registry.md). Committing writes
 	// the one `terms:` block, losslessly, through the settings funnel (Undo toast + reactivity).
 	const terms = React.useMemo(() => termEntries(fm), [fm]);
@@ -3435,6 +3461,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setMobilePane(bootPhonePane(text));
 		}
 		setView('compose');
+	}
+	// A pick from the deck menu closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a
+	// `flushSync` and closes the menu only after it returns, so leaving the close to Radix renders the whole shell a
+	// second time, with the deck already switched (the 🧪 flake desk's StudioShell.test.tsx:750 profile).
+	function pickDeck(d: StudioDeck) {
+		setDeckMenuOpen(false);
+		loadDeck(d);
 	}
 	// New / rename / delete — all persisted via the store, then reflected in the
 	// live deck list and switcher.
@@ -4462,7 +4495,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (shouldNudgeBackup(now)) {
 			markBackupNudged(now);
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
-			notifyAction(`${edited} decks live only in this browser.`, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
+			// With Drive connected the decks are in Drive too, so "only in this browser" would be false (§9.1). Loaded here,
+			// on the rare nudge, so the eager bundle carries none of it (check:route-budget).
+			void import('./storage-copy').then(({ backupNudgeLine }) => {
+				const line = backupNudgeLine(edited);
+				if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
+			});
 		}
 	}, []);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
@@ -7505,6 +7543,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					placeholder="Follows the cover heading"
 					onCommit={setDeckName}
 				/>
+				<TextRow
+					setting="author"
+					desc="Who wrote this deck."
+					find="author name byline creator metadata"
+					help={<>Goes into every export's details, as the PDF's Author and the web page's author tag. It never shows on a slide. {accountNameText ? <>While you are signed in, an empty field offers your Google name: press Enter to keep it.</> : <>Blank leaves the exports without an author.</>}</>}
+					value={deckAuthorText}
+					placeholder={accountNameText || 'e.g. Ada Lovelace'}
+					suggestion={accountNameText}
+					onCommit={setDeckAuthor}
+				/>
 				<Field setting="lang" desc="The deck's language." find="language" help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>
 					<LanguageSelect
 						value={deckLang || LANG_AUTO}
@@ -8760,8 +8808,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	 */
 	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
 	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
-	// with Theme, Light / dark and Show me drilling in) loads on the first hover, focus or press of ☰, so
-	// none of it rides /studio/'s eager bundle. The handlers live here, where the state is.
+	// with Theme, Light / dark and Show me drilling in) ships with the shell; see `overflowMenu`. The handlers
+	// live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: () => setShareOpen(true),
@@ -8780,36 +8828,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
-	// Open at once when the body is loaded (hover, focus and the idle warm-up usually got it there); otherwise
-	// finish the load first, so the menu never opens empty and fills in. A failed load opens too, so the
-	// chunk-load card with its Reload action shows.
-	const openMenu = (open: boolean) => {
-		if (!open) return setMenuOpen(false);
-		if (menuBodyPanel.getState().status === 'pending' || menuBodyPanel.getState().status === 'idle') void menuBodyPanel.load().then(() => setMenuOpen(true));
-		else setMenuOpen(true);
-	};
+	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
+	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15 to over 30 s (#4169).
 	const overflowMenu = (
-		<DropdownMenu open={menuOpen} onOpenChange={openMenu}>
+		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0" onPointerEnter={() => void menuBodyPanel.load()} onFocus={() => void menuBodyPanel.load()} onPointerDown={() => void menuBodyPanel.load()}><MenuIcon className="size-[18px]" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" data-inline-search-keep-open="" className="w-56 overflow-hidden p-0">
 				<ScrollFade className="max-h-[70vh] overflow-y-auto p-1">
-					<PanelLoader panel={menuBodyPanel} shell={() => null}>
-						{(Body) => (
-							<Body
-								width={bp === 'tablet' ? 'tablet' : 'desktop'}
-								tours={TOURS}
-								toursOn={toursOn && !demoActive}
-								run={menuRunWrapped}
-								twin={menuTwin}
-								mode={mode === 'dark' ? 'dark' : 'light'}
-								onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
-								onStartTour={(id) => fromOverflow(() => showMe(id))()}
-								mac={isMacLike()}
-							/>
-						)}
-					</PanelLoader>
+					<StudioMenuBody
+						width={bp === 'tablet' ? 'tablet' : 'desktop'}
+						tours={TOURS}
+						toursOn={toursOn && !demoActive}
+						run={menuRunWrapped}
+						twin={menuTwin}
+						mode={mode === 'dark' ? 'dark' : 'light'}
+						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
+						onStartTour={(id) => fromOverflow(() => showMe(id))()}
+						mac={isMacLike()}
+					/>
 				</ScrollFade>
 			</DropdownMenuContent>
 		</DropdownMenu>
@@ -8885,7 +8923,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
-					<DropdownMenuItem key={d.id} onSelect={() => loadDeck(d)} className="group">
+					<DropdownMenuItem key={d.id} onSelect={() => pickDeck(d)} className="group">
 						<span className={cn('size-2 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
 						<span className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
@@ -9891,6 +9929,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
 			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
 			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{driveOn && (
+				<React.Suspense fallback={null}>
+					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
+				</React.Suspense>
+			)}
 			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>
@@ -10123,8 +10166,11 @@ function Toggle({ on, onClick, label }: { on?: boolean; onClick?: () => void; la
 // empty commit clears the setting.
 //
 // The geometry is `Field`'s, not its own — see the note there.
-function TextRow({ label, setting, desc, help, find, value, placeholder, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; onCommit: (v: string) => void }) {
+function TextRow({ label, setting, desc, help, find, value, placeholder, suggestion, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; /** A value to prefill when the field is focused empty (the author's Google name). Enter or an edit keeps it; leaving untouched writes nothing. */ suggestion?: string; onCommit: (v: string) => void }) {
 	const [draft, setDraft] = React.useState(value);
+	// True while the field shows the suggestion the author has not yet accepted: a ref, since Enter clears it and
+	// blurs in the same tick, before React would re-render with new state.
+	const prefilled = React.useRef(false);
 	// A real <label htmlFor> (not a bare span) so tapping the label focuses the field,
 	// and aria-describedby so a screen reader announces the help line (incl. "Blank
 	// hides it") — the one sentence that explains the show/hide behavior.
@@ -10141,9 +10187,19 @@ function TextRow({ label, setting, desc, help, find, value, placeholder, onCommi
 				aria-describedby={desc ? descId : undefined}
 				value={draft}
 				placeholder={placeholder}
-				onChange={(e) => setDraft(e.target.value)}
-				onBlur={() => { if (draft !== value) onCommit(draft); }}
-				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+				onFocus={(e) => {
+					if (draft || !suggestion) return;
+					const el = e.currentTarget;
+					prefilled.current = true;
+					setDraft(suggestion);
+					requestAnimationFrame(() => el.select());
+				}}
+				onChange={(e) => { prefilled.current = false; setDraft(e.target.value); }}
+				onBlur={() => {
+					if (prefilled.current) { prefilled.current = false; setDraft(value); return; }
+					if (draft !== value) onCommit(draft);
+				}}
+				onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); prefilled.current = false; e.currentTarget.blur(); } }}
 				// Takes the row's remaining width, so its right edge lands where every
 				// dropdown's does. The 116px floor is `Control`'s own min-width — the field
 				// can never be squeezed narrower than the dropdowns it sits among, however

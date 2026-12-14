@@ -1,11 +1,12 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   A bake-off of nine search libraries plus Pagefind on Lattice's own content (499 committed decks, 115 docs pages,
   the 80-component catalog) with graded queries. MiniSearch ranks within about a point of the best on decks, beats
   Pagefind on the docs, searches 12–25x faster than the top ranker, and of the libraries that can save and restore
   an index it restores fastest from the smallest file. Recommends MiniSearch as the one library, with one instance
-  for the docs site and one for the Studio; Fuse goes.
+  for the docs site and one for the Studio; Fuse goes. Shipped: the Studio picker and helper (#4133), every deck in
+  ⌘K and the docs ⌘K with Pagefind out (#4154).
 ---
 
 # One search library, by bake-off (2026-12-12)

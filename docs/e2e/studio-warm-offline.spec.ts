@@ -350,7 +350,8 @@ test.describe('on a phone', () => {
 			await warmOnline(page, origin, ['ComposeView', 'PresentOverlay', 'MastroChat', 'SlideContext']);
 			await goOffline(page, server);
 			const tab = (name: string) => page.locator('button:visible').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first();
-			for (const name of ['Source', 'Compose', 'Preview', 'Coach', 'Chat', 'Settings', 'Share', 'Present']) {
+			// The bar's captions. 'Deck' is the Slide & deck cell, captioned "Settings" until #4130.
+			for (const name of ['Source', 'Compose', 'Preview', 'Coach', 'Chat', 'Deck', 'Share', 'Present']) {
 				await tab(name).tap();
 				if (name === 'Compose') await expect(page.locator('.ProseMirror').first(), 'Compose did not load offline').toBeVisible({ timeout: 30_000 });
 				if (name === 'Present') await expect(page.getByRole('dialog', { name: 'Present' }).getByText(/^1 \/ \d+$/)).toBeVisible({ timeout: 30_000 });

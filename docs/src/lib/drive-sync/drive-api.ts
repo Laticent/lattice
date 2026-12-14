@@ -196,6 +196,11 @@ export class DriveApi {
 		return this.json<DriveFile>(path, { method: o.id ? 'PATCH' : 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body });
 	}
 
+	/** Set `appProperties` on a file or folder, metadata only (one write): the format mark and the compaction lease. */
+	setProps(id: string, props: Record<string, string>): Promise<DriveFile> {
+		return this.json<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}?fields=${encodeURIComponent(FILE_FIELDS)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: props }) });
+	}
+
 	/** A file's revisions, oldest first (Drive keeps them; §6.4 walks every one since the last Lattice wrote). */
 	async revisions(id: string): Promise<{ id: string }[]> {
 		const r = await this.json<{ revisions?: { id: string }[] }>(`/drive/v3/files/${encodeURIComponent(id)}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id)')}`);

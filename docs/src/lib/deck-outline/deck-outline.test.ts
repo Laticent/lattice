@@ -170,25 +170,40 @@ describe('DeckIndex — agrees with the derivations it replaces', () => {
 const LINES = ['# Head', '## Sub', 'text line', '', '---', '***', '```', '~~~', '$$', '<div>', '</div>', 'Setext', '===', '- item', '> quote', '<!-- @meta{layout=kpi} -->', '`EYEBROW`', '| a | b |', '|---|---|', '    code', '- - -', '<!-- @meta{layout=divider} -->', '<!-- @meta{class=divider, carry} -->', '<!-- @meta{class=content, carry} -->', '<!-- @meta{layout=divider, variant=light} -->', '<!-- @meta{hide} -->'];
 const deckArb = fc.tuple(fc.boolean(), fc.boolean(), fc.array(fc.constantFrom(...LINES), { minLength: 0, maxLength: 40 })).map(([fm, rule, lines]) => `${fm ? `---\ntheme: indaco\n${rule ? 'split: rule\n' : ''}---\n\n` : ''}${lines.join('\n')}\n`);
 const editArb = fc.record({ at: fc.nat(), del: fc.nat({ max: 12 }), ins: fc.oneof(fc.constantFrom('\n---\n', '```\n', '# X\n', '\n', 'x', '\n\n', '=', '-', '<div>\n', '## Y\n', '<!-- @meta{class=divider, carry} -->\n', ', carry'), fc.string({ maxLength: 6 })) });
-function apply(src: string, e: { at: number; del: number; ins: string }): string {
+type Edit = { at: number; del: number; ins: string };
+function apply(src: string, e: Edit): string {
 	const at = e.at % (src.length + 1);
 	return src.slice(0, at) + e.ins + src.slice(Math.min(src.length, at + e.del));
 }
 
+// Each failing arm's shrunk counterexample, run first so the arm goes red on run one whatever fast-check draws
+// (#32, #34). Unseeded at 400 runs, the carry arm missed its counterexample in 2 of 200 seeds and went red on CI.
+const PINNED: Record<'closing' | 'trust' | 'carry', [string, Edit[]]> = {
+	closing: ['---\n', [{ at: 0, del: 0, ins: ' ' }]],
+	trust: ['<!-- @meta{layout=divider} -->\n', [{ at: 4, del: 0, ins: '!' }]],
+	// Slide one gains a carried class, so slide two's sections change: the walk past the edit must re-read slide two.
+	// Not fast-check's shrink: that one failed only while the settings memo held slides from earlier runs.
+	carry: ['# A\n\n---\n\n# B\n\n## C\n', [{ at: 0, del: 0, ins: '<!-- @meta{class=divider, carry} -->\n' }]],
+};
+const ARM_SEED = 4077;
+
+// The property every arm shares: an index updated edit by edit equals a full build of the same text.
+const agreesWithFullBuild = (adapter?: ReturnType<typeof makeLatticeDocAdapter>) =>
+	fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
+		let ix = buildDeckIndex(deck, adapter);
+		let src = deck;
+		for (const e of edits) {
+			src = apply(src, e);
+			ix = updateDeckIndex(ix, src);
+			expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
+		}
+	});
+// A failing arm: the pinned counterexample first, then a seeded draw, so a miss cannot depend on the run.
+const armOptions = (pinned: [string, Edit[]]) => ({ examples: [pinned], seed: ARM_SEED, numRuns: Number(process.env.FUOCO_RUNS || 400) });
+
 describe('DeckIndex — incremental update', () => {
 	it('equals a full build of the same text, over random decks and edit sequences', () => {
-		fc.assert(
-			fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
-				let ix = buildDeckIndex(deck);
-				let src = deck;
-				for (const e of edits) {
-					src = apply(src, e);
-					ix = updateDeckIndex(ix, src);
-					expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
-				}
-			}),
-			{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
-		);
+		fc.assert(agreesWithFullBuild(), { examples: Object.values(PINNED), numRuns: Number(process.env.FUOCO_RUNS || 400) });
 	});
 
 	it('two counterexamples a separator shortcut by line number got wrong stay right', () => {
@@ -209,41 +224,17 @@ describe('DeckIndex — incremental update', () => {
 	});
 
 	it('FAILING ARM: without the closing-separator check the same property goes red', () => {
-		const run = () =>
-			fc.assert(
-				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
-					let ix = buildDeckIndex(deck, SKIP_CLOSING_CHECK);
-					let src = deck;
-					for (const e of edits) {
-						src = apply(src, e);
-						ix = updateDeckIndex(ix, src);
-						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
-					}
-				}),
-				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
-			);
-		expect(run).toThrow();
+		expect(() => fc.assert(agreesWithFullBuild(SKIP_CLOSING_CHECK), armOptions(PINNED.closing))).toThrow();
 	});
 
 	it('FAILING ARM: trusting every one-slide key to keep its settings makes sections go wrong', () => {
-		const run = () =>
-			fc.assert(
-				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
-					let ix = buildDeckIndex(deck, TRUST_EVERY_KEY);
-					let src = deck;
-					for (const e of edits) {
-						src = apply(src, e);
-						ix = updateDeckIndex(ix, src);
-						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
-					}
-				}),
-				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
-			);
-		expect(run).toThrow();
+		expect(() => fc.assert(agreesWithFullBuild(TRUST_EVERY_KEY), armOptions(PINNED.trust))).toThrow();
 	});
 
+	let typingRun = 0;
 	it('typing prose in a slide with records parses nothing for its sections; typing in a record does', () => {
-		const src = '<!-- @meta{class=divider, carry} -->\n\n# Results\n\nRevenue grew in every region.\n\n---\n\n# Next\n';
+		// The settings memo is module-wide and keyed by slide text: a title no earlier run typed keeps the count honest on a repeat.
+		const src = `<!-- @meta{class=divider, carry} -->\n\n# Results ${++typingRun}\n\nRevenue grew in every region.\n\n---\n\n# Next\n`;
 		let ix = buildDeckIndex(src);
 		const before = indexStats.settingsParses;
 		let at = ix.source.indexOf('every') + 2;
@@ -261,20 +252,7 @@ describe('DeckIndex — incremental update', () => {
 	});
 
 	it('FAILING ARM: without re-reading the slides a carried class reaches, sections go wrong', () => {
-		const run = () =>
-			fc.assert(
-				fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
-					let ix = buildDeckIndex(deck, SKIP_CARRY_WALK);
-					let src = deck;
-					for (const e of edits) {
-						src = apply(src, e);
-						ix = updateDeckIndex(ix, src);
-						expect(shape(ix)).toEqual(shape(buildDeckIndex(src)));
-					}
-				}),
-				{ numRuns: Number(process.env.FUOCO_RUNS || 400) },
-			);
-		expect(run).toThrow();
+		expect(() => fc.assert(agreesWithFullBuild(SKIP_CARRY_WALK), armOptions(PINNED.carry))).toThrow();
 	});
 
 	it('a keystroke updates the deck model the index holds: no parse from nothing', () => {

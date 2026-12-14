@@ -1,4 +1,4 @@
-import { currentSlide, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, currentSlide, expect, gotoStudio, test } from './studio-fixture';
 
 // Responsive behavior at mobile width (390): the studio collapses to a single
 // swappable Edit/Preview pane, with Mastro and Inspector moving into
@@ -52,11 +52,11 @@ for (const width of [390, 375, 360]) {
 	test(`@mobile all eight bar cells stay ≥44×44 and fully on-screen at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await gotoStudio(page);
-		const names = ['Compose — rich editor', 'Markdown source', 'Preview', 'Toggle Coach', 'Toggle Chat', 'Settings', 'Present', 'Share'];
+		const names = ['Compose — rich editor', 'Markdown source', 'Preview', 'Toggle Coach', 'Toggle Chat', CHROME.deckSettingsAt.mobileButton, 'Present', 'Share'];
 		for (const name of names) {
-			// `.first()`: a local `astro dev` run can inject its own dev-toolbar "Settings" button
-			// into the accessibility tree, which would otherwise trip Playwright's strict-mode check
-			// against the real Studio control this test means to measure.
+			// `.first()`: a local `astro dev` run can inject its own dev-toolbar buttons into the
+			// accessibility tree, which would otherwise trip Playwright's strict-mode check against
+			// the real Studio control this test means to measure.
 			const box = await page.getByRole('button', { name, exact: true }).first().boundingBox();
 			expect(box, `${name} @ ${width}px should have a bounding box`).not.toBeNull();
 			if (!box) continue;

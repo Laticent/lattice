@@ -36,6 +36,7 @@
  *   -  skill index           tools/skill-index.js (design/skills/index.json, README table, .claude/skills)
  *   -  design kit            tools/build-design-kit.mjs (design/kit/skills, design/kit/index.json, dist/design-kit)
  *   -  command-center kit    tools/build-command-center-kit.mjs (validates engineering/kit, writes dist/command-center-kit)
+ *   -  owner merge gate      tools/build-merge-gate.mjs (inlines tools/cabina into .claude/hooks/owner-merge-gate.mjs)
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
  *  13a. code map              tools/build-codemap.js (dist/engineering/codemap.md)
  *  13b. third-party licenses  tools/build-third-party-licenses.js (dist/THIRD-PARTY-LICENSES.txt)
@@ -196,6 +197,9 @@ const STEPS = [
   // The command-center kit: engineering/kit (the agentic process as a project-agnostic plugin) →
   // dist/command-center-kit. --check validates the source: no leaks of this repo, budgets, links.
   { label: 'command-center kit (engineering/kit, dist/command-center-kit)', script: 'build-command-center-kit.mjs' },
+  // The owner merge gate: one committed file inlined from the Cabina approval core and its two adapters
+  // (tools/cabina/), because the hook runs it alone from origin/main. --check fails on a stale gate (cabina-core K2).
+  { label: 'owner merge gate (.claude/hooks/owner-merge-gate.mjs, from tools/cabina)', script: 'build-merge-gate.mjs' },
   { label: 'chart dispatch registry (lib/plugins/chart-family/kinds)', script: 'build-chart-registry.js' },
   // Also ahead of the bundles: lib/export/image-set.js and lib/authoring/scorecard.js
   // `require()` this catalog and both are inlined by esbuild, and three docs-site
