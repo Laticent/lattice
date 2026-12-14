@@ -813,8 +813,9 @@ it does, `--lens` refuses an export on any difference, and the author's way out 
 Follow-up: `followups.d/4137-p2-approve-with-style-differences.md`.
 
 **A bound.** The check runs where the CLI renders. A `.lattice` output (`lattice deck.md lens.lattice --lens brief`) is
-source, not a render: it holds the lens deck alone (withheld, as every output), but the check does not run on it, so a
-deck whose CSS selects by position can still restyle a slide when the receiver renders that file. Both #2053 cases are tested through the real CLI
+source, not a render, so the check cannot run on it, and a deck whose CSS selects by position could restyle a slide when
+the receiver renders that file. The check runs on every export (owner ruling), so `--lens` refuses a `.lattice` output
+and writes nothing (fail closed). Both #2053 cases are tested through the real CLI
 (test/integration/export/lens-export.test.js): the hidden sentence comes back at 770×36 pixels, as #2053 measured, and
 the confidential mark goes. One finding: the engine's own `section::after` outranks deck CSS, so #2053's mark on the
 section itself no longer shows in any render; on an element inside the slide it does, and the check catches it.

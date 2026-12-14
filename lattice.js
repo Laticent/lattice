@@ -1321,6 +1321,11 @@ const mdRaw = lensSource(readFileOrDie(mdFile, 'source markdown'));
  */
 function lensSource(src) {
   if (!flags.lens) return src;
+  if (OUT_FORMAT === 'lattice') {
+    // A `.lattice` runs no browser, so the #2053 check cannot run, and every export runs it (owner ruling): refuse.
+    console.error(`error: --lens ${flags.lens}: nothing exported, because a .lattice is the deck itself and a reader view leaves it as a PDF, PowerPoint, HTML or image export. Export the whole deck to .lattice without --lens.`);
+    process.exit(1);
+  }
   const { materialize, openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
   const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));

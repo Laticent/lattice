@@ -302,7 +302,8 @@ npx lattice deck.md board.pdf --lens brief
 Speaker notes and say lines stay home; add `--lens-notes` for your own copy. If the
 deck's CSS picks a slide by its position (`section:nth-of-type(3)`), dropping slides
 moves that styling onto another slide, so the export refuses and names the page.
-Select the slide by a class instead.
+Select the slide by a class instead. A `.lattice` is the deck itself, not an export, so
+`--lens` refuses one: export the view as a PDF, PowerPoint, HTML or images.
 
 ### Send one file with every reader view
 

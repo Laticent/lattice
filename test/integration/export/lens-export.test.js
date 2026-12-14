@@ -143,20 +143,19 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.equal(fs.existsSync(out), false);
   });
 
-  test('a .lattice input exported with --lens to a .lattice holds the lens deck alone, with no review comments', async () => {
-    // The checker on #4137 found this path shipped the whole deck: the .lattice output re-read the input's deck.
-    const JSZip = require('jszip');
-    const { file, dir } = await deck('section.hushed p { display: none }');
+  test('--lens to a .lattice refuses and writes nothing: a .lattice runs no browser, so the #2053 check cannot run', async () => {
+    // The card grader on #4137: every export runs the check (owner ruling), and the .lattice path skipped it.
+    const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
     const whole = path.join(dir, 'whole.lattice');
     const made = runNodeSync(CLI, [file, whole], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(made.status, 0, made.stderr);
-    const out = path.join(dir, 'lens.lattice');
-    const r = runNodeSync(CLI, [whole, out, '--lens', 'brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
-    assert.equal(r.status, 0, r.stderr);
-    const zip = await JSZip.loadAsync(fs.readFileSync(out));
-    const md = await zip.file('deck.md').async('string');
-    assert.match(md, /Board summary/);
-    assert.doesNotMatch(md, /Backstage|Not for the board|lenses:|approved/);
+    for (const input of [file, whole]) {
+      const out = path.join(dir, 'lens.lattice');
+      const r = runNodeSync(CLI, [input, out, '--lens', 'brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+      assert.equal(r.status, 1, `${input}: ${r.stdout}`);
+      assert.match(r.stderr, /--lens brief: nothing exported, because a \.lattice is the deck itself/);
+      assert.equal(fs.existsSync(out), false);
+    }
   });
 
   test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
