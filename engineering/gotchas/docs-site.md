@@ -113,6 +113,12 @@ worker blocked, 0 with the origin named).
 `test.use({ serviceWorkers: 'allow' })`, after one navigation: `site-csp.spec.ts` "under the service
 worker" is the guard, and it is red without the named origins.
 
+**The same refusal from a build made for another origin.** `npm run build` names
+`https://lattice.style` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
+Gecko cell meets this refusal for real, and it used to show only as a 30 s timeout on the font gate.
+It now fails at once: "dist/'s policy names https://lattice.style, not http://localhost:4321 … build
+it with `npm run build:e2e`" (2026-12-14). Run the e2e on `build:e2e`, as CI does.
+
 ## `build:check` fails: "embeds a `<style>` element but does not call `sanitizeStyleText`" (HARD RULE #22)
 
 The **stylesheet** channel of the same frame. A preview builder assembles one

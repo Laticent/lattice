@@ -185,6 +185,42 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     const r = await runNode('-e', [slow], { cpuBudgetMs: 60_000, stallMs: 1500 });
     assert.deepEqual(r, { status: 0, stdout: 'done\n', stderr: '' });
   });
+  // A child waiting on a slow disk uses no CPU, yet it is working: #4162's cold export used 180 ms of CPU in 10 s while it
+  // read its modules and Chromium from a CI runner's disk, and was killed as hung. Disk reads count as progress. The
+  // child reads with `dd iflag=direct`, which bypasses the page cache, so every block is a real disk read (`read_bytes`),
+  // and its CPU floor is set past anything it uses, so only the disk reads can keep it alive. Each `dd` it reaps folds
+  // its reads into the child's own count, so no poll has to catch `dd` running. The blob sits in the repository's
+  // `.scratch/`, which is on a disk: `os.tmpdir()` is tmpfs on some Linux systems, where a read never touches storage.
+  // The stall window is 3 s, 15 times the 200 ms between reads, so a starved Node boot cannot outlast it.
+  const DISK_READER = "const { spawnSync } = require('node:child_process'); let n = 0; const step = () => { const r = spawnSync('dd', ['if=' + process.argv[1], 'of=/dev/null', 'bs=4096', 'count=64', 'skip=' + (n % 32) * 64, 'iflag=direct']); if (r.status !== 0) { console.error(String(r.stderr)); process.exit(2); } if (++n < 25) setTimeout(step, 200); else console.log('done'); }; step();";
+  function diskBlob() {
+    const scratch = path.join(__dirname, '../../../.scratch');
+    fs.mkdirSync(scratch, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(scratch, 'spawn-disk-'));
+    const file = path.join(dir, 'blob');
+    fs.writeFileSync(file, Buffer.alloc(8 * 1024 * 1024, 7));
+    return { file, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  }
+
+  test('a child that only waits on disk reads is never killed, though its CPU stays under the floor', async () => {
+    const blob = diskBlob();
+    try {
+      const r = await runNode('-e', [DISK_READER, blob.file], { cpuBudgetMs: 60_000, stallMs: 3000, stallCpuMs: 60_000, ceilingMs: 30_000 });
+      assert.deepEqual(r, { status: 0, stdout: 'done\n', stderr: '' });
+    } finally {
+      blob.done();
+    }
+  });
+
+  test('failing arm: the same disk reader is called hung when disk reads do not count', async () => {
+    const blob = diskBlob();
+    try {
+      await assert.rejects(runNode('-e', [DISK_READER, blob.file], { cpuBudgetMs: 60_000, stallMs: 3000, stallCpuMs: 60_000, stallReadBytes: Number.POSITIVE_INFINITY, ceilingMs: 30_000 }), /no more than an idle process, and read \d+ KB from disk/);
+    } finally {
+      blob.done();
+    }
+  });
+
   // A child that starts processes (lattice.js starts Chromium) is judged by its whole tree, not by its own CPU alone.
   // Each grandchild below is a plain Node process, so the arms run in a unit job; the real-Chromium arms live in
   // test/integration/export/spawn-progress-chromium.test.js. Every child below is fixed source; what varies (the
@@ -269,9 +305,11 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     assert.throws(() => runNodeSync('-e', ['console.error("before"); for (;;) {}'], { cpuBudgetMs: 500, stallMs: 60_000 }), /spun \d+ s of CPU without exiting[\s\S]*--- its stderr ---\nbefore/);
   });
 
-  test('runNodeSync refuses a wall-clock timeout, the F4 shape it replaces, and any option it would drop', () => {
+  test('runNodeSync refuses a wall-clock timeout, the F4 shape it replaces, any option it would drop, and one JSON would flip', () => {
     assert.throws(() => runNodeSync('-e', ['0'], { timeout: 60_000 }), /takes no `timeout`/);
     assert.throws(() => runNodeSync('-e', ['0'], { input: 'x' }), /does not take `input`/);
+    // JSON would carry Infinity to the watcher as null, which reads as 0: the opposite floor.
+    assert.throws(() => runNodeSync('-e', ['0'], { stallReadBytes: Number.POSITIVE_INFINITY }), /finite numbers only .*`stallReadBytes`/);
   });
 
   test('failing arm: a grandchild that holds the pipe after the child exits is killed, and does not hold the test', () => {

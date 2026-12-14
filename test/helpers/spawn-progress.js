@@ -10,10 +10,14 @@
  * thread of the child and of every process it started, Chromium included) and calls it hung in exactly two cases:
  *   - it SPINS: the tree has used `cpuBudgetMs` of CPU and the child has not exited (an infinite loop, a quadratic
  *     scan, a page script that never returns);
- *   - it is STUCK: the tree used no more than `stallCpuMs` of CPU over the last `stallMs` of wall time (waiting on a
- *     socket, a pipe, a lock or a page that never answers).
+ *   - it is STUCK: over the last `stallMs` of wall time the tree used no more than `stallCpuMs` of CPU AND read no
+ *     more than `stallReadBytes` from disk (waiting on a socket, a pipe, a lock or a page that never answers).
  * A starved child is neither. The scheduler gives a runnable process a share of every second, so its CPU time keeps
- * rising, slowly, and it is never killed for the machine's load.
+ * rising, slowly, and it is never killed for the machine's load. Nor is a child waiting on a slow disk: a process
+ * blocked on a read uses no CPU at all, so CPU alone called a cold start on a CI runner's network disk a hang (#4162: a
+ * healthy export used 180 ms of CPU in its first 10 s while it read Node's modules and Chromium's binary). Disk reads
+ * are the tree's `read_bytes` in `/proc/<pid>/io`: bytes really fetched from storage, page faults on a mapped binary
+ * included, never a page-cache hit, a pipe or a socket, so a tree that only waits reads none.
  *
  * The tree count only goes up. Each process's own CPU is kept at the highest value seen, and a process that exits
  * keeps its last reading, so a Chromium that quits mid-run (or is reparented to init) does not take its work out of
@@ -90,15 +94,17 @@ function bootTicks() {
 
 /**
  * A reader of the CPU time of `root` and every process under it, in ms. Each call walks `/proc` once. The total only
- * goes up: a process keeps its highest reading after it exits. `ever()` lists every process any walk found, also one
+ * goes up: a process keeps its highest reading after it exits. `bytes()` is the same tree's disk reads at the last
+ * `read()` (`read_bytes` from `/proc/<pid>/io`, kept the same way; a process whose file cannot be read counts 0). `ever()` lists every process any walk found, also one
  * that has since left the tree (its parent exited, so init adopted it): it is still the watched child's. `live()` lists the tree's processes still running at
  * the last read, each with its start time, so a hung tree can be killed whole without hitting a pid the kernel has
  * since given to another process.
  * @param {number} root
- * @returns {{ read: () => number | null, live: () => { pid: number, start: string }[], ever: () => { pid: number, start: string }[] }}
+ * @returns {{ read: () => number | null, bytes: () => number, live: () => { pid: number, start: string }[], ever: () => { pid: number, start: string }[] }}
  */
 function treeCpu(root) {
   const best = new Map(); // `${pid}:${start time}` -> highest own CPU ticks seen; the start time tells a reused pid apart
+  const bestRead = new Map(); // the same key -> highest `read_bytes` seen
   const everSeen = new Map(); // the same key -> { pid, start }: every process any walk found, also once it left the tree
   let alive = [];
   const read = () => {
@@ -130,13 +136,48 @@ function treeCpu(root) {
       const key = `${pid}:${start}`;
       if (!everSeen.has(key)) everSeen.set(key, { pid, start });
       best.set(key, Math.max(best.get(key) ?? 0, ticks));
+      bestRead.set(key, Math.max(bestRead.get(key) ?? 0, readBytes(pid)));
       for (const k of kids.get(pid) ?? []) todo.push(k);
     }
     let ticks = 0;
     for (const t of best.values()) ticks += t;
     return (ticks * 1000) / USER_HZ;
   };
-  return { read, live: () => alive, ever: () => [...everSeen.values()] };
+  const bytes = () => {
+    let total = 0;
+    for (const b of bestRead.values()) total += b;
+    return total;
+  };
+  return { read, bytes, live: () => alive, ever: () => [...everSeen.values()] };
+}
+
+/** One line for a hang report: pid, command name, state letter (R running, S sleeping, D waiting on the disk) and the
+ * kernel function it waits in, from `/proc`. Best effort: a process that has gone reads as such. */
+function describeProc(pid) {
+  let stat;
+  try {
+    stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+  } catch {
+    return `${pid} (gone)`;
+  }
+  const name = stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'));
+  const state = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3);
+  let wchan = '';
+  try {
+    wchan = fs.readFileSync(`/proc/${pid}/wchan`, 'utf8').trim();
+  } catch { /* hidden or gone */ }
+  return `${pid} ${name} ${state} ${wchan && wchan !== '0' ? wchan : '-'}`;
+}
+
+/** Bytes `pid` has fetched from storage (`read_bytes` in `/proc/<pid>/io`), or 0 when the file cannot be read: the
+ * process has gone, or the kernel hides it (a process that made itself undumpable). */
+function readBytes(pid) {
+  try {
+    const m = /^read_bytes: (\d+)$/m.exec(fs.readFileSync(`/proc/${pid}/io`, 'utf8'));
+    return m ? Number(m[1]) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Whether this platform has process groups to put a child in (Windows has none). */
@@ -199,12 +240,12 @@ function groupMembers(pgid) {
  * when it hangs.
  * @param {string} script
  * @param {string[]} [args]
- * @param {{ cwd?: string, env?: object, cpuBudgetMs?: number, stallMs?: number, stallCpuMs?: number, ceilingMs?: number, pollMs?: number, watchProc?: boolean }} [opts]
+ * @param {{ cwd?: string, env?: object, cpuBudgetMs?: number, stallMs?: number, stallCpuMs?: number, stallReadBytes?: number, ceilingMs?: number, pollMs?: number, watchProc?: boolean }} [opts]
  * @returns {Promise<{ status: number | null, signal?: string, stdout: string, stderr: string }>} rejects with an Error
  *   that carries the child's `stdout` and `stderr` so far
  */
 function runNode(script, args = [], opts = {}) {
-  const { cwd, env = process.env, cpuBudgetMs = 10_000, stallMs = 10_000, stallCpuMs = 0, ceilingMs = 120_000, pollMs = 250, watchProc = HAS_PROC } = opts;
+  const { cwd, env = process.env, cpuBudgetMs = 10_000, stallMs = 10_000, stallCpuMs = 0, stallReadBytes = 0, ceilingMs = 120_000, pollMs = 250, watchProc = HAS_PROC } = opts;
   return new Promise((resolve, reject) => {
     // In the watcher, its own process group (`detached`), so a hang kills everything it started that stayed in the
     // group, including a grandchild the tree walk cannot see: one started after the last poll, or one reparented to
@@ -251,6 +292,9 @@ function runNode(script, args = [], opts = {}) {
       const ever = (tree?.ever() ?? []).filter(({ pid, start }) => running(pid, start));
       const seenLive = [...(tree?.live() ?? []), ...ours, ...ever];
       const procs = [...new Map(seenLive.filter(({ pid, start }) => running(pid, start)).map((p) => [p.pid, p])).values()];
+      // What each process was doing, read before the kill: a hang report that says only "idle" cannot tell a wait on
+      // the disk (state D, a `wchan` such as `folio_wait_bit`) from a wait on a socket or a lock (state S).
+      const snapshot = procs.length ? `\n--- the tree at the hang (pid, name, state, kernel wait) ---\n${procs.slice(0, 16).map(({ pid }) => describeProc(pid)).join('\n')}` : '';
       if (group && exitedAt === null) {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
       }
@@ -263,7 +307,7 @@ function runNode(script, args = [], opts = {}) {
       child.stdout.destroy();
       child.stderr.destroy();
       const killed = procs.length ? ` (killed pid ${procs.map(({ pid }) => pid).join(', ')})` : ' (no process of its tree was left to kill)';
-      const fail = (also = '') => reject(Object.assign(new Error(`test child hung: ${why}: ${what}${killed}${also}`), { stdout, stderr }));
+      const fail = (also = '') => reject(Object.assign(new Error(`test child hung: ${why}: ${what}${killed}${also}${snapshot}`), { stdout, stderr }));
       if (!procs.length) return fail();
       // SIGKILL is sent, not done: reject only once every process of the tree has died, so a hung Chromium never
       // outlives the test that started it. A process that survives 5 s of SIGKILL is named in the error.
@@ -285,19 +329,21 @@ function runNode(script, args = [], opts = {}) {
       if (isHung) return; // killed for a hang: nothing is left to wait on
       orphaned = setTimeout(() => hung(`exited, but its output was still open ${stallMs / 1000} s later (a process it started holds the pipe)`), stallMs);
     });
-    const seen = []; // [wall ms, tree CPU ms], oldest first, trimmed to one stall window
+    const seen = []; // [wall ms, tree CPU ms, tree disk-read bytes], oldest first, trimmed to one stall window
     const poll = setInterval(() => {
       if (!tree) return clearInterval(poll); // no /proc: the ceiling is the only check
       const used = tree.read();
       if (used === null) return; // it exited between the poll and the read; `exit` handles the rest
       const now = Date.now();
-      seen.push([now, used]);
+      const read = tree.bytes();
+      seen.push([now, used, read]);
       while (seen.length > 1 && seen[1][0] <= now - stallMs) seen.shift();
       if (used >= cpuBudgetMs) return hung(`spun ${Math.round(used / 1000)} s of CPU without exiting`);
-      const [then, before] = seen[0];
-      if (now - then < stallMs || used - before > stallCpuMs) return;
+      const [then, before, readBefore] = seen[0];
+      if (now - then < stallMs || used - before > stallCpuMs || read - readBefore > stallReadBytes) return;
       const s = Math.round((now - then) / 1000);
-      hung(stallCpuMs === 0 ? `used no CPU for ${s} s` : `used ${Math.round(used - before)} ms of CPU in ${s} s, no more than an idle process`);
+      const disk = read - readBefore ? `, and read ${Math.round((read - readBefore) / 1024)} KB from disk` : ', and read nothing from disk';
+      hung(stallCpuMs === 0 ? `used no CPU for ${s} s${disk}` : `used ${Math.round(used - before)} ms of CPU in ${s} s, no more than an idle process${disk}`);
     }, pollMs);
     child.on('close', (status, signal) => {
       liveGroups.delete(child.pid);
@@ -315,7 +361,7 @@ function runNode(script, args = [], opts = {}) {
 }
 
 /** The options `runNodeSync` passes on to the watch; anything else is refused, not silently dropped. */
-const WATCH_KEYS = new Set(['cpuBudgetMs', 'stallMs', 'stallCpuMs', 'ceilingMs', 'pollMs', 'watchProc']);
+const WATCH_KEYS = new Set(['cpuBudgetMs', 'stallMs', 'stallCpuMs', 'stallReadBytes', 'ceilingMs', 'pollMs', 'watchProc']);
 /** The watcher's verdict goes out on fd 3, a pipe its child is never given, so nothing the child prints can fake one. */
 const VERDICT_FD = 3;
 
@@ -325,7 +371,7 @@ const VERDICT_FD = 3;
  * shape this helper replaces. `encoding` is accepted and ignored: output is always UTF-8 text.
  * @param {string} script
  * @param {string[]} [args]
- * @param {{ cwd?: string, env?: object, cpuBudgetMs?: number, stallMs?: number, stallCpuMs?: number, ceilingMs?: number, pollMs?: number, watchProc?: boolean }} [opts]
+ * @param {{ cwd?: string, env?: object, cpuBudgetMs?: number, stallMs?: number, stallCpuMs?: number, stallReadBytes?: number, ceilingMs?: number, pollMs?: number, watchProc?: boolean }} [opts]
  * @returns {{ status: number | null, signal?: string, stdout: string, stderr: string }}
  */
 function runNodeSync(script, args = [], opts = {}) {
@@ -333,6 +379,10 @@ function runNodeSync(script, args = [], opts = {}) {
   if (timeout !== undefined) throw new TypeError('runNodeSync takes no `timeout`: it fails a child on a hang, never on a wall-clock total');
   const unknown = Object.keys(watch).filter((k) => !WATCH_KEYS.has(k));
   if (unknown.length) throw new TypeError(`runNodeSync does not take ${unknown.map((k) => `\`${k}\``).join(', ')}`);
+  // The options reach the watcher as JSON, which turns Infinity and NaN into null, and null reads as 0 there: an
+  // `Infinity` floor would arrive as no floor at all. Refused, not silently flipped.
+  const bad = Object.entries(watch).filter(([k, v]) => k !== 'watchProc' && !Number.isFinite(v));
+  if (bad.length) throw new TypeError(`runNodeSync takes finite numbers only (JSON would turn ${bad.map(([k]) => `\`${k}\``).join(', ')} into null)`);
   const r = spawnSync(process.execPath, [__filename, JSON.stringify(watch), script, ...args], {
     cwd, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
   });
@@ -391,7 +441,11 @@ if (require.main === module) {
  *   - ceiling: 300 s, twice the slowest export's wall time under that load (143 s, against 10.5 s idle). It is held
  *     under twice that on purpose: a hang only the ceiling catches (a child that polls, never stalling) must still be
  *     reported inside a CI integration leg's 25-minute cap, where the slowest leg already runs about 16 minutes.
+ *   - disk-read floor: 64 KiB per 10 s. A Chromium waiting on a page that never answers reads nothing from disk in any
+ *     10 s window (spawn-progress-chromium.test.js), while a cold export on a slow disk reads megabytes: with reads capped
+ *     at 3 MB/s and the page cache dropped, each export used 70 to 190 ms of CPU in its first 10 s, under the CPU floor,
+ *     and was killed although it finished in 149 s unwatched (2026-12-14, #4162's shape).
  */
-const EXPORT_WATCH = Object.freeze({ stallMs: 10_000, stallCpuMs: 200, cpuBudgetMs: 180_000, ceilingMs: 300_000 });
+const EXPORT_WATCH = Object.freeze({ stallMs: 10_000, stallCpuMs: 200, stallReadBytes: 64 * 1024, cpuBudgetMs: 180_000, ceilingMs: 300_000 });
 
 module.exports = { runNode, runNodeSync, cpuMs, treeCpu, EXPORT_WATCH };

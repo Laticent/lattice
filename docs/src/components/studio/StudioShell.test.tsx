@@ -4,10 +4,13 @@ import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_APPROVALS_KEY } from '@/lib/code-packages/entry';
 import { RECORD_VERSION } from '@/lib/crash-sentinel';
+import { writeFrontMatterLine } from '@/lib/front-matter';
 import { waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
+import { DECKS, deckSource } from './decks';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
+import { SRC_PREFIX } from './studio-store';
 import { TOURS } from './tours';
 
 // The Studio's panels load on first open; load them up front so no test races a shell. Foundry too
@@ -698,7 +701,9 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await waitForNotice(/Inline validation off/);
 	});
 
-	it('the deck panel opens on Basic: six essentials, a way to the rest, and a search that spans both', async () => {
+	// The deck panel's Basic tier, in three tests, one claim each: each opens the panel once, so none of them
+	// pays for the others' clicks (under 4-way CPU load the one combined test ran 13 s of a 20 s budget).
+	it('the deck panel opens on Basic: six essentials, and a preset grid that picks', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// The six Basic rows, and nothing from a section they do not name.
@@ -714,12 +719,21 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(screen.getByLabelText('Logo')).toBeInTheDocument();
 		expect(screen.queryByRole('switch', { name: 'Inline validation' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('combobox', { name: 'Choose eyebrow' })).not.toBeInTheDocument();
-		// A SEARCH ignores the tier: an Advanced-only row is found from Basic.
+	});
+
+	it('a deck-settings search ignores the tier: an Advanced-only row is found from Basic', async () => {
+		const user = setup();
+		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
+		await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
+		expect(screen.queryByRole('combobox', { name: 'Choose eyebrow' })).not.toBeInTheDocument();
 		await user.click(screen.getByLabelText('Search deck settings'));
 		await user.type(screen.getByLabelText('Search deck settings'), 'eyebrow');
 		expect(await within(await findSection('Accent')).findByRole('combobox', { name: 'Choose eyebrow' })).toBeInTheDocument();
-		// The foot says where the rest is and takes you there.
-		await user.keyboard('{Escape}');
+	});
+
+	it("the Basic deck panel's foot says where the rest is, takes you there, and hands focus to the switch", async () => {
+		const user = setup();
+		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: /Advanced has every setting/ }));
 		const advanced = screen.getByRole('button', { name: /^Advanced deck settings/, pressed: true });
 		// The foot unmounts with the Basic list, so it hands keyboard focus to the switch.
@@ -747,32 +761,27 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	// The reset's visit belongs to ONE deck (found by the checker on #3222): switching decks with the pane open
 	// used to keep deck A's baseline, so deck B read as changed and the reset wrote A's settings into B.
+	// Deck B's own page-numbers value is SEEDED, not clicked in: a visit left over from deck A (page numbers on)
+	// reads B (off) as changed. Seeding it saves two deck switches and a toggle, which under 4-way CPU load
+	// brought this test near the 20 s timeout (the 🧪 flake desk's profile: each click re-renders the whole shell).
 	it('switching decks with Deck settings open starts a clean visit: the reset is off and never writes the old deck', async () => {
+		const strategy = DECKS.find((d) => d.id === 'product-strategy');
+		if (!strategy) throw new Error('the built-in FY27 Product Strategy deck is missing');
+		localStorage.setItem(`${SRC_PREFIX}product-strategy`, JSON.stringify(writeFrontMatterLine(deckSource(strategy), 'pagination', 'false')));
 		const user = setup();
-		const switchTo = async (title: RegExp, to: string) => {
-			await user.click(screen.getByRole('button', { name: title }));
-			await user.click(await screen.findByText(to));
-			await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(to) })).toBeInTheDocument());
-		};
 		const pages = () => screen.getByRole('switch', { name: 'Pagination' });
-		// Deck B gets a page-numbers value of its own, so a visit left over from deck A would read B as changed.
-		await switchTo(/Q3 Board Review/, 'FY27 Product Strategy');
+		// On deck A, a visit that changes page numbers.
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		const bWas = pages().getAttribute('aria-checked');
-		await user.click(pages());
-		await waitFor(() => expect(pages()).not.toHaveAttribute('aria-checked', bWas ?? ''));
-		const bNow = pages().getAttribute('aria-checked');
-		// On deck A, a visit that changes the same key.
-		await switchTo(/FY27 Product Strategy/, 'Q3 Board Review');
-		await waitFor(() => expect(pages()).toHaveAttribute('aria-checked', bWas ?? ''));
+		expect(pages()).toHaveAttribute('aria-checked', 'true');
 		await user.click(pages());
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Reset deck settings' })).not.toHaveAttribute('aria-disabled'));
-		// Back to B with the pane open: a fresh visit, so nothing to reset, and a press changes nothing.
-		await switchTo(/Q3 Board Review/, 'FY27 Product Strategy');
-		await waitFor(() => expect(pages()).toHaveAttribute('aria-checked', bNow ?? ''));
+		// To B with the pane open: a fresh visit, so nothing to reset, and a press changes nothing.
+		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
+		await user.click(await screen.findByText('FY27 Product Strategy'));
+		await waitFor(() => expect(pages()).toHaveAttribute('aria-checked', 'false'));
 		expect(screen.getByRole('button', { name: 'Reset deck settings' })).toHaveAttribute('aria-disabled', 'true');
 		await user.click(screen.getByRole('button', { name: 'Reset deck settings' }));
-		expect(pages()).toHaveAttribute('aria-checked', bNow ?? '');
+		expect(pages()).toHaveAttribute('aria-checked', 'false');
 	});
 
 	it("switching decks with Slide settings open leaves the slide reset off: it never writes the old deck's slide", async () => {
@@ -822,6 +831,24 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
 		await user.click(await screen.findByText('FY27 Product Strategy'));
 		expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toBeInTheDocument();
+	});
+
+	// A pick closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a `flushSync` and closes the
+	// menu after it returns, so a close left to Radix is a second render of the whole shell, with the new deck already
+	// shown and the menu still open. Counted per commit, not timed: no commit may show deck B with the menu open.
+	it('a deck pick closes the switcher in the same commit that shows the new deck', async () => {
+		const user = userEvent.setup();
+		const stale: string[] = [];
+		const onRender = () => {
+			for (const trigger of document.querySelectorAll<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]')) {
+				if (trigger.textContent?.includes('FY27 Product Strategy')) stale.push(trigger.textContent);
+			}
+		};
+		render(<React.Profiler id="shell" onRender={onRender}><StudioShell options={options} /></React.Profiler>);
+		await user.click(screen.getByRole('button', { name: /Q3 Board Review/ }));
+		await user.click(await screen.findByText('FY27 Product Strategy'));
+		expect(screen.getByRole('button', { name: /FY27 Product Strategy/ })).toHaveAttribute('aria-expanded', 'false');
+		expect(stale).toEqual([]);
 	});
 
 	it('counts a source change as activity for the quiet gate, which holds the font warm-up', async () => {
@@ -1050,24 +1077,23 @@ describe('StudioShell — desktop activity bar', () => {
 	// shared PanelHeader: its name as a heading, then a collapse) and the collapse behaves as Esc does.
 	// Four of these drew an 11px uppercase label with no way out but the rail, so swapping panes in the
 	// one slot swapped the header's design too.
-	it('every docked pane wears the shared header, named for the pane, and its collapse returns focus to the rail', async () => {
+	// One test per pane, so each pays for its own two clicks only (the six in one loop ran 14-17 s of a 20 s budget
+	// under 4-way CPU load).
+	it.each([
+		['Toggle Coach', 'Coach', 'Collapse Coach'],
+		['Toggle Chat', 'Chat', 'Collapse Chat'],
+		['Toggle Live', 'Live', 'Collapse Live'],
+		['Toggle Reader views', 'Reader views', 'Collapse Reader views'],
+		['Deck scope', 'Deck settings', 'Collapse settings'],
+		['Slide settings', 'Slide settings', 'Collapse settings'],
+	] as const)('every docked pane wears the shared header, named for the pane, and its collapse returns focus to the rail: %s', async (rail, name, collapse) => {
 		const user = setup();
-		const panes: [rail: string, name: string, collapse: string][] = [
-			['Toggle Coach', 'Coach', 'Collapse Coach'],
-			['Toggle Chat', 'Chat', 'Collapse Chat'],
-			['Toggle Live', 'Live', 'Collapse Live'],
-			['Toggle Reader views', 'Reader views', 'Collapse Reader views'],
-			['Deck scope', 'Deck settings', 'Collapse settings'],
-			['Slide settings', 'Slide settings', 'Collapse settings'],
-		];
-		for (const [rail, name, collapse] of panes) {
-			await user.click(screen.getAllByRole('button', { name: rail })[0]);
-			expect(screen.getAllByRole('button', { name: rail })[0]).toHaveAttribute('aria-pressed', 'true');
-			expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
-			await user.click(screen.getByRole('button', { name: collapse }));
-			expect(screen.getAllByRole('button', { name: rail })[0]).toHaveAttribute('aria-pressed', 'false');
-			await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('button', { name: rail })[0]));
-		}
+		await user.click(screen.getAllByRole('button', { name: rail })[0]);
+		expect(screen.getAllByRole('button', { name: rail })[0]).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: collapse }));
+		expect(screen.getAllByRole('button', { name: rail })[0]).toHaveAttribute('aria-pressed', 'false');
+		await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('button', { name: rail })[0]));
 	});
 
 	it('every docked pane paints the one column on the same background, so a swap never changes its tint', async () => {
@@ -1536,27 +1562,30 @@ describe('StudioShell — workspace-inherited reader views (B)', () => {
 		expect(preview).toBeDisabled();
 	});
 
+	// The gate in two tests, closed and then opened, so neither pays for the other's clicks (the one combined test
+	// ran 15-17 s of a 20 s budget under 4-way CPU load).
 	it('an inherited view is reader-invisible until approved — the same human gate (fail closed)', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		fireEvent.click(screen.getByRole('button', { name: 'Toggle Reader views' })); // open the Lenses panel (first-class now)
 		// The inherited "The evidence" (base:all) already has every slide as a member, but it is UNAPPROVED,
 		// so Present must not offer it to a reader.
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		let dialog = within(await findPopup('dialog', { name: 'Present' }));
+		const dialog = within(await findPopup('dialog', { name: 'Present' }));
 		expect(dialog.getByText('Full deck')).toBeInTheDocument();
 		expect(dialog.queryByRole('button', { name: /^Reader view: / })).not.toBeInTheDocument();
-		await user.keyboard('{Escape}');
-		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Present' })).not.toBeInTheDocument());
+	});
 
+	it("approving an inherited view is what opens it to readers: Present offers it only after the human's approval", async () => {
+		const user = userEvent.setup();
+		render(<StudioShell options={options} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Toggle Reader views' })); // open the Lenses panel (first-class now)
 		// Expand the inherited "The evidence" row, preview (the approval gate), then approve.
 		await user.click(screen.getByText('The evidence'));
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
 		await user.click(await within(await findRegion(REGION.assistant)).findByRole('button', { name: /Approve for readers/ }));
-
-		// NOW Present offers it — the gate opened only on the human's approval.
+		// NOW Present offers it.
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		dialog = within(await findPopup('dialog', { name: 'Present' }));
+		const dialog = within(await findPopup('dialog', { name: 'Present' }));
 		await user.click(dialog.getByRole('button', { name: /^Reader view: / }));
 		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: /The evidence/ })).toBeInTheDocument();
 	});
