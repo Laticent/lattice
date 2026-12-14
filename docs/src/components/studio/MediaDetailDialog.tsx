@@ -236,11 +236,14 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						if (canSave) void save();
 					}}
 				>
-					<div className="grid min-h-0 flex-1 touch-pan-y touch-pinch-zoom content-start gap-4 overflow-x-hidden overflow-y-auto px-5 pb-4 sm:px-6">
+					{/* scroll-padding-top: a field brought into view by focus (Tab, or the phone moving to the next field) stops below the
+					    pinned picture, not under it. The pad is the picture's frame plus its gap. */}
+					<div className="grid min-h-0 flex-1 scroll-pt-[calc(clamp(160px,30dvh,240px)+1.25rem)] touch-pan-y touch-pinch-zoom content-start gap-4 overflow-x-hidden overflow-y-auto px-5 pb-4 sm:px-6">
 						{/* The picture stays in view while the fields scroll under it, the way Compose pins its live preview
 						    (STICKY_PREVIEW, in the dialog's own color), and keeps its size: it used to scroll away and shrink to a
-						    strip on a phone, more so with the keyboard up (the owner, iPhone, 2026-12-14). Framed like the Library
-						    card's picture; the whole picture shows, since this is where its description is written. */}
+						    strip on a phone, more so with the keyboard up (the owner, iPhone, 2026-12-14). Framed in the
+						    Library's style; the whole picture shows (not cropped like the card), since this is where its description
+						    is written. */}
 						<div className={cn(STICKY_PREVIEW, 'bg-background')} data-media-detail-picture>
 							<div className="flex h-[clamp(160px,30dvh,240px)] items-center justify-center overflow-hidden rounded-xl border border-border bg-[var(--bg-alt)]">
 								{url && !unreadable && <img src={url} alt={m.caption ?? ''} className="h-full w-full object-contain" draggable={false} onError={() => setUnreadable(true)} />}

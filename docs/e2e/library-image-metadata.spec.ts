@@ -916,14 +916,18 @@ test('@smoke a photo the browser cannot draw shows our placeholder, not the brow
 // picture away with the fields and cap it at 30% of the screen's height, so on a phone it shrank to a strip, more so with
 // the keyboard up. Now it is pinned at the top of the scroll area, the way Compose pins its live preview, at a size that
 // never drops below 160 px. The oracle is the picture's box before and after the fields scroll to their end.
-// Short screens, so the fields have somewhere to scroll: 390x500 is a phone with its keyboard up.
-for (const [width, height] of [
-	[1440, 420],
-	[820, 440],
-	[390, 500],
-] as const)
-	test(`the details dialog keeps its picture in view and full size while its fields scroll, at ${width}x${height}`, async ({ page }, info) => {
-		test.skip(info.project.name !== 'desktop', 'sets its own three widths');
+// Short screens, so the fields have somewhere to scroll: 390x500 is a phone with its keyboard up. Each runs in Chromium
+// (desktop) and, at 390, in real WebKit (webkit-phone: the desktop project drops a `@webkit-*` title, so two copies).
+for (const engine of ['', ' @webkit-phone'])
+	for (const [width, height] of [
+		[1440, 420],
+		[820, 440],
+		[390, 500],
+	] as const)
+	test(`the details dialog keeps its picture in view and full size while its fields scroll, at ${width}x${height}${engine}`, async ({ page }, info) => {
+		test.skip(info.project.name !== (engine ? 'webkit-phone' : 'desktop'), 'sets its own three widths; one copy per engine');
+		// The iPhone profile keeps its phone chrome at any width, so its copy runs at the phone's own width only.
+		test.skip(!!engine && width !== 390, 'the iPhone copy runs at 390 only');
 		await gotoStudio(page);
 		await page.setViewportSize({ width, height });
 		await openLibraryImages(page, width);
@@ -937,9 +941,9 @@ for (const [width, height] of [
 		await motionSettled(page, '[role="dialog"]');
 		const before = await picture.boundingBox();
 		if (!before) throw new Error('the picture has no box');
-		// Its frame (the picture's own box, border included) is never a strip.
-		const frame = await picture.evaluate((img) => img.parentElement?.getBoundingClientRect().height ?? 0);
-		expect(frame, 'the picture is never a strip').toBeGreaterThanOrEqual(160);
+		// Never a strip: the frame is at least 160 px with a 1 px border, so the picture inside is at least 158 px. The old
+		// dialog drew it at 30% of the window height (126 to 150 px on these screens).
+		expect(before.height, 'the picture is never a strip').toBeGreaterThanOrEqual(155);
 		// Scroll the fields to their end, as a person reaching Date taken or From the file does. The scroll area is the
 		// picture's nearest ancestor that scrolls.
 		const moved = await picture.evaluate((img) => {
@@ -961,4 +965,14 @@ for (const [width, height] of [
 			return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === img;
 		});
 		expect(onTop, 'the picture is on top of the fields that scroll under it').toBe(true);
+		// Focus brings a field into view BELOW the picture, not under it: back at the top, focus the last field.
+		const pictureBottom = after.y + after.height;
+		await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (el) el.scrollTop = 0;
+		});
+		const name = dialog.getByLabel('Name', { exact: true });
+		await name.focus();
+		await expect.poll(async () => (await name.boundingBox())?.y ?? 0, { message: 'the focused field is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
 	});
