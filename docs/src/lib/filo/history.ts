@@ -258,35 +258,48 @@ export class History<M = unknown> {
 		this.session?.tracker.apply(patch, prevText, input.origin === this.session.origin);
 		this.text_ = nextText;
 		const last = this.done[this.done.length - 1];
-		if (last && this.joins(last, entry, prevText)) {
-			// The step's net change: from the text before the step to the text now.
-			const net = composePatch(last.net, patch, prevText, nextText);
-			if (net.length === 0) {
-				// Typed and taken back within one step: the step changes nothing, so it goes. An undo
-				// that visibly does nothing is a bug (§3.4).
-				this.done.pop();
-				this.bytes -= last.size;
-			} else {
-				const size = patchSize(net);
-				this.bytes += size - last.size;
-				last.net = net;
-				last.size = size;
-				last.last = entry;
-			}
-		} else {
-			if (last) last.open = null;
-			const grouped = this.groupLabel !== null;
-			if (grouped) this.groupOrigin = input.origin;
-			const size = patchSize(patch);
-			// A session's commit outside any batch or drag opens (or continues, after another origin's step) the session's step.
-			const ses = !grouped && this.session && input.origin === this.session.origin ? this.session : null;
-			const label = grouped ? (this.groupLabel as string) : ses ? ses.label : input.label;
-			this.done.push({ label, origin: input.origin, net: patch, first: entry, last: entry, size, open: grouped ? 'explicit' : ses ? 'session' : 'typing', session: ses?.id });
-			this.bytes += size;
-		}
+		if (last && this.joins(last, entry, prevText)) this.extendStep(last, entry, prevText, nextText);
+		else this.pushStep(last, entry);
 		this.enforceLimits();
 		this.emit();
 		return { ok: true, id: entry.id };
+	}
+
+	/** Fold `entry` into the open step `last`. */
+	private extendStep(last: Step<M>, entry: Entry<M>, prevText: string, nextText: string): void {
+		// The step's net change: from the text before the step to the text now.
+		const net = composePatch(last.net, entry.patch, prevText, nextText);
+		if (net.length === 0) {
+			// Typed and taken back within one step: the step changes nothing, so it goes. An undo
+			// that visibly does nothing is a bug (§3.4).
+			this.done.pop();
+			this.bytes -= last.size;
+			return;
+		}
+		const size = patchSize(net);
+		this.bytes += size - last.size;
+		last.net = net;
+		last.size = size;
+		last.last = entry;
+	}
+
+	/** Start a new step with `entry`, closing `last`. */
+	private pushStep(last: Step<M> | undefined, entry: Entry<M>): void {
+		if (last) last.open = null;
+		const size = patchSize(entry.patch);
+		this.done.push({ ...this.stepKind(entry.origin, entry.label), origin: entry.origin, net: entry.patch, first: entry, last: entry, size });
+		this.bytes += size;
+	}
+
+	/** A new step's label and how it stays open: a batch or drag, an edit session (opened, or continued after another
+	 *  origin's step), or typing. */
+	private stepKind(origin: string, label: string): Pick<Step<M>, 'label' | 'open' | 'session'> {
+		if (this.groupLabel !== null) {
+			this.groupOrigin = origin;
+			return { label: this.groupLabel, open: 'explicit' };
+		}
+		if (this.session && origin === this.session.origin) return { label: this.session.label, open: 'session', session: this.session.id };
+		return { label, open: 'typing' };
 	}
 
 	private groupLabel: string | null = null;
@@ -336,28 +349,33 @@ export class History<M = unknown> {
 	}
 
 	private joins(last: Step<M>, entry: Entry<M>, prevText: string): boolean {
-		const prev = last.last;
+		if (this.groupLabel !== null) return this.joinsGroup(last, entry);
 		// An edit session: its origin's commits join its open step, however long apart (no quiet timeout).
-		if (this.groupLabel === null && this.session && entry.origin === this.session.origin) return last.open === 'session' && last.session === this.session.id;
-		if (this.groupLabel !== null) {
-			// An explicit group (a batch, a drag): join while it stays open and not quiet too long.
-			if (last.open !== 'explicit') return false;
-			if (this.batchDepth === 0 && (entry.ts - prev.ts > this.groupQuietMs || entry.origin !== this.groupOrigin)) {
-				// A drag whose pointer-up never came, or another source writing: end the group here.
-				this.groupLabel = null;
-				this.groupOrigin = null;
-				return false;
-			}
-			return true;
+		if (this.session && entry.origin === this.session.origin) return last.open === 'session' && last.session === this.session.id;
+		return this.joinsTyping(last, entry, prevText);
+	}
+
+	/** An explicit group (a batch, a drag): join while it stays open and not quiet too long. */
+	private joinsGroup(last: Step<M>, entry: Entry<M>): boolean {
+		if (last.open !== 'explicit') return false;
+		if (this.batchDepth === 0 && (entry.ts - last.last.ts > this.groupQuietMs || entry.origin !== this.groupOrigin)) {
+			// A drag whose pointer-up never came, or another source writing: end the group here.
+			this.groupLabel = null;
+			this.groupOrigin = null;
+			return false;
 		}
-		// Typing: same origin and label, soon after, next to the last edit, no boundary between.
+		return true;
+	}
+
+	/** Typing: same origin and label, soon after, next to the last edit, no boundary between. */
+	private joinsTyping(last: Step<M>, entry: Entry<M>, prevText: string): boolean {
+		const prev = last.last;
 		if (last.open !== 'typing') return false;
 		if (prev.origin !== entry.origin || prev.label !== entry.label) return false;
 		if (entry.ts - prev.ts > this.coalesceMs) return false;
 		const at = entry.patch[0].from;
 		if (Math.abs(at - prev.after) > 1) return false;
-		if (this.boundary?.(Math.min(at, prev.after), Math.max(at, prev.after), prevText)) return false;
-		return true;
+		return !this.boundary?.(Math.min(at, prev.after), Math.max(at, prev.after), prevText);
 	}
 
 	// ── Edit sessions (§2.1) ───────────────────────────────────────────────────

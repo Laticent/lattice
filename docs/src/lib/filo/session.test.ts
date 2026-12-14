@@ -182,74 +182,94 @@ function rng(seed: number) {
 	};
 }
 
-function fuzz(seed: number, ops: number): { cancelled: boolean; refused: boolean; checked: boolean } {
-	const r = rng(seed);
-	const int = (n: number) => Math.floor(r() * n);
-	const base = 'The quick brown fox jumps.';
-	const h = new History('d', base);
-	let model: Ch[] = [...base].map((ch) => ({ ch, by: 'base', gone: false }));
-	const visible = () => model.filter((c) => !c.gone);
-	const vis = () => visible().map((c) => c.ch).join('');
-	// The model index of visible position `p` (model.length for the end).
-	const idx = (p: number) => {
+/** The per-character model of one session's text. */
+class Model {
+	chars: Ch[];
+	constructor(base: string) {
+		this.chars = [...base].map((ch) => ({ ch, by: 'base', gone: false }));
+	}
+	/** The text a person sees. */
+	vis(): string {
+		return this.chars.filter((c) => !c.gone).map((c) => c.ch).join('');
+	}
+	/** The model index of visible position `p` (the model's length for the end). */
+	idx(p: number): number {
 		let n = 0;
-		for (let i = 0; i < model.length; i++) {
-			if (model[i].gone) continue;
+		for (let i = 0; i < this.chars.length; i++) {
+			if (this.chars[i].gone) continue;
 			if (n === p) return i;
 			n++;
 		}
-		return model.length;
-	};
+		return this.chars.length;
+	}
+	/** Does another writer's [from, to) touch the session's characters? Everything from the visible neighbor on the
+	 *  left to the one on the right counts, tombstones included. */
+	touches(from: number, to: number): boolean {
+		const len = this.vis().length;
+		const left = from > 0 ? this.idx(from - 1) : 0;
+		const right = Math.min(to < len ? this.idx(to) : this.chars.length - 1, this.chars.length - 1);
+		return this.chars.slice(left, right + 1).some((c) => c.gone || c.by === 'own');
+	}
+	/** Replace visible [from, to) with `insert`. The session's delete of anyone else's text leaves a tombstone; any
+	 *  other delete is gone for good. */
+	write(from: number, to: number, insert: string, own: boolean): void {
+		const lo = this.idx(from);
+		const hi = this.idx(to);
+		const fresh: Ch[] = [...insert].map((ch) => ({ ch, by: own ? 'own' : 'other', gone: false }));
+		const next: Ch[] = [];
+		this.chars.forEach((c, i) => {
+			if (i === hi) next.push(...fresh);
+			if (i < lo || i >= hi || c.gone) next.push(c);
+			else if (own && c.by !== 'own') next.push({ ...c, gone: true });
+		});
+		if (hi >= this.chars.length) next.push(...fresh);
+		this.chars = next;
+	}
+	/** What a cancel must leave: the session's characters out, its tombstones back. */
+	cancelled(): string {
+		return this.chars.filter((c) => c.by !== 'own').map((c) => c.ch).join('');
+	}
+}
+
+/** One random write against a text of length `len`, or null when it would change nothing. */
+function randomWrite(r: () => number, text: string): { from: number; to: number; insert: string; own: boolean } | null {
+	const int = (n: number) => Math.floor(r() * n);
+	const from = int(text.length + 1);
+	const to = Math.min(text.length, from + (r() < 0.5 ? 0 : int(4)));
+	const own = r() < 0.6;
+	const insert = r() < 0.2 && to > from ? '' : 'xyz'.slice(0, 1 + int(3));
+	// A write that leaves the text as it was is no write: history records nothing, so neither does the model.
+	if (text.slice(0, from) + insert + text.slice(to) === text) return null;
+	return { from, to, insert, own };
+}
+
+function fuzz(seed: number, ops: number): { cancelled: boolean; refused: boolean; checked: boolean } {
+	const r = rng(seed);
+	const base = 'The quick brown fox jumps.';
+	const h = new History('d', base);
+	const model = new Model(base);
 	let touched = false;
 	const s = h.begin('Edit', 'own');
 	for (let k = 0; k < ops; k++) {
-		const len = vis().length;
-		const from = int(len + 1);
-		const to = Math.min(len, from + (r() < 0.5 ? 0 : int(4)));
-		const own = r() < 0.6;
-		const insert = r() < 0.2 && to > from ? '' : 'xyz'.slice(0, 1 + int(3));
-		if (from === to && insert === '') continue;
-		// A write that leaves the text as it was is no write: history records nothing, so neither does the model.
-		const cur = vis();
-		if (cur.slice(0, from) + insert + cur.slice(to) === cur) continue;
-		// The model's side, before the write lands: does an other-write touch the session's characters?
-		const lo = idx(from);
-		const hi = idx(to);
-		if (!own) {
-			// The visible neighbors just outside [from, to), and everything (tombstones included) from the left neighbor to the right one.
-			const left = from > 0 ? idx(from - 1) : 0;
-			const right = to < len ? idx(to) : model.length - 1;
-			for (let i = left; i <= Math.min(right, model.length - 1); i++) {
-				const c = model[i];
-				if (c.gone || c.by === 'own') touched = true;
-			}
-		}
-		// Apply to the model: delete visible chars in [lo, hi), insert new ones before model index hi.
-		const next: Ch[] = [];
-		for (let i = 0; i < model.length; i++) {
-			if (i === hi) for (const ch of insert) next.push({ ch, by: own ? 'own' : 'other', gone: false });
-			const c = model[i];
-			if (i >= lo && i < hi && !c.gone) {
-				// A deleted character: the session's own text just goes; anything else the session deletes is a tombstone.
-				// Anything else (the session's own text, or another writer's delete) is gone for good.
-				if (own && c.by !== 'own') next.push({ ...c, gone: true });
-				continue;
-			}
-			next.push(c);
-		}
-		if (hi >= model.length) for (const ch of insert) next.push({ ch, by: own ? 'own' : 'other', gone: false });
-		model = next;
-		const res = at(h, from, to, insert, own ? 'own' : 'other');
+		const w = randomWrite(r, model.vis());
+		if (!w) continue;
+		if (!w.own && model.touches(w.from, w.to)) touched = true;
+		model.write(w.from, w.to, w.insert, w.own);
+		const res = at(h, w.from, w.to, w.insert, w.own ? 'own' : 'other');
 		expect(res.ok || res.reason === 'noop').toBe(true);
-		expect(h.text, `seed ${seed} op ${k}: history and model disagree`).toBe(vis());
+		expect(h.text, `seed ${seed} op ${k}: history and model disagree`).toBe(model.vis());
 	}
-	const expected = model.filter((c) => c.by !== 'own').map((c) => c.ch).join('');
+	return judge(seed, h, s, model, touched);
+}
+
+/** Cancel, and hold the result to the model. */
+function judge(seed: number, h: History, s: ReturnType<History['begin']>, model: Model, touched: boolean): { cancelled: boolean; refused: boolean; checked: boolean } {
 	const before = h.text;
 	const out = s.cancel();
 	if (out.ok) {
 		// Untouched, a cancel must equal the model. Touched, it may still succeed: the tracker knows where the session's
 		// net change came to nothing (a "y" replaced with "y"), which the per-character model cannot see.
-		if (!touched) expect(h.text, `seed ${seed}: a successful cancel must equal the model`).toBe(expected);
+		if (!touched) expect(h.text, `seed ${seed}: a successful cancel must equal the model`).toBe(model.cancelled());
 		return { cancelled: true, refused: false, checked: !touched };
 	}
 	expect(out.reason).toBe('conflict');
