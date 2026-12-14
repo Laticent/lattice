@@ -283,12 +283,35 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko every control on the libra
 			);
 		});
 	});
+	// A press can start work that outlives the network and the idle main thread: Calco's "Write" packs a zip in
+	// chunks, then saves it through a download link. A `goto` made while that save is still coming lost the race on Gecko,
+	// "Navigation to /libraries/cartiglio/ is interrupted by another navigation to the same URL" (1 run in 2,
+	// 2026-12-14): the download link landed mid-navigation. So a page is settled only when no region says it is mid-update
+	// (`aria-busy`, which Calco holds from the click to the save) and every download link the page clicked has
+	// reached Playwright as a download.
+	let downloadsSeen = 0;
+	let downloadsSeenAtLoad = 0; // the in-page count starts again with each document
+	page.on('download', () => downloadsSeen++);
+	await page.addInitScript(() => {
+		const w = window as unknown as { __downloadsStarted: number };
+		w.__downloadsStarted = 0;
+		document.addEventListener('click', (e) => {
+			if ((e.target as Element | null)?.closest?.('a[download]')) w.__downloadsStarted++;
+		}, true);
+	});
 	/** No request in flight and the main thread idle, twice in a row (barriers.ts `pageSettler`). */
-	const settle = pageSettler(page);
+	const quiet = pageSettler(page);
+	const settle = async () => {
+		await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+		const started = await page.evaluate(() => (window as unknown as { __downloadsStarted: number }).__downloadsStarted);
+		await expect.poll(() => downloadsSeen, { message: 'every download the page started reached Playwright' }).toBeGreaterThanOrEqual(downloadsSeenAtLoad + started);
+		await quiet();
+	};
 
 	const pressedOn: Record<string, number> = {};
 	for (const route of demos) {
 		await page.goto(route, { waitUntil: 'load' });
+		downloadsSeenAtLoad = downloadsSeen;
 		await settle();
 		// One fixed list per page, taken before anything is pressed: re-querying by index while
 		// clicks show and hide controls would skip some and press others twice.
