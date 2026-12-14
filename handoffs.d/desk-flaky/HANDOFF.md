@@ -2,7 +2,7 @@
 title: 🧪 Flake Desk
 owner: John Luke Picard · session_01DPMMjEDWKtuqbqDfKxkin2
 branch: desk/flaky
-pr: none yet
+pr: 4178
 role: desk
 desk: flaky
 tags:
@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:09:51Z
+updated: 2026-12-14T02:12:06Z
 budget: 0 agent runs (Opus)
 goal: main's red and flaky tests each have one owner and a root-cause fix (#33,
 waits_on: owner —
