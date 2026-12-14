@@ -562,7 +562,8 @@ The `hydrate` `ctx`:
 
 A pass's `ctx` carries `name`, `fences`, `diagramLook(input)`, `voice(section)` (with `read`, `raw`, `face`, `type`,
 `state` and `close()`, which the pass MUST call), `isPlayerBake()`, `scopeKey`, `win`, `ownScript`, `host()` (with
-`ensureLibrary`), `schedule()` and `runAll({ force })`.
+`ensureLibrary`), `schedule()`, `runAll({ force })` and `debug()` (whether a console line that reports no problem may
+speak: off unless someone asked, `lib/runtime/runtime-debug.js`; a line about a real problem never asks it).
 
 **`render.surfaces`** says what each of the host's surfaces emits, keyed `engine`, `preview`, `pdf`, `player` and
 `marp`: `placeholder`, `figure`, `figure-baked`, `source` or `none`.
