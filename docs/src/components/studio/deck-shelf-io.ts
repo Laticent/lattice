@@ -49,6 +49,8 @@ export function reset(): void {
 	engineP = null;
 	chains.clear();
 	failedBase.clear();
+	lastSeq.clear();
+	tabLock = undefined;
 	stopWatch?.();
 	stopWatch = null;
 }
@@ -60,7 +62,10 @@ export function reset(): void {
 export const UNSAVED_LS = 'lattice-studio-unsaved';
 /** `by`: the Web Lock of the tab that kept it, held for that tab's life. Another tab leaves a copy whose owner still
  *  lives alone, since that tab's own save is still landing, and replaying it there too would add the edit twice. */
-type Kept = { text: string; base?: string; by?: string };
+type Kept = { text: string; base?: string; by?: string; seq?: number };
+/** Each save this tab queues gets the next number, so a landing can tell a save queued before a copy was kept from one after. */
+let saveSeq = 0;
+const lastSeq = new Map<string, number>();
 let tabLock: string | null | undefined;
 /** This tab's lock, taken on first use and held until the tab closes; null without Web Locks. */
 function heldTabLock(): string | null {
@@ -95,21 +100,38 @@ export function keepIfSaving(left: { id: string; text: string; base?: string }):
 	if (!chains.has(left.id) || shelfOf().vaultText.get(left.id) === normalizeSourceText(left.text)) return;
 	const all = readUnsaved();
 	const by = heldTabLock();
-	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}), ...(by ? { by } : {}) };
+	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}), ...(by ? { by } : {}), seq: lastSeq.get(left.id) };
 	writeUnsaved(all);
 }
-/** A save of `id` with `source` landed: a kept copy of that text is in the vault now. So is this tab's own copy of an
- *  older text: the editor text this save carried was typed over it, even where the person deleted the kept lines. */
-function landedKept(id: string, source: string): void {
+/** Kept by this tab (without Web Locks, every copy counts as this tab's). */
+function mine(k: Kept): boolean {
+	return tabLock !== undefined && k.by === (tabLock ?? undefined);
+}
+/** This tab wrote the boot cache for `id`: it holds the newer text, so this tab's own copy of `id` is not needed. Left
+ *  in place, it would replay over a line the person deleted after coming back to the deck (the checker's finding A). */
+export function bootCacheNames(id: string): void {
+	const all = readUnsaved();
+	if (!all[id] || !mine(all[id])) return;
+	delete all[id];
+	writeUnsaved(all);
+}
+/** Save number `n` of `id` with `source` landed as `merged`. A kept copy of that text is in the vault now. So is this
+ *  tab's own copy when the save was queued with or after it: its text was typed over the copy, even where the person
+ *  deleted the kept lines. A save queued before the copy moves its base on, so a reload that cuts off the copy's own save
+ *  still replays it over what landed (the checker's finding B). */
+function landedKept(id: string, source: string, merged: string, n: number): void {
 	const all = readUnsaved();
 	const k = all[id];
-	if (!k || (k.text !== source && (tabLock === undefined || k.by !== (tabLock ?? undefined)))) return;
-	delete all[id];
+	if (!k || (k.text !== source && !mine(k))) return;
+	if (k.text === source || k.seq == null || n >= k.seq) delete all[id];
+	else all[id] = { ...k, base: shelfOf().fnv(merged) };
 	writeUnsaved(all);
 }
 
 /** Save `source` over `base` in the vault, after the saves queued before it. Resolves true when it landed. */
 export function queueSave(id: string, base: string, source: string, fromHydrate = false): Promise<boolean> {
+	const n = ++saveSeq;
+	lastSeq.set(id, n);
 	return queue(id, async (dv) => {
 		// A save waits for the shelf to read the vault, so a save the last session could not finish (the boot cache's
 		// text) is known first and this one diffs from the vault's text (the red team's finding 2).
@@ -119,7 +141,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			const { merged } = await dv.save(id, from, source);
 			failedBase.delete(id);
 			shelfOf().vaultText.set(id, merged);
-			landedKept(id, source);
+			landedKept(id, source, merged, n);
 			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.get(id)?.text === source) shelfOf().writeBootCache(id);
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);
 		} catch (error) {
@@ -281,6 +303,11 @@ function savingOrReplayed(id: string, text: string, kept: { text: string; base?:
 	shelfOf().vaultText.set(id, text);
 	failedBase.set(id, text);
 	void queueSave(id, text, t, true);
+	// This tab owns the copy now, so its later saves clear it (the checker's finding C).
+	const all = readUnsaved();
+	const by = heldTabLock();
+	if (all[id]) all[id] = { ...all[id], ...(by ? { by } : {}), seq: lastSeq.get(id) };
+	writeUnsaved(all);
 	return true;
 }
 

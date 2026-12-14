@@ -12,7 +12,7 @@ import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals } from './studio-store';
 
 // A whole Storage (studio-store walks keys), installed once.
 const mem = new Map<string, string>();
@@ -476,14 +476,18 @@ describe('load order (the red team\'s finding 1)', () => {
 	});
 });
 
-/** Deck A typed into, then a switch to B while A's save hangs: returns the kept copy, with the vault writing again. */
-async function keptBySwitch(beforeEdit?: () => void): Promise<string> {
+/** The decks moved into the vault, on deck A: returns the vault's own write, for a test that stubs it. */
+async function vaultOnDeckA(ready?: () => void): Promise<VaultHandle['write']> {
 	seedLegacy();
 	saveActiveDeck('deck-a', 0);
 	await moveDecksIntoVault({ pack: pack('x') });
 	await decksReady();
-	beforeEdit?.();
-	const realWrite = vault.write.bind(vault);
+	ready?.();
+	return vault.write.bind(vault);
+}
+/** Deck A typed into, then a switch to B while A's save hangs: returns the kept copy, with the vault writing again. */
+async function keptBySwitch(beforeEdit?: () => void): Promise<string> {
+	const realWrite = await vaultOnDeckA(beforeEdit);
 	vault.write = (() => new Promise(() => {})) as never;
 	saveSource('deck-a', `${deckA}- typed, then switched\n`, { fromShell: true });
 	saveActiveDeck('deck-b', 0);
@@ -494,13 +498,49 @@ async function keptBySwitch(beforeEdit?: () => void): Promise<string> {
 }
 
 describe('the boot cache after a cut-off save', () => {
-	it('saves the cached text again when the vault still holds its base', async () => {
-		seedLegacy();
-		saveActiveDeck('deck-a', 0);
-		await moveDecksIntoVault({ pack: pack('x') });
+	it('does not bring back a line deleted after switching back to the deck, when a reload cuts both saves off', async () => {
+		await keptBySwitch(); // A's save still hangs, so the next one queues behind it
+		saveActiveDeck('deck-a', 0); // back to deck A, where the person deletes the line again
+		saveSource('deck-a', deckA, { fromShell: true });
+		await expect.poll(() => JSON.parse(mem.get(BOOT_SRC_LS) as string).text).toBe(deckA);
+		// The cache on deck A holds the newer text, so this tab's copy of A goes.
+		await expect.poll(() => mem.get(UNSAVED_LS)).toBeUndefined();
+		const cache = mem.get(BOOT_SRC_LS) as string;
+		reload();
+		mem.set(BOOT_SRC_LS, cache);
 		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+	});
+	it('replays the switch save when an earlier save lands and a reload cuts the switch save off', async () => {
+		const realWrite = await vaultOnDeckA();
+		const s0 = `${deckA}- first\n`;
+		const s1 = `${s0}- second\n`;
+		let sawS0 = false;
+		let cut = false;
+		vault.write = (async (p: string, d: unknown, m: never) => {
+			if (cut) return new Promise(() => {});
+			if (sawS0) cut = true; // save 0 lands (deck.md, then its head), and every write after hangs
+			if (p === deckPath('deck-a') && (typeof d === 'string' ? d : await new Response(d as Blob).text()) === s0) sawS0 = true;
+			return realWrite(p, d as never, m);
+		}) as never;
+		saveSource('deck-a', s0, { fromShell: true }); // a debounced save already out
+		saveSource('deck-a', s1, { fromShell: true }); // the switch's flush
+		saveActiveDeck('deck-b', 0);
+		await expect.poll(() => cut).toBe(true);
+		await expect.poll(async () => await text(deckPath('deck-a'))).toBe(s0);
+		await expect.poll(() => (JSON.parse((mem.get(UNSAVED_LS) as string) ?? '{}')['deck-a'] ?? {}).base).toBe(shelfInternals.fnv(s0));
+		const kept = mem.get(UNSAVED_LS) as string;
+		vault.write = realWrite;
+		reload();
+		mem.set(UNSAVED_LS, kept);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(s1);
+	});
+	it('saves the cached text again when the vault still holds its base', async () => {
 		// The vault write never runs: the tab closes first.
-		const realWrite = vault.write.bind(vault);
+		const realWrite = await vaultOnDeckA();
 		let cut = true;
 		let reached!: () => void;
 		const writeReached = new Promise<void>((r) => {
@@ -525,11 +565,7 @@ describe('the boot cache after a cut-off save', () => {
 		expect(loadSource('deck-a')).toBe(`${deckA}- typed, then closed\n`);
 	});
 	it('keeps an edit to a deck the person switched away from when a reload cuts its save off (studio-watch, 4219 p1)', async () => {
-		seedLegacy();
-		saveActiveDeck('deck-a', 0);
-		await moveDecksIntoVault({ pack: pack('x') });
-		await decksReady();
-		const realWrite = vault.write.bind(vault);
+		const realWrite = await vaultOnDeckA();
 		let reached!: () => void;
 		const writeReached = new Promise<void>((r) => {
 			reached = r;
@@ -557,11 +593,7 @@ describe('the boot cache after a cut-off save', () => {
 		expect(await text(deckPath('deck-b'))).toBe(deckB);
 	});
 	it('leaves a kept copy alone while the tab that kept it lives (its own save is landing), and replays it once that tab is gone', async () => {
-		seedLegacy();
-		saveActiveDeck('deck-a', 0);
-		await moveDecksIntoVault({ pack: pack('x') });
-		await decksReady();
-		const realWrite = vault.write.bind(vault);
+		const realWrite = await vaultOnDeckA();
 		vault.write = (() => new Promise(() => {})) as never;
 		saveSource('deck-a', `${deckA}- kept by a live tab\n`, { fromShell: true });
 		saveActiveDeck('deck-b', 0);
@@ -622,11 +654,7 @@ describe('the boot cache after a cut-off save', () => {
 		expect(mem.get(UNSAVED_LS)).toBeUndefined();
 	});
 	it('does not bring back a line the person deleted after a failed save left a kept copy', async () => {
-		seedLegacy();
-		saveActiveDeck('deck-a', 0);
-		await moveDecksIntoVault({ pack: pack('x') });
-		await decksReady();
-		const realWrite = vault.write.bind(vault);
+		const realWrite = await vaultOnDeckA();
 		vault.write = (() => Promise.reject(Object.assign(new Error('quota'), { name: 'QuotaExceededError' }))) as never;
 		saveSource('deck-a', `${deckA}- typed\n`, { fromShell: true });
 		saveActiveDeck('deck-b', 0);
