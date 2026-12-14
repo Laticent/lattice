@@ -290,17 +290,26 @@ exactly the pinned relays, and the policy refuses none. Red on `main`: the page 
 the list pinned but left out of `connect-src`: 5 of 5 refused. `docs/scripts/csp.test.mjs` holds `SOCKET_ORIGINS` to
 the list, the scan to `wss://`, and an unlisted socket origin to a build failure.
 
-**The real session (#23).** `tools/live-session-check.mjs` against this branch's `npm run build`, served locally, two
-headless Chromium processes over the public relays: the guest reached the lobby 4.0 s after opening the link, was
-admitted, and both sides saw each other's edits, undo, Compose, chat, audio and roster; a second guest joined, and a
-guest that reloaded rejoined without knocking. The script had drifted (it typed into the Markdown editor, and the
-Studio now opens in Compose), fixed here. It then stops at a Live defect the outage had hidden: after the HOST reloads,
-a member is not let back in on their own but waits to be admitted, and the heir step after it never shows. The same
-happens on the dev server, which carries no policy, so it is not this change: reported to the command center and
-logged (`followups.d/3581-p1-live-host-reload-readmit.md`).
+**The real session (#23).** `tools/live-session-check.mjs`, two headless Chromium processes over the public relays:
+
+- On this branch's deployed preview (Cloudflare Pages, the host production uses): the guest reached the lobby 6.9 s
+  after opening the link, was admitted, and both sides saw each other's edits, undo, Compose, chat, audio and roster; a
+  second guest joined.
+- On this branch's `npm run build`, served locally: the same, with the lobby at 4.2 s. A guest that reloads rejoined
+  without knocking in a debug copy of the script that let the reloaded host's guest back in by hand first (below).
+- In Playwright's WebKit 27.2 and Firefox 159 on the deployed preview, a host started a session: each engine opened a
+  socket to all five pinned relays, and the policy refused none. The same steps on lattice.style (the old policy) were
+  refused in both engines (`wss://relay.piazza.today`, `connect-src`), and the host never went live.
+
+The script had drifted (it typed into the Markdown editor, and the Studio now opens in Compose), fixed here. It then
+stops at a Live defect the outage had hidden: after the HOST reloads, a member is not let back in on their own but
+waits to be admitted, and the heir step after it never shows. The same happens on the dev server, which carries no
+policy, so it is not this change: reported to the command center and logged
+(`followups.d/3581-p1-live-host-reload-readmit.md`).
 
 **Not checked.** The measurements come from one cloud sandbox, through its proxy, over about half an hour; damus and
 nos.lol may fail there and work elsewhere (rate limits on shared cloud addresses are common), and a relay's uptime over
-a month is not measured. Firefox and Safari were not driven against the built site for this change: the policy is the
-page's own tag and the list is the same code in every engine, but that is reasoning, not a run (#23).
+a month is not measured. Safari on a real iPhone or iPad, and a full two-person session in WebKit or Firefox, were not
+run: those engines were checked for the sockets and the policy only, and their Live e2e stands in for sockets, so it
+never consults the policy (#23).
 
