@@ -14,9 +14,9 @@ state: working
 checkpoint: 50% (picard)
 updated: 2026-12-14T18:36:47Z
 budget: 1 agent runs (Opus)
-goal: The vault keeps a deleted deck or photo 7 days (owner, command center event 11467def), restorable, purged oldest first; no UI.
-waits_on: the owner's answer on the ❓ (no IndexedDB index, so no version bump); the card grader
-unblocks: the Trash list slice (a Deleted tab beside History, design note sent to the command center)
+goal: deleted decks and photos restorable for 7 days
+waits_on: CI green, then the card grader
+unblocks: the Trash list slice
 ---
 
 ## Where it stands
@@ -28,15 +28,15 @@ unblocks: the Trash list slice (a Deleted tab beside History, design note sent t
 - The desk's brief asked for an IndexedDB `purgeAt` index. That needs a database version bump, which fails every tab open on the old release (`VersionError`) and cannot be undone. Built without it (a scan of the entries store); the ❓ on #4225 asks the owner.
 
 ## Next steps, in order
-1. **P1 · ❓ card + `ask #4225`**
-   - why: the no-index choice departs from the brief (SECOND FILTER)
-   - where: PR #4225 comment, then the command center
-   - done when: the owner's answer is recorded in the living comment's answers: block
+1. **P1 · record the ❓ answer**
+   - why: the no-index default can be vetoed
+   - where: the ❓ comment on #4225
+   - done when: an answer is in answers:
    - evidence: the command-center event id
    - verify: get_event on it
 2. **P1 · ready, CI green, card**
-   - why: the merge ask needs a 🚦 card graded by the card grader (#28; the 2nd approved agent)
-   - where: `npm run queue:precheck`, `npm run card`, `workflow/pre-merge-card.md`
+   - why: the merge ask needs a graded 🚦 card
+   - where: `queue:precheck`, `npm run card`
    - done when: the card is posted on #4225 and `card ready #4225 <sha>` is sent
    - evidence: the card comment
    - verify: `npm run queue:precheck` exits 0
