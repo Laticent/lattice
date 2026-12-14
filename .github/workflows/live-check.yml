@@ -85,7 +85,7 @@ jobs:
         # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
         run: |
           set -o pipefail
-          if npx playwright test -c playwright.live.config.ts 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
+          if npm run -s test:live 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
             echo "failed=true" >> "$GITHUB_OUTPUT"

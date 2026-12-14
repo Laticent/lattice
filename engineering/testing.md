@@ -181,7 +181,7 @@ only the deploy can break: hosting, caching, paths and a file the deploy left ou
   names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
 - **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
   comments on it; a person closes it.
-- **Locally:** `cd docs && npx playwright test -c playwright.live.config.ts`. Set `LIVE_CHROMIUM` to a
+- **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
   Chromium binary when the preinstalled one predates the pinned Playwright.
 
 ## Part 2 — Write a test that cannot flake
