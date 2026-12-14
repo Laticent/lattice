@@ -14,16 +14,24 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //   gecko    the two above, plus "Content-Security-Policy: Ignoring … within script-src: 'strict-dynamic' specified"
 //            (from the preview frame)
 //
+//   gecko    "Layout was forced before the page was fully loaded" from the preview frame, on every write: the frame's
+//            <head> held the engine sheet and the font gate's script, so it sat render-blocked while the Studio's
+//            ResizeObservers flushed the whole frame tree (single-slide-render.ts `srcdoc` has the measurements).
+//
 // Three Gecko lines are let through, each by its exact text:
 //   · no GPU driver (the CI runners, a headless sandbox): "Failed to create WebGL context". The browser reporting a
 //     real condition of the machine; the device-tier probe that asked is how the Studio learns to run light. It
 //     cannot happen on a machine with WebGL, and the probe makes no other sound (device-profile.ts `readWebglRenderer`).
 //   · "downloadable font: font-display timeout, webfont not used": the site's faces are `font-display: optional`
 //     (styles/fonts.css), and on a slow first load Gecko keeps the fallback and says so. That is the policy working,
-//     and whether it fires depends on the machine's load, so the test cannot pin it either way (#32).
-//   · "Layout was forced before the page was fully loaded" from a preview frame: KNOWN, NOT FIXED. One early read was
-//     removed (pill-sheet.ts); a second trigger, seen only under the Studio page, is not found yet. Tracked in
-//     followups.d/4194-p2-gecko-forced-layout-in-preview-frame.md. Delete this entry when that lands; this test then pins it.
+//     and whether it fires depends on the machine's load, so the test cannot pin it either way (#32). Firefox files it
+//     under CSS, which its console hides by default.
+//   · "Layout was forced before the page was fully loaded" from a preview frame. Firefox 159-161 flush a frame still
+//     parsing its <head> whenever the parent has a ResizeObserver; Firefox 162 skips such a frame, and on 162 neither
+//     production nor this build logs it (Marionette capture, #4194). Moving the sheet and the font gate out of <head>
+//     narrowed the window on 159-161 but cannot close it, and this suite drives Playwright's Firefox 159, so the
+//     line still lands there on some runs. The structure that narrows it is pinned in
+//     single-slide-render.shared-sheet.test.ts ("leaves nothing in <head> the parser would wait on").
 
 /** The mermaid hydrator's wall-clock deadline (lib/plugins/mermaid/mermaid.hydrate.js `MERMAID_WAIT_MS`). */
 const MERMAID_WAIT_MS = 10_000;

@@ -2399,3 +2399,25 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — any new `console.log` in code that runs on every boot or render (`lib/runtime`, `lib/plugins`):
   gate it on `runtimeDebug()`, or make it a `console.warn` that names a real problem.
 - **Removable when** — never.
+
+## Firefox warns "Layout was forced before the page was fully loaded" from `about:srcdoc` on every preview write
+
+- **Symptom** — Firefox 159-161 show `Layout was forced before the page was fully loaded. If stylesheets are not
+  yet loaded this may cause a flash of unstyled content.` with `{file: "about:srcdoc" line: 0}`, once per preview
+  write. No script in the frame reads layout early, and a test page that writes the same document stays quiet.
+- **Cause** — the parent, not the frame. Any `ResizeObserver` on the page (the Studio has many) makes each Gecko
+  rendering step flush layout for the whole frame tree (`FlushLayoutForWholeBrowsingContextTree`). A frame still
+  parsing its `<head>` counts as render-blocked, so that flush forces its layout to start, and Gecko logs the warning.
+  The preview's `<head>` used to hold the engine sheet's `<link>` and the font gate's `<script src>`, so the parser
+  waited there long enough for a rendering step to catch it. Firefox 159, one parent `ResizeObserver`: 9 of 9 writes
+  warned; with both moved to the top of `<body>`, 0 of 9 (#4194).
+- **Fix** — keep a preview document's `<head>` free of anything the parser waits on: no `<link rel="stylesheet">`
+  and no `<script src>`. Put them at the top of `<body>`, ahead of the slide; the frame box style in `<head>` keeps the
+  content hidden until the reveal. `single-slide-render.shared-sheet.test.ts` ("leaves nothing in <head> the parser
+  would wait on") and `docs/e2e/console-quiet.spec.ts` fail if one comes back.
+- **Triggered by** — a new stylesheet, font or agent script added to a preview builder's `<head>`.
+- **Fixed upstream in Firefox 162** — its whole-tree flush skips a document whose layout has not started
+  (`FlushLayoutForSingleDocument`). On real Firefox 162 neither production nor the fixed build logs the line
+  (Marionette console capture, #4194). Firefox 159-161 and an ESR without that change still can, about one write in
+  three with the `<head>` kept clear; Playwright's Firefox is 159, so `console-quiet.spec.ts` lets that one line through.
+- **Removable when** — every Firefox the Studio supports, Playwright's included, is 162 or later.
