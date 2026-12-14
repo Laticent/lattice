@@ -7,6 +7,7 @@
  *   node scripts/ios-safari/probe.selftest.mjs
  *   PROBE=undo node scripts/ios-safari/probe.selftest.mjs   # the undo probe: edit, WebKit undo command, reload
  *   PROBE=media-vault node scripts/ios-safari/probe.selftest.mjs    # the Studio's photo move and move-back across two reloads
+ *   PROBE=import-quality node scripts/ios-safari/probe.selftest.mjs   # two JPEGs through the Library's JPEG choice, quality read back
  *   PROBE=chat-storage node scripts/ios-safari/probe.selftest.mjs   # chats move to IndexedDB across a reload; the allowance
  *   PROBE=narrated-export node scripts/ios-safari/probe.selftest.mjs   # three narrated Webpage exports under load, fake voice
  *   PROBE=font-cache node scripts/ios-safari/probe.selftest.mjs   # the font cache probe, against font-cache-server.mjs
@@ -18,6 +19,7 @@
  *   PROBE=icon-grid [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # the icon grid on a phone: insert from Source, copy from Preview
  *   PROBE=player-charts node scripts/ios-safari/probe.selftest.mjs   # chart cards in an exported player, opened and closed by taps
  *   PROBE=logo-wall node scripts/ios-safari/probe.selftest.mjs   # a logo wall's first paint: never the unpacked grid
+ *   PROBE=menu-open node scripts/ios-safari/probe.selftest.mjs   # the ☰ menu opened at first render shows Library and stays open
  *   PROBE=gallery-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Add slide reopens rewrite no kept frame
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
@@ -87,6 +89,25 @@ if (process.env.PROBE === 'font-cache') {
 		await context.close();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'import-quality') {
+	// Two JPEGs through the Library's JPEG choice, read back and judged as run.mjs judges them (import-quality.mjs).
+	const { inputs, bigInput, judge } = await import('./import-quality.mjs');
+	const big = bigInput();
+	const IQ = fs.readFileSync(path.join(here, 'import-quality-probe.js'), 'utf8');
+	for (const { label, options } of shapes) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		const ins = inputs();
+		// Evaluated, not a script tag: the Studio's strict policy refuses an injected <script> (#4042).
+		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))}, ${JSON.stringify({ name: big.name, b64: big.b64 })})`);
+		report(label, 'import-quality-probe.js', judge(result, ins, big));
+		await context.close();
+	}
+	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
 if (process.env.PROBE === 'media-vault') {
@@ -667,6 +688,24 @@ if (process.env.PROBE === 'gallery-memory') {
 				await context.close();
 			}
 		}
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'menu-open') {
+	// The ☰ menu opened the moment its live trigger exists, as run.mjs runs it: a fresh page, nothing loaded yet.
+	const MENU = fs.readFileSync(path.join(here, 'menu-open-probe.js'), 'utf8');
+	// The phone has no ☰ (its Menu is a drawer), so the two iPad shapes.
+	for (const { label, options } of shapes.filter((s) => !s.label.startsWith('iPhone'))) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'commit' });
+		// Evaluated, not added as a script tag: the page's CSP refuses an inline <script>, and a tag waits for the DOM.
+		const r = await page.evaluate(`(async () => { ${MENU}\n return latticeMenuOpenProbe(); })()`);
+		report(label, 'menu-open-probe.js', r);
+		console.log(r.timeline.map((t) => `    ${t}`).join('\n'));
+		await context.close();
 	}
 	await browser.close();
 	process.exit(failed ? 1 : 0);

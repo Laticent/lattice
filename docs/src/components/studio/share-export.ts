@@ -20,6 +20,7 @@ import { createThemeFetcher } from '@/lib/theme-fetch';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import { LAZY_LOAD_MS, withinMs } from '@/lib/within-ms';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import deckAuthorCore from '../../../../lib/core/deck-author.js';
 import fontPolicyCore from '../../../../lib/core/font-policy.js';
 import { glossaryEntries, resolveGlossaryMode, withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
 import * as hiddenSlides from '../../../../lib/core/hidden-slides.mjs';
@@ -337,11 +338,11 @@ function linkedSheet(html: string): string {
 	return row ? `<link rel="stylesheet" href="${escAttr(row.styles[0].slice(row.styles[0].lastIndexOf('/') + 1))}">` : '';
 }
 
-function buildSelfContainedDoc(p: { lang: string; title: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
+function buildSelfContainedDoc(p: { lang: string; title: string; author: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
 	return `<!DOCTYPE html>
 <html lang="${escAttr(p.lang)}"><head><meta charset="utf-8">
 <title>${escHtml(p.title)}</title>
-<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
+${p.author ? `<meta name="author" content="${escAttr(p.author)}">\n` : ''}<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
 ${p.pluginSheet}
 <style>
 ${p.deckStyle}
@@ -1031,6 +1032,8 @@ export async function shareHtmlPlayer(
 	const h = out.height || 720;
 	const lang = getFrontMatter(source, 'lang') || 'en';
 	const title = deckTitle || getFrontMatter(source, 'title') || 'Lattice deck';
+	// The deck's `author:`, read as every host reads it (lib/core/deck-author.js); the player carries it as its author meta.
+	const author = deckAuthorCore.deckAuthor(source);
 	// The browser engine scopes every deck rule to the live-preview wrapper
 	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
 	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
@@ -1057,6 +1060,7 @@ export async function shareHtmlPlayer(
 	const docHtml = buildSelfContainedDoc({
 		lang,
 		title,
+		author,
 		fontCss,
 		deckStyle,
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),
@@ -1392,7 +1396,7 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 	// Resolves to a DEGRADATION reason when the export shipped something lesser — today,
 	// an image it could not load. The caller folds it into the toast; see ShareSheet.
 	// `embedSource` — the `.lattice` to carry when the author chose "Re-openable in Lattice".
-	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice' }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** PowerPoint (image-slides, full-bleed). Each image's alt text is the slide's
@@ -1403,7 +1407,7 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 export async function sharePptx(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, embedSource?: Uint8Array, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pptx'), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'lattice' }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** LibreOffice (.odp) or an EDITABLE PowerPoint, through Calco (`exportOffice`): one
@@ -1412,7 +1416,7 @@ export async function sharePptx(options: SingleSlideOptions, source: string, nam
 export async function shareOffice(format: 'odp' | 'pptx', options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, editable = false, embedSource?: Uint8Array, stripNotes = false, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, format), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'lattice' }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** Tuning for the image-set (.zip) export — mirrors lib/export/image-set.js's config

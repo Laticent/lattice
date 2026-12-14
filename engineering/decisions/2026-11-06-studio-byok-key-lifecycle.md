@@ -158,14 +158,16 @@ even unguarded, because markup inserted through the preview's patch paths does n
 `<script>` elements; the guard is what stops the event-handler vectors, which do.)
 
 **The second wall: a `script-src` (#3048-p5, 2026-11-06).** The Studio preview frame now
-carries `script-src 'nonce-<n>' 'strict-dynamic' <site origin>` in its CSP. `page-script-nonce.js`
+carries `script-src 'nonce-<n>' 'strict-dynamic'` in its CSP (until 2026-12-14 with the site origin after it; see below). `page-script-nonce.js`
 makes one random nonce per page load (`PAGE_SCRIPT_NONCE`, 18 bytes), and `single-slide-render.ts`
 stamps it on every script `srcdoc()` writes: the font gate, dagre, the runtime, the link guard, and the drawn
 libraries' preloads. The browser then refuses any inline event handler, `javascript:` URL, or
 `<script>` the parser meets without that nonce, whatever the sanitizer let through.
 `'strict-dynamic'` trusts what those scripts insert with `createElement('script')` (the runtime's
-dagre, plugin data and drawn-library loads), so no library URL is listed. The origin is a fallback
-for a browser without `'strict-dynamic'`, which ignores it otherwise. There is no `'unsafe-inline'`.
+dagre, plugin data and drawn-library loads), so no library URL is listed. The site origin used to
+follow as a fallback for a browser without `'strict-dynamic'`; no supported browser lacks it, every
+engine ignored the origin, and Gecko warned about it on every preview render, so it was removed on
+2026-12-14 (Studio console noise; removing a source only narrows the policy). There is no `'unsafe-inline'`.
 There IS `'unsafe-eval'`: function-plot's library compiles with `new Function`, and the runtime loads
 it into this frame when the draw host's sandbox is down (`host-browser.mjs`, found by the checker).
 It lets a running script call eval; it does not let markup run.

@@ -1,11 +1,12 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   A bake-off of nine search libraries plus Pagefind on Lattice's own content (499 committed decks, 115 docs pages,
   the 80-component catalog) with graded queries. MiniSearch ranks within about a point of the best on decks, beats
   Pagefind on the docs, searches 12–25x faster than the top ranker, and of the libraries that can save and restore
   an index it restores fastest from the smallest file. Recommends MiniSearch as the one library, with one instance
-  for the docs site and one for the Studio; Fuse goes.
+  for the docs site and one for the Studio; Fuse goes. Shipped: the Studio picker and helper (#4133), every deck in
+  ⌘K and the docs ⌘K with Pagefind out (#4154).
 ---
 
 # One search library, by bake-off (2026-12-12)
@@ -178,4 +179,55 @@ before and after:
 | adversarial (25) | 84.0% / 84.0% | 3.09 / 0.69 |
 | slide headings (414) | 20.8% / 20.8% | 3.09 / 0.61 |
 
-S3 (search every deck in the vault) and S4 (docs ⌘K) follow after the 2026-12-18 usage reset.
+**S3, every deck in ⌘K.** The Studio's ⌘K finds a deck by its content (`docs/src/lib/deck-search.ts`). The index
+lives in a worker (`deck-search-host.ts`, `deck-search.worker.ts`) and is saved in IndexedDB `lattice-deck-search`;
+each ⌘K open sends the worker only the decks whose text moved (`deck-search-client.ts`). Two settings came out of
+measuring at 5,030 decks (`node tools/search-bakeoff/studio-decks.mjs`, the shipped module over the raw deck files):
+
+- **A word is a prefix only from three letters, and one-letter words are dropped.** "reinsurance r" had expanded its
+  last letter to every word in the vault starting with r: 46–89 ms a keystroke unthrottled, now 1–2 ms. The deck set
+  rose from 85.6 to 86.7 NDCG@10 (prefix queries 79.7 to 83.6), level with LumoSearch.
+- **One edit, two from eight letters**, the picker's budget. On the held-out third of the deck set it ties
+  `fuzzy: 0.2` and a 2-edit budget from six letters (94.6 each); the 2-edit budget costs 5 points on as-you-type.
+
+Chromium on this container, 5,030 decks (ten copies of the corpus), the shipped module:
+
+| step | 1x | 4x throttle | where |
+|---|---|---|---|
+| first build, once | 5.6 s | not run | worker |
+| restore: IndexedDB read + `loadJSON` of the 9.9 MB index | 0.6–0.8 s | 2.0–2.7 s | worker |
+| first sync after a load: stamp every deck, nothing changed | 50–90 ms | 250–340 ms | page, in 250-deck slices |
+| search, four queries | 3–55 ms | 3–122 ms | worker |
+
+A later sync finds each unchanged deck's text by identity and hashes nothing. The worker is not a threshold: every
+vault uses it, so the page never parses 10 MB or runs a 122 ms search on the thread that draws the Studio. The
+plan's "restore under 1 s at 5,000 decks" holds at full speed and not at 4x; meanwhile ⌘K matches deck titles, and a
+search asked before the index is up answers once it is. Both throttled figures are emulation (§UNVERIFIED).
+
+**S4, the docs ⌘K.** Pagefind is off (`pagefind: false` in astro.config.mjs). `scripts/build-search-index.mjs`
+writes `dist/search/docs-index.json` after `astro build`: every page that marks an element `data-pagefind-body`
+(Starlight still sets it on each docs page, so the name outlived Pagefind), its text less md-twins.mjs's DROP list.
+The settings both sides share live in `src/lib/docs-search.mjs`; ⌘K loads `docs-search-client.ts` and the index on
+its first query. `check:search-index` reads the new file, with the same built-page count and floor of 186.
+
+Measured on the built site, both engines over the same 190 pages and the 44 graded docs queries
+(`node tools/search-bakeoff/docs-index.mjs`; Pagefind from the last build that still made its index):
+
+| | NDCG@10 | known | typo | prefix |
+|---|---|---|---|---|
+| MiniSearch, as shipped | **80.1** | 82.7 | 70.2 | 76.5 |
+| MiniSearch, before hyphen-joining | 78.8 | 83.7 | 54.7 | 76.5 |
+| Pagefind | 70.7 | 80.4 | 16.7 | 73.1 |
+
+- **Hyphenated words are also indexed joined**, so "frontmatter" finds a page that says `front-matter`. It lifted
+  the held-out third from 70.1 to 74.1. Field weights 3/2/1 were already best in a sweep of title 3–6 and headings
+  1.5–3.
+- **One download.** The index is 951 KB, fetched once and cached; Pagefind fetched 211 KB on the first search and
+  more on each new query (684 KB over the 44 queries, §Cost).
+- **The word being typed is a prefix from two letters**, every other word from three: "wa" shows the waterfall
+  page. A two-letter prefix anywhere in the query cost half a point ("of", "in" expand to noise).
+- The index starts loading when ⌘K opens, not on the first keystroke: its parse is about 120 ms in Node.
+- A result row shows the first heading holding a matched word, else the page's description.
+
+The 75 pages built beyond the bake-off's 115 (plugin Learn pages, specs) compete for the same queries, and the
+graded set counts them as not relevant, so these numbers sit a little under the bake-off's.

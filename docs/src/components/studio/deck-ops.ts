@@ -1,5 +1,10 @@
 import { buildDeckIndex, type DeckIndex } from '@/lib/deck-outline';
 import { deckEdit } from '@/lib/deck-slots.mjs';
+
+/** The slot writer, for the lazy writers that edit several slides at once (outside-review.ts): taken through this eager
+ *  module, so the slot editor stays one chunk with it instead of splitting out (check:route-budget). */
+export { deckEdit };
+
 import { unitText } from '@/lib/fuoco/outline';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 

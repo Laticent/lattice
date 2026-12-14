@@ -262,7 +262,7 @@ test('a crash report is offered in Workspace and says what to try', async ({ pag
 	await expectReportReadsWell(page);
 });
 
-test('the crash report reads correctly on WebKit at phone size @webkit-phone', async ({ page }) => {
+test('@phone-smoke the crash report reads correctly on WebKit at phone size @webkit-phone', async ({ page }) => {
 	await seedCrash(page);
 	await allowRecording(page);
 	await gotoStudio(page);
