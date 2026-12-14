@@ -198,7 +198,7 @@ The mechanical gates live in `test/unit/components/gallery-contract.test.js`
 One rule for the words on Studio's own buttons, outside the slide (owner, 2026-12-14; the audit and its sources are in
 [`2026-12-14-studio-action-semantics.md`](../engineering/decisions/2026-12-14-studio-action-semantics.md)):
 
-> If Undo can take it back, apply it live and close with **Done**; a tap outside, Escape or Back does the same. If it
+> If Undo can take it back, apply it live and close with **Done**; a tap outside, Escape or Back does the same. In a field you are typing in, Escape puts the old text back. If it
 > writes where Undo cannot reach, stage it with **Cancel** and **Save** (or the action's own verb), and ask before dropping
 > changes. An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with **Undo** on the
 > toast; only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".

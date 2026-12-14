@@ -29,7 +29,7 @@ recommend for a non-modal editor, and the model Nielsen Norman Group backs: undo
 2. **A tap outside throws away typed work in two staged editors**: the Library details dialog (`MediaDetailDialog.tsx:211`,
    the default Dialog close, no dirty check) and the link editor (`LinkPanel.tsx`: Escape calls `back()` at line 124, and a
    tap outside closes through the Popover's `onOpenChange` at line 104; both drop the draft). Yet in the slide editor popup a tap outside *keeps* the work. One gesture, two opposite results.
-3. **Deleting a slide asks first and then offers Undo too** (`ComposeView.tsx:1207`, "Delete slide 4?" with ✓ and ✗,
+3. **Deleting a slide from Compose asks first and then offers Undo too** (`ComposeView.tsx:1207`, "Delete slide 4?" with ✓ and ✗,
    while Filo already covers the delete). That is two safety nets and an extra tap.
 4. **Four actions use the browser's native box**, whose buttons read OK and Cancel, not the action: rename deck
    (`window.prompt`, `StudioShell.tsx:3795`), delete a deck that owns photos (`StudioShell.tsx:3808`), delete a Library
@@ -67,7 +67,7 @@ Surfaces:
 | Lint card "title missing" (`Editor.tsx:823`) | Done | staged; Done writes it | n/a | unknown | n/a | yes |
 | Link editor (`LinkPanel.tsx:105-178`) | Add link (new), Done (existing), Remove link | staged draft | closes, **drops the draft** | closes, **drops the draft** | not wired | yes, once written |
 | Deck and slide settings (`StudioShell.tsx:7858`) | Reset deck settings, Reset slide settings | live | Panel | closes | closes | yes |
-| Finish editor (`FinishStudio.tsx:390`) | Reset, Save to library, Export | live tuning, explicit save to the Library | unknown | unknown | unknown | unknown |
+| Finish editor (`FinishStudio.tsx:390,479`) | Reset, Save, Export CSS | live tuning, explicit save to the Library | unknown | unknown | unknown | unknown |
 | Library details (`MediaDetailDialog.tsx:211,360`) | Cancel, Save | staged; Save is disabled until something changes | closes, **drops edits** | closes, **drops edits** | UNVERIFIED (plain Dialog) | none |
 | Photo format on add (`PhotoFormatDialog.tsx:94`) | Cancel + a confirm button | staged | cancels | cancels | not wired | n/a |
 | Asset versions (`AssetVersions.tsx:143,151`) | Restore (per row), Close | Restore acts at once | closes | closes | not wired | asset history |
@@ -78,9 +78,9 @@ Surfaces:
 | Chat change card (`ChangeCard.tsx:143-160`) | Apply, Discard, Preview; then Undo, Apply again, Bring back; Apply all, Undo all | proposal; Apply writes | inline | inline | inline | card Undo + Filo |
 | Chat Auto mode (`MastroChat.tsx:740`) | none | live | — | — | — | Filo, but the toast says "restore from History" |
 | Foundry (`Foundry.tsx:1028,1302`) | Apply refinement, Undo last change, Export | proposal regenerated in place | unknown | unknown | unknown | its own one-step undo |
-| Export, images, web page (`ExportOptionsPanel.tsx:233`, `ImageSetOptionsPanel.tsx:219`, `WebpageOptionsPanel.tsx:302`) | Download PDF (or images, etc.), Cancel export, back arrow | staged options; the verb acts | Panel | closes | closes | n/a |
+| Export, images, web page (`ExportOptionsPanel.tsx:233`, `ImageSetOptionsPanel.tsx:219`, `WebpageOptionsPanel.tsx:302`) | `Download ${label}` (Download PDF, Download PowerPoint), Download images, Cancel export, back arrow | staged options; the verb acts | Panel | closes | closes | n/a |
 | Rename deck (`StudioShell.tsx:3795`) | browser prompt: **OK, Cancel** | staged | — | cancels | — | none |
-| Delete slide (`ComposeView.tsx:1207`) | "Delete slide 4?" ✓ Confirm, ✗ Keep slide; resets after 4 s | asks, then acts | — | — | — | **yes, as well** (Filo records `remove()`; reasoned, not reproduced) |
+| Delete slide in Compose (`ComposeView.tsx:1207`); from the rail, deletes at once unless others are live (`StudioShell.tsx` `requestDelete`) | "Delete slide 4?" ✓ Confirm, ✗ Keep slide; resets after 4 s | asks, then acts | — | — | — | **yes, as well** (Filo records `remove()`; reasoned, not reproduced) |
 | Delete deck (`StudioShell.tsx:3798,8935`) | trash icon; a browser confirm only when the deck owns photos | acts at once | — | — | — | **none** |
 | Delete Library photo (`Library.tsx:724`) | browser confirm only when a deck uses it: **OK, Cancel** | acts | — | — | — | none |
 | Delete theme or component (`Library.tsx:1203,1226`) | two-tap "Sure?"; resets after 3 s | acts on the 2nd tap | cancels | — | — | none |
@@ -146,9 +146,9 @@ surface that edits anything (it is Done).
 | Slide editor popup | live + Done | keep | the reference model | fine |
 | Compose text field | blur commits, Escape restores | keep | inline field: Escape is the field-level cancel everyone expects | fine |
 | Lint card title | staged + Done | live + Done (blur writes) | Done on a staged field implies that a tap outside keeps; make it true | wrong word |
-| Link editor | staged; Done or Add link; tap outside and Escape drop the draft | live + Done: a tap outside and Escape apply a valid changed address; an invalid one stays open with its error | the same gesture keeps work in the slide editor popup next to it | inconsistent |
+| Link editor | staged; Done or Add link; tap outside and Escape drop the draft | live + Done: a tap outside applies a valid changed address (an invalid one stays open with its error); Escape puts the old address back, as in any field you type in | the same gesture keeps work in the slide editor popup next to it | inconsistent |
 | Deck and slide settings | live; Reset | keep | Reset puts back a set, which Undo cannot do in one step | fine |
-| Finish editor | live; Save to library; Export | keep; check its dismiss behavior when built | saving to the Library is a real second store | fine (unknowns) |
+| Finish editor | live; Save; Export CSS | keep; check its dismiss behavior when built | saving to the Library is a real second store | fine (unknowns) |
 | Library details | Cancel / Save; tap outside and Escape drop edits | keep Cancel / Save; ask "Discard changes?" on dismiss when dirty; wire Back | HIG and Material both say to ask before dropping edits | inconsistent |
 | Photo format on add | Cancel + verb | keep; check the verb names the action | — | fine |
 | Asset versions | Restore, Close | keep | Close is right on a list that only acts per row | fine |
@@ -160,7 +160,7 @@ surface that edits anything (it is Done).
 | Foundry | Apply refinement, Undo last change | Apply, Undo | the shorter words match the chat card | wrong word |
 | Export panels | options + Download X | keep | staged options, named verb | fine |
 | Rename deck | browser prompt, OK | inline field, like the Compose text field: Enter or blur saves, Escape restores | the title lives in the deck source (`retitleSource`), so Filo undoes it; OK names nothing | wrong word |
-| Delete slide | asks, then Undo too | delete at once; toast "Deleted slide 4." with Undo | Filo already covers it; the question is a tap with no gain | inconsistent |
+| Delete slide | Compose asks, then Undo too; the rail and menus delete at once, with no Undo on the toast, and ask only when others are in a live session (`StudioShell.tsx` `requestDelete`) | delete at once from every door; toast "Deleted slide 4." with Undo; keep the live-session question, since a co-author's work is at stake | Filo already covers it; two doors, two behaviors | inconsistent |
 | Delete deck | no ask, no undo (no photos); browser confirm (photos) | delete at once; toast "Deleted deck X." with Undo; hold the deck, its history and its photos outside Filo (Filo drops a deleted deck's history) until the toast ends or the tab closes | the one data-loss path; an undo is cheaper than a question | inconsistent (data loss) |
 | Delete Library photo | browser confirm when used; no undo | delete at once with toast Undo, holding the bytes; or, if holding is too costly, an in-app dialog with **Delete photo** | the same rule as decks | wrong word |
 | Delete theme or component | two-tap "Sure?" | toast Undo | a third delete pattern; "Sure?" is not a verb | inconsistent |
@@ -172,7 +172,7 @@ surface that edits anything (it is Done).
 ## 6. The rule for `design/editorial.md`
 
 > **Buttons that commit.** If Undo can take it back, apply it live and close with **Done**; a tap outside, Escape or Back
-> does the same. If it writes where Undo cannot reach, stage it with **Cancel** and **Save** (or the action's own verb), and
+> does the same. In a field you are typing in, Escape puts the old text back. If it writes where Undo cannot reach, stage it with **Cancel** and **Save** (or the action's own verb), and
 > ask before dropping changes. An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with
 > **Undo** on the toast; only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
 
