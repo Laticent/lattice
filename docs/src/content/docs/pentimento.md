@@ -76,7 +76,25 @@ edit back as a step you can undo; in a form you save, it closes and keeps
 your draft (below). Either way, it's safe to press. A key people are
 afraid of is a key that doesn't do its job.
 
-## 5. A draft survives when you walk away
+## 5. A delete should leave something behind
+
+Delete is where most tools lose their nerve. They ask *Are you sure?*,
+and if you say yes, the thing is gone before the dialog closes. A
+Pentimento tool does the opposite. It deletes at once, no question, and
+a note says what went, with an **Undo** button.
+
+That only works if the thing isn't really gone. So the tool doesn't erase
+what you deleted. It marks it deleted and keeps it, out of sight, for a
+while: long enough that you'll notice the mistake, short enough that the
+space comes back. Undo takes the mark off, and so does the list of
+deleted things, if you only notice later. When the time is up, the tool
+clears it for good. Until then, a deleted deck is a
+stroke painted over, still there if you need it.
+
+The question comes back only where this can't hold: a delete that
+reaches someone else's screen, or storage the tool doesn't control.
+
+## 6. A draft survives when you walk away
 
 A few things live where Undo can't reach: a record stored outside the
 document, an account setting, a form you fill in and send. Those get a
@@ -92,7 +110,7 @@ keep the draft. Nothing asks *Discard changes?* on the way out.
 The one exception is a secret, a password or a key, which the tool never keeps behind your back. Drafts stay on this device
 until you send or discard them.
 
-## 6. One edit, start to finish, no questions
+## 7. One edit, start to finish, no questions
 
 You select a phrase on a slide and open the link panel. You paste a URL,
 then notice it's the wrong one, the staging site, so you start editing it.
@@ -106,7 +124,7 @@ it. Then you open the panel again, finish the fix, and press Done.
 
 Nothing in that story asked you a question. Nothing in it was lost.
 
-## 7. What Undo has to promise for any of this to hold
+## 8. What Undo has to promise for any of this to hold
 
 A philosophy built on Undo is only as good as the Undo underneath it. In Lattice that's **Filo**, the undo history behind every document; its
 edit sessions, which make a cancel one step, are being built now.
@@ -124,7 +142,7 @@ own:
   you act or move on, never on a timer alone, and the Undo shortcut works
   from wherever focus lands.
 
-## 8. Where Undo runs out, ask
+## 9. Where Undo runs out, ask
 
 Some things can't come back, and pretending otherwise is the one dishonest
 move this philosophy could make. A message, once sent, is in someone else's inbox.
@@ -135,7 +153,7 @@ Those are the moments that deserve a question, and a good one: what will
 happen, to whom, and a button that names it. Because the tool asks so
 rarely, people actually read it.
 
-## 9. The painter's mistake is still on the canvas
+## 10. The painter's mistake is still on the canvas
 
 The painters who left pentimenti weren't careless. They were confident enough to try
 a stroke, look at it, and paint over it, knowing the canvas would hold. A good tool should hold too.
