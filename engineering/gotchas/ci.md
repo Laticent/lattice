@@ -637,10 +637,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   committed) that predates the commits your branch was cut from. Seen on #2747, after the branch
   was cut from an `origin/main` that was 56 commits ahead of the sandbox's last build.
 - **Fix:** `npm run build`, then push again. Never `--no-verify` (HARD RULE #14).
-- **Same family, other symptom:** after switching between branches, `npm run build:check` can
-  say "stale: guide-player bundle (engine export)" on a branch with no code changes, even with
-  your edits stashed. `npm run build` fixed it and changed no tracked file, so the committed
-  bundle was right and the local build output was not. Do not commit anything from that rebuild.
+- **Same family, other symptom (before 2026-12-14):** after switching between branches,
+  `npm run build:check` could say "stale: guide-player bundle (engine export)" on a branch with no
+  code changes. The four export player bundles are built, not committed, since 2026-12-14, so
+  `build:check` no longer compares them; `npm run build` rebuilds them.
 - **Also:** the cloud sandbox's local `main` can be a stale snapshot, 50 commits ahead and 56
   behind. Cut branches from `origin/main` and do not reset local `main`.
 - **Triggered by:** cutting a branch from a newer `origin/main` than the one `dist/` was built

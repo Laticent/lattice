@@ -23,18 +23,6 @@
       "class": "generated"
     },
     {
-      "path": "lib/export/anima-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/guide-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/speech-projection-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
       "path": "lib/plugins/function-plot/vendor/function-plot.js",
       "class": "vendor"
     },

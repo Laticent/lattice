@@ -165,7 +165,7 @@
         "lib/core/screen-canvas.mjs",
         "lib/runtime/chart-reveal/*",
         "lib/export/player-core.mjs",
-        "lib/export/chart-reveal-player-bundle.generated.mjs",
+        "tools/build-chart-reveal-player.js",
         "docs/src/lib/cenno/*"
       ],
       "run": "PROBE=player-charts DEVICES=iPad bash docs/scripts/ios-safari/run.sh",
@@ -188,7 +188,7 @@
         "lib/core/screen-canvas.mjs",
         "lib/runtime/chart-reveal/*",
         "lib/export/player-core.mjs",
-        "lib/export/chart-reveal-player-bundle.generated.mjs",
+        "tools/build-chart-reveal-player.js",
         "docs/src/lib/cenno/*"
       ],
       "run": "PROBE=player-charts DEVICES=iPhone bash docs/scripts/ios-safari/run.sh",
