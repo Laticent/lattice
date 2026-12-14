@@ -107,6 +107,7 @@ const FOLDERS = {
   // docs/
   'docs/.vscode/': 'Editor and debugger settings for the docs package.',
   'docs/e2e/': 'Playwright end-to-end specs for the Playground and Studio.',
+  'docs/e2e-live/': 'The live check: core Studio journeys run against the deployed site (live-check.yml).',
   'docs/patches/': 'patch-package patches applied on `npm install`, one per pinned dependency version.',
   'docs/public/': 'Static files the site serves as-is: icons, fonts, the KaTeX provider, playground chunks.',
   'docs/route-budget.d/': 'One file per PR that spends its startup-JavaScript allowance on a route.',
