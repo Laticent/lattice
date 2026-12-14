@@ -1359,7 +1359,7 @@ jobs:
   # journeys, plus WebKit at a phone's size for the invariants and the tests tagged for it). `--retries=0`, as #34 asks.
   studio-journeys:
     needs: changes
-    if: github.event_name == 'merge_group' || github.event_name == 'pull_request' # TEMPORARY: one real-runner run on the PR, reverted before review
+    if: github.event_name == 'merge_group'
     # Pinned to ubuntu-24.04 for the reason studio-smoke gives (Playwright 1.56.1 cannot install browsers on 26.04).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1383,13 +1383,18 @@ jobs:
         run: npm ci
         timeout-minutes: 10
         working-directory: docs
-      # Two calls, one per browser: each is a row apt-cache-warm.yml keeps warm on main, so a queue run restores both
-      # and saves nothing under its throwaway queue ref (#3656). One `chromium webkit` call keys an entry no row warms.
-      - name: Install Playwright Chromium, from the cache
-        timeout-minutes: 3
-        uses: ./.github/actions/playwright-browsers
+      # CHROMIUM AS studio-smoke GETS IT: restore-only, from the entry apt-cache-warm.yml keeps on main, so a queue run
+      # never saves under its throwaway queue ref (#3656); the image carries Chrome's libraries, so a miss only downloads.
+      # The playwright-browsers action saves on a miss, and its `chromium` entry missed on this PR's first run.
+      - name: Cache the Playwright browser
+        uses: actions/cache/restore@v4
         with:
-          browsers: chromium
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      - name: Install Playwright Chromium (pinned to @playwright/test)
+        run: npx playwright install chromium
+        working-directory: docs
+      # WEBKIT from the action, as studio-smoke's phone step does: its `webkit` row is warm on main (a hit here).
       - name: Install Playwright WebKit, from the cache
         timeout-minutes: 3
         uses: ./.github/actions/playwright-browsers
