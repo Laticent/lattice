@@ -16,16 +16,3 @@ export function resolveHandoutSheet(gw, gh, opts) {
 		orientation: o.orientation === 'landscape' || o.orientation === 'portrait' ? o.orientation : 'portrait',
 	});
 }
-
-// Split one slide's wrapped handout lines across pages: the first page holds `firstCap` lines
-// under the slide, every continuation page `nextCap` lines across its whole printable area. Never
-// truncates. Returns one entry per page: `{ lines, continued }` (`continued` on every page after
-// the first). An empty slide gives one page with no lines, the slide alone.
-export function paginateHandoutLines(lines, firstCap, nextCap) {
-	const list = Array.isArray(lines) ? lines : [];
-	const first = Math.max(1, Math.floor(firstCap) || 1);
-	const next = Math.max(1, Math.floor(nextCap) || 1);
-	const pages = [{ lines: list.slice(0, first), continued: false }];
-	for (let i = first; i < list.length; i += next) pages.push({ lines: list.slice(i, i + next), continued: true });
-	return pages;
-}
