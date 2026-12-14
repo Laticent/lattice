@@ -3109,7 +3109,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		},
 		async setTitle(index: number, title: string) {
 			const value = title.replace(/\s+/g, ' ').trim();
-			if (!value) return false;
 			// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
 			const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
 			const v = viewRef.current;
@@ -3120,9 +3119,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (layoutBlocker(node)) return false;
 			const directives = [...((node.attrs.directives as string[]) || [])];
 			const at = directives.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
-			const written = writer.setTitleField(at >= 0 ? directives[at] : '', value);
-			if (!written || (at >= 0 && written === directives[at])) return false;
-			if (at >= 0) directives[at] = written;
+			// '' takes the title back out (the title field's Escape, on a slide that had none): a record left empty goes too.
+			const written = value ? writer.setTitleField(at >= 0 ? directives[at] : '', value) : at >= 0 ? writer.clearTitleField(directives[at]) : null;
+			if (written === null || (at >= 0 && written === directives[at])) return false;
+			if (at >= 0 && written === '') directives.splice(at, 1);
+			else if (at >= 0) directives[at] = written;
 			else directives.unshift(written);
 			v.dispatch(v.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Name slide'));
 			return true;

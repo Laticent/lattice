@@ -43,6 +43,9 @@ describe('ComposeView — the slide title for the layout menu', () => {
 		expect(await handle.titleOf(1)).toEqual({ heading: false, recorded: 'Customer voice', guess: null });
 		// The same title again changes nothing.
 		expect(await handle.setTitle(1, 'Customer voice')).toBe(false);
-		expect(await handle.setTitle(1, '   ')).toBe(false);
+		// '' takes it back out (the menu's Escape), keeping the rest of the record.
+		expect(await handle.setTitle(1, '   ')).toBe(true);
+		expect(await handle.titleOf(1)).toEqual({ heading: false, recorded: '', guess: 'Mara Okafor, artistic director' });
+		expect(onChange.mock.calls.at(-1)?.[0] as string).toContain('layout=quote');
 	});
 });

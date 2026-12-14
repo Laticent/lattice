@@ -219,8 +219,8 @@ test('@crosswidth @webkit-phone @gecko a slide with no heading names itself in t
 // THE TITLE FIELD WITH A KEYBOARD UP, on a phone. The menu is the Studio's standard sheet, which lifts and shortens itself by
 // the keyboard (`--kb`, `--vvh`, ui/panel.tsx) while a text field in it has focus. No runner raises iOS's software keyboard
 // (engineering/gotchas/studio-playground.md, "The iOS Simulator's WebDriver taps never raise the software keyboard"), so the
-// keyboard's height is set by hand, as export-filenames.spec.ts does: the field and its Save stay above it.
-test('@mobile @webkit-phone a phone typing a title keeps the field and Save above the keyboard', async ({ page }) => {
+// keyboard's height is set by hand, as export-filenames.spec.ts does: the field and Done stay above it.
+test('@mobile @webkit-phone a phone typing a title keeps the field and Done above the keyboard', async ({ page }) => {
 	await openDeck(page);
 	await ghost(page, 0).click();
 	const field = menu(page).getByRole('textbox', { name: 'Title' });
@@ -233,15 +233,14 @@ test('@mobile @webkit-phone a phone typing a title keeps the field and Save abov
 		document.documentElement.style.setProperty('--vvh', `${window.innerHeight - k}px`);
 	}, kb);
 	const visibleBottom = (page.viewportSize()?.height ?? 0) - kb;
-	const save = menu(page).getByRole('button', { name: 'Save' });
+	const done = menu(page).getByRole('button', { name: 'Done' });
 	// The sheet answers to the focused field: it is lifted to the keyboard's top, not left underneath it.
 	await expect.poll(async () => { const b = await menu(page).boundingBox(); return b ? Math.round(b.y + b.height) : Number.POSITIVE_INFINITY; }, { message: 'the sheet stayed under the keyboard' }).toBeLessThanOrEqual(visibleBottom + 1);
-	for (const [name, el] of [['the Title field', field], ['Save', save]] as const) {
+	for (const [name, el] of [['the Title field', field], ['Done', done]] as const) {
 		await expect.poll(async () => (await el.boundingBox())?.y ?? -1, { message: `${name} is above the top of the screen` }).toBeGreaterThanOrEqual(0);
 		await expect.poll(async () => { const b = await el.boundingBox(); return b ? b.y + b.height : Number.POSITIVE_INFINITY; }, { message: `${name} is under the keyboard` }).toBeLessThanOrEqual(visibleBottom);
 	}
-	// Typed and saved with the keyboard up.
+	// Typed with the keyboard up: it lands live, before any close.
 	await field.fill('The whole idea');
-	await save.click();
 	await expect.poll(() => deckSource(page)).toContain('title=The whole idea');
 });

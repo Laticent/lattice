@@ -64,7 +64,7 @@ describe('the layout menu keeps its open question through a render where the sli
 });
 
 // THE TITLE FIELD (lente §3.4; moved here from a row on the slide's top edge, owner 2026-12-13): a slide with no heading names
-// itself in the menu. The guess is tagged and nothing is written until Save; a slide with a heading shows no field.
+// itself in the menu. The guess is tagged; typed words apply live (owner, 2026-12-14); a slide with a heading shows no field.
 describe('the layout menu’s title field', () => {
 	function open(title: { heading: boolean; recorded: string; guess: string | null }) {
 		const info = { current: 'stats', fit: () => 'keeps', original: {} };
@@ -83,29 +83,63 @@ describe('the layout menu’s title field', () => {
 		return { setTitle };
 	}
 
-	it('shows the guess, tagged, and writes it only on Save', async () => {
+	it('shows the guess, tagged, and writes typed words live, after a pause', async () => {
 		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		expect(field.value).toBe('By the numbers');
 		expect(screen.getByText('Guess')).toBeTruthy();
-		expect(setTitle).not.toHaveBeenCalled();
-		fireEvent.change(field, { target: { value: 'Figures that matter' } });
-		expect(screen.queryByText('Guess')).toBeNull();
-		expect(setTitle).not.toHaveBeenCalled();
-		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		expect(setTitle).toHaveBeenCalledWith(0, 'Figures that matter');
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+		vi.useFakeTimers();
+		try {
+			fireEvent.change(field, { target: { value: 'Figures that matter' } });
+			expect(screen.queryByText('Guess')).toBeNull();
+			expect(setTitle).not.toHaveBeenCalled();
+			act(() => vi.advanceTimersByTime(400));
+			expect(setTitle).toHaveBeenCalledWith(0, 'Figures that matter');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
-	it('Enter saves; a recorded title waits for a change', async () => {
+	it('Enter writes at once; a recorded title waits for a change', async () => {
 		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
 		expect(field.value).toBe('Figures');
-		expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
 		fireEvent.keyDown(field, { key: 'Enter' });
 		expect(setTitle).not.toHaveBeenCalled();
 		fireEvent.change(field, { target: { value: 'Figures, 2026' } });
 		fireEvent.keyDown(field, { key: 'Enter' });
 		expect(setTitle).toHaveBeenCalledWith(0, 'Figures, 2026');
+	});
+
+	it('Escape in the field puts back just the field, written or not, and keeps the menu open', async () => {
+		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
+		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
+		fireEvent.change(field, { target: { value: 'Figures, 2026' } });
+		fireEvent.keyDown(field, { key: 'Enter' });
+		expect(setTitle).toHaveBeenLastCalledWith(0, 'Figures, 2026');
+		await act(async () => {});
+		fireEvent.keyDown(field, { key: 'Escape' });
+		expect(field.value).toBe('Figures');
+		expect(setTitle).toHaveBeenLastCalledWith(0, 'Figures');
+		expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+		// Typed but not yet written: the field alone goes back, nothing is written.
+		setTitle.mockClear();
+		fireEvent.change(field, { target: { value: 'Other' } });
+		fireEvent.keyDown(field, { key: 'Escape' });
+		expect(field.value).toBe('Figures');
+		expect(setTitle).not.toHaveBeenCalled();
+	});
+
+	it('Escape takes a title back out of a slide that had none', async () => {
+		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
+		fireEvent.change(field, { target: { value: 'Figures' } });
+		fireEvent.keyDown(field, { key: 'Enter' });
+		await act(async () => {});
+		fireEvent.keyDown(field, { key: 'Escape' });
+		expect(field.value).toBe('By the numbers');
+		expect(setTitle).toHaveBeenLastCalledWith(0, '');
 	});
 
 	it('a close keeps an edited title, and never writes an untouched guess', async () => {
@@ -148,7 +182,7 @@ describe('the close toast after a title-only visit', () => {
 		const view = render(<LayoutMenuHost {...props} slides={[STATS]} />);
 		const field = await screen.findByRole('textbox', { name: 'Title' });
 		fireEvent.change(field, { target: { value: 'Figures' } });
-		await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+		await act(async () => fireEvent.keyDown(field, { key: 'Enter' }));
 		const titled = STATS.replace('layout=stats', 'layout=stats, title=Figures');
 		view.rerender(<LayoutMenuHost {...props} slides={[titled]} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }));

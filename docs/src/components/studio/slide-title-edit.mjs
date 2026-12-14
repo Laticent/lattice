@@ -27,6 +27,24 @@ const { splitPaneMarkdown, mayHavePanes } = paneSpec;
 const oneLine = (title) => noCommentEnd(String(title ?? '').replace(/\s+/g, ' ').trim());
 
 /**
+ * One whole comment with its record's `title` taken out, other fields kept as written; '' when the record holds nothing
+ * else (so the comment goes). Null for a comment that is not a record that reads.
+ * @param {string} comment  `<!-- … -->`
+ * @returns {string | null}
+ */
+export function clearTitleField(comment) {
+  const text = String(comment ?? '').trim();
+  if (!text.startsWith('<!--') || !text.endsWith('-->')) return null;
+  const parts = recordParts(text.slice(4, -3));
+  if (!parts) return null;
+  const items = parts.items.filter((it) => it.name !== 'title').map((it) => it.text);
+  if (items.length === parts.items.length) return text;
+  if (!items.length && /^\s*@meta\s*$/.test(parts.lead)) return '';
+  const close = /\s$/.test(parts.tail) || parts.tail.includes('\n') ? '' : ' ';
+  return `<!--${encodeCommentText(`${parts.lead}{${items.join(', ')}}${parts.tail}`)}${close}-->`;
+}
+
+/**
  * One whole comment with its record's `title` set to `title`: a record is edited in place (its other fields kept as
  * written, an earlier `title` replaced); '' gives a new record. Null for a comment that is not a record that reads.
  * @param {string} comment  `<!-- … -->`, or '' for none

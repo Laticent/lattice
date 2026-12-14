@@ -8,7 +8,9 @@
 //   · A layout that cannot read the slide's text starts from its example instead, and says so: it is its own group, and a pick
 //     there asks before it replaces anything.
 //   · A slide with no heading shows a Title field (lente §3.4): its record's title, or a guess from its own words marked as one.
-//     Nothing is written until Save (or Enter), and the title goes into the slide's record, never drawn. It lived in a row on the
+//     Typing applies it LIVE, as every other choice here does (owner, 2026-12-14: "let's stick with done"): a short pause
+//     after the last key writes it, and Escape in the field puts back what it held at the open. It goes into the slide's
+//     record, never drawn. It lived in a row on the
 //     slide's top edge in Compose until the owner moved it here (2026-12-13): out of the way, and a blank deck's reserved bar no
 //     longer carries its height, so nothing on the page jumps for it.
 //   · A box under the button off the phone; the Studio's standard sheet on it (the one height every phone panel shares,
@@ -68,6 +70,9 @@ export type LayoutMenuProps = {
 	onTitle?: (title: string) => Promise<boolean> | undefined;
 };
 
+
+/** How long the title waits after the last key before it is written: one write per pause, not one per letter. */
+const TITLE_PAUSE_MS = 400;
 
 export function LayoutMenu(props: LayoutMenuProps) {
 	const { open, phone, anchor } = props;
@@ -147,7 +152,7 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 
 function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fresh, preview, onLook, onPick, onClose, title, onTitle, pendingTitle }: LayoutMenuProps & { pendingTitle: React.MutableRefObject<(() => PendingTitle | undefined) | null> }) {
 	const [confirm, setConfirm] = React.useState<string | null>(null);
-	// The title field's words, and whether the author has typed in it: a guess is written only on Save or Enter, never on close.
+	// The title field's words, and whether the author has typed in it: typing writes them live; an untouched guess is never written.
 	const [draft, setDraft] = React.useState('');
 	const [edited, setEdited] = React.useState(false);
 	const shownTitle = title && !title.heading ? title.recorded || title.guess || '' : '';
@@ -165,7 +170,38 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 		});
 		return { title: t, written };
 	};
-	pendingTitle.current = open && edited ? saveTitle : null;
+	// LIVE: a pause after the last key writes the words. A close before the pause writes them at once (`pendingTitle`).
+	const typing = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const stopTyping = () => {
+		if (typing.current) clearTimeout(typing.current);
+		typing.current = null;
+	};
+	// Unmounting drops a pending write: the menu stays mounted between opens, and a close writes before it hides.
+	React.useEffect(
+		() => () => {
+			if (typing.current) clearTimeout(typing.current);
+		},
+		[],
+	);
+	const latestSave = React.useRef(saveTitle);
+	latestSave.current = saveTitle;
+	const flush = () => {
+		stopTyping();
+		return saveTitle();
+	};
+	pendingTitle.current = open && edited ? flush : null;
+	// What the field held at the open, and whether this visit wrote a title: Escape in the field puts both back.
+	const opened = React.useRef<{ draft: string; recorded: string; wrote: boolean }>({ draft: '', recorded: '', wrote: false });
+	const restoreTitle = () => {
+		stopTyping();
+		const at = opened.current;
+		setDraft(at.draft);
+		setEdited(false);
+		if (at.wrote) {
+			at.wrote = false;
+			void onTitle?.(at.recorded);
+		}
+	};
 	// A new reading (another slide, a save, a new guess) refills the field, unless the author's own words are in it.
 	if (titleFrom !== shownTitle) {
 		setTitleFrom(shownTitle);
@@ -186,8 +222,11 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 			setHeld(0);
 			setDraft(shownTitle);
 			setEdited(false);
-		}
+			opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
+		} else stopTyping();
 	}
+	// The slide's title is read after the open: until the author types, the field's reading is what Escape puts back.
+	if (open && !edited && !opened.current.wrote) opened.current = { draft: shownTitle, recorded: title?.recorded ?? '', wrote: false };
 	const root = React.useRef<HTMLDivElement>(null);
 	// The arrow keys walk every control in order (Home / End jump to the ends), so the menu is one list to a keyboard.
 	const onKeyDown = (e: React.KeyboardEvent) => {
@@ -290,12 +329,20 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 					<TitleField
 						draft={draft}
 						guess={!edited && !title.recorded && !!title.guess && draft === title.guess}
-						saved={title.recorded}
 						onDraft={(t) => {
 							setDraft(t);
 							setEdited(true);
+							stopTyping();
+							typing.current = setTimeout(() => {
+								typing.current = null;
+								if (latestSave.current()) opened.current.wrote = true;
+							}, TITLE_PAUSE_MS);
 						}}
-						onSave={() => void saveTitle()}
+						onSave={() => {
+							if (flush()) opened.current.wrote = true;
+						}}
+						restorable={draft !== opened.current.draft || opened.current.wrote}
+						onRestore={restoreTitle}
 					/>
 				)}
 				{looks.length > 1 && (
@@ -349,9 +396,22 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 }
 
 /** The Title field: a slide with no heading names itself here. Save, or Enter, writes it; a guess is tagged until edited. */
-function TitleField({ draft, guess, saved, onDraft, onSave }: { draft: string; guess: boolean; saved: string; onDraft: (t: string) => void; onSave: () => void }) {
-	const value = draft.replace(/\s+/g, ' ').trim();
-	const canSave = !!value && value !== saved;
+function TitleField({ draft, guess, onDraft, onSave, restorable, onRestore }: { draft: string; guess: boolean; onDraft: (t: string) => void; onSave: () => void; restorable: boolean; onRestore: () => void }) {
+	// Escape here puts the field back, and only the field; with nothing to put back it closes the menu as anywhere else. The
+	// surface hears Escape on the document in its capture phase, so the field claims it earlier, on the window.
+	const ref = React.useRef<HTMLInputElement>(null);
+	const restore = React.useRef({ restorable, onRestore });
+	restore.current = { restorable, onRestore };
+	React.useEffect(() => {
+		const onEscape = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape' || e.target !== ref.current || !restore.current.restorable) return;
+			e.preventDefault();
+			e.stopPropagation();
+			restore.current.onRestore();
+		};
+		window.addEventListener('keydown', onEscape, true);
+		return () => window.removeEventListener('keydown', onEscape, true);
+	}, []);
 	return (
 		<div className="px-1 pb-2">
 			<label htmlFor="lm-title" className="block pb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
@@ -359,6 +419,7 @@ function TitleField({ draft, guess, saved, onDraft, onSave }: { draft: string; g
 			</label>
 			<div className="flex items-center gap-1.5">
 				<input
+					ref={ref}
 					id="lm-title"
 					type="text"
 					data-nav=""
@@ -369,17 +430,14 @@ function TitleField({ draft, guess, saved, onDraft, onSave }: { draft: string; g
 					onKeyDown={(e) => {
 						if (e.key !== 'Enter') return;
 						e.preventDefault();
-						if (canSave) onSave();
+						onSave();
 					}}
 					className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-transparent px-3 text-[13px] font-semibold text-[var(--text-heading)] placeholder:font-medium placeholder:text-muted-foreground focus-visible:border-[var(--accent)] focus-visible:outline-none"
 				/>
 				{guess && <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">Guess</span>}
-				<button type="button" data-nav="" disabled={!canSave} onClick={onSave} className="min-h-11 shrink-0 rounded-lg border border-border px-3 text-[12.5px] font-medium text-[var(--accent)] disabled:opacity-40">
-					Save
-				</button>
 			</div>
 			<span id="lm-title-note" className="block pt-1 text-[12px] leading-snug text-muted-foreground">
-				{guess ? 'A guess from its own words. Check it, then Save.' : 'Never drawn: it names the slide in the outline, a lens and the chat.'}
+				{guess ? 'A guess from its own words. Type to change it.' : 'Never drawn: it names the slide in the outline, a lens and the chat.'}
 			</span>
 		</div>
 	);
