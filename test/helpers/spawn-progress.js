@@ -147,6 +147,24 @@ function treeCpu(root) {
   return { read, bytes, live: () => alive };
 }
 
+/** One line for a hang report: pid, command name, state letter (R running, S sleeping, D waiting on the disk) and the
+ * kernel function it waits in, from `/proc`. Best effort: a process that has gone reads as such. */
+function describeProc(pid) {
+  let stat;
+  try {
+    stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+  } catch {
+    return `${pid} (gone)`;
+  }
+  const name = stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'));
+  const state = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3);
+  let wchan = '';
+  try {
+    wchan = fs.readFileSync(`/proc/${pid}/wchan`, 'utf8').trim();
+  } catch { /* hidden or gone */ }
+  return `${pid} ${name} ${state} ${wchan && wchan !== '0' ? wchan : '-'}`;
+}
+
 /** Bytes `pid` has fetched from storage (`read_bytes` in `/proc/<pid>/io`), or 0 when the file cannot be read: the
  * process has gone, or the kernel hides it (a process that made itself undumpable). */
 function readBytes(pid) {
@@ -265,6 +283,9 @@ function runNode(script, args = [], opts = {}) {
       const ours = exitedAt === null ? members : members.filter(({ start }) => Number(start) <= exitedAt);
       const seenLive = [...(tree?.live() ?? []), ...ours];
       const procs = [...new Map(seenLive.filter(({ pid, start }) => running(pid, start)).map((p) => [p.pid, p])).values()];
+      // What each process was doing, read before the kill: a hang report that says only "idle" cannot tell a wait on
+      // the disk (state D, a `wchan` such as `folio_wait_bit`) from a wait on a socket or a lock (state S).
+      const snapshot = procs.length ? `\n--- the tree at the hang (pid, name, state, kernel wait) ---\n${procs.slice(0, 16).map(({ pid }) => describeProc(pid)).join('\n')}` : '';
       if (group && exitedAt === null) {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
       }
@@ -276,7 +297,7 @@ function runNode(script, args = [], opts = {}) {
       // Let go of the child's pipes: a process outside the tree that still holds one must not keep this process open.
       child.stdout.destroy();
       child.stderr.destroy();
-      const fail = (also = '') => reject(Object.assign(new Error(`test child hung: ${why}: ${what}${also}`), { stdout, stderr }));
+      const fail = (also = '') => reject(Object.assign(new Error(`test child hung: ${why}: ${what}${also}${snapshot}`), { stdout, stderr }));
       if (!procs.length) return fail();
       // SIGKILL is sent, not done: reject only once every process of the tree has died, so a hung Chromium never
       // outlives the test that started it. A process that survives 5 s of SIGKILL is named in the error.
