@@ -31,7 +31,7 @@ anyone who wants it. Neither is the "real" one; they are two views of one deck.
 
 Yes. Every deck is stored as readable Markdown. Switch to **Source** in the Studio at any time,
 or export the deck as a `.md` file and open it in any editor. Keep it in Git, where a normal diff
-shows what changed. The [command line](/getting-started/#for-developers-and-ci) renders the same
+shows what changed. The [command line](/getting-started/) renders the same
 file in a build or a CI job.
 
 ### How do the preview and the exported file stay the same?
@@ -44,7 +44,7 @@ regression tests that gate each release.
 ### Do I need an account, or to install anything?
 
 No. The [Studio](/studio/) runs in your browser tab, with no sign-up. To render decks on your own
-machine or in a build, the [command line](/getting-started/#for-developers-and-ci) needs Node 22.17
+machine or in a build, the [command line](/getting-started/) needs Node 22.17
 or newer.
 
 ### Can several people work on one deck?
