@@ -10,7 +10,8 @@ tags:
   - area:studio
 line: ipad-menu-redraw
 state: working
-updated: 2026-12-14T00:40:58Z
+checkpoint: 25% (picard)
+updated: 2026-12-14T02:12:39Z
 budget: 0 agent runs (Opus)
 goal: the ☰ menu opened during load stays open on iPad;
 waits_on: none
