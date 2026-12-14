@@ -1302,23 +1302,28 @@ jobs:
           E2E_RECORD: 'off'
           E2E_PREBUILT: '1'
       # THE PHONE GUARD (owner, 2026-12-14: "run a small Studio browser-test subset on every PR"). Five `@phone-smoke`
-      # tests on `webkit-phone`: the ☰ menu's back gesture and crash report (#4130 broke both, red only on WebKit) and
-      # the Compose click popovers and editor lint underline. WebKit comes from GitHub's cache (25 s on player-webkit);
+      # tests on `webkit-phone`: the ☰ menu's back gesture and crash report (#4130 broke both; #4156 fixed them for the phone) and
+      # the Compose click popovers and editor lint underline. WebKit comes from GitHub's cache (21 s on #4200's run);
       # the tests take about 30 s on 2 workers. It runs after a red desktop step too, so one run reports both, and the
-      # same build serves both, so the guard costs no second site build.
+      # same build serves both, so the guard costs no second site build. Its own output folders: Playwright empties
+      # test-results/ and playwright-report/ at the start of every run, so sharing them would drop a red desktop run's
+      # screenshots. The 3-minute bounds keep a cache miss on Ubuntu's mirror from cancelling the whole job at its cap.
       - name: Install Playwright WebKit, from the cache
         if: ${{ !cancelled() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure') }}
+        timeout-minutes: 3
         uses: ./.github/actions/playwright-browsers
         with:
           browsers: webkit
       - name: Run Studio E2E @phone-smoke subset (WebKit, phone)
         if: ${{ !cancelled() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure') }}
-        run: npm run test:e2e:smoke:phone -- --retries=0
+        timeout-minutes: 3
+        run: npm run test:e2e:smoke:phone -- --retries=0 --output=test-results-phone
         working-directory: docs
         env:
           CI: 'true'
           E2E_RECORD: 'off'
           E2E_PREBUILT: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-phone
       - name: Upload Playwright report (on failure)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -1327,6 +1332,8 @@ jobs:
           path: |
             docs/playwright-report/**
             docs/test-results/**
+            docs/playwright-report-phone/**
+            docs/test-results-phone/**
           if-no-files-found: warn
           retention-days: 7
 

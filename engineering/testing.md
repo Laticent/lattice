@@ -115,8 +115,9 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **CI load is not your laptop's.** A loaded runner reorders paints, timers and network replies.
   A race that never fails in a single-worker run can fail at 4 workers (Part 2).
 - **Per-PR coverage is the smoke subset.** A test outside `@smoke` and `@phone-smoke` runs only in the nightly.
-  Tag a test `@smoke` when a regression there would reach users before the nightly caught it, and
-  `@phone-smoke` as well when it fails only on WebKit (each costs every PR its run time; the job's cap is 20 min).
+  Tag a test `@smoke` when a regression there would reach users before the nightly caught it. Tag it
+  `@phone-smoke` when the phone or WebKit is where it breaks; a WebKit-only test carries `@phone-smoke` alone.
+  Each tag costs every PR that test's run time, and the job's cap is 20 min.
 
 ## Experience tier
 
