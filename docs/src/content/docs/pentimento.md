@@ -3,6 +3,10 @@ title: Pentimento
 description: A philosophy of interaction for any tool. Every mark can be taken back, so the tool acts first, asks only when it cannot, and never throws your work away, not even when you cancel.
 ---
 
+> **pentimento** (pen-tih-MEN-toh), *noun*. From Italian *pentirsi*, "to
+> change one's mind." In a painting, an earlier stroke the artist painted
+> over, sometimes still visible beneath the finished picture.
+
 Every tool you use has asked you, *Are you sure?* You were. You'd just
 decided. So you clicked Yes without reading, and kept clicking, until the
 question meant nothing. On the one day it mattered, it protected no one.
@@ -140,8 +144,7 @@ Undo is a promise. Where you can't keep it, say so.
 
 ## 9. The painter's mistake is still on the canvas
 
-*Pentimento* is Italian, from *pentirsi*, "to change one's mind." The
-painters who left them weren't careless. They were confident enough to try
+The painters who left pentimenti weren't careless. They were confident enough to try
 a stroke, look at it, and paint over it, knowing the canvas would hold. A
 good tool gives people that same confidence. Every mark can be taken back,
 so the tool acts first, asks only when it cannot, and never throws your
