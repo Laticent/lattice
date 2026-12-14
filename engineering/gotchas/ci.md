@@ -1206,3 +1206,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** a branch cut from an old checkout, or a sandbox that never ran `npm run build`.
 - **Removable when:** the file is committed or `build:check` builds it first.
 - **Commits:** recorded at close of `handoffs.d/feat-cabina-handoffs/` (PR #4126).
+
+## A ready PR gets no CI at all: no run for a push, `ready_for_review` or `ci:run`
+
+- **Symptom:** you push, mark the PR ready, or add `ci:run`, and no `CI` run appears for the head. Only CodeQL
+  (which runs from its own trigger) shows up, and the PR's checks never update.
+- **Cause:** the PR conflicts with `main`. GitHub cannot build the test merge commit, so it starts no
+  `pull_request` workflow at all, not even a skipped one. Seen on #4158 (2026-12-13), whose pushes,
+  `ready_for_review` and label all raised nothing until `main` was merged in.
+- **How to tell:** `gh api repos/Laticent/lattice/pulls/<N> --jq .mergeable_state` reads `dirty`.
+- **Fix:** resolve the conflict (merge `main` in, or rebase, under #16: this IS a conflict), push, then add
+  `ci:run`.
+- **Removable when:** GitHub runs `pull_request` workflows on a conflicted PR.
