@@ -53,6 +53,35 @@ export function reset(): void {
 	stopWatch = null;
 }
 
+/** Saves the vault may not have got, of decks that are no longer the boot deck: `{ [id]: { text, base } }`, the boot
+ *  cache's shape. A switch flushes the deck it leaves, and the next deck's boot cache replaced the left deck's while
+ *  its write was still in flight, so a reload then lost the edit (studio-watch, followups 4219 p1). The next boot
+ *  saves each again from the vault's text, as it does the boot cache's (`hydrate`). */
+export const UNSAVED_LS = 'lattice-studio-unsaved';
+type Kept = { text: string; base?: string };
+function readUnsaved(): Record<string, Kept> {
+	const v = shelfOf().read<Record<string, Kept>>(UNSAVED_LS);
+	return v && typeof v === 'object' ? v : {};
+}
+function writeUnsaved(all: Record<string, Kept>): void {
+	if (!Object.keys(all).length) shelfOf().remove(UNSAVED_LS);
+	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('lattice: no room to keep an unsaved deck edit across a reload');
+}
+/** The boot cache moved off `left`: keep its copy while a save of it is still in flight (studio-store `writeBootCache`). */
+export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
+	if (!chains.has(left.id)) return;
+	const all = readUnsaved();
+	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}) };
+	writeUnsaved(all);
+}
+/** A save of `id` with `source` landed: a kept copy of that text is in the vault now. */
+function landedKept(id: string, source: string): void {
+	const all = readUnsaved();
+	if (all[id]?.text !== source) return;
+	delete all[id];
+	writeUnsaved(all);
+}
+
 /** Save `source` over `base` in the vault, after the saves queued before it. Resolves true when it landed. */
 export function queueSave(id: string, base: string, source: string, fromHydrate = false): Promise<boolean> {
 	return queue(id, async (dv) => {
@@ -64,6 +93,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			const { merged } = await dv.save(id, from, source);
 			failedBase.delete(id);
 			shelfOf().vaultText.set(id, merged);
+			landedKept(id, source);
 			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.get(id)?.text === source) shelfOf().writeBootCache(id);
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);
 		} catch (error) {
@@ -182,7 +212,7 @@ export async function hydrate(): Promise<void> {
 	if (changed) shelfOf().saveIndex(index);
 	const cache = shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS);
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
-	const unsaved = shelfOf().readUnsaved();
+	const unsaved = readUnsaved();
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id)?.text;
@@ -222,19 +252,18 @@ function savingOrReplayed(id: string, text: string, kept: { text: string; base?:
 	shelfOf().shelf.set(id, { text: t, base: t });
 	shelfOf().vaultText.set(id, text);
 	failedBase.set(id, text);
-	shelfOf().inFlight.set(id, (shelfOf().inFlight.get(id) ?? 0) + 1);
-	void queueSave(id, text, t, true).then((ok) => shelfOf().landed(id, ok));
+	void queueSave(id, text, t, true);
 	return true;
 }
 
 /** A kept copy the vault moved past (another tab saved since, or the save had landed after all), or of a deck gone, is
  *  dropped: the vault's text stands, as it does for the boot cache. One still saving stays until it lands. */
 function dropStaleKept(ids: string[]): void {
-	const stale = ids.filter((id) => !shelfOf().inFlight.has(id));
+	const stale = ids.filter((id) => !chains.has(id));
 	if (!stale.length) return;
-	const all = shelfOf().readUnsaved();
+	const all = readUnsaved();
 	for (const id of stale) delete all[id];
-	shelfOf().writeUnsaved(all);
+	writeUnsaved(all);
 }
 
 let rehydrating = false;

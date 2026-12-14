@@ -545,34 +545,6 @@ export function deckLoaded(id: string): boolean {
 	seedBoot();
 	return shelf.has(id);
 }
-/** Decks whose saves were handed to the vault and have not landed yet: id → how many. */
-const inFlight = new Map<string, number>();
-/** Saves the vault may not have got, of decks that are no longer the boot deck: `{ [id]: { text, base } }`, the boot
- *  cache's shape. A switch flushes the deck it leaves, and the next deck's boot cache replaced the left deck's while
- *  its write was still in flight, so a reload then lost the edit (studio-watch, followups 4219 p1). The next boot
- *  saves each again from the vault's text, as it does the boot cache's. */
-export const UNSAVED_LS = 'lattice-studio-unsaved';
-type Unsaved = Record<string, { text: string; base?: string }>;
-function readUnsaved(): Unsaved {
-	const v = read<Unsaved>(UNSAVED_LS);
-	return v && typeof v === 'object' ? v : {};
-}
-function writeUnsaved(all: Unsaved): void {
-	if (!Object.keys(all).length) remove(UNSAVED_LS);
-	else if (writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('lattice: no room to keep an unsaved deck edit across a reload');
-}
-/** A save of `id` reached the vault (`ok`), or failed: once none is in flight, a kept copy goes only when the last landed. */
-function landed(id: string, ok: boolean): void {
-	const n = (inFlight.get(id) ?? 1) - 1;
-	if (n > 0) inFlight.set(id, n);
-	else inFlight.delete(id);
-	if (!ok || n > 0) return;
-	const all = readUnsaved();
-	if (!all[id]) return;
-	delete all[id];
-	writeUnsaved(all);
-}
-
 /** `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
 function writeBootCache(id: string): void {
@@ -581,11 +553,10 @@ function writeBootCache(id: string): void {
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
 	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
-	// The cache moves to another deck while the one it holds still has a save in flight: keep that one's copy.
-	if (prev?.id && prev.id !== id && inFlight.has(prev.id) && typeof prev.text === 'string') {
-		const all = readUnsaved();
-		all[prev.id] = { text: prev.text, ...(prev.base ? { base: prev.base } : {}) };
-		writeUnsaved(all);
+	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
+	if (prev?.id && prev.id !== id && typeof prev.text === 'string') {
+		const left = { id: prev.id, text: prev.text, base: prev.base };
+		toIo((m) => m.keepIfSaving(left));
 	}
 	const base = was != null ? fnv(was) : prev?.id === id ? prev.base : undefined;
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
@@ -641,7 +612,7 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
-	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot, readUnsaved, writeUnsaved, landed, inFlight,
+	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
@@ -670,8 +641,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	if (isNew) markVault(id, true);
 	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
 	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
-	inFlight.set(id, (inFlight.get(id) ?? 0) + 1);
-	toIo((m) => m.queueSave(id, base, source).then((ok) => landed(id, ok)));
+	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
 function dropFromShelf(id: string): void {
@@ -716,7 +686,6 @@ export function resetShelfForTests(): void {
 	vaultIdsRaw = undefined;
 	readyP = null;
 	handing.clear();
-	inFlight.clear();
 	ioMod?.reset();
 }
 
