@@ -185,6 +185,7 @@
 /model/form-model/
 /ordito/
 /overview/
+/pentimento/
 /playground/
 /plugins/
 /plugins/avatars/

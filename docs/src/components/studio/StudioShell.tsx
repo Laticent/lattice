@@ -51,7 +51,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { termEntries } from '@/lib/resolve-narration';
@@ -192,7 +192,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -3795,25 +3795,64 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const t = window.prompt(where, cur?.text ?? deckTitle);
 		if (t != null) renameActiveDeck(t);
 	};
+	// A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit): the deck leaves the
+	// list now, and its text, history and photos stay until the Undo window ends (`stageDeckDelete`). Only then does
+	// `purgeStagedDeck` delete them, so no question is asked first, the photos included.
 	function removeDeck(id: string) {
 		if (id === deck.id && !live.mayLeaveDeck()) return;
-		// A deck's own photos go with it: a photo kept to one deck has nowhere else to be used, and leaving it
-		// would strand bytes in the quota behind a deck that no longer exists. They cannot be undeleted, so
-		// when a deck owns any, ask first and say how many. A deck with none is deleted as before.
-		import('./media-store')
-			.then(async (m) => ({ m, own: (await m.listMedia()).filter((x) => x.scope === id).length }))
-			.catch(() => null)
-			.then((found) => {
-				const own = found?.own ?? 0;
-				if (own > 0 && !window.confirm(`This deck has ${own} photo${own === 1 ? '' : 's'} or video${own === 1 ? '' : 's'} kept to it. Deleting the deck deletes ${own === 1 ? 'it' : 'them'} too, and that can't be undone. Delete the deck?`)) return;
-				finishRemoveDeck(id, found?.m ?? null);
-			});
+		const gone = decks.find((d) => d.id === id);
+		if (!stageDeckDelete(id)) return;
+		const list = loadDeckList();
+		setDecks(list);
+		if (id === deck.id) {
+			const next = list[0] ?? DECKS[0];
+			sourceOwnerRef.current = next.id;
+			setDeck(next);
+			const show = () => {
+				const text = deckSourceFor(next);
+				setSource(text, LOAD);
+				goToChunk(0, { after: text });
+				setMobilePane(bootPhonePane(text));
+			};
+			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
+			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
+			// deck's id, and the next keystroke saved it over that deck.
+			if (deckLoaded(next.id)) show();
+			else {
+				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
+				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
+				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
+				setSource('', LOAD);
+				void decksReady()
+					.then(() => {
+						if (deckIdRef.current === next.id) show();
+					})
+					.catch(() => {});
+			}
+		}
+		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck.
+		const purge = window.setTimeout(() => purgeStagedDeck(id), ACTION_DURATION + 1000);
+		notifyAction(gone?.title ? `Deleted “${gone.title}”.` : 'Deck deleted.', {
+			label: 'Undo',
+			onClick: () => {
+				window.clearTimeout(purge);
+				if (!restoreDeckDelete(id)) {
+					notify('That deck was already deleted.', { tone: 'error' });
+					return;
+				}
+				const back = loadDeckList();
+				setDecks(back);
+				const d = back.find((x) => x.id === id);
+				if (d) loadDeck(d);
+			},
+		});
 	}
-	function finishRemoveDeck(id: string, media: typeof import('./media-store') | null) {
-		deleteDeckStore(id);
+	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. */
+	function purgeStagedDeck(id: string) {
+		if (!purgeDeckDelete(id)) return;
 		filoDropRef.current(id);
-		media
-			?.deleteDeckMedia(id)
+		import('./media-store')
+			.then((m) => m.deleteDeckMedia(id))
 			.then((n) => {
 				if (n > 0) {
 					notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
@@ -3821,29 +3860,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				}
 			})
 			.catch(() => {});
-		const list = loadDeckList();
-		setDecks(list);
-		if (id === deck.id) {
-			const next = list[0] ?? DECKS[0];
-			sourceOwnerRef.current = next.id;
-			setDeck(next);
-			const open = () => {
-				if (deckIdRef.current !== next.id) return;
-				const text = deckSourceFor(next);
-				setSource(text, LOAD);
-				goToChunk(0, { after: text });
-				setMobilePane(bootPhonePane(text));
-			};
-			// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
-			// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-			// A save of it meanwhile is refused by the shelf's guard.
-			if (deckLoaded(next.id)) open();
-			else {
-				setSource('', LOAD);
-				void decksReady().then(open).catch(() => {});
-			}
-		}
-		notify('Deck deleted.');
 	}
 	function applyPalette(name: string) {
 		setPalette(name);
@@ -3926,13 +3942,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// the text here, first, and the caret report that follows resolves against it rather than the
 	// index of the text before the edit.
 	const onComposeChange = React.useCallback(
-		(src: string, meta?: { close?: boolean; label?: string }) => {
+		(src: string, meta?: { close?: boolean; label?: string; undo?: string }) => {
 			hub.update(src, { by: 'compose' });
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
 			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'));
+			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
+			if (meta?.undo) showUndo(meta.undo, '', src);
 		},
-		[hub, setSourceFromCompose],
+		[hub, setSourceFromCompose, showUndo],
 	);
 	const onComposeCursorSlide = React.useCallback(
 		(full: number) => {
@@ -5376,6 +5394,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		[filo, filoPersist],
 	);
 	filoDropRef.current = filoDropDeck;
+	// A deck delete whose Undo window closed with the tab (`stageDeckDelete`) finishes here, once the shelf is read.
+	// An entry staged inside the last window is skipped (another tab may still offer its Undo); the second pass, once that
+	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once per boot; `purgeStagedDeck` reads refs.
+	React.useEffect(() => {
+		const window_ = ACTION_DURATION + 1000;
+		const purgeStaged = () => {
+			void decksReady()
+				.then(() => {
+					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+				})
+				.catch(() => {});
+			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
+			import('./library-staged-delete')
+				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(window_) : 0))
+				.then((n) => { if (n) refreshAssets(); })
+				.catch(() => {});
+		};
+		purgeStaged();
+		const again = setTimeout(purgeStaged, window_ + 500);
+		return () => clearTimeout(again);
+	}, []);
 
 	// What the last undo or redo did, for assistive tech (`Announce`). A sighted author sees it: the
 	// change lands where it was, and every pane moves there (§3.4).
@@ -8235,7 +8275,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>

@@ -7661,7 +7661,7 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
 
   {
-    file: 'docs/src/lib/lente/doc.ts',
+    file: 'docs/src/lib/lente/normalize.ts',
     why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
        + 'one normalization (2026-11-28-slide-spine-on-segno.md §3, §4), so the same deck hashes the same on every host. '
        + 'The folded text is hashed and dropped; nothing reads it as markdown or writes it back. Lente is zero-dependency '
