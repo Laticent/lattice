@@ -2232,17 +2232,20 @@ function handoutColors(section) {
 	}
 }
 
-/** The faces a handout sets its words in: the deck's body face (notes, running head), its heading face (note titles) and its
- *  label face (mono caps), as `{ fam, wt }`, from the slide's own computed tokens. */
-function handoutFaceNames(section) {
+/** The font stacks a handout sets its words in: the deck's body stack (notes, running head), its heading stack (note titles)
+ *  and its label stack (mono caps), each as families in the deck's own fallback order with the weight to draw, from the
+ *  slide's computed tokens. A color-emoji family is left out: PDF text cannot carry its color glyphs. */
+function handoutFaceStacks(section) {
 	const cs = section.ownerDocument.defaultView.getComputedStyle(section);
-	const first = (v) => String(v || '').split(',')[0].replace(/["']/g, '').trim();
-	const body = first(cs.fontFamily) || 'Outfit';
+	const GENERIC = /^(serif|sans-serif|monospace|system-ui|cursive|fantasy|ui-[a-z-]+)$/i;
+	const stack = (v) => String(v || '').split(',').map((f) => f.replace(/["']/g, '').trim()).filter((f) => f && !GENERIC.test(f) && !/emoji/i.test(f));
+	const body = stack(cs.fontFamily);
+	const fallback = (s) => (s.length ? s : body);
 	return {
-		note: { fam: body, wt: 400 },
-		head: { fam: body, wt: 400 },
-		title: { fam: first(cs.getPropertyValue('--font-display')) || body, wt: 700 },
-		label: { fam: first(cs.getPropertyValue('--font-label')) || first(cs.getPropertyValue('--font-mono')) || body, wt: 500 },
+		note: { fams: fallback(body), wt: 400 },
+		head: { fams: fallback(body), wt: 400 },
+		title: { fams: fallback(stack(cs.getPropertyValue('--font-display'))), wt: 700 },
+		label: { fams: fallback(stack(cs.getPropertyValue('--font-label')).length ? stack(cs.getPropertyValue('--font-label')) : stack(cs.getPropertyValue('--font-mono'))), wt: 500 },
 	};
 }
 
@@ -2269,7 +2272,7 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 		const { w, h } = slideGeom(sections[0]);
 		const doc = frame.contentDocument;
 		const colors = handoutColors(sections[0]);
-		const names = handoutFaceNames(sections[0]);
+		const stacks = handoutFaceStacks(sections[0]);
 		const slides = sections.map((s, i) => ({
 			title: (s.querySelector('h1, h2, h3')?.textContent || '').replace(/\s+/g, ' ').trim(),
 			notes: String(words[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
@@ -2291,18 +2294,28 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 		const faces = readFontFaces(doc);
 		const STANDARD = { note: 'Helvetica', head: 'Helvetica', title: 'Times-Bold', label: 'Courier' };
 		const bytesOf = new Map();
+		const bytesFor = async (url) => {
+			if (!bytesOf.has(url)) bytesOf.set(url, new Uint8Array(await (await fetch(url)).arrayBuffer()));
+			return bytesOf.get(url);
+		};
 		const embedded = {};
-		for (const [role, { fam, wt }] of Object.entries(names)) {
-			try {
-				const face = pickFace(faces, fam, wt, false);
-				if (!face) throw new Error(`no face for ${fam}`);
-				if (!bytesOf.has(face.url)) bytesOf.set(face.url, new Uint8Array(await (await fetch(face.url)).arrayBuffer()));
-				embedded[role] = await subsetFace(bytesOf.get(face.url), role === 'label' ? text.toUpperCase() : text, { wght: wt });
-			} catch (e) {
-				// A face we cannot read prints in a standard face rather than not at all.
-				console.warn(`[deck-export] handout ${role} face fell back to ${STANDARD[role]}:`, e?.message || e);
-				embedded[role] = STANDARD[role];
+		for (const [role, { fams, wt }] of Object.entries(stacks)) {
+			const roleText = role === 'label' ? text.toUpperCase() : text;
+			const chain = [];
+			for (const [k, fam] of fams.entries()) {
+				// The first family at the role's weight; a fallback family (Lattice Symbols ships in several files, each for its
+				// own characters) in every file it has, so each symbol finds the file that draws it.
+				const files = k === 0 ? [pickFace(faces, fam, wt, false)].filter(Boolean) : faces.filter((f) => f.fam.toLowerCase() === fam.toLowerCase() && f.st === 'normal');
+				for (const face of files) {
+					try {
+						chain.push(await subsetFace(await bytesFor(face.url), roleText, { wght: wt }));
+					} catch (e) {
+						console.warn(`[deck-export] handout ${role}: could not read ${fam}:`, e?.message || e);
+					}
+				}
 			}
+			// No face of the deck's could be read: a standard face, which draws what it can encode and leaves the rest out.
+			embedded[role] = chain.length ? chain : [STANDARD[role]];
 		}
 		const sheet = resolveHandoutSheet(w, h, { paper: opts?.paper, orientation: opts?.orientation });
 		const bytes = await writeHandoutPdf({

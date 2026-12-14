@@ -40,10 +40,10 @@ export type ExportOptions = {
 	/** One page per step of a `_build` / `_focusSteps` slide (the CLI's `--steps`), each keeping its slide's page
 	 *  number. Off by default: a file you send reads one slide a page, at rest. Offered only when the deck steps. */
 	steps: boolean;
-	/** The PDF as a handout: each slide with its `@handout` words below, on portrait pages, as the Print drawer's
-	 *  Handout layout prints it. Never a speaker note. Off by default: a handout is something you ask for (owner,
-	 *  2026-12-14). Offered only on a PDF of a deck that has handout notes; a handout carries no comments, no steps
-	 *  and no re-openable copy. */
+	/** The PDF as a handout: each slide with its `@handout` notes, as the Print drawer's Handout layout prints it
+	 *  (deck-export.js `buildHandoutPdf`). Never a speaker note. On by default for a deck with handout notes: it was
+	 *  written to be read later (owner, 2026-12-14). Offered only on a PDF of a deck that has handout notes; a handout
+	 *  carries no comments, no steps and no re-openable copy. */
 	handoutNotes: boolean;
 };
 

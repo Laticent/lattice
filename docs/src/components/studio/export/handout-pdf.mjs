@@ -4,7 +4,7 @@
 // colors it read from the capture frame, so this runs, and is tested, anywhere pdf-lib does.
 // The design: engineering/decisions/2026-12-14-printed-handout.md.
 
-import { HEAD_TOP, layoutHandout, MARGIN, TYPE } from './handout-layout.mjs';
+import { HEAD_TOP, headerGeometry, layoutHandout, MARGIN, TYPE } from './handout-layout.mjs';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -22,6 +22,23 @@ export function pdfColor(pdfLib, css) {
 }
 
 /**
+ * `text` split into runs, each in the first face of `chain` (`{ has: Set<codePoint> }`, in fallback order) that has its
+ * characters. White space no face lists goes to the first face; any other character no face has is left out.
+ */
+export function fontRuns(text, chain) {
+	const runs = [];
+	for (const ch of String(text)) {
+		const cp = ch.codePointAt(0);
+		const face = chain.find((c) => c.has.has(cp)) || (/\s/.test(ch) ? chain[0] : null);
+		if (!face) continue;
+		const last = runs[runs.length - 1];
+		if (last && last.face === face) last.t += ch;
+		else runs.push({ face, t: ch });
+	}
+	return runs;
+}
+
+/**
  * @param {object} a
  * @param {typeof import('pdf-lib')} a.pdfLib
  * @param {object} [a.fontkit]  the pdf-lib fontkit build, needed when `faces` carries TTF bytes
@@ -29,8 +46,10 @@ export function pdfColor(pdfLib, css) {
  * @param {{ title: string, notes: string[] }[]} a.slides  each slide's title and `@handout` paragraphs
  * @param {{ W: number, H: number }} a.sheet  the paper in points
  * @param {{ w: number, h: number }} a.geom  the slide's size (any unit; only its ratio is used)
- * @param {{ note: Uint8Array|string, title: Uint8Array|string, label: Uint8Array|string, head: Uint8Array|string }} a.faces
- *   TTF bytes to embed (with `fontkit`), or a pdf-lib StandardFonts name
+ * @param {Record<'note'|'title'|'label'|'head', Array<Uint8Array|string>|Uint8Array|string>} a.faces
+ *   each role's faces in fallback order, as TTF bytes to embed (with `fontkit`) or a pdf-lib StandardFonts name. Each
+ *   character is drawn in the first face that has it (the deck's own font stack: a symbol its text face lacks comes from
+ *   Lattice Symbols); a character no face has is left out rather than fail the whole PDF.
  * @param {{ ink: string, head: string, muted: string, rule: string, accent: string }} a.colors  CSS colors
  * @param {string} a.deckTitle  the running head's words
  * @param {object} [a.meta]  { title, author } for the document's info
@@ -43,30 +62,60 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 	if (meta.title) doc.setTitle(meta.title);
 	if (meta.author) doc.setAuthor(meta.author);
 	const embed = async (f) => (typeof f === 'string' ? doc.embedFont(f) : doc.embedFont(f, { subset: false }));
-	const F = { note: await embed(faces.note), title: await embed(faces.title), label: await embed(faces.label), head: await embed(faces.head) };
+	// A role's fallback chain: every face it may draw from, with the code points each one has.
+	const chainOf = async (list) => {
+		const out = [];
+		for (const f of Array.isArray(list) ? list : [list]) {
+			try {
+				// Read the face before embedding it: pdf-lib registers a face as soon as it is embedded and fails only at save,
+				// and a fallback file that holds none of the text subsets to a face with no character map at all.
+				if (typeof f !== 'string' && fontkit && !fontkit.create(f).characterSet.length) continue;
+				const font = await embed(f);
+				out.push({ font, has: new Set(font.getCharacterSet()) });
+			} catch {
+				// A face pdf-lib cannot read is left out of the chain.
+			}
+		}
+		if (!out.length) {
+			const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+			out.push({ font, has: new Set(font.getCharacterSet()) });
+		}
+		return out;
+	};
+	const F = { note: await chainOf(faces.note), title: await chainOf(faces.title), label: await chainOf(faces.label), head: await chainOf(faces.head) };
+	const runsOf = fontRuns;
+	const widthOf = (text, chain, size) => runsOf(text, chain).reduce((w, r) => w + r.face.font.widthOfTextAtSize(r.t, size), 0);
 	const C = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, pdfColor(pdfLib, v)]));
-	const width = (font, size) => (t) => font.widthOfTextAtSize(t, size);
 	const { W, H } = sheet;
-	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, fonts: { note: width(F.note, TYPE.note.size), title: width(F.title, TYPE.title.size) } });
+	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, fonts: { note: (t) => widthOf(t, F.note, TYPE.note.size), title: (t) => widthOf(t, F.title, TYPE.title.size) } });
 	const deckPages = deckPdf ? await doc.embedPdf(deckPdf, slides.map((_, i) => i)) : [];
 
-	// A line box's top `y` (from the page top) to the baseline pdf-lib draws at (from the page bottom).
-	const baseline = (y, lead, size, font) => H - (y + (lead - size) / 2 + font.heightAtSize(size, { descender: false }));
-	const tracked = (page, text, x, y, font, size, color) => {
-		page.pushOperators(setCharacterSpacing(TYPE.label.track * size));
-		page.drawText(text, { x, y, size, font, color });
+	// A line box's top `y` (from the page top) to the baseline pdf-lib draws at (from the page bottom), from the role's main face.
+	const baseline = (y, lead, size, chain) => H - (y + (lead - size) / 2 + chain[0].font.heightAtSize(size, { descender: false }));
+	const draw = (page, text, x, y, chain, size, color) => {
+		let at = x;
+		for (const r of runsOf(text, chain)) {
+			page.drawText(r.t, { x: at, y, size, font: r.face.font, color });
+			at += r.face.font.widthOfTextAtSize(r.t, size);
+		}
+	};
+	const track = TYPE.label.track * TYPE.label.size;
+	const tracked = (page, text, x, y, color) => {
+		page.pushOperators(setCharacterSpacing(track));
+		draw(page, text, x, y, F.label, TYPE.label.size, color);
 		page.pushOperators(setCharacterSpacing(0));
 	};
-	const trackedWidth = (text, font, size) => font.widthOfTextAtSize(text, size) + TYPE.label.track * size * Math.max(0, text.length - 1);
+	const trackedWidth = (text) => widthOf(text, F.label, TYPE.label.size) + track * Math.max(0, [...text].length - 1);
 	const rule = (page, x, y, w) => page.drawLine({ start: { x, y: H - y }, end: { x: x + w, y: H - y }, thickness: 0.5, color: C.rule });
+	const labelY = (top) => baseline(top, TYPE.label.lead, TYPE.label.size, F.label);
 
 	pages.forEach((p, n) => {
 		const page = doc.addPage([W, H]);
 		// Running head: the deck title in the body face, the page in mono caps, over a hairline at the margin.
 		const headY = baseline(HEAD_TOP, TYPE.head.lead, TYPE.head.size, F.head);
-		page.drawText(deckTitle, { x: MARGIN, y: headY, size: TYPE.head.size, font: F.head, color: C.head });
+		draw(page, deckTitle, MARGIN, headY, F.head, TYPE.head.size, C.head);
 		const pn = `PAGE ${n + 1} OF ${pages.length}`;
-		tracked(page, pn, W - MARGIN - trackedWidth(pn, F.label, TYPE.label.size), headY, F.label, TYPE.label.size, C.muted);
+		tracked(page, pn, W - MARGIN - trackedWidth(pn), headY, C.muted);
 		rule(page, MARGIN, MARGIN, W - 2 * MARGIN);
 		// The slide, on a sheet: its own vector page, outlined so a pale slide keeps its edge on white paper.
 		if (p.kind === 'sheet' && p.slide) {
@@ -75,30 +124,22 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 			page.drawRectangle({ x, y: H - y - h, width: w, height: h, borderColor: C.rule, borderWidth: 0.5 });
 		}
 		if (!p.header) return;
-		// The notes header: "Slide 02" (· continued) in accent mono caps, the title in the heading face, a hairline.
+		// The notes header: "Slide 02" (· continued) in accent mono caps, the title in the heading face, a hairline; every
+		// position from `headerGeometry`, the one the drawer preview uses.
+		const g = headerGeometry(p);
 		const hx = p.header.x;
-		let hy = p.header.y;
 		const label = `SLIDE ${pad2(p.index + 1)}`;
-		tracked(page, label, hx, baseline(hy, TYPE.label.lead, TYPE.label.size, F.label), F.label, TYPE.label.size, C.accent);
-		if (p.kind === 'cont') {
-			const lw = trackedWidth(`${label} `, F.label, TYPE.label.size);
-			tracked(page, '· CONTINUED', hx + lw, baseline(hy, TYPE.label.lead, TYPE.label.size, F.label), F.label, TYPE.label.size, C.muted);
-		}
-		hy += TYPE.label.lead + 6;
-		for (const t of p.titleLines) {
-			page.drawText(t, { x: hx, y: baseline(hy, TYPE.title.lead, TYPE.title.size, F.title), size: TYPE.title.size, font: F.title, color: C.head });
-			hy += TYPE.title.lead;
-		}
-		hy += 6;
-		rule(page, hx, hy, Math.min(p.header.w, p.notes.w));
+		tracked(page, label, hx, labelY(g.labelTop), C.accent);
+		if (p.kind === 'cont') tracked(page, '· CONTINUED', hx + trackedWidth(`${label} `), labelY(g.labelTop), C.muted);
+		p.titleLines.forEach((t, i) => {
+			draw(page, t, hx, baseline(g.titleTop + i * TYPE.title.lead, TYPE.title.lead, TYPE.title.size, F.title), F.title, TYPE.title.size, C.head);
+		});
+		rule(page, hx, g.ruleY, g.ruleW);
 		// The notes, line by line, then the marker when they continue.
-		let last = p.linesTop;
 		for (const l of p.lines) {
-			const y = p.linesTop + l.y;
-			page.drawText(l.t, { x: p.notes.x, y: baseline(y, TYPE.note.lead, TYPE.note.size, F.note), size: TYPE.note.size, font: F.note, color: C.ink });
-			last = y + TYPE.note.lead;
+			draw(page, l.t, p.notes.x, baseline(p.linesTop + l.y, TYPE.note.lead, TYPE.note.size, F.note), F.note, TYPE.note.size, C.ink);
 		}
-		if (p.more) tracked(page, 'CONTINUED AFTER THIS PAGE', p.notes.x, baseline(last + 6, TYPE.label.lead, TYPE.label.size, F.label), F.label, TYPE.label.size, C.accent);
+		if (p.more) tracked(page, 'CONTINUED AFTER THIS PAGE', p.notes.x, labelY(g.moreTop), C.accent);
 	});
 	return doc.save();
 }

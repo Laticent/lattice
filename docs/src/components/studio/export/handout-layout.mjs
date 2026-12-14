@@ -191,4 +191,18 @@ export function layoutHandout(slides, { W, H, gw, gh, fonts }) {
 	return pages;
 }
 
+/**
+ * Where a page's notes header and marker sit, from the top of the page, in points: the label line, the title's first line,
+ * the hairline under it, and the "Continued after this page" line. The PDF writer and the drawer preview both draw from
+ * this, so they cannot drift apart.
+ */
+export function headerGeometry(page) {
+	if (!page.header) return null;
+	const labelTop = page.header.y;
+	const titleTop = labelTop + LABEL_BLOCK + TITLE_PAD;
+	const ruleY = titleTop + page.titleLines.length * TYPE.title.lead + TITLE_PAD;
+	const lastLine = page.lines.length ? page.lines[page.lines.length - 1].y + TYPE.note.lead : 0;
+	return { labelTop, titleTop, ruleY, ruleW: Math.min(page.header.w, page.notes.w), moreTop: page.linesTop + lastLine + 6 };
+}
+
 export const LAYOUT = { LABEL_BLOCK, TITLE_PAD, TITLE_GAP, MORE, BODY_DROP };

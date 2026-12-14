@@ -44,7 +44,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
-import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, layoutHandout } from './export/handout-layout.mjs';
+import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, headerGeometry, layoutHandout } from './export/handout-layout.mjs';
 import { resolveHandoutSheet } from './export/handout-sheet.mjs';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
@@ -155,28 +155,30 @@ function HandoutPreviewPage({ page, W, widthPx, deckTitle, total }: { page: Hand
 	const pt = (v: number) => `${(v * k).toFixed(2)}px`;
 	const label = { position: 'absolute' as const, font: `500 ${pt(HANDOUT_TYPE.label.size)}/${pt(HANDOUT_TYPE.label.lead)} 'JetBrains Mono', monospace`, letterSpacing: `${HANDOUT_TYPE.label.track}em`, textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const };
 	const head = page.header;
+	// Every header position from the one function the PDF writer uses (handout-layout.mjs `headerGeometry`).
+	const g = headerGeometry(page);
 	return (
 		<div className="pod-handout" aria-hidden="true">
 			<span style={{ ...label, left: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), font: `400 ${pt(HANDOUT_TYPE.head.size)}/${pt(HANDOUT_TYPE.head.lead)} Outfit, sans-serif`, letterSpacing: 0, textTransform: 'none', color: 'var(--pod-ink-head)' }}>{deckTitle}</span>
 			<span style={{ ...label, right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), color: 'var(--pod-ink-muted)' }}>Page {page.number} of {total}</span>
 			<span className="pod-rule" style={{ left: pt(HANDOUT_MARGIN), right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_MARGIN) }} />
-			{head ? (
+			{head && g ? (
 				<>
-					<span style={{ ...label, left: pt(head.x), top: pt(head.y), color: 'var(--pod-ink-accent)' }}>
+					<span style={{ ...label, left: pt(head.x), top: pt(g.labelTop), color: 'var(--pod-ink-accent)' }}>
 						Slide {String(page.index + 1).padStart(2, '0')}
 						{page.kind === 'cont' ? <span style={{ color: 'var(--pod-ink-muted)' }}> · continued</span> : null}
 					</span>
-					<span style={{ position: 'absolute', left: pt(head.x), top: pt(head.y + HANDOUT_TYPE.label.lead + 6), width: pt(head.w), font: `700 ${pt(HANDOUT_TYPE.title.size)}/${pt(HANDOUT_TYPE.title.lead)} 'Playfair Display', serif`, color: 'var(--pod-ink-head)' }}>
+					<span style={{ position: 'absolute', left: pt(head.x), top: pt(g.titleTop), width: pt(head.w), font: `700 ${pt(HANDOUT_TYPE.title.size)}/${pt(HANDOUT_TYPE.title.lead)} 'Playfair Display', serif`, color: 'var(--pod-ink-head)' }}>
 						{page.titleLines.join(' ')}
 					</span>
-					<span className="pod-rule" style={{ left: pt(head.x), width: pt(Math.min(head.w, page.notes.w)), top: pt(head.y + HANDOUT_TYPE.label.lead + 12 + page.titleLines.length * HANDOUT_TYPE.title.lead) }} />
+					<span className="pod-rule" style={{ left: pt(head.x), width: pt(g.ruleW), top: pt(g.ruleY) }} />
 					{page.lines.map((l: { t: string; y: number; para: number }) => (
 						<span key={`${l.para}:${l.y}`} style={{ position: 'absolute', left: pt(page.notes.x), top: pt(page.linesTop + l.y), font: `400 ${pt(HANDOUT_TYPE.note.size)}/${pt(HANDOUT_TYPE.note.lead)} Outfit, sans-serif`, whiteSpace: 'nowrap', color: 'var(--pod-ink)' }}>
 							{l.t}
 						</span>
 					))}
 					{page.more ? (
-						<span style={{ ...label, left: pt(page.notes.x), top: pt(page.linesTop + (page.lines.at(-1)?.y ?? 0) + HANDOUT_TYPE.note.lead + 6), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
+						<span style={{ ...label, left: pt(page.notes.x), top: pt(g.moreTop), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
 					) : null}
 				</>
 			) : null}
