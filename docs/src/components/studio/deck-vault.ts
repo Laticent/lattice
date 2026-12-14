@@ -134,7 +134,8 @@ export class DeckVault {
 			await this.withDeckLock(m[1], async () => {
 				const bytes = await bytesOf(this.vault, e.path).catch(() => null);
 				if (bytes?.length) await this.vault.write(`${deckMetaDir(m[1])}/updates/${device}-${seqName(await this.vault.nextSeq())}.yjsu`, bytes);
-				await this.vault.remove(e.path).catch(notFound);
+				// Bookkeeping, not a delete: its edits now live in the update file, so it never waits in the Trash.
+				await this.vault.remove(e.path, { trash: false }).catch(notFound);
 			});
 		}
 	}
@@ -279,7 +280,7 @@ export class DeckVault {
 		open.seen.set(path, e.revision);
 		open.own = [];
 		open.promotedAt = this.now();
-		await this.vault.remove(mine).catch(notFound);
+		await this.vault.remove(mine, { trash: false }).catch(notFound);
 	}
 
 	/** Promote every open deck's pending edits now: on page hide, and in tests. */
@@ -351,14 +352,16 @@ export class DeckVault {
 		});
 	}
 
-	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. */
-	remove(id: string): Promise<void> {
+	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. They go to the vault's Trash for 7
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
+	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
 			this.docs.delete(id);
-			await this.vault.remove(deckPath(id)).catch(notFound);
-			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
-			// An open review of an outside edit goes with the deck: a deck made again with this id must not inherit it.
-			await this.vault.remove(reviewPath(id)).catch(notFound);
+			await this.vault.remove(deckPath(id), options).catch(notFound);
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
+			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
+			// it, and a restored deck asks its question afresh.
+			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 		});
 	}
 
@@ -461,7 +464,7 @@ export class DeckVault {
 
 	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. */
 	async closeReview(id: string): Promise<void> {
-		await this.vault.remove(reviewPath(id)).catch(notFound);
+		await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 	}
 
 	/** Sync heard another device delete the deck. */
@@ -511,7 +514,8 @@ export class DeckVault {
 			// Read back (§6.4: "An update file is deleted only after a base that contains it has been read back").
 			if ((await sha256(await bytesOf(this.vault, path))) !== sha) throw new Error(`compaction of ${id}: the base did not read back`);
 			const gone = [...absorbed, ...bases.map((e) => e.path).filter((p) => p !== path)];
-			for (const p of gone) await this.vault.remove(p).catch(notFound);
+			// Held whole in the new base: erased, never Trashed, so compaction frees what it merged (deleted text included).
+			for (const p of gone) await this.vault.remove(p, { trash: false }).catch(notFound);
 			return gone.length > 0;
 		});
 	}
@@ -529,7 +533,7 @@ export class DeckVault {
 			const others = files.filter((e) => BASE_RE.test(e.path) && e.path !== path);
 			const bases = await Promise.all(others.map((e) => bytesOf(this.vault, e.path)));
 			if (!holds(bases, await bytesOf(this.vault, path))) return false;
-			await this.vault.remove(path).catch(notFound);
+			await this.vault.remove(path, { trash: false }).catch(notFound);
 			return true;
 		});
 	}
