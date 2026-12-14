@@ -89,14 +89,6 @@ Open `gallery.pdf` — that is the fastest answer to "what does this
 produce?" (Prefer not to render it yourself? The same deck is served on
 this site at [/gallery.pdf](/gallery.pdf).)
 
-The output extension picks the format — the same render, delivered as a
-vector PDF, a PowerPoint, or a PNG set:
-
-```sh
-npx lattice test/integration/baseline-decks/gallery.md gallery.pptx   # PowerPoint (image slides)
-npx lattice test/integration/baseline-decks/gallery.md gallery.png    # → gallery.001.png, gallery.002.png, …
-```
-
 ### Render your own deck
 
 On disk, a deck is a Markdown file with a small front-matter block selecting a
@@ -125,7 +117,7 @@ A decision framework for product leaders.
   - of pipeline stalls trace to a single approval step.
 ```
 
-Build it with the same CLI — same rule, the extension picks the format:
+Build it with the same CLI. The output extension picks the format:
 
 ```sh
 npx lattice deck.md deck.pdf     # vector PDF
