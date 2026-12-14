@@ -2,6 +2,7 @@
 // write queue, and the move's hand-overs. The synchronous half, and the guard, are in studio-store.ts.
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
 
+import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { shelfOf } from './deck-shelf-bridge';
 import type { DeckVault } from './deck-vault';
 import { DECKS } from './decks';
@@ -52,8 +53,9 @@ export function reset(): void {
 	stopWatch = null;
 }
 
-export function queueSave(id: string, base: string, source: string, fromHydrate = false): void {
-	queue(id, async (dv) => {
+/** Save `source` over `base` in the vault, after the saves queued before it. Resolves true when it landed. */
+export function queueSave(id: string, base: string, source: string, fromHydrate = false): Promise<boolean> {
+	return queue(id, async (dv) => {
 		// A save waits for the shelf to read the vault, so a save the last session could not finish (the boot cache's
 		// text) is known first and this one diffs from the vault's text (the red team's finding 2).
 		if (!fromHydrate) await shelfOf().decksReady().catch(() => {});
@@ -69,7 +71,13 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			if (!(error as { deckHeld?: boolean } | null)?.deckHeld && !failedBase.has(id)) failedBase.set(id, from);
 			throw error;
 		}
-	}).catch((error) => shelfOf().reportSourceWriteError(id, error));
+	}).then(
+		() => true,
+		(error) => {
+			shelfOf().reportSourceWriteError(id, error);
+			return false;
+		},
+	);
 }
 export function removeDeck(id: string): void {
 	void queue(id, (dv) => dv.remove(id)).catch(() => {});
@@ -173,21 +181,43 @@ export async function hydrate(): Promise<void> {
 	}
 	if (changed) shelfOf().saveIndex(index);
 	const cache = shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS);
+	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
+	const unsaved = shelfOf().readUnsaved();
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
+		const kept = unsaved[id];
+		if (kept && cache?.id !== id && !chains.has(id) && kept.text !== text && kept.base === shelfOf().fnv(text)) {
+			// The vault still holds the text that save started from: it never landed. Save it again, the same way as the
+			// boot cache's below, and keep the copy until it lands.
+			const t = normalizeSourceText(kept.text);
+			shelfOf().shelf.set(id, { text: t, base: t });
+			shelfOf().vaultText.set(id, text);
+			failedBase.set(id, text);
+			shelfOf().inFlight.set(id, (shelfOf().inFlight.get(id) ?? 0) + 1);
+			void queueSave(id, text, t, true).then((ok) => shelfOf().landed(id, ok));
+			continue;
+		}
 		const mine = shelfOf().shelf.get(id)?.text;
 		if (cache?.id === id && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
 			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
 			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
 			shelfOf().vaultText.set(id, text);
 			failedBase.set(id, text);
-			queueSave(id, text, mine, true);
+			void queueSave(id, text, mine, true);
 			continue;
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
 		// back to the text read here (the red team's finding 3).
 		if (chains.has(id)) continue;
 		heardDeck(id, text);
+	}
+	// A kept copy the vault moved past (another tab saved since, or the save had landed after all), or of a deck gone,
+	// is dropped: the vault's text stands, as it does for the boot cache.
+	const stale = Object.keys(unsaved).filter((id) => !shelfOf().inFlight.has(id));
+	if (stale.length) {
+		const all = shelfOf().readUnsaved();
+		for (const id of stale) delete all[id];
+		shelfOf().writeUnsaved(all);
 	}
 	const active = shelfOf().loadActiveDeck()?.deckId;
 	if (active) shelfOf().writeBootCache(active);
