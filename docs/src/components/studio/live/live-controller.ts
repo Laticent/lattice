@@ -209,6 +209,11 @@ const PENDING_KEY = 'lattice-live-pending';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
  *  keeps both (checker round 3, finding 4). */
 const awayKey = (m: { name: string; color: LiveColor }) => `${m.color}|${m.name}`;
+/** Host: what a reload must keep to bring everyone back: the rejoin tokens, and the succession's term and chain. */
+const reloadKey = (session: Session): string => {
+	const succ = session.succession();
+	return JSON.stringify([session.exportTokens(), succ?.top, succ?.chain.length, succ?.issued]);
+};
 /** sessionStorage: every chat-id prefix this tab has used in a room, so "mine" survives a reload. */
 const MY_SIDS_KEY = 'lattice-live-sids';
 const sidOf = (id: string) => id.split(':')[0] ?? '';
@@ -839,6 +844,8 @@ export class LiveController {
 	private chat: ChatLine[] = [];
 	/** The last sealed host blob, so an unload can write the save without waiting on WebCrypto. */
 	private lastSealed: { room: string; sealed: string } | null = null;
+	/** Host: `reloadKey` at the last save it started, so a change to it is sealed at once. */
+	private keptKey = '';
 	/** The lobby could not read the link at all (cut off, mistyped) — not a network failure. */
 	private badLink = false;
 	/** A teardown is running: stage changes it causes are not news (checker round 2, finding 2). */
@@ -1140,13 +1147,22 @@ export class LiveController {
 							this.away.delete(awayKey(m));
 						} else this.sys(`${m.name} joined${m.role === 'view' ? ' · can view' : ''}`);
 					}
-					// Someone left or was removed: the host saves now, not a second later, so a reload
-					// right after a removal cannot bring back the token it revoked (red-team round 2).
-					// If that save fails, drop the old one: a stale save would bring a revoked token back.
-					if (s.isHost && [...before.keys()].some((id) => !s.members.some((x) => x.id === id)))
-						void this.saveHost().then((ok) => {
-							if (!ok) clearHostSave();
-						});
+					// What a reload needs to keep everyone changed: the host saves now, not a second later.
+					// Someone left or was removed: a reload right after cannot bring back the token it revoked
+					// (red-team round 2); if that save fails, drop the old one, since a stale save would bring a
+					// revoked token back. Someone was admitted, or the heir's cert moved the term: a reload right
+					// after must keep their token, or they knock again, and the term, or the next heir's cert
+					// falls below one already issued and is refused. A `pagehide` writes only the last sealed save.
+					if (s.isHost) {
+						const left = [...before.keys()].some((id) => !s.members.some((x) => x.id === id));
+						const kept = reloadKey(session);
+						if (left || kept !== this.keptKey) {
+							this.keptKey = kept;
+							void this.saveHost().then((ok) => {
+								if (!ok && left) clearHostSave();
+							});
+						}
+					}
 					for (const [id, m] of before) {
 						if (s.members.some((x) => x.id === id) || id === s.selfId) continue;
 						this.typingAt.delete(id);
@@ -1317,6 +1333,7 @@ export class LiveController {
 		this.cmts.clear();
 		this.cmtQueue = [];
 		this.lastSealed = null;
+		this.keptKey = '';
 		for (const a of this.away.values()) clearTimeout(a.timer);
 		this.away.clear();
 		this.byes.clear();
@@ -2302,7 +2319,7 @@ export class LiveController {
 	private sendPointer(p: { slide: number; x: number; y: number; click?: boolean } | null) {
 		const s = this.rt?.session.getState();
 		// A pointer names its slide, so a person who hides their slide sends none (it would say where they are).
-		if (!s || s.stage !== 'live' || !this.share.pointer || !this.share.slide) return;
+		if (s?.stage !== 'live' || !this.share.pointer || !this.share.slide) return;
 		if (!p) {
 			this.pointerNext = null;
 			if (this.pointerLater) clearTimeout(this.pointerLater);
