@@ -348,6 +348,10 @@ function runNodeSync(script, args = [], opts = {}) {
   if (timeout !== undefined) throw new TypeError('runNodeSync takes no `timeout`: it fails a child on a hang, never on a wall-clock total');
   const unknown = Object.keys(watch).filter((k) => !WATCH_KEYS.has(k));
   if (unknown.length) throw new TypeError(`runNodeSync does not take ${unknown.map((k) => `\`${k}\``).join(', ')}`);
+  // The options reach the watcher as JSON, which turns Infinity and NaN into null, and null reads as 0 there: an
+  // `Infinity` floor would arrive as no floor at all. Refused, not silently flipped.
+  const bad = Object.entries(watch).filter(([k, v]) => k !== 'watchProc' && !Number.isFinite(v));
+  if (bad.length) throw new TypeError(`runNodeSync takes finite numbers only (JSON would turn ${bad.map(([k]) => `\`${k}\``).join(', ')} into null)`);
   const r = spawnSync(process.execPath, [__filename, JSON.stringify(watch), script, ...args], {
     cwd, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
   });
