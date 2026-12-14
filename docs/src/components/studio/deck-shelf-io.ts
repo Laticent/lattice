@@ -80,6 +80,7 @@ export function clearDecks(ids: string[]): void {
 	void queue('*', async (dv) => {
 		for (const e of await dv.vault.list('Decks').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 		for (const e of await dv.vault.list('.lattice/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.lattice/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 	}).catch(() => {});
 }
 

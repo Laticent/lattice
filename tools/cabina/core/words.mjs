@@ -5,7 +5,7 @@
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
  * revocations (what a message takes back), answerStop (what an answer to a question takes back),
- * splitAnswer (an answer's picks and its typed rest), cardField (a 🚦 card's value lines), isAfkWord and
+ * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
 
@@ -309,19 +309,6 @@ export function answerStop(q, answer) {
   const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n) && !approved.has(n)));
   // "don't merge them" keeps its 2026-12-05 reading: the latest merge question's PRs too (`approvals`).
   return prs.size || kept.size || approved.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
-}
-
-/** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as the merge-eligibility tool's `cardField`. PURE. */
-export function cardField(body, name) {
-  const lines = String(body).split('\n');
-  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
-  if (i < 0) return '';
-  const out = [];
-  for (const l of lines.slice(i + 1)) {
-    if (!/^\s{4,}\S/.test(l)) break;
-    out.push(l.trim());
-  }
-  return out.join(' ');
 }
 
 

@@ -23,8 +23,8 @@ const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 const { countErrors } = require('./count-check');
 const { plainWordsErrors } = require('./plain-words');
-
-const WIDTH = 38;
+// The 🚦 card's one format: layout primitives and heading from the approval core, shared with every reader.
+const { CARD_REPLY, cardHeading, displayWidth, WIDTH, wrap } = require('./cabina/core/card-format.mjs');
 const MAX_FIELD_LINES = 2;
 const MAX_NESTED_LINES = 3;
 
@@ -553,79 +553,6 @@ const validators = Object.fromEntries(
 );
 
 /** East Asian wide and full-width characters take two columns, like emoji. */
-const WIDE =
-  /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
-
-/** Display columns of a string: emoji take two, a variation selector none. */
-function displayWidth(text) {
-  let n = 0;
-  for (const ch of text) {
-    if (ch === '️') continue;
-    n += WIDE.test(ch) || /\p{Extended_Pictographic}/u.test(ch) ? 2 : 1;
-  }
-  return n;
-}
-
-/** Split `word` so the head fits in `room` columns, preferring a / - _ . boundary. */
-function breakWord(word, room) {
-  let cut = 0;
-  let used = 0;
-  for (const ch of word) {
-    const w = displayWidth(ch);
-    if (used + w > room) break;
-    used += w;
-    cut += ch.length;
-  }
-  const head = word.slice(0, cut);
-  const boundary = head.search(/[/\-_.][^/\-_.]*$/);
-  if (boundary > 0) cut = boundary + 1;
-  if (cut === 0) cut = Math.max(1, [...word][0].length);
-  return [word.slice(0, cut), word.slice(cut)];
-}
-
-/**
- * Greedy word wrap. A word wider than a whole line (a path, a branch name) is
- * broken at the last / - _ . that fits, so nothing overflows the card.
- * Returns the lines, indent included.
- */
-function wrap(text, firstIndent, restIndent) {
-  const lines = [];
-  let line = firstIndent;
-  let empty = true;
-  for (let word of String(text).trim().split(/\s+/)) {
-    for (;;) {
-      const candidate = empty ? line + word : `${line} ${word}`;
-      if (displayWidth(candidate) <= WIDTH) {
-        line = candidate;
-        empty = false;
-        break;
-      }
-      if (!empty && displayWidth(restIndent + word) <= WIDTH) {
-        lines.push(line);
-        line = restIndent + word;
-        break;
-      }
-      // The word needs more than one line: fill what is left, carry the rest.
-      const base = empty ? line : `${line} `;
-      const room = WIDTH - displayWidth(base);
-      if (!empty && room < 8) {
-        lines.push(line);
-        line = restIndent;
-        empty = true;
-        continue;
-      }
-      const [head, rest] = breakWord(word, room);
-      lines.push(base + head);
-      line = restIndent;
-      empty = true;
-      word = rest;
-      if (!rest) break;
-    }
-  }
-  if (!empty || !lines.length) lines.push(line);
-  return lines;
-}
-
 /** Upper-case the first word: `merged, nothing needed` -> `MERGED, nothing needed`. */
 function capFirstWord(text) {
   return String(text).replace(/^[A-Za-z]+/, (w) => w.toUpperCase());
@@ -719,7 +646,7 @@ function header(page, text, reply, field) {
 }
 
 function renderPreMerge(d, page) {
-  header(page, `🚦 Pre-merge — #${d.pr}${d.title ? ` ${d.title}` : ''}`, 'reply: merge | hold', 'title');
+  header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
   page.section('BOTTOM LINE');
   page.field('ask', d.ask || `squash-merge #${d.pr}?`, 'ask');
