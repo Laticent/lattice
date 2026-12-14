@@ -3802,7 +3802,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (id === deck.id && !live.mayLeaveDeck()) return;
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
 		// learns only when the author leaves the deck.
-		const goneName = id === deck.id ? deckTitleRef.current : decks.find((d) => d.id === id)?.title;
+		const goneName = id === deck.id ? deckTitle : decks.find((d) => d.id === id)?.title;
 		if (!stageDeckDelete(id)) return;
 		const list = loadDeckList();
 		setDecks(list);
