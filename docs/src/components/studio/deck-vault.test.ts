@@ -529,7 +529,7 @@ describe('the boot cache after a cut-off save', () => {
 		saveActiveDeck('deck-b', 0);
 		await expect.poll(() => cut).toBe(true);
 		await expect.poll(async () => await text(deckPath('deck-a'))).toBe(s0);
-		await expect.poll(() => (JSON.parse((mem.get(UNSAVED_LS) as string) ?? '{}')['deck-a'] ?? {}).base).toBe(shelfInternals.fnv(s0));
+		await expect.poll(() => JSON.parse((mem.get(UNSAVED_LS) as string) ?? '{}')['deck-a']?.base).toBe(shelfInternals.fnv(s0));
 		const kept = mem.get(UNSAVED_LS) as string;
 		vault.write = realWrite;
 		reload();
