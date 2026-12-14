@@ -184,6 +184,20 @@ describe('--lens export (#1853) and the #2053 check', () => {
     }
   });
 
+  test('a .lattice input exported with --lens to a rendered file holds the lens deck alone', async () => {
+    const { file, dir } = await deck('section.hushed p { display: none }');
+    const whole = path.join(dir, 'whole.lattice');
+    const made = runNodeSync(CLI, [file, whole], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    assert.equal(made.status, 0, made.stderr);
+    const out = path.join(dir, 'lens.html');
+    const r = exportLens(whole, out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /lens "brief": 3 slide\(s\) kept/);
+    const html = fs.readFileSync(out, 'utf8');
+    assert.match(html, /Board summary/);
+    assert.doesNotMatch(html, /Backstage|Rehearsal|Not for the board|lenses:|approved/);
+  });
+
   test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
     const file = path.join(dir, 'deck.md');

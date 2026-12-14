@@ -2452,8 +2452,7 @@ if (OUT_FORMAT === 'lattice') {
   // cut measured by `notesCore.measureScrubBoundary` on a render). That render is the engine's, run here with no
   // package code (the code packages are not filled yet), so nothing a package ships runs to write a zip.
   const STRIPPING = STRIP_NOTES || STRIP_SAY;
-  // Under `--lens` the lens's deck, never the file as it came: a `.lattice` input's deck holds every slide.
-  const asWritten = LATTICE_INPUT && !flags.lens ? fs.readFileSync(LATTICE_INPUT.deck, 'utf8') : mdRaw;
+  const asWritten = LATTICE_INPUT ? fs.readFileSync(LATTICE_INPUT.deck, 'utf8') : mdRaw;
   const source = STRIPPING ? latticeStrippedSource(asWritten) : asWritten;
   try {
     // Create the output's folder, as the render path does further down (a batch loop writes `out/<name>.lattice`).
