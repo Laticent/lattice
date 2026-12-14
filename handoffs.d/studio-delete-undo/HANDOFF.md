@@ -17,12 +17,14 @@ unblocks: fixes 2 to 4 of the plan
 
 ## Where it stands
 Deck delete is done: it stages the deck, shows a toast with Undo, and purges the data after the window ends (or at the next boot). Five store tests, with a failing arm. Not yet driven in a browser.
+Slide delete is done (c612832): Compose deletes in one tap and the toast names what went, with Undo; it still asks while others are live, as the strip does. The strip already had Undo on its note (owner's call, 2026-10-28), so it is unchanged. Driven in Chromium (`notices-render.spec.ts`, 8/8 at 4 workers); smoke 204/204.
+Library deletes are in progress in a local stash (library-staged-delete.ts, one-tap TrashBtn); 5 Library e2e specs still click the old "Confirm delete".
 
 ## Open questions
 None. The owner chose all four fixes, in order (relayed by the command center, 2026-12-14).
 
 ## Next steps, in order
-1. **P1 · Slide delete acts at once with Undo**
+1. ~~**P1 · Slide delete acts at once with Undo**~~ done, c612832
    - why: Compose asks first and then offers Undo too
    - where: ComposeView.tsx, StudioShell.tsx
    - done when: one tap deletes; the toast's Undo brings the slide back
