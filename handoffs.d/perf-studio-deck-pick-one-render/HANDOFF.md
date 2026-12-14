@@ -9,7 +9,7 @@ tags: []
 line: deck-pick-render
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T03:17:30Z
+updated: 2026-12-14T03:37:45Z
 budget: 0 agent runs (Opus)
 goal: one shell render fewer per deck pick
 waits_on: none
@@ -18,6 +18,8 @@ unblocks: none
 
 ## Where it stands
 - pickDeck closes the deck menu inside the pick's commit (23840cd); a Profiler test guards it (9bb79e6). #34 done: failing arm red, 5/5 green, green under load.
+- docs-build was red on the route budget (+17 gzip bytes in StudioIsland): `docs/route-budget.d/4189-deck-pick-one-render.md` covers it (72c2ecd). The Coach-state follow-up is `followups.d/4189-p1-coach-state-out-of-shell.md`.
+- Card checker round 1: MEDIUM, limited by evidence (jsdom only). Raise: a deck pick in real Chromium, before and after.
 
 ## Open questions
 None.
