@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * RETIRED AS A MERGE PATH (owner, 2026-12-05, #3810): nothing merges without the owner's word, so the
- * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `cardField`,
+ * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `cardField` (from tools/cabina/core/card-read.mjs),
  * `ejectedReason`, `proxyRerun`) still serve tools/merge-question.mjs and tools/cc-query-core.mjs;
  * trimming the eligibility rules below is followups.d/3810-p3-trim-merge-eligible.md.
  *
@@ -42,6 +42,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { cardField, newestCardOf } from './cabina/core/card-read.mjs';
 
 const REPO = 'Laticent/lattice';
 /** Logins whose PRs and cards count as the owner's. */
@@ -285,19 +286,6 @@ export function raiseReasons(r, pr) {
   return out;
 }
 
-/** Pure: the value lines under a card heading such as `confidence` or `graded by`. */
-export function cardField(body, name) {
-  const lines = body.split('\n');
-  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
-  if (i < 0) return '';
-  const out = [];
-  for (const l of lines.slice(i + 1)) {
-    if (!/^\s{4,}\S/.test(l)) break;
-    out.push(l.trim());
-  }
-  return out.join(' ');
-}
-
 /**
  * Pure core: every reason the PR may not merge without the owner; [] means it may.
  * @param {object} f facts read from GitHub
@@ -374,8 +362,7 @@ export function reasons(f, { allowHigh = false } = {}) {
     else out.push(...raiseReasons({ ...f.raise, files: f.files, commitMessages: f.commitMessages }, pr));
   }
   for (const frag of f.breakingFragments || []) out.push(`#${pr} carries a breaking-change changelog record (${frag})`);
-  const cards = (f.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
-  const card = cards[cards.length - 1];
+  const card = newestCardOf(f.comments, pr);
   if (!card) out.push(`#${pr} has no 🚦 pre-merge card`);
   else {
     if (!OWNER_LOGINS.includes(card.author)) out.push(`#${pr}'s newest card was posted by ${card.author}, not the owner's account`);
