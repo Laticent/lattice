@@ -23,6 +23,8 @@ unblocks: none
 - Prototype 65a6f3a: StudioMenuBody ships with the shell (+0.8 KB gz eager, 608.6 -> 609.4 KB; studio is over soft, so it needs a route-budget.d note). Local WebKit: menu up 80 ms after the tap vs ~600 ms lazy.
 - It contradicts 2026-12-12-studio-settings-ia.md section 4 ("loads on first hover... opens only once loaded"): an owner call (SECOND FILTER).
 - Probe now logs frame gaps and the chunk's timing.
+- e2e `docs/e2e/menu-open-during-load.spec.ts` (desktop + @webkit-tablet): holds every script after the trigger is live. Failing arm red on the lazy build (both projects); 10/10 alone, 5/5 at --workers=4 on the fix.
+- Owner asked via the Flake Desk (A eager / B placeholder / C warm early); Storage A asked about the retry removal (whichever PR merges second removes it).
 
 ## Open questions
 None.
