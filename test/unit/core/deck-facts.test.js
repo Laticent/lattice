@@ -117,3 +117,118 @@ describe('deck facts: the named deck facts (§2.1)', () => {
     }
   });
 });
+
+// ── F2: slide and pane facts through the Doc's facts hook (§2.2) ───────────────
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { openDeck, slideSettings } = await import('../../../lib/core/lente-host.mjs');
+const { scanMetaSource } = await import('../../../lib/core/meta-scan.mjs');
+const { slideFacts, carriedInto } = await import('../../../lib/core/deck-facts.mjs');
+const { proseWordCount } = require('../../../lib/core/prose-words.js');
+const ROOT = path.resolve(import.meta.dirname, '../../..');
+const unitsOf = (src) => openDeck(src).facts().units.map((u) => u.facts);
+
+describe('deck facts: resolved class, against the engine reader on every corpus deck', () => {
+  it('each slide resolves the class the engine reads (scanMetaSource), with the deck class: appended', () => {
+    let slides = 0;
+    for (const dir of ['examples', 'test/integration/baseline-decks']) {
+      for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+        if (!f.endsWith('.md')) continue;
+        const src = fs.readFileSync(path.join(ROOT, dir, f), 'utf8');
+        const doc = openDeck(src);
+        const units = doc.facts().units;
+        const sc = scanMetaSource(src).slides;
+        const off = sc.length - units.length;
+        assert.ok(off >= 0 && off <= 2, `${dir}/${f}: ${sc.length} engine chunks for ${units.length} slides`);
+        const deckWords = (deckSetting(doc.frontMatter().text, 'class').value?.declared ?? '').split(/\s+/).filter(Boolean);
+        units.forEach((u, i) => {
+          slides++;
+          const want = (sc[i + off].resolved.get('class')?.value ?? '').split(/\s+/).filter(Boolean);
+          const expect = new Set([...want, ...deckWords]);
+          const got = new Set([u.facts.component, ...u.facts.variant, ...u.facts.modifiers, ...u.facts.unrecognized]);
+          if (!want.some((w) => w === u.facts.component)) got.delete('content'); // the default the engine appends
+          assert.deepEqual([...got].sort(), [...expect].sort(), `${dir}/${f} slide ${i + 1}`);
+        });
+      }
+    }
+    assert.ok(slides > 3000, `${slides} slides checked`);
+  });
+});
+
+describe('deck facts: a carried class reaches the slides after it (the trio repro)', () => {
+  const DECK = '<!-- @meta{divider, carry} -->\n\n# Part one\n\n---\n\n# Two\n\n---\n\n# Three\n\n---\n\n<!-- @meta{kpi} -->\n\n## Four\n';
+  it('slides 2 and 3 answer divider; a slide with its own class answers its own', () => {
+    assert.deepEqual(unitsOf(DECK).map((u) => u.component), ['divider', 'divider', 'divider', 'kpi']);
+  });
+  it('FAILING ARM: read without what earlier slides pass in, slides 2 and 3 fall to content', () => {
+    const doc = openDeck(DECK);
+    const got = doc.units.map((_, i) => slideFacts(doc.unitText(i), { context: '', inputs: '' }).component);
+    assert.deepEqual(got, ['divider', 'content', 'content', 'kpi']);
+  });
+  it('an edit that removes the carry moves the slides after it; a slide ahead of it keeps its cached facts', () => {
+    const src = `# Opening\n\n---\n\n${DECK}`;
+    const doc = openDeck(src);
+    const before = doc.facts().units;
+    const next = doc.type(src.replace('divider, carry', 'divider')).doc.facts().units;
+    assert.deepEqual(next.map((u) => u.facts.component), ['content', 'divider', 'content', 'content', 'kpi']);
+    assert.equal(next[0].facts, before[0].facts, 'the opening slide: same text, same inputs, the same cached record');
+  });
+  it('the running carry gives the same answer in any order of asking', () => {
+    const doc = openDeck(DECK);
+    const text = (j) => doc.unitText(j);
+    const inOrder = doc.units.map((_, i) => carriedInto(i, text));
+    const backwards = doc.units.map((_, i) => i).reverse().map((i) => carriedInto(i, text)).reverse();
+    assert.deepEqual(inOrder, ['', 'divider', 'divider', 'divider']);
+    assert.deepEqual(backwards, inOrder);
+  });
+});
+
+describe('deck facts: own facts read the slide text through the engine and lint readers', () => {
+  const SLIDE = '<!-- @meta{kpi, carry} -->\n\n## Revenue ![Logo](a.png)\n\n- up 12% {DONE}\n\n```js\nx()\n```\n\n~~~\nplain\n~~~\n\n<img src="b.svg" alt="Chart">\n\n@video clip.mp4\n\n<!-- @note{say this in the room} -->\n<!-- @say{and this} -->\n';
+  const f = slideFacts(SLIDE, { context: '', inputs: '' });
+  it('title, words (the linter counter), class words as written', () => {
+    assert.equal(f.title, 'Revenue Logo');
+    assert.equal(f.words, proseWordCount(SLIDE));
+    assert.deepEqual(f.classWords, ['kpi']);
+    assert.deepEqual(slideSettings(SLIDE).carry, ['kpi']);
+  });
+  it('media in source order, fences by language, notes with their words, records as written', () => {
+    assert.deepEqual(f.media, [
+      { kind: 'image', src: 'a.png', alt: 'Logo' },
+      { kind: 'image', src: 'b.svg', alt: 'Chart' },
+      { kind: 'video', src: 'clip.mp4', alt: '' },
+    ]);
+    assert.deepEqual(f.fences, ['js']);
+    assert.deepEqual(f.notes, { note: 5, say: 2 });
+    assert.deepEqual(f.records, ['<!-- @meta{kpi, carry} -->']);
+  });
+  it('plugins by their own detectors, never from a comment', () => {
+    assert.ok(f.plugins.includes('pills'));
+    assert.deepEqual(slideFacts('# A\n\n<!-- @meta{content} -->\n', { context: '', inputs: '' }).plugins, []);
+  });
+  it('a class word no catalog knows is unrecognized, never dropped (§3.1)', () => {
+    const g = slideFacts('<!-- @meta{class="timeline-v2 dark"} -->\n\n# A\n', { context: '', inputs: '' });
+    assert.equal(g.component, 'content');
+    assert.deepEqual(g.unrecognized, ['timeline-v2']);
+    assert.deepEqual(g.modifiers, ['dark']);
+  });
+  it('a variant is the component\'s own; another component\'s variant is a modifier', () => {
+    const g = slideFacts('<!-- @meta{kpi, class="attention dark"} -->\n\n## A\n', { context: 'class: print', inputs: '' });
+    assert.equal(g.component, 'kpi');
+    assert.deepEqual(g.variant, ['attention']);
+    assert.ok(g.modifiers.includes('dark'));
+  });
+  it('panes carry their own facts, with the marker\'s class', () => {
+    const g = slideFacts('<!-- @meta{columns} -->\n\n## Two sides\n\n<!-- _pane: kpi -->\n\n### Left\n\n- 1\n\n<!-- _pane: list -->\n\n### Right\n\nwords here\n', { context: '', inputs: '' });
+    assert.deepEqual(g.panes.map((p) => [p.component, p.title]), [['kpi', 'Left'], ['list', 'Right']]);
+  });
+  it('the deck facts come through the same Doc', () => {
+    const d = openDeck('---\nsize: square\n---\n\n# A\n').facts().deck;
+    assert.deepEqual(d['deck.size'], { value: { declared: 'square', effective: { name: 'square', width: 1080, height: 1080, family: 'square' } } });
+  });
+  it('every slide fact is plain data', () => {
+    assert.deepEqual(structuredClone(f), f);
+    assert.deepEqual(JSON.parse(canonicalJson(f)), JSON.parse(JSON.stringify(f)));
+  });
+});

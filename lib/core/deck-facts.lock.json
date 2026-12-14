@@ -30,6 +30,146 @@
       "tier": "deck",
       "type": "list",
       "since": 1
+    },
+    "slide.classWords": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.title": {
+      "tier": "slide",
+      "type": "string",
+      "since": 1
+    },
+    "slide.words": {
+      "tier": "slide",
+      "type": "number",
+      "since": 1
+    },
+    "slide.media": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.notes": {
+      "tier": "slide",
+      "type": "record",
+      "since": 1
+    },
+    "slide.fences": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.records": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.component": {
+      "tier": "slide",
+      "type": "string",
+      "since": 1
+    },
+    "slide.variant": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.modifiers": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.unrecognized": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.hidden": {
+      "tier": "slide",
+      "type": "boolean",
+      "since": 1
+    },
+    "slide.lens": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.plugins": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.tokens": {
+      "tier": "slide",
+      "type": "record",
+      "since": 1
+    },
+    "slide.panes": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "pane.classWords": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.title": {
+      "tier": "pane",
+      "type": "string",
+      "since": 1
+    },
+    "pane.words": {
+      "tier": "pane",
+      "type": "number",
+      "since": 1
+    },
+    "pane.media": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.fences": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.records": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.component": {
+      "tier": "pane",
+      "type": "string",
+      "since": 1
+    },
+    "pane.variant": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.modifiers": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.unrecognized": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.plugins": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.tokens": {
+      "tier": "pane",
+      "type": "record",
+      "since": 1
     }
   }
 }
