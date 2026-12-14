@@ -412,7 +412,7 @@ export function PrintOptionsPanel({
 	// for almost every deck; where the engine renders a different number of pages than the
 	// markdown has slides, the cells keep one self-contained document each (below) so the
 	// preview never shows a different page from the one that prints.
-	// A hidden slide (`<!-- hide -->`) never prints: `buildDeckRender` drops it from `sections` and names its position in
+	// A hidden slide (`@meta{hide}`) never prints: `buildDeckRender` drops it from `sections` and names its position in
 	// `render.hidden`, so printed page k shows the k-th SHOWN markdown slide (engineering/decisions/2026-11-06-hidden-slides.md).
 	// Both are AUTHORED slides (`---` blocks), so the hidden ones come from the source, not from `render.hidden`, whose
 	// positions are rendered sections and differ in a heading-split deck (the checker's finding). A deck whose shown

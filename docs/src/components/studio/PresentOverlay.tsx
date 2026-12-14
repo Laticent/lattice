@@ -209,7 +209,7 @@ export type PresentLive = {
 };
 
 /** Where Present opens for the editor's current slide `startIndex`: its place among the PRESENTED slides. A hidden
- *  slide (`<!-- hide -->`) is not presented, so opening on one lands on the next shown slide, or the last. */
+ *  slide (`@meta{hide}`) is not presented, so opening on one lands on the next shown slide, or the last. */
 export function presentedStart(slides: string[], startIndex: number): number {
 	const shown = slides.filter((s) => !slideSourceHidden(s)).length;
 	const before = slides.slice(0, Math.max(0, startIndex)).filter((s) => !slideSourceHidden(s)).length;
