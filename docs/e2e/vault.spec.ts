@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
+import { capQuotaAtUsage } from './storage-quota';
 
 // The storage vault on real engines (slice 1, engineering/decisions/2026-11-22-local-first-drive-storage.md §10).
 // The unit suite runs the vault over stand-ins; only a browser has a real OPFS, a real dedicated worker
@@ -45,6 +46,10 @@ type Harness = {
 	readSize(path: string): Promise<number>;
 	list(dir: string): Promise<{ path: string; id: string; sha256: string }[]>;
 	remove(path: string): Promise<void>;
+	restore(path: string): Promise<{ id: string; revision: number }>;
+	/** `null`: what is due now; a number: `before` (Infinity empties the Trash, sent as 1e300 since JSON has no Infinity). */
+	purge(before: number | null): Promise<number>;
+	listAll(): Promise<{ path: string; deleted: boolean; purgeAt: number | null }[]>;
 	move(from: string, to: string): Promise<unknown>;
 	journal(): Promise<{ op: string; path: string }[]>;
 	deviceId(): Promise<string>;
@@ -126,7 +131,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		expect(big.bytes).toBe(1024 * 1024);
 	});
 
-	test('move and remove survive a reload; a removed blob is freed', async ({ profile }) => {
+	test('move and remove survive a reload; nothing is left orphaned', async ({ profile }) => {
 		const page = await profile.newPage();
 		await open(page);
 		await page.evaluate(async () => {
@@ -148,8 +153,103 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		expect(state.paths).toEqual(['Decks/a.md']);
 		expect(state.a).toBe('alpha');
 		expect(state.ops).toEqual(['write', 'write', 'move', 'remove']);
-		// No orphan: the remove's sweep deleted beta's blob before the reload.
+		// No orphan: beta's blob is held by its tombstone in the Trash, not left behind.
 		expect(state.recovery.orphans).toBe(0);
+	});
+
+	test('the Trash: a removed file keeps its bytes across a reload, restores, and is gone once purged', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		const sent = await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			const big = await h.writeBytes('Library/Images/photo.png', 256 * 1024, 11);
+			const deck = await h.write('Decks/gone.md', 'deleted by mistake\n');
+			await h.remove('Library/Images/photo.png');
+			await h.remove('Decks/gone.md');
+			await h.settled();
+			return { big, deck };
+		});
+		await page.reload();
+		await waitOpen(page);
+		const after = await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			const trash = (await h.listAll()).filter((e) => e.purgeAt !== null);
+			const restored = await h.restore('Decks/gone.md');
+			return { trash, restored, text: await h.readText('Decks/gone.md'), orphans: (await h.recovery()).orphans };
+		});
+		// Both sit in the Trash for 7 days, the scan kept their bytes (no orphan), and the deck came back with its id.
+		expect(after.trash.map((e) => e.path).sort()).toEqual(['Decks/gone.md', 'Library/Images/photo.png']);
+		for (const e of after.trash) expect(e.purgeAt).toBeGreaterThan(Date.now() + 6 * 24 * 3600_000);
+		expect(after.orphans).toBe(0);
+		expect(after.restored.id).toBe(sent.deck.id);
+		expect(after.text).toBe('deleted by mistake\n');
+		// Nothing is due yet; emptying the Trash purges the photo, and its restore then refuses.
+		const purged = await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			const due = await h.purge(null);
+			const all = await h.purge(1e300);
+			await h.settled();
+			let code = 'restored';
+			try {
+				await h.restore('Library/Images/photo.png');
+			} catch (err) {
+				code = (err as { code?: string }).code ?? 'error';
+			}
+			return { due, all, code };
+		});
+		expect(purged).toEqual({ due: 0, all: 1, code: 'not-found' });
+		// After a reload the photo's bytes are gone from storage: a startup scan finds no orphan to sweep, so the purge freed them.
+		await page.reload();
+		await waitOpen(page);
+		expect(await page.evaluate(() => window.vaultHarness.recovery())).toMatchObject({ orphans: 0, damaged: [] });
+		expect(await page.evaluate(() => window.vaultHarness.readText('Decks/gone.md'))).toBe('deleted by mistake\n');
+	});
+
+	test('a full disk: a write makes room by purging the oldest deleted file, keeps the newer one, and lands', async ({ profile, browserName }) => {
+		const page = await profile.newPage();
+		await open(page);
+		// Three photos in the Trash, deleted oldest first. Paths sort the same way, so even a tie in deletion time purges
+		// in that order (oldest `purgeAt`, then path). A refused write frees at least 1 MiB (core.ts ROOM_FLOOR_BYTES: a
+		// Chromium OPFS write needs about that much headroom), so the two oldest go and the newest stays.
+		await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			for (const [name, seed] of [['a-old', 21], ['b-mid', 22], ['c-new', 23]] as const) await h.writeBytes(`Library/Images/${name}.png`, 768 * 1024, seed);
+			for (const name of ['a-old', 'b-mid', 'c-new']) await h.remove(`Library/Images/${name}.png`);
+			await h.settled();
+		});
+		if (browserName === 'chromium') {
+			// REAL: the origin's quota is set to exactly what it already uses, so the next write is refused by the browser.
+			await capQuotaAtUsage(profile, page);
+		} else {
+			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts, the same reason):
+			// the write's journal line is refused once, as a full disk refuses it. A purge appends no journal line, so the
+			// refusal reaches the vault's quota path and nothing else.
+			await page.evaluate(() => {
+				const add = IDBObjectStore.prototype.add;
+				let refuse = 1;
+				IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+					if (refuse > 0 && this.transaction.db.name === 'lattice-vault' && this.name === 'journal') {
+						refuse--;
+						throw new DOMException('injected full disk', 'QuotaExceededError');
+					}
+					return add.apply(this, args);
+				};
+			});
+		}
+		const out = await page.evaluate(async () => {
+			const h = window.vaultHarness;
+			const wrote = await h.writeBytes('Library/Images/new.png', 64 * 1024, 24).then(
+				() => 'ok',
+				(err) => `refused: ${(err as Error).name}`,
+			);
+			const trash = (await h.listAll()).filter((e) => e.purgeAt !== null).map((e) => e.path);
+			return { wrote, trash, size: wrote === 'ok' ? await h.readSize('Library/Images/new.png') : 0 };
+		});
+		expect(out.wrote).toBe('ok');
+		expect(out.size).toBe(64 * 1024);
+		// The two oldest deleted photos made the room; the newest is still in the Trash and restores.
+		expect(out.trash).toEqual(['Library/Images/c-new.png']);
+		expect(await page.evaluate(async () => (await window.vaultHarness.restore('Library/Images/c-new.png')).revision)).toBeGreaterThan(0);
 	});
 
 	test('a write in one tab reaches the other tab', async ({ profile }) => {

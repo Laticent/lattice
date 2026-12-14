@@ -9,6 +9,7 @@
 import { driveAccount } from '@/lib/drive-auth/account';
 import { tokenContext } from '@/lib/drive-auth/client';
 import type { SyncEngine, SyncStatus } from '@/lib/drive-sync/engine';
+import { SYNC_PHASE_KEY } from './storage-copy';
 
 export type StudioSync = SyncStatus & { leader: boolean };
 
@@ -22,8 +23,19 @@ let releaseLock: (() => void) | null = null;
 /** Bumped by every stop: a start that a stop overtook while it awaited the lock or its imports builds nothing. */
 let generation = 0;
 
+// What the tab that syncs last reported, for words that must not claim Drive holds the decks when it does not
+// (storage-copy.ts). Only the syncing tab knows; another tab reads what it wrote.
 function publish(s: StudioSync) {
 	current = s;
+	// `synced` is written once earned and kept through the `syncing` of later cycles; any stopped phase replaces it. So the
+	// first cycle, before anything reached Drive, never counts as Drive holding the decks (the checker's N3).
+	if ((s.leader || s.phase === 'off') && s.phase !== 'syncing') {
+		try {
+			localStorage.setItem(SYNC_PHASE_KEY, s.phase);
+		} catch {
+			// No storage: the copy then reads as without Drive, which is never false.
+		}
+	}
 	for (const fn of listeners) fn();
 }
 
@@ -80,11 +92,12 @@ function start(): Promise<void> {
 				});
 			}
 			if (!live()) return releaseNow();
-			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }] = await Promise.all([
+			const [{ SyncEngine }, { idbStore }, { studioVault }, { shelfEngine }, { mediaSyncHooks }] = await Promise.all([
 				import('@/lib/drive-sync/engine'),
 				import('@/lib/drive-sync/store'),
 				import('./media-vault'),
 				import('./deck-shelf-io'),
+				import('./media-sync'),
 			]);
 			const [vault, decks] = await Promise.all([studioVault(), shelfEngine()]);
 			if (!live() || engine) {
@@ -101,6 +114,7 @@ function start(): Promise<void> {
 				token: () => tokenContext.status(),
 				store: idbStore(),
 				decks: decks?.syncHooks() ?? null,
+				library: mediaSyncHooks(vault),
 				seed: (Math.random() * 2 ** 31) >>> 0,
 			});
 			engine.subscribe((s) => publish({ ...s, leader: true }));

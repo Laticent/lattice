@@ -4,7 +4,7 @@
 // face, and let a newer render or another slide call a pending measurement off.
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cachedPlan, cancelPendingMeasure, fitMemoryFor, isCanceledMeasure, layoutKey, measuredSplitInFrame, studioPlan, UnmeasuredError } from './measured-split';
+import { cachedPlan, cancelPendingMeasure, fitMemoryFor, isCanceledMeasure, layoutKey, measuredSplitInFrame, studioPlan, UnmeasuredError, withFitProbes } from './measured-split';
 
 type Shown = { html: string };
 const plan = (sizes: number[]) => ({ 2: sizes });
@@ -203,5 +203,16 @@ describe('measuredSplitInFrame deadline', () => {
 		} finally {
 			if (srcdoc) Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', srcdoc);
 		}
+	});
+});
+
+describe('withFitProbes', () => {
+	it('names the probes file at the top of <body>, never in <head> (#4194)', () => {
+		// A `<script src>` in <head> holds the parser in a render-blocked document; Firefox 159-161 then force its layout
+		// whenever the page's ResizeObservers flush the frame tree. The preview builder keeps its <head> clear for the same reason.
+		const doc = withFitProbes('<html><head><meta charset="utf-8"></head><body class="x"><article></article></body></html>', '/v/abc/lattice-runtime.js', 'N0NCE');
+		const head = doc.slice(doc.indexOf('<head>'), doc.indexOf('</head>'));
+		expect(head).not.toContain('<script');
+		expect(doc).toMatch(/<body class="x"><script nonce="N0NCE" src="[^"]+"><\/script><article>/);
 	});
 });

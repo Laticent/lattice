@@ -81,7 +81,8 @@ function generate() {
 		'// Do not edit (HARD RULE #2 discipline): edit the CSS, then `npm run build`.\n' +
 		`export const CONTROL_TOKENS = Object.freeze(${JSON.stringify(tokens, null, '\t')});\n` +
 		`export const CONTROL_CSS = Object.freeze(${JSON.stringify(chunks, null, '\t')});\n` +
-		`export const CONTROL_VALUES = Object.freeze(${JSON.stringify(Object.fromEntries(Object.keys(tokens).map((k) => [k, inline(`var(${k})`, tokens)])), null, '\t')});\n`
+		// Only the entries resolving differs from what is written: the rest would repeat CONTROL_TOKENS line for line.
+		`export const CONTROL_VALUES = Object.freeze({ ...CONTROL_TOKENS, ...${JSON.stringify(Object.fromEntries(Object.keys(tokens).map((k) => [k, inline(`var(${k})`, tokens)]).filter(([k, v]) => v !== tokens[k])), null, '\t')} });\n`
 	);
 }
 

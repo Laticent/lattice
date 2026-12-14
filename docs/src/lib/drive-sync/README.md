@@ -40,6 +40,30 @@ The one file every device writes is `Decks/<id>.md`, and it follows the doc:
 - **It goes up only when the doc files hold its text**: no pending file for the deck, and a `head.json` whose
   sha256 matches it. `DeckHooks.promoteDue` turns pending edits into an update file once their minute is up (§6.4).
 
+## The review of an outside edit
+
+Adoption never waits for anyone: both sides are in the deck the moment sync takes the edit. Then one device asks, slide by
+slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `OutsideReview.tsx`):
+
+- **The claim.** The device that adopts the edit writes `.lattice/reviews/<id>.json` (the text before and after, the
+  revision key, its own device id), which syncs. A device that adopts the same edit after that record reached it leaves
+  the question to the first; a later outside edit updates the record and keeps the first one's text from before. Two
+  devices adopting before either sees the other's record both write one; Drive keeps the older (two files at one path),
+  so they settle on one device within a cycle.
+- **The question.** On the claiming device, when the deck is open, a dialog shows one row per slide the edit changed,
+  added or deleted (slides paired by a longest common subsequence), with Lattice's side picked. Before it shows, the deck
+  as it was is saved as a pinned version, "Before the Drive edit", which never falls out of the 25-version cap
+  (`checkpoint-store.ts` `capped`).
+- **The answer.** "Apply N choices" applies each Lattice choice to the deck as it is now, so typing since is kept, as
+  one undo step (⌘Z reverts it). It finds each slide by its position in Drive's version (the deck now is aligned with
+  it), never by its text, so a deck that repeats a slide never has the wrong copy changed; a slide edited again since is
+  left as it is and counted, and a deleted slide goes back after the nearest slide before it that is still there.
+  Before it applies, the device reads the record again and stands down if another device's claim replaced its own.
+  Past 1,500 slides on either side there is no review: a record from Drive cannot ask for a quadratic pairing that
+  stalls the Studio. "Keep Drive's version" changes
+  nothing. Either removes the record, here and, through sync, everywhere. Closing the dialog decides nothing: it asks
+  again the next time the deck opens on that device.
+
 ## Deletes
 
 **Only a delete made in Lattice deletes a deck elsewhere.** Deleting a deck uploads a Drive-only tombstone,
@@ -52,13 +76,69 @@ Library file goes up again only if it changed here (§6.4: "the delete never spr
 
 ## Format
 
-The root folder carries `appProperties.latticeFormat` (`FORMAT`, 1). A device that finds a higher number stops
-(`update-required`) and touches nothing, so a later format (compaction, human file names) never fights a v1 tab.
+The root folder carries `appProperties.latticeFormat` (`FORMAT`, 2 since compaction). A device that finds a higher number
+stops (`update-required`) and touches nothing, so a later format (human file names) never fights an older tab. A device
+that finds a lower number marks the folder with its own first, on connecting and, for a folder it already synced, before
+its first compaction: a v1 tab would read a compacted file as one trashed in Drive and send it up again, so it stops at
+the mark instead.
+
+## Compaction
+
+Each device writes its own update files, at most one a minute, so a heavily edited deck gathers about 1,500 a year (§6.4).
+Once a deck has `COMPACT_AT` (32) update files in Drive, one device merges every base and update file it holds into one
+base, `base-<sha256>.yjs`, with `Y.mergeUpdates`, which trims nothing (`deck-doc.ts` `compactDoc`, `DeckVault.syncCompact`):
+
+1. **The lease.** The device writes `latticeLease = <device>:<until>` (`LEASE_MS`, 10 minutes) on the deck's Drive folder,
+   reads it back, and goes on only while it names itself. A lease another device holds and has not let run out means wait.
+2. **The base.** Written, then read back and checked against its name, before any file it holds is removed. An update that
+   would sit pending on the merged history (made against a base this device lacks) is left out of the base and keeps its
+   file, so a base is always a whole document.
+3. **The removals.** The update files and older bases the new base holds go from the vault; the next push makes every
+   write (the new base) before any trash, so Drive never holds a deck with neither the old base nor the new one.
+4. **Every other device** removes each file that left Drive only once the pull's downloads are in (so the new base is
+   there first, whatever its name), and only when a base it holds contains all of it (`holds`: applying it changes nothing and leaves nothing pending). A file it cannot confirm
+   goes up again, as any doc file gone from Drive without a tombstone does. Pending files are never compacted.
+
+Drive has no compare-and-swap, so two devices can both win a lease race. That costs a second base, never an edit: each
+device removes only what a base it read back holds, and every device merges every base it finds. A new device's first
+walk then downloads one base and at most about 32 update files per deck, not a year of them. A deck whose compaction
+removes nothing (its updates sit pending) is passed over until its count changes, so it never holds up the others.
 
 ## What syncs
 
-`Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), and each deck's
-`base-*.yjs` and `updates/*.yjsu`. Never: `.lattice/backups/`, `pending/`, `head.json`.
+`Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), each deck's
+`base-*.yjs` and `updates/*.yjsu`, and each Library photo or video's record, `.lattice/media/<id>.json`. Never:
+`.lattice/backups/`, `pending/`, `head.json`.
+
+## Photos and videos on other devices
+
+A photo's bytes are a vault file, but its record (name, scope, size, description) lives in the Workbench `assets`
+store, which does not sync. So the Studio's `components/studio/media-sync.ts` (the engine's `LibraryHooks`) writes each
+record to the vault as `.lattice/media/<id>.json` before every pull, only when it changed, and a device that pulls one
+lists the photo (`media-store.ts` `putSyncedRow`). The record arrives before the bytes (`rank`), so the card can show
+before its picture; the shelf and the deck's photo map read the rows again when either arrives (`onMediaSynced`).
+
+- **A record from Drive is untrusted**: every field is checked as a backup restore checks it (`restoredMeta`), and its
+  `vault` must name a file in its own kind's media folder.
+- **One name, one asset**: a record whose name or alias another photo here holds is not listed, and this shelf is left
+  as it was, because a deck here already means that name.
+- **A photo over 5 MB** stays in Drive (`remoteOnly`). Its record carries a 320 px JPEG thumbnail the sending device
+  draws, so the shelf shows it with "In your Google Drive"; opening it, playing it or a deck that uses it fetches the
+  bytes (`media-remote.ts`, `fetchRemote`). Only the tab that syncs can fetch.
+- **The same photo added twice is one file.** A save whose bytes a Library file already holds names that file instead
+  of writing a second (`media-store.ts` `saveMedia`), so sync uploads it once; a delete removes the file only with the
+  last record that names it.
+- **Undoing the one-file piece is not one revert.** Once it ships, two records can name one file. A plain revert brings
+  back the old `deleteAsset`, which removes a record's file unconditionally, so deleting one of the two would take the
+  other's photo for good. To undo it, remove only the reuse (`sameBytes` in `saveMedia`) and KEEP the "remove only when no
+  record names it" checks (`media-vault.ts` `removeMediaFiles`, and the move-back's check in `media-vault-move.ts`) for
+  at least one release, as long as any device may still hold two records on one file.
+- **Record and file move as a pair.** A Library file trashed in Drive goes up again, with every record here that names
+  it, when this device still lists the photo (`LibraryHooks.keeps`). So Drive never holds a record without its file (the
+  same photo under two names, deleted under one) or a file without its record; a photo deleted on one device and still
+  listed on another comes back to Drive from that other device, as deletes do not spread.
+- **A delete does not spread.** Deleting a photo removes its record and file here, and Drive's copies go to the trash (until a device that still lists it sends it back, above);
+  a device that already lists it keeps it, as a file gone from Drive never deletes anything (§Deletes).
 
 ## A cycle
 
@@ -96,12 +176,14 @@ On the fake Drive (its unit prices: write 50, changes 100, metadata 5; §6.3), o
 
 | Editing | Units | Per minute | Where they go |
 |---|---|---|---|
-| A save every 30 s | 15,195 | 253 | changes 5,900, writes 8,900 (an update file, deck.md and its head file once a minute), metadata 295, list 100 |
-| Bursty typing: a save every 400 ms for 20 s, then 10 s still (6,000 saves) | 9,000 | 150 | changes 5,900, writes 3,000 (update files; deck.md waits until typing stops) |
+| A save every 30 s | 18,855 | 314 | changes 5,900, writes 10,650 (an update file, deck.md and its head file once a minute; one compaction: the lease, the base and 33 files to the trash), list 2,000, metadata 305 |
+| Bursty typing: a save every 400 ms for 20 s, then 10 s still (6,000 saves) | 10,900 | 182 | changes 5,900, writes 3,000 (update files; deck.md waits until typing stops), list 2,000 |
 
-The design puts one tab at 150 a minute: one poll and at most one update file (§6.3). The 30 s case is 253 because deck.md
-and its head file go up with each update file. So §6.3's estimates of users per project hold for steady typing and are
-about 1.7 times too high for that save-and-pause pattern. These are one device with no downloads; a second device adds
+Measured 2026-12-13. The list row is the root check of the first 10 minutes (`ROOT_SETTLE_MS`: a search, 100 units, each
+cycle); it was missing from this table before. The design puts one tab at 150 a minute: one poll and at most one update
+file (§6.3). The 30 s case is higher because deck.md and its head file go up with each update file, and because its hour
+crosses `COMPACT_AT` once. So §6.3's estimates of users per project hold for steady typing after the first 10 minutes and
+are about 2 times too high for that save-and-pause pattern. These are one device with no downloads; a second device adds
 its own polls and downloads.
 
 ## Tests
@@ -118,22 +200,33 @@ seeded property test (seeds 11, 23, 37, 41, 53, 67) of two devices editing at ra
 every edit kept exactly once; then what the review trio found: two LF outside edits in a row adopted once each; a
 deck.md trashed or moved, a trashed `.lattice/` and a trashed `Decks/` deleting nothing; a deck.md renamed in Drive
 staying one deck with no endless re-check; a delete carried by its tombstone and cleared by a deck made again; not
-Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing.
+Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing. Compaction (the follow-on slice): a deck past 32 update files compacted to one base, the other device
+dropping its copies and sending none back, a new device walking a few files; two devices editing while one compacts,
+every edit kept once; a lease another device holds blocking compaction until it runs out; a v1 folder marked with the
+new format, on connecting and on a root synced before the upgrade; two compactions in a row leaving one base in Drive
+and the other device uploading nothing, for content whose base names sort either way. `deck-doc.test.ts` covers
+`compactDoc` leaving out a pending update and `holds` refusing what a base lacks. Photos: `media-sync.test.ts` (a
+record written once, listed on a device that pulls it and not sent back; untrusted fields refused), the engine's Library
+records and `keeps`; `media-vault.test.ts` (one file, many names). The review: `outside-review.test.ts` (rows; Apply by
+position with repeated slides, deleted slides put back in place, the slide cap; pinned versions), the engine's claim
+test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, and connected with sync stopped.
 
 ## Known gaps (v1)
 
-- **Library files do not appear on another device yet.** Their bytes go up, but their records (name, size) live in the
-  Workbench `assets` store, which does not sync. The same holds for big files: nothing calls `fetchRemote` until a
-  device lists media it does not hold.
-- **No compaction.** Update files accumulate (about 0.7 MB per heavily edited deck per year, §6.4); one device compacting
-  under a lease is the next slice. Until then a NEW device's first walk downloads every update file at 200 units each:
-  about 1,500 files for a heavily edited deck after a year, so 20 such decks is about 6M units in one cycle, far past
-  Google's 325,000 per user per minute. Compaction must land before sync leaves the flag.
-- **The same bytes under two names upload twice.** A path whose bytes match what Drive holds is never sent again, but two
-  paths holding the same bytes (the same photo imported twice) are two uploads.
+- **A photo deleted on one device stays on the others** (§Photos and videos on other devices). Spreading it needs a
+  tombstone, as decks have.
+- **A photo whose name another photo holds here is not listed**, and nothing says so yet.
+- **A big file opened in a tab that does not sync** stays in Drive until the syncing tab fetches it.
+- **A first walk is still one cycle.** After compaction a new device downloads one base and up to about 32 update files
+  per deck (about 33 × 200 units): 20 decks is about 130,000 units, inside Google's 325,000 per user per minute, but a
+  Library of hundreds of decks would need the walk spread over minutes.
 - **A pending edit in a tab that does not sync** waits until that tab saves again after its minute, or closes; the sync
   tab honestly says Syncing until then.
-- **No per-slide review** of an outside edit, and no copy rewrite (§9.1): both are the next slice.
+- **The review asks only on the claiming device**, and only when the deck is open there; until then the outside edit
+  stays in the deck as adopted.
+- **Two devices that adopt one edit within the same poll** can each ask until the next pull settles the claim; if both
+  press Apply before it, Lattice's text for a chosen slide can land twice (a merge, never a loss). The stand-down check
+  narrows this to presses before that pull.
 - **An outside edit whose stamp's head file is not found** (its upload failed after deck.md's; the next push retries it)
   falls back to a three-way merge from the doc's text, which keeps local edits but is not idempotent across devices.
 - **A deck deleted on another device** leaves this tab's open shelf until the next hydrate (the same as a delete in

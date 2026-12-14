@@ -6,29 +6,13 @@
 // exactly `PG.render` (docs/route-budget.json holds the Studio's first load to its bytes).
 
 import type { Renderer } from './door';
-import type { Entry as WaitEntry } from './wait';
 
 type Door = typeof import('./door');
 
-/** What the Studio shows in a listed plugin's place before the plugin draws (wait.ts, D1). */
-export type Waits = { withWaits: (source: string) => string; waitMarkup: (e: WaitEntry, body: string) => string | null; waitKey: (sha16: string, body: string) => string };
-// Only the Studio sets it (StudioShell), so the other routes that render through here, and the door's own chunks, reach
-// the placeholder code through this one reference and never carry it themselves.
-let waits: Waits | null = null;
-export function setWaits(w: Waits): void {
-	waits = w;
-}
-export const getWaits = (): Waits | null => waits;
+import { getWaits, setWaits } from './shared';
 
-/** The event a preview fires each time it paints, with its document (wait-capture.ts records the plugin drawings). */
-export const PREVIEW_PAINTED = 'lattice-preview-painted';
+export { CODE_APPROVALS_KEY, getWaits, PREVIEW_PAINTED, setWaits, type Waits } from './shared';
 
-/**
- * The localStorage key that holds this browser's code-package and plugin approvals (door.ts). Here, in the eager entry,
- * so the Studio shell can hear an approval given in another tab (a `storage` event) without loading the door, and
- * without a chunk of its own on the Studio's first load (the route budget).
- */
-export const CODE_APPROVALS_KEY = 'lattice-code-package-approvals';
 let door: Door | null = null;
 let loading: Promise<Door> | null = null;
 const load = () => {
@@ -70,7 +54,7 @@ export async function setPlugins(list: { name: string; fence: string; code: stri
 		await (await load()).setPlugins(list);
 	} catch (e) {
 		// The door did not load (offline, a renamed chunk): no plugin can draw on this page, so no wait may stand in for one.
-		waits = null;
+		setWaits(null);
 		throw e;
 	}
 }
@@ -92,5 +76,6 @@ export async function renderWithCodePackages<R extends { html: string }>(PG: Ren
 	}
 	// A listed plugin's block shows its wait (wait.ts), not its fence source, before the door holds the plugins: in a
 	// preview only, so an export taken before the door loads never prints a wait.
+	const waits = getWaits();
 	return PG.render(waits && preview ? waits.withWaits(source) : source, theme, engineOpts) as R;
 }

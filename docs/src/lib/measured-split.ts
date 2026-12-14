@@ -97,7 +97,7 @@ type FitProbes = {
 };
 
 /**
- * `doc` with the probes file named in its head, beside the runtime the frame loads (`runtimeUrl`,
+ * `doc` with the probes file named at the top of its body, beside the runtime the frame loads (`runtimeUrl`,
  * the versioned asset directory), with the nonce its builder sealed it with, if any. No runtime
  * URL, no file to name: the frame cannot be measured.
  */
@@ -108,7 +108,11 @@ export function withFitProbes(doc: string, runtimeUrl: string | undefined, scrip
 	// script that carries it, so the probes tag carries the same one.
 	const nonce = scriptNonce ? ` nonce="${esc(scriptNonce)}"` : '';
 	const tag = `<script${nonce} src="${esc(fitProbesUrl(runtimeUrl))}"></script>`;
-	return /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, `${tag}</head>`) : tag + doc;
+	// Not in <head>: a `<script src>` there holds the parser in a render-blocked document, and Firefox 159-161 then
+	// force its layout and warn whenever the page's ResizeObservers flush the frame tree (single-slide-render.ts
+	// `srcdoc`, #4194). The file only defines functions the host calls after load, so where it runs does not matter.
+	const body = /<body[^>]*>/i.exec(doc);
+	return body ? doc.slice(0, body.index + body[0].length) + tag + doc.slice(body.index + body[0].length) : tag + doc;
 }
 
 /** The measured split could not read the frame it built: the host keeps today's split and its memory. */

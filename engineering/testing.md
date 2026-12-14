@@ -93,7 +93,8 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   `docs/playwright.config.ts`: Chromium at desktop, tablet and phone widths with and without touch,
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
-  `@smoke` subset on `desktop`; the full suite runs in the Studio E2E nightly.
+  `@smoke` subset on `desktop` and the `@phone-smoke` subset on `webkit-phone`
+  (`npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
@@ -113,7 +114,10 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **CI runs Playwright with 2 workers**; #34's load evidence runs at 4, as a margin.
 - **CI load is not your laptop's.** A loaded runner reorders paints, timers and network replies.
   A race that never fails in a single-worker run can fail at 4 workers (Part 2).
-- **Per-PR coverage is the smoke subset.** A spec outside `@smoke` runs only in the nightly.
+- **Per-PR coverage is the smoke subset.** A test outside `@smoke` and `@phone-smoke` runs only in the nightly.
+  Tag a test `@smoke` when a regression there would reach users before the nightly caught it. Tag it
+  `@phone-smoke` when the phone or WebKit is where it breaks; a WebKit-only test carries `@phone-smoke` alone.
+  Each tag costs every PR that test's run time, and the job's cap is 20 min.
 
 ## Experience tier
 
@@ -163,6 +167,22 @@ shape.
   are each correct, and together they pay twice.
 
 ---
+
+### The live check
+
+Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
+subset against the **deployed** site, `https://lattice.style`: after each successful "Deploy docs site"
+run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
+only the deploy can break: hosting, caching, paths and a file the deploy left out.
+
+- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
+  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
+- **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
+  names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
+- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
+  comments on it; a person closes it.
+- **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
+  Chromium binary when the preinstalled one predates the pinned Playwright.
 
 ## Part 2 — Write a test that cannot flake
 

@@ -58,6 +58,12 @@ updates:
       # (lib/plugins/host-katex-wall.js).
       - dependency-name: "@jitl/quickjs-wasmfile-release-sync"
         update-types: ["version-update:semver-minor"]
+      # Held on purpose (owner, 2026-12-13, command center: "stop offers by dagre-d3-es for now").
+      # A bump lands only in packages/lattice, while lib/core/dagre-layout.js and the bundles resolve
+      # the root copy mermaid pins at 7.0.14, so two render paths would run two layout engines (HARD
+      # RULE #1). Adopt a new version on every path at once, then delete this entry:
+      # followups.d/3908-p2-dagre-d3-es-7-1.md.
+      - dependency-name: dagre-d3-es
       - dependency-name: quickjs-emscripten-core
         update-types: ["version-update:semver-minor"]
       # React stays on 19.2: 19.3 puts two docs routes past their eager-JS ceilings (#3787).

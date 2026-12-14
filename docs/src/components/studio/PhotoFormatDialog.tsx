@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { type FormatSizes, measureFormats, PHOTO_FORMATS, type PhotoFormat, webpSupported } from './media-import';
+import { type FormatSizes, measureFormats, PHOTO_FORMATS, type PhotoFormat, pngGainsNothing, webpSupported } from './media-import';
 
 const PREF_KEY = 'lattice-photo-format';
 
@@ -64,15 +64,42 @@ const OPTIONS: Record<PhotoFormat, { label: string; means: string }> = {
 	},
 };
 
+/** Why PNG is off for camera photos, with the measured cost once it is known. */
+function pngReason(png: number | null, picked: number | undefined): string {
+	const times = png && picked ? png / picked : null;
+	const cost = times && times >= 1.5 ? `about ${times < 10 ? times.toFixed(1).replace(/\.0$/, '') : Math.round(times)}× the size` : 'several times the size';
+	return `No sharper than the original, and ${cost}. PNG is for screenshots, logos and see-through pictures.`;
+}
+
 export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[] | null; onCancel: () => void; onConfirm: (format: PhotoFormat) => void }) {
 	const open = !!files?.length;
 	const [format, setFormat] = React.useState<PhotoFormat>(loadPhotoFormat);
 	const [sizes, setSizes] = React.useState<FormatSizes | null>(null);
+	// Camera photos only: PNG is offered disabled, with the reason (the owner, 2026-12-14). Known within a few milliseconds
+	// (it reads each file's first bytes), so PNG settles before a person reaches for it.
+	const [pngPointless, setPngPointless] = React.useState(false);
+	// The check itself, so Add can wait for it if pressed in its first milliseconds.
+	const pngCheck = React.useRef<Promise<boolean>>(Promise.resolve(false));
+	// Set when PNG was remembered but this batch is all photos: the fallback is not a choice, so it is not remembered.
+	const fellBack = React.useRef(false);
 	React.useEffect(() => {
 		setSizes(null);
+		setPngPointless(false);
+		fellBack.current = false;
 		if (!files?.length) return;
 		setFormat(loadPhotoFormat());
 		let stop = false;
+		pngCheck.current = pngGainsNothing(files).catch(() => false);
+		pngCheck.current.then((p) => {
+			if (stop || !p) return;
+			setPngPointless(true);
+			// A PNG remembered from a screenshot is no choice for a photo: fall back to the default, for this batch only.
+			setFormat((f) => {
+				if (f !== 'png') return f;
+				fellBack.current = true;
+				return DEFAULT_PHOTO_FORMAT;
+			});
+		});
 		measureFormats(files, () => stop)
 			.then((s) => !stop && setSizes(s))
 			.catch(() => {});
@@ -87,7 +114,8 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 	const bytesOf = (f: PhotoFormat) => sizes?.bytes[f] ?? null;
 	const smallest = sizes ? PHOTO_FORMATS.filter((f) => bytesOf(f) !== null).sort((a, b) => (bytesOf(a) as number) - (bytesOf(b) as number))[0] : undefined;
 	// Every bar is drawn against the largest option, so the eye reads "how much bigger" without doing arithmetic.
-	const widest = sizes ? Math.max(1, ...PHOTO_FORMATS.map((f) => bytesOf(f) ?? 0)) : 1;
+	// An option that cannot be chosen (PNG for photos) does not set the scale.
+	const widest = sizes ? Math.max(1, ...PHOTO_FORMATS.filter((f) => !(f === 'png' && pngPointless)).map((f) => bytesOf(f) ?? 0)) : 1;
 	const chosen = bytesOf(format);
 
 	return (
@@ -99,9 +127,12 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 						Pick how {n === 1 ? 'it is' : 'they are'} stored. Smaller files load faster and fit more in a Lattice project; bigger ones keep more detail.
 					</DialogDescription>
 				</DialogHeader>
-				<RadioGroup aria-label="Photo format" className="flex flex-col items-stretch gap-2" value={format} onValueChange={(v) => setFormat(v as PhotoFormat)}>
+				<RadioGroup aria-label="Photo format" className="flex flex-col items-stretch gap-2" value={format} onValueChange={(v) => {
+						fellBack.current = false;
+						setFormat(v as PhotoFormat);
+					}}>
 					{PHOTO_FORMATS.map((f) => {
-						const unavailable = f === 'webp' && !webpOk;
+						const unavailable = (f === 'webp' && !webpOk) || (f === 'png' && pngPointless);
 						const b = bytesOf(f);
 						const delta = b !== null && sizes && sizes.pickedBytes > 0 ? Math.round((b / sizes.pickedBytes - 1) * 100) : null;
 						const picked = format === f;
@@ -128,7 +159,7 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 											{f === 'jpeg' ? <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Works everywhere</span> : null}
 										</span>
 										<span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-[var(--text-heading)]" data-format-size={f}>
-											{unavailable ? <span className="font-normal text-muted-foreground">Not in this browser</span> : b === null ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Measuring" /> : mb(b)}
+											{unavailable ? <span className="font-normal text-muted-foreground">{f === 'png' ? 'No gain for photos' : 'Not in this browser'}</span> : b === null ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Measuring" /> : mb(b)}
 											{delta !== null && !unavailable ? (
 												<span className={cn('ml-1.5 text-[11px] font-medium', delta > 0 ? 'text-[var(--warn)]' : delta < 0 ? 'text-[var(--pass)]' : 'text-muted-foreground')}>
 													{delta === 0 ? 'same' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}%`}
@@ -146,7 +177,7 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 											) : null}
 										</span>
 									) : null}
-									<span className="block text-[11.5px] leading-snug text-muted-foreground">{unavailable ? 'This browser cannot save WebP. Choose JPEG or PNG.' : OPTIONS[f].means}</span>
+									<span className="block text-[11.5px] leading-snug text-muted-foreground">{unavailable ? (f === 'png' ? pngReason(b, sizes?.pickedBytes) : 'This browser cannot save WebP. Choose JPEG or PNG.') : OPTIONS[f].means}</span>
 								</span>
 							</RadioGroupItem>
 						);
@@ -161,9 +192,12 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 					<Button variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
 					<Button
 						size="sm"
-						onClick={() => {
-							savePhotoFormat(format);
-							onConfirm(format);
+						onClick={async () => {
+							// Never PNG for photos, even when Add beats the check by a few milliseconds.
+							const chosen = format === 'png' && (await pngCheck.current) ? DEFAULT_PHOTO_FORMAT : format;
+							// A fallback the person did not pick leaves their remembered choice alone.
+							if (!(fellBack.current && chosen === DEFAULT_PHOTO_FORMAT)) savePhotoFormat(chosen);
+							onConfirm(chosen);
 						}}
 					>
 						{`Add ${noun}`}

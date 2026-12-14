@@ -62,7 +62,8 @@ import { fileURLToPath } from 'node:url';
 import { bashCall, bySubagent, claudeCode, denyCall, readHookInput, readRecord } from '../adapters/claude-code.mjs';
 import { githubNewestCard, githubPushedAt, mergeToolCall } from '../adapters/github.mjs';
 import { createApprovalCore } from '../core/approval.mjs';
-import { answerStop, cardField, groupApprovals, namedPrs, REVERT_WORD, revocations } from '../core/words.mjs';
+import { cardField } from '../core/card-read.mjs';
+import { answerStop, groupApprovals, namedPrs, REVERT_WORD, revocations } from '../core/words.mjs';
 
 /** Lattice's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
 export const DEFAULT_REPO = 'Laticent/lattice';
@@ -106,7 +107,7 @@ export const AFK_NEVER = [
 ];
 
 const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, ownerLogins: OWNER_LOGINS, afkNever: AFK_NEVER, afkHours: AFK_HOURS });
-export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
+export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
 export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
