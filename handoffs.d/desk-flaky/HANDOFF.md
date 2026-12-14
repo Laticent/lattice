@@ -14,7 +14,7 @@ line: desk-flaky
 state: handed off
 reason: rotate
 checkpoint: 25% (picard)
-updated: 2026-12-14T12:47:31Z
+updated: 2026-12-14T12:48:56Z
 budget: 0 agent runs (Opus)
 goal: every red test on main has one owner and a root fix
 waits_on: owner, merge words for PR 4168 and PR 4150
@@ -40,13 +40,13 @@ Follow-ups: 3340-p1 and 3340-p2 (30-day clocks close ~12-20); 3457-p1 (delete af
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Read the 12-14 Studio E2E nightly on main and place every red**
+1. **P1 · Place every red in the next nightly**
    - why: the PR gate runs only a smoke subset
    - where: workflow 305985064; bisect new reds
    - done when: every red has an owner or a verdict
    - evidence: run URL and bisect
    - verify: claim:test tags
-2. **P1 · Relay cards for PR 4168, PR 4181, PR 4184 and the guard subset**
+2. **P1 · Relay the open cards**
    - why: each needs the owner's merge word
    - where: the command center (send card ready)
    - done when: each merged or answered
