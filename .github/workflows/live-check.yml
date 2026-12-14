@@ -14,9 +14,6 @@ on:
     types: [completed]
   schedule:
     - cron: '17 15 * * *' # daily 15:17 UTC, clear of the 04:00-06:00 nightly cluster
-  # TEMPORARY (owner-approved raise on #4221): prove the issue steps; reverted before the card.
-  pull_request:
-    paths: ['.github/workflows/live-check.yml']
   workflow_dispatch:
     inputs:
       url:
@@ -41,7 +38,7 @@ jobs:
       contents: read
       issues: write
     env:
-      LIVE_URL: https://lattice.style  # TEMPORARY: the passing half
+      LIVE_URL: ${{ inputs.url || 'https://lattice.style' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,12 +101,12 @@ jobs:
 
       # A hand-run against another URL or branch never files: it is a probe, not the alarm.
       - name: Open / append the rolling issue
-        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.event_name == 'pull_request'
+        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.ref == 'refs/heads/main' && inputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TITLE='[live-check TEST] Raise-loop test for #4221, closing right away'
+          TITLE='[live-check] The live Studio fails a core journey'
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           REPORT="$GITHUB_WORKSPACE/live-report.txt"
           [ -f "$REPORT" ] || echo '(the journeys never ran: the site did not answer, or the install failed)' > "$REPORT"
@@ -137,12 +134,12 @@ jobs:
       # Green again: say so on the open issue, with the pass count, so a person can close it.
       # Requires a real pass count, so a run that tested nothing cannot argue the alarm down.
       - name: Report a pass on the rolling issue
-        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.event_name == 'pull_request'
+        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.ref == 'refs/heads/main' && inputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          TITLE='[live-check TEST] Raise-loop test for #4221, closing right away'
+          TITLE='[live-check] The live Studio fails a core journey'
           grep -qE '[1-9][0-9]* passed' "$GITHUB_WORKSPACE/live-report.txt" || exit 0
           ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
             --jq "[.[] | select(.title == \"$TITLE\") | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
