@@ -29,6 +29,10 @@ unblocks: none
 ## Open questions
 None.
 
+## Owner answers
+- 2026-12-14, command center AskUserQuestion relayed by the Flake Desk (session_01DPMMjEDWKtuqbqDfKxkin2): "A: ship it with Studio (Recommended)". Ship +812 B with the route-budget.d note, update IA doc section 4, finish the iPad-sim run.
+- Storage A (session_01DPMMjHo9iL3LNMmh76NSEE) agreed: whichever of #4169 / #4153 merges second removes the import-quality-probe.js retry.
+
 ## Next steps, in order
 1. **P1 · Get the iPad simulator timeline**
    - why: no local engine reproduces; root cause needs the real surface

@@ -89,8 +89,9 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
     Deck Library, Version history, Reader views, Live; Help Show me, Keyboard shortcuts, Send feedback.
 - Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
   drawer). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
-  body (`StudioMenuBody.tsx`) loads on the first hover, focus or press of ☰, is warmed with the other
-  panels, and the menu opens only once it has loaded, so it never shows an empty box that fills in.
+  body (`StudioMenuBody.tsx`) ships with the Studio (+812 B gz), so ☰ opens full on the first tap, even
+  during startup. It used to load on first use, and on a cold iPad a tap showed nothing for 15 to 23 s
+  (#4169; owner, 2026-12-14: "A: ship it with Studio").
 - `⌘,` (Ctrl+,) opens Settings, and the Keyboard shortcuts list names it.
 - The phone bar's button is named "Slide & deck" but captioned "Deck": the full name wrapped to two lines in
   its 48 px cell and made the bar 13 px taller. It opens at deck scope, and the name contains the caption.

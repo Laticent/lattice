@@ -8782,6 +8782,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
 	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
+	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
+	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15-23 s (#4169).
 	const overflowMenu = (
 		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
