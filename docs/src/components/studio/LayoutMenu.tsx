@@ -164,7 +164,8 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 		if (!written) return undefined;
 		// Written: the field takes the slide's next reading, whatever the writer made of the words (it may escape some).
 		void written.then((ok) => {
-			if (!ok) return;
+			// Only when the field still holds those words and no write waits: a key since then stays the author's.
+			if (!ok || typing.current || latestDraft.current.replace(/\s+/g, ' ').trim() !== t) return;
 			setEdited(false);
 			setTitleFrom('\u0000');
 		});
@@ -183,6 +184,8 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 		},
 		[],
 	);
+	const latestDraft = React.useRef(draft);
+	latestDraft.current = draft;
 	const latestSave = React.useRef(saveTitle);
 	latestSave.current = saveTitle;
 	const flush = () => {

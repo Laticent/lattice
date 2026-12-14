@@ -101,6 +101,26 @@ describe('the layout menu’s title field', () => {
 		}
 	});
 
+	it('a write that lands while the author keeps typing leaves the newer words in the field', async () => {
+		const { setTitle } = open({ heading: false, recorded: '', guess: 'By the numbers' });
+		let land: (ok: boolean) => void = () => {};
+		setTitle.mockImplementationOnce(() => new Promise<boolean>((r) => (land = r)));
+		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
+		vi.useFakeTimers();
+		try {
+			fireEvent.change(field, { target: { value: 'Figures' } });
+			act(() => vi.advanceTimersByTime(400));
+			expect(setTitle).toHaveBeenCalledWith(0, 'Figures');
+			fireEvent.change(field, { target: { value: 'Figures and more' } });
+			await act(async () => land(true));
+			expect(field.value).toBe('Figures and more');
+			act(() => vi.advanceTimersByTime(400));
+			expect(setTitle).toHaveBeenLastCalledWith(0, 'Figures and more');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('Enter writes at once; a recorded title waits for a change', async () => {
 		const { setTitle } = open({ heading: false, recorded: 'Figures', guess: null });
 		const field = (await screen.findByRole('textbox', { name: 'Title' })) as HTMLInputElement;
