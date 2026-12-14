@@ -9,7 +9,7 @@ tags: []
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T04:53:24Z
+updated: 2026-12-14T04:55:41Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
@@ -34,7 +34,12 @@ None for the owner yet. As-built choices to record in the PR body and note §7 a
    - done when: F5 proofs in §7 pass
    - evidence: pruned = full, pixels
    - verify: corpus sample render
-2. **P2 · after #4137 merges**: wire `facts` and `css` into lattice.js (+ changeset), the F2/F3 deletions in lint-core.js, lattice.js, lente/index.ts, agenda-autofill.js
+2. **P2 · after #4137 merges**
+   - why: those files are A3's (relay rule 9)
+   - where: lattice.js, lint-core.js, lente/index.ts
+   - done when: facts/css dispatched, deletions done
+   - evidence: changeset; F2/F3 deletion tests
+   - verify: lattice facts on a fixture deck
 
 ## Gotchas met
 None.
