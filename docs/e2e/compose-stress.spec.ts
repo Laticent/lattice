@@ -442,7 +442,6 @@ test('deleting the slide you are editing lands on its neighbor, not the last sli
 
 	await caretInto(page, 1);
 	await composeSlide(page, 1).getByRole('button', { name: 'Delete slide' }).click();
-	await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 
 	await expect(railButtons(page)).toHaveCount(n - 1);
 	// The slide that slid into the deleted one's place — NOT `n - 2`, the end of the deck.
@@ -789,7 +788,6 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 			if (n <= 2) return;
 			await slideContent(page, i).click();
 			await composeSlide(page, i).getByRole('button', { name: 'Delete slide' }).click();
-			await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 		},
 		async rail() {
 			// The move controls are legitimately DISABLED at the ends of the deck (earlier on
