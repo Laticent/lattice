@@ -1,0 +1,39 @@
+PASS [chromium] full view opens first — count "1 / 7"
+PASS [chromium] full view holds the backstage slides
+PASS [chromium] switching to the board view swaps the frame — count "1 / 5", 5 sections
+PASS [chromium] board view holds no backstage slide
+PASS [chromium] ArrowRight inside the frame advances — 1 / 5 → 2 / 5
+PASS [chromium] ArrowLeft goes back — 1 / 5
+PASS [chromium] theme toggle flips the player inside the sandbox — rgb(255, 255, 255) → rgb(0, 29, 51)
+PASS [chromium] fullscreen button enters fullscreen
+PASS [chromium] no page errors
+PASS [chromium touch] full view opens first — count "1 / 7"
+PASS [chromium touch] full view holds the backstage slides
+PASS [chromium touch] switching to the board view swaps the frame — count "1 / 5", 5 sections
+PASS [chromium touch] board view holds no backstage slide
+PASS [chromium touch] a real swipe inside the frame advances — 1 / 5 → 2 / 5
+PASS [chromium touch] the next button (tap) advances — 2 / 5 → 3 / 5
+PASS [chromium touch] theme toggle flips the player inside the sandbox — rgb(255, 255, 255) → rgb(0, 29, 51)
+PASS [chromium touch] fullscreen button enters fullscreen
+PASS [chromium touch] no page errors
+PASS [webkit] full view opens first — count "1 / 7"
+PASS [webkit] full view holds the backstage slides
+PASS [webkit] switching to the board view swaps the frame — count "1 / 5", 5 sections
+PASS [webkit] board view holds no backstage slide
+PASS [webkit] ArrowRight inside the frame advances — 1 / 5 → 2 / 5
+PASS [webkit] ArrowLeft goes back — 1 / 5
+PASS [webkit] theme toggle flips the player inside the sandbox — rgb(255, 255, 255) → rgb(0, 29, 51)
+PASS [webkit] fullscreen not permitted in the frame: the button is hidden, no dead control
+PASS [webkit] no page errors
+NOTE [webkit] WebKit diagnostic, also on a bare sandboxed frame: Permission policy 'Fullscreen' check failed for document with origin ''.
+PASS [webkit touch] full view opens first — count "1 / 7"
+PASS [webkit touch] full view holds the backstage slides
+PASS [webkit touch] switching to the board view swaps the frame — count "1 / 5", 5 sections
+PASS [webkit touch] board view holds no backstage slide
+UNVERIFIED [webkit touch] swipe: Playwright WebKit has no touch-move input
+PASS [webkit touch] the next button (tap) advances — 1 / 5 → 2 / 5
+PASS [webkit touch] theme toggle flips the player inside the sandbox — rgb(255, 255, 255) → rgb(0, 29, 51)
+PASS [webkit touch] fullscreen not permitted in the frame: the button is hidden, no dead control
+PASS [webkit touch] no page errors
+NOTE [webkit touch] WebKit diagnostic, also on a bare sandboxed frame: Permission policy 'Fullscreen' check failed for document with origin ''.
+exit=0
