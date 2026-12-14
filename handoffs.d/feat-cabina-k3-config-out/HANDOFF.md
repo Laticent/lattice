@@ -11,7 +11,7 @@ tags:
 line: cabina-core
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T02:52:38Z
+updated: 2026-12-14T03:10:08Z
 budget: 0 agent runs (Opus); K3 checker (1, option B) asked of the owner
 goal: K3 of plan
 waits_on: none
