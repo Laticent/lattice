@@ -775,8 +775,7 @@ async function openLivePanel(page: Page): Promise<void> {
 // A host that reloads keeps everyone it let in. The admission was saved a second late, after a debounce, and a reload
 // writes only the last save already sealed, so a reload in that second brought the session back with nobody in it:
 // the guest had to knock again ("1 waiting"), and the saved term was the one before the heir's cert, so the heir the
-// reloaded host certified next was refused (followups.d/3581-p1-live-host-reload-readmit.md). The reload here comes
-// the moment the heir is named, inside that second.
+// reloaded host certified next was refused (#4179). The reload here comes the moment the heir is named, inside that second.
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a host reload ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
