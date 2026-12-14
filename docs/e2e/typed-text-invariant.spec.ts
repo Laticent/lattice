@@ -193,18 +193,34 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await othersUnchanged(page, before, [doomed, next]);
 	});
 
+	// THE RACE, HELD OPEN. The shell saves an edit 400 ms after the last keystroke, and a switch must flush what that
+	// timer has not written yet (StudioShell `flushActiveDeck`). Left to timing, the menu clicks outlast 400 ms and the
+	// save lands first, so the test never reached the flush (its failing arm stayed green). So, as #3250 did, the stall
+	// is injected: while `__holdSaves` is set, a 400 ms timer waits a minute instead, and the vault is provably behind
+	// when the switch begins.
 	test('when the deck is switched before the save lands', async ({ profile }) => {
 		const page = await profile.newPage();
+		await page.addInitScript(() => {
+			const later = window.setTimeout;
+			const w = window as unknown as { __holdSaves?: boolean };
+			window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => later(fn, ms === 400 && w.__holdSaves ? 60_000 : ms, ...args)) as typeof window.setTimeout;
+		});
 		await open(page);
 		const other = await newDeck(page, 'Other deck');
 		const id = await newDeck(page, 'Typed deck');
 		const before = await vaultDecks(page);
 		const said = sentence('a deck switch');
-		// No wait for the save: the switch starts while the edit is still on its way to the vault.
+		await page.evaluate(() => {
+			(window as unknown as { __holdSaves?: boolean }).__holdSaves = true;
+		});
 		await type(page, `\n- ${said}`);
-		// On screen, as the person saw it: what they typed is what must survive.
+		// On screen, as the person saw it, and not yet in the vault: the switch has an unsaved edit to carry.
 		expect(await deckEditorText(page)).toContain(said);
+		expect((await vaultDecks(page))[`Decks/${id}.md`]).toBe(before[`Decks/${id}.md`]);
 		await switchTo(page, 'Other deck');
+		await page.evaluate(() => {
+			(window as unknown as { __holdSaves?: boolean }).__holdSaves = false;
+		});
 		await expect.poll(() => activeId(page)).toBe(other);
 		await expect.poll(() => deckEditorText(page)).not.toContain(said);
 		await reload(page);
