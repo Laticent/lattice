@@ -377,7 +377,7 @@
     "github-slugger": "^2.0.0",
     "gpt-tokenizer": "^4.1.2",
     "html-to-image": "^1.11.13",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^5.6.0",
     "jscpd": "^5.4.3",
     "katex": "0.18.2",
     "knip": "^6.54.0",
