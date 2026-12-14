@@ -9,7 +9,7 @@ tags: []
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T03:22:57Z
+updated: 2026-12-14T04:53:24Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-F1 (c422de7), F2 (25e52c03), F3 (b7fbb360) committed. F3: derived folds per lens (written and shown), uses(), the agent and rehearsal word counters onto the linter's, tools read deck class: last-wins. Next: F4, the host API and watch() (draft: scratchpad f4.mjs.txt), plus the facts rows in test/benchmark/lente-bench.mjs.
+F1 c422de7, F2 25e52c03, F3 b7fbb360, F4 1d067c36, F6 2f33b7c5 committed (F6 before F5: the CLI is deck-facts' second consumer, which the lib/core single-consumer ceiling asks for). Every §6 bench gate within (test/benchmark/lente-bench.mjs). Next: F5, `lattice css` (render, then player-prune) and cssModules as a fail-closed estimate.
 
 ## Open questions
 None for the owner yet. As-built choices to record in the PR body and note §7 at the end:
@@ -28,13 +28,13 @@ None for the owner yet. As-built choices to record in the PR body and note §7 a
 - Route budget: measure once before the card (docs/scripts/measure-route-base.sh); lente-host grew by the facts delegators only.
 
 ## Next steps, in order
-1. **P1 · F4 host API and watch()**
-   - why: one API, stated listener rules (§4)
-   - where: lib/core/deck-facts.mjs
-   - done when: F3 proofs in §7 pass
-   - evidence: fold tests, failing arms
-   - verify: node --test the facts tests
-2. **P2 · F5 to F6** in order, one commit each
+1. **P1 · F5 the CSS path**
+   - why: exact CSS download (§5)
+   - where: lib/cli/css.mjs, deck-facts
+   - done when: F5 proofs in §7 pass
+   - evidence: pruned = full, pixels
+   - verify: corpus sample render
+2. **P2 · after #4137 merges**: wire `facts` and `css` into lattice.js (+ changeset), the F2/F3 deletions in lint-core.js, lattice.js, lente/index.ts, agenda-autofill.js
 
 ## Gotchas met
 None.
