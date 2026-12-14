@@ -123,9 +123,9 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
     assert.match(html, /href="https:\/\/example\.com\/first"/);
   });
 
-  it('removes the lens registry, the landing lens, every lens tag and the metadata that renders nothing', () => {
-    assert.doesNotMatch(r.text, /lenses:|lens-default|lens=|brief|author:|custom-key/);
-    assert.match(r.text, /^---\nmarp: true\ntheme: indaco\n---\n/);
+  it('removes the lens registry, the landing lens, every lens tag and the metadata no export reads; keeps author: (#4148)', () => {
+    assert.doesNotMatch(r.text, /lenses:|lens-default|lens=|brief|custom-key/);
+    assert.match(r.text, /^---\nmarp: true\ntheme: indaco\nauthor: Ada Slide\n---\n/);
   });
 
   it('a carry record\'s header, footer and lens tag stay behind: they never run on, so they would restyle the kept slide', () => {
@@ -147,12 +147,12 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
 describe('the front-matter allowlist', () => {
   it('keeps what the engine reads, drops lens and document metadata and custom keys', () => {
-    for (const k of ['theme', 'size', 'style', 'footer', 'typography', 'color-mode', 'title', 'math']) assert.equal(keepsFrontMatterKey(k), true, k);
-    for (const k of ['lenses', 'lens-default', 'lens-defaults', 'author', 'description', 'keywords', 'url', 'image', 'my-key']) assert.equal(keepsFrontMatterKey(k), false, k);
+    for (const k of ['theme', 'size', 'style', 'footer', 'typography', 'color-mode', 'title', 'math', 'author']) assert.equal(keepsFrontMatterKey(k), true, k);
+    for (const k of ['lenses', 'lens-default', 'lens-defaults', 'description', 'keywords', 'url', 'image', 'my-key']) assert.equal(keepsFrontMatterKey(k), false, k);
   });
 
   it('drops a key with its whole block and keeps a block scalar of a kept key', () => {
-    const front = 'theme: indaco\nlenses:\n  brief:\n    label: Brief\nstyle: |\n  section { color: var(--ink) }\nauthor: Ada';
+    const front = 'theme: indaco\nlenses:\n  brief:\n    label: Brief\nstyle: |\n  section { color: var(--ink) }\nkeywords: board';
     assert.equal(cutFrontMatter(front), 'theme: indaco\nstyle: |\n  section { color: var(--ink) }');
   });
 
