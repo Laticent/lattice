@@ -17,7 +17,7 @@ import { settingLabelEntries } from '../../../lib/setting-label';
  * when a row is added without joining this list, so a new row either rings for a follower or is left out on purpose.
  */
 export const FOCUS_ROWS = [
-	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal',
+	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal', 'author',
 	'align-vertical', 'backdrop', 'backdrop-mask', 'backdrop-strength', 'canvas', 'card-lift', 'card-spectrum',
 	'card-spectrum-edge', 'card-spectrum-weight', 'card-tag', 'card-tag-align', 'card-tag-color',
 	'card-tag-placement', 'card-tag-size', 'chart-finish', 'claim', 'class', 'clean-slide', 'color-mode',

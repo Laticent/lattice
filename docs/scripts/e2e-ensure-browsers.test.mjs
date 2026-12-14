@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import config from '../playwright.config';
-import { enginesFor, matchesFilter, selectedProjects } from './e2e-ensure-browsers.mjs';
+import { enginesFor, enginesToInstall, matchesFilter, selectedProjects } from './e2e-ensure-browsers.mjs';
 
 describe('e2e browser provisioning', () => {
 	it('reads --project in both spellings, and none means all', () => {
@@ -25,5 +25,12 @@ describe('e2e browser provisioning', () => {
 		// webkit-phone takes WebKit from the iPhone device preset, not a browserName of its own.
 		expect([...enginesFor({ projects }, ['webkit-phone'])]).toEqual(['webkit']);
 		expect([...enginesFor({ projects }, ['gecko'])]).toEqual(['firefox']);
+	});
+
+	it('installs Chromium for every selection, because the export specs on WebKit and Gecko drive it', () => {
+		const projects = config.projects.map((p) => ({ name: p.name, use: p.use ?? {} }));
+		expect([...enginesToInstall({ projects }, ['gecko'])].sort()).toEqual(['chromium', 'firefox']);
+		expect([...enginesToInstall({ projects }, ['webkit-phone'])].sort()).toEqual(['chromium', 'webkit']);
+		expect([...enginesToInstall({ projects }, ['desktop'])]).toEqual(['chromium']);
 	});
 });

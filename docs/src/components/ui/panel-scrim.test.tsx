@@ -64,6 +64,11 @@ const touch = (el: HTMLElement, { click = true, to = 20 } = {}) => {
 	if (click) fireEvent.click(el, { clientX: to, clientY: 20 });
 };
 
+/** Radix (react-dismissable-layer 1.2.4+) reports an outside press from an UNTRUSTED click one microtask later; a
+ *  browser's trusted click is reported at once. Await this after a synthetic click, before asserting, so the test sees
+ *  Radix's report too and a late second close or a kept tap closing would fail it. */
+const radixReport = () => Promise.resolve();
+
 describe('PanelSheet — a tap on the scrim', () => {
 	beforeEach(() => resetScrimPointers());
 
@@ -84,7 +89,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('closes once when Radix is already listening and handles the tap itself', () => {
+	it('closes once when Radix is already listening and handles the tap itself', async () => {
 		vi.useFakeTimers();
 		try {
 			const onClose = vi.fn();
@@ -93,6 +98,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 			vi.runOnlyPendingTimers();
 			tap(scrim());
 			vi.runOnlyPendingTimers();
+			await radixReport();
 			expect(onClose.mock.calls).toEqual([[false]]);
 			expect(onLeave).toHaveBeenCalledTimes(1);
 		} finally {
@@ -100,7 +106,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('closes once on a finger, whether or not a click follows, in the gap and after it', () => {
+	it('closes once on a finger, whether or not a click follows, in the gap and after it', async () => {
 		vi.useFakeTimers();
 		try {
 			for (const [gap, click] of [[true, true], [true, false], [false, true], [false, false]] as const) {
@@ -110,6 +116,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 				if (!gap) vi.runOnlyPendingTimers();
 				touch(scrim(), { click });
 				vi.runOnlyPendingTimers();
+				await radixReport();
 				const at = `${gap ? 'in the gap' : 'with Radix listening'}, ${click ? 'with' : 'without'} a click`;
 				expect(onClose.mock.calls, at).toEqual([[false]]);
 				expect(onLeave, at).toHaveBeenCalledTimes(1);
@@ -176,7 +183,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('closes once on a mouse and on a pen, as before', () => {
+	it('closes once on a mouse and on a pen, as before', async () => {
 		vi.useFakeTimers();
 		try {
 			for (const kind of ['mouse', 'pen'] as const) {
@@ -193,6 +200,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 				ptr(scrim(), 'pointerup', kind);
 				fireEvent.click(scrim(), { clientX: 20, clientY: 20 });
 				vi.runOnlyPendingTimers();
+				await radixReport();
 				expect(onOpenChange.mock.calls, kind).toEqual([[false]]);
 				unmount();
 			}
@@ -275,7 +283,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
 
-	it('leaves the sheet open when a menu is open above it: the tap closes the menu, as Radix decides', () => {
+	it('leaves the sheet open when a menu is open above it: the tap closes the menu, as Radix decides', async () => {
 		vi.useFakeTimers();
 		try {
 			for (const kind of ['mouse', 'touch'] as const) {
@@ -298,6 +306,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 				if (kind === 'mouse') tap(scrim());
 				else touch(scrim(), { click: false });
 				vi.runOnlyPendingTimers();
+				await radixReport();
 				expect(onOpenChange, kind).not.toHaveBeenCalled();
 				unmount();
 			}
@@ -335,7 +344,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('stays open, in the gap and after it, when the caller keeps an outside tap from closing the sheet', () => {
+	it('stays open, in the gap and after it, when the caller keeps an outside tap from closing the sheet', async () => {
 		vi.useFakeTimers();
 		try {
 			for (const gap of [true, false]) {
@@ -350,6 +359,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 				if (!gap) vi.runOnlyPendingTimers();
 				tap(scrim());
 				vi.runOnlyPendingTimers();
+				await radixReport();
 				expect(onOpenChange, gap ? 'in the gap' : 'with Radix listening').not.toHaveBeenCalled();
 				unmount();
 			}
@@ -358,7 +368,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 		}
 	});
 
-	it('hears the next outside press after the caller kept a finger tap that no click followed', () => {
+	it('hears the next outside press after the caller kept a finger tap that no click followed', async () => {
 		// A kept tap leaves nothing armed: the scrim path claims a tap only when it closes the sheet. Before, a kept
 		// finger tap with no click (Mobile Safari, or the gap) left the claim set, and it swallowed the NEXT outside
 		// press, one that never touched the scrim, so the caller never heard it and the sheet stayed open.
@@ -384,6 +394,7 @@ describe('PanelSheet — a tap on the scrim', () => {
 			ptr(document.body, 'pointerdown', 'mouse');
 			ptr(document.body, 'pointerup', 'mouse');
 			fireEvent.click(document.body, { clientX: 20, clientY: 20 });
+			await radixReport();
 			expect(onInteractOutside).toHaveBeenCalledTimes(2);
 			expect(onOpenChange).toHaveBeenCalledWith(false);
 			unmount();

@@ -776,7 +776,7 @@ export function createToolbox(opts: {
 				chart = null; // the bake's rule: a chart that fails to narrate falls through to the slide text
 			}
 			const say = getSlideNote(md, 'say');
-			const fallback = slideToSpeech(md);
+			const fallback = slideToSpeech(md, chartDeck);
 			const text = resolveNarration({ say, chart, projected: null, fallback });
 			// The rung that won, tested the way resolveNarration tests it (trimmed, non-empty).
 			const from_ = say.trim() ? 'its spoken line (@say)' : chart?.trim() ? 'chart narration' : 'the slide text (approximate: the export reads the rendered slide)';
