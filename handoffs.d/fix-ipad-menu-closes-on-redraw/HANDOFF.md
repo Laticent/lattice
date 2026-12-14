@@ -5,12 +5,14 @@ branch: fix/ipad-menu-closes-on-redraw
 pr: 4169
 role: worker
 desk: none
-tags: [desk:flaky, area:studio]
+tags:
+  - desk:flaky
+  - area:studio
 line: fix-ipad-menu-closes-on-redraw
 state: working
-updated: 2026-12-14T00:38:38Z
+updated: 2026-12-14T00:38:59Z
 budget: 0 agent runs (Opus)
-goal: the ☰ menu opened at any moment during load shows its Library row and stays open on iPad, and #4153's 4x reopen retry comes out
+goal: the ☰ menu opened at any moment during load shows its Library row and stays open on iPad, and
 waits_on: none
 unblocks: none
 ---
