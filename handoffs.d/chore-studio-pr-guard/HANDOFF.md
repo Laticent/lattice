@@ -1,5 +1,5 @@
 ---
-title: 🧪 Studio PR guard subset
+title: 🧪 Studio PR guard
 owner: John Luke Picard · session_01DPMMjDupSa4gsFnx5xKgsy
 branch: chore/studio-pr-guard
 pr: 4200
@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: chore-studio-pr-guard
 state: working
-updated: 2026-12-14T12:44:49Z
+updated: 2026-12-14T12:47:21Z
 budget: 0 agent runs (Opus)
-goal: per-PR Studio guard subset (Compose clicks, ☰ menu, lint underlines) on desktop + webkit-phone, inside studio-smoke's cap
+goal: per-PR Studio guard on desktop + phone
 waits_on: none
 unblocks: none
 ---
@@ -23,9 +23,9 @@ None.
 
 ## Next steps, in order
 1. **P1 · Measure and prove on CI**
-   - why: the task asks for CI minutes per PR before/after and a red failing arm
+   - why: CI minutes before/after; #34 red arm
    - where: PR #4200, PR #4199
-   - done when: #4200 studio-smoke green with step timings in the body; #4199 red on both steps, then closed
+   - done when: #4200 green, #4199 red, closed
    - evidence: run URLs and step durations in the PR body
    - verify: /tmp scratch jobtimes.sh over the run ids
 2. **P1 · Checker, 🚦 card, `card ready #4200 <sha>`, report to the Flake Desk**
