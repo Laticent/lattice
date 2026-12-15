@@ -159,8 +159,11 @@ function tailwindProblems(css) {
 	const problems = [];
 	const text = stripComments(css);
 	if (!/@import\s+['"][./]*lib\/ui\/controls\.tokens\.css['"]/.test(text)) problems.push('docs/src/styles/tailwind.css: does not import lib/ui/controls.tokens.css');
+	// Every custom-property declaration, by name, from one fixed pattern (no regex built from a key).
+	const declared = new Map();
+	for (const m of text.matchAll(/(?:^|[\s;{])(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) declared.set(m[1], [...(declared.get(m[1]) || []), m[2].trim()]);
 	for (const [key, token] of Object.entries(TAILWIND_MAP)) {
-		const seen = [...text.matchAll(new RegExp(`(?:^|[\\s;{])${key.replace(/-/g, '\\-')}\\s*:\\s*([^;]+);`, 'g'))].map((m) => m[1].trim());
+		const seen = declared.get(key) || [];
 		if (!seen.length) problems.push(`docs/src/styles/tailwind.css: ${key} is not mapped; set it to var(${token})`);
 		for (const v of seen) if (v !== `var(${token})`) problems.push(`docs/src/styles/tailwind.css: ${key}: ${v}; the control layer owns it, so it must read var(${token})`);
 	}
