@@ -1141,6 +1141,33 @@ export function clearCrashReports(): void {
 	}
 }
 
+/** One folded error, as a line of the error log. */
+function errorLogLine(g: ErrorGroup): string {
+	const where = g.file ? ` (${g.file}${g.line ? `:${g.line}` : ''})` : '';
+	const when = g.n > 1 ? `${elapsedLabel(g.firstT)} to ${elapsedLabel(g.lastT)}` : elapsedLabel(g.firstT);
+	const source = g.source ? ` [${g.source}]` : '';
+	const opaque = g.opaque ? ' (the browser hid the details: likely not Studio code)' : '';
+	return `  ×${g.n} ${g.message}${where}${source} ${when}${opaque}`;
+}
+
+/** One session of the error log, and how many errors it holds. */
+function errorLogSession(r: SessionRecord): { lines: string[]; errors: number } {
+	const ended = r.id === liveId ? 'running now' : r.closed ? 'closed cleanly' : 'ended without closing';
+	const lines = [`Session started ${new Date(r.startedAt).toISOString()}, ran ${stamp(Math.max(0, r.lastBeat - r.startedAt))}, ${ended}${r.page ? `, ${r.page}` : ''}`];
+	const groups = Array.isArray(r.errorGroups) ? r.errorGroups : [];
+	const failed = r.failedLoads ?? [];
+	if (!groups.length && !r.lastError && !failed.length) return { lines: [...lines, '  No errors.'], errors: 0 };
+	lines.push(...groups.map(errorLogLine));
+	let errors = groups.reduce((n, g) => n + g.n, 0);
+	if (!groups.length && r.lastError) {
+		errors += 1;
+		if (!r.lastError.stack) lines.push(`  ${r.lastError.message}`);
+	}
+	if (r.lastError?.stack) lines.push(`  Last error's stack:`, ...r.lastError.stack.split('\n').map((l) => `    ${l.trim()}`));
+	lines.push(...failed.map((url) => `  Failed to load: ${url}`));
+	return { lines, errors };
+}
+
 /**
  * The error log as plain text, for the person to copy: every session this device still holds, the one running
  * now included, newest first, with each error it saw. A crash report (`formatCrashReport`) covers only a session
@@ -1150,37 +1177,21 @@ export function clearCrashReports(): void {
  * recorded (the module header).
  */
 export function formatErrorLog(now: number): string {
-	const records: SessionRecord[] = [];
-	for (const k of sessionKeys()) {
-		const rec = readRecord(k);
-		if (rec) records.push(rec);
-	}
-	records.sort((a, b) => b.startedAt - a.startedAt);
-	const lines = [`Lattice Studio error log, copied ${new Date(now).toISOString()}`, 'Kept on this device only. Read it before you share it.'];
+	const records = sessionKeys()
+		.map(readRecord)
+		.filter((r): r is SessionRecord => r !== null)
+		.sort((a, b) => b.startedAt - a.startedAt);
+	const sessions = records.map(errorLogSession);
+	const errors = sessions.reduce((n, x) => n + x.errors, 0);
 	const ua = records.find((r) => r.ua)?.ua;
-	if (ua) lines.push(`Browser: ${ua}`);
-	let errors = 0;
-	for (const r of records) {
-		const ended = r.id === liveId ? 'running now' : r.closed ? 'closed cleanly' : 'ended without closing';
-		lines.push('', `Session started ${new Date(r.startedAt).toISOString()}, ran ${stamp(Math.max(0, r.lastBeat - r.startedAt))}, ${ended}${r.page ? `, ${r.page}` : ''}`);
-		const groups = Array.isArray(r.errorGroups) ? r.errorGroups : [];
-		if (!groups.length && !r.lastError && !r.failedLoads?.length) {
-			lines.push('  No errors.');
-			continue;
-		}
-		for (const g of groups) {
-			errors += g.n;
-			const where = g.file ? ` (${g.file}${g.line ? `:${g.line}` : ''})` : '';
-			const when = g.n > 1 ? `${elapsedLabel(g.firstT)} to ${elapsedLabel(g.lastT)}` : elapsedLabel(g.firstT);
-			lines.push(`  ×${g.n} ${g.message}${where}${g.source ? ` [${g.source}]` : ''} ${when}${g.opaque ? ' (the browser hid the details: likely not Studio code)' : ''}`);
-		}
-		if (!groups.length && r.lastError) errors += 1;
-		if (r.lastError?.stack) lines.push(`  Last error's stack:`, ...r.lastError.stack.split('\n').map((l) => `    ${l.trim()}`));
-		else if (!groups.length && r.lastError) lines.push(`  ${r.lastError.message}`);
-		for (const url of r.failedLoads ?? []) lines.push(`  Failed to load: ${url}`);
-	}
+	const lines = [
+		`Lattice Studio error log, copied ${new Date(now).toISOString()}`,
+		'Kept on this device only. Read it before you share it.',
+		`${records.length} session${records.length === 1 ? '' : 's'}, ${errors} error${errors === 1 ? '' : 's'}.`,
+		...(ua ? [`Browser: ${ua}`] : []),
+	];
+	for (const x of sessions) lines.push('', ...x.lines);
 	if (!records.length) lines.push('', 'No sessions recorded yet.');
-	lines.splice(2, 0, `${records.length} session${records.length === 1 ? '' : 's'}, ${errors} error${errors === 1 ? '' : 's'}.`);
 	return lines.join('\n');
 }
 
