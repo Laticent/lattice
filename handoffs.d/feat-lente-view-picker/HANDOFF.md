@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente
 state: working
-updated: 2026-12-15T14:19:33Z
+updated: 2026-12-15T14:21:59Z
 budget: 1 agent runs (Opus)
 goal: Move the --lenses View picker into the exported player's bar, reorder the bar, add the progress line (#4063).
 waits_on: none
@@ -31,7 +31,7 @@ None.
 2. **P2 · Evidence, raise loop, card**
    - why: the finish line of #4063 A4
    - where: npm run evidence rows; npm run card
-   - done when: the 🚦 card is on #4255 and the command center has "card ready #4255 <sha> — <level>"
+   - done when: the 🚦 card is on #4255 and the command center has the card-ready line with the head and level
    - evidence: the card
    - verify: npm run queue:precheck exits 0
 
