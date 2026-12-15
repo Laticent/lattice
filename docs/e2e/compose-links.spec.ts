@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia, openDeckInCompose, savedDeck } from './compose-insert';
-import { expect, test } from './studio-fixture';
+import { expect, expectNotice, pressNotice, test } from './studio-fixture';
 
 // Links in Compose, by pointing: the selection bar's Link button, a click on a link, and Insert → Link; and Insert → Check.
 // engineering/decisions/2026-10-29-compose-links-markers-insert.md. Every write is held to the saved deck byte for byte.
@@ -82,6 +82,81 @@ test.describe('links in Compose', () => {
 		await address(page).fill('https://example.com/plan');
 		await address(page).press('Enter');
 		await expect.poll(() => saved(page)).toBe(DECK.replace('The plan is ready.', 'The plan is ready. See [link](https://example.com/plan)'));
+	});
+});
+
+// THE LIVE PANEL (Pentimento §3-4, owner's Escape rule, 2026-12-14): the address is written as it is typed. A tap outside keeps
+// it, like Done. Escape takes back everything the panel wrote as one step, says "Changes discarded", and Undo brings it back.
+test.describe('the link panel is live, and Escape takes it back', () => {
+	test('@crosswidth typing writes the address; Escape takes it back with Undo on the note', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await page.locator('.cs-host .ProseMirror a').first().click();
+		await address(page).fill('https://example.com/notes-v2');
+		await expect.poll(() => savedDeck(page), 'the address is written as it is typed').toBe(DECK.replace('notes)', 'notes-v2)'));
+		await address(page).press('Escape');
+		await expect(panel(page)).toHaveCount(0);
+		await expect.poll(() => savedDeck(page), 'Escape takes the edit back').toBe(DECK);
+		await expectNotice(page, 'Changes discarded.');
+		await pressNotice(page, 'Changes discarded.');
+		await expect.poll(() => savedDeck(page), 'Undo brings it back, exactly as left').toBe(DECK.replace('notes)', 'notes-v2)'));
+	});
+
+	test('a tap outside keeps the address, like Done', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await page.locator('.cs-host .ProseMirror a').first().click();
+		await address(page).fill('https://example.com/kept');
+		// The heading above the link: the panel opens below the link and covers the paragraph under it.
+		await page.locator('.cs-host .ProseMirror h2').filter({ hasText: 'Launch' }).click();
+		await expect(panel(page)).toHaveCount(0);
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('notes)', 'kept)'));
+	});
+
+	test('a new link typed then cancelled leaves the words plain', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await selectWord(page, 'plan');
+		await page.getByRole('toolbar', { name: 'Text formatting' }).getByRole('button', { name: 'Link' }).click();
+		await address(page).fill('https://example.org/plan');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('The plan is', 'The [plan](https://example.org/plan) is'));
+		await address(page).press('Escape');
+		await expect.poll(() => savedDeck(page)).toBe(DECK);
+	});
+});
+
+// Keystroke by keystroke, as a person types: every prefix that is an address a slide can carry is written on the way
+// (`h`, `java`…), so what the panel keeps on the way out has to be judged again there (the checker on this change).
+test.describe('the live link panel, typed a key at a time', () => {
+	test('clearing an address and pressing Done removes the link and closes', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await page.locator('.cs-host .ProseMirror a').first().click();
+		await address(page).click();
+		await address(page).press('ControlOrMeta+a');
+		await address(page).press('Backspace');
+		await panel(page).getByRole('button', { name: 'Done' }).click();
+		await expect(panel(page)).toHaveCount(0);
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('[launch notes](https://example.com/notes)', 'launch notes'));
+	});
+
+	test('a tap outside never keeps a half-typed address Done would refuse', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await selectWord(page, 'plan');
+		await page.getByRole('toolbar', { name: 'Text formatting' }).getByRole('button', { name: 'Link' }).click();
+		await address(page).pressSequentially('javascript:x');
+		// On the way, `javascript` was an address a slide can carry (a relative path), so it was written.
+		await expect.poll(() => savedDeck(page), 'the last valid prefix reached the deck').toContain('[plan](javascript)');
+		await page.locator('.cs-host .ProseMirror h2').filter({ hasText: 'Launch' }).click();
+		await expect(panel(page)).toHaveCount(0);
+		await expect.poll(() => savedDeck(page), 'no prefix of the refused address is left in the deck').toBe(DECK);
+	});
+
+	test('Escape after typing an address a key at a time takes all of it back', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await page.locator('.cs-host .ProseMirror a').first().click();
+		await address(page).click();
+		await address(page).press('ControlOrMeta+a');
+		await address(page).pressSequentially('https://example.org/x');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('https://example.com/notes', 'https://example.org/x'));
+		await address(page).press('Escape');
+		await expect.poll(() => savedDeck(page)).toBe(DECK);
 	});
 });
 

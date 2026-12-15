@@ -249,7 +249,7 @@
     "docs/src/components/studio/component-library.ts::saveStudioComponent#0": 17,
     "docs/src/components/studio/ComposeView.tsx::applyHistory#0": 19,
     "docs/src/components/studio/ComposeView.tsx::commit#1": 15,
-    "docs/src/components/studio/ComposeView.tsx::dispatchTransaction#0": 39,
+    "docs/src/components/studio/ComposeView.tsx::dispatchTransaction#0": 37,
     "docs/src/components/studio/ComposeView.tsx::revealSlide#0": 23,
     "docs/src/components/studio/ComposeView.tsx::syncFormat#0": 27,
     "docs/src/components/studio/ComposeView.tsx::syncTitle#0": 18,
