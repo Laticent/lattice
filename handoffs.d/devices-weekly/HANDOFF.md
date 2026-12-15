@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-watch
 state: working
-updated: 2026-12-15T04:11:12Z
+updated: 2026-12-15T04:12:44Z
 budget: 6 agent runs (Opus)
 goal: a weekly Safari + Edge pass on core journeys J1-J5, J7-J9
 waits_on: PR 4250, the two-tab fix, for a green iPhone run
@@ -23,8 +23,8 @@ unblocks: none
 
 ## Next steps, in order
 1. **P1 · Rerun the iPhone probe on #4250's branch**
-   - why: the command center asked; it proves the two-tab fix on a real device
-   - where: platform-suites.yml dispatch, ref = #4250's branch, suites=ios-safari-journeys-iphone (needs the probe on that branch, or dispatch from #4232 after #4250 merges)
+   - why: proves the two-tab fix on a device
+   - where: dispatch ios-safari-journeys-iphone
    - done when: the result and run link are posted on #4250
    - evidence: the run's step log
    - verify: gh api repos/laticent/lattice/actions/runs/<id>/jobs
