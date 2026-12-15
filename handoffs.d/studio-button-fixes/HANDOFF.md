@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: button-fixes
 state: working
-updated: 2026-12-15T15:37:49Z
+updated: 2026-12-15T15:54:40Z
 budget: 0 agent runs (Opus)
 goal: the audit's fixes 2 to 4, one PR
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-db6339a: the lint card keeps a typed title (unit 7/7, e2e desktop+gecko+webkit-tablet, 12/12 under load, red without the fix).
+db6339a lint card keeps a typed title; 5a42396 Library details keeps a draft. Both red without the fix, green on desktop, Gecko, WebKit tablet, and under load.
 
 ## Open questions
 None.
