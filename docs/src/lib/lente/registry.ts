@@ -37,7 +37,7 @@ type ParsedEntry = { def: Partial<LensDef> & { id: string }; drop: boolean };
 /** Unquote a scalar. A double-quoted value is a JSON string (emitInlineDelta writes labels with
  *  JSON.stringify), so parse it as one — reversing every escape (`\"`, `\n`, `\t`, `\\`), not just
  *  the two the naive version handled. Falls back gracefully on a malformed literal. */
-function stripQuotes(v: string): string {
+export function stripQuotes(v: string): string {
 	const t = v.trim();
 	if (t.length >= 2 && t.startsWith('"') && t.endsWith('"')) {
 		try { return JSON.parse(t) as string; } catch { return t.slice(1, -1); }
@@ -53,7 +53,7 @@ function stripQuotes(v: string): string {
  *  escapes the next character, so an escaped quote (`\"`, which emitInlineDelta writes) does NOT close the
  *  string — otherwise a label with an odd number of quotes would swallow the following comma and
  *  corrupt every field after it. */
-function splitTopLevel(body: string): string[] {
+export function splitTopLevel(body: string): string[] {
 	const out: string[] = [];
 	let depth = 0;
 	let quote = '';
@@ -77,7 +77,7 @@ function splitTopLevel(body: string): string[] {
 }
 
 /** A nested `{ key: value, … }` as raw values by key (an empty map for anything else). */
-function inlineMap(raw: string): Record<string, string> {
+export function inlineMap(raw: string): Record<string, string> {
 	const t = raw.trim();
 	const out: Record<string, string> = {};
 	if (!t.startsWith('{') || !t.endsWith('}')) return out;
@@ -89,7 +89,7 @@ function inlineMap(raw: string): Record<string, string> {
 }
 
 /** A `[a, "b, c"]` list, each item unquoted; null for anything else or an empty list. */
-function inlineList(raw: string): string[] | null {
+export function inlineList(raw: string): string[] | null {
 	const t = raw.trim();
 	if (!t.startsWith('[') || !t.endsWith(']')) return null;
 	const items = splitTopLevel(t.slice(1, -1)).map(stripQuotes).filter(Boolean);

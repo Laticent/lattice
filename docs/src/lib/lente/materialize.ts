@@ -2,12 +2,15 @@
 // document that holds that lens and nothing else, for a file sent outside the room. Where a reader lens HIDES (the
 // projection, ./project.ts), this WITHHOLDS: the removed units are not in the output at all.
 //
+// A lens that composes (§3.4) gets its composed slides written in by the host's cut too, and the re-parse counts them.
+//
 // The lens must be reader-eligible (approved, current, not staged, not empty); otherwise it fails CLOSED with one named
 // reason (#1853). Hidden units leave first, as they leave every reader lens. The host's `cut` writes the text (Lattice:
 // lib/core/lente-host.mjs), and the result is re-parsed: it must hold exactly the lens's units, each shown, or this
 // refuses with `broken` rather than hand back a deck that is not the one approved.
 
-import { docLensEligibility } from './approve.js';
+import { docLensEligibility, lensMembers } from './approve.js';
+import { composePlan } from './compose.js';
 import type { Doc, SlideId } from './doc.js';
 import { openDoc } from './doc.js';
 import { FULL_LENS_ID } from './types.js';
@@ -37,12 +40,36 @@ export function lensKeep<S>(doc: Doc<S>, lensId: string): { ok: true; keep: numb
  * `stripChannelsFromSource`, lib/authoring/notes-core.js), unless the lens leaves for a presenter.
  */
 export function materialize<S>(doc: Doc<S>, lensId: string): Materialized {
+	const k = lensKeep(doc, lensId || FULL_LENS_ID);
+	if (!k.ok) return doc.adapter.cut ? k : { ok: false, reason: 'broken', detail: 'this host cannot materialize a lens' };
+	return cutLens(doc, lensId, k.keep);
+}
+
+/**
+ * THE FILE BEFORE IT IS APPROVED (note §4.3): the same cut `materialize` writes, of the lens's members as they stand,
+ * with no eligibility check, because approval is what this preview leads to. A lens that is unknown, has no members or
+ * composes from an address that names no pane, or two, has no file to show: the reason says which.
+ */
+export function previewLens<S>(doc: Doc<S>, lensId: string): Materialized {
+	const lens = doc.registry.lenses.find((l) => l.id === lensId);
+	if (!lens) return { ok: false, reason: 'unknown' };
+	const renders = doc.adapter.source.renders;
+	const keep = lensMembers(doc, lensId, lens).filter((i) => !(renders && !renders(doc.state, i)) && !doc.hidden(i));
+	if (!keep.length) return { ok: false, reason: 'empty' };
+	if (lens.compose && !composePlan(doc, lens).ok) return { ok: false, reason: 'broken' };
+	return cutLens(doc, lensId, keep);
+}
+
+/** The host's cut of units `keep` with the lens's layout and composed slides, re-parsed and checked (both entry points). */
+function cutLens<S>(doc: Doc<S>, lensId: string, keep: number[]): Materialized {
 	const cutter = doc.adapter.cut;
 	if (!cutter) return { ok: false, reason: 'broken', detail: 'this host cannot materialize a lens' };
-	const k = lensKeep(doc, lensId || FULL_LENS_ID);
-	if (!k.ok) return k;
+	const k = { keep };
 	const lens = doc.registry.lenses.find((l) => l.id === lensId);
-	const text = cutter.cut(doc, k.keep, lens?.layout ? { layout: lens.layout } : {});
+	// Eligibility already refused a compose that does not resolve (`broken`); the plan here is the one it checked.
+	const plan = lens?.compose ? composePlan(doc, lens) : null;
+	const compose = plan?.ok ? plan.slides : [];
+	const text = cutter.cut(doc, k.keep, { ...(lens?.layout ? { layout: lens.layout } : {}), ...(compose.length ? { compose } : {}) });
 	const back = openDoc(doc.adapter, text);
 	const renders = back.adapter.source.renders;
 	let shown = 0;
@@ -51,7 +78,8 @@ export function materialize<S>(doc: Doc<S>, lensId: string): Materialized {
 		if (back.hidden(i)) return { ok: false, reason: 'broken', detail: `unit ${i + 1} of the cut is hidden` };
 		shown++;
 	}
-	if (shown !== k.keep.length) return { ok: false, reason: 'broken', detail: `the cut holds ${shown} units, the lens ${k.keep.length}` };
+	const want = k.keep.length + compose.length;
+	if (shown !== want) return { ok: false, reason: 'broken', detail: `the cut holds ${shown} units, the lens ${want}` };
 	return { ok: true, text, members: k.keep.map((i) => doc.units[i].id) };
 }
 

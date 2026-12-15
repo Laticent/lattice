@@ -42,7 +42,7 @@ skill. The others are authorable end-to-end from the file.
 | [`component`](./component.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
 | [`deck`](./deck.md) | Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist. | 3.4k |
 | [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
-| [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 5.7k |
+| [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 6.0k |
 | [`speaker-notes`](./speaker-notes.md) | Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric. | 4.8k |
 | [`theme`](./theme.md) | Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 

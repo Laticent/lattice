@@ -55,6 +55,13 @@ export function validateRegistry(slides: string[], reg: LensRegistry): Diagnosti
 			if (!known.has(id)) out.push({ level: 'warning', code: 'orphan-tag', slide: index, lensId: id, message: `slide ${index + 1}: lens token "${id}" names no registered lens` });
 		}
 	});
+	// A lens written as a rung that composes reads as a cut (`lensKind`): say so, so the author is not surprised that
+	// going deeper skips it (note §3.4, "a rung cannot compose").
+	for (const l of reg.lenses) {
+		if (l.kind === 'rung' && l.compose && l.id !== FULL_LENS_ID) {
+			out.push({ level: 'warning', code: 'rung-composes', lensId: l.id, message: `"${l.label}" composes slides, so it is a cut, not a rung: a composed slide is in no other view` });
+		}
+	}
 	out.push(...validateLadder(src, reg));
 	return out;
 }

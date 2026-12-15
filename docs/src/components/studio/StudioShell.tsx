@@ -180,6 +180,7 @@ import { lensViewChunks, useLensEditorSample } from './use-lens-view';
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
 const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
+const LensFilePreview = React.lazy(() => import('./LensFilePreview').then((m) => ({ default: m.LensFilePreview })));
 
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
@@ -6820,6 +6821,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a deck switch is the trigger.
 	React.useEffect(() => setChatDraft(null), [deck.id]);
+	// The file a reader of a composing view gets (LensFilePreview), opened by the Reader views panel's Preview. Any edit
+	// makes it stale, so an edit or a deck switch closes it; the author previews again.
+	const [lensFile, setLensFile] = React.useState<import('./LensFilePreview').LensFile | null>(null);
+	const closeLensFile = React.useCallback(() => setLensFile(null), []);
+	const showLensFile = React.useCallback((f: import('./LensFilePreview').LensFile) => {
+		splitApiRef.current.expand('b');
+		setLensFile(f);
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: an edit or a deck switch is the trigger.
+	React.useEffect(() => setLensFile(null), [deck.id, source]);
 
 	// The photo finding is measured, not linted, and "Fix all" cannot draft it, so it rides alongside the lint top six
 	// instead of competing with them for a slot: the count the panel shows and the set "Fix all" drafts stay one set.
@@ -7175,6 +7186,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						activeLens={composeLens}
 						workspace={wsLenses}
 						onPreview={(id) => { setLens(id); notify(`Preview → ${lensReg.lenses.find((l) => l.id === id)?.label ?? id}`); }}
+						onPreviewFile={showLensFile}
 						onWriteRegistry={writeRegistry}
 						onTag={writeTags}
 						onRemoveLens={removeLensWrite}
@@ -8497,6 +8509,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    so cannot preventDefault the browser's own page zoom. The card's aspect
 			    ratio follows the deck's selected Size, not a fixed 16:9. */}
 			<div ref={previewHolderRef} className={cn('relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden', landscapePhone ? 'bg-muted px-0 py-3' : 'bg-card p-4 sm:p-5')}>
+				{/* Over the preview pane only where Reader views is docked beside it; where it is a sheet (tablet, phone) the
+				    file opens as a sheet above it, or the sheet's scrim would cover it. */}
+				{lensFile && !chatDraft && !compact && (
+					<React.Suspense fallback={null}>
+						<LensFilePreview
+							file={lensFile}
+							variant="pane"
+							onClose={closeLensFile}
+							render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }}
+							frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }}
+						/>
+					</React.Suspense>
+				)}
 				{chatDraft && !mobile && (
 					<React.Suspense fallback={null}>
 						<ChatDraftPreview
@@ -10042,6 +10067,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{chatDraft && mobile && (
 				<React.Suspense fallback={null}>
 					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
+				</React.Suspense>
+			)}
+			{lensFile && !chatDraft && compact && (
+				<React.Suspense fallback={null}>
+					<LensFilePreview file={lensFile} variant="sheet" onClose={closeLensFile} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
 				</React.Suspense>
 			)}
 			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on

@@ -45,7 +45,8 @@ export interface LensDef {
 	select?: LensSelect;
 	/** The size and split the lens renders at (§3.3). Absent: the deck's own, RESOLVED at approval. A v2 field. */
 	layout?: LensLayout;
-	/** Composed slides (§3.4), kept as written until Compose (slice 9) reads them; present, it needs a v2 approval. */
+	/** Composed slides (§3.4), as written: an inline list read by ./compose.ts `parseCompose`. Present, it needs a v2
+	 *  approval, and it makes the lens a cut. */
 	compose?: string;
 }
 
@@ -117,7 +118,7 @@ export interface Diagnostic {
  *  yields `unavailable`, never a silent full-deck substitution (a scoping lens can be a redaction). */
 export type LensProjection =
 	| { status: 'ok'; pairs: LensSlide[] }
-	| { status: 'unavailable'; reason: 'unknown' | 'unapproved' | 'drifted' | 'empty' | 'hidden' };
+	| { status: 'unavailable'; reason: 'unknown' | 'unapproved' | 'drifted' | 'empty' | 'hidden' | 'broken' };
 
 /** Workspace-supplied lens DEFINITIONS (no membership, no approval — those are always per-deck). */
 export interface WorkspaceLensConfig {
