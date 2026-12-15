@@ -115,6 +115,11 @@ permissions:
 #   studio-smoke           89   342s   364s   829s    15m     1.1x  <-- thin (cap raised to 20m on 2026-10-22, see below)
 #   ci                     99     5s     7s    11s     5m    27.3x
 #
+#   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
+#     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
+#     49558982853): setup ~30 s, root npm ci 86 s, docs npm ci 15 s, Chromium 4 s, WebKit 21 s, build 149 s, search
+#     index ~5 s, 11 phone tests 92 s. Re-derive it from real PR runs.
+#
 #   studio-journeys (added 2026-12-14, studio-watch PR2): merge queue only, not in the sample above. Cap 15m is
 #     ~2x an estimate of ~7 min: ~3 min of install and build (studio-smoke's measured steps) and ~4 min of tests
 #     (20 journey tests + 12 invariant runs on 2 workers, timed locally). Re-derive it from real queue runs.
@@ -1337,7 +1342,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04 # pinned for studio-smoke's reason
-    timeout-minutes: 12 # about 2x a slow run: 6 min of install and build (npm ci 88 s, build 154 s, measured), then 92 s of tests
+    timeout-minutes: 20 # ~2.8x a slow run of ~7 min; the derivation is in this file's header (studio-smoke-phone)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -1443,7 +1448,7 @@ jobs:
       - name: Install Playwright Chromium (pinned to @playwright/test)
         run: npx playwright install chromium
         working-directory: docs
-      # WEBKIT from the action, as studio-smoke's phone step does: its `webkit` row is warm on main (a hit here).
+      # WEBKIT from the action, as studio-smoke-phone does: its `webkit` row is warm on main (a hit here).
       - name: Install Playwright WebKit, from the cache
         timeout-minutes: 3
         uses: ./.github/actions/playwright-browsers

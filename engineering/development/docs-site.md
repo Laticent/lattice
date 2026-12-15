@@ -605,8 +605,8 @@ project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
 PR also runs the `@phone-smoke` tests on `webkit-phone` in their own job,
 `studio-smoke-phone` (`npm run test:e2e:smoke:phone`, about 1.5 min, 11 tests on
 2026-12-15), split off so each job keeps its own margin under its cap: the ☰ menu,
-Compose click popovers and lint underlines, each of which regressed recently, the
-☰ menu on WebKit alone. **On CI
+Compose click popovers, lint underlines and the typed-text invariants. The first
+three regressed recently, the ☰ menu on WebKit alone. **On CI
 it records no trace and no video** (`E2E_RECORD=off`, set only on those jobs):
 recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still

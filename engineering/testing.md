@@ -128,7 +128,7 @@ new spec of its own.
 - **Per-PR coverage is the smoke subset.** A test outside `@smoke` and `@phone-smoke` runs only in the nightly.
   Tag a test `@smoke` when a regression there would reach users before the nightly caught it. Tag it
   `@phone-smoke` when the phone or WebKit is where it breaks; a WebKit-only test carries `@phone-smoke` alone.
-  Each tag costs every PR that test's run time: `studio-smoke` (desktop) is capped at 20 min, `studio-smoke-phone` at 12.
+  Each tag costs every PR that test's run time: each job (`studio-smoke` for desktop, `studio-smoke-phone`) is capped at 20 min.
 - **A core journey is tagged `@journey-<n>`**, with `n` its id in `docs/e2e-live/journeys.ts`. Tag a test that
   proves the journey end to end, cheaply; `test/unit/tools/journey-tags.test.js` fails when a journey has none. Each
   tag costs every merge-queue group that test's run time, and the job's budget is about 6–8 min.
