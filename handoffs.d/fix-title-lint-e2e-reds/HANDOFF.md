@@ -10,9 +10,9 @@ tags:
   - line:concept-vocabulary
 line: title-model
 state: working
-updated: 2026-12-15T01:54:58Z
+updated: 2026-12-15T01:57:14Z
 budget: 3 agent runs (Opus)
-goal: "the full title model in PR 4150: one title per slide, one heading per pane"
+goal: one title per slide, one heading per pane
 waits_on: none
 unblocks: none
 ---
