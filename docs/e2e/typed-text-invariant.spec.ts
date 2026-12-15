@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { refuseStorageWrites } from './storage-quota';
+import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
 import { vaultRecords } from './vault-index';
 import { deckEditorText, onVault, showEditor, test, type } from './vault-profile';
@@ -286,10 +286,13 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const kept = sentence('storage filled up');
 		await type(page, `\n- ${kept}`);
 		await saved(page);
+		// The deck must be in the vault: with no vault ("stopped: no-vault") it stays in localStorage, which neither the
+		// quota cap nor the injected refusal touches, and the notice never comes. Fail here, by name (#4256: Edge's red).
+		expect(await page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), 'the vault did not open: the deck is in localStorage').toBeNull();
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
-			// REAL: the origin's quota drops to 0 bytes, so every vault write that grows storage is refused (storage-quota.ts).
-			await refuseStorageWrites(profile, page);
+			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
+			await capQuotaAtUsage(profile, page);
 		} else {
 			// INJECTED on WebKit and Firefox, which give Playwright no quota control (deck-vault.spec.ts measured it):
 			// the vault index's writes throw QuotaExceededError.
