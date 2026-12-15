@@ -198,48 +198,132 @@ function fillBox(paras, box, room, cols) {
 }
 
 /**
- * The whole handout: one sheet per slide, then any continued pages in slide order.
- * `slides`: [{ notes: string[] (paragraphs), title: string }]. `fonts.note`, `fonts.title`:
- * `(text) => width in pt` at the TYPE sizes. Returns pages the writer and the preview draw. Each line is `{ t, y, x?, para }`,
- * `x` its column's offset from `notes.x`.
+ * The cells of a sheet holding `nup` slides (1, 2 or 4), on the same grid. Without notes: the slides as one block, centered,
+ * each with a caption line under it (2-up landscape side by side, portrait stacked; 4-up a 2 by 2 block). With notes:
+ * 2-up landscape is two columns, each a slide over its notes; 2-up and 4-up portrait are rows, each a slide with its notes
+ * beside it (5 columns of slide and 7 of notes at 4-up, which keeps the notes near the reading measure).
  */
-export function layoutHandout(slides, { W, H, gw, gh, fonts, share = LANDSCAPE_SLIDE_SHARE }) {
-	const pages = [];
-	slides.forEach((s, i) => {
-		const notes = (s.notes || []).filter((p) => p.trim());
-		if (!notes.length) {
-			pages.push({ kind: 'sheet', index: i, ...sheetLayout(W, H, gw, gh, true, share), header: null, lines: [], more: false });
-			return;
-		}
-		const L = sheetLayout(W, H, gw, gh, true, share);
-		const titleLines = breakLines(s.title || `Slide ${i + 1}`, L.header.w, fonts.title);
-		// A long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages. So is a
-		// shorter one that one column cannot hold on its sheet: a landscape sheet has about 8 lines under the slide, and
-		// a 100-word note set in one column spilled onto a continued page that two columns did not need.
-		const top = L.notes.below ? L.notes.y + headerHeight(titleLines.length) : L.notes.y;
-		const room = L.notes.bottom - top;
-		const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
-		const cols = Boolean(L.notes.colW) && (lineCount(single) > LONG_LINES || !fitsAll(single, room));
-		const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
-		let { placed, rest, more } = fillBox(paras, L.notes, room, cols);
-		pages.push({ kind: 'sheet', index: i, ...L, cols, titleLines, linesTop: top, lines: placed, more });
-		while (rest.length) {
-			const C = continuedLayout(W, H, gw, gh, share);
-			const ctitle = breakLines(s.title || `Slide ${i + 1}`, C.header.w, fonts.title);
-			const ctop = C.notes.below ? C.notes.y + headerHeight(ctitle.length) : C.notes.y;
-			const room = C.notes.bottom - ctop;
-			({ placed, rest, more } = fillBox(rest, C.notes, room, cols && Boolean(C.notes.colW)));
-			if (!placed.length) {
-				// A single paragraph taller than a whole column: place what fits, line by line.
-				const fit = Math.floor((room - MORE) / TYPE.note.lead);
-				const first = rest[0];
-				placed = first.slice(0, fit).map((t, k) => ({ t, y: k * TYPE.note.lead, para: 0 }));
-				rest = [first.slice(fit), ...rest.slice(1)].filter((p) => p.length);
-				more = rest.length > 0;
-			}
-			pages.push({ kind: 'cont', index: i, ...C, cols, titleLines: ctitle, linesTop: ctop, lines: placed, more });
-		}
+export function nupLayout(W, H, gw, gh, nup, withNotes) {
+	const g = handoutGrid(W, H);
+	const land = W > H;
+	if (!withNotes) {
+		const [cols, rows] = nup === 4 ? [2, 2] : nup === 2 ? (land ? [2, 1] : [1, 2]) : [1, 1];
+		const capH = 18;
+		const { w, h } = fitBox((g.cw - (cols - 1) * GUTTER) / cols, (g.ch - (rows - 1) * GUTTER) / rows - capH, gw, gh);
+		const x0 = g.L + (g.cw - (cols * w + (cols - 1) * GUTTER)) / 2;
+		const y0 = g.top + (g.ch - (rows * (h + capH) + (rows - 1) * GUTTER)) / 2;
+		return Array.from({ length: cols * rows }, (_, k) => {
+			const x = x0 + (k % cols) * (w + GUTTER);
+			const y = y0 + Math.floor(k / cols) * (h + capH + GUTTER);
+			return { grid: g, slide: { x, y, w, h }, caption: { x, y: y + h + 6, w } };
+		});
+	}
+	if (nup === 2 && land) {
+		const colW = g.span(6);
+		const { w, h } = fitBox(colW, g.ch * 0.45, gw, gh);
+		return [0, 1].map((c) => {
+			const x = g.L + c * (colW + GUTTER);
+			return { grid: g, slide: { x, y: g.top, w, h }, ...cellNotes(x, g.top + h + GUTTER, colW, g.bot) };
+		});
+	}
+	const slideCols = nup === 2 ? 6 : 5;
+	const rowH = (g.ch - (nup - 1) * GUTTER) / nup;
+	const { w, h } = fitBox(g.span(slideCols), rowH, gw, gh);
+	const nx = g.L + g.span(slideCols) + GUTTER;
+	return Array.from({ length: nup }, (_, r) => {
+		const y = g.top + r * (rowH + GUTTER);
+		return { grid: g, slide: { x: g.L, y, w, h }, ...cellNotes(nx, y, g.R - nx, y + rowH) };
 	});
+}
+
+/** A cell's notes: the header and its rule across `w`, the notes in one column at the reading measure, down to `bottom`. */
+function cellNotes(x, y, w, bottom) {
+	return { header: { x, y, w }, ruleW: w, notes: { x, y, w: Math.min(w, MEASURE), bottom, below: true } };
+}
+
+/** The continued pages for the paragraphs `rest` of slide `i`, each set like the orientation's 1-up notes column. */
+function continuedPages(rest, i, title, { W, H, gw, gh, fonts, share, cols }) {
+	const out = [];
+	let placed;
+	let more;
+	while (rest.length) {
+		const C = continuedLayout(W, H, gw, gh, share);
+		const ctitle = breakLines(title, C.header.w, fonts.title);
+		const ctop = C.notes.below ? C.notes.y + headerHeight(ctitle.length) : C.notes.y;
+		const room = C.notes.bottom - ctop;
+		({ placed, rest, more } = fillBox(rest, C.notes, room, cols && Boolean(C.notes.colW)));
+		if (!placed.length) {
+			// A single paragraph taller than a whole column: place what fits, line by line.
+			const fit = Math.floor((room - MORE) / TYPE.note.lead);
+			const first = rest[0];
+			placed = first.slice(0, fit).map((t, k) => ({ t, y: k * TYPE.note.lead, para: 0 }));
+			rest = [first.slice(fit), ...rest.slice(1)].filter((p) => p.length);
+			more = rest.length > 0;
+		}
+		const page = { kind: 'cont', index: i, ...C, cols, titleLines: ctitle, linesTop: ctop, lines: placed, more };
+		out.push({ ...page, cells: [page] });
+	}
+	return out;
+}
+
+/**
+ * The whole handout. `nup` 1 (the default), 2 or 4 slides a sheet; `notes` false prints the slides alone, each with its
+ * caption. Each sheet is followed by the continued pages of its slides' notes, in slide order.
+ * `slides`: [{ notes: string[] (paragraphs), title: string }]. `fonts.note`, `fonts.title`:
+ * `(text) => width in pt` at the TYPE sizes. Every page has `cells`, one per slide it holds; a cell carries the slide box, its
+ * caption or notes header, and its lines (`{ t, y, x?, para }`, `x` the line's column offset from `notes.x`). A 1-up page also
+ * carries its one cell's fields at the top level.
+ */
+export function layoutHandout(slides, { W, H, gw, gh, fonts, share = LANDSCAPE_SLIDE_SHARE, nup = 1, notes: withNotes = true }) {
+	const ctx = { W, H, gw, gh, fonts, share };
+	const pages = [];
+	if (nup === 1 && withNotes) {
+		slides.forEach((s, i) => {
+			const notes = (s.notes || []).filter((p) => p.trim());
+			if (!notes.length) {
+				const page = { kind: 'sheet', index: i, ...sheetLayout(W, H, gw, gh, true, share), header: null, lines: [], more: false };
+				pages.push({ ...page, cells: [page] });
+				return;
+			}
+			const L = sheetLayout(W, H, gw, gh, true, share);
+			const title = s.title || `Slide ${i + 1}`;
+			const titleLines = breakLines(title, L.header.w, fonts.title);
+			// A long note (over LONG_LINES in one column) is set in two columns, here and on its continued pages. So is a
+			// shorter one that one column cannot hold on its sheet: a landscape sheet has about 8 lines under the slide, and
+			// a 100-word note set in one column spilled onto a continued page that two columns did not need.
+			const top = L.notes.below ? L.notes.y + headerHeight(titleLines.length) : L.notes.y;
+			const room = L.notes.bottom - top;
+			const single = notes.map((p) => breakLines(p, L.notes.w, fonts.note));
+			const cols = Boolean(L.notes.colW) && (lineCount(single) > LONG_LINES || !fitsAll(single, room));
+			const paras = cols ? notes.map((p) => breakLines(p, L.notes.colW, fonts.note)) : single;
+			const { placed, rest, more } = fillBox(paras, L.notes, room, cols);
+			const page = { kind: 'sheet', index: i, ...L, cols, titleLines, linesTop: top, lines: placed, more };
+			pages.push({ ...page, cells: [page] }, ...continuedPages(rest, i, title, { ...ctx, cols }));
+		});
+		return pages;
+	}
+	for (let s = 0; s < slides.length; s += nup) {
+		const boxes = nupLayout(W, H, gw, gh, nup, withNotes);
+		const cells = [];
+		const conts = [];
+		slides.slice(s, s + nup).forEach((sl, k) => {
+			const i = s + k;
+			const box = { ...boxes[k], index: i, header: withNotes ? boxes[k].header : null, lines: [], more: false };
+			const notes = withNotes ? (sl.notes || []).filter((p) => p.trim()) : [];
+			if (!notes.length) {
+				cells.push({ ...box, header: null });
+				return;
+			}
+			const title = sl.title || `Slide ${i + 1}`;
+			const titleLines = breakLines(title, box.header.w, fonts.title);
+			const top = box.notes.y + headerHeight(titleLines.length);
+			const paras = notes.map((p) => breakLines(p, box.notes.w, fonts.note));
+			const { placed, rest } = fillColumn(paras, box.notes.bottom - top);
+			cells.push({ ...box, cols: false, titleLines, linesTop: top, lines: placed, more: rest.length > 0 });
+			conts.push(...continuedPages(rest, i, title, { ...ctx, cols: false }));
+		});
+		pages.push({ kind: 'sheet', index: s, cells }, ...conts);
+	}
 	return pages;
 }
 

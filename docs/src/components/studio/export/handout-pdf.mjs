@@ -54,9 +54,11 @@ export function fontRuns(text, chain) {
  * @param {{ ink: string, head: string, muted: string, rule: string, accent: string }} a.colors  CSS colors
  * @param {string} a.deckTitle  the running head's words
  * @param {object} [a.meta]  { title, author } for the document's info
+ * @param {1|2|4} [a.nup]  slides a sheet (handout-layout.mjs `nupLayout`)
+ * @param {boolean} [a.notes]  false prints the slides alone, each with its caption
  * @returns {Promise<Uint8Array>}
  */
-export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet, geom, faces, colors, deckTitle, meta = {}, share }) {
+export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet, geom, faces, colors, deckTitle, meta = {}, share, nup = 1, notes = true }) {
 	const { PDFDocument, setCharacterSpacing } = pdfLib;
 	const doc = await PDFDocument.create();
 	if (fontkit) doc.registerFontkit(fontkit);
@@ -95,7 +97,7 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 	const widthOf = (text, chain, size) => runsOf(text, chain).reduce((w, r) => w + r.face.font.widthOfTextAtSize(r.t, size), 0);
 	const C = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, pdfColor(pdfLib, v)]));
 	const { W, H } = sheet;
-	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, share, fonts: { note: (t) => widthOf(t, F.note, TYPE.note.size), title: (t) => widthOf(t, F.title, TYPE.title.size) } });
+	const pages = layoutHandout(slides, { W, H, gw: geom.w, gh: geom.h, share, nup, notes, fonts: { note: (t) => widthOf(t, F.note, TYPE.note.size), title: (t) => widthOf(t, F.title, TYPE.title.size) } });
 	const deckPages = deckPdf ? await doc.embedPdf(deckPdf, slides.map((_, i) => i)) : [];
 
 	// A line box's top `y` (from the page top) to the baseline pdf-lib draws at (from the page bottom), from the role's main face.
@@ -117,6 +119,35 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 	const rule = (page, x, y, w) => page.drawLine({ start: { x, y: H - y }, end: { x: x + w, y: H - y }, thickness: 0.5, color: C.rule });
 	const labelY = (top) => baseline(top, TYPE.label.lead, TYPE.label.size, F.label);
 
+	// One cell: the slide (on a sheet) with its caption, or with its notes header, notes and marker.
+	const drawCell = (page, c, kind) => {
+		// The slide: its own vector page, outlined so a pale slide keeps its edge on white paper.
+		if (kind === 'sheet' && c.slide) {
+			const { x, y, w, h } = c.slide;
+			if (deckPages[c.index]) page.drawPage(deckPages[c.index], { x, y: H - y - h, width: w, height: h });
+			page.drawRectangle({ x, y: H - y - h, width: w, height: h, borderColor: C.rule, borderWidth: 0.5 });
+		}
+		// A slide printed without notes: "Slide 02" under it, in muted mono caps.
+		if (c.caption && !c.header) tracked(page, `SLIDE ${pad2(c.index + 1)}`, c.caption.x, labelY(c.caption.y), C.muted);
+		if (!c.header) return;
+		// The notes header: "Slide 02" (· continued) in accent mono caps, the title in the heading face, a hairline; every
+		// position from `headerGeometry`, the one the drawer preview uses.
+		const g = headerGeometry(c);
+		const hx = c.header.x;
+		const label = `SLIDE ${pad2(c.index + 1)}`;
+		tracked(page, label, hx, labelY(g.labelTop), C.accent);
+		if (kind === 'cont') tracked(page, '· CONTINUED', hx + trackedWidth(`${label} `), labelY(g.labelTop), C.muted);
+		c.titleLines.forEach((t, i) => {
+			draw(page, t, hx, baseline(g.titleTop + i * TYPE.title.lead, TYPE.title.lead, TYPE.title.size, F.title), F.title, TYPE.title.size, C.head);
+		});
+		rule(page, hx, g.ruleY, g.ruleW);
+		// The notes, line by line, then the marker when they continue.
+		for (const l of c.lines) {
+			draw(page, l.t, c.notes.x + (l.x || 0), baseline(c.linesTop + l.y, TYPE.note.lead, TYPE.note.size, F.note), F.note, TYPE.note.size, C.ink);
+		}
+		if (c.more) tracked(page, 'CONTINUED AFTER THIS PAGE', g.moreX, labelY(g.moreTop), C.accent);
+	};
+
 	pages.forEach((p, n) => {
 		const page = doc.addPage([W, H]);
 		// Running head: the deck title in the body face, the page in mono caps, over a hairline at the margin.
@@ -125,29 +156,7 @@ export async function writeHandoutPdf({ pdfLib, fontkit, deckPdf, slides, sheet,
 		const pn = `PAGE ${n + 1} OF ${pages.length}`;
 		tracked(page, pn, W - MARGIN - trackedWidth(pn), headY, C.muted);
 		rule(page, MARGIN, MARGIN, W - 2 * MARGIN);
-		// The slide, on a sheet: its own vector page, outlined so a pale slide keeps its edge on white paper.
-		if (p.kind === 'sheet' && p.slide) {
-			const { x, y, w, h } = p.slide;
-			if (deckPages[p.index]) page.drawPage(deckPages[p.index], { x, y: H - y - h, width: w, height: h });
-			page.drawRectangle({ x, y: H - y - h, width: w, height: h, borderColor: C.rule, borderWidth: 0.5 });
-		}
-		if (!p.header) return;
-		// The notes header: "Slide 02" (· continued) in accent mono caps, the title in the heading face, a hairline; every
-		// position from `headerGeometry`, the one the drawer preview uses.
-		const g = headerGeometry(p);
-		const hx = p.header.x;
-		const label = `SLIDE ${pad2(p.index + 1)}`;
-		tracked(page, label, hx, labelY(g.labelTop), C.accent);
-		if (p.kind === 'cont') tracked(page, '· CONTINUED', hx + trackedWidth(`${label} `), labelY(g.labelTop), C.muted);
-		p.titleLines.forEach((t, i) => {
-			draw(page, t, hx, baseline(g.titleTop + i * TYPE.title.lead, TYPE.title.lead, TYPE.title.size, F.title), F.title, TYPE.title.size, C.head);
-		});
-		rule(page, hx, g.ruleY, g.ruleW);
-		// The notes, line by line, then the marker when they continue.
-		for (const l of p.lines) {
-			draw(page, l.t, p.notes.x + (l.x || 0), baseline(p.linesTop + l.y, TYPE.note.lead, TYPE.note.size, F.note), F.note, TYPE.note.size, C.ink);
-		}
-		if (p.more) tracked(page, 'CONTINUED AFTER THIS PAGE', g.moreX, labelY(g.moreTop), C.accent);
+		for (const c of p.cells) drawCell(page, c, p.kind);
 	});
 	return doc.save();
 }
