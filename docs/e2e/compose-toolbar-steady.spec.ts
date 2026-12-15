@@ -167,7 +167,7 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	// Each item is named as its button is, glyph first, so a speech user can say what they see (WCAG 2.5.3).
 	await expect(page.getByRole('menuitem', { name: 'H1 big title', exact: true })).toHaveCount(1);
 	const insight = page.getByRole('menuitem', { name: /Key insight/ });
-	await expect(page.getByRole('menuitem')).toHaveText([/Heading/, /Subtitle/, /Key insight/, /Below-note/]);
+	await expect(page.getByRole('menuitem')).toHaveText([/Big title/, /Subtitle/, /Key insight/, /Below-note/]);
 	// The quote is the slide's key insight already: the menu says so, and picking it turns it back into a paragraph.
 	await expect(insight.locator('svg')).toBeVisible();
 	await insight.click();

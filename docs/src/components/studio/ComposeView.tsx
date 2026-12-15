@@ -4593,7 +4593,7 @@ function ComposeStyles() {
 			/* The marker's own pill: the bar above already names the component in words. */
 			.cs-host .cs-pane-marker{display:none}
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
-			.cs-host .cs-slide-heading{position:relative;margin:14px 0 .5em;padding:19px 10px 8px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa)}
+			.cs-host .cs-slide-heading{position:relative;padding:19px 10px 8px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa)}
 			.cs-host .cs-slide-heading::before,.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
 			/* A slide's title that is not shown: the pane heading's frame (above), dashed because the room never sees it, with room
 			   above it so it does not sit against the slide's pill menu. */
