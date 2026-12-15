@@ -350,6 +350,13 @@ function migrateWelcome(saved: IndexEntry[]): IndexEntry[] {
 		return saved;
 	}
 }
+/**
+ * Whether a `storage` event's key feeds the deck list: the index (another tab added or deleted a deck) or the list's
+ * title mirror (another tab's edit renamed one; a new deck's title lands there once its heading is typed).
+ */
+export function isDeckListKey(key: string | null): boolean {
+	return key === INDEX_LS || key === LIST_TITLES_LS;
+}
 function saveIndex(index: IndexEntry[]): void {
 	// A deck saved into the vault before its index entry existed (a restore writes the text first) gets its mark now.
 	for (const e of index) if (unmarked.has(e.id) && !e.vault) e.vault = true;
@@ -627,8 +634,14 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
+/** A deck's text arrived from the vault in this tab (another tab's save): the deck list may name it differently now. */
+export const DECK_LIST_EVENT = 'lattice:deck-list';
+function announceDeckList(): void {
+	if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT));
+}
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
+	announceDeckList,
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
