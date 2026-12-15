@@ -266,6 +266,10 @@
   Write `Closes #1, closes #2, closes #3` or one per line. `pr-closing-keywords.yml` fails a bare
   comma-list and `pr-autoclose-issues.yml` closes the whole list on merge as a backstop; fix the keywords,
   don't hand-close stragglers.
+- **Never put a closing keyword before an open PR's number**, in the body or a commit message: GitHub
+  closes a same-repo PR the same way it closes an issue (the merge of #4241 closed #4137). Write "see #N"
+  or "after #N". `pr-closing-keywords.yml` fails the check when a keyword names an open PR, code spans in
+  commit messages included.
 - **Reconcile each closing issue with what shipped — before the merge.** The merge freezes the issue's text
   as the permanent record, so first make it true: tighten a misleading title, strike dropped or split scope,
   note what was deferred (a pointer, `superseded by the PR — see #N`, is enough). The bar: **no closed card
