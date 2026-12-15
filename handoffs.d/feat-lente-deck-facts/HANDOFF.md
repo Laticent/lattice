@@ -9,7 +9,7 @@ tags: []
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-15T07:00:12Z
+updated: 2026-12-15T13:14:26Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-CI's first build (0398d1f8) failed three gates, all from this PR; 462aad58 fixes them: CJS default imports for prose-words in the Studio, the quality ratchet (one child-command table in lattice.js, parseArgs in facts/css, split complex functions; baseline blessed down only), and a route-budget.d entry for the Studio's bytes (+133 B at 04337857, after the default-import interop). Local evidence so far: render slice green (1,872 tests), venue strict green, CI golden-diff "no visual changes"; local regress drifts against runner-blessed goldens, and the worst (themes/palette-audit, 0.76%) renders pixel-identical to main here at 96 dpi on all 151 pages, so the drift is main's. Next: CI green, then the checker and the card.
+The owner approved one independent lib/core review (cap 21). It found 8 items; cf4ff1739 fixes them (CLI entry from any path, facts against the engine's deck class and resolved component, the lock's three gaps, watcher throws, fence and image readers, `full` in deck.lenses, `uses` usage error) and reverts the agenda's `divider light` skip, which disagreed with the numbered dividers (followups.d/4141-p2-divider-light-sections.md). Bench within every gate on a quiet machine. Next: CI, the render slice at head, the grader's regrade, the card.
 
 ## Open questions
 None for the owner yet. As-built choices to record in the PR body and note §7 at the end:
