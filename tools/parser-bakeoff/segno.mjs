@@ -24,7 +24,6 @@
  */
 
 import { createRequire } from 'node:module';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inputsFor } from './corpus.mjs';
 import { reference } from './reference.mjs';
@@ -43,7 +42,7 @@ const shipped = require('../../lib/core/inline-code-directives.js');
 const shippedInline = (s) => shipped.escapedText(s) !== null || shipped.dispatches(s, null);
 // SEGNO_LIB points the arm at another copy of the library — a checkout of the previous commit —
 // so a before/after pair runs in one session on one machine (HARD RULE #19's same-machine rule).
-const LIB = process.env.SEGNO_LIB || path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../docs/src/lib/segno');
+const LIB = process.env.SEGNO_LIB || fileURLToPath(new URL('../../docs/src/lib/segno/', import.meta.url));
 const built = await esbuild.build({
   stdin: { contents: "export { parse as parseFlat } from './notation.generated.ts'; export * from './index.ts';", resolveDir: LIB, loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', tsconfigRaw: '{}', logLevel: 'silent',

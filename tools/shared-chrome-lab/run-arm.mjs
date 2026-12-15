@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer');
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../..');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => {

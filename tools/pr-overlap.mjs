@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { analyze, formatReport, formatWhoElse, selectPrs, stalePrs, whoElse } from './pr-overlap-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'pr-overlap-cache.json');
 const CONCURRENCY = 6;
 /** Bump when the cache's shape changes: an older file is then ignored, not misread. 2: list rows carry updated_at. */

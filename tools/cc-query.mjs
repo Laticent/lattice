@@ -43,7 +43,7 @@ const require = createRequire(import.meta.url);
 const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */

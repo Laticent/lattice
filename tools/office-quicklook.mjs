@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const JSZip = require('jszip');
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUT = path.join(ROOT, 'platform-suite-artifacts', 'office-quicklook');
 const args = process.argv.slice(2);
 const custgeomOnly = args.includes('--custgeom-only');

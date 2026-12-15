@@ -28,7 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageGrammars } from './languages-grammars.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../..');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(path.join(ROOT, 'package.json'));
 const esbuild = require('esbuild');
 const LIB = path.join(ROOT, 'docs/src/lib/segno');

@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { pixelDiff, montageTriptych } = require('./pixel-check.js');
 const { PNG } = require('pngjs');
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };

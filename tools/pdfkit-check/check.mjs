@@ -45,7 +45,7 @@ const require = createRequire(import.meta.url);
 const { PNG } = require('pngjs');
 const puppeteer = require('puppeteer');
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..', '..');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = path.join(ROOT, 'platform-suite-artifacts', 'pdf-pdfkit');
 /** Levels a 32 px tile of the drawn page may be further from the screen than the control's (metrics.mjs `worstRegression`).
  * Poppler measures at most 4.2 on the demo deck; a dropped mask is over 100. */

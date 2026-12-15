@@ -33,7 +33,7 @@ const require = createRequire(import.meta.url);
 const legacy = require('../segno-legacy/list-text.js').readers;
 const SHIPPED = process.argv.includes('--from-shipped');
 const readers = SHIPPED ? await shippedReaders() : legacy;
-const OUT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../test/unit/tools/fixtures/list-text.frozen.json');
+const OUT = fileURLToPath(new URL('../../test/unit/tools/fixtures/list-text.frozen.json', import.meta.url));
 
 const read = (s) => encode(readers, s);
 const fuzz = listTextFuzz(20_000);

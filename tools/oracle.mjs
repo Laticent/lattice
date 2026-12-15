@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { priorHits } from './oracle-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2);
 
 /** The files `prior` reads: generated indexes when built, the source notes otherwise. */

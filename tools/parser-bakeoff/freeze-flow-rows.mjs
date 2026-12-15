@@ -39,7 +39,7 @@ const require = createRequire(import.meta.url);
 const legacy = require('../segno-legacy/flowchart-row.js');
 const SHIPPED = process.argv.includes('--from-shipped');
 const { splitRow } = SHIPPED ? require('../../lib/core/flowchart-grammar.js') : legacy;
-const OUT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../test/unit/tools/fixtures/flow-rows.frozen.json');
+const OUT = fileURLToPath(new URL('../../test/unit/tools/fixtures/flow-rows.frozen.json', import.meta.url));
 
 const read = (segs) => encodeRow(splitRow(segs));
 const digest = (inputs) => {
