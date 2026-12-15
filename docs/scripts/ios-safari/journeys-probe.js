@@ -19,28 +19,8 @@
 // biome-ignore-all lint/correctness/noUnusedVariables: globals for WebDriver's execute-script and Playwright's addScriptTag
 
 function journeysKit(result) {
-	const step = (name, pass, detail) => {
-		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
-		if (!pass) throw new Error(`${name}: ${detail}`);
-	};
-	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-	const until = async (fn, ms, what) => {
-		const t0 = Date.now();
-		for (;;) {
-			const v = await fn();
-			if (v) return v;
-			if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`);
-			await sleep(150);
-		}
-	};
-	// Never inside an `inert` subtree: the pre-paint skeleton draws look-alike controls that do nothing.
-	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-	const deckText = () => {
-		const e = document.querySelector('[aria-label="Deck source"]');
-		if (e instanceof HTMLTextAreaElement) return e.value;
-		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
-		return view ? view.state.doc.toString() : (e?.innerText ?? '');
-	};
+	// The shared basics (show-editor.js `latticeProbeBasics`): step, until, the inert-skeleton-proof `visible`, the editor text.
+	const { step, sleep, until, visible, deckText, focusEnd } = latticeProbeBasics(result);
 	const activeId = () => {
 		try {
 			return JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId;
@@ -91,15 +71,7 @@ function journeysKit(result) {
 	};
 	/** Type at the end of the deck through the editor's own input path (WebKit's insertText, as a keyboard does). */
 	const type = async (text) => {
-		const el = await latticeShowDeckEditor();
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
-		else {
-			const sel = getSelection();
-			sel.selectAllChildren(el);
-			if (sel.rangeCount) sel.collapseToEnd();
-		}
-		await sleep(50);
+		const el = await focusEnd();
 		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
 		if (!(el instanceof HTMLTextAreaElement) && !getSelection().rangeCount && view) {
 			// No caret to type at (a panel still holds the page): CodeMirror's own typed-input transaction, the change a key
@@ -149,159 +121,172 @@ function journeysKit(result) {
 
 /** A 1×1 PNG, a picture any decoder accepts. */
 const JOURNEY_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-async function latticeJourneysProbe() {
+/** One probe half: a fresh result, the kit, and every throw turned into a failed result rather than a WebDriver error. */
+async function journeysRun(body) {
 	const result = { ok: false, steps: [], ua: navigator.userAgent, width: innerWidth };
-	const k = journeysKit(result);
-	const stamp = Date.now().toString(36);
-	const a = { title: `Journey A ${stamp}`, said: `Typed on the device ${stamp}.` };
-	const b = { title: `Journey B ${stamp}`, renamed: `Journey B renamed ${stamp}` };
-	const imported = `Imported journey ${stamp}`;
 	try {
-		await latticeShowDeckEditor();
-		k.step('J1 the Studio opens and shows the deck editor', true);
-
-		a.id = await k.newDeck(a.title, `- ${a.said}`);
-		k.step('J4 a new deck holds what was typed in it', k.deckText().includes(a.said));
-		b.id = await k.newDeck(b.title, '- the deck to rename and delete');
-		k.step('J4 a second new deck is a different deck', b.id !== a.id, `${a.id} vs ${b.id}`);
-
-		// Rename asks through window.prompt, which WebDriver cannot answer from inside the page: answer it here.
-		const prompt = window.prompt;
-		window.prompt = () => b.renamed;
-		try {
-			await k.pick(/^Rename/, 'the Rename item');
-			await k.until(() => (k.switcher()?.textContent ?? '').includes(b.renamed), 10000, 'the renamed title');
-		} finally {
-			window.prompt = prompt;
-		}
-		k.step('J4 rename shows the new title in the switcher', true);
-
-		await k.pick(new RegExp(a.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `the ${a.title} item`);
-		await k.until(() => k.activeId() === a.id && k.deckText().includes(a.said), 15000, 'deck A to open with its sentence');
-		k.step('J4 switching back opens deck A with its sentence', true);
-
-		const before = await k.storedDecks();
-		await k.openSwitcher();
-		const trash = await k.until(() => [...document.querySelectorAll(`button[aria-label="Delete ${b.renamed}"]`)][0], 5000, 'the delete button');
-		trash.click();
-		await k.until(() => k.noticed(/Deleted “|Deck deleted/), 10000, 'the delete notice');
-		await k.closeMenu();
-		const now = await k.storedDecks();
-		const aIntact = now[`Decks/${a.id}.md`] === before[`Decks/${a.id}.md`];
-		k.step('J4 deleting another deck leaves the open deck as it was', aIntact && k.deckText().includes(a.said), aIntact ? '' : 'deck A changed in the store');
-
-		const deckInput = document.querySelector('[data-testid="deck-import-input"]');
-		k.step('J7 the deck import input is there', !!deckInput);
-		k.pickFiles(deckInput, [new File([`# ${imported}\n\n- imported on the device\n`], 'journey.md', { type: 'text/markdown' })]);
-		await k.until(() => k.deckText().includes(imported), 20000, 'the imported deck to open');
-		k.step('J7 an imported deck opens with its text', true);
-		await k.pick(new RegExp(a.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `the ${a.title} item`);
-		await k.until(() => k.activeId() === a.id, 15000, 'deck A again');
-
-		// The Library's one import takes pictures. Open the Library the way this layout does (as library-probe.js does).
-		const btn = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(k.visible);
-		if (!document.querySelector('[data-testid="library-import-input"]')) {
-			const how = await k.until(() => (btn('Open Library') ? 'toolbar' : btn('Menu') ? 'menu' : btn('More controls') ? 'more' : null), 15000, 'a way into the Library');
-			if (how === 'toolbar') btn('Open Library').click();
-			else if (how === 'menu') btn('Menu').click();
-			else btn('More controls').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true }));
-			if (how !== 'toolbar') {
-				const entry = await k.until(() => [...document.querySelectorAll('[role="dialog"][data-state="open"] button, [role="menuitem"]')].find((x) => k.visible(x) && (x.textContent ?? '').trim().startsWith('Library')), 15000, 'the Library entry');
-				entry.click();
-			}
-		}
-		const photoInput = await k.until(() => document.querySelector('[data-testid="library-import-input"]'), 30000, 'the Library import input');
-		k.pickFiles(photoInput, [new File([JOURNEY_PNG], `journey-${stamp}.png`, { type: 'image/png' })]);
-		await k.until(() => k.noticed(new RegExp(`journey-${stamp}|Imported|Added`)), 20000, 'the picture to arrive');
-		k.step('J7 a picture imports', true);
-
-		// J8: the PDF the Studio builds. iOS hands it to the share sheet (download-ios.js), which WebDriver cannot drive,
-		// so record what the page hands over: the file passed to navigator.share or the blob behind the download link.
-		const handed = [];
-		const share = navigator.share;
-		const canShare = navigator.canShare;
-		const createUrl = URL.createObjectURL;
-		navigator.share = async (d) => {
-			for (const f of d?.files ?? []) handed.push(f);
-		};
-		navigator.canShare = () => true;
-		URL.createObjectURL = (blob) => {
-			handed.push(blob);
-			return createUrl.call(URL, blob);
-		};
-		try {
-			const shareBtn = await k.until(() => [...document.querySelectorAll('button')].find((x) => k.visible(x) && (x.getAttribute('aria-label') === 'Share' || x.textContent?.trim() === 'Share')), 15000, 'the Share button');
-			shareBtn.click();
-			const row = await k.until(() => [...document.querySelectorAll('[role="dialog"] button')].find((x) => k.visible(x) && /^PDF/.test(x.textContent ?? '')), 15000, 'the PDF row');
-			row.click();
-			const go = await k.until(() => [...document.querySelectorAll('[role="dialog"] button')].find((x) => k.visible(x) && /^Download PDF/.test(x.textContent ?? '')), 15000, 'Download PDF');
-			go.click();
-			// iOS needs a second tap to hand the built file over (PrintOptionsPanel "iOS tap 2"): press it when it shows.
-			const pdf = await k.until(async () => {
-				// The "Save" the Studio offers when the tap no longer counts (download-ios.js `offerBehindToast`), wherever it is drawn.
-				const again = [...document.querySelectorAll('button')].find((x) => k.visible(x) && /^(Save|Share|Open)( PDF)?$/.test(x.textContent?.trim() ?? ''));
-				if (again && !handed.length) again.click();
-				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
-			}, 120000, `the PDF to be handed over (handed: ${handed.map((f) => f.type || f.name).join(',') || 'nothing'}; buttons: ${[...document.querySelectorAll('button')].filter(k.visible).map((x) => x.textContent?.trim()).filter(Boolean).slice(-12).join(' | ')})`);
-			const head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 5).arrayBuffer()));
-			k.step('J8 the Studio builds a PDF', head === '%PDF-', `${head} · ${pdf.size} bytes`);
-		} finally {
-			navigator.share = share;
-			navigator.canShare = canShare;
-			URL.createObjectURL = createUrl;
-			// Close the Share sheet: Escape, which Radix hears on the document (a phone has no key, but the sheet's own
-			// dismissal is not what this probe tests), then its Back control if the sheet is still up.
-			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
-			const sheetUp = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => k.visible(d) && /Download PDF|All formats/.test(d.textContent ?? ''));
-			if (sheetUp()) [...document.querySelectorAll('[role="dialog"] button')].find((x) => k.visible(x) && /Back to Deck/.test(x.getAttribute('aria-label') || x.textContent || ''))?.click();
-			await k.until(() => !sheetUp(), 10000, 'the Share sheet to close');
-		}
-
-		// J5 full storage: the vault's writes are refused, as a full disk refuses them (injected: no browser lets a page set its
-		// quota). The person must be told, the typed text must stay on screen, and the stored copy must stay whole.
-		const kept = (await k.storedDecks())[`Decks/${a.id}.md`];
-		const put = IDBObjectStore.prototype.put;
-		IDBObjectStore.prototype.put = function (...args) {
-			if (this.transaction.db.name === 'lattice-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
-			return put.apply(this, args);
-		};
-		const setItem = Storage.prototype.setItem;
-		Storage.prototype.setItem = function (key, value) {
-			if (String(key).startsWith('lattice-studio-src-')) throw new DOMException('injected full disk', 'QuotaExceededError');
-			return setItem.call(this, key, value);
-		};
-		const refused = `Typed while the disk was full ${stamp}.`;
-		try {
-			await k.type(`\n- ${refused} ${'more words '.repeat(25)}`);
-			await k.until(() => k.noticed(/storage is full/i), 30000, 'the "storage is full" notice');
-			const whole = (await k.storedDecks())[`Decks/${a.id}.md`] === kept;
-			k.step('J5 full storage: the person is told, the text stays on screen, the stored copy stays whole', k.deckText().includes(refused) && whole, whole ? '' : 'the stored copy changed');
-		} finally {
-			IDBObjectStore.prototype.put = put;
-			Storage.prototype.setItem = setItem;
-		}
-		// Room again: take the refused line out and let the deck save, so the reload half starts from a saved deck A.
-		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
-		if (view) {
-			const text = view.state.doc.toString();
-			const at = text.indexOf(`\n- ${refused}`);
-			if (at >= 0) view.dispatch({ changes: { from: at, to: text.length } });
-		}
-		await k.saved('deck A after storage came back');
+		const extra = await body(journeysKit(result));
 		result.ok = true;
-		return { ...result, deck: a, deleted: b.renamed, imported };
+		return { ...result, ...extra };
 	} catch (e) {
 		result.error = String(e?.message ?? e);
 		return result;
 	}
 }
 
-/** The second tab (J5 two tabs): it opens on deck A, shows its sentence, and types one of its own. */
-async function latticeJourneysSecondTab(a) {
-	const result = { ok: false, steps: [], ua: navigator.userAgent, width: innerWidth };
-	const k = journeysKit(result);
+/** J4: two new decks; rename the second, switch back to the first, delete the second. The first must not change. */
+async function journeysDecks(k, a, b) {
+	a.id = await k.newDeck(a.title, `- ${a.said}`);
+	k.step('J4 a new deck holds what was typed in it', k.deckText().includes(a.said));
+	b.id = await k.newDeck(b.title, '- the deck to rename and delete');
+	k.step('J4 a second new deck is a different deck', b.id !== a.id, `${a.id} vs ${b.id}`);
+	// Rename asks through window.prompt, which WebDriver cannot answer from inside the page: answer it here.
+	const prompt = window.prompt;
+	window.prompt = () => b.renamed;
 	try {
+		await k.pick(/^Rename/, 'the Rename item');
+		await k.until(() => (k.switcher()?.textContent ?? '').includes(b.renamed), 10000, 'the renamed title');
+	} finally {
+		window.prompt = prompt;
+	}
+	k.step('J4 rename shows the new title in the switcher', true);
+	await k.pick(new RegExp(escapeRe(a.title)), `the ${a.title} item`);
+	await k.until(() => k.activeId() === a.id && k.deckText().includes(a.said), 15000, 'deck A to open with its sentence');
+	k.step('J4 switching back opens deck A with its sentence', true);
+	const before = await k.storedDecks();
+	await k.openSwitcher();
+	(await k.until(() => document.querySelector(`button[aria-label="Delete ${b.renamed}"]`), 5000, 'the delete button')).click();
+	await k.until(() => k.noticed(/Deleted “|Deck deleted/), 10000, 'the delete notice');
+	await k.closeMenu();
+	const intact = (await k.storedDecks())[`Decks/${a.id}.md`] === before[`Decks/${a.id}.md`];
+	k.step('J4 deleting another deck leaves the open deck as it was', intact && k.deckText().includes(a.said), intact ? '' : 'deck A changed in the store');
+}
+
+/** Open the Library the way this layout does (as library-probe.js does): its one import takes pictures. */
+async function journeysOpenLibrary(k) {
+	if (document.querySelector('[data-testid="library-import-input"]')) return;
+	const btn = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(k.visible);
+	const how = await k.until(() => (btn('Open Library') ? 'toolbar' : btn('Menu') ? 'menu' : btn('More controls') ? 'more' : null), 15000, 'a way into the Library');
+	if (how === 'toolbar') return btn('Open Library').click();
+	if (how === 'menu') btn('Menu').click();
+	else btn('More controls').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true }));
+	const entry = await k.until(() => [...document.querySelectorAll('[role="dialog"][data-state="open"] button, [role="menuitem"]')].find((x) => k.visible(x) && (x.textContent ?? '').trim().startsWith('Library')), 15000, 'the Library entry');
+	entry.click();
+}
+
+/** J7: import a deck (it opens), go back to deck A, then import a picture into the Library. */
+async function journeysImports(k, a, imported, stamp) {
+	const deckInput = document.querySelector('[data-testid="deck-import-input"]');
+	k.step('J7 the deck import input is there', !!deckInput);
+	k.pickFiles(deckInput, [new File([`# ${imported}\n\n- imported on the device\n`], 'journey.md', { type: 'text/markdown' })]);
+	await k.until(() => k.deckText().includes(imported), 20000, 'the imported deck to open');
+	k.step('J7 an imported deck opens with its text', true);
+	await k.pick(new RegExp(escapeRe(a.title)), `the ${a.title} item`);
+	await k.until(() => k.activeId() === a.id, 15000, 'deck A again');
+	await journeysOpenLibrary(k);
+	const photoInput = await k.until(() => document.querySelector('[data-testid="library-import-input"]'), 30000, 'the Library import input');
+	k.pickFiles(photoInput, [new File([JOURNEY_PNG], `journey-${stamp}.png`, { type: 'image/png' })]);
+	await k.until(() => k.noticed(new RegExp(`journey-${stamp}|Imported|Added`)), 20000, 'the picture to arrive');
+	k.step('J7 a picture imports', true);
+}
+
+/** A visible button in the Share sheet whose text starts with `re`. */
+const sheetButton = (k, re) => [...document.querySelectorAll('[role="dialog"] button')].find((x) => k.visible(x) && re.test(x.textContent ?? ''));
+
+/**
+ * J8: Share → PDF → Download PDF. iOS hands the file to the share sheet (download-ios.js), which WebDriver cannot drive,
+ * so record what the page hands over (the file given to navigator.share, or the blob behind a download link).
+ */
+async function journeysPdf(k) {
+	const handed = [];
+	const saved = { share: navigator.share, canShare: navigator.canShare, createUrl: URL.createObjectURL };
+	navigator.share = async (d) => {
+		handed.push(...(d?.files ?? []));
+	};
+	navigator.canShare = () => true;
+	URL.createObjectURL = (blob) => {
+		handed.push(blob);
+		return saved.createUrl.call(URL, blob);
+	};
+	try {
+		(await k.until(() => [...document.querySelectorAll('button')].find((x) => k.visible(x) && (x.getAttribute('aria-label') === 'Share' || x.textContent?.trim() === 'Share')), 15000, 'the Share button')).click();
+		(await k.until(() => sheetButton(k, /^PDF/), 15000, 'the PDF row')).click();
+		(await k.until(() => sheetButton(k, /^Download PDF/), 15000, 'Download PDF')).click();
+		const pdf = await k.until(() => {
+			// When the tap no longer counts, the Studio offers a "Save" to tap (download-ios.js `offerBehindToast`).
+			const again = [...document.querySelectorAll('button')].find((x) => k.visible(x) && /^(Save|Share|Open)( PDF)?$/.test(x.textContent?.trim() ?? ''));
+			if (again && !handed.length) again.click();
+			return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
+		}, 120000, 'the PDF to be handed over');
+		const head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 5).arrayBuffer()));
+		k.step('J8 the Studio builds a PDF', head === '%PDF-', `${head} · ${pdf.size} bytes`);
+	} finally {
+		Object.assign(navigator, { share: saved.share, canShare: saved.canShare });
+		URL.createObjectURL = saved.createUrl;
+		// Close the sheet: Escape, which Radix hears on the document, then its Back control if it is still up.
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+		const up = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => k.visible(d) && /Download PDF|All formats/.test(d.textContent ?? ''));
+		if (up()) sheetButton(k, /Back to Deck/)?.click();
+		await k.until(() => !up(), 10000, 'the Share sheet to close');
+	}
+}
+
+/**
+ * J5 full storage: the store's writes are refused, as a full disk refuses them (injected: no browser lets a page set its
+ * quota). The person must be told, the typed text must stay on screen, and the stored copy must stay whole. Then room
+ * again: the refused line goes and deck A saves, so the reload half starts from a saved deck.
+ */
+async function journeysFullStorage(k, a, stamp) {
+	const kept = (await k.storedDecks())[`Decks/${a.id}.md`];
+	const put = IDBObjectStore.prototype.put;
+	const setItem = Storage.prototype.setItem;
+	const full = () => {
+		throw new DOMException('injected full disk', 'QuotaExceededError');
+	};
+	IDBObjectStore.prototype.put = function (...args) {
+		return this.transaction.db.name === 'lattice-vault' ? full() : put.apply(this, args);
+	};
+	Storage.prototype.setItem = function (key, value) {
+		return String(key).startsWith('lattice-studio-src-') ? full() : setItem.call(this, key, value);
+	};
+	const refused = `Typed while the disk was full ${stamp}.`;
+	try {
+		await k.type(`\n- ${refused} ${'more words '.repeat(25)}`);
+		await k.until(() => k.noticed(/storage is full/i), 30000, 'the "storage is full" notice');
+		const whole = (await k.storedDecks())[`Decks/${a.id}.md`] === kept;
+		k.step('J5 full storage: the person is told, the text stays on screen, the stored copy stays whole', k.deckText().includes(refused) && whole, whole ? '' : 'the stored copy changed');
+	} finally {
+		IDBObjectStore.prototype.put = put;
+		Storage.prototype.setItem = setItem;
+	}
+	const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
+	const at = view ? view.state.doc.toString().indexOf(`\n- ${refused}`) : -1;
+	if (at >= 0) view.dispatch({ changes: { from: at, to: view.state.doc.length } });
+	await k.saved('deck A after storage came back');
+}
+
+/** The first half: J1, J4, J7, J8 and J5 full storage. Leaves deck A open, its sentence saved. */
+function latticeJourneysProbe() {
+	const stamp = Date.now().toString(36);
+	const a = { title: `Journey A ${stamp}`, said: `Typed on the device ${stamp}.` };
+	const b = { title: `Journey B ${stamp}`, renamed: `Journey B renamed ${stamp}` };
+	const imported = `Imported journey ${stamp}`;
+	return journeysRun(async (k) => {
+		await latticeShowDeckEditor();
+		k.step('J1 the Studio opens and shows the deck editor', true);
+		await journeysDecks(k, a, b);
+		await journeysImports(k, a, imported, stamp);
+		await journeysPdf(k);
+		await journeysFullStorage(k, a, stamp);
+		return { deck: a, deleted: b.renamed, imported };
+	});
+}
+
+/** The second tab (J5 two tabs): it opens on deck A, shows its sentence, and saves one of its own. */
+function latticeJourneysSecondTab(a) {
+	return journeysRun(async (k) => {
 		await latticeShowDeckEditor();
 		await k.until(() => k.activeId() === a.id && k.deckText().includes(a.said), 30000, 'the second tab to open deck A with its sentence');
 		k.step('J5 a second tab opens the same deck with its text', true);
@@ -309,19 +294,26 @@ async function latticeJourneysSecondTab(a) {
 		await k.type(`\n- ${said}`);
 		await k.saved('the second tab’s sentence');
 		k.step('J5 the second tab saves what it typed', true);
-		result.ok = true;
-		return { ...result, said };
-	} catch (e) {
-		result.error = String(e?.message ?? e);
-		return result;
-	}
+		return { said };
+	});
+}
+
+/**
+ * Back in the first tab: it must show what the second tab saved before anyone reloads it, as
+ * docs/e2e/typed-text-invariant.spec.ts waits too. A reload before that sync is a different, rarer case (a stale tab
+ * saving over a newer save), recorded by studio-watch, not tested here.
+ */
+function latticeJourneysSeen(said) {
+	return journeysRun(async (k) => {
+		await k.until(() => k.deckText().includes(said), 30000, 'the first tab to show the second tab’s sentence');
+		k.step('J5 the first tab shows what the second tab typed', true);
+		await k.saved('deck A with both tabs’ text');
+	});
 }
 
 /** After a real reload of the first tab: nothing typed was lost, the deleted deck stayed gone, the import stayed. */
-async function latticeJourneysAfterReload(run) {
-	const result = { ok: false, steps: [], ua: navigator.userAgent, width: innerWidth };
-	const k = journeysKit(result);
-	try {
+function latticeJourneysAfterReload(run) {
+	return journeysRun(async (k) => {
 		await latticeShowDeckEditor();
 		await k.until(() => k.activeId() === run.deck.id, 30000, 'deck A to reopen');
 		k.step('J2 deck A reopens after the reload', true);
@@ -332,10 +324,5 @@ async function latticeJourneysAfterReload(run) {
 		await k.closeMenu();
 		k.step('J4 the deleted deck stayed deleted', !items.some((t) => t.includes(run.deleted)), items.join(' | '));
 		k.step('J7 the imported deck is still there', items.some((t) => t.includes(run.imported)), items.join(' | '));
-		result.ok = true;
-		return result;
-	} catch (e) {
-		result.error = String(e?.message ?? e);
-		return result;
-	}
+	});
 }

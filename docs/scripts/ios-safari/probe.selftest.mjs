@@ -734,7 +734,7 @@ if (process.env.PROBE === 'journeys') {
 	const context = await browser.newContext(devices['iPhone 15 Pro']);
 	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://lattice.style), and it is
 	// back after the reload without being added again.
-	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysSecondTab, latticeJourneysAfterReload });`);
+	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysSecondTab, latticeJourneysSeen, latticeJourneysAfterReload });`);
 	const open = async () => {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
@@ -749,6 +749,7 @@ if (process.env.PROBE === 'journeys') {
 		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), first.deck);
 		report('iPhone-sized', 'journeys-probe.js second tab', second);
 		await tab.close();
+		report('iPhone-sized', 'journeys-probe.js first tab sees it', await page.evaluate((said) => globalThis.latticeJourneysSeen(said), second.said));
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		// FAIL_ARM=lost-text: the reload half looks for a sentence nobody typed, as it would if the store had dropped it.
 		// It must fail at "J2 the sentence typed before the reload survived" (HARD RULE #34's failing arm).

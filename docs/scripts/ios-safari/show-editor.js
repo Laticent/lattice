@@ -128,3 +128,46 @@ function latticeBootReport() {
 function latticeFallbacks() {
 	return (window.__latticeWatched || []).filter((s) => /measured split (failed|did not load|did not finish)|structural split did not load|splitForPreview ran before splitReady/.test(s));
 }
+
+/**
+ * THE PROBE BASICS, shared like `latticeShowDeckEditor` (undo-probe.js and journeys-probe.js build their kits on it):
+ * `step` records a named check and throws on a failed one; `until` waits for a signal with a deadline that names it;
+ * `visible` skips the inert pre-paint skeleton's look-alikes; `deckText` reads the editor's own document; `focusEnd` shows
+ * the editor and puts the caret at its end (it may find no caret while a panel holds the page: the caller checks).
+ */
+globalThis.latticeProbeBasics = function latticeProbeBasics(result) {
+	const step = (name, pass, detail) => {
+		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
+		if (!pass) throw new Error(`${name}: ${detail}`);
+	};
+	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	const until = async (fn, ms, what) => {
+		const t0 = Date.now();
+		for (;;) {
+			const v = await fn();
+			if (v) return v;
+			if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`);
+			await sleep(100);
+		}
+	};
+	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+	const deckText = () => {
+		const e = document.querySelector('[aria-label="Deck source"]');
+		if (e instanceof HTMLTextAreaElement) return e.value;
+		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
+		return view ? view.state.doc.toString() : (e?.innerText ?? '');
+	};
+	const focusEnd = async () => {
+		const el = await globalThis.latticeShowDeckEditor();
+		el.focus();
+		if (el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
+		else {
+			const sel = getSelection();
+			sel.selectAllChildren(el);
+			if (sel.rangeCount) sel.collapseToEnd();
+		}
+		await sleep(50);
+		return el;
+	};
+	return { step, sleep, until, visible, deckText, focusEnd };
+};

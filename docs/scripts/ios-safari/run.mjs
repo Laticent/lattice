@@ -1559,6 +1559,14 @@ async function runFontCacheProbe(id) {
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: last?.ua, width: last?.width, steps };
 }
 
+/** Run `call`, an expression that returns a probe's result promise, in the page after `source`: one execute/async. */
+function callProbe(id, source, call) {
+	return wd('POST', `/session/${id}/execute/async`, {
+		script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+		args: [],
+	});
+}
+
 /**
  * The journeys probe (journeys-probe.js, PROBE=journeys): the core journeys that lose a person's work, on this device. The
  * first half in a fresh Studio (decks, import, PDF, full storage); then a SECOND WebDriver window on the same Studio,
@@ -1567,11 +1575,7 @@ async function runFontCacheProbe(id) {
  */
 async function runJourneysProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
-	const run = (call) =>
-		wd('POST', `/session/${id}/execute/async`, {
-			script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-			args: [],
-		});
+	const run = (call) => callProbe(id, source, call);
 	const first = await studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe');
 	if (!first.ok) return first;
 	const home = await wd('GET', `/session/${id}/window`);
@@ -1581,12 +1585,14 @@ async function runJourneysProbe(id) {
 	const second = await run(`latticeJourneysSecondTab(${JSON.stringify(first.deck)})`);
 	await wd('DELETE', `/session/${id}/window`);
 	await wd('POST', `/session/${id}/window`, { handle: home });
+	const seen = await run(`latticeJourneysSeen(${JSON.stringify(second.said ?? '')})`);
 	await wd('POST', `/session/${id}/refresh`, {});
 	const third = await run(`latticeJourneysAfterReload(${JSON.stringify({ ...first, second: second.said })})`);
-	const steps = [...first.steps, ...(second.steps || []).map((s) => ({ ...s, name: `second tab · ${s.name}` })), ...(third.steps || []).map((s) => ({ ...s, name: `after reload · ${s.name}` }))];
+	const halves = [second, seen, third];
+	const steps = [...first.steps, ...(second.steps || []).map((s) => ({ ...s, name: `second tab · ${s.name}` })), ...(seen.steps || []), ...(third.steps || []).map((s) => ({ ...s, name: `after reload · ${s.name}` }))];
 	const failed = steps.filter((s) => !s.pass);
-	const ok = !!second.ok && !!third.ok && failed.length === 0;
-	return { ok, error: ok ? undefined : [second.error, third.error, ...failed.map((s) => s.name)].filter(Boolean).join('; '), ua: first.ua, width: first.width, steps };
+	const ok = halves.every((h) => h.ok) && failed.length === 0;
+	return { ok, error: ok ? undefined : [...halves.map((h) => h.error), ...failed.map((s) => s.name)].filter(Boolean).join('; '), ua: first.ua, width: first.width, steps };
 }
 
 /**
@@ -1596,11 +1602,7 @@ async function runJourneysProbe(id) {
  */
 async function runUndoProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
-	const run = (call) =>
-		wd('POST', `/session/${id}/execute/async`, {
-			script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-			args: [],
-		});
+	const run = (call) => callProbe(id, source, call);
 	const first = await studioPage(id, 'undo-probe.js', 'latticeUndoProbe');
 	if (!first.ok) return first;
 	await wd('POST', `/session/${id}/refresh`, {});
