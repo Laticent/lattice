@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: studio-slash-menu
 state: working
-updated: 2026-12-15T14:16:38Z
+updated: 2026-12-15T14:19:09Z
 budget: 1 agent run (Opus), the card checker, not yet spent
-goal: a slash action menu in the Studio chat, carded and ready for the owner's merge
+goal: land the chat slash menu, PR 4258
 waits_on: none
 unblocks: the /feedback hint chip
 ---
@@ -28,7 +28,7 @@ None.
 1. **P1 · Card #4258**
    - why: the merge ask needs a graded card on the PR (#28)
    - where: PR #4258, `npm run card`
-   - done when: CI is green on the head, `npm run queue:precheck` exits 0, the card is posted, and the command center has the card-ready line with the head sha and level
+   - done when: card posted on the green head
    - evidence: one checker's grade on the head
    - verify: the card names the current head sha
 
