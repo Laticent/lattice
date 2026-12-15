@@ -344,9 +344,10 @@ itself**; the command center's own word is a request (rule 10). Where the owner'
   1. **The sender is the command center**: the page shows exactly one live session tagged
      `command-center`, it is the one named, and it has no `origin:desk-*` tag. A live command center is
      among the newest 100.
-  2. **A person typed the turn**: a `user` turn whose `message.content` is plain text, with
-     `client_platform`, and no `origin`, `isSynthetic`, `tool_result_meta`, `tool_use_result` or
-     `parent_tool_use_id` (`text_not_typed` is ignored). Relayed messages, subagent reports and wakes never
+  2. **A person typed the turn**: a `user` turn whose `message.content` is plain text (a string, or a
+     list made only of text blocks, joined by line breaks; the iOS client has sent both), with
+     `client_platform`, and no `origin`, `isSynthetic`, `tool_result_meta`, `tool_use_result`,
+     `isMeta`, `isCompactSummary`, `isVisibleInTranscriptOnly` or `parent_tool_use_id` (`text_not_typed` is ignored). Relayed messages, subagent reports and wakes never
      took this shape in the reads so far (shapes: the decision record, §Event shapes); a read that shows
      otherwise reopens this check. Only the iOS form has been read: a typed turn lacking `client_platform`
      fails, and the receiver asks the owner in its own chat. The merge gate's transcript shows a typed turn

@@ -1,70 +1,22 @@
-import { rm } from 'node:fs/promises';
-import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
-import { appendToEditor, deckEditorText as editorText, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { expect, type Page } from '@playwright/test';
+import { capQuotaAtUsage } from './storage-quota';
+import { expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { deckEditorText, onVault, test, type } from './vault-profile';
 
 // Vault slice 3 on real engines: deck text moves from localStorage into the storage vault, survives a reload from
 // the vault alone, merges across two tabs, moves back on the undo path, and a full disk shows a notice
 // (engineering/decisions/2026-11-28-vault-slice-3-as-built.md). Every wait is on a signal (#32).
 //
-// A PERSISTENT PROFILE PER TEST, as vault.spec.ts explains: WebKit refuses OPFS in an ephemeral context.
+// A PERSISTENT PROFILE PER TEST (vault-profile.ts): WebKit refuses OPFS in an ephemeral context.
 // The full disk is REAL on Chromium (a CDP quota override) and INJECTED on WebKit and Firefox (see that test).
 // `webkit-phone` is Linux WebKit at an iPhone's size, NOT iOS: iOS Safari stays UNVERIFIED.
 
-const test = base.extend<{ profile: BrowserContext }>({
-	profile: async ({ playwright, browserName, baseURL }, use, testInfo) => {
-		const u = testInfo.project.use;
-		const dir = testInfo.outputPath('profile');
-		const ctx = await playwright[browserName].launchPersistentContext(dir, {
-			baseURL,
-			viewport: u.viewport,
-			userAgent: u.userAgent,
-			deviceScaleFactor: u.deviceScaleFactor,
-			isMobile: u.isMobile,
-			hasTouch: u.hasTouch,
-		});
-		// A persistent context takes no storageState, so set the config's notice pin here: notices are logged, not drawn.
-		await ctx.addInitScript(() => {
-			try {
-				localStorage.setItem('lattice-notices', 'record');
-			} catch {
-				// about:blank has no localStorage.
-			}
-		});
-		await use(ctx);
-		await ctx.close();
-		await rm(dir, { recursive: true, force: true });
-	},
-});
 test.describe.configure({ timeout: 180_000 });
 
 const ID = 'e2e-vault';
 const DECK = '# Vault deck\n\n- first line\n';
-/** On a phone the editor sits behind the Edit tab (one pane at a time) and may open in Compose: show the Markdown
- *  source before reading or typing. */
-async function showEditor(page: Page): Promise<void> {
-	if (await page.getByLabel('Deck source').isVisible()) return;
-	const tab = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await tab.count()) await tab.first().click();
-	const source = page.getByRole('button', { name: 'Markdown source', exact: true });
-	if (!(await page.getByLabel('Deck source').isVisible()) && (await source.count())) await source.first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-}
-async function deckEditorText(page: Page): Promise<string | null> {
-	await showEditor(page);
-	return editorText(page);
-}
-async function type(page: Page, text: string): Promise<void> {
-	await showEditor(page);
-	await appendToEditor(page, text);
-}
 const ls = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
-/** The shipped direction: the fixture keeps decks in localStorage unless a spec says `vault` first. */
-async function onVault(page: Page): Promise<void> {
-	await page.addInitScript(() => {
-		if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
-	});
-}
 /** A deck stored the pre-slice-3 way, opened as the active deck; the move takes it in on this load. */
 async function seedLegacyDeck(page: Page): Promise<void> {
 	await onVault(page);
@@ -183,9 +135,7 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 		await moved(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
-			const cdp = await profile.newCDPSession(page);
-			const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
-			await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(page.url()).origin, quotaSize: usage });
+			await capQuotaAtUsage(profile, page);
 		} else {
 			// INJECTED on WebKit and Firefox: neither gives Playwright a quota control. Firefox keeps a 10 GiB quota whatever
 			// `dom.quotaManager.temporaryStorage.fixedLimit` says (measured 2026-11-28, three profiles), so the vault index's

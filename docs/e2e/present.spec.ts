@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
 });
 
-test('present navigates through slides and exits on Escape', async ({ page }) => {
+test('present navigates through slides and exits on Escape @journey-9', async ({ page }) => {
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog.getByText(`1 / ${total}`, { exact: true })).toBeVisible();
 

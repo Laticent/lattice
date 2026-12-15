@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
-import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, computedUrlSpans, createImageFailureLog, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
+import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, computedUrlSpans, createImageFailureLog, handoutWords, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
 
 // The rasterize → assemble split (item 1 of 2026-06-14-deck-print-styling.md).
 // `rasterizeDeckImages` needs a real browser rasterizer (html-to-image), so it is
@@ -102,20 +102,52 @@ describe('assembleSheetPdf — place cached images on a paper sheet', () => {
 		expect(pageCount(text)).toBe(2);
 	});
 
-	it('handout mode → one slide + its notes per page (nup ignored)', async () => {
-		// Content streams are compressed, so the note TEXT isn't greppable here — its
-		// rendering is verified by decoding the real PDF on the live surface (HARD RULE #23).
-		// This pins the page structure: always one slide per page, even with nup:4, and a
-		// short-notes deck doesn't throw (the empty-note placeholder path runs for slide 2).
-		const imgs = [PNG, PNG, PNG];
-		const notes = ['First slide note.', '', 'Third slide note here.'];
-		const text = await decode(await assembleSheetPdf(imgs, { w: 1280, h: 720 }, 'p', meta, {
-			sheet: { pageW: 816, pageH: 1056 }, pageFormat: 'png', handout: true, nup: 4, notes,
-		}));
-		expect(pageCount(text)).toBe(3);
-		// A4/Letter PORTRAIT MediaBox (816×0.75=612 wide, 1056×0.75=792 tall).
-		expect(mediaBoxes(text)[0]).toMatch(/612/);
-		expect(mediaBoxes(text)[0]).toMatch(/792/);
+});
+
+// THE PRINTED HANDOUT CARRIES `@handout` AND NOTHING ELSE (owner, 2026-12-14: "@handout ... should be the only source
+// for the notes in print"). A speaker note is the presenter's; `@say` and `@alt` have their own surfaces. This drives the
+// real four-notes kernel over a rendered deck holding all four, then draws the handout and reads back every string the
+// PDF writer was asked to draw. It fails if a speaker note, a say or an alt line ever reaches a printed page.
+describe('the printed handout never prints a speaker note', () => {
+	const html =
+		'<section data-lattice-slide="1"><h1>One</h1><!-- @note{SECRET speaker note} --><!-- @say{SPOKEN line} --><!-- @alt{ALT text} --><!-- @handout{READER words for slide one} --></section>' +
+		'<section data-lattice-slide="2"><h1>Two</h1><!-- @note{SECRET only a note} --></section>';
+
+	it('handoutWords reads the handout field only, empty where a slide has none', async () => {
+		expect(await handoutWords(html)).toEqual(['READER words for slide one', '']);
+	});
+
+	it('the handout writer draws those words and no speaker, say or alt text', async () => {
+		const pdfLib = await import('pdf-lib');
+		const { writeHandoutPdf } = await import('./handout-pdf.mjs');
+		const words = await handoutWords(html);
+		const S = pdfLib.StandardFonts;
+		const bytes = await writeHandoutPdf({
+			pdfLib, deckPdf: null, geom: { w: 1280, h: 720 }, sheet: { W: 612, H: 792 }, deckTitle: 'd',
+			slides: words.map((w, i) => ({ title: ['One', 'Two'][i], notes: w ? [w] : [] })),
+			faces: { note: S.Helvetica, title: S.TimesRomanBold, label: S.Courier, head: S.Helvetica },
+			colors: { ink: '#333', head: '#111', muted: '#666', rule: '#999', accent: '#555' },
+		});
+		// Every string the content streams draw (standard-font text is written as hex: <48656C6C6F> Tj).
+		const { inflateSync } = await import('node:zlib');
+		const doc = await pdfLib.PDFDocument.load(bytes);
+		let all = '';
+		for (const page of doc.getPages()) {
+			const c = page.node.Contents();
+			const streams = c instanceof pdfLib.PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+			for (const st of streams) {
+				const raw = Buffer.from((st as unknown as { getContents: () => Uint8Array }).getContents());
+				let body: string;
+				try {
+					body = inflateSync(raw).toString('latin1');
+				} catch {
+					body = raw.toString('latin1');
+				}
+				for (const m of body.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) all += `${Buffer.from(m[1], 'hex').toString('latin1')}\n`;
+			}
+		}
+		expect(all).toContain('READER words for slide one');
+		for (const leak of ['SECRET', 'SPOKEN', 'ALT text', 'No notes']) expect(all).not.toContain(leak);
 	});
 });
 

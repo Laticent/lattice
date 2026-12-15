@@ -59,5 +59,8 @@ pnpm-debug.log*
 # artifacts, and blob reports. Committed snapshot baselines (if any) live under
 # e2e/**-snapshots and are NOT ignored.
 playwright-report/
+playwright-report-phone/
 test-results/
+test-results-phone/
+test-results-live/
 blob-report/

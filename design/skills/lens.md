@@ -225,7 +225,11 @@ never five.
   the *sole* writer), `project.ts` (the read path + `lensEligibility` +
   `approvalHash` + the ladder: `lensKind` / `ladderRungs` / `lensEscapees` /
   `deeperLens`), `suggest.ts` (the 4 archetype rules), `validate.ts` (including
-  `validateLadder`, the containment check), `hash.ts`.
+  `validateLadder`, the containment check), `hash.ts`, `materialize.ts` (one view out as its own deck, with
+  `lensKeep`).
+- **The export**: `lib/core/lente-cut.mjs` (Lattice's cut: carried settings, definitions, the front-matter
+  allowlist; the Studio's view preview uses it too), `lib/export/lens-guard.js` (the position check), and
+  `--lens` in `lattice.js`.
 - **Studio integration**: `lens-archetypes.ts` (the archetype catalog),
   `workspace-lenses.ts`, `LensesPanel.tsx` (the human-in-the-loop UI),
   `lens-picker.tsx` / `PresentOverlay.tsx` (the reader switchers).
@@ -331,6 +335,41 @@ Programmatic read (host code): `parseLensRegistry(fm)` →
 
 ---
 
+## Sending one view as its own file
+
+A reader view in the Studio or the player **hides** slides; the file still holds them. To send a view to someone
+outside the room, export it on its own, and the other slides are **left out of the file**:
+
+```sh
+lattice deck.md board.pdf --lens brief
+```
+
+- **Only an approved, current view exports.** An unknown, staged, unapproved or empty view, or one whose slides
+  changed since approval, refuses with its reason and writes nothing. Approve it again in the Reader views panel.
+- **The preview is the file.** Previewing a view in the Studio shows the same deck the export writes, so what you
+  approve is what ships.
+- **Speaker notes and say lines stay home.** Add `--lens-notes` for the presenter's own copy.
+- **What carries over:** a `carry` setting on a left-out slide still reaches the slides after it, and a link
+  definition a kept slide uses is kept. The `lenses:` block, every slide's `lens` field, `author:` and any custom
+  front-matter key are dropped.
+- **A view can take whole sections, and a size of its own.** `select: { sections: ["Results"] }` takes every
+  slide of the sections those divider titles open; `layout: { size: square, split: rule }` renders the view at
+  that size. Both are written in the view's line under `lenses:`.
+- **Approval binds what readers see.** Approve records a `sha256v2:` hash over the view's slides, the settings
+  earlier slides pass into them, the deck's settings and every `<style>` block, and the view's resolved size. A
+  plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
+  A view approved before this reads "approved under the old rule" and offers Approve again.
+- **One file, every view.** `lattice deck.md deck.html --player --lenses all` holds every approved view
+  behind a view picker; each view is its own deck. The full deck goes only when named (`--lenses full,board`). The file holds them all, so send it only to people who may
+  read every view in it.
+- **Select a slide by a class, never by its position.** Dropping slides renumbers the rest, so
+  `section:nth-of-type(3)` lands on a different slide in the file: a hidden sentence shows, a confidential mark
+  vanishes. Put a class on the slide (`<!-- @meta{class=hushed} -->`) and select `section.hushed`. The export checks
+  for this: it renders the full deck and the view in a browser and refuses when a kept slide looks different.
+  It does not compare the text a pseudo-element draws when only a number in it changes, because page numbers do.
+
+---
+
 ## Ship checklist
 
 - [ ] `id` stable and referenced by every tag; only `label` edited over time.
@@ -357,7 +396,9 @@ Programmatic read (host code): `parseLensRegistry(fm)` →
 7. **Declaring a rung that does not nest** — a "deeper" that drops a slide the
    reader just read is the exact failure containment exists to prevent. If the two
    views merely overlap, they are cuts.
-8. **Confusing a lens with a theme/finish/mode** — a lens changes *which slides*,
+8. **Selecting a slide by position in deck CSS** (`section:nth-of-type(3)`): it moves to another slide once a
+   view drops slides. Select by a class on the slide.
+9. **Confusing a lens with a theme/finish/mode** — a lens changes *which slides*,
    never their look. (`tier:` short/standard/full is a separate, adjacent
    progressive-disclosure feature, not Lente.)
 

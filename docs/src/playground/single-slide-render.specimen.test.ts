@@ -195,7 +195,7 @@ describe('the specimen flag on the rendered frame (#1463)', () => {
 		expect(await srcdocFor(true)).not.toContain('data-lattice-diagrams');
 	});
 
-	it('does not disturb the rest of the document head — the theme style still carries its id', async () => {
+	it('does not disturb the rest of the document — the theme style still carries its id', async () => {
 		// The RESTYLE fast path finds the resident theme <style> by id; a malformed <html>
 		// tag would be a parse problem the flag has no business causing.
 		//
@@ -208,6 +208,7 @@ describe('the specimen flag on the rendered frame (#1463)', () => {
 		const doc = await srcdocFor(true);
 		expect(doc).toContain('<head><meta charset="utf-8">');
 		expect(doc).toContain('<style id="lattice-theme">');
-		expect(doc.indexOf('<style id="lattice-theme">')).toBeLessThan(doc.indexOf('</head>'));
+		// It opens <body>, ahead of the slide (#4194 moved it out of <head>; the shared-sheet suite pins why).
+		expect(doc.indexOf('<style id="lattice-theme">')).toBeLessThan(doc.indexOf('<article'));
 	});
 });

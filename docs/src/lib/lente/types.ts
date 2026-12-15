@@ -41,6 +41,23 @@ export interface LensDef {
 	/** Reader-eligibility marker: a CONTENT HASH ("sha256:…") written on human Approve. Absent (or
 	 *  mismatched at read) => a non-`full` lens is never projected to a reader. See ./hash. */
 	approved?: string;
+	/** Which slides, other than by tag (2026-12-11 note §3.2). Absent: today's tag membership. A v2 field. */
+	select?: LensSelect;
+	/** The size and split the lens renders at (§3.3). Absent: the deck's own, RESOLVED at approval. A v2 field. */
+	layout?: LensLayout;
+	/** Composed slides (§3.4), kept as written until Compose (slice 9) reads them; present, it needs a v2 approval. */
+	compose?: string;
+}
+
+/** `{ sections: [title…] }`: every slide of the sections those opener titles open (a derived pointer, never an id). */
+export interface LensSelect {
+	sections: string[];
+}
+
+/** The size and the split a lens renders at. The host's own words (Lattice: a `size:` name; `rule` or `headings`). */
+export interface LensLayout {
+	size?: string;
+	split?: string;
 }
 
 export interface LensRegistry {

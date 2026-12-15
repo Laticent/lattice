@@ -370,10 +370,13 @@ const TWO: Config = {
 };
 
 const passes = (kind: HubKind, cfg: Config, ops: fc.Arbitrary<Op>[], runs = RUNS, expectOne = true) => fc.assert(property(kind, cfg, ops, expectOne), { numRuns: runs });
-const fails = (label: string, kind: HubKind, cfg: Config, ops: fc.Arbitrary<Op>[], expectOne = true) => {
+// A failing arm runs its pinned counterexample first, then a seeded draw, so it goes red on run one whatever fast-check
+// draws (#32, #34). Each pinned sequence is fast-check's shrink, checked red on the broken hub in a fresh process.
+const ARM_SEED = 4190;
+const fails = (label: string, kind: HubKind, cfg: Config, ops: fc.Arbitrary<Op>[], pinned: Op[], expectOne = true) => {
 	let msg = '';
 	try {
-		fc.assert(property(kind, cfg, ops, expectOne), { numRuns: 300 });
+		fc.assert(property(kind, cfg, ops, expectOne), { examples: [[pinned]], seed: ARM_SEED, numRuns: 300 });
 	} catch (e) {
 		msg = String((e as Error).message).split('\n').find((l) => l.includes('Counterexample')) ?? 'threw';
 		const m = String((e as Error).message);
@@ -389,20 +392,20 @@ describe('scrolled stage — main world (editor, map, paged stage, scrolled stag
 	const aOps = [editOps[1], scrollOps[1], editOps[0]]; // insert-then-go, reflow, double press
 	it('hub: every view agrees, deferred moves survive no-op reports, one publication per move', () => passes(FIXED(), MAIN, ops));
 	it('fixed hub, editor subscribed last: same property', () => passes(FIXED(), { ...MAIN, editorLast: true }, ops));
-	it('FAILING ARM (a): any report cancels a deferred move or a waiting step', () => fails('(a)', FIXED({ clearOnAnyReport: true }), MAIN, aOps));
-	it('FAILING ARM (c): reportUnit ignores quiet', () => fails('(c)', FIXED({ loudQuiet: true }), MAIN, navOps));
-	it('FAILING ARM (b, basis): a queued report judged after another view moved the focus', () => fails('(b basis)', FIXED({ ignoreBasis: true }), { ...MAIN, editorLast: true }, ops));
+	it('FAILING ARM (a): any report cancels a deferred move or a waiting step', () => fails('(a)', FIXED({ clearOnAnyReport: true }), MAIN, aOps, [{ k: 'insertGo', c: 0 }]));
+	it('FAILING ARM (c): reportUnit ignores quiet', () => fails('(c)', FIXED({ loudQuiet: true }), MAIN, navOps, [{ k: 'mapGo', i: 3 }]));
+	it('FAILING ARM (b, basis): a queued report judged after another view moved the focus', () => fails('(b basis)', FIXED({ ignoreBasis: true }), { ...MAIN, editorLast: true }, ops, [{ k: 'key2', a: 'next' }]));
 });
 
 describe('(b) a stage that reports inside the delivery', () => {
 	it('hub: the last report wins', () => passes(FIXED(), SYNC_STAGE, navOps, RUNS, false));
-	it('FAILING ARM (b): reports judged the moment they are made', () => fails('(b)', FIXED({ eagerReports: true }), SYNC_STAGE, navOps, false));
+	it('FAILING ARM (b): reports judged the moment they are made', () => fails('(b)', FIXED({ eagerReports: true }), SYNC_STAGE, navOps, [{ k: 'mapGo', i: 2 }], false));
 });
 
 describe('two scrolled views', () => {
 	const ops = [...navOps, ...scrollOps];
 	it('hub: no ping-pong, one publication per move', () => passes(FIXED(), TWO, ops));
-	it('FAILING ARM: reportUnit ignores quiet → ping-pong', () => fails('ping-pong', FIXED({ loudQuiet: true }), TWO, navOps));
+	it('FAILING ARM: reportUnit ignores quiet → ping-pong', () => fails('ping-pong', FIXED({ loudQuiet: true }), TWO, navOps, [{ k: 'mapGo', i: 1 }]));
 });
 
 describe('scenario: five presses of next, scrolled stage + map', () => {

@@ -191,11 +191,11 @@ export function moveMediaIntoVault(deps: MoveDeps = {}): Promise<MoveReport> {
 						if (stored.byteLength !== bytes.byteLength || (await sha256(stored)) !== want) throw new Error('the vault stored different bytes');
 						const outcome = await swap(row, path, entry.id);
 						if (outcome === 'swapped') report.moved++;
-						else if (outcome === 'changed') await vault.remove(path).catch(() => {});
+						else if (outcome === 'changed') await vault.remove(path, { trash: false }).catch(() => {});
 					} catch {
 						// The row keeps its own bytes and still reads; the next start tries again.
 						report.failed++;
-						await vault.remove(path).catch(() => {});
+						await vault.remove(path, { trash: false }).catch(() => {});
 					}
 				}
 				markAttempt(false);
@@ -274,7 +274,9 @@ export function moveMediaOutOfVault(vaultIn?: Vault | null): Promise<MoveBackRep
 				// A Blob first, as `saveMedia` did; an ArrayBuffer where the engine refuses a Blob.
 				const back = await restoreRow(row.id, path, bytes, false).catch(() => restoreRow(row.id, path, bytes, true));
 				if (!back) continue;
-				await vault.remove(path).catch(() => {});
+				// One file can hold two records' bytes (media-store `saveMedia`, the same photo under two names): it goes
+				// once no record names it, so the second record still finds it on its own turn of this loop.
+				if (!(await rawRows()).some((r) => r.vault === path)) await vault.remove(path, { trash: false }).catch(() => {});
 				report.movedBack++;
 			} catch {
 				report.failed++;
@@ -317,6 +319,6 @@ export async function preMoveBackupZip(): Promise<Blob | null> {
 export function deletePreMoveBackup(): Promise<void> {
 	return withMediaLock('exclusive', async () => {
 		const v = await studioVault();
-		await v?.remove(BACKUP_PATH).catch(() => {});
+		await v?.remove(BACKUP_PATH, { trash: false }).catch(() => {});
 	});
 }

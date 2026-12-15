@@ -408,6 +408,7 @@ function run(w: World, op: Op) {
 	if (f.rev !== ix.rev) w.violations.push('focus expressed against an old revision');
 }
 
+const ARM_SEED = 4190;
 const property = (unsafe?: Unsafe) =>
 	fc.property(fc.array(opArb, { minLength: 1, maxLength: 30 }), (ops) => {
 		const w = makeWorld(unsafe);
@@ -424,12 +425,15 @@ describe('hub — model: every pane agrees after every action', () => {
 		fc.assert(property(), { numRuns: Number(process.env.FUOCO_RUNS || 300) });
 	});
 
+	// Each failing arm runs its pinned counterexample (fast-check's shrink) first, then a seeded draw, so it goes red on
+	// run one whatever fast-check draws (#32, #34).
 	it('FAILING ARM: delivering a pane its own moves breaks it', () => {
-		expect(() => fc.assert(property({ deliverOwnOrigin: true }), { numRuns: 300 })).toThrow();
+		expect(() => fc.assert(property({ deliverOwnOrigin: true }), { examples: [[[{ k: 'late' }]]], seed: ARM_SEED, numRuns: 300 })).toThrow();
 	});
 
 	it('FAILING ARM: accepting a stale report breaks agreement', () => {
-		expect(() => fc.assert(property({ acceptStale: true }), { numRuns: 300 })).toThrow();
+		const pinned: Op[] = [{ k: 'type', s: '\n\n---\n\n# New\n' }, { k: 'late' }];
+		expect(() => fc.assert(property({ acceptStale: true }), { examples: [[pinned]], seed: ARM_SEED, numRuns: 300 })).toThrow();
 	});
 
 	it('the outline the model runs on has the parts the cases assume', () => {
