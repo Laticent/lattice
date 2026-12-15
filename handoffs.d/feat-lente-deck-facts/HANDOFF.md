@@ -9,15 +9,15 @@ tags: []
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-15T03:56:55Z
+updated: 2026-12-15T06:25:55Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
-waits_on: the owner's answer on the speed gate;
+waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-All slices committed, and the post-#4137 slice too (d1cbf585): `lattice facts` and `lattice css` dispatched (css --lens), the deferred deletions done, plus docs and changeset. Next: the card checker, then the card.
+CI's first build (0398d1f8) failed three gates, all from this PR; 462aad58 fixes them: CJS default imports for prose-words in the Studio, the quality ratchet (one child-command table in lattice.js, parseArgs in facts/css, split complex functions; baseline blessed down only), and a route-budget.d entry for the Studio's +130 B. Local evidence so far: render slice green (1,872 tests), venue strict green, CI golden-diff "no visual changes". Next: CI green, then the checker and the card.
 
 ## Open questions
 None for the owner yet. As-built choices to record in the PR body and note §7 at the end:
@@ -26,7 +26,8 @@ None for the owner yet. As-built choices to record in the PR body and note §7 a
 - `proseWordCount` moved to lib/core/prose-words.js (lint and facts share one copy); variants come from a new generated seam, lib/core/component-variants.generated.js.
 - studio-store's slideCount stays (F4 named it): moving the Studio's startup count onto deck-facts would ship every facts reader at startup; it already reads Lente's pages.
 - style-loader `warm` stays (F5 named it): the facts estimate needs a module's tags too (the chart module wants the `svg` the engine draws), so it would stop prefetching charts that the class-word hint prefetches. A hint and an estimate answer different questions; replacing one with the other made prefetch worse.
-- Route budget: measure once before the card (docs/scripts/measure-route-base.sh); lente-host grew by the facts delegators only.
+- Route budget: CI measured +130 eager gzip bytes on the Studio route (lente-host, class-directive-scan, meta-door); declared in docs/route-budget.d/4141-lente-deck-facts.md.
+- Export bytes: only the `.lattice` manifest title moves (comment on the PR, before/after); the desk takes the merge question as the sign-off.
 
 ## Owner answers
 - The `type() + 4 watched facts` gate: "Split it (Recommended)". The keystroke keeps its own 4.5 ms, the facts' share gets 0.6 ms. Answered through the command center (session_01DPMMjEdJoA1BcdPpUq9DMd), relayed by the desk on 2026-12-14; applied in the bench and note §6.
