@@ -657,3 +657,37 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
       + 'stopped finding text at all');
   });
 });
+
+// THE QR CLOSING (closing-QR audit, 2026-12-15). A `qr` closing's code only exists when its payload bullet is
+// there, so the sweep reads the variant's own sample (`--variant qr`); the skeleton carries none and `.qr-tile`
+// matched 0 slides. The running header is the anchor: on `main` the closing centered its copy with a plain
+// `center`, so copy that outgrew a square slide spilled UP through the header while the overflow probe called
+// the slide fine (measured on main: clearance -28px at step 4, probe silent until step 7). The dock ships
+// `safe center`; put the plain `center` back and the same sweep must go red, or it proves nothing.
+const QR_ARGS = ['--variant', 'qr', '--anchor', 'header', '--family', 'square', '--front-matter', 'header: "Test header"',
+  '--max-drift', '9999', '--max', '12', '--json'];
+const QR_UNSAFE = 'section.closing.qr.qr.qr { justify-content: center; }';
+function sweepQr(extraArgs) {
+  const r = spawnSync(process.execPath, [TOOL, 'closing qr', ...QR_ARGS, ...extraArgs], {
+    cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, CHROME_PATH: resolveChrome() },
+  });
+  if (r.status === 2) assert.fail(`check-jank could not run (exit 2): ${r.stderr || r.stdout}`);
+  return parse(r);
+}
+
+describe('a qr closing keeps its copy out of the running header', { skip: skipWithoutChrome(resolveChrome()), timeout: TIMEOUT }, () => {
+  test('as shipped no step reaches the header; with a plain `center` the sweep goes red', () => {
+    const shipped = sweepQr([]);
+    assert.equal(shipped.rows.length, 12, 'the sweep did not render one slide per step');
+    assert.deepEqual(shipped.summary.anchorErrors, [], 'the header was unmeasurable on some slide');
+    assert.ok(shipped.rows.some((r) => r.lines >= 4), 'the heading never grew far enough to test anything');
+    assert.equal(shipped.summary.collision, null, 'a qr closing\'s copy reached the running header');
+    assert.equal(shipped.status, 0, 'a clean sweep must exit 0');
+
+    const unsafe = sweepQr(['--style', QR_UNSAFE]);
+    assert.equal(unsafe.rows.length, shipped.rows.length, 'the two sweeps must be the same experiment');
+    assert.ok(unsafe.summary.collision && unsafe.summary.collision.clearance < 0,
+      'with a plain `center` the rig found no header collision: it cannot fail');
+    assert.equal(unsafe.status, 1, 'a collision must exit 1');
+  });
+});

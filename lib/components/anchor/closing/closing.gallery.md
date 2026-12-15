@@ -30,8 +30,6 @@ Final slide. Dark canvas mirror of title.
 
 ## Leave a scannable takeaway behind.
 
-The payload bullet renders as a QR code sized for the back row.
-
 - https://laticent.io/components/closing
 - Scan to open `caption`
 

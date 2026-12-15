@@ -279,3 +279,18 @@ describe('fixes from the P4 checker', () => {
 		expect(await box.run('render_slide', JSON.stringify({ slide: 1 }))).toContain('the limit');
 	});
 });
+
+// suggest_feedback, the first kernel use case (lib/use-cases/suggest_feedback): it points the person to /feedback and
+// opens nothing, whatever they wrote, so a wrong call by the model costs them nothing (owner, 2026-12-15).
+describe('suggest_feedback — points to /feedback, never opens anything', () => {
+	it('tells the model to point to /feedback, and says nothing opened', async () => {
+		const tb = createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode: 'talk' });
+		const out = await tb.run('suggest_feedback', JSON.stringify({ summary: 'PDF export crashes' }));
+		expect(out).toMatch(/^Nothing opened and nothing was sent/);
+		expect(out).toMatch(/type \/feedback/);
+	});
+	it('an empty summary is refused by the kernel', async () => {
+		const tb = createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode: 'talk' });
+		expect(await tb.run('suggest_feedback', JSON.stringify({ summary: '   ' }))).toMatch(/nothing to suggest/);
+	});
+});

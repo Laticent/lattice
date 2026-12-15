@@ -491,6 +491,10 @@
       "class": "generated"
     },
     {
+      "path": "lib/use-cases/suggest_feedback/suggest_feedback.validate.mjs",
+      "class": "generated"
+    },
+    {
       "path": "lib/use-cases/preview_speech/preview_speech.validate.mjs",
       "class": "generated"
     },

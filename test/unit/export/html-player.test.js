@@ -1910,7 +1910,11 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// Re-blessed 2026-12-14 (#4137): the fullscreen button also hides when the document may not go fullscreen
 	// (`document.fullscreenEnabled === false`, as WebKit reports in the --lenses hand-over's sandboxed frame). One
 	// expression in the script; no markup or CSS moves.
-	assert.equal(sha, 'f11b76d5496895d0a2597a0000a69a5790bb1544159e5c5a51dff7270fdab22b', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-15 for the shared control layer (#4238, lib/ui/README.md), recomputed on top of #4137's re-bless; owner signed off the
+	// renders. The chrome CSS gains the layer's button and bar chunks (tokens
+	// inlined) and drops its own look rules and their hex fallbacks; the bar, its buttons and the nav arrows gain `class="lx-ctl"`
+	// hooks after their id. Behavior, keyboard and the script are unchanged; the rendered controls change by design.
+	assert.equal(sha, '96f3a57c300b2133f5a0c4b6c5710ab5517fd763cd6f0409e39ad0f9374977fa', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

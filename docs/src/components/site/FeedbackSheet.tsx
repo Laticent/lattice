@@ -1,23 +1,13 @@
-import { Bug, Check, Copy, Lightbulb, MessageCircleQuestion, MessageSquareHeart, MessageSquareText } from 'lucide-react';
+import { Check, Copy, MessageSquareHeart } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { PanelBody, PanelHeader, PanelSection, PanelSheet } from '@/components/ui/panel';
+import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
-import {
-	buildFeedbackIssueUrl,
-	captureFeedbackContext,
-	FEEDBACK_CATEGORIES,
-	type FeedbackCategory,
-	feedbackCategoryLabel,
-} from '@/lib/feedback-issue';
+import { buildFeedbackIssueUrl, captureFeedbackContext, feedbackIssueFits } from '@/lib/feedback-issue';
 
-const CATEGORY_ICON: Record<FeedbackCategory, React.ComponentType<{ className?: string }>> = {
-	bug: Bug,
-	idea: Lightbulb,
-	confusing: MessageCircleQuestion,
-	other: MessageSquareText,
-};
+// Only the Studio passes an error log, so the checkbox and its review box load there alone, never with the site header.
+const FeedbackAttachLog = React.lazy(() => import('./FeedbackAttachLog').then((m) => ({ default: m.FeedbackAttachLog })));
+
 
 /**
  * The one "send feedback" surface, shared by the sitewide header and the
@@ -30,6 +20,8 @@ export function FeedbackSheet({
 	onOpenChange,
 	area,
 	context,
+	prefill = '',
+	errorLog,
 }: {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
@@ -37,36 +29,62 @@ export function FeedbackSheet({
 	area?: string;
 	/** Extra diagnostic lines specific to the calling surface (e.g. the open deck's title). */
 	context?: Record<string, string>;
+	/** Text to start from: the words after `/feedback`, or the chat message that offered this popup. */
+	prefill?: string;
+	/**
+	 * The Studio's error log (lib/error-log.ts), loaded only when the person asks to attach it, so the popup's own
+	 * bundle stays lean. Omitted (the docs site), the popup offers no log.
+	 */
+	errorLog?: () => Promise<string>;
 }) {
-	const [category, setCategory] = React.useState<FeedbackCategory>('bug');
-	const [summary, setSummary] = React.useState('');
-	const [details, setDetails] = React.useState('');
-
-	// Reset to a blank form every time the sheet re-opens, so it never lands
-	// showing a stale draft from a previous report.
+	// ONE text box, kept simple on the owner's word (2026-12-15): what you write is the report; its first line is the
+	// issue's title. A draft survives closing the popup (Pentimento: a form you send keeps your draft); a prefill
+	// replaces it only when there is one.
+	const [text, setText] = React.useState('');
 	React.useEffect(() => {
-		if (open) {
-			setCategory('bug');
-			setSummary('');
-			setDetails('');
-		}
-	}, [open]);
+		if (open && prefill) setText(prefill);
+	}, [open, prefill]);
 
-	const canSubmit = summary.trim().length > 0 && details.trim().length > 0;
+	// ATTACH THE ERROR LOG (owner: "Attachable, with review"): off by default, and the person sees every word before
+	// it goes. Ticking it loads the log and shows it below; only then does it join the report. Unticked, nothing of it
+	// is read. The log is read fresh each time the box is ticked, so a later error is not missed.
+	const [attachLog, setAttachLog] = React.useState(false);
+	const [log, setLog] = React.useState<string | null>(null);
+	const [logFailed, setLogFailed] = React.useState(false);
+	// The log as it goes: FeedbackAttachLog cuts its oldest lines to fit GitHub's link limit, and shows exactly this.
+	const [fitted, setFitted] = React.useState<string | null>(null);
+	React.useEffect(() => {
+		setLog(null);
+		setFitted(null);
+		setLogFailed(false);
+		if (!attachLog || !errorLog) return;
+		let live = true;
+		errorLog().then(
+			(t) => live && setLog(t),
+			() => live && setLogFailed(true),
+		);
+		return () => {
+			live = false;
+		};
+	}, [attachLog, errorLog]);
+
+	const trimmed = text.trim();
+	const canSubmit = trimmed.length > 0;
+	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `trimmed` is a dependency on purpose, so the captured context (its time, the viewport) is as fresh as the text.
+	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context }), [area, context, trimmed]);
+	const withLog = React.useCallback((l: string) => `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${l}\n\`\`\`\n</details>`, [trimmed]);
+	const fits = React.useCallback((l: string) => feedbackIssueFits({ category: 'other', summary, details: withLog(l), context: diagnostics }), [summary, withLog, diagnostics]);
+	const details = attachLog && fitted !== null ? withLog(fitted) : trimmed;
 
 	// A real <a href> — not window.open() — so the click is a genuine browser
 	// navigation a popup blocker won't intercept, keyboard/middle-click/"open in
 	// new tab" all work, and there's a real URL to inspect before following it.
-	const feedbackUrl = React.useMemo(
-		() =>
-			buildFeedbackIssueUrl({
-				category,
-				summary: summary.trim(),
-				details: details.trim(),
-				context: captureFeedbackContext({ Area: area ?? 'Site', ...context }),
-			}),
-		[category, summary, details, area, context],
-	);
+	// A body too long for the link is cut there (feedback-issue.ts); the draft then stays, so the hint in the issue is true.
+	const cut = !feedbackIssueFits({ category: 'other', summary, details, context: diagnostics });
+	const feedbackUrl = React.useMemo(() => buildFeedbackIssueUrl({ category: 'other', summary, details, context: diagnostics, cutHint: 'Your full text is still in the feedback popup: open it again to copy the rest.' }), [summary, details, diagnostics]);
+	// What goes along besides the words, named truthfully: the surface's own context lines (the Studio's deck and theme).
+	const extras = Object.keys(context ?? {}).map((k) => k.toLowerCase());
 
 	// On a phone with the GitHub app installed, tapping a github.com link hands
 	// off to the app (iOS Universal Links / Android App Links) — and the app has
@@ -85,97 +103,68 @@ export function FeedbackSheet({
 			if (copyTimer.current) clearTimeout(copyTimer.current);
 			copyTimer.current = setTimeout(() => setCopied(false), 1600);
 		} catch {
-			/* clipboard unavailable (permissions/insecure context) — Continue on GitHub still works */
+			/* clipboard unavailable (permissions/insecure context) — Open on GitHub still works */
 		}
 	};
 
 	return (
 		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="md">
-			<PanelHeader
-				icon={<MessageSquareHeart />}
-				title="Send feedback"
-			/>
-			<PanelBody className="space-y-5">
-					{/* The lede the header used to carry. It belongs above the form it describes,
-					    not in a header where it wrapped to two lines and gave this panel a
-					    different height from its neighbors. */}
-					<p className="text-[13px] leading-snug text-[var(--text-muted)]">
-						You'll finish this on GitHub — we'll have it filled in for you, and you can look it over before it posts.
+			<PanelHeader icon={<MessageSquareHeart />} title="Send feedback" />
+			<PanelBody className="space-y-4">
+				<section className="space-y-1.5">
+					<label htmlFor="feedback-text" className="block text-[13px] font-semibold text-[var(--text-heading)]">
+						Feedback for the Lattice team
+					</label>
+					<p id="feedback-text-help" className="text-[12px] leading-snug text-[var(--text-muted)]">
+						Tell us what broke or what you'd like. Nothing is sent from here: it opens on GitHub, filled in, and you post it yourself.
 					</p>
-					<PanelSection label="Category">
-						<div className="grid grid-cols-2 gap-2">
-							{FEEDBACK_CATEGORIES.map((c) => {
-								const Icon = CATEGORY_ICON[c];
-								const active = category === c;
-								return (
-									<button
-										key={c}
-										type="button"
-										onClick={() => setCategory(c)}
-										aria-pressed={active}
-										className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-semibold ${
-											active
-												? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-												: 'border-border bg-background text-[var(--text-heading)] hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]'
-										}`}
-									>
-										<Icon className="size-4 shrink-0" />
-										{feedbackCategoryLabel(c)}
-									</button>
-								);
-							})}
-						</div>
-					</PanelSection>
-					<section className="space-y-1.5">
-						<label htmlFor="feedback-summary" className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-							Summary
-						</label>
-						<Input
-							id="feedback-summary"
-							value={summary}
-							onChange={(e) => setSummary(e.target.value)}
-							placeholder="One line — what happened, or what you'd like"
-							maxLength={120}
-						/>
-					</section>
-					<section className="space-y-1.5">
-						<label htmlFor="feedback-details" className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-							Details
-						</label>
-						<Textarea
-							id="feedback-details"
-							value={details}
-							onChange={(e) => setDetails(e.target.value)}
-							rows={5}
-							placeholder="What were you doing, what did you see, and what did you expect instead?"
-						/>
-					</section>
-					<p className="text-[11px] leading-relaxed text-muted-foreground">
-						Your page, viewport, and browser ride along automatically — you don't have to type them.
-					</p>
+					<Textarea
+						id="feedback-text"
+						aria-describedby="feedback-text-help"
+						value={text}
+						onChange={(e) => setText(e.target.value)}
+						rows={7}
+						placeholder="What were you doing, what happened, and what did you expect?"
+					/>
+				</section>
+				{errorLog && (
+					<React.Suspense fallback={null}>
+						<FeedbackAttachLog attach={attachLog} onAttach={setAttachLog} log={log} failed={logFailed} fits={fits} onFitted={setFitted} />
+					</React.Suspense>
+				)}
+				<p className="text-[11px] leading-relaxed text-muted-foreground">
+					Your page, screen size and browser go along so we can reproduce it{extras.length ? `, with the ${extras.join(' and ')} name${extras.length > 1 ? 's' : ''}` : ''}
+					{errorLog ? ', and the error log if you attach it' : ''}. GitHub shows all of it before you post.
+				</p>
+				{/* Cancel and the act itself (design/editorial.md §Studio buttons that commit): posting leaves the device, so it is
+				    named for what it does, never OK. Cancel closes and keeps the draft. */}
+				<div className="flex flex-col gap-2 sm:flex-row-reverse">
 					{canSubmit ? (
-						<div className="space-y-2">
-							<Button asChild className="w-full">
-								<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => onOpenChange(false)}>
-									Continue on GitHub
-								</a>
-							</Button>
-							<Button type="button" variant="outline" size="sm" className="w-full gap-1.5" onClick={copyLink}>
-								{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-								{copied ? 'Copied' : 'Copy link instead'}
-							</Button>
-							<p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-								If GitHub's app opens instead and looks empty — long-press “Continue on GitHub” above and choose “Open in Safari/Chrome,” or copy the link and paste it into your browser's address bar.
-							</p>
-						</div>
+						<Button asChild className="sm:flex-1">
+							<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => { if (!cut) setText(''); setAttachLog(false); onOpenChange(false); }}>
+								Open on GitHub
+							</a>
+						</Button>
 					) : (
-						<div className="space-y-1.5">
-							<Button type="button" className="w-full" disabled aria-disabled="true">
-								Continue on GitHub
-							</Button>
-							<p className="text-center text-[11px] text-muted-foreground">Add a summary and some details to continue.</p>
-						</div>
+						<Button type="button" className="sm:flex-1" disabled aria-disabled="true">
+							Open on GitHub
+						</Button>
 					)}
+					<Button type="button" variant="outline" className="sm:flex-1" onClick={() => onOpenChange(false)}>
+						Cancel
+					</Button>
+				</div>
+				{canSubmit && (
+					<div className="space-y-1.5">
+						<Button type="button" variant="ghost" size="sm" className="w-full gap-1.5" onClick={copyLink}>
+							{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+							{copied ? 'Copied' : 'Copy link instead'}
+						</Button>
+						<p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+							If GitHub's app opens instead and looks empty, copy the link and paste it into your browser's address bar.
+						</p>
+					</div>
+				)}
 			</PanelBody>
 		</PanelSheet>
 	);

@@ -24,7 +24,7 @@ import { ComposeView } from './ComposeView';
 // e2e/compose-toolbar-steady.spec.ts pins it across slides at three widths.
 
 const DECK = ['<!-- @meta{layout=title} -->\n\n# One\n\n`EYEBROW`\n\nbody one', '- alpha\n- beta\n\n| A | B |\n|---|---|\n| 1 | 2 |'].join('\n\n---\n\n');
-const ORDER = ['H1 heading', 'H2 section', '·e· eyebrow', '·s· subtitle', 'Key insight', 'Below-note'];
+const ORDER = ['H1 big title', 'H2 title', '·e· eyebrow', '·s· subtitle', 'Key insight', 'Below-note'];
 
 function caretIn(view: EditorView, slide: number, selector: string) {
 	const el = view.dom.querySelectorAll('.cs-slide')[slide].querySelector(selector) as Node;
