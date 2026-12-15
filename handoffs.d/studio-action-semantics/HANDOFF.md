@@ -6,9 +6,9 @@ pr: 4205
 role: worker
 desk: none
 tags: []
-line: studio-action-semantics
+line: action-semantics
 state: working
-updated: 2026-12-15T14:00:48Z
+updated: 2026-12-15T14:02:41Z
 budget: 0 agent runs (Opus)
 goal: "#4205 follows the #4212 Escape rule; re-card"
 waits_on: none
