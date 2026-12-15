@@ -64,6 +64,12 @@ export function readDraft(id: string, base: Required<DraftFields>): { t: number;
 	return Object.keys(fields).length ? { t: d.t, fields } : null;
 }
 
+/** The form's values to open with: the record's, with any draft for `id` laid over them, and when that draft was kept. */
+export function draftOver(id: string | undefined, base: Required<DraftFields>): { values: Required<DraftFields>; t: number | null } {
+	const d = id ? readDraft(id, base) : null;
+	return { values: { ...base, ...d?.fields }, t: d ? d.t : null };
+}
+
 export function dropDraft(id: string): void {
 	const all = load();
 	if (!(id in all)) return;

@@ -16,7 +16,6 @@ import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 	DropdownMenuSeparator, DropdownMenuTrigger,
@@ -103,6 +102,7 @@ import type { FindingFixState } from './coach/FindingCard';
 import { PHOTO_RULE, usePhotoContrast } from './coach/photo-contrast-watch';
 import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
+import { DeckRenameField } from './DeckRenameField';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
 import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt } from './deck-ops';
@@ -143,7 +143,8 @@ import { doneLessons, markOffered, wasOffered } from './lessons/progress';
 import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES } from './library/reserved-names';
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
-import { afterLeaveAsk } from './live/leave-ask';
+import { LeaveLiveDialog } from './live/LeaveLiveDialog';
+import { afterLeaveAsk, type LeaveAsk } from './live/leave-ask';
 import { liveColor } from './live/live-model';
 import { liveSourceBridge } from './live/live-source-bridge';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
@@ -3499,7 +3500,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// buttons that commit): it affects other people and cannot be undone. True when the caller may go on now; false when the
 	// question is up, and a yes ends or leaves the session, then runs `retry`, the same action again.
 	// `cancel`: what a "no" runs, for a caller that waits on the answer (the chat's Create).
-	const [leaveAsk, setLeaveAsk] = React.useState<{ q: { title: string; body: string; verb: string }; retry: () => void; cancel?: () => void } | null>(null);
+	const [leaveAsk, setLeaveAsk] = React.useState<LeaveAsk | null>(null);
 	function mayLeave(retry: () => void, cancel?: () => void): boolean {
 		const q = live.leaveQuestion();
 		if (!q) return true;
@@ -3860,11 +3861,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// emphasis and everything past the cap from their cover slide the moment they edited
 	// the name. The prompt also NAMES what it is about to rewrite, so a deck whose shelf
 	// name is deliberately not its cover doesn't look like Rename is aimed at the slide.
-	// RENAME IS AN INLINE FIELD (design/editorial.md §Studio buttons that commit): the switcher's title becomes a field
-	// holding that raw title. Enter or a tap elsewhere keeps it, Escape puts the old name back and writes nothing. It was a
-	// browser prompt, whose OK named nothing. The rename writes the deck's text, so Undo takes it back.
-	const [renaming, setRenaming] = React.useState<{ text: string; was: string; where: string } | null>(null);
-	const renameDone = React.useRef(false);
+	// Rename is an inline field in the bar (DeckRenameField.tsx); the rename writes the deck's text, so Undo takes it back.
+	const [renaming, setRenaming] = React.useState<{ start: string; where: string } | null>(null);
 	const renamePrompt = () => {
 		const cur = resolveTitle(source);
 		const where =
@@ -3875,17 +3873,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					: 'Names the deck';
 		// The menu closing must not hand focus back to the switcher: the field takes it.
 		keepMenuFocusRef.current = true;
-		renameDone.current = false;
-		const start = cur?.text ?? deckTitle;
-		setRenaming({ text: start, was: start, where });
+		setRenaming({ start: cur?.text ?? deckTitle, where });
 	};
-	const finishRename = (keep: boolean, refocus: boolean) => {
-		if (renameDone.current || !renaming) return;
-		renameDone.current = true;
-		const t = renaming.text;
+	const finishRename = (name: string | null, refocus: boolean) => {
 		setRenaming(null);
-		// Unchanged is not a rename: a deck with no title would otherwise store its shown name as a label, and say so.
-		if (keep && t.trim() !== renaming.was.trim()) renameActiveDeck(t);
+		if (name !== null) renameActiveDeck(name);
 		if (refocus) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-demo="deck-switcher"]')?.focus());
 	};
 	// A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit): the deck leaves the
@@ -9444,70 +9436,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    Write-and-up concern — which left a reader with a saved Read posture no route
 				    to their other decks at all, and made the row's left run change SHAPE on every
 				    dial step. */}
-				{renaming ? (
-					<Input
-						autoFocus
-						aria-label="Deck name"
-						aria-description={renaming.where}
-						title={renaming.where}
-						value={renaming.text}
-						onFocus={(e) => e.currentTarget.select()}
-						onChange={(e) => setRenaming({ ...renaming, text: e.target.value })}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter') {
-								e.preventDefault();
-								finishRename(true, true);
-							} else if (e.key === 'Escape') {
-								e.preventDefault();
-								e.stopPropagation();
-								finishRename(false, true);
-							}
-						}}
-						onBlur={() => finishRename(true, false)}
-						className={cn(BAR_CONTROL, 'min-w-0 max-w-[22rem] flex-[1_1_14rem] px-2.5 text-sm font-semibold')}
-						data-deck-rename
-					/>
-				) : (
-					deckSwitcher
-				)}
-				<Dialog
-					open={!!leaveAsk}
-					onOpenChange={(o) => {
-						if (o) return;
-						leaveAsk?.cancel?.();
-						setLeaveAsk(null);
+				<DeckRenameField rename={renaming} className={BAR_CONTROL} onDone={finishRename}>
+					{deckSwitcher}
+				</DeckRenameField>
+				<LeaveLiveDialog
+					ask={leaveAsk}
+					onClose={() => setLeaveAsk(null)}
+					onConfirm={(ask) => {
+						live.leaveNow();
+						ask.retry();
 					}}
-				>
-					<DialogContent alert data-live-leave>
-						<DialogHeader>
-							<DialogTitle>{leaveAsk?.q.title}</DialogTitle>
-							<DialogDescription>{leaveAsk?.q.body}</DialogDescription>
-						</DialogHeader>
-						<DialogFooter>
-							<Button
-								variant="outline"
-								onClick={() => {
-									leaveAsk?.cancel?.();
-									setLeaveAsk(null);
-								}}
-							>
-								Cancel
-							</Button>
-							<Button
-								variant="destructive"
-								onClick={() => {
-									const ask = leaveAsk;
-									setLeaveAsk(null);
-									if (!ask) return;
-									live.leaveNow();
-									ask.retry();
-								}}
-							>
-								{leaveAsk?.q.verb}
-							</Button>
-						</DialogFooter>
-					</DialogContent>
-				</Dialog>
+				/>
 
 				{/* RULE 2 of 3 — deck | dial, closing the identity band. The row's left-to-right
 				    reads as descending scope: which app, which deck, which view of it — and only

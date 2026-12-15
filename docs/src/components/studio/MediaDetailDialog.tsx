@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { draftTime, dropDraft, keepDraft, readDraft } from './library-drafts';
+import { draftOver, draftTime, dropDraft, keepDraft } from './library-drafts';
 import { useObjectUrl } from './MediaCard';
 import { isIsoDate, type MediaMetaPatch } from './media-edit';
 import { useBytesWhen } from './media-remote';
@@ -49,6 +49,45 @@ export function generatedName(n: string): boolean {
 function localToday(): string {
 	const d = new Date();
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "Unsaved draft from 3:42", with Discard: shown while the form opened on a kept draft. */
+function DraftNote({ at, onDiscard }: { at: number | null; onDiscard: () => void }) {
+	if (at === null) return null;
+	return (
+		<div role="status" className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-[var(--bg-alt)] px-3 py-1.5 text-xs" data-media-draft>
+			<span className="min-w-0 truncate">Unsaved draft from {draftTime(at)}</span>
+			<Button type="button" size="sm" variant="ghost" onClick={onDiscard}>
+				Discard
+			</Button>
+		</div>
+	);
+}
+
+type Fields = { name: string; caption: string; credit: string; taken: string };
+/**
+ * The leave paths of the details form keep its typing as a draft (library-drafts.ts): a close that is not Cancel or Save,
+ * the tab going away while it is open, and BACK ON A PHONE, which leaves the form like a tap outside (the owner,
+ * 2026-12-15; design/editorial.md §Studio buttons that commit). Returns `keep`, for the dialog's own close.
+ */
+function useLeaveKeepsDraft(id: string | undefined, open: boolean, base: Fields, now: Fields, onOpenChange: (open: boolean) => void) {
+	const latest = React.useRef({ id, open, base, now });
+	latest.current = { id, open, base, now };
+	const keep = React.useCallback(() => {
+		const l = latest.current;
+		if (l.id && l.open) keepDraft(l.id, l.base, l.now);
+	}, []);
+	React.useEffect(() => {
+		if (!open) return;
+		window.addEventListener('pagehide', keep);
+		return () => window.removeEventListener('pagehide', keep);
+	}, [open, keep]);
+	const isPhone = useIsPhone();
+	useOverlayBack(isPhone && open, () => {
+		keep();
+		onOpenChange(false);
+	});
+	return keep;
 }
 
 export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, aliasUse, onSave, aliasUseFailed, takenNames, onRemoveAlias, onUseNewName, onSuggest, returnFocusTo }: {
@@ -138,9 +177,8 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 		if (!open) return;
 		const start = { name: m?.name ?? '', caption: m?.caption ?? '', credit: m?.credit ?? '', taken: m?.taken ?? '' };
 		setBase(start);
-		const draft = id ? readDraft(id, start) : null;
-		const filled = { ...start, ...draft?.fields };
-		setDraftAt(draft ? draft.t : null);
+		const { values: filled, t } = draftOver(id, start);
+		setDraftAt(t);
 		setName(filled.name);
 		setCaption(filled.caption);
 		setCredit(filled.credit);
@@ -158,25 +196,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	React.useEffect(() => {
 		visit.current += 1;
 	}, [id, open]);
-	// The form as it stands, for the leave paths: a close that is not Cancel or Save, and the tab going away while it is open.
-	const latest = React.useRef({ id, open, base, now: { name, caption, credit, taken } });
-	latest.current = { id, open, base, now: { name, caption, credit, taken } };
-	const keep = React.useCallback(() => {
-		const l = latest.current;
-		if (l.id && l.open) keepDraft(l.id, l.base, l.now);
-	}, []);
-	React.useEffect(() => {
-		if (!open) return;
-		window.addEventListener('pagehide', keep);
-		return () => window.removeEventListener('pagehide', keep);
-	}, [open, keep]);
-	// BACK ON A PHONE leaves the form like a tap outside: it closes and keeps the draft (the owner, 2026-12-15; design/
-	// editorial.md §Studio buttons that commit). Without this the back gesture left the Studio with the form open.
-	const isPhone = useIsPhone();
-	useOverlayBack(isPhone && open, () => {
-		keep();
-		onOpenChange(false);
-	});
+	const keep = useLeaveKeepsDraft(id, open, base, { name, caption, credit, taken }, onOpenChange);
 	if (!m) return null;
 
 	/** Escape, a tap outside and the close button leave the form: keep what was typed. Cancel and Save do not come here. */
@@ -318,12 +338,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 							{url && unreadable && <PhotoPlaceholder className="h-[min(33dvh,160px)] w-full rounded-xl border border-border" />}
 						</div>
 
-						{draftAt !== null && (
-							<div role="status" className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-[var(--bg-alt)] px-3 py-1.5 text-xs" data-media-draft>
-								<span className="min-w-0 truncate">Unsaved draft from {draftTime(draftAt)}</span>
-								<Button type="button" size="sm" variant="ghost" onClick={discard}>Discard</Button>
-							</div>
-						)}
+						<DraftNote at={draftAt} onDiscard={discard} />
 
 						<div className="grid min-w-0 gap-2">
 							<div className="flex items-center justify-between gap-2">
