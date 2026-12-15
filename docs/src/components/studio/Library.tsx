@@ -1,4 +1,4 @@
-import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Upload, Video as VideoIcon } from 'lucide-react';
+import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Trash2, Upload, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -245,7 +245,19 @@ function FilterRow({ icon, label, desc, count, on, onPick }: { icon: React.React
 	);
 }
 
-export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onChanged }: {
+/** The header's Deleted button, shown when the shell can open the Deleted tab. */
+function DeletedButton({ onOpen }: { onOpen?: () => void }) {
+	if (!onOpen) return null;
+	return (
+		<Tip label="Deleted photos and decks, kept for 7 days">
+			<Button variant="outline" size="icon-sm" className="shrink-0" onClick={onOpen} aria-label="Deleted">
+				<Trash2 className="size-3.5" />
+			</Button>
+		</Tip>
+	);
+}
+
+export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	/** Desktop-Craft: render as a docked left column (plain div, no Sheet portal). Compact: omit →
@@ -285,6 +297,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	 *  path "Import deck…" takes, so a deck opened from here meets the same reader and the same gates. Without it the
 	 *  card shows no such action. */
 	onOpenDeck?: (file: File) => void;
+	/** Open the version-history sheet on its Deleted tab: photos and decks in the vault's Trash. */
+	onOpenDeleted?: () => void;
 	onChanged: () => void;
 	/** Replace the open deck's markdown (the shell owns it live). Used when a photo's decks are rewritten to its new name. */
 	onReplaceSource: (source: string) => void;
@@ -1152,6 +1166,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					{/* Backup and Restore, the escape hatch, one tap from where your things are kept (design §7). The same
 					    controls as Workspace settings (BackupRestore.tsx), in a Dialog. */}
 					<Tip label="Back up or restore your whole workspace"><Button variant="outline" size="icon-sm" className="shrink-0" onClick={() => setBackupOpen(true)} aria-label="Backup and restore"><LifeBuoy className="size-3.5" /></Button></Tip>
+					{/* Deleted photos and decks wait 7 days in the vault's Trash; this opens them in the version-history sheet. */}
+					<DeletedButton onOpen={onOpenDeleted} />
 					{/* ONE import, the same on every tab. The kind of file decides where it goes; the person only
 					    chooses files. No `accept` (a list grays out a `.lattice` on iOS; see `classifyDropped`) and no
 					    `capture` (a `capture` skips the choice and opens the camera). */}
