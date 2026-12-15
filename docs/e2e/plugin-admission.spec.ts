@@ -254,7 +254,7 @@ $$
 # Two
 `;
 
-test('the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
+test('@smoke the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
 	test.setTimeout(EVIDENCE ? 300_000 : 120_000);
 	await page.addInitScript(
 		([k, s]) => {
