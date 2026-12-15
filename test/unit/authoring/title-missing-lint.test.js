@@ -127,11 +127,13 @@ test('applyTitle refuses a finding the text no longer holds', () => {
   assert.equal(applyTitle(deck('## Now titled\n\nNo panes.'), f, 'X'), null);
 });
 
-test('a record title is never drawn and never a section attribute', () => {
+test("a record title is never drawn: it is only the slide's aria-label", () => {
   const { render } = require('../../../lib/engine');
   const r = render(deck(QUOTE.replace('layout=quote', 'layout=quote, title=Customer voice')));
   const html = typeof r === 'string' ? r : r.html;
-  assert.doesNotMatch(html, /Customer voice/);
+  // The one place it appears is the section's accessible name (design/editorial.md §One title per slide).
+  assert.equal(html.split('Customer voice').length - 1, 1);
+  assert.match(html, /<section[^>]*aria-label="Customer voice"/);
   assert.doesNotMatch(html, /data-title/);
 });
 
