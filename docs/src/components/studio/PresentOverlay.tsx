@@ -1294,6 +1294,27 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// what makes the extra fires this key can produce (a projection landing) free.
 	const readerRef = React.useRef(reader);
 	readerRef.current = reader;
+	// The other half of the navigation gap (togglePresentation): registered after `useReadAloud`, so
+	// the reader is already rebuilt for the record it sees. A read that started on the slide it was
+	// for clears the claim; a newer record landing with the deck still meant to play, and nothing else about to start it
+	// (the autoplay hand-off, a beat), is the torn-down Play, started again on the slide now up.
+	const narrationIdxRef = React.useRef(narration.idx);
+	narrationIdxRef.current = narration.idx;
+	const playForRef = React.useRef<number | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the reader and the intent are read through refs; the record and the playing flag are the triggers.
+	React.useEffect(() => {
+		const want = playForRef.current;
+		if (want === null) return;
+		if (!autoplayRef.current || (reader.playing && narration.idx === want && want === clamped)) {
+			playForRef.current = null;
+			return;
+		}
+		// `reader.playing` can still be the torn-down read's on the commit the new record lands
+		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
+		if (narration.idx === want || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		playForRef.current = null;
+		readerRef.current.play();
+	}, [narration, clamped, reader.playing]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
@@ -2076,6 +2097,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					return;
 				}
 			}
+			// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
+			// record (and the reader rebuilt for it), and a click can even run before the move commits at
+			// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
+			// tears down without a finish: no caption, the button back on Play. So remember which record
+			// this Play was for; the effect after the reader replays it if a newer record lands first (#904).
+			playForRef.current = narrationIdxRef.current;
+			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
 	}, [advanceFrom]);
