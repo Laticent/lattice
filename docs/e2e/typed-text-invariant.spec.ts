@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { vaultRecords } from './vault-index';
 import { deckEditorText, onVault, showEditor, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
@@ -19,47 +20,24 @@ test.describe.configure({ timeout: 180_000 });
 /** Every stored deck, `Decks/<id>.md` → SHA-256 of its text: the vault's deck files (deleted records left out),
  *  and any deck still in its localStorage key, which wins, as `saveSource` writes there first. A Firefox under load
  *  can fail to open the vault ("stopped: no-vault"); the Studio then keeps decks in localStorage, as designed. */
-function storedDecks(page: Page): Promise<Record<string, string>> {
-	return page.evaluate(async () => {
+async function storedDecks(page: Page): Promise<Record<string, string>> {
+	const local = await page.evaluate(async () => {
 		const hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-		const local: Record<string, string> = {};
+		const out: Record<string, string> = {};
 		for (const k of Object.keys(localStorage)) {
 			if (!k.startsWith('lattice-studio-src-')) continue;
 			try {
 				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
-				if (typeof text === 'string') local[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
+				if (typeof text === 'string') out[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
 			} catch {
 				/* not a deck text */
 			}
 		}
-		// Read only: a database the Studio has not made yet is never made here (the open's upgrade is aborted). Made
-		// empty by this read, it held the vault's stores out for good, and the tabs never shared a save (#4252).
-		const db: IDBDatabase | null = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onupgradeneeded = () => r.transaction?.abort();
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
-		});
-		const out: Record<string, string> = {};
-		if (!db?.objectStoreNames.contains('entries')) {
-			db?.close();
-			return { ...out, ...local };
-		}
-		await new Promise<void>((res) => {
-			const q = db.transaction('entries').objectStore('entries').openCursor();
-			q.onsuccess = () => {
-				const c = q.result;
-				if (!c) return res();
-				const rec = c.value as { sha256?: string; deleted?: boolean };
-				const path = String(c.key);
-				if (/^Decks\/[^/]+\.md$/.test(path) && !rec.deleted && rec.sha256) out[path] = rec.sha256;
-				c.continue();
-			};
-			q.onerror = () => res();
-		});
-		db.close();
-		return { ...out, ...local };
+		return out;
 	});
+	const vault: Record<string, string> = {};
+	for (const r of await vaultRecords(page)) if (/^Decks\/[^/]+\.md$/.test(r.path) && !r.deleted && r.sha256) vault[r.path] = r.sha256;
+	return { ...vault, ...local };
 }
 
 /** The open deck's id, from the Studio's own record of it. */

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { liveVaultRecord } from './vault-index';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -332,25 +333,7 @@ test('the move-back puts a vault photo back in its row, and it still draws @cros
 	await expect.poll(async () => (await rawRow(page, 'window'))?.vault ?? 'moved back', { timeout: 30_000 }).toBe('moved back');
 	const back = await rawRow(page, 'window');
 	expect(back?.hasBlob || back?.hasData, 'the row holds its bytes again').toBe(true);
-	const fileLeft = await page.evaluate(async (p) => {
-		// Read only (#4252): never make the database here (the upgrade is aborted), and always close it.
-		const db: IDBDatabase | null = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onupgradeneeded = () => r.transaction?.abort();
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
-		});
-		if (!db?.objectStoreNames.contains('entries')) {
-			db?.close();
-			return false;
-		}
-		const rec = await new Promise<{ deleted?: boolean } | undefined>((res) => {
-			const q = db.transaction('entries').objectStore('entries').get(p as string);
-			q.onsuccess = () => res(q.result);
-		});
-		db.close();
-		return !!rec && !rec.deleted;
-	}, path);
+	const fileLeft = !!(await liveVaultRecord(page, path as string));
 	expect(fileLeft, 'the vault file is removed').toBe(false);
 	await openLibraryImages(page);
 	expect(await cardDecoded(page, 'window')).toBe(180);
