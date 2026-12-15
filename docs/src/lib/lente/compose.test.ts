@@ -4,18 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { addressParts, composePlan, emitCompose, parseCompose } from './compose.js';
-import { cut, FENCE } from './course-cut.fixture.js';
+import { courseSource } from './course-cut.fixture.js';
 import { type DocAdapter, openDoc } from './doc.js';
 import type { LensTagCarrier } from './tags.js';
 
 const lensLine: LensTagCarrier = { read: (src) => /^lens:[ \t]*(.*)$/m.exec(src)?.[1].trim() ?? null, write: (src) => src };
 const course = (piece?: (t: string, k: number) => string | null): DocAdapter<null> => ({
 	kinds: { group: 'module', unit: 'lesson', part: 'section', piece: 'exercise' },
-	source: {
-		open: (text) => ({ state: null, units: cut(text) }),
-		update: (_p, text) => ({ state: null, kind: 'rebuild', units: cut(text) }),
-		frontMatter: (_s, text) => FENCE.exec(text)?.[1] ?? '',
-	},
+	source: courseSource,
 	rules: {
 		tags: lensLine,
 		outline: (t) => ({ title: /^# (.+)$/m.exec(t)?.[1] ?? null, hidden: false, pieces: [...t.matchAll(/^## (.+)$/gm)].map((m) => m[1]) }),

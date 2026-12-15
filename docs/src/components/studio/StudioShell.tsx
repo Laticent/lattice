@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowLeftToLine, ArrowRightToLine, BookMarked, Braces, C
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
+import { OPEN_FEEDBACK_EVENT } from '@/lib/feedback-intent';
 import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
@@ -31,6 +32,7 @@ import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
 import { Switch } from '@/components/ui/switch';
+import { toolbarClass } from '@/components/ui/toolbar';
 import { Tip } from '@/components/ui/tooltip';
 import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout-effect';
 import { type SplitSide, useResizableSplit } from '@/components/ui/use-resizable-split';
@@ -155,6 +157,7 @@ import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
+import type { PanelEditSession } from './panel-session';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
 import type { Fix } from './photo-verdict';
 import { checkedBlocks, type PluginCheck, uncheckedTitles } from './plugin-checks';
@@ -255,6 +258,8 @@ const Foundry = React.lazy(() => {
 // The Plugins tab pulls the plugin grammar and the admission kernel (lib/plugins/host-grammar.mjs);
 // lazy, so they load when the tab is shown rather than in the Studio's startup JavaScript
 // (docs/route-budget.json — eagerly it cost the studio route 7.6 KB gz).
+// The feedback popup's "Attach the error log" (#4243): lib/error-log.ts loads only when someone ticks it.
+const loadErrorLog = () => import('@/lib/error-log').then((m) => m.formatErrorLog(Date.now()));
 const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
 // The Deleted tab of the version-history sheet (the vault's Trash): loaded only when that tab is shown.
 const DeletedList = React.lazy(() => import('./DeletedList'));
@@ -744,10 +749,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. */
 	const setSourceFromCompose = React.useCallback(
-		(text: string, label = 'Typing') => {
+		(text: string, label = 'Typing', origin = 'compose') => {
 			clearEditorEchoes();
 			sourceRef.current = text;
-			stampIntent({ label, origin: 'compose' }, text);
+			stampIntent({ label, origin }, text);
 			setSourceRaw(text);
 		},
 		[stampIntent, clearEditorEchoes],
@@ -1172,6 +1177,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (!shareOpen) setShareStart('menu');
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+	// What the popup starts from when the chat opens it (`/feedback <text>`); the menu's Send feedback starts it blank.
+	const [feedbackPrefill, setFeedbackPrefill] = React.useState('');
+	React.useEffect(() => {
+		const heard = (e: Event) => {
+			setFeedbackPrefill(String((e as CustomEvent<{ prefill?: string }>).detail?.prefill ?? ''));
+			setFeedbackOpen(true);
+		};
+		addEventListener(OPEN_FEEDBACK_EVENT, heard);
+		return () => removeEventListener(OPEN_FEEDBACK_EVENT, heard);
+	}, []);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
 	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
 	// shows an empty box that then fills in (see `openMenu`).
@@ -3988,11 +4003,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// the text here, first, and the caret report that follows resolves against it rather than the
 	// index of the text before the edit.
 	const onComposeChange = React.useCallback(
-		(src: string, meta?: { close?: boolean; label?: string; undo?: string }) => {
+		(src: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => {
 			hub.update(src, { by: 'compose' });
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
-			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'));
+			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin);
 			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
 			if (meta?.undo) showUndo(meta.undo, '', src);
 		},
@@ -5548,6 +5563,49 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		filo.active?.closeGroup();
 	};
 	const filoCloseGroup = React.useCallback(() => closeGroupRef.current(), []);
+	// A LIVE-EDIT PANEL'S SESSION (Pentimento §4, Filo §2.1): the link panel and the slide editor popup open one when they
+	// open. Their writes come through Compose as origin `panel`; Done or a tap outside keeps them (`done`), and Escape takes
+	// back exactly those writes as one undoable step, with "Changes discarded" and Undo. Not in a Live session, where ⌘Z
+	// belongs to the shared-text undo manager: there the panel closes and keeps, as before.
+	const flushPendingCommit = React.useCallback(() => {
+		const pending = intentRef.current;
+		if (pending && pending.kind !== 'load' && pending.seq > seenSeqRef.current) filoCommit(pending.text);
+	}, [filoCommit]);
+	const panelSession = React.useCallback(
+		(label: string): PanelEditSession | null => {
+			if (liveSharedRef.current) return null;
+			flushPendingCommit();
+			const h = filo.active;
+			if (!h) return null;
+			const s = h.begin(label, 'panel');
+			return {
+				done: () => {
+					flushPendingCommit();
+					s.done();
+				},
+				cancel: () => {
+					flushPendingCommit();
+					const r = s.cancel(`Discard ${label.toLowerCase()}`);
+					if (!r.ok) {
+						if (r.reason === 'conflict') notify("Couldn't discard: the text changed since. Your changes stay.", { tone: 'error' });
+						return false;
+					}
+					if (r.id === null) return true;
+					const text = h.text;
+					composeRef.current?.applyHistory(text);
+					setSourceFromHistory(text, `Discard ${label.toLowerCase()}`);
+					notifyAction('Changes discarded.', {
+						label: 'Undo',
+						onClick: () => {
+							if (sourceRef.current === text) runHistoryRef.current('undo');
+						},
+					});
+					return true;
+				},
+			};
+		},
+		[filo, flushPendingCommit, setSourceFromHistory],
+	);
 	// Undo / Redo enabled state for the shell's buttons, from the active history. Subscribed after
 	// the commit effect (declared above) has loaded the document this render switched to.
 	const [filoCan, setFiloCan] = React.useState({ undo: false, redo: false });
@@ -8231,7 +8289,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    pre-paint shell came to draw ONE control here against this row's twelve without any
 			    spec noticing (reported on an iPad Air 4). */}
 			{!mobile && (
-			<div ref={editBarRef} data-slot="edit-bar" className="group/editbar flex items-center gap-1 border-b border-border px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+			<div ref={editBarRef} data-slot="edit-bar" className={cn(toolbarClass, 'group/editbar font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground')}>
 				{/* The pane's title IS its mode switch, Compose first (2026-11-10-compose-first.md): the word
 				    `EDIT` that sat here named neither mode and cost the width the two words need. */}
 				<EditModeToggle mode={editMode} onPick={setEditMode} />
@@ -8348,7 +8406,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
@@ -9868,7 +9926,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localComponents={usedLocalComponents} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={setFeedbackOpen} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}

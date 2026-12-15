@@ -8,27 +8,14 @@
  * padding only (HARD RULE #20). */
 
 .qr-figure {
+  margin: 0; /* the user agent's `figure` margin (1em 40px) put a 40px inset on the dock */
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-sm);
 }
-.qr-figure .qr-tile {
-  /* seam: graphic the QR code's shapes take currentColor; the tile holds no words */
-  /* The code's share of the slide, never below the venue's floor (`--qc-qr`, set for every host
-   * that draws a QR: `section.qr`). It was `9em`, which a venue's type lift grew and a hall's back
-   * row still could not scan. */
-  box-sizing: border-box;
-  width: var(--qc-qr, 9em);
-  padding: calc(var(--qc-qr, 9em) * 0.07);
-  background: var(--qr-paper, #ffffff);
-  color: var(--qr-ink, #14140f);
-  border-radius: 0.6em;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.22);
-}
-.qr-figure .qr-tile svg { display: block; width: 100%; height: auto; }
 .qr-figure figcaption {
-  font-size: var(--fs-body-compact);
+  font-size: var(--_qr-cap);
   color: var(--text-heading); /* correct on a light ground (split-panel's right zone) */
   text-align: center;
   font-weight: 500;
@@ -51,6 +38,8 @@
    * width, and the back row of a hall is several slide-widths away, so the floor rises with the
    * room. */
   --qr-base: 0.15;
+  /* The anchors' code caption size, named once: the caption sets it and the narrow dock reserves two lines of it. */
+  --_qr-cap: var(--fs-body-compact);
   --qr-share: max(var(--qr-min, 0.1), var(--qr-base));
   /* Declared HERE, on the slide element, and not on `.qr-card`: `--_sec-1cq*` is the slide's own
    * stamp (check-ownership's `--_sec-1cq*` rule), so a token built from it belongs on the
@@ -71,7 +60,10 @@
 }
 :where(section.contact, section.wifi, section.gift-card) .qr-card { container-type: inline-size; }
 
-:where(section.contact, section.wifi, section.gift-card) .qr-tile {
+/* ONE TILE for every host: the cards, and the `qr` variant's figure on closing, divider and split-panel
+ * (video keeps its own aside, followups.d/2862-p1). A hairline, not a shadow, keeps the tile's edge on a
+ * light cover, and every length is a share of the code, so the tile is the same box at every venue. */
+:where(section.contact, section.wifi, section.gift-card, section.qr:not(.video)) .qr-tile {
   /* seam: graphic the QR code's shapes take currentColor; the tile holds no words */
   box-sizing: border-box;
   width: var(--qc-qr);
@@ -82,7 +74,7 @@
   border: 1px solid var(--border);
   border-radius: calc(var(--qc-qr) * 0.07);
 }
-:where(section.contact, section.wifi, section.gift-card) .qr-tile svg {
+:where(section.contact, section.wifi, section.gift-card, section.qr:not(.video)) .qr-tile svg {
   display: block;
   width: 100%;
   height: auto;
@@ -106,35 +98,75 @@ section.divider.qr .qr-figure { align-items: center; }
 section.closing.qr .qr-figure figcaption,
 section.divider.qr .qr-figure figcaption { color: var(--text-display); }
 
-/* On a wide slide the code sits BESIDE the heading, not under it. The anchors centre a column of
- * eyebrow, a display heading (three lines at hall) and a subtitle; the code at its venue floor is a
- * 327px block at hall, and under 480px of text it does not fit a 544px stage, whereas the width is
- * there to spare. Tall, strip and square keep the stack. */
-section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-auto-flow: row;
-  column-gap: var(--qc-pad, calc(var(--_sec-1cqi, 1cqi) * 3));
-  align-content: center;
-  align-items: center;
-  /* The heading column follows the `headline-align:` seam like the stack does, so a left-set closing
-   * (`headline-align: left`, or a left cover composition) sets its eyebrow left with its heading instead
-   * of centering it over them. Unset, it is `center`, as before. */
-  justify-items: var(--headline-justify, center);
+/* ── THE QR DOCK (anchors: closing, divider) ──────────────────────────────────────────────────────
+ * On a wide slide the code sits BESIDE the copy, in a fixed dock at the inline end, centered on the
+ * slide's height. The slide reserves the dock's width with `padding-inline-end` and stays the flex
+ * column it always is, so every composition keeps its own rules (`cover-label` low on the left,
+ * `cover-stage` and `cover-poster` safe-centered with their foot room) and every absolutely
+ * positioned layer (the finish backdrop, the running header and footer) keeps measuring from the
+ * slide's padding box. The code holds one position on every closing, whatever the heading does.
+ * It replaced a two-column grid, which re-anchored those layers to its first column and overrode
+ * the compositions' flex rules (closing-QR audit, 2026-12-15).
+ *
+ * `--_qr-end` is the inline-end inset the dock sits at: the slide's own side inset, or, on a
+ * `cover-column` closing, the inset plus the accent column and its gap, so the dock sits beside
+ * the column, not over it. */
+section:where(.closing, .divider).qr {
+  --_qr-end: calc(var(--_inline-inset) - var(--_bar-r, 0px));
+  --_qr-gap: calc(var(--_sec-1cqi, 1cqi) * 5); /* the slide's own side inset: the dock reads as a column */
 }
-section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :not(.qr-figure):not(.marker-rail):not(.fixme-tab):not(.slide-edge) {
-  grid-column: 1;
+section.closing.qr.cover-column {
+  --_qr-end: calc(var(--_inline-inset) - var(--_bar-r, 0px) + var(--_cover-col-w) + var(--sp-xl));
 }
-/* The grid rule above also gives the running header and footer a grid column, so their `left` measures
- * from that column (the content box), not the padding box: the raw inset holds there, the bar-aware one
- * would move with the bar (check:edge-shift). */
-section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :is(header, footer) {
-  --frame-inset-l: var(--frame-inset-x);
+/* (0,3,1): beats `section.closing.cover-column`'s own padding, which `--_qr-end` already counts. */
+section.qr:is(.closing, .divider):not([data-family="tall"], [data-family="strip"], [data-family="square"]) {
+  padding-inline-end: calc(var(--_qr-end) + var(--qc-qr) + var(--_qr-gap));
 }
-section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
-  grid-column: 2;
-  grid-row: 1 / span 6;
-  align-self: center;
+section.qr:is(.closing, .divider):not([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
+  position: absolute;
+  /* The border box's height, not the padding box's: a top or bottom spectrum bar is a border, and the
+   * dock stays centered on the slide under every bar placement (check:edge-shift --variants). */
+  inset-block: calc(0px - var(--_bar-t, 0px)) calc(0px - var(--_bar-b, 0px));
+  inset-inline-end: var(--_qr-end);
+  width: var(--qc-qr);
+  justify-content: center;
+}
+/* THE FOOTER IS A KEEP-OUT, the way `cover-stage` and `cover-poster` make it one (closing.styles.css):
+ * the slide gives up the footer band's height from its own bottom padding and the LAST flowed child
+ * carries it as padding instead. Copy that grows into the footer band then runs past the slide's edge,
+ * which the export's fit check measures, instead of sitting on the footer, which it reads as chrome.
+ * On a square, tall or strip slide that measured overflow takes the lede page, which keeps the eyebrow,
+ * heading and code on the cover (lib/core/carousel.js); on a wide one the export reports it. */
+section.closing.qr {
+  --_qr-keep: calc(var(--frame-inset-y) + 2 * var(--fs-meta));
+}
+/* Only a slide that carries the code moves the keep-out onto a child: a lede page has no code to carry it. */
+section.closing.qr:has(> .qr-figure) {
+  padding-bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875 - var(--_bar-b, 0px) - var(--_qr-keep));
+}
+/* Wide: the code is docked, so the last flowed copy carries the keep-out. */
+section.closing.qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
+  padding-bottom: var(--_qr-keep);
+}
+section.closing.qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
+  padding-bottom: calc(var(--sp-sm) + var(--_qr-keep));
+}
+/* Square, tall, strip: the code stacks under its copy, the last thing on the slide, and carries the keep-out.
+ * The copy above it keeps its own spacing (a stage or poster closing's foot room is the code's here). */
+section.closing.qr:where([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
+  padding-top: var(--sp-md);
+  padding-bottom: var(--_qr-keep);
+}
+section.closing.qr:has(> .qr-figure):is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
+  padding-bottom: 0;
+}
+section.closing.qr:has(> .qr-figure):is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
+  padding-bottom: var(--sp-sm);
+}
+/* A qr closing is safe-centered on every canvas, so copy that runs long grows down, never up into the
+ * running header (`cover-label` keeps its own foot alignment). */
+section.closing.qr:not(.cover-label) {
+  justify-content: safe center;
 }
 
 /* Split-panel — the figure fills the supporting (right) zone. */
