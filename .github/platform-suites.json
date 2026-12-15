@@ -657,7 +657,7 @@
       "name": "studio-journeys-edge-windows",
       "os": ["windows-2025"],
       "paths": ["docs/e2e-live/*", "docs/playwright.live.config.ts", "docs/playwright.config.ts"],
-      "run": "cd docs && npm ci && npm run test:live:edge && E2E_EDGE=1 E2E_PREBUILT=1 E2E_RECORD=off npx playwright test --project=edge --trace off",
+      "run": "cd docs && npm ci && npx playwright install chromium && npm run test:live:edge && E2E_EDGE=1 E2E_PREBUILT=1 E2E_RECORD=off npx playwright test --project=edge --trace off",
       "why": "The core journeys in the Edge a Windows user has. Two parts: the live journeys against the deployed site https://lattice.style (docs/e2e-live/live-site.spec.ts: open, text survives reload, theme, PDF, offline), then every spec tagged with a devices journey (@journey-1 to 5 and 7 to 9: undo, deck switch, rename and delete, two tabs and full storage, import, present) against the docs site built on Linux. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
       "docs_site": true,
       "on_pull_request": false
