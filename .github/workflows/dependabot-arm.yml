@@ -31,6 +31,10 @@ jobs:
     if: github.repository == 'laticent/lattice'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # AUTOMATION_PAT is an environment secret, not a repo secret: only a job in the `automation`
+    # environment, which admits only `main`, can read it (release.yml, golden-bless.yml, sync-backlog.yml).
+    # Without this line the token reads empty and the run stops at the check below (run 49539122521).
+    environment: automation
     steps:
       - uses: actions/checkout@v4
         with:

@@ -4,6 +4,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
+import { toolbarClass } from '@/components/ui/toolbar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ACTIVITY_RAIL_CLOSED, ActivityRail, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, PostureDial, SlideNavigator } from './chrome-parts';
@@ -334,7 +335,7 @@ export function StudioActivityRailSkeleton() {
 export function StudioEditorPaneSkeleton() {
 	return (
 		<>
-			<div data-slot="edit-bar" data-fit="0" className="group/editbar flex shrink-0 items-center gap-1 border-b border-border px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+			<div data-slot="edit-bar" data-fit="0" className={cn(toolbarClass, 'group/editbar shrink-0 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground')}>
 				<EditModeToggle mode={null} />
 				{/* Undo · Redo, as the app's edit bar draws them (disabled: the shell has no history yet). */}
 				<SkIcon aria-label="Undo" disabled><Undo2 className="size-[18px]" /></SkIcon>

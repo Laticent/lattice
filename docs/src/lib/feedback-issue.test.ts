@@ -2,7 +2,7 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
-import { buildFeedbackIssueUrl, captureFeedbackContext, FEEDBACK_CATEGORIES, feedbackCategoryLabel } from './feedback-issue';
+import { buildFeedbackIssueUrl, captureFeedbackContext } from './feedback-issue';
 
 describe('buildFeedbackIssueUrl', () => {
 	it('points at the studio-feedback issue template with no token/credential params', () => {
@@ -40,12 +40,6 @@ describe('buildFeedbackIssueUrl', () => {
 	it('omits empty context entries from the diagnostics block', () => {
 		const url = buildFeedbackIssueUrl({ category: 'bug', summary: 's', details: 'd', context: { Deck: '', Page: '/studio/' } });
 		expect(new URL(url).searchParams.get('diagnostics')).toBe('- **Page:** /studio/');
-	});
-});
-
-describe('feedbackCategoryLabel', () => {
-	it('has a human label for every category', () => {
-		for (const c of FEEDBACK_CATEGORIES) expect(feedbackCategoryLabel(c).length).toBeGreaterThan(0);
 	});
 });
 

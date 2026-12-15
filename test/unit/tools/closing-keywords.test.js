@@ -9,7 +9,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { closingRefs, mergeClosingRefs, openPrRefs } = require(
+const { closingRefs, mergeClosingRefs, openPrRefs, queuePrNumber } = require(
   path.join(__dirname, '../../../.github/scripts/closing-keywords.js'),
 );
 
@@ -73,5 +73,15 @@ describe('open-PR arm', () => {
     const refs = mergeClosingRefs({ ...R, self: 1, body: 'fix #4000', commits: ['fix #4000', 'closes #4000'] });
     await openPrRefs(refs, async (n) => { calls.push(n); return STATE[n]; });
     assert.deepEqual(calls, [4000]);
+  });
+});
+
+describe('queuePrNumber', () => {
+  test('reads the PR from a merge-queue ref', () => {
+    assert.equal(queuePrNumber('refs/heads/gh-readonly-queue/main/pr-4245-91b1d9eb3676845114bb2157f3c12f25336629c2'), 4245);
+    assert.equal(queuePrNumber('refs/heads/gh-readonly-queue/release/v2/pr-7-abc123'), 7);
+  });
+  test('names no PR for any other ref, so the job fails closed', () => {
+    for (const ref of ['refs/heads/main', 'refs/heads/pr-12-abc', '', undefined]) assert.equal(queuePrNumber(ref), null, String(ref));
   });
 });

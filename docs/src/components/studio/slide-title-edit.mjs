@@ -27,6 +27,37 @@ const { splitPaneMarkdown, mayHavePanes } = paneSpec;
 const oneLine = (title) => noCommentEnd(String(title ?? '').replace(/\s+/g, ' ').trim());
 
 /**
+ * A record comment's parts with its `title` taken out: `{ parts, items, had }`, or null for a comment that is not a record
+ * that reads. `rebuild` writes the comment back from them, closing it as it was closed.
+ */
+function withoutTitle(text) {
+  if (!text.startsWith('<!--') || !text.endsWith('-->')) return null;
+  const parts = recordParts(text.slice(4, -3));
+  if (!parts) return null;
+  const items = parts.items.filter((it) => it.name !== 'title').map((it) => it.text);
+  return { parts, items, had: items.length !== parts.items.length };
+}
+const rebuild = ({ parts, items }) => {
+  const close = /\s$/.test(parts.tail) || parts.tail.includes('\n') ? '' : ' ';
+  return `<!--${encodeCommentText(`${parts.lead}{${items.join(', ')}}${parts.tail}`)}${close}-->`;
+};
+
+/**
+ * One whole comment with its record's `title` taken out, other fields kept as written; '' when the record holds nothing
+ * else (so the comment goes). Null for a comment that is not a record that reads.
+ * @param {string} comment  `<!-- … -->`
+ * @returns {string | null}
+ */
+export function clearTitleField(comment) {
+  const text = String(comment ?? '').trim();
+  const rec = withoutTitle(text);
+  if (!rec) return null;
+  if (!rec.had) return text;
+  if (!rec.items.length && /^\s*@meta\s*$/.test(rec.parts.lead)) return '';
+  return rebuild(rec);
+}
+
+/**
  * One whole comment with its record's `title` set to `title`: a record is edited in place (its other fields kept as
  * written, an earlier `title` replaced); '' gives a new record. Null for a comment that is not a record that reads.
  * @param {string} comment  `<!-- … -->`, or '' for none
@@ -38,13 +69,29 @@ export function setTitleField(comment, title) {
   if (!value) return null;
   const text = String(comment ?? '').trim();
   if (!text) return `<!-- @meta{title=${recordValue(value)}} -->`;
-  if (!text.startsWith('<!--') || !text.endsWith('-->')) return null;
-  const parts = recordParts(text.slice(4, -3));
-  if (!parts) return null;
-  const items = parts.items.filter((it) => it.name !== 'title').map((it) => it.text);
-  items.push(`title=${recordValue(value)}`);
-  const close = /\s$/.test(parts.tail) || parts.tail.includes('\n') ? '' : ' ';
-  return `<!--${encodeCommentText(`${parts.lead}{${items.join(', ')}}${parts.tail}`)}${close}-->`;
+  const rec = withoutTitle(text);
+  if (!rec) return null;
+  rec.items.push(`title=${recordValue(value)}`);
+  return rebuild(rec);
+}
+
+/**
+ * A slide's directives with its record's title set to `title`, or taken out for '' (a record left empty goes too). Null
+ * when nothing would change or the record does not read.
+ * @param {string[]} directives
+ * @param {string} title
+ * @returns {string[] | null}
+ */
+export function retitleDirectives(directives, title) {
+  const next = [...directives];
+  const at = next.findIndex((d) => /^\s*<!--\s*(?:@meta)?\{/.test(d));
+  const value = oneLine(title);
+  const written = value ? setTitleField(at >= 0 ? next[at] : '', value) : at >= 0 ? clearTitleField(next[at]) : null;
+  if (written === null || (at >= 0 && written === next[at])) return null;
+  if (at < 0) next.unshift(written);
+  else if (written === '') next.splice(at, 1);
+  else next[at] = written;
+  return next;
 }
 
 /** The [from, end) line range of chunk `idx` in `lines`, by the same boundaries `splitTopLevel` uses. */

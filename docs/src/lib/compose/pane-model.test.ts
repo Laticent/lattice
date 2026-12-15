@@ -220,8 +220,8 @@ describe('the pane picker and the title field write what an author would', () =>
 		const tr = addPaneTitle(state, 0, 0);
 		expect(tr).not.toBeNull();
 		const next = state.apply(tr as NonNullable<typeof tr>);
-		expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Pane title');
-		expect(emitDeck(next.doc, initBaseline(state.doc))).toContain('<!-- @meta{pane=bar} -->\n\n### Pane title\n\n- A `4`');
+		expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Pane heading');
+		expect(emitDeck(next.doc, initBaseline(state.doc))).toContain('<!-- @meta{pane=bar} -->\n\n### Pane heading\n\n- A `4`');
 		expect(addPaneTitle(state, 0, 1)).toBeNull(); // pane 2 has a title
 	});
 	it('offers content first, never a host, and only components that fit the pane', () => {

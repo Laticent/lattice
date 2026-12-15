@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Capture the LIVE ProseMirror view the component builds. There is no other handle
 // on it from out here — PM hangs only a `pmViewDesc` off the DOM, and that desc does
@@ -558,5 +558,64 @@ describe('ComposeView: the empty state while an outside change waits', () => {
 		await Promise.resolve();
 		expect(v.container.querySelector('h2')?.textContent).toBe('Hello');
 		expect(seen.at(-1)?.blank).toBe(false);
+	});
+});
+
+// An outside change waits while the person types in Compose (D2). But a hidden tab, or a window in the background, keeps
+// its focused element, so the wait never ended there: another tab's edit sat in the deck text while Compose showed the
+// old one until a blur that never came (the owner's iPhone, #4257). Only a person at this tab can be mid-type.
+describe('ComposeView: another tab’s edit while this tab is away', () => {
+	const BASE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one';
+	const CHANGED = '<!-- @meta{layout=content} -->\n\n# One changed\n\nbody one';
+	const at = (state: { visible: boolean; focused: boolean }) => {
+		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state.visible ? 'visible' : 'hidden');
+		vi.spyOn(document, 'hasFocus').mockReturnValue(state.focused);
+	};
+	afterEach(() => vi.restoreAllMocks());
+
+	it('waits while the person is at the tab with the caret in Compose (the control)', () => {
+		at({ visible: true, focused: true });
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		theView().dom.focus();
+		expect(theView().hasFocus()).toBe(true);
+		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
+		expect(v.container.querySelector('h1')?.textContent).toBe('One');
+	});
+
+	it('lands at once while the tab is hidden, though the editor keeps its focus', () => {
+		at({ visible: false, focused: false });
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		theView().dom.focus();
+		expect(theView().hasFocus()).toBe(true);
+		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
+		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
+	});
+
+	it('lands at once while the window is in the background', () => {
+		at({ visible: true, focused: false });
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		theView().dom.focus();
+		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
+		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
+	});
+
+	it('a change held while the person typed lands when they leave the tab', () => {
+		at({ visible: true, focused: true });
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		theView().dom.focus();
+		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
+		expect(v.container.querySelector('h1')?.textContent).toBe('One');
+		at({ visible: false, focused: false });
+		document.dispatchEvent(new Event('visibilitychange'));
+		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
+	});
+
+	it('a window blur that leaves the person at the tab applies nothing', () => {
+		at({ visible: true, focused: true });
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		theView().dom.focus();
+		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
+		window.dispatchEvent(new Event('blur'));
+		expect(v.container.querySelector('h1')?.textContent).toBe('One');
 	});
 });

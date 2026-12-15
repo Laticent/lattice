@@ -150,3 +150,43 @@ test('a short note one column cannot hold under the slide goes to two columns, n
 	assert.equal(page.lines.map((l) => l.t).join(' '), prose(100));
 });
 
+
+test('N-up without notes: one centered block on the grid, side by side in landscape, a caption under each slide', async () => {
+	const { layoutHandout, handoutGrid } = await import(MOD);
+	const slides = Array.from({ length: 4 }, (_, i) => ({ title: `S${i}`, notes: ['words'] }));
+	const [land] = layoutHandout(slides, { W: 792, H: 612, gw: 16, gh: 9, fonts, nup: 2, notes: false });
+	const [a, b] = land.cells;
+	assert.equal(land.cells.length, 2);
+	assert.equal(a.slide.y, b.slide.y, '2-up landscape: side by side');
+	assert.ok(b.slide.x > a.slide.x + a.slide.w);
+	assert.equal(a.header, null, 'notes off: no notes header');
+	assert.equal(a.caption.y, a.slide.y + a.slide.h + 6);
+	const g = handoutGrid(...LETTER);
+	const [four] = layoutHandout(slides, { W: LETTER[0], H: LETTER[1], gw: 16, gh: 9, fonts, nup: 4, notes: false });
+	const top = four.cells[0].slide.y;
+	const bottom = four.cells[3].caption.y + 18 - 6;
+	assert.ok(Math.abs(top - g.top - (g.bot - bottom)) < 1, '4-up portrait: the block is centered on the page');
+});
+
+test('N-up with notes: rows with the notes beside each slide, and a note that does not fit continues after its sheet', async () => {
+	const { layoutHandout, MEASURE } = await import(MOD);
+	const slides = [
+		{ title: 'Long', notes: [para(400, 'w')] },
+		{ title: 'None', notes: [] },
+		{ title: 'Short', notes: ['one line'] },
+		{ title: 'Four', notes: ['x'] },
+	];
+	const pages = layoutHandout(slides, { W: LETTER[0], H: LETTER[1], gw: 16, gh: 9, fonts, nup: 4, notes: true });
+	const [sheet, ...rest] = pages;
+	assert.equal(sheet.kind, 'sheet');
+	assert.equal(sheet.cells.length, 4);
+	const [long, none, short] = sheet.cells;
+	assert.ok(long.header.x > long.slide.x + long.slide.w, 'the notes sit beside the slide');
+	assert.ok(long.notes.w <= MEASURE);
+	assert.ok(long.more, 'the long note is marked as continuing');
+	assert.equal(none.header, null, 'a slide without notes prints alone');
+	assert.equal(short.more, false);
+	assert.ok(rest.length >= 1 && rest.every((p) => p.kind === 'cont' && p.index === 0), 'its continued pages follow the sheet');
+	const words = [...sheet.cells[0].lines, ...rest.flatMap((p) => p.lines)].flatMap((l) => l.t.split(' '));
+	assert.equal(words.length, 400, 'every word prints once');
+});

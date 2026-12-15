@@ -194,6 +194,17 @@ wheel or a swipe, and `f` or a double-click for full screen.
    still waits for Apply). A message sent before a model is connected waits, and the chat
    answers it once one is. From Review, one press of the mode button reaches
    Talk and two reach Auto.
+
+   **Anything typed starting with `/` is an action, not a message.** Typing `/`,
+   or pressing the `/` button on the composer bar, opens one menu at every width.
+   Typing filters it, the arrow keys move, Enter or Tab picks, and a tap picks.
+   The **Ask Mastro** rows (`/tighten`, `/critique`, `/notes`, `/fact-check`,
+   `/shorten`, `/summary`) fill the box with an instruction and never send: you
+   read it, edit it and press Send. The **Studio** rows run at once: every ⌘K
+   verb has a name (`/present`, `/pdf`, `/settings`, `/feedback`…), and only
+   the verbs that would do something right now are listed. A `/name` that matches
+   no action is never sent. Start with `//` to send a message that begins with
+   `/`, or press Esc to close the menu and send the text as typed.
 5. **Change the look**: the Deck panel, or ask the chat. See the `restyle-deck` skill.
 6. **Present**: ⌘K → "Present".
 7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Lattice" if
@@ -249,12 +260,13 @@ allows is each manifest's `tier`.
 | `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
+| `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
 
 When the Library holds photos or videos, it also gets `list_assets`,
 `view_asset` and `caption_asset`. It can draw a diagram, math, a plot or one
 sample slide in its reply without touching the deck.
 
-**What the chat cannot do**: open or import a file, export, share, present,
+**What the chat cannot do** (the model; your own `/` actions can): open or import a file, export, share, present,
 change Studio or workspace settings, move the posture dial, or create a deck
 without the author's confirm. In Talk mode it
 changes nothing; in Review mode its edits wait for the author's Apply; only in

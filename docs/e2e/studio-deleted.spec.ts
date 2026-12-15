@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, test } from './studio-fixture';
+import { vaultRecords } from './vault-index';
 
 // The Deleted tab beside History (the vault's Trash, lib/vault/README.md §The Trash; the owner's pick, 2026-12-14): a
 // deleted deck or photo waits there 7 days, and Restore brings it back where it was; Delete now ends it at once. Driven
@@ -9,30 +10,8 @@ import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNot
 // only: a generated deck and a flat generated picture.
 
 /** The vault paths that sit in the Trash now: tombstones with a `purgeAt`. */
-function trashPaths(page: Page): Promise<string[]> {
-	return page.evaluate(
-		() =>
-			new Promise<string[]>((resolve) => {
-				const open = indexedDB.open('lattice-vault');
-				open.onerror = () => resolve([]);
-				open.onsuccess = () => {
-					const db = open.result;
-					if (!db.objectStoreNames.contains('entries')) {
-						db.close();
-						return resolve([]);
-					}
-					const get = db.transaction('entries', 'readonly').objectStore('entries').getAll();
-					get.onsuccess = () => {
-						resolve((get.result as { path: string; purgeAt?: number }[]).filter((e) => e.purgeAt !== undefined).map((e) => e.path).sort());
-						db.close();
-					};
-					get.onerror = () => {
-						resolve([]);
-						db.close();
-					};
-				};
-			}),
-	);
+async function trashPaths(page: Page): Promise<string[]> {
+	return (await vaultRecords(page)).filter((e) => e.purgeAt !== undefined).map((e) => e.path).sort();
 }
 
 /** True once a deck that is not one of the starter set is marked as living in the vault, its localStorage copy gone. */

@@ -155,3 +155,85 @@ test('with no validators of its own, a host runs the generated ones', async () =
 	assert.equal((await dispatch(host, 'read_it', '{}')).code, 'UNKNOWN');
 });
 
+
+// THE KERNEL PATH (use-case-layer.md §5.1, §6.1): a non-legacy use case runs a pure kernel, and the host's `outcome`
+// says what its Outcome means. Studio-watch PR6's suggest_feedback is the first.
+function kernelHost({ outcome, kernels, model } = {}) {
+	const seen = [];
+	const host = {
+		id: 'test',
+		catalog: { tell_it: { tier: 'read', hosts: ['test'], deckEdit: false }, edit_k: { tier: 'draft', hosts: ['test'], deckEdit: true } },
+		allowed: () => true,
+		handlers: {},
+		deckEdit: { begin: () => seen.push('begin'), refuse: () => seen.push('refuse'), check: async (t) => t },
+		validators: { tell_it: anyArgs, edit_k: anyArgs },
+		kernels: kernels ?? {
+			tell_it: (m, a) => (a.fail ? { ok: false, code: 'NOPE', message: 'no' } : { ok: true, data: { said: a.say, model: m }, ops: [] }),
+			edit_k: () => ({ ok: true, data: null, ops: [{ op: 'slide.delete' }] }),
+		},
+		...(outcome === undefined ? { outcome: (id, o, args) => { seen.push({ id, o, args }); return o.ok ? `told ${o.data.said}` : `refused ${o.code}`; } } : outcome ? { outcome } : {}),
+		...(model ? { model } : {}),
+	};
+	return { host, seen };
+}
+
+test('a kernel use case runs its kernel and hands the Outcome to the host, which words it', async () => {
+	const { host, seen } = kernelHost({ model: () => 'the deck model' });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{"say":"hi"}'), { ok: true, text: 'told hi' });
+	assert.deepEqual(seen, [{ id: 'tell_it', o: { ok: true, data: { said: 'hi', model: 'the deck model' }, ops: [] }, args: { say: 'hi' } }]);
+});
+
+test('a kernel refusal reaches the host as an Outcome, not as a dispatcher error', async () => {
+	const { host } = kernelHost();
+	assert.deepEqual(await dispatch(host, 'tell_it', '{"fail":true}'), { ok: true, text: 'refused NOPE' });
+});
+
+test('a kernel that throws becomes KERNEL_FAILED for the host to word', async () => {
+	const { host } = kernelHost({ kernels: { tell_it: () => { throw new Error('boom'); } } });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' });
+});
+
+test('a read kernel that returns deck ops is a kernel bug: KERNEL_FAILED, never ops silently dropped', async () => {
+	const { host } = kernelHost({ kernels: { tell_it: () => ({ ok: true, data: { said: 'x' }, ops: [{ op: 'slide.delete' }] }) } });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' });
+});
+
+test('ops in any other shape, or none at all, are a kernel bug too (#4243 checker)', async () => {
+	for (const ops of ['replace slide 1', { length: 1, 0: { op: 'slide.delete' } }, undefined]) {
+		const { host } = kernelHost({ kernels: { tell_it: () => ({ ok: true, data: { said: 'x' }, ops }) } });
+		assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' }, JSON.stringify(ops));
+	}
+});
+
+test('a kernel that returns no Outcome is KERNEL_FAILED, so the host never reads `ok` off undefined', async () => {
+	for (const bad of [undefined, null, 'done']) {
+		const { host } = kernelHost({ kernels: { tell_it: () => bad } });
+		assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' }, String(bad));
+	}
+});
+
+test('a host outcome that returns an object with no text reads as empty, not a throw', async () => {
+	const { host } = kernelHost({ outcome: () => ({}) });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: '' });
+});
+
+test('a host with no outcome hook runs no kernel: the use case is UNKNOWN to it', async () => {
+	const { host } = kernelHost({ outcome: null });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: false, code: 'UNKNOWN', id: 'tell_it' });
+});
+
+test('a deck-editing kernel is refused rather than run with its ops dropped (applyOps has not landed)', async () => {
+	const { host, seen } = kernelHost();
+	assert.deepEqual(await dispatch(host, 'edit_k', '{}'), { ok: false, code: 'UNKNOWN', id: 'edit_k' });
+	assert.deepEqual(seen, []);
+});
+
+test('the generated index runs suggest_feedback through its real kernel', async () => {
+	const { USE_CASES } = { USE_CASES: { suggest_feedback: { tier: 'read', hosts: ['chat'], deckEdit: false } } };
+	const got = [];
+	const host = { id: 'chat', catalog: USE_CASES, allowed: () => true, handlers: {}, deckEdit: {}, outcome: (id, o) => { got.push(o); return 'ok'; } };
+	assert.deepEqual(await dispatch(host, 'suggest_feedback', '{"summary":" export is broken "}'), { ok: true, text: 'ok' });
+	assert.deepEqual(got, [{ ok: true, data: { prefill: 'export is broken' }, ops: [] }]);
+	// The generated validator still guards it: an unknown field is refused before the kernel runs.
+	assert.equal((await dispatch(host, 'suggest_feedback', '{"summary":"x","extra":1}')).code, 'BAD_ARGS');
+});

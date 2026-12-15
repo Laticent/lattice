@@ -15,7 +15,8 @@ name: PR closing-keyword lint
 # Second arm: GitHub also closes a same-repo PULL REQUEST that a closing keyword
 # names, from the body or from a commit message that lands on main (the merge of
 # #4241 closed the open PR #4137 that way). This check fails when a keyword binds
-# a number that is an open PR. The logic is pure and unit-tested in
+# a number that is an open PR. This run is the early warning; the `closing-keywords`
+# job in ci.yml blocks the merge in the queue. The logic is pure and unit-tested in
 # .github/scripts/closing-keywords.js; this YAML is only the wiring.
 on:
   pull_request:

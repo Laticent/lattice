@@ -77,4 +77,13 @@ async function openPrRefs(refs, lookup) {
   return hits;
 }
 
-module.exports = { closingRefs, mergeClosingRefs, openPrRefs, stripCode };
+/**
+ * The PR a merge-queue run is testing, from `merge_group.head_ref`
+ * (`refs/heads/gh-readonly-queue/main/pr-4245-<sha>`); null when it names none.
+ */
+function queuePrNumber(headRef) {
+  const m = /\/gh-readonly-queue\/[^/]+(?:\/[^/]+)*\/pr-(\d+)-[0-9a-f]+$/.exec(headRef || '');
+  return m ? Number(m[1]) : null;
+}
+
+module.exports = { closingRefs, mergeClosingRefs, openPrRefs, queuePrNumber, stripCode };

@@ -261,6 +261,8 @@ address = [section title ›] slide title [› pane title]
    we ship that is **64 of 3,798 slides**, all from four layouts (quote 27, big-number 21, split-panel 9, contact 7), and
    **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other components). Pane titles are
    optional today, so most panes have none; the warning is how they get one.
+   **Narrowed (the owner, 2026-12-14):** the warning fires only for a slide in a lens (`lens=` in its record) and its
+   panes, since a lens is what needs a confirmed title; elsewhere the fill rule's suggestion stands in (#4261).
 
 **The section title** is the opener divider's heading; the address carries it only when the slide title alone is not
 unique. **Position is never part of an address**: left, right, top and bottom change with size, because panes
@@ -286,9 +288,15 @@ untitled panes the guess comes mostly from the pane's opening words (71), which 
 ("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
 four have no text to guess from. The rough ones are why a person still confirms each.
 
-- **In Compose**, the slide editor shows the slide's title at its top, editable, where the author also picks the
-  slide's variant; an untitled slide shows the guess there, marked as a guess. Editing it writes the heading when the
-  slide shows one, and the `title` field when it does not.
+- **In Compose**, a slide whose component has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
+  `big-number`) shows a **Title · not shown** field in the spot a drawn title
+  would take, in the pane heading's frame, dashed: its `title` field, or the guess, marked "Suggested". Typing writes the
+  `title` field after a short pause, never drawn; Escape puts back what it held. A slide with a heading shows no field,
+  since its heading is its title, edited where it stands; any other slide takes its title as a typed `##`. It was
+  first built as a row on each slide's top edge, whose 30px sat in the hidden bar a blank deck reserves, so a pasted deck
+  and the phone's start grid jumped; then in the layout menu (owner, 2026-12-13). The owner then ruled (2026-12-14, PR
+  #4150) that words are edited where they sit and menus hold choices, and that the field match the pane heading's widget
+  (design/editorial.md §One title per slide, one heading per pane).
 - **In the source editor**, the `title-missing` finding carries a text field, prefilled with the guess, and a **Done**
   button in place of a fix button. Done writes the `title` field into the slide's or pane's metadata record, through the one metadata writer
   (`lib/core/meta-edit.mjs`, `writeMeta`).

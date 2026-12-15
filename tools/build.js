@@ -227,6 +227,10 @@ const STEPS = [
   // carries a chart detail (engineering/decisions/2026-11-16-cenno-popover-library.md §7). Like the Anima
   // bundle above, player-core imports the generated string, so it builds before anything that bundles it.
   { label: 'chart-reveal player bundle (engine export)', script: 'build-chart-reveal-player.js', uncommitted: true },
+  // The shared control layer's player copy (lib/ui/README.md). COMMITTED, unlike the bundles around it: a short
+  // multi-line JSON module with no inlined dependencies, so it neither conflicts nor goes stale on a Dependabot
+  // bump. player-core imports it, so it builds before anything that bundles player-core.
+  { label: 'control layer (lib/ui, Studio + player)', script: 'build-controls.js' },
   // The Guide for narrated exports, ahead of the emulator for the anima bundle's reason: the
   // emulator's graph reaches lib/export/player-core.mjs, which imports this generated file. It
   // reads SOURCES, never the background library dists, so it has no join to wait on.

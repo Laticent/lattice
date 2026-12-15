@@ -23,7 +23,9 @@ test('no other workflow or tool arms a Dependabot PR, and the armer runs on a sc
     // Join continued lines, so a `gh pr merge \` split over lines still reads as one command.
     const text = fs.readFileSync(path.join(WORKFLOWS, f), 'utf8').replace(/\\\n\s*/g, ' ');
     const arms = /gh pr merge[^\n]*--auto\b/.test(text) || /enablePullRequestAutoMerge/.test(text) || /-X\s+PUT[^\n]*\/auto_merge|\/auto_merge[^\n]*-X\s+PUT/.test(text);
-    if (arms && f !== ARMER) assert.doesNotMatch(text, /dependabot\[bot\]|dependabot-arm/, `${f} arms PRs and names Dependabot`);
+    // Naming dependabot-arm.yml only to START it (sync-backlog's start-dependency-armer job) is not arming a Dependabot PR.
+    const armsDependabot = text.replace(/^\s*#.*$/gm, '').replace(/gh workflow run dependabot-arm\.yml/g, '');
+    if (arms && f !== ARMER) assert.doesNotMatch(armsDependabot, /dependabot\[bot\]|dependabot-arm/, `${f} arms PRs and names Dependabot`);
   }
   assert.equal(fs.existsSync(path.join(WORKFLOWS, 'dependabot-auto-merge.yml')), false);
   // The arming call itself lives in a script, so scan the tools too: only dependabot-arm.mjs may arm and name Dependabot.
@@ -37,6 +39,8 @@ test('no other workflow or tool arms a Dependabot PR, and the armer runs on a sc
   assert.deepEqual(Object.keys(wf.on).sort(), ['schedule', 'workflow_dispatch'], 'never on a PR event: those runs cannot read AUTOMATION_PAT');
   const run = JSON.stringify(wf.jobs.arm.steps);
   assert.match(run, /secrets\.AUTOMATION_PAT/);
+  // AUTOMATION_PAT lives in the `automation` environment; a job outside it reads the secret as empty.
+  assert.equal(wf.jobs.arm.environment, 'automation', 'the job must run in the automation environment to read AUTOMATION_PAT');
   assert.match(run, /node tools\/dependabot-arm\.mjs/);
 });
 
@@ -54,6 +58,21 @@ function disarms(pr) {
   assert.match(expr, /^[\s"\w[\]/.!=&|()-]*$/, `unexpected token in: ${expr}`);
   return Function(`return (${expr});`)();
 }
+
+test('the backlog nightly starts the armer every day, with the built-in token', () => {
+  // dependabot-arm.yml's own schedule made no run in its first 5 slots (owner, 2026-12-15: "From the nightly").
+  const wf = YAML.parse(fs.readFileSync(path.join(WORKFLOWS, 'sync-backlog.yml'), 'utf8'));
+  assert.ok(wf.on.schedule, 'sync-backlog.yml runs on a schedule');
+  const job = wf.jobs['start-dependency-armer'];
+  assert.ok(job, 'sync-backlog.yml has a start-dependency-armer job');
+  assert.match(String(job.if), /schedule/, 'it starts the armer only from the scheduled run');
+  assert.equal(job.permissions?.actions, 'write', 'creating a workflow_dispatch event needs actions: write');
+  const run = job.steps.map((st) => st.run ?? '').join('\n');
+  assert.match(run, /gh workflow run dependabot-arm\.yml .*--ref main/);
+  assert.doesNotMatch(JSON.stringify(job.steps), /AUTOMATION_PAT/, 'the dispatch needs no PAT; the armer reads it in its own job');
+  const armer = YAML.parse(fs.readFileSync(path.join(WORKFLOWS, ARMER), 'utf8'));
+  assert.ok('workflow_dispatch' in armer.on, 'the armer must accept a dispatch');
+});
 
 test('a rebase disarms a Dependabot PR the owner armed, and leaves the old workflow-armed ones', () => {
   assert.equal(disarms({ author: 'dependabot[bot]', armedBy: 'saden1' }), true);

@@ -135,6 +135,7 @@
       "mistake": "In the `index` variant, the leading reference key isn't wrapped in inline code, e.g. `docs — the component catalog` instead of leading with a backtick-wrapped key.",
       "fix": "The `index` variant's mono reference-key styling (`section.closing.index :is(ul,ol) li code`) only applies to an actual `<code>` element — wrap the leading key in backticks so it renders as a mono chip, not plain text."
     },
+    {"mistake": "A `qr` closing with a long heading and a subtitle on a wide slide at `venue: hall`, or with `cover-poster` on a square.", "fix": "The dock takes about a quarter of the slide's width, and the code never shrinks below its venue floor, so a three-line heading plus a subtitle overflows at hall and the export reports it. Keep a `qr` closing to a short heading and the caption, or drop the subtitle."},
     {"mistake": "A `> …` key insight or a below-note on this slide.", "fix": "Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up."}
   ],
   "variantDecisionRule": [
@@ -144,7 +145,7 @@
     },
     {
       "variant": "qr",
-      "useWhen": "The audience should leave with a scannable link (docs URL, contact card) rather than just a text call-to-action."
+      "useWhen": "The audience should leave with a scannable link (docs URL, contact card) rather than just a text call-to-action. The code has one place on every closing: on a wide slide a fixed dock at the right, centered on the slide's height, with the copy beside it; on a square, tall or strip slide it stacks under the copy, above the footer. Every cover composition keeps its own layout beside it. A copy that does not fit above the code on a narrow slide moves its message to a page of its own, and the eyebrow, heading and code stay together on the cover."
     },
     {
       "variant": "index",
@@ -192,7 +193,7 @@
     "qr": {
       "label": "qr",
       "summary": "Scan to take the deck with you.",
-      "sample": "<!-- @meta{closing, class=qr} -->\n\n`closing qr`\n\n## Leave a scannable takeaway behind.\n\nThe payload bullet renders as a QR code sized for the back row.\n\n- https://laticent.io/components/closing\n- Scan to open `caption`\n"
+      "sample": "<!-- @meta{closing, class=qr} -->\n\n`closing qr`\n\n## Leave a scannable takeaway behind.\n\n- https://laticent.io/components/closing\n- Scan to open `caption`\n"
     },
     "index": {
       "label": "index",

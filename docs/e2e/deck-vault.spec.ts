@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { liveVaultRecord } from './vault-index';
 import { deckEditorText, onVault, test, type } from './vault-profile';
 
 // Vault slice 3 on real engines: deck text moves from localStorage into the storage vault, survives a reload from
@@ -35,7 +37,8 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 }
 /** The move has taken the deck in: its key is gone and the index marks it. */
 async function moved(page: Page): Promise<void> {
-	await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
+	// A vault that never opened ("stopped: no-vault") leaves the deck in its key: say so, not a bare timeout (#4256).
+	await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000, message: 'the vault did not open: the deck is still in localStorage' }).toBeNull();
 	const idx = JSON.parse((await ls(page, 'lattice-studio-deck-index')) ?? '[]');
 	expect(idx.find((e: { id: string }) => e.id === ID)?.vault).toBe(true);
 }
@@ -46,24 +49,11 @@ async function reloadFromVault(page: Page): Promise<void> {
 	await waitForStudioPaint(page);
 }
 /** True when the vault's record for the deck's file has the SHA-256 of the boot cache's text. */
-const vaultHoldsCache = (page: Page) =>
-	page.evaluate(async (id) => {
-		const text = JSON.parse(localStorage.getItem('lattice-studio-boot-src') ?? 'null')?.text;
-		if (typeof text !== 'string') return false;
-		const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
-		});
-		const rec = await new Promise<{ sha256?: string; deleted?: boolean } | undefined>((res) => {
-			const q = db.transaction('entries').objectStore('entries').get(`Decks/${id}.md`);
-			q.onsuccess = () => res(q.result);
-			q.onerror = () => res(undefined);
-		});
-		db.close();
-		return !!rec && !rec.deleted && rec.sha256 === hex;
-	}, ID);
+const vaultHoldsCache = async (page: Page) => {
+	const text = await bootCacheText(page);
+	if (typeof text !== 'string') return false;
+	return (await liveVaultRecord(page, `Decks/${ID}.md`))?.sha256 === createHash('sha256').update(text).digest('hex');
+};
 const bootCacheText = async (page: Page) => JSON.parse((await ls(page, 'lattice-studio-boot-src')) ?? 'null')?.text ?? null;
 
 test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () => {
