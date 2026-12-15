@@ -10,7 +10,7 @@ tags:
   - line:concept-vocabulary
 line: title-model
 state: working
-updated: 2026-12-15T02:08:23Z
+updated: 2026-12-15T02:14:31Z
 budget: 3 agent runs (Opus)
 goal: one title per slide, one heading per pane
 waits_on: none
