@@ -89,6 +89,11 @@
  *                     for a component with no count axis) · count (grow the element count,
  *                     `capacity.axis`) · words (grow the words per element).
  *   --family          wide | square | tall | strip (default wide).
+ *   --variant <name>  sweep the variant's OWN sample (`variantDocs.<name>.sample`) in place of the
+ *                     skeleton, so a variant whose shape needs content the skeleton lacks is measured
+ *                     with it: `closing qr` carries no code without its payload bullet, so a sweep of
+ *                     the skeleton matched `.qr-tile` on 0 slides. The name must be one of the class
+ *                     string's words.
  *   --max N           last step (heading/words: words; count: elements). Default 24 / 9.
  *   --count N         elements held fixed on the `words` axis. Default 3.
  *   --words N         words per element held fixed on the `count` axis. Default is the
@@ -161,7 +166,7 @@ const SLACK = 1.0;
 // unusable values are now refusals, not shrugs.
 const VALUE_FLAGS = new Set([
   'anchor', 'axis', 'family', 'max', 'count', 'words', 'theme', 'tight', 'max-drift', 'max-growth',
-  'style', 'front-matter',
+  'style', 'front-matter', 'variant',
 ]);
 // REPEATABLE flags accumulate instead of overwriting. A `Map.set` per occurrence made
 // `--front-matter 'pagination: true' --front-matter 'header: "x"'` silently keep only the
@@ -398,6 +403,11 @@ if (positionals.length > 1) {
 const COMP = CLASS.trim().split(/\s+/)[0];
 const manifest = findManifest(COMP);
 if (!manifest) die(`no manifest for '${COMP}'.`);
+const VARIANT = flag('variant', null);
+if (VARIANT) {
+  if (!CLASS.trim().split(/\s+/).slice(1).includes(VARIANT)) die(`--variant '${VARIANT}' is not one of the class string's modifiers ("${CLASS}").`);
+  if (!manifest.variantDocs?.[VARIANT]?.sample) die(`'${COMP}' documents no sample for its '${VARIANT}' variant (variantDocs.${VARIANT}.sample).`);
+}
 if (!SIZE_ALIAS[FAMILY]) die(`unknown family '${FAMILY}'. Known: ${FAMILIES.join(', ')}.`);
 
 // The default axis is the component's own. `capacity.axis` already encodes what a deck
@@ -432,7 +442,7 @@ if (!(MAX > 1)) die('--max must be at least 2 — a sweep of one step measures n
  * bare heading reproduces that mistake.
  */
 function headingSweep() {
-  const skeleton = manifest.skeleton || manifest.sample;
+  const skeleton = VARIANT ? manifest.variantDocs[VARIANT].sample : (manifest.skeleton || manifest.sample);
   if (!skeleton) die(`'${COMP}' has no skeleton or sample in its manifest to sweep.`);
   // The class comes off (the sweep sets its own); a record keeps its other fields (`@meta{topic, track=…}`).
   const lines = skeleton.split('\n').map(withoutClass).filter((l) => l !== null);
