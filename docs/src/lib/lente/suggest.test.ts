@@ -2,7 +2,12 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
-import { catalogFromComponents, commentClassReader, suggestMembership } from './suggest';
+import { catalogFromComponents, type SlideClassReader, suggestMembership } from './suggest';
+import { findDirectiveComment } from './tags';
+
+// The fixtures name each slide's class in a `_class` comment; the reader is the test's own (a host passes its engine's).
+const commentClassReader: SlideClassReader = (src) => findDirectiveComment(src, 'class')?.body.trim() ?? '';
+
 import type { LensRegistry } from './types';
 
 // A small slice of the real dist/docs/components.json classifications.
@@ -36,7 +41,7 @@ const members = (s: ReturnType<typeof suggestMembership>, lens: string) => s.fil
 
 describe('suggestMembership — the deterministic, no-AI heuristics', () => {
 	const deck = ['title', 'content', 'kpi', 'wifi', 'list-steps', 'chart', 'divider', 'closing'].map(cls);
-	const s = suggestMembership(deck, REG, CATALOG);
+	const s = suggestMembership(deck, REG, CATALOG, commentClassReader);
 
 	it('brief = bookend frame + statements + headline metrics, minus connect logistics', () => {
 		// title(0) closing(7) frame; content(1) statement; kpi(2) metric. wifi(3) is statement BUT connect → excluded.
@@ -46,7 +51,7 @@ describe('suggestMembership — the deterministic, no-AI heuristics', () => {
 		const rec = (name: string) => `<!-- @meta{layout=${name}} -->\n# ${name}`;
 		const recDeck = ['title', 'content', 'kpi', 'wifi', 'list-steps', 'chart', 'divider', 'closing'].map(rec);
 		// The default reads only `_class`, so a record deck is bare markdown to it.
-		expect(suggestMembership(recDeck, REG, CATALOG)).toEqual([]);
+		expect(suggestMembership(recDeck, REG, CATALOG, commentClassReader)).toEqual([]);
 		const fromRecord = (src: string) => /layout=([a-z-]+)/.exec(src)?.[1] ?? '';
 		expect(suggestMembership(recDeck, REG, CATALOG, fromRecord)).toEqual(s);
 		expect(suggestMembership(deck, REG, CATALOG, commentClassReader)).toEqual(s);
@@ -55,7 +60,7 @@ describe('suggestMembership — the deterministic, no-AI heuristics', () => {
 		expect(members(s, 'ask')).toEqual([7]);
 	});
 	it('ask emits nothing when no candidate exists (never a low-confidence guess)', () => {
-		const bland = suggestMembership([cls('content'), cls('chart')], REG, CATALOG);
+		const bland = suggestMembership([cls('content'), cls('chart')], REG, CATALOG, commentClassReader);
 		expect(members(bland, 'ask')).toEqual([]);
 	});
 	it('story = anchors (incl. divider) + progression + the first non-anchor', () => {
@@ -68,10 +73,10 @@ describe('suggestMembership — the deterministic, no-AI heuristics', () => {
 		expect(ev.map((x) => x.index).sort((a, b) => a - b)).toEqual([3, 6]); // wifi(3) connect, divider(6)
 	});
 	it('is deterministic — same catalog in, same proposals out', () => {
-		expect(suggestMembership(deck, REG, CATALOG)).toEqual(s);
+		expect(suggestMembership(deck, REG, CATALOG, commentClassReader)).toEqual(s);
 	});
 	it('a custom lens with no built-in rule gets no suggestions', () => {
 		const withCustom: LensRegistry = { ...REG, lenses: [...REG.lenses, { id: 'legal', label: 'Legal', base: 'none' }] };
-		expect(suggestMembership(deck, withCustom, CATALOG).some((x) => x.lensId === 'legal')).toBe(false);
+		expect(suggestMembership(deck, withCustom, CATALOG, commentClassReader).some((x) => x.lensId === 'legal')).toBe(false);
 	});
 });

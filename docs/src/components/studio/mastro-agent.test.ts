@@ -41,9 +41,11 @@ describe('deck helpers', () => {
 		expect(deckSlides('')).toEqual([]);
 	});
 
-	it('counts the words a reader meets, not markup or comments', () => {
-		expect(slideWords('<!-- @meta{layout=kpi} -->\n## Revenue grew\n\n1. Revenue `$4.2M`')).toBe(4);
-		expect(slideWords('```mermaid\ngraph TD; A-->B\n```\n\n## Two words')).toBe(2);
+	it('counts words with the linter\'s own counter, so the agent and the linter judge one budget', () => {
+		// lib/core/prose-words.js: comments and the slide heading do not count; a fence's text does, as the linter's
+		// wall-of-text rule counts it (the deck facts note, 2026-12-12 §7 F3).
+		expect(slideWords('<!-- @meta{layout=kpi} -->\n## Revenue grew\n\n1. Revenue `$4.2M`')).toBe(3);
+		expect(slideWords('```mermaid\ngraph TD; A-->B\n```\n\n## Two words')).toBe(5);
 	});
 
 	it('splits a doc into ## sections and ignores ## inside a fence', () => {
@@ -545,7 +547,7 @@ describe('the toolbox', () => {
 		expect(out).toContain('1 error');
 		expect(out).toContain('Parse error');
 		expect(out).toContain('Over the 3-word slide budget:');
-		expect(out).toContain('slide 3 (6w)');
+		expect(out).toContain('slide 3 (4w)');
 	});
 
 	it("says a plugin's fences were NOT checked when its check gave no answer, under the plugin's title", async () => {

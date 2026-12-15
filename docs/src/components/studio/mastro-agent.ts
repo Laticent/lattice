@@ -26,6 +26,7 @@ import skillIndex from '../../../../design/skills/index.json';
 import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
+import proseWords from '../../../../lib/core/prose-words.js';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { dispatch } from '../../../../lib/use-cases/dispatch.mjs';
@@ -36,6 +37,8 @@ import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from '
 // Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
 import type { PluginCheck } from './plugin-checks';
 import { getSlideNote } from './slide-notes';
+
+const { proseWordCount } = proseWords;
 
 type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
 type Knowledge = typeof import('@/lib/mastro-knowledge.js');
@@ -143,15 +146,9 @@ export function deckSlides(source: string): string[] {
 	return out.every((s) => !s) ? [] : out;
 }
 
-/** Words on a slide the way a reader meets them: no comments, no fences, no markup. */
-export function slideWords(slide: string): number {
-	const text = String(slide ?? '')
-		.replace(/<!--[\s\S]*?-->/g, ' ')
-		.replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g, ' ')
-		.replace(/^\s*([-*+]|\d+[.)])\s+/gm, ' ')
-		.replace(/[#>*_`|[\]()]/g, ' ');
-	return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%$€£-]*/gu) || []).length;
-}
+/** Words on a slide: the linter's own counter (lib/core/prose-words.js), so the agent judges a slide against the same
+ *  budget the linter does (the deck facts note, 2026-12-12 §7 F3). */
+export const slideWords: (slide: string) => number = proseWordCount;
 
 /** The class the engine applies to this slide, from its record (`@meta{layout=cards}`). */
 function slideClass(slide: string): string {
