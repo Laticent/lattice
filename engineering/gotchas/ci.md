@@ -1108,6 +1108,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
 
+## `git commit` runs for 11 to 19 minutes on a change to `lattice.js`
+
+- **Status:** WORKS as designed. The pre-commit `affected-tests` job runs every test that reaches a
+  staged file, and nearly every export test reaches `lattice.js`: on #4137 it took 676 s and
+  1134 s for two such commits (2026-12-14).
+- **Fix:** run `git commit` in the background and wait on it (`tools/wait-for.sh`), never under a
+  short timeout: a killed commit leaves nothing committed, and the next try runs the whole job
+  again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** any commit that stages `lattice.js` or another module most tests import.
+- **Removable when:** `affected-tests` gets faster or narrower.
+- **Commits:** recorded at close of `handoffs.d/feat-lente-materialize/` (PR #4137).
+
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 
 - **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
