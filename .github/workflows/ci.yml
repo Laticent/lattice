@@ -1530,10 +1530,59 @@ jobs:
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.
   # `studio-journeys` IS in needs, on the owner's call (studio-watch plan, 2026-12-14): the queue's journeys and
   # typed-text invariants block a merge. It runs in the merge queue only, so it reads `skipped` on a PR run.
+  # BLOCKING: listed in `ci`'s needs below. GitHub closes a same-repo issue OR PR that a closing keyword
+  # names, from the PR body or a squashed commit message; the merge of #4241 closed the open PR #4137 that
+  # way. pr-closing-keywords.yml warns early on the PR; this job blocks, in the queue only, because the
+  # queue is where the gate decides a merge and it reads the body as it is now, after any late edit
+  # (ci.yml does not run on `edited`). Owner, 2026-12-15, "Block merges". Logic and tests:
+  # .github/scripts/closing-keywords.js, test/unit/tools/closing-keywords.test.js.
+  closing-keywords:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read # one issues.get per bound number
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4 # for .github/scripts/*.js
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { mergeClosingRefs, openPrRefs, queuePrNumber } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/closing-keywords.js`);
+            const ref = context.payload.merge_group.head_ref;
+            const number = queuePrNumber(ref);
+            if (!number) {
+              core.setFailed(`could not read the PR number from the queue ref ${ref}, so its closing keywords are unchecked`);
+              return;
+            }
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            const commits = (await github.paginate(github.rest.pulls.listCommits, {
+              ...context.repo, pull_number: number, per_page: 100,
+            })).map((c) => c.commit.message);
+            const refs = mergeClosingRefs({ body: pr.body, title: pr.title, commits, ...context.repo, self: number });
+            const hits = await openPrRefs(refs, async (n) => {
+              try {
+                const { data } = await github.rest.issues.get({ ...context.repo, issue_number: n });
+                return { isPr: Boolean(data.pull_request), state: data.state };
+              } catch (e) {
+                if (e.status === 404 || e.status === 410) return null;
+                throw e;
+              }
+            });
+            if (hits.length) {
+              core.setFailed(`#${number}: a closing keyword names open PR(s) ${hits.map((h) => `#${h.number} (in ${h.where})`).join(', ')}; ` +
+                'merging would close them. Drop the keyword (write "see" or "after") or the # before the number, then re-queue.');
+              return;
+            }
+            core.info(`#${number}: no closing keyword names an open PR (${refs.length} bound number(s) checked).`);
+
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys]
+    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1546,7 +1595,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1645,7 +1694,8 @@ jobs:
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}" \
-                 "studio-journeys=${{ needs.studio-journeys.result }}")
+                 "studio-journeys=${{ needs.studio-journeys.result }}" \
+                 "closing-keywords=${{ needs.closing-keywords.result }}")
           # FAILURES FIRST, then cancellations. When a failing leg cancels its siblings (fail-fast, on in the
           # merge queue), a tier cut off by that cancel can read `cancelled` beside the one that failed. Checked in one fixed order, the gate would blame whichever
           # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
@@ -1662,7 +1712,7 @@ jobs:
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
           if [ "${{ github.event_name }}" = "merge_group" ]; then
             # The journeys and invariants run in the queue only too (studio-watch, 2026-12-14): a skip there drops them.
-            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" "studio-journeys=${{ needs.studio-journeys.result }}"; do
+            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" "studio-journeys=${{ needs.studio-journeys.result }}" "closing-keywords=${{ needs.closing-keywords.result }}"; do
               if [ "${leg#*=}" = "skipped" ]; then
                 echo "::error::${leg%%=*} was skipped in the merge queue, the only place it runs"
                 exit 1
