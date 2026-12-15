@@ -283,6 +283,10 @@ async function journeysPdf(k) {
 						ready.press?.(label);
 					}
 				}
+				// The Studio's own failure notice ends the wait at once: a failed build hands nothing over, and a 5-minute wait
+				// for it would spend the simulator job's 30-minute limit (run 49471234539 was cancelled that way).
+				const failed = (globalThis.__latticeNotices ?? []).find((n) => /^PDF failed/.test(String(n?.message ?? '')));
+				if (failed) throw new Error(`the Studio said "${failed.message}"`);
 				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
 			}, 300000, 'the PDF to be handed over')
 			.catch((e) => {
