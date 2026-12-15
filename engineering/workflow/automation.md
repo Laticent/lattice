@@ -134,11 +134,11 @@ audit measured Oct 15 to Dec 14: 65 Dependabot PRs, 10 merged; the weekly patch-
 | GitHub Actions (`actions` group, minor and patch) | Monthly | Never armed by the bot: an action bump changes CI, which the owner rules on | One merge question a month |
 | Major | No PR: `ignore` `"*"` `version-update:semver-major` | The deps desk writes one breaking-change brief a quarter (Jan, Apr, Jul, Oct); each major the owner picks gets one planned PR | The quarterly pick |
 
-**The arming.** `.github/workflows/dependabot-arm.yml` runs every four hours and arms what
-`tools/dependabot-arm.mjs` allows: it reads each open Dependabot PR's head commit (Dependabot's
+**The arming.** `.github/workflows/dependabot-arm.yml` arms what
+`tools/dependabot-arm.mjs` allows. The backlog nightly (`sync-backlog.yml`, job `start-dependency-armer`) starts it once a day, because its own 4-hour schedule made no run in its first 5 slots (owner, 2026-12-15); the schedule stays in case GitHub picks it up. The armer reads each open Dependabot PR's head commit (Dependabot's
 `updated-dependencies` block names every dependency's group and update type), refuses anything the
 table keeps for a person, and arms a head only when all its check runs finished without a failure. The
-merge queue then runs the full `ci` on top of `main`. It runs on a schedule with `AUTOMATION_PAT`, in the `automation` environment that holds it (a job outside it reads the secret as empty),
+merge queue then runs the full `ci` on top of `main`. It runs apart from Dependabot's own events, with `AUTOMATION_PAT`, in the `automation` environment that holds it (a job outside it reads the secret as empty),
 because the retired `dependabot-auto-merge.yml` could not: a Dependabot-triggered run reads only
 Dependabot secrets, and the queue never took a PR armed with the built-in token (#3767 sat armed,
 `clean` and green on 2026-12-04 while #3762, armed by a person, queued). A merge it arms is recorded
