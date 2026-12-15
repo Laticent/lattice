@@ -188,8 +188,28 @@ async function journeysImports(k, a, imported, stamp) {
 	await journeysOpenLibrary(k);
 	const photoInput = await k.until(() => document.querySelector('[data-testid="library-import-input"]'), 30000, 'the Library import input');
 	k.pickFiles(photoInput, [new File([JOURNEY_PNG], `journey-${stamp}.png`, { type: 'image/png' })]);
-	await k.until(() => k.noticed(new RegExp(`journey-${stamp}|Imported|Added`)), 20000, 'the picture to arrive');
-	k.step('J7 a picture imports', true);
+	// The Studio asks which format to keep ("Add 1 photo", photo-format.ts): keep the original, then add it.
+	const ask = await k.until(() => [...document.querySelectorAll('[role="dialog"]')].find((d) => k.visible(d) && /^Add \d+ photos?/.test(d.getAttribute('aria-label') || d.querySelector('h2')?.textContent || '')), 20000, 'the photo format dialog');
+	[...ask.querySelectorAll('[role="radio"]')].find((r) => (r.textContent ?? '').trim() === 'Keep original' || r.getAttribute('aria-label') === 'Keep original')?.click();
+	(await k.until(() => [...ask.querySelectorAll('button')].find((x) => k.visible(x) && /^Add photo/.test(x.textContent?.trim() ?? '')), 5000, 'the Add photo button')).click();
+	// The signal: the picture is a stored image in the Library's database (library-images.spec.ts `storedMedia`).
+	const stored = () =>
+		new Promise((res) => {
+			const r = indexedDB.open('lattice-workbench');
+			r.onerror = () => res(false);
+			r.onsuccess = () => {
+				const db = r.result;
+				if (!db.objectStoreNames.contains('assets')) return res(false), db.close();
+				const q = db.transaction('assets').objectStore('assets').getAll();
+				q.onsuccess = () => {
+					res(q.result.some((a) => a.kind === 'image' && String(a.name).includes(`journey-${stamp}`)));
+					db.close();
+				};
+				q.onerror = () => res(false);
+			};
+		});
+	await k.until(stored, 30000, 'the picture to be stored in the Library');
+	k.step('J7 a picture imports into the Library', true);
 }
 
 /** A visible button in the Share sheet whose text starts with `re`. */
