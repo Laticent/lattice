@@ -44,21 +44,29 @@ function seedLegacy() {
 }
 const pack = (label: string) => async () => new Blob([`zip:${label}`]);
 /** What a reload does to this tab: the in-memory shelf goes, localStorage and the vault stay. */
-/** Save `source` from the shell while the vault's writes hang, as a reload cuts the save off; the boot cache as it was. */
-async function cutOffSave(id: string, source: string): Promise<string> {
+/** Hang the vault's writes that `when` picks (every one by default), as a reload cuts them off. `reached` resolves at the
+ *  first hung write; `restore` puts the real write back. */
+function hangWrites(when: (data: unknown) => boolean = () => true): { reached: Promise<void>; restore: () => void } {
 	const realWrite = vault.write.bind(vault);
-	let reached!: () => void;
-	const writeReached = new Promise<void>((r) => {
-		reached = r;
+	let hit!: () => void;
+	const reached = new Promise<void>((r) => {
+		hit = r;
 	});
-	vault.write = (() => {
-		reached();
+	vault.write = ((p: string, d: never, m: never) => {
+		if (!when(d)) return realWrite(p, d, m);
+		hit();
 		return new Promise(() => {});
 	}) as never;
+	return { reached, restore: () => void (vault.write = realWrite) };
+}
+
+/** Save `source` from the shell while the vault's writes hang, as a reload cuts the save off; the boot cache as it was. */
+async function cutOffSave(id: string, source: string): Promise<string> {
+	const hung = hangWrites();
 	saveSource(id, source, { fromShell: true });
 	const cached = mem.get(BOOT_SRC_LS) as string;
-	await writeReached;
-	vault.write = realWrite;
+	await hung.reached;
+	hung.restore();
 	return cached;
 }
 function reload() {
@@ -862,22 +870,12 @@ describe('the boot cache after a cut-off save', () => {
 		const s1 = `${deckA}- first save\n`;
 		const s2 = `${s1}- second save, cut off\n`;
 		// The second save's writes hang (the reload cuts it off); the first one's go through.
-		const realWrite = vault.write.bind(vault);
-		let reached!: () => void;
-		const writeReached = new Promise<void>((r) => {
-			reached = r;
-		});
-		const holds = (d: unknown) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('second save');
-		vault.write = ((p: string, d: never, m: never) => {
-			if (!holds(d)) return realWrite(p, d, m);
-			reached();
-			return new Promise(() => {});
-		}) as never;
+		const hung = hangWrites((d) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('second save'));
 		saveSource('deck-a', s1, { fromShell: true });
 		saveSource('deck-a', s2, { fromShell: true }); // queued behind the first, before it lands
-		await writeReached;
+		await hung.reached;
 		const cached = mem.get(BOOT_SRC_LS) as string;
-		vault.write = realWrite;
+		hung.restore();
 		expect(await text(deckPath('deck-a'))).toBe(s1);
 		reload();
 		mem.set(BOOT_SRC_LS, cached);
