@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: An audit of every Studio surface that commits, confirms, dismisses or reverts. Studio mostly follows one sound idea, "edits are live and Undo takes them back", but six surfaces break it. Deleting a deck with no photos loses it at once, with no confirm and no undo. The Library details dialog and the link editor drop typed work on a tap outside. Deleting a slide asks first and then offers Undo as well. Four places use the browser's OK/Cancel box. Two places apply a change with no Undo on the toast. Proposed - one four-model vocabulary rule for design/editorial.md, a source-scan test to hold it, and four small PRs. Findings only - no code changed.
+summary: An audit of every Studio surface that commits, confirms, dismisses or reverts. Studio mostly follows one sound idea, "edits are live and Undo takes them back", but six surfaces broke it when it was read. Deleting a deck with no photos lost it at once, and deleting a slide asked first and then offered Undo as well (both fixed in #4210). The Library details dialog drops typed work on a tap outside (the link editor did too, fixed in #4244), and the lint card drops a typed title when it closes. Four places use the browser's OK/Cancel box. Two places apply a change with no Undo on the toast. Proposed - one four-model vocabulary rule for design/editorial.md, a source-scan test to hold it, and four small PRs. Findings only - no code changed.
 ---
 
 # Studio action semantics: one vocabulary for commit, dismiss and undo
@@ -26,7 +26,7 @@ the deck source (`docs/src/components/studio/studio-filo.ts`, `2026-10-27-filo-u
 touches the deck can be undone, the deck editors apply live and close with Done. That is the model Apple and Material
 recommend for a non-modal editor, and the model Nielsen Norman Group backs: undo over confirmation (§3).
 
-**The drift sits at the edges, in six places:**
+**The drift sits at the edges, in six places** (as read; fixed since: 1 and 3 in #4210, the link editor in #4244):
 
 1. **Deleting a deck that holds no photos happens at once, with no confirm and no undo** (`StudioShell.tsx:3798-3830`). It
    is the one real data-loss path in this audit. `finishRemoveDeck` deletes the store and drops the deck's history, so the
@@ -34,7 +34,7 @@ recommend for a non-modal editor, and the model Nielsen Norman Group backs: undo
    rerun; that one is intended.)
 2. **A tap outside throws away typed work in two staged editors**: the Library details dialog (`MediaDetailDialog.tsx:211`,
    the default Dialog close, no dirty check) and the link editor (`LinkPanel.tsx`: Escape calls `back()` at line 124, and a
-   tap outside closes through the Popover's `onOpenChange` at line 104; both drop the draft). Yet in the slide editor popup a tap outside *keeps* the work. One gesture, two opposite results.
+   tap outside closes through the Popover's `onOpenChange` at line 104; both drop the draft; fixed in #4244). Yet in the slide editor popup a tap outside *keeps* the work. One gesture, two opposite results.
 3. **Deleting a slide from Compose asks first and then offers Undo too** (`ComposeView.tsx:1207`, "Delete slide 4?" with ✓ and ✗,
    while Filo already covers the delete). That is two safety nets and an extra tap.
 4. **Four actions use the browser's native box**, whose buttons read OK and Cancel, not the action: rename deck
@@ -70,7 +70,7 @@ Surfaces:
 |---|---|---|---|---|---|---|
 | Slide editor popup (`InlineObjectEditor.tsx:256-279`), a Popover on desktop and a PanelSheet on a phone | Done | live (`editObject` on each change) | closes, keeps | closes, keeps | phone: closes, keeps | yes |
 | Compose text field (`ComposeView.tsx:2053`) | none (blur or ⌘↵) | staged until blur | commits | restores the old text | n/a | yes |
-| Lint card "title missing" (`Editor.tsx:841`, `editor-diagnostics.js` `titleFieldNode`) | Done | staged; Done or Enter writes it, and nothing else does | unknown | unknown | n/a | yes |
+| Lint card "title missing" (`Editor.tsx:841`, `editor-diagnostics.js` `titleFieldNode`) | Done | staged; Done or Enter writes it, and nothing else does | closes, **drops the typed title** (from the code: no blur or Escape handler; not reproduced) | closes, **drops the typed title** (same) | n/a | yes |
 | Compose "Title · not shown" field (#4150, `ComposeView.tsx`), on a slide whose component draws no title | none | live; typing writes after a short pause | keeps | puts back what it held | n/a | yes |
 | Link editor (`LinkPanel.tsx:105-178`) | Add link (new), Done (existing), Remove link | staged draft | closes, **drops the draft** | closes, **drops the draft** | not wired | yes, once written |
 | Deck and slide settings (`StudioShell.tsx:7858`) | Reset deck settings, Reset slide settings | live | Panel | closes | closes | yes |
@@ -153,7 +153,7 @@ surface that edits anything (it is Done).
 |---|---|---|---|---|
 | Slide editor popup | live + Done | keep | the reference model | fine |
 | Compose text field | blur commits, Escape restores | keep | inline field: Escape is the field-level cancel everyone expects | fine |
-| Lint card title | staged + Done | an inline field, like Compose's "Title · not shown" field (#4150): typing writes after a pause, Escape puts the old text back, Done confirms the guess as it stands | Done on a staged field implies that a tap outside keeps; make it true, the way #4150 did in Compose | wrong word |
+| Lint card title | staged + Done | an inline field, like Compose's "Title · not shown" field (#4150): typing writes after a pause, Escape puts the old text back, Done confirms the guess as it stands | Done on a staged field implies that a tap outside keeps, but closing the card drops the typed title; make it true, the way #4150 did in Compose | inconsistent (loses work) |
 | Compose "Title · not shown" | live; Escape puts back what it held | keep | the inline-field model | fine |
 | Link editor | live + Done (#4244) | keep: a tap outside keeps a valid address; Escape cancels the panel as one undoable step | the owner's Escape rule (#4212) | fine (shipped) |
 | Deck and slide settings | live; Reset | keep | Reset puts back a set, which Undo cannot do in one step | fine |
