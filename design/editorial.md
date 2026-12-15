@@ -30,9 +30,13 @@ Compose tags a pane's `###` "Heading", and the `title-missing` messages say "hea
 slot (today a quote and a big number: no `h1` or `h2` in their manifest's slots), any slide may leave
 its `##` out, and a pane may have no `###`. Then the title
 or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
-`<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. Today the outline and a
-lens read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint.
-The player's article and screen readers do not read it yet; that is planned. The `no-title`
+`<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. The outline and a lens
+read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint. A
+slide's not-shown title is also its accessible name: the engine writes it as the slide's
+`aria-label`, so a screen reader announces it, and the player's article heads the slide with it. A
+pane's not-shown heading names the pane in the outline and the lint only. The front-matter `title:`
+names the deck, never a slide. The PDF does not carry
+it yet: it has no per-slide bookmarks. The `no-title`
 modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
 page, so screen readers still read it.
 
@@ -45,6 +49,11 @@ offer is a starting point: it is often a label, not a sentence. It is skipped wh
 eight words or repeats another title. Then the last step names the component and where it sits
 ("Quote · slide 7", "Chart · slide 3, pane 2"), so an offer always exists. A pane slide's own title
 never comes from its panes' words: those are the panes' headings.
+
+**A person confirms a title only when a lens needs it.** A lens addresses a slide, and its panes,
+by title, so a slide in a lens (`lens=` in its record) warns until its title and its panes'
+headings are confirmed: drawn, or typed into the record (`title-missing`). Elsewhere the suggestion
+stands in, and nothing warns.
 
 **Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
 heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
