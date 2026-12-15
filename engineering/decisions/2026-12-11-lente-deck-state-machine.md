@@ -324,6 +324,9 @@ title separates those; a pair that is still identical is resolved at Approve.
 - **Two panes, and it splits off `wide`.** Lente writes the composed slide as an ordinary panes slide, into the
   projection, never the source. A panes slide holds two (`panes.js:213`), and at every size but `wide` it becomes two
   pages, like any panes slide.
+- **A pane reaches no further than its slide.** Its `carry` records keep their settings on the composed slide but do
+  not run on, and its link definitions go: the cut keeps the definition the source uses wherever a slide uses it.
+  Like a member, a composed slide inherits the carried settings before where it lands, and the approval binds them.
 - **The title is one line of plain text**, escaped; the output is re-parsed and must hold exactly the slides the lens
   says (§5.2).
 - **A rung cannot compose.** A rung promises to contain the rung below it (`2026-08-25-lens-view-defaults-and-depth.md`
@@ -357,7 +360,7 @@ Today's pre-image is `[lensId, base, [[authorIndex, slide]…]]` (`project.ts:67
   record:   every reader-affecting field (base, single, select, compose), and the layout RESOLVED to the deck's size and split,
   context:  hash(front matter without `lenses:`, every <style> block in the deck),
   members:  [ slideHash… ]   in author order,
-  composed: [ hash of each composed slide as written ],
+  composed: [ each composed slide as written, how many members come before it, what it inherits where it lands ],
   styles:   digest of the computed-style differences the author approved with them shown, or none (§12) ]
 
 slideHash = hash(normalized slide text, the carried settings it inherits, the link definitions it uses)
@@ -856,9 +859,9 @@ and carries its bench numbers.
 | 4 | **`materialize` and `--lens`** (built 2026-12-13, `feat/lente-materialize`, #4137) for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
 | 5 | **Sections, the outline, titles, section and pane ops** (titles and the outline built 2026-12-12, `feat/lente-titles`; section and pane ops wait on slice 2's `applyOps`): the `title` field on slides and panes, the `title-missing` lint rule and its guess, the Compose title field and the source editor's prefilled text field with Done | nothing (new) | F13; the outline equals the rail; the 64 untitled slides and 76 untitled panes warn and a title clears each warning; the slides get the guesses the table predicts; Fix all skips the finding. **Visible**: a demo deck and screenshots at 1440, 820 and 390 px (#9) |
 | 6 | **Select and layout, approval v2 and its migration** (built 2026-12-13, `feat/lente-materialize`, #4137: `docs/src/lib/lente/approve.ts`; the `styles` field is written as none until the Studio shows differences, `followups.d/4137-p2-approve-with-style-differences.md`) | today's pre-image, for new approvals | F14, F15; every old approval still reads approved (failing arm: a tampered old hash) |
-| 7 | **Fuoco follows Lente**: the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4 | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
+| 7 | **Fuoco follows Lente** (built 2026-12-13, `feat/lente-fuoco-follows`; opaque ids, `step({ only })` and the renames had landed with slices 1 to 3): the outliner glue, `step({ only })`, `update({ land })`, the renames of §10.4. As built, the deck outline also carries Lente's `land`, so a typed delete lands as an applied one does; a landing decides only when the focused slide's whole content went, so a caret whose text survived a merge stays with it | `StepOptions.view`, the `indexOf` maps | Fuoco's hub suite green; the Studio's 123-slide interaction table (`fuoco.md:120`) no slower |
 | 8 | **`handOver` and the player's lens picker** (#1854) (built 2026-12-13, #4137: `--player --lenses`, `lib/export/lens-handover.js`; each view a whole player, 597 KB of 1,205 KB for two views on the demo deck) | nothing (new) | #2053's two cases in every lens of a player; file size measured |
-| 9 | **Compose**, with derived addresses | nothing (new) | drift on a source pane edit; `broken` on an address that matches no slide or two; the address survives a move and is rewritten at re-approve after a retitle; the output re-parse holds. **Visible**: a demo deck |
+| 9 | **Compose**, with derived addresses (built 2026-12-15, `feat/lente-fuoco-follows`: `docs/src/lib/lente/compose.ts`, the cut's `composedSlide` in `lib/core/lente-cut.mjs`, the host's `rules.piece`; the Studio's Reader views panel reads `Broken` and offers **Follow the retitle**, which writes the new address and leaves the re-approve to a preview; Preview on a view that composes also draws the reader's file read-only, `previewLens` in `materialize.ts` and `LensFilePreview.tsx`, since the editor's preview draws only slides the author can edit (the ❓ on #4136); demo `examples/lens-compose.md`) | nothing (new) | drift on a source pane edit; `broken` on an address that matches no slide or two; the address survives a move and is rewritten at re-approve after a retitle; the output re-parse holds. **Visible**: a demo deck |
 
 ## 15. Adversarial review (2026-12-11)
 

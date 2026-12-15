@@ -355,8 +355,19 @@ lattice deck.md board.pdf --lens brief
 - **A view can take whole sections, and a size of its own.** `select: { sections: ["Results"] }` takes every
   slide of the sections those divider titles open; `layout: { size: square, split: rule }` renders the view at
   that size. Both are written in the view's line under `lenses:`.
+- **A view can make a slide the deck does not have.** `compose` puts two panes from any slides, hidden ones
+  included, side by side on a new slide in the view, and in no other:
+  `compose: [{ title: "Where we landed", panes: ["Q3 revenue › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }]`.
+  Each pane is named by its titles, slide title then pane title, never by position. Write the section title first
+  only when two slides share a title. `at` is `end` (the default) or `{ after: <slide title> }`. A pane's title
+  is its `###`, or its record's `title=`. An address that names no pane, or two, makes the view **Broken**: it
+  refuses to export until it names one again. Retitle a source slide in the Studio and the Reader views panel offers
+  **Follow the retitle**, which writes the new address; then preview and re-approve. Preview on a view that composes
+  also opens **the file a reader gets**, read-only, so you see the made-up slide before approving it. A view that composes is a cut,
+  never a rung.
 - **Approval binds what readers see.** Approve records a `sha256v2:` hash over the view's slides, the settings
-  earlier slides pass into them, the deck's settings and every `<style>` block, and the view's resolved size. A
+  earlier slides pass into them, the deck's settings and every `<style>` block, the view's resolved size, and each
+  composed slide's panes as they read now: edit a source pane and the view waits for a new approval. A
   plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
   A view approved before this reads "approved under the old rule" and offers Approve again.
 - **One file, every view.** `lattice deck.md deck.html --player --lenses all` holds every approved view

@@ -10,7 +10,8 @@
 // edit touched and each slide's parts are Lente's Lattice adapter (lib/core/lente-host.mjs), which the CLI reaches too
 // (HARD RULE #1); the slide ids, minted, carried through typing and retired, are Lente's (docs/src/lib/lente/doc.ts).
 // A `DeckIndex` is the Fuoco view of one `Doc`: the same units, with Fuoco's numeric revision and `partBase` added.
-// Fuoco holds the ids as opaque keys (`UnitId`, outline.ts), so Lente's `s<n>~<nonce>` crosses as it is.
+// Fuoco holds the ids as opaque keys (`UnitId`, outline.ts), so Lente's `s<n>~<nonce>` crosses as it is, and a typing
+// that removes the focused slide lands where Lente's change record says (`land`, §10.3), not where Fuoco guesses.
 //
 // WHY THIS EXISTS. Before it, each consumer derived its own answer: the markdown pane re-scanned the whole document per
 // caret move, Compose counted ProseMirror nodes, the Playground ran a regex scanner, and none of them saw heading splits
@@ -97,7 +98,7 @@ export const DECK_KINDS: Kinds = { unit: 'slide', part: 'page' };
 function view(doc: Doc<DeckState>, rev: number, change?: Change): DeckIndex {
 	const st = doc.state;
 	const units = doc.units as readonly Unit[];
-	return { rev, kinds: DECK_KINDS, source: doc.text, bodyStart: st.bodyStart, mode: st.mode, units, partBase: partBaseOf(units), seps: st.seps, rulesGeneration: st.rulesGeneration, model: st.model, doc, ...(change ? { change } : {}) };
+	return { rev, kinds: DECK_KINDS, source: doc.text, bodyStart: st.bodyStart, mode: st.mode, units, partBase: partBaseOf(units), seps: st.seps, rulesGeneration: st.rulesGeneration, model: st.model, doc, ...(change ? { change } : {}), ...(change?.land !== undefined ? { land: change.land } : {}) };
 }
 
 /** Build an index of `source` from nothing: a new Doc, with new ids. `adapter` is the suite's (`makeLatticeDocAdapter`

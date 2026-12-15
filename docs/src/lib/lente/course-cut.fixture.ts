@@ -31,3 +31,10 @@ export function cut(text: string, { modules = false, keepEmpty = false } = {}): 
 	push(at, text.length);
 	return out;
 }
+
+/** A course's source side, as a Lente adapter takes it: the cut above, and its `+++` front matter. */
+export const courseSource = {
+	open: (text: string) => ({ state: null, units: cut(text) }),
+	update: (_prev: unknown, text: string) => ({ state: null, kind: 'rebuild' as const, units: cut(text) }),
+	frontMatter: (_state: unknown, text: string) => FENCE.exec(text)?.[1] ?? '',
+};

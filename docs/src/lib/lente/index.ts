@@ -17,15 +17,18 @@ export type { LensView } from './builder.js';
 // Fluent READ-PATH front door — sugar over ./project (collect (slides, registry, lensId) once, pick
 // a terminal). Read-only by construction: no `.approve()`/`.suggest()`, never imports the suggester.
 export { lens } from './builder.js';
+// Compose — slides a lens makes from two panes, named by derived address (note §3.4).
+export type { ComposedSlide, ComposePins, ComposePlan } from './compose.js';
+export { ADDRESS_SEP, addressOf, addressParts, composedContent, composePlan, emitCompose, followCompose, parseCompose, pinCompose } from './compose.js';
 // The Doc — one open document, immutable per revision, advanced by `type` and `applyOps` (engineering/decisions/
 // 2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
-export type { Applied, Change, DeckSource, Doc, DocAdapter, DocCut, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
+export type { Applied, Change, CutComposed, DeckSource, Doc, DocAdapter, DocCut, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
 export { applyOps, openDoc, pages, rendered } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
 // Materialize — one lens out as its own deck, withheld rather than hidden (2026-12-11 note §5.2).
 export type { HandedLens, Materialized, MaterializeReason } from './materialize.js';
-export { handOver, lensKeep, materialize } from './materialize.js';
+export { handOver, lensKeep, materialize, previewLens } from './materialize.js';
 // Read path — pure, deterministic, never reaches the suggester.
 export { approvalHash, deeperLens, ladderRungs, lensEligibility, lensEscapees, lensIndices, lensKind, lensPairs, lensSlides, readerLenses } from './project.js';
 // Registry — parse / emit / upsert the front-matter `lenses:` block (Lente is its sole writer).

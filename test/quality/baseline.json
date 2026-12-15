@@ -102,7 +102,7 @@
     "site": {
       "clones": 127,
       "duplicatedLines": 2242,
-      "complexOver15": 378,
+      "complexOver15": 377,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -111,7 +111,7 @@
       "clones": 111,
       "duplicatedLines": 2024,
       "complexOver15": 215,
-      "worstComplexity": 485,
+      "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
@@ -408,7 +408,7 @@
     "docs/src/components/studio/StudioShell.tsx::onKey#1": 28,
     "docs/src/components/studio/StudioShell.tsx::openLatticeImport#0": 25,
     "docs/src/components/studio/StudioShell.tsx::runStripAction#0": 15,
-    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 485,
+    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 480,
     "docs/src/components/studio/suggest-photo-description.ts::suggestPhotoDescription#0": 23,
     "docs/src/components/studio/tts-voice-catalog.ts::groupVoices#0": 17,
     "docs/src/components/studio/tts-voice-catalog.ts::voiceMeta#0": 19,
@@ -554,7 +554,6 @@
     "docs/src/lib/fuoco/hub.ts::reportNow#0": 20,
     "docs/src/lib/fuoco/hub.ts::reportUnitNow#0": 19,
     "docs/src/lib/fuoco/hub.ts::step#0": 40,
-    "docs/src/lib/fuoco/hub.ts::update#0": 35,
     "docs/src/lib/fuoco/outline.ts::carryIds#0": 27,
     "docs/src/lib/fuoco/scroll.test.ts::run#0": 41,
     "docs/src/lib/image-size-memo.ts::prefetch#0": 17,

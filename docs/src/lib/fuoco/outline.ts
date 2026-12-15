@@ -51,6 +51,10 @@ export interface Outline {
 	readonly units: readonly Unit[];
 	/** `partBase[i]` = parts before unit `i`; the last entry is the total. */
 	readonly partBase: readonly number[];
+	/** Where a reader on a unit this revision removed should go, when the outliner knows: a host with a document model
+	 *  of its own (Lattice's Lente) decides it, and the hub applies it. Absent: the hub's fallback, the unit now at the
+	 *  removed one's position. */
+	readonly land?: UnitId;
 }
 
 /** The editor's own account of a change: one span, in both texts. */

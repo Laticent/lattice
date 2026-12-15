@@ -386,6 +386,22 @@ describe('DeckIndex — ids follow the slide through structural edits', () => {
 		}
 	});
 
+	it('a typing that removes the focused slide lands where Lente says, through the outline (§10.3)', () => {
+		// Cut B and C with the reader on C: Lente lands on the slide now at the first removed one's place (D); the
+		// hub's own fallback, the old position, would have picked E.
+		const hub = createFocusHub({ outliner: deckOutliner, scheduler: { frame: (cb) => cb(), idle: (cb) => cb() } });
+		hub.update(deck);
+		const ids = (hub.outline() as DeckIndex).units.map((u) => u.id);
+		hub.go('rail', { unitIndex: 2 });
+		const cut = deck.replace(/# B[\s\S]*?(?=# D)/, '');
+		hub.update(cut, { by: 'shell' });
+		const ix = hub.outline() as DeckIndex;
+		expect(ix.change?.slides.removed).toEqual([ids[1], ids[2]]);
+		expect(ix.land).toBe(ix.change?.land);
+		expect(hub.get().unit).toBe(ids[3]);
+		expect(hub.get().unitIndex).toBe(1);
+	});
+
 	it('the slide a viewer is on is still found by its id after a peer adds a slide before it', () => {
 		const ix = buildDeckIndex(deck);
 		const charlie = ix.units[2].id;

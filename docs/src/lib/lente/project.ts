@@ -97,7 +97,8 @@ export function lensEligibility(slides: string[], reg: LensRegistry, lensId: str
  *  host that builds its own `full` entry) routinely omits it. */
 export function lensKind(lens: LensDef): LensKind {
 	if (lens.id === FULL_LENS_ID) return 'rung';
-	return lens.kind === 'rung' ? 'rung' : 'cut';
+	// A composed slide is in no other lens, so a lens that composes cannot contain the rung below it: a cut (note §3.4).
+	return lens.kind === 'rung' && !lens.compose ? 'rung' : 'cut';
 }
 
 /** The slides that ESCAPE a containment relation: every member of `innerId`'s projection that

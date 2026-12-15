@@ -80,9 +80,10 @@ describe('F14: what drifts a v2 approval, and what does not', () => {
 describe('F15: a legacy approval does not survive a new field (§4.2)', () => {
   it('select, layout or compose added to an old-approved lens leaves it unavailable until approved again', () => {
     const text = legacy();
-    for (const field of ['layout: { size: portrait }', 'compose: [x]']) {
-      assert.deepEqual(status(text.replace('base: none,', `base: none, ${field},`)), { status: 'unavailable', reason: 'drifted' }, field);
-    }
+    assert.deepEqual(status(text.replace('base: none,', 'base: none, layout: { size: portrait },')), { status: 'unavailable', reason: 'drifted' });
+    // A compose names panes; one that names none here (an unreadable entry) is `broken` before the approval is read
+    // (test/unit/core/lente-compose.test.js holds a compose that resolves and drifts).
+    assert.deepEqual(status(text.replace('base: none,', 'base: none, compose: [x],')), { status: 'unavailable', reason: 'broken' });
     // This deck has no "Results" section, so a select there leaves the lens empty before the approval is read.
     assert.deepEqual(status(text.replace('base: none,', 'base: none, select: { sections: ["Results"] },')), { status: 'unavailable', reason: 'empty' });
   });

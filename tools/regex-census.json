@@ -1052,6 +1052,7 @@
     "/[\\p{M}\\p{C}\\p{Z}]/u": "safe",
     "/[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Bopomofo}　-〿＀-￯]/u": "safe",
     "/[\\r\\n\\f\\v\\0\\u2028\\u2029]/g": "safe",
+    "/[\\r\\n\\f]+/g": "safe",
     "/[\\r\\n\\t]+/g": "safe",
     "/[\\r\\n]$/": "safe",
     "/[\\r\\n]+/g": "safe",
@@ -1396,6 +1397,7 @@
       "why": "recheck cannot model it: look-ahead assertion"
     },
     "/\\n[ \\t]*/g": "safe",
+    "/\\n[ \\t]*\\n$/": "safe",
     "/\\n[ \\t]*\\n[ \\t]*$/": "safe",
     "/\\n\\/\\/# sourceMappingURL=[^\\n]*\\s*$/": "polynomial",
     "/\\n\\s*\\n/": "safe",

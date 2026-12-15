@@ -49,7 +49,7 @@ import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/del
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
 import { createFilo } from '@/lib/filo';
 import { createFocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partStart, partText, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partStart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
@@ -165,6 +165,7 @@ import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, S
 import type { Fix } from './photo-verdict';
 import { checkedBlocks, type PluginCheck, uncheckedTitles } from './plugin-checks';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
+import { PreviewOverlays } from './preview-overlays';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
@@ -185,7 +186,6 @@ import { lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
-const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
 
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
@@ -4039,9 +4039,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// the pane collapsed the arrows still walk the deck — the editor scrolls slide to
 		// slide — which is the useful reading of "move through slides" in an editor-only
 		// layout, and it leaves the choice of pane widths where the author put it.
-		if (opts.expand !== false) splitApiRef.current.expand('b');
 		const view = viewChunksRef.current;
-		if (!view.length) return;
+		if (!view.length) {
+			if (opts.expand !== false) splitApiRef.current.expand('b');
+			return;
+		}
 		// Whichever editor is mounted reveals the slide when the hub publishes the move — and takes
 		// FOCUS only where focus is cheap.
 		//
@@ -4053,7 +4055,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// navigation into a chore, so touch gets the reveal WITHOUT the focus: the
 		// slide still scrolls into view, and tapping into the text (a deliberate act,
 		// with the keyboard as its expected consequence) is what starts editing.
-		goToChunk(view[Math.max(0, Math.min(i, view.length - 1))], { section: opts.section, grab: opts.focus ?? hasFinePointer(), origin: opts.origin ?? 'rail' });
+		goToTarget({ unitIndex: view[Math.max(0, Math.min(i, view.length - 1))] }, opts);
+	}
+	/** Move to a slide by its Lente id: what a rail or map pick names (the state machine note §10.2), so no position is
+	 *  mapped back and forth through the lens's view. */
+	function goToUnit(unit: UnitId, opts: { focus?: boolean; expand?: boolean; section?: number; origin?: string } = {}) {
+		goToTarget({ unit }, opts);
+	}
+	function goToTarget(t: { unit?: UnitId; unitIndex?: number }, opts: { focus?: boolean; expand?: boolean; section?: number; origin?: string }) {
+		if (opts.expand !== false) splitApiRef.current.expand('b');
+		hub.go(opts.origin ?? 'rail', { ...t, part: opts.section, grab: opts.focus ?? hasFinePointer() });
 	}
 	// COMPOSE'S HALF OF THE HUB. Compose still speaks slide indices and caret text, not offsets,
 	// so it reports the chunk its caret is in (`reportUnit`) and reveals a slide when another
@@ -4124,8 +4135,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	goToSlideLatest.current = goToSlide;
 	// The map rail's pick. An arrow key on the rail must not hand keyboard focus to the editor or re-open a
 	// collapsed pane (a key is not a pick), so it moves the focus quietly; a click is a pick, like a pill.
-	const onMapPick = React.useCallback((chunkIndex: number, section: number, via?: { key: boolean }) => goToSlideLatest.current(viewChunksRef.current.indexOf(chunkIndex), via?.key ? { section, focus: false, expand: false } : { section }), []);
-	const onRailPick = React.useCallback((chunkIndex: number, section: number, via?: { key: boolean }) => goToSlideLatest.current(viewChunksRef.current.indexOf(chunkIndex), via?.key ? { section, focus: false, expand: false } : { section }), []);
+	const goToUnitLatest = React.useRef(goToUnit);
+	goToUnitLatest.current = goToUnit;
+	const onSlidePick = React.useCallback((unit: UnitId, section: number, via?: { key: boolean }) => goToUnitLatest.current(unit, via?.key ? { section, focus: false, expand: false } : { section }), []);
 	// Switch the reader lens for the preview; restart at the top of the reshaped set.
 	function setLens(next: PresentLens) {
 		setComposeLens(next);
@@ -6957,6 +6969,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a deck switch is the trigger.
 	React.useEffect(() => setChatDraft(null), [deck.id]);
+	// The file a reader of a composing view gets (LensFilePreview), opened by the Reader views panel's Preview. Any edit
+	// makes it stale, so an edit or a deck switch closes it; the author previews again.
+	const [lensFile, setLensFile] = React.useState<import('./LensFilePreview').LensFile | null>(null);
+	const closeLensFile = React.useCallback(() => setLensFile(null), []);
+	const showLensFile = React.useCallback((f: import('./LensFilePreview').LensFile) => {
+		splitApiRef.current.expand('b');
+		setLensFile(f);
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: an edit or a deck switch is the trigger.
+	React.useEffect(() => setLensFile(null), [deck.id, source]);
+	// What both read-only previews (PreviewOverlays) draw with: the live preview's own options, palette, theme, mode and CSS,
+	// and its slide box, so a preview shows the slide exactly as the pane does.
+	const overlayRender = React.useMemo(
+		() => ({ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }),
+		[options, preview.paletteOverride, preview.extraTheme, preview.modeOverride, previewExtraCss, webAllowed],
+	);
+	const overlayFrame = React.useMemo<React.CSSProperties>(
+		() => ({ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }),
+		[previewRatio, previewPaneSize, previewRatioValue],
+	);
 
 	// The photo finding is measured, not linted, and "Fix all" cannot draft it, so it rides alongside the lint top six
 	// instead of competing with them for a slot: the count the panel shows and the set "Fix all" drafts stay one set.
@@ -7312,6 +7344,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						activeLens={composeLens}
 						workspace={wsLenses}
 						onPreview={(id) => { setLens(id); notify(`Preview → ${lensReg.lenses.find((l) => l.id === id)?.label ?? id}`); }}
+						onPreviewFile={showLensFile}
 						onWriteRegistry={writeRegistry}
 						onTag={writeTags}
 						onRemoveLens={removeLensWrite}
@@ -8634,18 +8667,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    so cannot preventDefault the browser's own page zoom. The card's aspect
 			    ratio follows the deck's selected Size, not a fixed 16:9. */}
 			<div ref={previewHolderRef} className={cn('relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden', landscapePhone ? 'bg-muted px-0 py-3' : 'bg-card p-4 sm:p-5')}>
-				{chatDraft && !mobile && (
-					<React.Suspense fallback={null}>
-						<ChatDraftPreview
-							draft={chatDraft}
-							current={source}
-							variant="pane"
-							onClose={closeChatDraft}
-							render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }}
-							frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }}
-						/>
-					</React.Suspense>
-				)}
+				<PreviewOverlays where="pane" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
 				{/* pointer-events-none so a swipe over the slide (an engine iframe, which
 				    would otherwise swallow the touch) reaches the swipe container. The debug
 				    overlay's press-and-hold rides a parent-hosted capture surface layered
@@ -8770,14 +8792,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
 					</>
 				)}
-			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onRailPick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
+			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
 			{mapEver && (
 				<div className={cn('h-[116px] min-w-0 flex-1', !mapOn && 'hidden')} hidden={!mapOn}>
 					<Frozen active={mapOn && !landscapePhone}>
 					<React.Suspense fallback={null}>
-						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onMapPick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
+						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onSlidePick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
 					</React.Suspense>
 					</Frozen>
 				</div>
@@ -10186,11 +10208,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<WelcomeCard mode={welcomeMode} onClose={closeWelcome} onStart={startWelcomeTour} onTest={testWelcomeSound} onLessons={openLessonsAfterTour} end={endCard} onNext={startNextTour} />
 				</React.Suspense>
 			)}
-			{chatDraft && mobile && (
-				<React.Suspense fallback={null}>
-					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
-				</React.Suspense>
-			)}
+			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
 			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
 			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
 			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
