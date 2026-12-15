@@ -148,7 +148,14 @@ export default function LinkPanel({ view, edit, onClose, beginSession }: LinkPan
 	const leave = () => {
 		if (closed.current) return;
 		closed.current = true;
-		if (write(draft, true)) keep();
+		// The caret stays where the author put it: a click on other text is where they mean to type next. So nothing here
+		// moves the selection. A valid draft is already written (live); an empty one removes the link; one Done would
+		// refuse takes the panel's writes back.
+		const current = linkOf(view, editRef.current.from, editRef.current.to);
+		if (!draft.trim()) {
+			if (current) removeLink(current)(view.state, view.dispatch);
+			session.done();
+		} else if ((current && draft.trim() === current.href) || !('error' in normalizeHref(draft))) session.done();
 		else session.cancel();
 		if (mounted.current) onClose();
 	};

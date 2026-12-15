@@ -148,6 +148,19 @@ test.describe('the live link panel, typed a key at a time', () => {
 		await expect.poll(() => savedDeck(page), 'no prefix of the refused address is left in the deck').toBe(DECK);
 	});
 
+	test('a click on other text closes the panel and the next keystroke lands where the click put it', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await page.locator('.cs-host .ProseMirror a').first().click();
+		await address(page).fill('https://example.com/moved');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('notes)', 'moved)'));
+		// The end of the last paragraph: away from the link, and clear of the panel that opens under it.
+		await page.locator('.cs-host .ProseMirror h2').filter({ hasText: 'Launch' }).click();
+		await expect(panel(page)).toHaveCount(0);
+		await page.keyboard.press('End');
+		await page.keyboard.type('!');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('notes)', 'moved)').replace('## Launch', '## Launch!'));
+	});
+
 	test('Escape after typing an address a key at a time takes all of it back', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
