@@ -234,10 +234,10 @@ const sheetButton = (k, re) => [...document.querySelectorAll('[role="dialog"] bu
 async function journeysPdf(k) {
 	const handed = [];
 	const saved = { share: navigator.share, canShare: navigator.canShare, createUrl: URL.createObjectURL };
-	navigator.share = async (d) => {
-		handed.push(...(d?.files ?? []));
-	};
-	navigator.canShare = () => true;
+	// defineProperty, not assignment: Safari keeps share and canShare on Navigator.prototype, and a plain assignment
+	// to them can be dropped there.
+	Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => void handed.push(...(d?.files ?? [])) });
+	Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
 	URL.createObjectURL = (blob) => {
 		handed.push(blob);
 		return saved.createUrl.call(URL, blob);
@@ -246,16 +246,24 @@ async function journeysPdf(k) {
 		(await k.until(() => [...document.querySelectorAll('button')].find((x) => k.visible(x) && (x.getAttribute('aria-label') === 'Share' || x.textContent?.trim() === 'Share')), 15000, 'the Share button')).click();
 		(await k.until(() => sheetButton(k, /^PDF/), 15000, 'the PDF row')).click();
 		(await k.until(() => sheetButton(k, /^Download PDF/), 15000, 'Download PDF')).click();
-		const pdf = await k.until(() => {
-			// When the tap no longer counts, the Studio offers a "Save" to tap (download-ios.js `offerBehindToast`).
-			const again = [...document.querySelectorAll('button')].find((x) => k.visible(x) && /^(Save|Share|Open)( PDF)?$/.test(x.textContent?.trim() ?? ''));
-			if (again && !handed.length) again.click();
-			return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
-		}, 120000, 'the PDF to be handed over');
+		const pdf = await k
+			.until(() => {
+				// When the tap no longer counts, the Studio offers a "Save" to tap (download-ios.js `offerBehindToast`).
+				const again = [...document.querySelectorAll('button')].find((x) => k.visible(x) && /^(Save|Share|Open)( PDF)?$/.test(x.textContent?.trim() ?? ''));
+				if (again && !handed.length) again.click();
+				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
+			}, 120000, 'the PDF to be handed over')
+			.catch((e) => {
+				// Name what the phone showed at the deadline, so a red device run says where the PDF went.
+				const buttons = [...document.querySelectorAll('button')].filter(k.visible).map((x) => x.getAttribute('aria-label') || x.textContent?.trim()).filter(Boolean).slice(0, 25);
+				const notes = [...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].map((n) => n.textContent?.trim()).filter(Boolean);
+				throw new Error(`${e.message}; handed: ${handed.map((f) => `${f.type || '?'} ${f.name || ''} ${f.size}`).join(', ') || 'nothing'}; notices: ${notes.join(' | ') || 'none'}; buttons: ${buttons.join(' | ')}`);
+			});
 		const head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 5).arrayBuffer()));
 		k.step('J8 the Studio builds a PDF', head === '%PDF-', `${head} · ${pdf.size} bytes`);
 	} finally {
-		Object.assign(navigator, { share: saved.share, canShare: saved.canShare });
+		delete navigator.share;
+		delete navigator.canShare;
 		URL.createObjectURL = saved.createUrl;
 		// Close the sheet: Escape, which Radix hears on the document, then its Back control if it is still up.
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
