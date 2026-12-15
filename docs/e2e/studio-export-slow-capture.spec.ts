@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
 
 // A SLOW CAPTURE DOCUMENT IS WAITED FOR, NEVER EXPORTED EMPTY.
@@ -11,7 +12,9 @@ import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from
 // The oracle holds the shell back past that old 10 s budget and asks for the artifact: a PDF with the deck's two pages.
 // On the old code this test fails with the "Nothing to export yet" toast and no download.
 const DECK = '---\ntheme: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n---\n\n# Second\n\nThe second slide.\n';
-const HOLD_MS = 13_000;
+// Past the old 10 s cap the export still waited a few seconds on fonts and diagrams, so a shell a little over 10 s
+// sometimes landed in time: the intermittency the probe saw. 25 s is past every old wait, and well inside the new budget.
+const HOLD_MS = 25_000;
 
 test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone', async ({ page }) => {
 	test.setTimeout(240_000);
@@ -27,11 +30,8 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const download = page.waitForEvent('download', { timeout: 200_000 });
 	await shareExport(page, 'pdf');
-	const file = await (await download).createReadStream();
-	const chunks: Buffer[] = [];
-	for await (const c of file) chunks.push(c as Buffer);
-	const pdf = Buffer.concat(chunks).toString('latin1');
+	const file = await (await download).path();
 	expect(held, 'the export loaded the capture shell, so the hold applied').toBeGreaterThan(0);
-	expect(pdf.startsWith('%PDF'), 'the download is a PDF').toBe(true);
-	expect(pdf.match(/\/Type\s*\/Page[^s]/g)?.length, 'the PDF has the deck\'s two pages').toBe(2);
+	// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
+	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
 });
