@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: button-fixes
 state: working
-updated: 2026-12-15T15:35:11Z
+updated: 2026-12-15T15:37:49Z
 budget: 0 agent runs (Opus)
 goal: the audit's fixes 2 to 4, one PR
 waits_on: none
@@ -30,7 +30,7 @@ None.
    - verify: npx playwright test
 2. **P2 · Undo on every live toast; then no browser boxes**
    - why: the audit's fixes 3 and 4
-   - where: Library.tsx, MastroChat.tsx, ChangeCard.tsx, Foundry.tsx, StudioShell.tsx, live-controller.ts
+   - where: Library, chat, Foundry, StudioShell, live
    - done when: a source scan bans browser boxes
    - evidence: e2e and the unit scan
    - verify: npm test
