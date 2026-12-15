@@ -129,3 +129,11 @@ upgraded by hand on purpose (`dependabot.yml` ignores it). Tracked in
 
 **C is next.** `followups.d/2554-p1-uncommit-generated-js.md` now carries
 the owner's go-ahead.
+
+## 6. C, slice 1 (2026-12-14)
+
+The four export player bundles are built, not committed: the anima, chart-reveal, guide and
+speech-projection bundles under `lib/export/`. A Dependabot bump of `esbuild`, `dompurify` or a
+library they inline no longer leaves a stale committed bundle for `build:check` to fail on. The
+other 76 tracked `lib/**/*.generated.*` files stay in `followups.d/2554-p1-uncommit-generated-js.md`.
+

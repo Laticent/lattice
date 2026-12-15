@@ -7661,7 +7661,7 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
 
   {
-    file: 'docs/src/lib/lente/doc.ts',
+    file: 'docs/src/lib/lente/normalize.ts',
     why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
        + 'one normalization (2026-11-28-slide-spine-on-segno.md §3, §4), so the same deck hashes the same on every host. '
        + 'The folded text is hashed and dropped; nothing reads it as markdown or writes it back. Lente is zero-dependency '
@@ -8928,6 +8928,12 @@ const SANCTIONED_PURITY_HITS = [
     count: 2,
     justification:
       'the runtime fetches the deck\u2019s OWN markdown to read front matter, in the viewer\u2019s page: the `.md` beside an `.html` (`mdUrl`), or, in VS Code\u2019s Markdown preview, the deck file the preview\u2019s own base URL names, re-read while the preview is visible because a save does not re-render it (`readDeckText`, engineering/decisions/2026-11-03-marp-bundle-live-front-matter.md). The `typeof fetch` guard and the one call in `readDeckText` are the two uses. No stored data or key reaches it (note \u00a74, checked 2026-10-16).',
+  },  {
+    file: 'lib/runtime/runtime-debug.js',
+    name: 'localStorage',
+    count: 1,
+    justification:
+      'READS one key, `lattice-runtime-debug`, as a yes/no switch for the runtime\u2019s diagnostic console lines (the bootstrap breadcrumb, Mermaid\u2019s init OK): a developer sets it in the Studio\u2019s console and every same-origin preview frame reads it. It never writes, reads no other key, and nothing it reads reaches markup, the network or a plugin; a throw reads as off. Owner report 2026-12-14 (Studio console noise); engineering/gotchas/studio-playground.md.',
   },
 ];
 
@@ -11094,7 +11100,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
 // Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
 // only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs', 'tools/cabina/borderline.mjs'];
+// tools/cabina/borderline.mjs: the command center's AI reader for borderline stop words (#4211's follow-up; the owner's go,
+// 2026-12-14). Haiku 5.5 at temperature 0, one short call per borderline sentence (about USD 0.0001), opt-in, --max-usd 0.05.
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).

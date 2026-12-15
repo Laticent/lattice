@@ -1,6 +1,6 @@
 // Saving a file on iOS — loaded by download.js only on an iPhone or iPad.
 
-import { clearPendingSave, hasPendingSave, iosNeedsShareSheet, setPendingSave } from './download.js';
+import { clearPendingSave, hasPendingSave, iosNeedsShareSheet, setPendingSave } from './download-pending.js';
 
 // ONE NATIVE SAVE ON iOS. Every iOS browser is Safari's engine underneath, and the non-Safari
 // ones save a page's download with their own script. Firefox for iOS's DownloadHelper.js names

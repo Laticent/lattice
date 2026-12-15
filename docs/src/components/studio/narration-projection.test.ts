@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 // booting the engine. currentPaletteMode is stubbed to a valid pair (its value is
 // irrelevant — narration text is theme-invariant).
 const html = vi.hoisted(() => ({ current: '' }));
-vi.mock('./share-export', () => ({ buildDeckRender: vi.fn(async () => ({ html: html.current })) }));
+vi.mock('./deck-render', () => ({ buildDeckRender: vi.fn(async () => ({ html: html.current })) }));
 vi.mock('@/playground/single-slide-render', () => ({ currentPaletteMode: () => ({ palette: 'indaco', mode: 'light' }) }));
 
 import { projectDeckSpeech } from './narration-projection';

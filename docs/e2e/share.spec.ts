@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('the Share sheet lists the export options', async ({ page }) => {
+test('the Share sheet lists the export options @journey-12', async ({ page }) => {
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('button', { name: /^PDF/ })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: /^PowerPoint/ })).toBeVisible();

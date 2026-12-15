@@ -22,6 +22,7 @@ vi.mock('./checkpoint-store', async (importOriginal) => {
 import { deleteAsset, listAssets } from '@/components/studio/library/asset-store.js';
 import { DECKS } from './decks';
 import { clearDownloadedModels, clearEverything, clearLibraryAssets, clearSiteCache, fmtBytes, loadGovernanceStats, SITE_CACHE_PREFIX } from './governance';
+import { pinStudioVault } from './media-vault';
 import { createDeck, deckContentStats } from './studio-store';
 
 const listSpy = listAssets as unknown as ReturnType<typeof vi.fn>;
@@ -170,7 +171,7 @@ describe('governance — clear actions', () => {
 		// An emptied index re-seeds from the built-ins on the next read — never zero.
 		expect(deckContentStats().count).toBe(DECKS.length);
 		expect(deleteSpy).toHaveBeenCalledTimes(2); // the two mocked library assets
-		expect(result.succeeded.sort()).toEqual(['backup', 'cache', 'decks', 'library', 'models', 'narration', 'openrouter', 'retired'].sort());
+		expect(result.succeeded.sort()).toEqual(['backup', 'cache', 'decks', 'library', 'models', 'narration', 'openrouter', 'retired', 'search', 'trash'].sort());
 		expect(result.failed).toEqual([]);
 	});
 
@@ -187,6 +188,35 @@ describe('governance — clear actions', () => {
 		// The categories that don't depend on the failing call still ran — a
 		// fail-fast Promise.all would have aborted them the instant library rejected.
 		expect(result.succeeded).toEqual(expect.arrayContaining(['openrouter', 'models', 'cache']));
+	});
+
+	it("empties the vault's Trash even when a library delete fails, and reports a Trash that would not empty as its own failure", async () => {
+		// A stand-in vault: only what the clears call. `purge` records each call; `fail` makes it refuse.
+		const purges: unknown[] = [];
+		let fail = false;
+		const vault = {
+			list: async () => [],
+			remove: async () => {},
+			purge: async (o: unknown) => {
+				purges.push(o);
+				if (fail) throw new DOMException('dropped', 'InvalidStateError');
+				return 0;
+			},
+		};
+		pinStudioVault(vault as never);
+		try {
+			deleteSpy.mockRejectedValueOnce(new Error('the vault refused'));
+			await expect(clearLibraryAssets()).rejects.toThrow('the vault refused');
+			expect(purges).toEqual([{ before: Number.POSITIVE_INFINITY }]);
+
+			stubCaches({ 'lattice-v1-pages': [] });
+			fail = true;
+			const result = await clearEverything();
+			expect(result.failed).toContain('trash');
+			expect(result.succeeded).toContain('decks');
+		} finally {
+			pinStudioVault(undefined);
+		}
 	});
 });
 

@@ -74,13 +74,23 @@ for (const b of Object.keys(bucketMap)) {
 // reference, not a pitch.
 const CATALOG = [
 	{
+		cat: 'Lattice Studio — in your browser',
+		rows: [
+			['Compose', 'Write the deck like a memo: a headline and its points, one slide at a time. Pick each slide’s layout from a menu, then refine it with Chat and check it with Coach. No boxes to nudge.'],
+			['Preview', 'Every slide renders as you type, in your palette. Present mode, the deck library and the finish designer sit one click away.'],
+			['Coach', 'A deterministic reviewer that checks and scores every slide. It works offline and spends no tokens.'],
+			['Chat', 'Drafts slides, tightens wording and turns numbers into a chart. In Review mode each change waits for your Apply.'],
+			['Source', 'The same deck as Markdown text. Compose and Source are two views of one deck.'],
+			['Nothing to install', 'Opens in a browser tab with no account. Your decks stay in that browser, on that device.'],
+		],
+	},
+	{
 		cat: 'Authoring',
 		rows: [
-			['Plain-Markdown source', 'Write decks in the Markdown you already know. No GUI, no proprietary file, no boxes to nudge.'],
 			[`${componentCount} components, ${bucketCount} buckets`, 'Pick a component per slide by intent; the engine composes it. Full catalog two sections down.'],
 			['Function · Form · Substance · Finish', 'A four-axis vocabulary for choosing a component by what it’s for — not by scrolling a gallery.'],
-			['Nested-list slots', 'Structured titles and bodies come from ordinary Markdown lists. No drawing tools.'],
-			['Front-matter directives', 'Set theme, header, footer, pagination, eyebrow, and subtitle once; they apply deck-wide.'],
+			['Nested-list slots', 'Structured titles and bodies come from ordinary lists. No drawing tools.'],
+			['Deck settings', 'Set theme, header, footer, pagination, eyebrow, and subtitle once; they apply deck-wide, from the Deck panel. In Source they are the front matter.'],
 			['Custom logo watermark', 'One directive stamps a faint brand mark on every slide, auto-inverted for dark canvas.'],
 		],
 	},
@@ -111,12 +121,12 @@ const CATALOG = [
 		],
 	},
 	{
-		cat: 'A deck that behaves like code',
+		cat: 'Source, CLI & automation',
 		rows: [
+			['Open plain-text source', 'Under the hood, every deck is stored as readable Markdown you own. Edit it in Source view or any editor, with no proprietary lock-in.'],
 			['git-diffable', 'A deck is a text file. Revisions read like code review — line by line.'],
+			['Command line & CI', 'One command renders a deck from a terminal or a build; the output extension picks the format.'],
 			['Built-in linter', 'One deterministic checker runs in the editor, the CLI, and the browser, with stable rule IDs and a published diagnostic spec.'],
-			['The Studio', 'An in-browser workspace: editor with live preview, deck library, finish designer, present mode.'],
-			['Mastro', 'A deterministic Coach (lints and scores, spends no tokens) alongside a generative Converse chat that applies fixes as reviewable diffs.'],
 			['Regression-tested', 'Every component carries a semantic-invariant baseline that gates each release.'],
 		],
 	},
@@ -135,12 +145,12 @@ const CATALOG = [
 		cat: 'Ownership',
 		rows: [
 			['Open source (AGPL-3.0)', 'Free to use and fork. Ship or serve a modified engine and those changes stay open. No seat fees.'],
-			['Offline & private', 'A build step on your machine. No account, no telemetry, nothing sent anywhere. The one exception is opt-in: the AI features send your deck text to OpenRouter on your own key.'],
+			['Offline & private', 'A build step on your machine. No account with us, no telemetry, and no Lattice server that keeps your files. What leaves your device goes only where you send it: the AI features send your deck text to OpenRouter on your own key.'],
 			['No lock-in', 'The source is Markdown you own. Export a Marp bundle any time you want to leave.'],
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Lattice does: ${componentCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes with guaranteed WCAG-AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, a deck that behaves like code, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${componentCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes with guaranteed WCAG-AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>
@@ -262,11 +272,11 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 				<div class="wrap">
 					<div class="grid grid-cols-1 gap-[18px] sm:grid-cols-3">
 						<a
-							href={url('playground/')}
+							href={url('studio/')}
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
-							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the playground</h2>
-							<p class="m-0 text-[14.5px] text-foreground">Write a slide, switch every palette, export a real PDF — in the browser.</p>
+							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the Studio</h2>
+							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no account.</p>
 						</a>
 						<a
 							href={url('components/')}
@@ -279,8 +289,8 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 							href={url('getting-started/')}
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
-							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Render your first deck</h2>
-							<p class="m-0 text-[14.5px] text-foreground">Install the toolchain and ship a boardroom-grade PDF in minutes.</p>
+							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Get started</h2>
+							<p class="m-0 text-[14.5px] text-foreground">Start in the Studio in a minute, or install the command line for builds and CI.</p>
 						</a>
 					</div>
 				</div>

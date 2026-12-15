@@ -90,4 +90,30 @@ describe('syncPillSheet', () => {
 		expect(syncPillSheet()).toBe(false);
 		expect(pillSheetReady()).toBe(false);
 	});
+
+	it('reads nothing from a frame that is still parsing (Gecko would start its layout early, and warn)', () => {
+		// Past the capability check, so the guard under test is what stops the read (the DOM shim has no adoptedStyleSheets).
+		const hadAdopted = 'adoptedStyleSheets' in document;
+		if (!hadAdopted) Object.defineProperty(document, 'adoptedStyleSheets', { configurable: true, writable: true, value: [] });
+		const frame = document.createElement('iframe');
+		frame.className = 'live';
+		document.body.appendChild(frame);
+		try {
+			const doc = frame.contentDocument as Document;
+			doc.body.innerHTML = '<section></section>';
+			Object.defineProperty(doc, 'readyState', { configurable: true, get: () => 'loading' });
+			let reads = 0;
+			const win = frame.contentWindow as Window;
+			const real = win.getComputedStyle.bind(win);
+			win.getComputedStyle = ((el: Element) => { reads++; return real(el); }) as typeof win.getComputedStyle;
+			let sheetsRead = 0;
+			Object.defineProperty(doc, 'styleSheets', { configurable: true, get: () => { sheetsRead++; return []; } });
+			expect(syncPillSheet()).toBe(false);
+			expect(reads, 'no computed style read').toBe(0);
+			expect(sheetsRead, 'no stylesheet read').toBe(0);
+		} finally {
+			frame.remove();
+			if (!hadAdopted) delete (document as { adoptedStyleSheets?: unknown }).adoptedStyleSheets;
+		}
+	});
 });

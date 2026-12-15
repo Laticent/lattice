@@ -133,7 +133,11 @@ test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while 
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 60_000 });
 	await fix.click();
-	await fix.click();
+	// The first press disables the button until the run settles (#4064, FireOnceButton `rearm="settled"`). A plain
+	// click() waits for it to be enabled again, so it would land AFTER the run and start a second, legitimate one. The
+	// second press must land while the run goes: `force` presses the spent button where it stands, as a user would.
+	await expect(fix).toBeDisabled();
+	await fix.click({ force: true });
 	// The run's own words, read rather than hard-coded: the count is whatever lint-core finds on LONG, and it grows as
 	// rules land (500 when this test was written; 502 fixed and 1 refused once #3429's legacy-directive-comment began
 	// flagging LONG's `<!-- _class: -->` line). What this test owns is that ONE run speaks, not how many fixes it makes.
@@ -196,7 +200,7 @@ const PALETTES = fs.readdirSync(new URL('../../themes/', import.meta.url), { wit
 	.map((d) => d.name);
 
 /** WCAG contrast of `cell`'s text against the first opaque background at or above it, in each palette and mode. */
-async function worstContrast(page: Page, cell: Locator): Promise<{ ratio: number; where: string }> {
+async function worstContrast(cell: Locator): Promise<{ ratio: number; where: string }> {
 	return cell.evaluate((el, palettes) => {
 		const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 		const rgba = (css: string): number[] => {
@@ -244,7 +248,7 @@ test('@crosswidth @webkit-tablet the selected Compose segment keeps its gold wor
 	// `.first()` read it (a 1:1 ratio on the first palette).
 	const compose = page.locator('[data-edit-seg=compose][aria-pressed]').first();
 	await expect(page.getByRole('button', { name: COMPOSE, exact: true })).toHaveAttribute('aria-pressed', 'true');
-	const worst = await worstContrast(page, compose);
+	const worst = await worstContrast(compose);
 	expect(worst.ratio, `lowest: ${worst.where}`).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -252,7 +256,7 @@ test('@crosswidth @webkit-tablet the unselected Compose segment keeps its gold w
 	test.skip(isPhone(page), 'the phone bar has its own case below');
 	await openFresh(page, { 'lattice-studio-settings': JSON.stringify({ editMode: 'source' }) });
 	await expect(page.getByRole('button', { name: SOURCE, exact: true })).toHaveAttribute('aria-pressed', 'true');
-	const worst = await worstContrast(page, page.locator('[data-edit-seg=compose][aria-pressed]').first());
+	const worst = await worstContrast(page.locator('[data-edit-seg=compose][aria-pressed]').first());
 	expect(worst.ratio, `lowest: ${worst.where}`).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -261,10 +265,10 @@ test('@mobile @webkit-phone the phone bar Compose cell keeps its gold word at AA
 	await openFresh(page);
 	const cell = page.getByRole('button', { name: COMPOSE, exact: true }).first();
 	await expect(cell).toHaveAttribute('aria-pressed', 'false');
-	const idle = await worstContrast(page, cell);
+	const idle = await worstContrast(cell);
 	expect(idle.ratio, `not selected, lowest: ${idle.where}`).toBeGreaterThanOrEqual(4.5);
 	await cell.click();
 	await expect(cell).toHaveAttribute('aria-pressed', 'true');
-	const lit = await worstContrast(page, cell);
+	const lit = await worstContrast(cell);
 	expect(lit.ratio, `selected, lowest: ${lit.where}`).toBeGreaterThanOrEqual(4.5);
 });

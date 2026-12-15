@@ -1,0 +1,6 @@
+---
+---
+
+A deck or photo you delete in the Studio is now kept for 7 days before its bytes are erased, so it can be brought back. Until now a deleted file was erased as soon as nothing used it. There is no Trash list yet; this is the storage underneath one. When storage runs low, the oldest deleted files are erased to make room before the storage vault refuses a save. Clearing decks or the Library, and Delete everything, empty the Trash at once, and narration audio, which is a cache, never goes to it.
+
+`vault.remove(path)` leaves a tombstone that holds its blob until `purgeAt` (`TRASH_GRACE_MS`). `vault.restore(path)` brings it back as a new revision with its old id, journaled and heard as a `write`. `vault.purge({ before })` frees what is due, oldest first, under the exclusive vault lock; the vault runs it at open and, in the Studio, hourly when idle. `remove(path, { trash: false })` erases at once, for bookkeeping (promoted pending files, compaction, closed reviews, the narration cache). A vault write that storage refuses for quota purges the oldest tombstones and tries again. No schema change: the database stays at version 1. A deck restored after its delete reached Drive comes back on every device. `docs/src/lib/vault/README.md` §The Trash. Storage line, #3581.

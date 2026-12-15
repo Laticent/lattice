@@ -18,42 +18,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { CATALOG_FIELDS, CATALOG_WEIGHTS, catalogCorpus, deckCorpus, docsCorpus, FIELDS, WEIGHTS } from './corpora.mjs';
 import { ADAPTERS, LIBRARIES } from './libs/adapters.mjs';
+import { K, score } from './metrics.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
-const K = 10;
 const outArg = process.argv.indexOf('--json');
-
-// ── metrics ──────────────────────────────────────────────────────────────────
-function ndcg(ranked, rel) {
-	const dcg = ranked.slice(0, K).reduce((s, id, i) => s + (2 ** (rel[id] ?? 0) - 1) / Math.log2(i + 2), 0);
-	const ideal = Object.values(rel)
-		.sort((a, b) => b - a)
-		.slice(0, K)
-		.reduce((s, g, i) => s + (2 ** g - 1) / Math.log2(i + 2), 0);
-	return ideal ? dcg / ideal : 0;
-}
-const rr = (ranked, rel) => {
-	const i = ranked.slice(0, K).findIndex((id) => rel[id]);
-	return i < 0 ? 0 : 1 / (i + 1);
-};
-const pct = (x) => Math.round(x * 1000) / 10;
-
-function score(rankings, queries) {
-	const byKind = {};
-	for (const [i, q] of queries.entries()) {
-		const k = (byKind[q.kind] ??= { n: 0, ndcg: 0, mrr: 0, hit1: 0 });
-		const r = rankings[i];
-		k.n++;
-		k.ndcg += ndcg(r, q.rel);
-		k.mrr += rr(r, q.rel);
-		k.hit1 += q.rel[r[0]] ? 1 : 0;
-	}
-	const all = { n: 0, ndcg: 0, mrr: 0, hit1: 0 };
-	for (const k of Object.values(byKind)) for (const m of Object.keys(all)) all[m] += k[m];
-	const norm = (k) => ({ n: k.n, ndcg: pct(k.ndcg / k.n), mrr: pct(k.mrr / k.n), hit1: pct(k.hit1 / k.n) });
-	return { all: norm(all), ...Object.fromEntries(Object.entries(byKind).map(([n, k]) => [n, norm(k)])) };
-}
 
 // ── corpora and graded sets ──────────────────────────────────────────────────
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));

@@ -10,9 +10,9 @@
 // Lattice's export hosts paint with it (the CLI drives Chrome; the Studio's exports are checked in it first).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, test } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { encodeJpeg } from './jpeg.js';
-import { displaySize, type ImageInfo, imageFormat, orientationAgreed, readImage, tiffOrientation } from './read.js';
+import { displaySize, type ImageInfo, imageFormat, jpegQuality, orientationAgreed, readImage, tiffOrientation } from './read.js';
 
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
 const be16 = (n: number) => [(n >>> 8) & 255, n & 255];
@@ -439,5 +439,27 @@ describe('tiffOrientation', () => {
 		assert.equal(tiffOrientation(tiff(6, { tag: false })), 1);
 		assert.equal(tiffOrientation(tiff(6).slice(0, 13)), 1);
 		assert.equal(tiffOrientation(new Uint8Array(40)), 1);
+	});
+});
+
+describe('jpegQuality', () => {
+	const pixels = (w: number, h: number) => {
+		const px = new Uint8Array(w * h * 4);
+		for (let i = 0; i < px.length; i += 4) px.set([(i * 7) & 255, (i * 3) & 255, (i * 11) & 255, 255], i);
+		return px;
+	};
+	it('reads back the quality libjpeg-scaled tables were written at', () => {
+		for (const q of [5, 25, 50, 75, 82, 88, 90, 95, 100]) expect(jpegQuality(encodeJpeg(pixels(16, 16), 16, 16, q)), `q${q}`).toBe(q);
+	});
+	it('is null for a file that is not a JPEG or has no table before its scan', () => {
+		expect(jpegQuality(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]))).toBeNull();
+		expect(jpegQuality(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 0xff, 0xd9]))).toBeNull();
+	});
+	it('reads a 16-bit table', () => {
+		// SOI, DQT (precision 1, id 0) holding every entry at 1: libjpeg's quality 100.
+		const table = new Uint8Array(2 + 4 + 1 + 128);
+		table.set([0xff, 0xd8, 0xff, 0xdb, 0, 2 + 1 + 128, 0x10]);
+		for (let n = 0; n < 64; n++) table[7 + n * 2 + 1] = 1;
+		expect(jpegQuality(table)).toBe(100);
 	});
 });

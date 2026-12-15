@@ -22,8 +22,9 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptOutside, clientIdFor, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, clientIdFor, compactDoc, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
+import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 
 export const DECKS_DIR = 'Decks';
 export const deckPath = (id: string) => `${DECKS_DIR}/${id}.md`;
@@ -133,7 +134,8 @@ export class DeckVault {
 			await this.withDeckLock(m[1], async () => {
 				const bytes = await bytesOf(this.vault, e.path).catch(() => null);
 				if (bytes?.length) await this.vault.write(`${deckMetaDir(m[1])}/updates/${device}-${seqName(await this.vault.nextSeq())}.yjsu`, bytes);
-				await this.vault.remove(e.path).catch(notFound);
+				// Bookkeeping, not a delete: its edits now live in the update file, so it never waits in the Trash.
+				await this.vault.remove(e.path, { trash: false }).catch(notFound);
 			});
 		}
 	}
@@ -278,7 +280,7 @@ export class DeckVault {
 		open.seen.set(path, e.revision);
 		open.own = [];
 		open.promotedAt = this.now();
-		await this.vault.remove(mine).catch(notFound);
+		await this.vault.remove(mine, { trash: false }).catch(notFound);
 	}
 
 	/** Promote every open deck's pending edits now: on page hide, and in tests. */
@@ -350,26 +352,231 @@ export class DeckVault {
 		});
 	}
 
-	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. */
-	remove(id: string): Promise<void> {
+	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. They go to the vault's Trash for 7
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
+	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
 			this.docs.delete(id);
-			await this.vault.remove(deckPath(id)).catch(notFound);
-			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
+			await this.vault.remove(deckPath(id), options).catch(notFound);
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
+			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
+			// it, and a restored deck asks its question afresh.
+			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 		});
 	}
 
-	/** Hear deck.md changes another tab made. */
+	/**
+	 * Bring a deleted deck back from the vault's Trash (lib/vault/README.md §The Trash): deck.md FIRST, so a deck made
+	 * again at this id refuses the whole restore (`exists`) before any old doc file lands in its folder, then every doc
+	 * file its delete put in the Trash (bookkeeping removes erase, so nothing else under the folder has a `purgeAt`). The
+	 * shelf hears it as it hears a deck sync brought (`emitSynced`), so the deck gets its index entry back.
+	 */
+	restore(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			await this.vault.restore(deckPath(id));
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true, tombstones: true })) {
+				if (e.purgeAt !== undefined) await this.vault.restore(e.path);
+			}
+			this.docs.delete(id);
+			this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Every file of a deleted deck still in the vault's Trash: what "Delete now" purges. */
+	async trashed(id: string): Promise<string[]> {
+		const all = await this.vault.list('', { recursive: true, tombstones: true });
+		return all.filter((e) => e.purgeAt !== undefined && (e.path === deckPath(id) || e.path.startsWith(`${deckMetaDir(id)}/`))).map((e) => e.path);
+	}
+
+	/** Hear deck.md changes another tab made, and those sync made in this tab (`syncRefresh`, `syncAdopt`, `syncRemove`). */
 	watch(fn: (id: string, change: Change) => void): () => void {
-		return this.vault.watch((changes) => {
+		const own = (id: string, c: Change) => fn(id, c);
+		this.synced.add(own);
+		const off = this.vault.watch((changes) => {
 			for (const c of changes) {
 				if (c.origin !== 'remote') continue;
 				const m = /^Decks\/(.+)\.md$/.exec(c.path);
 				if (m) fn(m[1], c);
 			}
 		});
+		return () => {
+			this.synced.delete(own);
+			off();
+		};
+	}
+
+	// ── Sync (slice 6; lib/drive-sync/engine.ts `DeckHooks`) ──────────────────────────────────────────────────
+
+	private readonly synced = new Set<(id: string, change: Change) => void>();
+	private emitSynced(id: string, op: Change['op']) {
+		const c: Change = { op, path: deckPath(id), origin: 'remote' };
+		for (const fn of this.synced) fn(id, c);
+	}
+
+	/** Sync pulled doc files for `id`: apply them and rewrite deck.md from the merged doc. A deck new here is opened from
+	 *  its files; its deck.md is written from them, never adopted, so its text is not doubled. */
+	async syncRefresh(id: string): Promise<void> {
+		const { device, slot, clientID } = await this.me();
+		await this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			if (!files.some((e) => /\.yjsu?$/.test(e.path))) return;
+			const mine = this.pendingPath(id, device, slot, clientID);
+			let open = await this.docs.get(id)?.catch(() => null);
+			if (!open) {
+				// Not open in this tab: load from the files without reconciling, so a deck.md that trails them is rewritten
+				// rather than read as an outside edit.
+				open = await this.loadOpen(id, clientID, mine);
+				this.docs.set(id, Promise.resolve(open));
+			} else await this.catchUp(id, open, mine);
+			const before = await this.readDeck(id);
+			await this.writeReadable(id, open.doc);
+			if (before !== docText(open.doc)) this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Sync found deck.md edited outside Lattice: adopt each outside revision in order, on forks chained from `head`
+	 *  (§6.4, a chained base), each keyed by its Drive revision, so every device that adopts them makes the same items. */
+	async syncAdopt(id: string, steps: readonly { text: string; key: string }[], head: string | null): Promise<void> {
+		if (!steps.length) return;
+		const { device, slot, clientID } = await this.me();
+		await this.withDeckLock(id, async () => {
+			const open = await this.open(id);
+			const mine = this.pendingPath(id, device, slot, clientID);
+			await this.catchUp(id, open, mine);
+			const before = docText(open.doc);
+			const norm = steps.map((s) => ({ text: normalizeSourceText(s.text), key: s.key }));
+			const adopted = head ? adoptChain(open.doc, unb64(head), norm) : null;
+			// No stamp to fork at: a three-way merge from the doc's text to the newest revision, which keeps local edits but
+			// is not idempotent across devices (lib/drive-sync/README.md, Known gaps).
+			const res = adopted ?? localSave(open.doc, docText(open.doc), norm[norm.length - 1].text);
+			if (res.delta) await this.persistOwn(open, mine, res.delta);
+			await this.writeReadable(id, open.doc);
+			await this.claimReview(id, before, docText(open.doc), norm[norm.length - 1].key, device);
+			this.emitSynced(id, 'write');
+		});
+	}
+
+	/**
+	 * The per-slide review of what the outside edit changed (§6.4, §7; outside-review.ts), as a synced record: the first
+	 * device to adopt an edit writes it and is the one that shows it. A device that finds the record for the same edit
+	 * already here (another device's, pulled first) leaves it, so only that device asks. A later edit replaces an earlier
+	 * one, keeping the first one's Lattice side, so the review still offers the text from before any outside edit.
+	 */
+	private async claimReview(id: string, before: string, after: string, key: string, device: string): Promise<void> {
+		if (before === after) return;
+		const path = reviewPath(id);
+		let prev: ReviewRecord | null = null;
+		try {
+			prev = parseReview(await (await this.vault.read(path)).text(), id);
+		} catch {
+			prev = null;
+		}
+		if (prev?.key === key) return;
+		const rec: ReviewRecord = { v: 1, deck: id, key, before: prev?.before ?? before, after, by: prev?.by ?? device, at: this.now() };
+		await this.vault.write(path, JSON.stringify(rec)).catch(() => {});
+	}
+
+	/** The open review of an outside edit to `id`, or null. */
+	async review(id: string): Promise<ReviewRecord | null> {
+		try {
+			return parseReview(await (await this.vault.read(reviewPath(id))).text(), id);
+		} catch {
+			return null;
+		}
+	}
+
+	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. */
+	async closeReview(id: string): Promise<void> {
+		await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+	}
+
+	/** Sync heard another device delete the deck. */
+	async syncRemove(id: string): Promise<void> {
+		await this.remove(id);
+		this.emitSynced(id, 'remove');
+	}
+
+	/** This device's stamp for `id` as stored (the text sync uploads as `heads/<device>.json`), or null. */
+	async syncHead(id: string): Promise<string | null> {
+		try {
+			return await (await this.vault.read(headPath(id))).text();
+		} catch {
+			return null;
+		}
+	}
+
+	/** Promote every open deck whose minute is up (§6.4: at most one update file a minute), so its edits can sync. */
+	async promoteDue(): Promise<void> {
+		const { device, slot, clientID } = await this.me();
+		for (const [id, p] of this.docs) {
+			const open = await p.catch(() => null);
+			if (open?.own.length && this.now() - open.promotedAt >= PROMOTE_MS) {
+				await this.withDeckLock(id, () => (open.own.length ? this.promoteLocked(id, open, device, this.pendingPath(id, device, slot, clientID)) : Promise.resolve()));
+			}
+		}
+	}
+
+	/**
+	 * Compact `id` (§6.4, Compaction and files): every base and update file this device holds becomes one base named by
+	 * its content. The base is read back and checked before any file it holds is removed; an update that would sit
+	 * pending is left out and kept. Pending files (one tab's edits since its last update file) are never touched.
+	 * Returns whether any file went. The sync engine calls it under the deck's Drive lease.
+	 */
+	async syncCompact(id: string): Promise<boolean> {
+		return this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			const bases = files.filter((e) => BASE_RE.test(e.path));
+			const ups = files.filter((e) => UPDATE_RE.test(e.path));
+			if (!ups.length && bases.length < 2) return false;
+			const baseBytes = await Promise.all(bases.map((e) => bytesOf(this.vault, e.path)));
+			const updates = await Promise.all(ups.map(async (e) => ({ name: e.path, bytes: await bytesOf(this.vault, e.path) })));
+			const { base, absorbed } = compactDoc(baseBytes, updates);
+			const sha = await sha256(base);
+			const path = `${deckMetaDir(id)}/base-${sha}.yjs`;
+			await this.vault.write(path, base);
+			// Read back (§6.4: "An update file is deleted only after a base that contains it has been read back").
+			if ((await sha256(await bytesOf(this.vault, path))) !== sha) throw new Error(`compaction of ${id}: the base did not read back`);
+			const gone = [...absorbed, ...bases.map((e) => e.path).filter((p) => p !== path)];
+			// Held whole in the new base: erased, never Trashed, so compaction frees what it merged (deleted text included).
+			for (const p of gone) await this.vault.remove(p, { trash: false }).catch(notFound);
+			return gone.length > 0;
+		});
+	}
+
+	/**
+	 * Another device compacted `path` (a base or update file of `id`) away in Drive. Remove it here too, but only when
+	 * this device's other bases hold all of it (`holds`); otherwise keep it, and the engine sends it up again, so no edit
+	 * is ever lost to a compaction this device cannot confirm.
+	 */
+	async syncDropCompacted(id: string, path: string): Promise<boolean> {
+		return this.withDeckLock(id, async () => {
+			const files = await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => []);
+			const mine = files.find((e) => e.path === path);
+			if (!mine) return true;
+			const others = files.filter((e) => BASE_RE.test(e.path) && e.path !== path);
+			const bases = await Promise.all(others.map((e) => bytesOf(this.vault, e.path)));
+			if (!holds(bases, await bytesOf(this.vault, path))) return false;
+			await this.vault.remove(path, { trash: false }).catch(notFound);
+			return true;
+		});
+	}
+
+	/** The hooks the sync engine calls. */
+	syncHooks() {
+		return {
+			refresh: (id: string) => this.syncRefresh(id),
+			adopt: (id: string, steps: readonly { text: string; key: string }[], head: string | null) => this.syncAdopt(id, steps, head),
+			remove: (id: string) => this.syncRemove(id),
+			head: (id: string) => this.syncHead(id),
+			promoteDue: () => this.promoteDue(),
+			compact: (id: string) => this.syncCompact(id),
+			dropCompacted: (id: string, path: string) => this.syncDropCompacted(id, path),
+		};
 	}
 }
+
+const BASE_RE = /\/base-[0-9a-f]+\.yjs$/;
+const UPDATE_RE = /\/updates\/[^/]+\.yjsu$/;
 
 /** Zero-padded, so a path listing sorts update files in the order they were written. */
 const seqName = (n: number) => String(n).padStart(10, '0');
