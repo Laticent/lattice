@@ -578,3 +578,27 @@ test('a tab that missed a wipe writes nothing back when it becomes visible @cros
 	expect(result.after).toEqual([]);
 	expect(result.stored.join('')).not.toContain('"Deck"');
 });
+
+/**
+ * COPY LOG, on a real browser's clipboard. The log covers a session that closed CLEANLY, which no crash report
+ * shows: the caught-and-survived error is exactly the one a person needs to pass on. Chromium only, where Playwright
+ * can grant the clipboard read the assertion needs; the write itself is the same API on every engine.
+ */
+test('Copy log puts a cleanly closed session and its error on the clipboard, and says so', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	const clean = { ...staleCrashRecord('clean-copy', 120_000), closed: true, errorGroups: [{ message: 'TypeError: caught and survived', n: 2, firstT: 1_900, lastT: 4_200, source: 'console.error' }] };
+	await page.addInitScript((rec) => {
+		if (!localStorage.getItem('lattice-studio-session-clean-copy')) localStorage.setItem('lattice-studio-session-clean-copy', JSON.stringify(rec));
+	}, clean);
+	await allowRecording(page);
+	await gotoStudio(page);
+	await openWorkspace(page);
+	await page.getByRole('button', { name: 'Copy log' }).click();
+	await expect.poll(() => noticeTexts(page)).toContain('Error log copied.');
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	expect(copied).toContain('Lattice Studio error log');
+	expect(copied).toMatch(/×2 TypeError: caught and survived \[console\.error\] \+1\.9s to \+4\.2s/);
+	expect(copied).toContain('closed cleanly');
+	// The record's context names the deck; the log never prints it.
+	expect(copied).not.toContain('The Seven Steps');
+});
