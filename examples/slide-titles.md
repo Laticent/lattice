@@ -31,7 +31,7 @@ The outline, a lens and the chat name each slide by it.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, lens=brief} -->
 
 `Net revenue retention · FY26`
 
@@ -40,7 +40,7 @@ The outline, a lens and the chat name each slide by it.
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, lens=brief} -->
 
 > The signal was always there. We just did not look before we decided.
 
@@ -72,7 +72,7 @@ The outline, a lens and the chat name each slide by it.
 
 ## An untitled pane gets a guess from its own words.
 
-<!-- @meta{layout=columns, class=ratio-40-60} -->
+<!-- @meta{layout=columns, class=ratio-40-60, lens=brief} -->
 <!-- @meta{pane=list} -->
 
 - EMEA closed three late deals

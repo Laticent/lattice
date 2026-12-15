@@ -47,6 +47,11 @@ eight words or repeats another title. Then the last step names the component and
 ("Quote · slide 7", "Chart · slide 3, pane 2"), so an offer always exists. A pane slide's own title
 never comes from its panes' words: those are the panes' headings.
 
+**A person confirms a title only when a lens needs it.** A lens addresses a slide, and its panes,
+by title, so a slide in a lens (`lens=` in its record) warns until its title and its panes'
+headings are confirmed: drawn, or typed into the record (`title-missing`). Elsewhere the suggestion
+stands in, and nothing warns.
+
 **Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
 heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
 one would take, never in a menu: menus hold choices (a layout, a look), and words are written where
