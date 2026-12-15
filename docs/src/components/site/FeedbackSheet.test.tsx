@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { fitLog, LOG_CUT } from './FeedbackAttachLog';
 import { FeedbackSheet } from './FeedbackSheet';
 
 // "Attach the error log" (#4243; owner: "Attachable, with review"): off by default, read only when ticked, shown in
@@ -42,6 +43,34 @@ describe('Attach the error log', () => {
 		await waitFor(() => expect(sheet.getByRole('textbox', { name: 'The error log that goes along' })).toHaveValue('The error log could not be read here, so none goes along.'));
 		expect(href()).not.toContain('no storage');
 		expect(href()).not.toContain('<summary>Error log</summary>');
+	});
+
+	it('a log too long for GitHub\'s link is cut to fit, and the box shows exactly what goes (#4243 checker)', async () => {
+		const long = Array.from({ length: 400 }, (_, i) => `×1 TypeError: session ${i} broke at line ${i * 7}`).join('\n');
+		const { user, sheet, href } = setup(async () => long);
+		await user.click(await sheet.findByRole('checkbox', { name: 'Attach the error log' }));
+		const box = sheet.getByRole('textbox', { name: 'The error log that goes along' });
+		await waitFor(() => expect((box as HTMLTextAreaElement).value).toContain('Older lines cut'));
+		const shown = (box as HTMLTextAreaElement).value;
+		const link = sheet.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href') ?? '';
+		expect(link.length).toBeLessThanOrEqual(7000);
+		// What the box shows is what the issue carries, folded block closed, and the generic "truncated" note never fires.
+		expect(href()).toContain(shown);
+		expect(href()).toContain('</details>');
+		expect(href()).not.toContain('truncated to fit');
+		expect(shown.startsWith('×1 TypeError: session 0 ')).toBe(true);
+	});
+
+	it('names what goes along: the surface\'s own context lines, and the log only if attached', () => {
+		render(<FeedbackSheet open onOpenChange={() => {}} area="Studio" context={{ Deck: 'Q3 plan', Theme: 'cuoio' }} errorLog={async () => LOG} />);
+		expect(screen.getByText(/with the deck and theme names, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
+	});
+
+	it('fitLog keeps whole lines, newest first, and says where it cut', () => {
+		const log = 'a\nbb\nccc\ndddd';
+		expect(fitLog(log, () => true)).toBe(log);
+		expect(fitLog(log, (l) => l.endsWith(LOG_CUT) && l.length <= 5 + LOG_CUT.length)).toBe(`a\nbb${LOG_CUT}`);
+		expect(fitLog(log, () => false)).toBeNull();
 	});
 
 	it('on the docs site (no log passed) there is no box', () => {

@@ -45,6 +45,25 @@ function formatDiagnostics(context: Record<string, string>): string {
 		.join('\n');
 }
 
+type IssueOpts = { category: FeedbackCategory; summary: string; details: string; context?: Record<string, string> };
+
+/** The issue URL for these options with a given body, uncut. */
+function issueUrlBuilder(opts: IssueOpts): (details: string) => string {
+	const meta = CATEGORY_META[opts.category];
+	const title = `[${meta.titlePrefix}] ${opts.summary}`.trim();
+	const labels = Array.from(new Set(['feedback', meta.ghLabel])).join(',');
+	const diagnostics = formatDiagnostics(opts.context ?? {});
+	return (details: string) => `${REPO_URL}/issues/new?${new URLSearchParams({ template: TEMPLATE, title, labels, details, diagnostics }).toString()}`;
+}
+
+/**
+ * Whether the issue fits GitHub's URL budget WHOLE, nothing cut. The feedback popup fits an attached error log with
+ * it, so the log it shows the person is exactly the log that goes.
+ */
+export function feedbackIssueFits(opts: IssueOpts): boolean {
+	return issueUrlBuilder(opts)(opts.details).length <= URL_BUDGET;
+}
+
 /**
  * GitHub rejects a request line over roughly 8 KB with a bare **414 URI Too
  * Long** error page. Measured against the real endpoint: an 8,095-character URL
@@ -72,12 +91,7 @@ export function buildFeedbackIssueUrl(opts: {
 	details: string;
 	context?: Record<string, string>;
 }): string {
-	const meta = CATEGORY_META[opts.category];
-	const title = `[${meta.titlePrefix}] ${opts.summary}`.trim();
-	const labels = Array.from(new Set(['feedback', meta.ghLabel])).join(',');
-	const diagnostics = formatDiagnostics(opts.context ?? {});
-	const build = (details: string) =>
-		`${REPO_URL}/issues/new?${new URLSearchParams({ template: TEMPLATE, title, labels, details, diagnostics }).toString()}`;
+	const build = issueUrlBuilder(opts);
 
 	let url = build(opts.details);
 	if (url.length <= URL_BUDGET) return url;

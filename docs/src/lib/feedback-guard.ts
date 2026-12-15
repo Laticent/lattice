@@ -9,9 +9,9 @@
 
 import { feedbackCommand } from './feedback-intent';
 
-// About the deck: slides, the talk, a request for a critique. Any of these and the message is the person's own work.
+// About the deck: slides and their parts (pages, sections, paragraphs, notes), the talk, a request for a critique. Any of these and the message is the person's own work.
 const DECK =
-	/\b(slides?|decks?|presentation|pitch|outline|speaker notes?|headlines?|titles?|charts?|layouts?|my (talk|speech|draft|story|script|content|writing)|critique|proofread|review (my|this|the)|rate (my|this)|improve (my|this|the)|what do you think (of|about)|how (does|is) (it|this) (look|read|flow))\b/i;
+	/\b(slides?|decks?|presentation|pitch|outline|speaker notes?|notes|pages?|sections?|paragraphs?|sentences?|intro(duction)?|documents?|agenda|summary|summaries|findings|figures|templates?|roadmap|bullets?|bullet points?|wording|headlines?|titles?|charts?|layouts?|my (talk|speech|draft|story|script|content|writing)|critique|proofread|review (my|this|the)|rate (my|this)|improve (my|this|the)|what do you think (of|about)|how (does|is) (it|this) (look|read|flow))\b/i;
 // Names us: the product, the app, the people who make it.
 const US = /\b(lattice|the studio|this (app|tool|editor|site)|you guys|your (team|developers|devs)|the (team|developers|devs|makers)|whoever (makes|built) this)\b/i;
 // Asks to report to us, whatever it names.

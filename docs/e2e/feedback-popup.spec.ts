@@ -1,4 +1,5 @@
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
+import { connectMockModel, routeMockModel, say, text, toolCall } from './mock-model';
 import { expect, gotoStudio, openChat, test } from './studio-fixture';
 
 // Feedback for the Lattice team (studio-watch PR6, owner 2026-12-15): `/feedback` in the Studio chat opens the feedback
@@ -69,4 +70,37 @@ test('Attach the error log shows the log for review and only then adds it to the
 	await attach.click();
 	await expect(shown).toHaveCount(0);
 	expect(await link()).not.toContain('caught for the feedback test');
+});
+
+// THE CHAT TOOL'S WHOLE PATH on the real Studio (#4243 checker): a MOCKED model (HARD RULE #24: no key, no spend) calls
+// `open_feedback`; the dispatcher runs the kernel; the chat host's guard reads the person's own words; only then does
+// the popup open. The same tool call on deck feedback must leave the popup shut and tell the model to answer instead.
+async function mockModelCallingOpenFeedback(page: import('@playwright/test').Page, summary: string) {
+	await connectMockModel(page);
+	const requests = await routeMockModel(page, (_m, n) => (n === 1 ? toolCall('open_feedback', { summary }) : say('Done.')));
+	const toolResult = () => text(requests[1]?.find((x) => x.role === 'tool')?.content);
+	return { requests, toolResult };
+}
+
+test('the chat tool opens the popup, prefilled, when the person writes to the Lattice team', async ({ page }) => {
+	const { requests, toolResult } = await mockModelCallingOpenFeedback(page, 'PDF export crashes on the last slide');
+	await gotoStudio(page);
+	await openChat(page);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('I want to report a bug to the Lattice team: the export crashes');
+	await page.getByRole('button', { name: 'Send', exact: true }).click();
+	await expect(popup(page)).toBeVisible({ timeout: 30_000 });
+	await expect(popup(page).getByRole('textbox', { name: 'Feedback for the Lattice team' })).toHaveValue('PDF export crashes on the last slide');
+	await expect.poll(() => requests.length).toBeGreaterThanOrEqual(2);
+	expect(toolResult()).toContain('The feedback popup is open');
+});
+
+test('the same tool call on deck feedback leaves the popup shut and tells the model to answer', async ({ page }) => {
+	const { requests, toolResult } = await mockModelCallingOpenFeedback(page, 'feedback on the opening paragraph');
+	await gotoStudio(page);
+	await openChat(page);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('send feedback on my opening paragraph');
+	await page.getByRole('button', { name: 'Send', exact: true }).click();
+	await expect.poll(() => requests.length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+	expect(toolResult()).toContain('Not opened');
+	await expect(popup(page)).toHaveCount(0);
 });

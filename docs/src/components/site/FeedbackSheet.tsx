@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
-import { buildFeedbackIssueUrl, captureFeedbackContext } from '@/lib/feedback-issue';
+import { buildFeedbackIssueUrl, captureFeedbackContext, feedbackIssueFits } from '@/lib/feedback-issue';
 
 // Only the Studio passes an error log, so the checkbox and its review box load there alone, never with the site header.
 const FeedbackAttachLog = React.lazy(() => import('./FeedbackAttachLog').then((m) => ({ default: m.FeedbackAttachLog })));
@@ -51,8 +51,11 @@ export function FeedbackSheet({
 	const [attachLog, setAttachLog] = React.useState(false);
 	const [log, setLog] = React.useState<string | null>(null);
 	const [logFailed, setLogFailed] = React.useState(false);
+	// The log as it goes: FeedbackAttachLog cuts its oldest lines to fit GitHub's link limit, and shows exactly this.
+	const [fitted, setFitted] = React.useState<string | null>(null);
 	React.useEffect(() => {
 		setLog(null);
+		setFitted(null);
 		setLogFailed(false);
 		if (!attachLog || !errorLog) return;
 		let live = true;
@@ -68,21 +71,18 @@ export function FeedbackSheet({
 	const trimmed = text.trim();
 	const canSubmit = trimmed.length > 0;
 	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
-	const details = attachLog && log !== null ? `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${log}\n\`\`\`\n</details>` : trimmed;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `trimmed` is a dependency on purpose, so the captured context (its time, the viewport) is as fresh as the text.
+	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context }), [area, context, trimmed]);
+	const withLog = React.useCallback((l: string) => `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${l}\n\`\`\`\n</details>`, [trimmed]);
+	const fits = React.useCallback((l: string) => feedbackIssueFits({ category: 'other', summary, details: withLog(l), context: diagnostics }), [summary, withLog, diagnostics]);
+	const details = attachLog && fitted !== null ? withLog(fitted) : trimmed;
 
 	// A real <a href> — not window.open() — so the click is a genuine browser
 	// navigation a popup blocker won't intercept, keyboard/middle-click/"open in
 	// new tab" all work, and there's a real URL to inspect before following it.
-	const feedbackUrl = React.useMemo(
-		() =>
-			buildFeedbackIssueUrl({
-				category: 'other',
-				summary,
-				details,
-				context: captureFeedbackContext({ Area: area ?? 'Site', ...context }),
-			}),
-		[summary, details, area, context],
-	);
+	const feedbackUrl = React.useMemo(() => buildFeedbackIssueUrl({ category: 'other', summary, details, context: diagnostics }), [summary, details, diagnostics]);
+	// What goes along besides the words, named truthfully: the surface's own context lines (the Studio's deck and theme).
+	const extras = Object.keys(context ?? {}).map((k) => k.toLowerCase());
 
 	// On a phone with the GitHub app installed, tapping a github.com link hands
 	// off to the app (iOS Universal Links / Android App Links) — and the app has
@@ -127,11 +127,12 @@ export function FeedbackSheet({
 				</section>
 				{errorLog && (
 					<React.Suspense fallback={null}>
-						<FeedbackAttachLog attach={attachLog} onAttach={setAttachLog} log={log} failed={logFailed} />
+						<FeedbackAttachLog attach={attachLog} onAttach={setAttachLog} log={log} failed={logFailed} fits={fits} onFitted={setFitted} />
 					</React.Suspense>
 				)}
 				<p className="text-[11px] leading-relaxed text-muted-foreground">
-					Your page, screen size and browser go along so we can reproduce it{errorLog ? ', and the error log if you attach it' : ''}. Nothing else.
+					Your page, screen size and browser go along so we can reproduce it{extras.length ? `, with the ${extras.join(' and ')} name${extras.length > 1 ? 's' : ''}` : ''}
+					{errorLog ? ', and the error log if you attach it' : ''}. GitHub shows all of it before you post.
 				</p>
 				{/* Cancel and the act itself (design/editorial.md §Studio buttons that commit): posting leaves the device, so it is
 				    named for what it does, never OK. Cancel closes and keeps the draft. */}

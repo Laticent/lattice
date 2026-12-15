@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { OPEN_FEEDBACK_EVENT } from '@/lib/feedback-intent';
+import { OPEN_FEEDBACK_EVENT, openFeedback } from '@/lib/feedback-intent';
 import { toldNote } from './change-card';
 import { loadChatAgent, type MastroModel } from './mastro';
 
@@ -47,7 +47,7 @@ describe('open_feedback reads the person’s own words, not the decorated turn',
 			const opened = vi.fn();
 			window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
 			try {
-				await chatAgent(model, [{ role: 'user', content: decorated }], '# A deck', undefined, { grounding: { catalog: [], findings: [] }, ...(userText ? { userText } : {}) });
+				await chatAgent(model, [{ role: 'user', content: decorated }], '# A deck', undefined, { grounding: { catalog: [], findings: [] }, openFeedback, ...(userText ? { userText } : {}) });
 			} finally {
 				window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
 			}
