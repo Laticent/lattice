@@ -1359,7 +1359,7 @@ jobs:
   # journeys, plus WebKit at a phone's size for the invariants and the tests tagged for it). `--retries=0`, as #34 asks.
   studio-journeys:
     needs: changes
-    if: github.event_name == 'merge_group' || github.event_name == 'pull_request' # TEMPORARY: one real-runner run on the PR, reverted before review
+    if: github.event_name == 'merge_group'
     # Pinned to ubuntu-24.04 for the reason studio-smoke gives (Playwright 1.56.1 cannot install browsers on 26.04).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1405,7 +1405,7 @@ jobs:
         timeout-minutes: 5
         working-directory: docs
       - name: Run the core journeys and the invariants
-        run: npx playwright test --project=desktop --project=webkit-phone --grep @journey- --retries=0 --repeat-each=3 # TEMPORARY: a flake sample on a runner
+        run: npx playwright test --project=desktop --project=webkit-phone --grep @journey- --retries=0
         timeout-minutes: 8
         working-directory: docs
         env:
