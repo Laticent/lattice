@@ -2,13 +2,13 @@
 title: 🧭 Studio button words (successor)
 owner: John Luke Picard · session_01DPMMjFJfA4cwKQDc34yfvu
 branch: claude/studio-button-fixes
-pr: none yet
+pr: 4263
 role: worker
 desk: none
 tags: []
 line: button-fixes
 state: working
-updated: 2026-12-15T15:30:11Z
+updated: 2026-12-15T15:32:48Z
 budget: 0 agent runs (Opus)
 goal: the audit's fixes 2 to 4, one PR
 waits_on: none
