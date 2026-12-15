@@ -269,8 +269,9 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const a = await profile.newPage();
 		await open(a);
 		const id = await newDeck(a, 'Opened by name first');
-		// In the vault, not in this tab's localStorage.
-		expect(await a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`)).toBeNull();
+		// In the vault, not in this tab's localStorage. Polled: a new deck is written to localStorage until the vault is
+		// ready and the move takes it in after, so read once it raced the move on a loaded Edge (harness run 49586300732).
+		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const b = await profile.newPage();
 		await open(b);
 		expect(await activeId(b)).toBe(id);
