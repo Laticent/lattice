@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
-import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, test } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, pressNotice, test } from './studio-fixture';
 
 // The Deleted tab beside History (the vault's Trash, lib/vault/README.md §The Trash; the owner's pick, 2026-12-14): a
 // deleted deck or photo waits there 7 days, and Restore brings it back where it was; Delete now ends it at once. Driven
@@ -95,6 +95,36 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		expect(await trashPaths(page)).toEqual([]);
 	});
 
+	test('Undo on a restore deletes the deck again the usual way, and History opens on History after a visit to Deleted', async ({ page }) => {
+		await page.addInitScript(() => {
+			const was = localStorage.getItem('lattice-deck-storage');
+			if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
+		});
+		await gotoStudio(page);
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem', { name: 'New deck' }).click();
+		await expectNotice(page, 'New deck created');
+		await appendToEditor(page, '# Undo test deck\n\n- twice');
+		await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
+		await deckSwitcher(page).click();
+		await page.locator('button[aria-label="Delete Undo test deck"]').dispatchEvent('click');
+		if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+
+		await openDeletedFromSwitcher(page);
+		await deletedRow(page, 'Undo test deck').getByRole('button', { name: 'Restore “Undo test deck”' }).click();
+		// Undo on the restore's notice: the shell's own delete takes it off the switcher again.
+		await pressNotice(page, 'Restored “Undo test deck”');
+		await closeSheet(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Undo test deck' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		// The top bar's Version history opens on History, not on the Deleted tab last shown.
+		await page.getByRole('button', { name: CHROME.versionHistory }).filter({ visible: true }).first().click();
+		await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
+	});
+
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
 		await gotoStudio(page);
 		await openLibraryImages(page);
@@ -124,15 +154,17 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await addPhoto(page, 'trash-gone-photo');
 		const card = page.locator('[data-media-card="trash-gone-photo"]');
 		await card.getByRole('button', { name: 'Delete trash-gone-photo' }).click();
-		await expect.poll(() => trashPaths(page).then((p) => p.length), { timeout: 30_000 }).toBeGreaterThan(0);
+		// The record is the last thing a photo's delete moves: the signal the row is listed by name.
+		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/'))), { timeout: 30_000 }).toBe(true);
 		await closeLibrary(page);
 
 		await openDeletedFromSwitcher(page);
 		const row = deletedRow(page, 'trash-gone-photo');
 		await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
-		// One question, and Keep backs out of it.
+		// One question, opened on its safe answer; Keep backs out of it and hands the keyboard back to Delete now.
+		await expect(row.getByRole('button', { name: 'Keep' })).toBeFocused();
 		await row.getByRole('button', { name: 'Keep' }).click();
-		await expect(row.getByRole('button', { name: 'Restore “trash-gone-photo”' })).toBeVisible();
+		await expect(row.getByRole('button', { name: 'Delete “trash-gone-photo” now' })).toBeFocused();
 		await row.getByRole('button', { name: 'Delete “trash-gone-photo” now' }).click();
 		await row.getByRole('button', { name: 'Delete for good' }).click();
 		await expectNotice(page, 'Deleted “trash-gone-photo” for good');

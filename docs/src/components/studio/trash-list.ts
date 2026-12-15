@@ -48,7 +48,17 @@ export type TrashDeps = {
 	putRow: (row: MediaRow) => Promise<'added' | 'updated' | 'same' | 'clash'>;
 	/** Tell every tab to read the Library again (media-sync.ts `announce`). */
 	announce: () => void;
+	/** Whether a deck is on the shelf now (its index entry): a photo kept to a deck that is not comes back to the Library. */
+	deckOnShelf: (id: string) => boolean;
+	/** Whether another photo already holds one of this photo's names (media-store.ts `namesOf`): checked before anything
+	 *  moves, so a refused restore leaves the Trash exactly as it was. */
+	nameTaken: (row: MediaRow) => Promise<boolean>;
+	/** The scope that means "every deck" (media-store.ts `LIBRARY_SCOPE`). */
+	libraryScope: string;
 };
+
+/** What a restore did, in words for its notice. */
+export type Restored = { readonly message: string };
 
 /** Everything in the Trash, newest deleted first. A row that cannot be read (bytes gone, a record that does not parse)
  *  is left out: there is nothing it could bring back. */
@@ -94,47 +104,90 @@ export async function pictureOf(item: DeletedItem, deps: Pick<TrashDeps, 'vault'
 /** Why a restore was refused, in words for a notice. */
 export class RestoreRefused extends Error {}
 
-/** Bring one item back. A deck comes back to the shelf; a photo comes back to the Library, under its own name. */
-export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promise<void> {
+/** Bring one item back. A deck comes back to the shelf, with the photos kept to it that went with it; a photo comes back
+ *  to the Library under its own name, and to the whole Library when the deck it was kept to is not on the shelf. */
+export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promise<Restored> {
 	const v = await deps.vault();
 	if (!v) throw new RestoreRefused('This browser has no storage to restore from.');
 	if (item.kind === 'deck') {
 		try {
 			await deps.restoreDeck(item.id);
 		} catch (err) {
-			throw refused(err, `A deck with this name is already on your shelf.`);
+			throw refused(err, 'A newer deck now holds its place, so it stays in Deleted.');
 		}
-		return;
+		// Its own photos went to the Trash with it (StudioShell `purgeStagedDeck`): they come back with it. One that cannot
+		// (its name taken since) stays in Deleted with its own row.
+		let photos = 0;
+		for (const r of await trashedRecords(v, deps)) {
+			if (r.row.scope !== item.id) continue;
+			if (await restorePhoto(v, r.id, r.row, deps).then(() => true, () => false)) photos++;
+		}
+		if (photos) deps.announce();
+		return { message: photos ? `Restored “${item.name}” and ${photos === 1 ? 'its photo' : `its ${photos} photos`}` : `Restored “${item.name}”` };
 	}
 	const record = `.lattice/media/${item.id}.json`;
-	const row = deps.parseRecord(await v.readDeleted(record).then(textOf), item.id);
+	const row = deps.parseRecord(await v.readDeleted(record).then(textOf, (err) => Promise.reject(refused(err, ''))), item.id);
 	if (!row?.vault) throw new RestoreRefused('This item can no longer be read.');
-	// The file first: it may be in the Trash too, or still live because another photo shares its bytes.
-	const file = await fileState(v, row.vault);
-	if (file === 'gone') throw new RestoreRefused('Its file is gone, so it cannot come back.');
-	if (file === 'trash') await v.restore(row.vault);
-	await v.restore(record);
-	const put = await deps.putRow(row);
-	if (put === 'clash') {
-		// Another photo now holds its name: back to the Trash, as it was, and say why.
-		await v.remove(record).catch(() => {});
-		if (file === 'trash') await v.remove(row.vault).catch(() => {});
-		throw new RestoreRefused(`A photo named “${row.name}” is already in the Library. Rename it, then restore again.`);
-	}
+	// Kept to a deck that is not on the shelf (still deleted, or gone): to the whole Library, or no deck would show it.
+	const orphan = row.scope !== deps.libraryScope && !deps.deckOnShelf(row.scope);
+	const put = orphan ? { ...row, scope: deps.libraryScope } : row;
+	await restorePhoto(v, item.id, put, deps);
 	deps.announce();
+	return { message: orphan ? `Restored “${item.name}” to the Library, as its deck is deleted` : `Restored “${item.name}”` };
 }
 
-/** Purge one item now, before its 7 days are up. Nothing can bring it back after. */
+/** A photo back: its file (in the Trash, or still live because another photo shares its bytes), its record, its row. A
+ *  name another photo holds refuses before anything moves; a step that fails after one moved puts it back in the Trash. */
+async function restorePhoto(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, id: string, row: MediaRow & { vault?: string }, deps: TrashDeps): Promise<void> {
+	if (!row.vault) throw new RestoreRefused('This item can no longer be read.');
+	if (await deps.nameTaken(row)) throw new RestoreRefused(`A photo named “${row.name}” is already in the Library. Rename it, then restore again.`);
+	const record = `.lattice/media/${id}.json`;
+	const file = await fileState(v, row.vault);
+	if (file === 'gone') throw new RestoreRefused('Its file is gone, so it cannot come back.');
+	const moved: string[] = [];
+	try {
+		if (file === 'trash') {
+			await v.restore(row.vault);
+			moved.push(row.vault);
+		}
+		await v.restore(record);
+		moved.push(record);
+		// Another tab took the name between the check and here: the same refusal.
+		if ((await deps.putRow(row)) === 'clash') throw new RestoreRefused(`A photo named “${row.name}” is already in the Library. Rename it, then restore again.`);
+	} catch (err) {
+		for (const p of moved.reverse()) await v.remove(p).catch(() => {});
+		throw err instanceof RestoreRefused ? err : refused(err, '');
+	}
+}
+
+/** Every photo record in the Trash, read and checked. */
+async function trashedRecords(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, deps: TrashDeps): Promise<{ id: string; row: MediaRow }[]> {
+	const out: { id: string; row: MediaRow }[] = [];
+	for (const e of await v.list('.lattice/media', { tombstones: true })) {
+		const id = RECORD_RE.exec(e.path)?.[1];
+		if (!id || e.purgeAt === undefined) continue;
+		const text = await v.readDeleted(e.path).then(textOf, () => null);
+		const row = text === null ? null : deps.parseRecord(text, id);
+		if (row) out.push({ id, row });
+	}
+	return out;
+}
+
+/** Purge one item now, before its 7 days are up. Nothing can bring it back after. A photo's file goes only when no other
+ *  photo in the Trash names it (the same picture saved twice shares one file); a live one is never touched. Refuses when
+ *  nothing was left to purge (another tab restored or purged it since the list was read). */
 export async function deleteNow(item: DeletedItem, deps: TrashDeps): Promise<void> {
 	const v = await deps.vault();
 	if (!v) return;
-	if (item.kind === 'deck') {
-		await v.purge({ paths: await deps.deckFiles(item.id) });
-		return;
+	let paths: string[];
+	if (item.kind === 'deck') paths = await deps.deckFiles(item.id);
+	else {
+		const record = `.lattice/media/${item.id}.json`;
+		const row = deps.parseRecord(await v.readDeleted(record).then(textOf, () => ''), item.id);
+		const shared = row?.vault ? (await trashedRecords(v, deps)).some((r) => r.id !== item.id && r.row.vault === row.vault) : false;
+		paths = row?.vault && !shared ? [record, row.vault] : [record];
 	}
-	const record = `.lattice/media/${item.id}.json`;
-	const row = deps.parseRecord(await v.readDeleted(record).then(textOf, () => ''), item.id);
-	await v.purge({ paths: row?.vault ? [record, row.vault] : [record] });
+	if (!(await v.purge({ paths }))) throw new RestoreRefused('It is no longer in Deleted.');
 }
 
 async function fileState(v: Pick<VaultHandle, 'read' | 'readDeleted'>, path: string): Promise<'live' | 'trash' | 'gone'> {
@@ -145,7 +198,7 @@ async function fileState(v: Pick<VaultHandle, 'read' | 'readDeleted'>, path: str
 
 function refused(err: unknown, exists: string): Error {
 	const code = (err as { code?: string } | null)?.code;
-	if (code === 'exists') return new RestoreRefused(exists);
+	if (code === 'exists') return new RestoreRefused(exists || 'Something else is already in its place.');
 	if (code === 'not-found') return new RestoreRefused('It is no longer in Deleted.');
 	if (code === 'damaged') return new RestoreRefused('Its saved bytes are damaged, so it cannot come back.');
 	return err instanceof Error ? err : new Error(String(err));
@@ -179,7 +232,7 @@ function leftWords(ms: number): string {
 
 /** The Studio's own deps: its shared vault, its deck engine and its Library. Loaded on first use, off the boot path. */
 export async function studioTrashDeps(): Promise<TrashDeps> {
-	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource }, { parseRecord, announce }, { putSyncedRow }] = await Promise.all([
+	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource, loadDeckList }, { parseRecord, announce }, { putSyncedRow, listMedia, namesOf, LIBRARY_SCOPE }] = await Promise.all([
 		import('./media-vault'),
 		import('./deck-shelf-io'),
 		import('./studio-store'),
@@ -204,5 +257,11 @@ export async function studioTrashDeps(): Promise<TrashDeps> {
 		deckFiles: async (id) => (await engine()).trashed(id),
 		putRow: putSyncedRow,
 		announce,
+		deckOnShelf: (id) => loadDeckList().some((d) => d.id === id),
+		nameTaken: async (row) => {
+			const mine = new Set(namesOf(row));
+			return (await listMedia()).some((m) => m.id !== row.id && namesOf(m).some((n) => mine.has(n)));
+		},
+		libraryScope: LIBRARY_SCOPE,
 	};
 }

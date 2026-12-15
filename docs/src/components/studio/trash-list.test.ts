@@ -8,7 +8,7 @@ import { openMemoryVault } from '@/lib/vault/memory';
 import type { VaultHandle } from '@/lib/vault/types';
 import { DeckVault } from './deck-vault';
 import { deleteAsset, listAssets } from './library/asset-store.js';
-import { LIBRARY_SCOPE, listMedia, type NewMedia, putSyncedRow, saveMedia } from './media-store';
+import { LIBRARY_SCOPE, listMedia, type NewMedia, namesOf, putSyncedRow, saveMedia } from './media-store';
 import { parseRecord } from './media-sync';
 import { studioVault } from './media-vault';
 import { titleFromSource } from './studio-store';
@@ -37,6 +37,7 @@ describe('photos in the Trash', () => {
 		return v;
 	};
 	let announced = 0;
+	const onShelf = new Set<string>();
 	const deps: TrashDeps = {
 		vault,
 		titleOf: (t) => titleFromSource(t, 'Untitled deck'),
@@ -45,6 +46,9 @@ describe('photos in the Trash', () => {
 		deckFiles: async () => [],
 		putRow: putSyncedRow,
 		announce: () => void announced++,
+		deckOnShelf: (id) => onShelf.has(id),
+		nameTaken: async (row) => (await listMedia()).some((m) => m.id !== row.id && namesOf(m).some((n) => namesOf(row).includes(n))),
+		libraryScope: LIBRARY_SCOPE,
 	};
 	async function empty() {
 		for (const a of await listAssets()) await deleteAsset(a.id);
@@ -52,6 +56,7 @@ describe('photos in the Trash', () => {
 	}
 	beforeEach(async () => {
 		announced = 0;
+		onShelf.clear();
 		await empty();
 	});
 	afterEach(empty);
@@ -101,7 +106,37 @@ describe('photos in the Trash', () => {
 		await deleteNow(item, deps);
 		expect(await listDeleted(deps)).toEqual([]);
 		await expect((await vault()).readDeleted(saved.vault as string)).rejects.toMatchObject({ code: 'not-found' });
-		await expect(restoreDeleted(item, deps)).rejects.toMatchObject({ code: 'not-found' });
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/no longer in Deleted/);
+		// And a second Delete now, from a list read before the first, says so rather than claim it deleted anything.
+		await expect(deleteNow(item, deps)).rejects.toThrow(/no longer in Deleted/);
+	});
+
+	it('Delete now on one of two deleted photos that share a file keeps the file for the other, which still restores', async () => {
+		const a = await saveMedia(photo('twin-a', bytes(80, 6)), 7);
+		const b = await saveMedia(photo('twin-b', bytes(80, 6)), 8);
+		expect(b.vault).toBe(a.vault);
+		await deleteAsset(a.id);
+		await deleteAsset(b.id);
+		const items = await listDeleted(deps);
+		await deleteNow(items.find((i) => i.id === a.id) as DeletedItem, deps);
+		await restoreDeleted(items.find((i) => i.id === b.id) as DeletedItem, deps);
+		expect((await listMedia()).map((m) => m.name)).toEqual(['twin-b']);
+		const file = await (await vault()).read(b.vault as string);
+		expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes(80, 6));
+	});
+
+	it('a deck brings back the photos kept to it; a photo whose deck is gone comes back to the whole Library', async () => {
+		const own = await saveMedia({ ...photo('deck-own', bytes(64, 7)), scope: 'deck-1' }, 7);
+		const lost = await saveMedia({ ...photo('deck-lost', bytes(64, 8)), scope: 'deck-9' }, 8);
+		await deleteAsset(own.id);
+		await deleteAsset(lost.id);
+		onShelf.add('deck-1');
+		const deck: DeletedItem = { key: 'deck:deck-1', kind: 'deck', id: 'deck-1', name: 'Q3 review', deletedAt: 0, purgeAt: 1 };
+		expect((await restoreDeleted(deck, deps)).message).toBe('Restored “Q3 review” and its photo');
+		expect((await listMedia()).map((m) => [m.name, m.scope])).toEqual([['deck-own', 'deck-1']]);
+		const [orphan] = await listDeleted(deps);
+		expect((await restoreDeleted(orphan, deps)).message).toBe('Restored “deck-lost” to the Library, as its deck is deleted');
+		expect((await listMedia()).find((m) => m.name === 'deck-lost')?.scope).toBe(LIBRARY_SCOPE);
 	});
 
 	it('a photo sharing its bytes with a live one restores its record alone, and the shared file stays', async () => {
@@ -132,6 +167,9 @@ describe('decks in the Trash', () => {
 			deckFiles: (id) => dv.trashed(id),
 			putRow: async () => 'added',
 			announce: () => {},
+			deckOnShelf: () => true,
+			nameTaken: async () => false,
+			libraryScope: 'library',
 		};
 	});
 
@@ -165,7 +203,7 @@ describe('decks in the Trash', () => {
 		await dv.save('d', '', '# Second\n');
 		await dv.promoteAll();
 		const before = await dv.trashed('d');
-		await expect(restoreDeleted(item, deps)).rejects.toThrow(/already on your shelf/);
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/newer deck now holds its place/);
 		expect(await dv.fullText('d')).toBe('# Second\n');
 		expect(await dv.trashed('d')).toEqual(before);
 		// And a fresh read no longer lists it: its deck.md is live.

@@ -32,6 +32,7 @@ import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, Setting
 import { Toaster } from '@/components/ui/sonner';
 import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/components/ui/tooltip';
+import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout-effect';
 import { type SplitSide, useResizableSplit } from '@/components/ui/use-resizable-split';
 import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
@@ -1096,10 +1097,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [historyOpen, setHistoryOpen] = React.useState(false); // Version-history sheet (an action, not a deck setting — lives outside the inspector)
 	// Its two tabs: History (the open deck's saved versions) and Deleted (every deck and photo in the vault's Trash).
 	const [historyTab, setHistoryTab] = React.useState<'history' | 'deleted'>('history');
+	// Every way in opens History (the top bar, its overflow, ⌘K, the editor) except the Deleted ones, which ask for it:
+	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
+	const wantDeletedRef = React.useRef(false);
 	const openDeleted = React.useCallback(() => {
+		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
 		setHistoryOpen(true);
 	}, []);
+	useIsomorphicLayoutEffect(() => {
+		if (!historyOpen) return;
+		setHistoryTab(wantDeletedRef.current ? 'deleted' : 'history');
+		wantDeletedRef.current = false;
+	}, [historyOpen]);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
 	const [view, setView] = React.useState<'compose' | 'foundry' | 'article'>('compose');
 	// The editor pane's editing MODE: the rich Compose surface (Option B continuous note) or
@@ -9424,10 +9434,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						issues={issues}
 						onFixAll={fixAllIssues}
 						fixableIssues={fixableIssues}
-						onVersionHistory={() => {
-							setHistoryTab('history');
-							setHistoryOpen(true);
-						}}
+						onVersionHistory={() => setHistoryOpen(true)}
 						onFind={openFind}
 						onLenses={() => setLensesOpen(true)}
 						onLive={openLive}
@@ -9861,7 +9868,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</div>
 				{historyTab === 'deleted' ? (
 					<React.Suspense fallback={null}>
-						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} />
+						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeck(id)} />
 					</React.Suspense>
 				) : /* The zero state OWNS the empty panel rather than floating at the top of it,
 				    and it carries the lede the header used to. Measured before this change:

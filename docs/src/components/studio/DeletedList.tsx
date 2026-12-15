@@ -25,11 +25,38 @@ const studioDeps = () => {
 	return depsP;
 };
 
-export default function DeletedList({ deps: given, now = Date.now, onRestoredDeck }: { deps?: TrashDeps; now?: () => number; onRestoredDeck?: (id: string) => void }) {
+export default function DeletedList({
+	deps: given,
+	now = Date.now,
+	onRestoredDeck,
+	onUndoDeck,
+}: {
+	deps?: TrashDeps;
+	now?: () => number;
+	/** A deck came back: the shell reads its deck list again. */
+	onRestoredDeck?: (id: string) => void;
+	/** Undo a deck's restore: the shell deletes it the way it deletes any deck (its guards, its flush, its Undo window). */
+	onUndoDeck?: (id: string) => void;
+}) {
 	const [items, setItems] = React.useState<DeletedItem[] | null>(null);
 	const [busy, setBusy] = React.useState<string | null>(null);
 	const [confirming, setConfirming] = React.useState<string | null>(null);
 	const deps = React.useCallback(() => (given ? Promise.resolve(given) : studioDeps()), [given]);
+	// Where the keyboard goes when the control it was on leaves the screen: `[row key, which control]`, or the list's top.
+	const listRef = React.useRef<HTMLUListElement>(null);
+	const [focusTo, setFocusTo] = React.useState<{ key: string | null; control: 'restore' | 'delete' | 'keep' } | null>(null);
+	React.useLayoutEffect(() => {
+		if (!focusTo || !listRef.current) return;
+		const rows = [...listRef.current.querySelectorAll<HTMLElement>('[data-deleted-key]')];
+		const row = rows.find((r) => r.dataset.deletedKey === focusTo.key) ?? rows[0];
+		row?.querySelector<HTMLElement>(`[data-control="${focusTo.control}"]`)?.focus() ?? row?.querySelector<HTMLElement>('[data-control="restore"]')?.focus();
+		setFocusTo(null);
+	}, [focusTo]);
+	/** The row after `key` (or before it, at the end), where focus goes once `key` leaves the list. */
+	const neighbor = (key: string) => {
+		const at = items?.findIndex((i) => i.key === key) ?? -1;
+		return items?.[at + 1]?.key ?? items?.[at - 1]?.key ?? null;
+	};
 
 	const reload = React.useCallback(async () => {
 		try {
@@ -45,35 +72,42 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 
 	const restore = async (item: DeletedItem) => {
 		setBusy(item.key);
+		const next = neighbor(item.key);
 		try {
 			const d = await deps();
-			await restoreDeleted(item, d);
+			const done = await restoreDeleted(item, d);
 			if (item.kind === 'deck') onRestoredDeck?.(item.id);
-			notice(`Restored “${item.name}”`, {
+			notice(done.message, {
 				label: 'Undo',
-				onClick: () => void undoRestore(item).then(reload),
+				onClick: () => void undoRestore(item, d, onUndoDeck).then(reload),
 			});
+			setFocusTo({ key: next, control: 'restore' });
 		} catch (err) {
 			notice(err instanceof RestoreRefused ? err.message : `Could not restore “${item.name}”.`);
 			if (!(err instanceof RestoreRefused)) console.error('[deleted] restore failed', err);
+			setFocusTo({ key: item.key, control: 'restore' });
 		} finally {
-			setBusy(null);
+			// Busy until the list is read again, so a row already restored cannot be pressed twice.
 			await reload();
+			setBusy(null);
 		}
 	};
 
 	const purge = async (item: DeletedItem) => {
 		setConfirming(null);
 		setBusy(item.key);
+		const next = neighbor(item.key);
 		try {
 			await deleteNow(item, await deps());
 			notice(`Deleted “${item.name}” for good`);
+			setFocusTo({ key: next, control: 'restore' });
 		} catch (err) {
-			console.error('[deleted] delete now failed', err);
-			notice(`Could not delete “${item.name}”.`);
+			notice(err instanceof RestoreRefused ? err.message : `Could not delete “${item.name}”.`);
+			if (!(err instanceof RestoreRefused)) console.error('[deleted] delete now failed', err);
+			setFocusTo({ key: next, control: 'restore' });
 		} finally {
-			setBusy(null);
 			await reload();
+			setBusy(null);
 		}
 	};
 
@@ -91,7 +125,7 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 	return (
 		<PanelBody padded={false} className="px-4 py-3">
 			<p className="mb-2 text-[11.5px] text-muted-foreground">Kept for 7 days after you delete them, then gone for good.</p>
-			<ul className="space-y-0.5" aria-label="Deleted items">
+			<ul ref={listRef} className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
 					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key}>
 						<Thumb item={item} deps={deps} />
@@ -119,19 +153,37 @@ export default function DeletedList({ deps: given, now = Date.now, onRestoredDec
 							{confirming === item.key ? (
 								<fieldset className="flex flex-wrap items-center gap-1.5 border-0 p-0" aria-label={`Delete “${item.name}” for good?`}>
 									<span className="text-[11px] text-muted-foreground">Gone for good?</span>
-									<button type="button" onClick={() => void purge(item)} className="rounded-md border border-destructive px-2 py-0.5 text-[11px] font-semibold text-destructive hover:bg-background">
+									<button type="button" data-control="delete-for-good" disabled={busy !== null} onClick={() => void purge(item)} className="rounded-md border border-destructive disabled:opacity-50 px-2 py-0.5 text-[11px] font-semibold text-destructive hover:bg-background">
 										Delete for good
 									</button>
-									<button type="button" onClick={() => setConfirming(null)} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-background">
+									<button
+										type="button"
+										data-control="keep"
+										disabled={busy !== null}
+										onClick={() => {
+											setConfirming(null);
+											setFocusTo({ key: item.key, control: 'delete' });
+										}}
+										className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-background disabled:opacity-50"
+									>
 										Keep
 									</button>
 								</fieldset>
 							) : (
 								<span className="flex flex-wrap items-center gap-1.5">
-									<button type="button" disabled={busy !== null} onClick={() => void restore(item)} aria-label={`Restore “${item.name}”`} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)] hover:bg-background disabled:opacity-50">
+									<button type="button" data-control="restore" disabled={busy !== null} onClick={() => void restore(item)} aria-label={`Restore “${item.name}”`} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)] hover:bg-background disabled:opacity-50">
 										{busy === item.key ? 'Restoring…' : 'Restore'}
 									</button>
-									<button type="button" disabled={busy !== null} onClick={() => setConfirming(item.key)} aria-label={`Delete “${item.name}” now`} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-background disabled:opacity-50">
+									<button
+										type="button"
+										data-control="delete"
+										disabled={busy !== null}
+										onClick={() => {
+											setConfirming(item.key);
+											// Keep is the safe answer, so the question opens on it.
+											setFocusTo({ key: item.key, control: 'keep' });
+										}}
+										aria-label={`Delete “${item.name}” now`} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-background disabled:opacity-50">
 										Delete now
 									</button>
 								</span>
@@ -176,12 +228,14 @@ function Thumb({ item, deps }: { item: DeletedItem; deps: () => Promise<TrashDep
 }
 
 /** Undo a restore: delete it again, the way the Studio deletes it, so it goes back to the Trash. */
-async function undoRestore(item: DeletedItem): Promise<void> {
+async function undoRestore(item: DeletedItem, deps: TrashDeps, onUndoDeck?: (id: string) => void): Promise<void> {
 	if (item.kind === 'deck') {
-		const { deleteDeck } = await import('./studio-store');
-		deleteDeck(item.id);
+		// Through the shell's own delete: it refuses while Live needs the deck, saves an open deck first, takes it off the
+		// switcher and offers its own Undo. Without the shell (a test), there is no deck list to keep in step.
+		onUndoDeck?.(item.id);
 		return;
 	}
 	const { deleteAsset } = await import('./library/asset-store.js');
 	await deleteAsset(item.id);
+	deps.announce();
 }
