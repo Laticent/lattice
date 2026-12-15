@@ -4163,6 +4163,25 @@ function hexInsideVar(css, idx) {
   return depth > 0;
 }
 
+// The shared control layer is the only place a control's look lives (lib/ui/README.md): the owner's
+// "how do we prevent drift if we upgrade radixui?" (2026-12-14). Pure checks in check-control-layer.js.
+function checkControlLayer(errors) {
+  const ccl = require('./check-control-layer.js');
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const problems = [
+    ...ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }),
+    ...ccl.playerProblems(read('lib/export/player-core.mjs')),
+    ...['button', 'dropdown-menu', 'toolbar'].flatMap((n) => ccl.studioProblems(`docs/src/components/ui/${n}.tsx`, read(`docs/src/components/ui/${n}.tsx`))),
+    ...ccl.tailwindProblems(read('docs/src/styles/tailwind.css')),
+    ...ccl.siteFocusProblems(read('docs/src/styles/native-widgets.css')),
+    ...ccl.radixDocProblems(read('lib/ui/README.md'), Object.fromEntries(
+      fs.readdirSync(path.join(ROOT, 'docs/src/components/ui')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+        .map((f) => [f, read(`docs/src/components/ui/${f}`)]),
+    )),
+  ];
+  for (const p of problems) errors.push(`control layer: ${p}`);
+}
+
 // HARD RULE #3 gate — keep raw hex out of the engine's layout CSS; use `var(--token)`. Budget 0
 // + the SANCTIONED allowlist above; `*.tokens.css` and `var(…)` fallback defaults are exempt.
 function checkHexLiterals(errors) {
@@ -7661,7 +7680,7 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
 
   {
-    file: 'docs/src/lib/lente/doc.ts',
+    file: 'docs/src/lib/lente/normalize.ts',
     why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
        + 'one normalization (2026-11-28-slide-spine-on-segno.md §3, §4), so the same deck hashes the same on every host. '
        + 'The folded text is hashed and dropped; nothing reads it as markdown or writes it back. Lente is zero-dependency '
@@ -11100,7 +11119,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
 // Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
 // only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs', 'tools/cabina/borderline.mjs'];
+// tools/cabina/borderline.mjs: the command center's AI reader for borderline stop words (#4211's follow-up; the owner's go,
+// 2026-12-14). Haiku 5.5 at temperature 0, one short call per borderline sentence (about USD 0.0001), opt-in, --max-usd 0.05.
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).
@@ -13810,6 +13831,21 @@ function checkUseCaseValidators(errors, { root = ROOT } = {}) {
   }
 }
 
+/**
+ * A use case's kernel is pure (use-case-layer.md §5.1): every import is a relative path that stays under lib/, so it
+ * cannot pull in node:fs, the network or the Studio. Text matching, deliberately: a kernel is a small file and runs in
+ * every host.
+ */
+function checkKernelPurity(errors, kernelFile, root) {
+  const src = readCssSource(kernelFile);
+  const rel = path.relative(root, kernelFile);
+  for (const [, spec] of src.matchAll(/^\s*(?:import|export)\b[^'";]*?['"]([^'"]+)['"]/gm)) {
+    const inLib = (spec.startsWith('./') || spec.startsWith('../')) && path.resolve(path.dirname(kernelFile), spec).startsWith(path.join(root, 'lib') + path.sep);
+    if (!inLib) errors.push(`${rel}: imports "${spec}". A kernel is pure (use-case-layer.md §5.1): import only relative modules under lib/.`);
+  }
+  if (/\bimport\s*\(/.test(src)) errors.push(`${rel}: a dynamic import. A kernel is pure (use-case-layer.md §5.1): import statically, relative modules under lib/ only.`);
+}
+
 function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY_USE_CASES } = {}) {
   const dir = path.join(root, 'lib', 'use-cases');
   if (!fs.existsSync(dir)) return;
@@ -13838,7 +13874,9 @@ function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY
       continue;
     }
     // A new use case is a manifest PLUS a pure kernel (§2, §5.1), not a handler in a host's closure.
-    if (!fs.existsSync(path.join(dir, ent.name, `${ent.name}.kernel.mjs`))) errors.push(`${rel}: a new use case ships its kernel beside it, ${ent.name}/${ent.name}.kernel.mjs (use-case-layer.md §5.1); a handler inside a host is legacy only.`);
+    const kernelFile = path.join(dir, ent.name, `${ent.name}.kernel.mjs`);
+    if (!fs.existsSync(kernelFile)) errors.push(`${rel}: a new use case ships its kernel beside it, ${ent.name}/${ent.name}.kernel.mjs (use-case-layer.md §5.1); a handler inside a host is legacy only.`);
+    else checkKernelPurity(errors, kernelFile, root);
     for (const [host, text] of Object.entries(m.describe || {})) {
       if (typeof text === 'string' && text.length > USE_CASE_DESCRIBE_MAX) errors.push(`${rel}: describe.${host} is ${text.length} characters; keep it to ${USE_CASE_DESCRIBE_MAX}, with when to use it and when not.`);
     }
@@ -16943,6 +16981,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkControlLayer(errors);
   checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
@@ -17241,6 +17280,7 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkControlLayer,
   checkImportantBudget,
   countImportant,
   IMPORTANT_BUDGET,

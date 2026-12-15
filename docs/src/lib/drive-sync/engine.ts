@@ -643,7 +643,7 @@ export class SyncEngine {
 					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
 					// Only the record this device last synced: a newer one written here (a later outside edit) stays and goes up.
 					if (cur && REVIEW_RE.test(it.path)) {
-						if (cur.sha256 === mine.local) await this.d.vault.remove(it.path).catch(() => {});
+						if (cur.sha256 === mine.local) await this.d.vault.remove(it.path, { trash: false }).catch(() => {});
 						else again(it.path);
 						continue;
 					}

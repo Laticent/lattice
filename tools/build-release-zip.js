@@ -128,6 +128,16 @@ function main() {
   fs.rmSync(staged, { recursive: true, force: true });
   fs.mkdirSync(staged, { recursive: true });
   fs.cpSync(distDir, path.join(staged, 'dist'), { recursive: true });
+  // The same holds for the engine bundles built into lib/ (the dagre and callout strings, the picture-callouts
+  // page, the four export player bundles): ignored, so `git archive lib` drops them, and lib/export/player-core.mjs
+  // and the CLI entry import them. Add every ignored lib/**/*.generated.* the build wrote.
+  const builtLib = git(['ls-files', '--others', '--ignored', '--exclude-standard', '--', 'lib/**/*.generated.*'])
+    .split('\n')
+    .filter(Boolean);
+  for (const rel of builtLib) {
+    fs.mkdirSync(path.join(staged, path.dirname(rel)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, rel), path.join(staged, rel));
+  }
   spawnSync('zip', ['-qr', OUT_FILE, PREFIX.replace(/\/$/, '')], { cwd: OUT_DIR, stdio: 'inherit' });
   fs.rmSync(staged, { recursive: true, force: true });
 

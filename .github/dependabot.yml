@@ -1,10 +1,17 @@
 version: 2
 
-# Dependency updates. None merges on its own: a green PR joins the owner's merge
-# question and arms through tools/arm-batch.mjs (owner, 2026-12-04, #3810). Patch +
-# minor are routine, majors need a read. So they are deliberately split into DIFFERENT PRs —
-# grouping a major in with the routine churn would either strand the whole
-# group behind a review or sneak a major through on the group's coattails.
+# Dependency updates, by the owner's policy (owner, 2026-12-14, via the command center;
+# engineering/workflow/automation.md § Dependency updates):
+#   - security fixes arrive when the advisory does (no schedule, no cooldown applies to them) and merge on
+#     green, armed by .github/workflows/dependabot-arm.yml;
+#   - patches and minors come once a month, in SEPARATE groups, so a minor that needs code no longer holds
+#     every patch red (the old combined `routine` group was red 37 times in 39, Oct 15 to Dec 14). The patch
+#     group merges on green; the minor group once the deps desk has read its release notes and labeled it
+#     `deps:reviewed`;
+#   - the `reviewed` group holds the packages whose bump changes exported bytes or the sanitizer: they wait
+#     for the owner's sign-off whatever the step, security fixes included (tools/dependabot-arm.mjs);
+#   - majors do not open PRs at all: the deps desk writes one breaking-change brief a quarter and the owner
+#     picks which to plan.
 #
 # Grouping matters more here than in most repos: every merge is a merge-queue
 # entry that re-runs the FULL ci suite and that every open PR's queue run is then tested on top of.
@@ -15,20 +22,36 @@ updates:
     # packages/lattice and the libraries under docs/src/lib/) — one resolution, one PR.
     directory: /
     schedule:
-      interval: weekly
-      day: saturday # land the churn off-hours, like the backlog mirror
-    open-pull-requests-limit: 5
+      interval: monthly
+    # A release must be this many days old before a version update offers it: a pulled or compromised release
+    # is usually caught in its first days. Security updates ignore cooldown.
+    cooldown:
+      default-days: 7
+      semver-patch-days: 3
+      semver-minor-days: 7
+    open-pull-requests-limit: 3
     groups:
-      # One PR for all the routine churn. Auto-merges when ci is green.
-      routine:
-        applies-to: version-updates
-        update-types: [minor, patch]
-      # Security fixes travel as their own group so they are never held up
-      # behind a routine bump that happens to be red.
+      # Security fixes travel as their own group so they are never held up behind a version update
+      # that happens to be red.
       security:
         applies-to: security-updates
         update-types: [minor, patch]
-    # Majors stay ungrouped and arrive one at a time — each is a judgment call.
+      # Listed before patch and minor: a dependency joins the first group it matches. These change exported
+      # bytes (Chromium, text shaping, PDF writing, the bundler) or the sanitizer (HARD RULE #22), so the
+      # owner signs off on them; tools/dependabot-arm.mjs reads this list and never arms them.
+      reviewed:
+        applies-to: version-updates
+        patterns: [puppeteer, puppeteer-core, harfbuzzjs, esbuild, dompurify, pdf-lib, "@pdf-lib/fontkit", jspdf]
+        update-types: [minor, patch]
+      patch:
+        applies-to: version-updates
+        update-types: [patch]
+      minor:
+        applies-to: version-updates
+        update-types: [minor]
+    # No major opens a PR: the deps desk reads them once a quarter (npm outdated, each changelog) and the
+    # owner picks which to plan, one PR each. A security fix that only a major carries still raises a
+    # Dependabot alert; the security desk takes it from there.
     # A library a plugin VENDORS is upgraded on purpose, never by a bump: the plugin ships its own
     # committed copy (lib/plugins/<name>/vendor/), package.json pins the source exactly, and
     # test/unit/plugins/plugin-libraries-owned.test.js fails when the installed build is not that
@@ -36,6 +59,8 @@ updates:
     # hold every other bump in its group until someone ran `npm run vendor:plugins`. Upgrade by
     # hand: bump the pin, then `npm run vendor:plugins`.
     ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: mermaid
       - dependency-name: function-plot
       - dependency-name: katex
@@ -49,7 +74,7 @@ updates:
       - dependency-name: "marp-core-4.3.0"
       - dependency-name: "marp-core-4.4.0"
       # Held on purpose (owner, 2026-12-05, on #3787's decision card). Each skips only the version
-      # step that needs code: patches still arrive, and a major still opens its own PR.
+      # step that needs code: patches still arrive. Majors come from the quarterly brief.
       # trystero 0.27 rewrites the transport API Tavola's adapter uses (a 0.x minor is a break).
       # When it lands, delete docs/patches/@trystero-p2p+core+0.26.0.patch (#3801) in the same change.
       - dependency-name: trystero
@@ -90,19 +115,34 @@ updates:
   - package-ecosystem: npm
     directory: /docs
     schedule:
-      interval: weekly
-      day: saturday
-    open-pull-requests-limit: 5
+      interval: monthly
+    # A release must be this many days old before a version update offers it: a pulled or compromised release
+    # is usually caught in its first days. Security updates ignore cooldown.
+    cooldown:
+      default-days: 7
+      semver-patch-days: 3
+      semver-minor-days: 7
+    open-pull-requests-limit: 3
     groups:
-      routine:
-        applies-to: version-updates
-        update-types: [minor, patch]
       security:
         applies-to: security-updates
         update-types: [minor, patch]
+      # The root entry says why these wait for the owner.
+      reviewed:
+        applies-to: version-updates
+        patterns: [puppeteer, puppeteer-core, harfbuzzjs, esbuild, dompurify, pdf-lib, "@pdf-lib/fontkit", jspdf]
+        update-types: [minor, patch]
+      patch:
+        applies-to: version-updates
+        update-types: [patch]
+      minor:
+        applies-to: version-updates
+        update-types: [minor]
     # Held on purpose (owner, 2026-12-05, on #3787's decision card); the root entry above says why.
-    # Each skips only the minor step: patches still arrive, and a major still opens its own PR.
+    # Each skips only the minor step: patches still arrive. Majors come from the quarterly brief.
     ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: trystero
         update-types: ["version-update:semver-minor"]
       # React 19.3 puts the playground and getting-started routes past their eager-JS ceilings.
@@ -125,9 +165,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # An action bump changes CI, which the owner rules on, so the armer never merges this group: it goes to the
+    # owner's merge question once a month. Majors come from the quarterly brief, like npm's.
     groups:
       actions:
         applies-to: version-updates
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: ci(actions)

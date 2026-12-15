@@ -97,6 +97,10 @@ can't reach Google at that moment, it says so, and the sign-in ends on its own w
 You can also remove Lattice from your Google Account's list of connected apps; the Studio then asks
 you to reconnect, and your local work carries on.
 
+## The error log
+
+The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log, and it travels only in the GitHub issue you post yourself.
+
 ## Where this comes from
 
 - The wording on the Live start card and the lobby, which link here:

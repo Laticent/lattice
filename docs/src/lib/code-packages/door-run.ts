@@ -15,9 +15,9 @@ import { activePluginNames, aspectOfOutput, captureFences, fenceCaptureNotes, fe
 import FENCE_DOOR from '../../../../lib/packages/fence-door.generated.json';
 import SHIPPED from '../../../../lib/packages/packages.generated.json';
 import { checkReturnData, fillReturnSlots, returnAttr, SLOT_FILL_MAX, slotFills, splitReturn } from '../../../../lib/packages/plugin-returns.mjs';
-import { type CodePackagesStatus, codePackages, isApproved, isPluginApproved, type Renderer, rememberAspect, rememberedAspect, report, type StampEntries, type StudioCodePackage, type StudioPlugin, studioPlugins } from './door';
-import { getWaits } from './entry';
+import type { CodePackagesStatus, Renderer, StampEntries, StudioCodePackage, StudioPlugin } from './door';
 import { openPackageFrame, type PackageFrame } from './runner';
+import { getWaits } from './shared';
 
 // The palette token names every theme defines, handed to a package in its slide's facts. The theme
 // core is already a chunk of its own (import-gate.ts); this module is itself loaded only when a
@@ -175,7 +175,11 @@ function sheetOf(p: StudioPlugin): string {
 }
 
 /** The door past its no-package fast path: two renders around the code-packages slot and the plugin-fence slot. */
-export async function runWithCodePackages<R extends { html: string }>(PG: Renderer, source: string, theme: string, engineOpts: Record<string, unknown> | undefined, reporting: boolean, stamp: StampEntries | null = null, handed: string | null = null): Promise<R> {
+/** The door's state this running half reads, handed in by door.ts so this module never imports it back. */
+export type DoorState = Pick<typeof import('./door'), 'codePackages' | 'isApproved' | 'isPluginApproved' | 'rememberAspect' | 'rememberedAspect' | 'report' | 'studioPlugins'>;
+
+export async function runWithCodePackages<R extends { html: string }>(door: DoorState, PG: Renderer, source: string, theme: string, engineOpts: Record<string, unknown> | undefined, reporting: boolean, stamp: StampEntries | null = null, handed: string | null = null): Promise<R> {
+	const { codePackages, isApproved, isPluginApproved, rememberAspect, rememberedAspect, report, studioPlugins } = door;
 	// What this render DRAWS as approved: approved now AND in the stamp its CSS carries, when the caller gave that CSS
 	// (door.ts `approvalsInStamp`), so the markup and the plugin's sheet come from one moment. The stamp only ever
 	// narrows: code runs on a live approval, so a stale stamp cannot run a plugin whose approval was withdrawn.

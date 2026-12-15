@@ -5,8 +5,8 @@ import { BetweenVerticalEnd, BetweenVerticalStart, Eye, MoreHorizontal } from 'l
 import * as React from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { type StripActions, type StripSlide, type StripVia, sameSlide } from './index';
-import { menuItems } from './model';
+import type { StripActions, StripSlide, StripVia } from './index';
+import { menuItems, sameSlide } from './model';
 
 // Two shapes: a free-standing button over a map tile's corner, and INSET, the right-hand segment of the current pill
 // (the owner's call, 2026-10-29: a separate ⋯ beside the pill read as a second, odd-sized control). Inset, the pill

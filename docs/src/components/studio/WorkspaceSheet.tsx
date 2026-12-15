@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { clearCrashReports, collectCrashReports, crashReportStats, OPEN_CRASH_REPORT_EVENT, startCrashSentinel, stopCrashSentinel } from '@/lib/crash-sentinel';
 import { OVERRIDE_KEY } from '@/lib/device-tier-keys';
+import { formatErrorLog } from '@/lib/error-log';
 import { readChatSelection } from '@/lib/model-selection.js';
 import { notify } from '@/lib/notify';
 import { useIsPhone } from '@/lib/use-breakpoint';
@@ -1417,11 +1418,11 @@ export function WorkspaceSheet({
 							    The reports row and the destructive control still appear only when
 							    there is something to show or destroy. */}
 							<div className="flex flex-col gap-2">
-								<GroupLabel icon={<ShieldAlert className="size-3.5" />}>Crash reports</GroupLabel>
+								<GroupLabel icon={<ShieldAlert className="size-3.5" />}>Error log</GroupLabel>
 								<label htmlFor="ws-crash-reports" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
 									<Switch
 										id="ws-crash-reports"
-										aria-label="Record what the Studio was doing before a crash"
+										aria-label="Keep an error log on this device"
 										checked={crashOn}
 										onCheckedChange={(next) => {
 											setCrashOn(next);
@@ -1433,21 +1434,21 @@ export function WorkspaceSheet({
 											// left alone; the two-tap control below is how those go.
 											if (next) {
 												startCrashSentinel();
-												notify('Recording crash reports on this device.');
+												notify('Keeping an error log on this device.');
 											} else {
 												stopCrashSentinel();
 												setCrashCount(collectCrashReports(Date.now()).length);
 												setCrashStored(crashReportStats().count);
-												notify('Stopped recording crash reports.');
+												notify('Stopped the error log.');
 											}
 										}}
 										className="translate-y-0.5"
 									/>
 									<span className="min-w-0">
-										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Record what the Studio was doing before a crash</span>
+										<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Keep an error log on this device</span>
 										<span className="block text-[11px] leading-snug text-muted-foreground">
 											{crashOn
-												? 'Keeps a rolling record on this device — what you were doing, how memory was trending, and every error it saw, including the ones only the console showed. Nothing is sent anywhere: reporting one opens a pre-filled GitHub issue you read over and submit yourself. Kept for seven days, then dropped.'
+												? 'Keeps a rolling record on this device: what you were doing, how memory was trending, and every error it saw, including the ones only the console showed. Nothing is sent anywhere. Copy the log to share it, or report a crash through a pre-filled GitHub issue you read and submit yourself. Kept for seven days, then dropped.'
 												: 'Off. Nothing is recorded, so a crash that happens now leaves no trail to read. Turn it on and the Studio keeps a rolling record on this device — what you were doing, memory, and the errors it saw — so the NEXT one is diagnosable. It never sends anything anywhere, and it never interrupts you.'}
 										</span>
 									</span>
@@ -1471,6 +1472,23 @@ export function WorkspaceSheet({
 											</span>
 										</span>
 										<span className="flex shrink-0 items-center gap-1.5">
+											{/* COPY, never send: the log goes to the clipboard and the person decides where it goes
+											    (privacy.md). Every stored session, clean ones too: most errors worth a report were
+											    caught and survived, so a crash report alone would miss them. */}
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={async () => {
+													try {
+														await navigator.clipboard.writeText(formatErrorLog(Date.now()));
+														notify('Error log copied.');
+													} catch {
+														notify("Couldn't copy the log: this browser refused the clipboard.", { tone: 'error' });
+													}
+												}}
+											>
+												Copy log
+											</Button>
 											{crashCount > 0 && (
 											<Button
 												size="sm"
@@ -1499,9 +1517,9 @@ export function WorkspaceSheet({
 													setCrashArmed(false);
 													setCrashCount(0);
 													setCrashStored(crashReportStats().count);
-													notify('Crash reports cleared.');
+													notify('Error log cleared.');
 												}}
-												label="crash reports"
+												label="error log"
 											/>
 										</span>
 									</div>

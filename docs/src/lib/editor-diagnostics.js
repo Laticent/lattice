@@ -276,11 +276,17 @@ function clamp(n, lo, hi) {
 /**
  * The `title-missing` card's body: the message, then a text field prefilled with the guess (marked as one) and Done.
  * Done, or Enter, hands the trimmed title to `done`; an empty field does nothing. Built from text nodes only.
+ *
+ * THE CARD KEEPS WHAT YOU TYPED (design/editorial.md §Studio buttons that commit). A field you type in is an inline
+ * field: leaving it keeps, and Escape puts the old text back. So once you have typed, the card closing (the mouse
+ * leaves it, or a tap lands elsewhere) hands the title to `keep`, once. Escape puts the guess back and writes nothing.
+ * An untouched guess is never written: only Done confirms it (the owner, 2026-12-11).
  * @param {{ message: string, guess?: string | null, pane?: number }} f
  * @param {Document} doc
  * @param {(title: string) => void} done
+ * @param {(title: string) => void} [keep] the close path; defaults to `done`
  */
-export function titleFieldNode(f, doc, done) {
+export function titleFieldNode(f, doc, done, keep = done) {
 	const root = doc.createElement('div');
 	const text = doc.createElement('div');
 	text.append(messageNode(f.message, doc));
@@ -294,8 +300,8 @@ export function titleFieldNode(f, doc, done) {
 	const input = doc.createElement('input');
 	input.type = 'text';
 	input.value = f.guess || '';
-	input.placeholder = f.pane == null ? 'Name this slide' : 'Name this pane';
-	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane title');
+	input.placeholder = f.pane == null ? "Write the slide's point as a sentence" : 'What this pane holds';
+	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane heading');
 	input.style.flex = '1 1 auto';
 	input.style.minWidth = '0';
 	input.style.font = 'inherit';
@@ -310,13 +316,52 @@ export function titleFieldNode(f, doc, done) {
 	button.textContent = 'Done';
 	button.setAttribute('aria-label', 'Action: Done');
 	button.disabled = !input.value.trim();
+	// `typed`: the field holds words you typed, not the guess. `closed`: a title went out (Done or a close), so nothing
+	// else may write; a second write would title a slide the first already titled.
+	let typed = false;
+	let closed = false;
+	/** @type {MutationObserver | null} */
+	let watch = null;
+	const leave = () => {
+		watch?.disconnect();
+		watch = null;
+		const title = input.value.trim();
+		if (closed || !typed || !title) return;
+		closed = true;
+		keep(title);
+	};
 	input.addEventListener('input', () => {
 		button.disabled = !input.value.trim();
+		typed = true;
+		// The card can close with no blur at all (a hover card leaves when the mouse does, taking the focused field with it),
+		// so watch for it leaving the page. Started on the first keystroke, never for an untouched card.
+		if (!watch && typeof MutationObserver === 'function' && doc.body) {
+			watch = new MutationObserver(() => {
+				if (!root.isConnected) leave();
+			});
+			watch.observe(doc.body, { childList: true, subtree: true });
+		}
+	});
+	input.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape' || !typed) return;
+		input.value = f.guess || '';
+		button.disabled = !input.value.trim();
+		typed = false;
+	});
+	// A tap elsewhere moves focus out of the card: keep. Focus moving to Done stays inside, and Done writes.
+	root.addEventListener('focusout', (e) => {
+		const to = /** @type {FocusEvent} */ (e).relatedTarget;
+		if (to instanceof Node && root.contains(to)) return;
+		leave();
 	});
 	row.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const title = input.value.trim();
-		if (title) done(title);
+		if (!title || closed) return;
+		closed = true;
+		watch?.disconnect();
+		watch = null;
+		done(title);
 	});
 	row.append(input, button);
 	root.append(text, row);
@@ -417,10 +462,22 @@ export function findingsToDiagnostics(doc, findings, opts = {}) {
 		// from text nodes only, so a message can never become markup (HARD RULE #22).
 		if (message.includes('`')) d.renderMessage = (view) => messageNode(message, view.dom.ownerDocument);
 		// A TITLE IS CONFIRMED, NEVER FIXED (`title-missing`, lib/authoring/slide-titles.js): a text field prefilled with the
-		// rule's guess and a Done button in place of a fix button, and nothing is written until Done (the owner, 2026-12-11).
+		// rule's guess and a Done button in place of a fix button. An untouched guess is written only by Done (the owner,
+		// 2026-12-11); a title you typed is also kept when the card closes, but only onto the text the card was drawn for,
+		// since the finding names its slide by number and an edit since may have moved it.
 		if (f.input === 'title' && opts.onTitle) {
 			const onTitle = opts.onTitle;
-			d.renderMessage = (view) => titleFieldNode(f, view.dom.ownerDocument, (title) => onTitle(view, f, title));
+			d.renderMessage = (view) => {
+				const drawnOn = view.state.doc;
+				return titleFieldNode(
+					f,
+					view.dom.ownerDocument,
+					(title) => onTitle(view, f, title),
+					(title) => {
+						if (view.state.doc === drawnOn) onTitle(view, f, title);
+					},
+				);
+			};
 		}
 		if (canApply) {
 			// Name the button after what pressing it DOES. "Quick fix" on every finding

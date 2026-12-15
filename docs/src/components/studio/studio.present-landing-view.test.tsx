@@ -39,7 +39,8 @@ function fm({ approved = false, landing }: { approved?: boolean; landing?: strin
 
 function present(source: string, startIndex?: number) {
 	const reg = parseLensRegistry(source);
-	render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={source} registry={reg} startIndex={startIndex} />);
+	// The front matter as the Studio hands it to Present (`previewFm`): the whole fenced block.
+	render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={`---\n${source}\n---\n\n`} registry={reg} startIndex={startIndex} />);
 	return reg;
 }
 

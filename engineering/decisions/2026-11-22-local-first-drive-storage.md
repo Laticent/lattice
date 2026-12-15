@@ -329,7 +329,8 @@ interface Vault {
   read(path: string): Promise<Blob>;              // a file-backed handle where the host allows
   write(path: string, data: Blob | string, meta?: Meta): Promise<Entry>;
   move(from: string, to: string): Promise<Entry>;
-  remove(path: string): Promise<void>;            // a tombstone, so sync can carry the delete
+  remove(path: string): Promise<void>;            // a tombstone, so sync can carry the delete; it holds the bytes 7 days
+  restore(path: string): Promise<Entry>;          // back from the Trash (added 2026-12-14)
   watch(fn: (changes: Change[]) => void): () => void;
 }
 ```
@@ -347,6 +348,11 @@ interface Vault {
 - **Quota and eviction.** OPFS shares the origin's quota and its eviction rules with IndexedDB. The Studio already
   calls `navigator.storage.persist()`. With sync on, eviction becomes a re-download. Without sync, the backup nudge
   stays.
+- **The Trash** (owner, 2026-12-14: "7 days"; built on the storage line, #3581). A delete keeps the file's bytes for 7
+  days, so it can be restored, then purges them, oldest first. Under quota pressure the oldest go first, before any
+  write fails. A restore after the delete reached Drive brings the file back on every device, as a deck edited after
+  another device deleted it does (§6.3). The Trash list is a later slice. Rules: `docs/src/lib/vault/README.md`
+  §The Trash.
 - **Where OPFS is refused** (measured in spike #3443). Linux WebKit refuses OPFS in an ephemeral context:
   `getDirectory()` throws `UnknownError`. In a persistent context, all three write paths pass (main-thread
   `createWritable`, worker `createSyncAccessHandle`, worker `createWritable`), as they do in Chromium and Firefox in
@@ -569,6 +575,10 @@ yet." So there is no copy-verify-keep machinery.
    first, the sync merges as it would on any other day.
 
 The pre-paint deck list (localStorage) is rebuilt from the vault after the move, so the first paint does not slow down.
+
+**The Trash's undo** (2026-12-14) is the code revert alone: it adds a field to tombstones, not a schema change (the
+database stays at version 1, so no tab open on an older release breaks). Older code ignores `purgeAt`, and its sweeps
+free the Trash's bytes, which is the behavior from before the Trash.
 
 **Undo is a move-back, not a revert** (owner's answer on #3582, 2026-11-27). Slice 2 also ships the way back:
 `MEDIA_DIRECTION = 'rows'` makes the Studio put every moved photo back in its row at boot and save new ones there. So

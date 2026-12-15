@@ -134,7 +134,7 @@
       "description": "Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it.",
       "kind": "make",
       "studio": true,
-      "tokens": 4906
+      "tokens": 5667
     },
     {
       "name": "math",
@@ -188,7 +188,7 @@
       "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 5290
+      "tokens": 5708
     },
     {
       "name": "theme",

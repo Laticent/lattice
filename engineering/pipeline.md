@@ -150,6 +150,17 @@ sparks. The bundle (about 9 KB gzipped) ships only with such a deck; no other pl
 On a touch screen the present stage measures a swipe from where the finger went down to where it last
 moved, never to the pointerup's own point, which Mobile Safari reports as (0, 0). Design and decisions: `engineering/decisions/2026-11-16-cenno-popover-library.md`.
 
+**Reader views travel two ways (#1853, #1854).** `--lens <id>` exports one approved view and nothing else:
+the deck is materialized first (`lib/core/lente-cut.mjs`), so a slide outside the view is in no output, and the
+export refuses an unknown, staged, unapproved, empty or changed view, a deck whose CSS restyles a kept slide once
+others are dropped (the #2053 check, `lib/export/lens-guard.js`, every export), and a render whose page count is
+not the one its slides make (§9.5). `--player --lenses <all|ids>` hands every approved view over in one `.html`
+(the full deck only when named, since `full` is never approved):
+each view is exported as `--lens <id> --player` and the page (`lib/export/lens-handover.js`) holds them as data
+behind a view picker, one sandboxed frame at a time. It hides, it does not withhold: the file holds every view in it.
+Measured on `examples/lens-export.md` (7 slides): one player 597 KB; two views 1,205 KB, so each view costs a whole
+player. Design: `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §5, §9.5, §12.
+
 **The reading article follows the deck's `color-mode:`**, which the slide sections
 carry and `--read` removes with them: `dark`/`light` as declared, `print` as a light
 canvas (a B&W handout is one), `system` as `light dark` so the reader's OS decides, and

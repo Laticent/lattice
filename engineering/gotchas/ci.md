@@ -637,10 +637,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   committed) that predates the commits your branch was cut from. Seen on #2747, after the branch
   was cut from an `origin/main` that was 56 commits ahead of the sandbox's last build.
 - **Fix:** `npm run build`, then push again. Never `--no-verify` (HARD RULE #14).
-- **Same family, other symptom:** after switching between branches, `npm run build:check` can
-  say "stale: guide-player bundle (engine export)" on a branch with no code changes, even with
-  your edits stashed. `npm run build` fixed it and changed no tracked file, so the committed
-  bundle was right and the local build output was not. Do not commit anything from that rebuild.
+- **Same family, other symptom (before 2026-12-14):** after switching between branches,
+  `npm run build:check` could say "stale: guide-player bundle (engine export)" on a branch with no
+  code changes. The four export player bundles are built, not committed, since 2026-12-14, so
+  `build:check` no longer compares them; `npm run build` rebuilds them.
 - **Also:** the cloud sandbox's local `main` can be a stale snapshot, 50 commits ahead and 56
   behind. Cut branches from `origin/main` and do not reset local `main`.
 - **Triggered by:** cutting a branch from a newer `origin/main` than the one `dist/` was built
@@ -665,11 +665,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## `studio-smoke` is red or green on its own; the `ci` gate does not count it
 
-- **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
+- **Symptom:** `studio-smoke` or `studio-smoke-phone` is red while `ci` is green, or the reverse. On a markdown-only PR
   one e2e test fails.
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
-  `unit`, `integration`, `docs-build`, `docs-test` and `player-webkit`, and `.github/workflows/ci.yml`
-  (around lines 975-982) says `golden-diff` and `studio-smoke` are "intentionally ABSENT" from
+  `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
+  `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke` and `studio-smoke-phone` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on
@@ -1107,6 +1108,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
 
+## `git commit` runs for 11 to 19 minutes on a change to `lattice.js`
+
+- **Status:** WORKS as designed. The pre-commit `affected-tests` job runs every test that reaches a
+  staged file, and nearly every export test reaches `lattice.js`: on #4137 it took 676 s and
+  1134 s for two such commits (2026-12-14).
+- **Fix:** run `git commit` in the background and wait on it (`tools/wait-for.sh`), never under a
+  short timeout: a killed commit leaves nothing committed, and the next try runs the whole job
+  again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** any commit that stages `lattice.js` or another module most tests import.
+- **Removable when:** `affected-tests` gets faster or narrower.
+- **Commits:** recorded at close of `handoffs.d/feat-lente-materialize/` (PR #4137).
+
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 
 - **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
@@ -1206,6 +1219,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** a branch cut from an old checkout, or a sandbox that never ran `npm run build`.
 - **Removable when:** the file is committed or `build:check` builds it first.
 - **Commits:** recorded at close of `handoffs.d/feat-cabina-handoffs/` (PR #4126).
+
+## A ready PR gets no CI at all: no run for a push, `ready_for_review` or `ci:run`
+
+- **Symptom:** you push, mark the PR ready, or add `ci:run`, and no `CI` run appears for the head. Only CodeQL
+  (which runs from its own trigger) shows up, and the PR's checks never update.
+- **Cause:** the PR conflicts with `main`. GitHub cannot build the test merge commit, so it starts no
+  `pull_request` workflow at all, not even a skipped one. Seen on #4158 (2026-12-13), whose pushes,
+  `ready_for_review` and label all raised nothing until `main` was merged in.
+- **How to tell:** `gh api repos/Laticent/lattice/pulls/<N> --jq .mergeable_state` reads `dirty`.
+- **Fix:** resolve the conflict (merge `main` in, or rebase, under #16: this IS a conflict), push, then add
+  `ci:run`.
+- **Removable when:** GitHub runs `pull_request` workflows on a conflicted PR.
 
 ## A routine dependency bump passes CI and its narrowed e2e, then breaks a surface nobody ran
 

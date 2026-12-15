@@ -58,6 +58,11 @@ const shapes = [
 ];
 let failed = 0;
 const browser = await webkit.launch();
+// A probe reaches the page the way run.mjs sends it to Mobile Safari: as WebDriver execute-script does, through the
+// automation channel, which the page's CSP does not govern. An inline `addScriptTag` is a page script, and the e2e build's
+// strict CSP (scripts/csp.mjs --self-origin, since #4140) refused every one, so every arm threw before its probe ran. The
+// CSP itself stays on: studio-probe.js checks that the preview frame refuses inline script.
+const inject = (page, source) => page.evaluate(`${source}\n;void 0`);
 const UNDO = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
 const report = (label, file, result) => {
 	console.log(`${label} ${file}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px`);
@@ -80,9 +85,9 @@ if (process.env.PROBE === 'font-cache') {
 			// `since` stamped before it, so the probe's check that nothing fetched a face before the Studio runs here too.
 			const since = Date.now();
 			await page.goto(`${origins[arm]}/__probe/blank`, { waitUntil: 'load' });
-			await page.addScriptTag({ content: SEED });
+			await inject(page, SEED);
 			await page.goto(`${origins[arm]}/studio/`, { waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: FONT });
+			await inject(page, FONT);
 			report(label, `font-cache-probe.js ${arm}`, await page.evaluate(([a, s]) => globalThis.latticeFontCacheProbe(a, s), [arm, since]));
 			await page.close();
 		}
@@ -120,7 +125,7 @@ if (process.env.PROBE === 'media-vault') {
 		const load = async (reload) => {
 			if (reload) await page.reload({ waitUntil: 'domcontentloaded' });
 			else await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: MV });
+			await inject(page, MV);
 		};
 		await load(false);
 		const first = await page.evaluate(() => globalThis.latticeMediaVaultProbe());
@@ -148,12 +153,12 @@ if (process.env.PROBE === 'narrated-export') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: NE });
+		await inject(page, NE);
 		const first = await page.evaluate(() => globalThis.latticeNarratedExportSeed());
 		report(label, 'narrated-export seed', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: NE });
+			await inject(page, NE);
 			const setup = await page.evaluate(() => globalThis.latticeNarratedExportSetup());
 			report(label, 'narrated-export setup', setup);
 			if (setup.ok) for (let n = 1; n <= 3; n++) {
@@ -179,12 +184,12 @@ if (process.env.PROBE === 'chat-storage') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: CHAT });
+		await inject(page, CHAT);
 		const first = await page.evaluate(() => globalThis.latticeChatStorageProbe());
 		report(label, 'chat-storage-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: CHAT });
+			await inject(page, CHAT);
 			report(label, 'chat-storage-probe.js after reload', await page.evaluate((seed) => globalThis.latticeChatStorageAfterReload(seed), first.seed));
 		}
 		await context.close();
@@ -620,7 +625,7 @@ if (process.env.PROBE === 'empty-deck') {
 		const context = await browser.newContext({ ...options, hasTouch: true });
 		const page = await context.newPage();
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: EMPTY });
+		await inject(page, EMPTY);
 		const steps = [];
 		const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail: String(detail) });
 		let error;
@@ -666,7 +671,7 @@ if (process.env.PROBE === 'gallery-memory') {
 				const page = await context.newPage();
 				await page.addInitScript(SEED);
 				await page.goto(`${base}/studio/?tier=${tier}`, { waitUntil: 'domcontentloaded' });
-				await page.addScriptTag({ content: GALLERY });
+				await inject(page, GALLERY);
 				const installed = await page.evaluate(() => globalThis.latticeGalleryInstall());
 				const arm = { tier, cycles: [], memoryMB: [] };
 				for (let i = 0; i < CYCLES; i++) {
@@ -719,7 +724,7 @@ if (process.env.PROBE === 'logo-wall') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: WALL });
+		await inject(page, WALL);
 		report(label, 'logo-wall-probe.js', await page.evaluate(() => globalThis.latticeLogoWallProbe()));
 		await context.close();
 	}
@@ -733,12 +738,12 @@ if (process.env.PROBE === 'undo') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: UNDO });
+		await inject(page, UNDO);
 		const first = await page.evaluate(() => globalThis.latticeUndoProbe());
 		report(label, 'undo-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: UNDO });
+			await inject(page, UNDO);
 			report(label, 'undo-probe.js after reload', await page.evaluate(([b, a]) => globalThis.latticeUndoAfterReload(b, a), [first.before, first.after]));
 		}
 		await context.close();
@@ -810,7 +815,7 @@ for (const { label, options } of only(shapes, 'SHAPES', 'label')) {
 		if (HOLD) await page.route(HOLD, () => {});
 		if (!probe.fresh) await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: probe.source });
+		await inject(page, probe.source);
 		const result = probe.taps ? await tapRunner(page, probe.fn, !!options.hasTouch) : await page.evaluate((fn) => globalThis[fn](), probe.fn);
 		console.log(`${label} ${probe.file}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px`);
 		for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);

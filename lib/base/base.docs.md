@@ -103,8 +103,8 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 | A slide | A pane |
 |---|---|
 | `<!-- @meta{bar} -->` names its component | `<!-- @meta{pane=bar} -->` names its component |
-| `##` is its title | `###` is its title, set as a label (small tracked capitals) |
-| an eyebrow pill above the `##`, a subtitle pill below it | a subtitle pill below the `###`; no eyebrow (the title is already the label) |
+| `##` is its title: one sentence | `###` is its heading, set as a label (small tracked capitals) |
+| an eyebrow pill above the `##`, a subtitle pill below it | a subtitle pill below the `###`; no eyebrow (the heading is already the label) |
 | names nothing → `content` | names nothing → `content` |
 
 - **The layout is the record's bare word:** `columns` (side by side) or `rows` (stacked), with an optional
@@ -133,24 +133,24 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   - 610 tickets a month
   ```
 
-  **Every top-level `###` on the slide is a pane's title.** Right under a marker, it is that
-  pane's title; anywhere else it starts a new `content` pane.
+  **Every top-level `###` on the slide is a pane's heading.** Right under a marker, it is that
+  pane's heading; anywhere else it starts a new `content` pane.
   So you can add a marker above one `###` of an outline and the other stays a pane. For a
   heading inside a pane, use `####`. The exception is a component whose own anatomy uses `###`
   (`team-profile sides`, its roster labels): a pane of it keeps every `###` it holds.
 - **A marker names the component, then its modifiers, then `no-title`:**
   `<!-- @meta{pane=team-profile sides} -->`, `<!-- @meta{pane=list takeaway no-title} -->`. The
   modifiers reach the pane as a slide's `class=` would carry them.
-- **The pane title is optional**, but write one: it says what the pane is for. It is set in the
+- **Give every pane a heading**: it says what the pane is for. It is set in the
   eyebrow's voice, as a label: the slide's `##` makes the point, and each pane names what it holds
   ("Revenue by line", "Findings by vendor"). Keep it short: a label reads best at five words or
   fewer. A pane shows one label, so an eyebrow pill written above
   its `###` joins it: `` `Shortlist` `` over `### Cleared` renders "Shortlist · Cleared", and
-  `lattice lint` suggests writing it that way. Side by side, the two titles share a row, so both
-  bodies start on one line even when one title wraps.
+  `lattice lint` suggests writing it that way. Side by side, the two headings share a row, so both
+  bodies start on one line even when one heading wraps.
   `no-title` hides it from the eye and keeps it in the document, for screen readers, the Read
-  view and the outline: `<!-- @meta{pane=image no-title} -->`. A pane with no `###` can take its
-  name in its record instead, never drawn: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
+  view and the outline: `<!-- @meta{pane=image no-title} -->`. A pane with no `###` takes its
+  heading from its record instead, not shown: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
   `lattice lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
   someone who was not in the room can tell what it holds.
 - **A pane brings only its component's content.** A `>` Key Insight or a `— ` note that closes

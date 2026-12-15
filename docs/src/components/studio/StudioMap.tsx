@@ -304,7 +304,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 		[look, liveCache, textOf, cache, keyOf, posterRev, usesAsset, carriedAt],
 	);
 
-	// A hidden slide (`<!-- hide -->`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
+	// A hidden slide (`@meta{hide}`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
 	// the editor's order, and Present and every export leave it out (2026-11-06-hidden-slides.md). Cached by text.
 	const hiddenByText = React.useRef(new Map<string, boolean>());
 	const hiddenAt = React.useCallback(

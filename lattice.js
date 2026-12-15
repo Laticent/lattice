@@ -225,6 +225,15 @@ OPTIONS
                           generated narration.
                           Orthogonal to --strip-notes — a speaker note is never a
                           narration source, so neither flag can leak the other's channel
+      --lens ID           Export one approved reader view and nothing else: the
+                          other slides are left out of the file. Refuses an
+                          unapproved or changed view, and a deck whose CSS would
+                          restyle a kept slide once the others are gone. Notes and
+                          say lines are removed
+      --lens-notes        With --lens, keep notes and say lines (the presenter's copy)
+      --lenses IDS        With --player and a .html output: one file with every approved
+                          view (all) or the ids named, behind a view picker. The full
+                          deck goes only when named: --lenses full,board
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
       --grid              Draw the A1-H8 grid over every picture, the cells
@@ -718,6 +727,13 @@ function parseArgs(argv) {
 }
 
 const { flags, positional } = parseArgs(process.argv.slice(2));
+// `--lens <id>` sends a copy outside the room: speaker notes and say lines go with everything else private, through the
+// one audited strip below (`--strip-notes`, `--strip-say`), unless `--lens-notes` asks for the presenter's copy
+// (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2).
+if (flags.lens && !flags['lens-notes']) {
+  flags['strip-notes'] = true;
+  flags['strip-say'] = true;
+}
 
 // THE PLUGINS THIS RUN SWITCHES OFF — one list, handed to BOTH the engine and the plugins' CLI
 // bakes (plugin-system phase D: the bake used to get none, so a plugin the engine switched off
@@ -1226,7 +1242,136 @@ function readFileOrDie(p, label) {
   }
 }
 
-const mdRaw = readFileOrDie(mdFile, 'source markdown');
+if (flags.lenses) handOverExport();
+/**
+ * `--player --lenses <all|ids>` (#1854; the state machine note §5.1): one `.html` holding every approved reader view,
+ * or the ids named, behind a view picker. Lente's `handOver` decides which lenses go (only reader-eligible ones; the
+ * rest are named and left out). Each goes through this same CLI as `--lens <id> --player`, so each is its own
+ * materialized document, passes the #2053 check and the page rule on its own, and drops notes as `--lens` does; a lens
+ * that fails stops the whole file. lib/export/lens-handover.js wraps the players. Exits when done.
+ */
+function handOverExport() {
+  handOverPreflight();
+  const { handOver, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const doc = openDoc(latticeCutAdapter, readFileOrDie(mdFile, 'source markdown'));
+  const ids = handOverIds(doc);
+  if (!ids.length) handOverFail('the deck has no reader view of its own to hand over (name `full` to send the whole deck)');
+  const plan = handOver(doc, ids);
+  for (const l of plan.left) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
+  if (!plan.lenses.length) handOverFail('no view named is approved and current');
+  const lenses = exportEachLens(plan.lenses);
+  const { handOverHtml } = require('./lib/export/lens-handover.js');
+  const { directives } = require('./lib/engine/directives').parseFrontMatter(doc.text);
+  const html = handOverHtml({ title: String(directives.title || path.basename(outFile, '.html')), lang: String(directives.lang || 'en'), lenses });
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  fs.writeFileSync(outFile, html);
+  if (!QUIET) reportHandOver(lenses, html);
+  process.exit(0);
+}
+
+/** What `--lenses` needs before it reads the deck: no `--lens`, a player written to `.html`, a Markdown deck file. */
+function handOverPreflight() {
+  if (flags.lens) handOverFail('it cannot be combined with --lens (one view) — pick one');
+  if (!flags.player || !String(outFile || '').toLowerCase().endsWith('.html')) handOverFail('it builds a player: add --player and write a .html file');
+  if (!mdFile || mdFile === '-' || LATTICE_INPUT) handOverFail('it reads a Markdown deck file');
+}
+
+function handOverFail(why) {
+  console.error(`error: --lenses: nothing exported, because ${why}.`);
+  process.exit(1);
+}
+
+/** The views `--lenses` names. `all` is every view an author approved; `full`, the whole deck, is never approved, so it
+ *  goes only when named (`--lenses full,board`): a file meant for "the approved views" must not carry every slide. */
+function handOverIds(doc) {
+  if (String(flags.lenses).trim() === 'all') return doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id);
+  return String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** Each view through this CLI, `--lens <id>`, into a scratch file; every other argument is passed as given. */
+function exportEachLens(planLenses) {
+  const os = require('node:os');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
+  let lenses = null;
+  let failure = null;
+  try {
+    lenses = planLenses.map((lens) => exportOneLens(lens, path.join(scratch, `${lens.id}.html`)));
+  } catch (e) {
+    failure = e;
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  // Exit only once the scratch folder is gone: process.exit inside the try would skip the finally.
+  if (failure) handOverFail(failure.message);
+  return lenses;
+}
+
+function exportOneLens(lens, out) {
+  const { spawnSync } = require('node:child_process');
+  const r = spawnSync(process.execPath, [__filename, ...lensChildArgs(out), '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr || '');
+    throw new Error(`view "${lens.id}" did not export (above)`);
+  }
+  return { id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') };
+}
+
+/** This run's arguments for one view's child export: `--lenses` dropped, the output pointed at `out`. */
+function lensChildArgs(out) {
+  const args = process.argv.slice(2);
+  const childArgs = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--lenses') { i++; continue; }
+    if (a.startsWith('--lenses=')) continue;
+    if (a === outFile) childArgs.push(out);
+    else if (a === `--output=${outFile}` || a === `-o=${outFile}`) childArgs.push(`--output=${out}`);
+    else childArgs.push(a);
+  }
+  return childArgs;
+}
+
+function reportHandOver(lenses, html) {
+  for (const l of lenses) console.log(`  view "${l.id}": ${(Buffer.byteLength(l.html) / 1024).toFixed(0)} KB`);
+  console.log(`HTML: ${outFile} · ${lenses.length} view(s) · ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
+  console.log('  Each view is its own document, but the file holds every view in it: anyone who has the file can read them all.');
+}
+
+// Under `--lens`: the deck as written and the lens's deck, for the #2053 check (`checkLensStyle`).
+let LENS_DECKS = null;
+const mdRaw = lensSource(readFileOrDie(mdFile, 'source markdown'));
+/**
+ * `--lens <id>`: the deck holding that one approved lens and nothing else (#1853; the state machine note §5.2). Every
+ * later step reads this text, so a slide outside the lens is in no output, not merely hidden. A lens that is unknown,
+ * staged, unapproved, empty or changed since approval refuses the export with its reason (fail closed).
+ */
+function lensSource(src) {
+  if (!flags.lens) return src;
+  if (OUT_FORMAT === 'lattice') {
+    // A `.lattice` runs no browser, so the #2053 check cannot run, and every export runs it (owner ruling): refuse.
+    console.error(`error: --lens ${flags.lens}: nothing exported, because a .lattice is the deck itself and a reader view leaves it as a PDF, PowerPoint, HTML or image export. Export the whole deck to .lattice without --lens.`);
+    process.exit(1);
+  }
+  const { materialize, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));
+  if (r.ok) {
+    if (!QUIET) console.log(`  lens "${flags.lens}": ${r.members.length} slide(s) kept; everything else is left out of the file`);
+    LENS_DECKS = { full: src, cut: r.text };
+    return r.text;
+  }
+  const why = {
+    unknown: 'the deck has no lens with that id (its front matter names them under `lenses:`)',
+    hidden: 'the lens is staged (`hidden: true`), so it is not offered to readers',
+    unapproved: 'the lens has never been approved; open it in the Studio\'s Lenses panel, preview it and approve it',
+    empty: 'the lens has no slide a reader would see',
+    drifted: 'the deck changed since the lens was approved; preview and approve it again',
+    broken: `the lens could not be cut out cleanly${r.detail ? ` (${r.detail})` : ''}; please report the deck`,
+  }[r.reason];
+  console.error(`error: --lens ${flags.lens}: nothing exported, because ${why}.`);
+  process.exit(1);
+}
 // PRINT canvas is stamped by `--print` OR by an image set's `--image-mode print`
 // (one `color-mode: print` path, so the whole set renders the B&W-safe handout).
 // The source transform lives in the kernel (lib/core/resolve-color-mode.js) so it
@@ -2345,7 +2490,8 @@ if (OUT_FORMAT === 'lattice') {
       title,
       // Review comments are review data, not the deck: under a privacy strip they stay out, as `--reopenable` leaves
       // them out of the copy it embeds. Otherwise a `.lattice` input's comments go back out with it.
-      comments: STRIPPING ? [] : (LATTICE_INPUT?.comments ?? []),
+      // `--lens` carries no review comments either: a comment may sit on a slide the lens leaves out.
+      comments: STRIPPING || flags.lens ? [] : (LATTICE_INPUT?.comments ?? []),
       now: resolveEpoch() * 1000,
       packages,
       ...(carry.rows.length ? { media: { index: JSON.stringify(carry.rows, null, 2), files: carry.paths } } : {}),
@@ -3021,7 +3167,7 @@ function attachmentCut() {
 const slides = STRIP_NOTES || STRIP_SAY ? strippedSlidesOrAuthored() : slidesAsAuthored;
 // EVERY SLIDE HIDDEN: there is nothing to export, and the writers below would ship an empty file with exit 0.
 if (!slides.length && slidesAsAuthored.hiddenSections?.length) {
-  console.error(`error: every slide in this deck is hidden (\`<!-- hide -->\`), so there is nothing to export. Show at least one slide.`);
+  console.error(`error: every slide in this deck is hidden (\`@meta{hide}\`), so there is nothing to export. Show at least one slide.`);
   process.exit(1);
 }
 const slideNotes = notesCore.extractSlideNotes(slides);
@@ -3978,10 +4124,65 @@ async function renderExport({ hardened }) {
   };
 
   try {
+    if (LENS_DECKS && !(await checkLensStyle(browser))) {
+      await closeBrowser();
+      // The export HTML is already on disk (the deliverable for `.html`, the raster page otherwise): a refused lens
+      // leaves no file behind.
+      fs.rmSync(outHtml, { force: true });
+      process.exit(1);
+    }
     return await renderBody(browser, g, closeBrowser);
   } finally {
     await closeBrowser();
   }
+}
+
+/**
+ * THE #2053 CHECK (the state machine note §12): render the deck as written and the lens's deck in the export's browser
+ * and compare what a reader sees of every kept slide. CSS that selects a slide by position lands on another slide once
+ * slides are dropped; the export refuses rather than ship a slide that looks different from the one approved. Run once,
+ * whatever retries the export makes. True when the export may go on.
+ */
+let lensStyleVerdict = null;
+async function checkLensStyle(browser) {
+  if (lensStyleVerdict !== null) return lensStyleVerdict;
+  const { lensStyleDrift } = require('./lib/export/lens-guard.js');
+  const t0 = Date.now();
+  const decks = { css: deckStyle, full: engineSlides(LENS_DECKS.full), cut: engineSlides(LENS_DECKS.cut) };
+  const t1 = Date.now();
+  const r = await lensStyleDrift(browser, decks);
+  if (!QUIET) console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
+  if (r.unpaired.length && !QUIET) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
+  // THE PAGE RULE (the state machine note §9.5): the lens deck renders exactly the pages its slides make, panes split as
+  // the engine splits them at this size. The render's own split pages (`N.k`) are the render's, so one stamp counts once.
+  const { openDoc, pages } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const { paneSplitLine } = require('./lib/authoring/lint-core.js');
+  const want = pages(openDoc(latticeCutAdapter, LENS_DECKS.cut), { pieces: (u) => (paneSplitLine(u, LENS_DECKS.cut) >= 0 ? 2 : 1) }).length;
+  const got = new Set(decks.cut.map((sec) => (/data-lattice-slide="(\d+)/.exec(sec) || [])[1]).filter(Boolean)).size;
+  if (got !== want) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because the lens deck renders ${got} page(s) where its slides make ${want}. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
+  // A check that paired no slide compared nothing, so it cannot vouch for the file (fail closed).
+  if (r.compared === 0 && decks.cut.length > 0) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because no slide of the lens deck could be compared with the full deck. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
+  lensStyleVerdict = r.drift.length === 0;
+  if (!lensStyleVerdict) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
+    for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+  }
+  return lensStyleVerdict;
+}
+
+/** The deck text this export wrote. Under `--lens`, the lens's deck, so advice names the slides and the overflow of the
+ *  file that was written. */
+function exportedDeckText() {
+  return LENS_DECKS ? LENS_DECKS.cut : fs.readFileSync(mdFile, 'utf8');
 }
 
 /** Content types for a deck file the capture page reads from the deck folder (see `deckRelativeFile` in `renderBody`). */
@@ -4060,6 +4261,12 @@ async function stampPictureCalloutsForExport(sampler, html) {
   } catch {
     return html; // the placer draws with light ink, or leaves the list unplaced without a size
   }
+}
+
+// A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it on a
+// pull or branch switch: the --player warning says how to get it back. Kept out of renderBody, whose complexity is gated.
+function unbuiltPlayerHint(err) {
+  return /\.generated\.m?js/.test(String(err?.message)) ? ' Run `npm run build` to rebuild the player bundles.' : '';
 }
 
 async function renderBody(browser, g, closeBrowser) {
@@ -4968,7 +5175,7 @@ async function renderBody(browser, g, closeBrowser) {
         clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
         footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
       };
-      const p = grace.plan(fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
+      const p = grace.plan(exportedDeckText(), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
       for (const line of grace.describe(p)) console.warn(line);
     } catch (e) {
       console.warn(`  ↳ grace: not checked (${e.message.split('\n')[0]}).`);
@@ -6149,7 +6356,7 @@ async function renderBody(browser, g, closeBrowser) {
       }
     } catch (err) {
       await closeChrome(imageEncoderBrowser);
-      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
+      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.${unbuiltPlayerHint(err)}`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
     // The fluid viewer runs the BUNDLED RUNTIME, which resolves the overflow level

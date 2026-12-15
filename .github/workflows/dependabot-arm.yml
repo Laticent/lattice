@@ -1,0 +1,57 @@
+name: Arm Dependabot PRs the policy lets merge
+
+# The owner's dependency policy (owner, 2026-12-14, via the command center; engineering/workflow/automation.md
+# § Dependency updates): security fixes and the monthly patch batch merge themselves on green, the minor
+# batch once the deps desk has labeled it `deps:reviewed`, and nothing in the `reviewed` group, and no major,
+# ever. tools/dependabot-arm.mjs holds the rule and test/unit/tools/dependabot-arming.test.js tests it.
+#
+# On a schedule, not on the Dependabot PR's own events: a Dependabot-triggered run reads only Dependabot
+# secrets, and the merge queue never took a PR armed with the built-in token (#3767), which is why the
+# retired dependabot-auto-merge.yml never landed one. A scheduled run reads AUTOMATION_PAT.
+# disarm-on-push.yml still disarms a Dependabot PR when its head moves; the next run re-reads that head.
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List what would be armed, arm nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-arm
+  cancel-in-progress: false
+
+jobs:
+  arm:
+    if: github.repository == 'laticent/lattice'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # AUTOMATION_PAT is an environment secret, not a repo secret: only a job in the `automation`
+    # environment, which admits only `main`, can read it (release.yml, golden-bless.yml, sync-backlog.yml).
+    # Without this line the token reads empty and the run stops at the check below (run 49539122521).
+    environment: automation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The script needs only `yaml`; no build, so no `prepare`.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Arm what qualifies
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMATION_PAT }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::dependabot-arm: the AUTOMATION_PAT secret is not set. A PR armed with the built-in GITHUB_TOKEN never enters the merge queue. See engineering/workflow/automation.md § Automation vs. the main ruleset."
+            exit 1
+          fi
+          node tools/dependabot-arm.mjs $DRY_RUN

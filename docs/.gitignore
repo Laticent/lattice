@@ -62,4 +62,5 @@ playwright-report/
 playwright-report-phone/
 test-results/
 test-results-phone/
+test-results-live/
 blob-report/

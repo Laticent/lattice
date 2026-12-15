@@ -3,15 +3,15 @@
 // registry. This is the whole engine: (slides, registry, lensId) -> ordered slide subset.
 
 import { sha256Hex } from './hash.js';
-import { parseSlideTags } from './tags.js';
+import { type LensTagCarrier, parseSlideTags, parseTagsWith } from './tags.js';
 import { FULL_LENS_ID, type LensDef, type LensKind, type LensProjection, type LensRegistry, type LensSlide } from './types.js';
 
 /** Is this slide a member of this lens? Pure function of the slide's approved tags + the lens base.
  *  A slide that names the lens both ways (`brief -brief`) is out of it, whichever base the lens starts
  *  from: a contradiction never shows a slide (LFM-1.0 §6.1, MUST). */
-export function memberOf(slideSrc: string, lens: LensDef): boolean {
+export function memberOf(slideSrc: string, lens: LensDef, carrier?: LensTagCarrier): boolean {
 	if (lens.id === FULL_LENS_ID) return true;
-	const t = parseSlideTags(slideSrc);
+	const t = carrier ? parseTagsWith(carrier, slideSrc) : parseSlideTags(slideSrc);
 	if (t.include.has(lens.id) && t.exclude.has(lens.id)) return false;
 	return lens.base === 'all' ? !t.exclude.has(lens.id) : t.include.has(lens.id);
 }
@@ -27,11 +27,11 @@ function pairsOf(slides: string[]): LensSlide[] {
  *  captions stay correct even under reordering (the invariant locked in ./project.test.ts). An unknown
  *  lens id, or `full`, returns the whole deck. Does NOT enforce approval — that is the reader path
  *  below; this is the author-preview / internal projection. Always non-empty inputs => valid output. */
-export function lensPairs(slides: string[], reg: LensRegistry, lensId: string): LensSlide[] {
+export function lensPairs(slides: string[], reg: LensRegistry, lensId: string, carrier?: LensTagCarrier): LensSlide[] {
 	const all = pairsOf(slides);
 	const lens = reg.lenses.find((l) => l.id === lensId);
 	if (!lens || lens.id === FULL_LENS_ID) return all;
-	const members = all.filter((p) => memberOf(p.slide, lens));
+	const members = all.filter((p) => memberOf(p.slide, lens, carrier));
 	return lens.single ? members.slice(0, 1) : members;
 }
 
@@ -60,8 +60,8 @@ export function lensIndices(slides: string[], reg: LensRegistry, lensId: string)
  *  reorder, retag) and de-approves on it. It is an unkeyed SHA-256, so it is NOT a forgery proof — any
  *  actor that can write the deck source can recompute a matching digest. The human-in-the-loop
  *  assurance lives in the Approve gate of the host app (a person clicks Approve), not in the hash. */
-export function approvalHash(slides: string[], reg: LensRegistry, lensId: string): string {
-	const pairs = lensPairs(slides, reg, lensId);
+export function approvalHash(slides: string[], reg: LensRegistry, lensId: string, carrier?: LensTagCarrier): string {
+	const pairs = lensPairs(slides, reg, lensId, carrier);
 	const lens = reg.lenses.find((l) => l.id === lensId);
 	const base = lens?.base ?? 'none';
 	const preimage = JSON.stringify([lensId, base, pairs.map((p) => [p.index, p.slide])]);
@@ -71,15 +71,15 @@ export function approvalHash(slides: string[], reg: LensRegistry, lensId: string
 /** Reader-eligibility. `full` is always eligible; any other lens must carry an `approved` hash that
  *  MATCHES the current content, must not be hidden, and must have at least one member. Returns the
  *  precise reason when ineligible so the reader UI can fail CLOSED and visibly (never silent-to-full). */
-export function lensEligibility(slides: string[], reg: LensRegistry, lensId: string): LensProjection {
+export function lensEligibility(slides: string[], reg: LensRegistry, lensId: string, carrier?: LensTagCarrier): LensProjection {
 	const lens = reg.lenses.find((l) => l.id === lensId);
 	if (!lens) return { status: 'unavailable', reason: 'unknown' };
 	if (lens.id === FULL_LENS_ID) return { status: 'ok', pairs: pairsOf(slides) };
 	if (lens.hidden) return { status: 'unavailable', reason: 'hidden' };
 	if (!lens.approved) return { status: 'unavailable', reason: 'unapproved' };
-	const pairs = lensPairs(slides, reg, lensId);
+	const pairs = lensPairs(slides, reg, lensId, carrier);
 	if (pairs.length === 0) return { status: 'unavailable', reason: 'empty' };
-	if (lens.approved !== approvalHash(slides, reg, lensId)) return { status: 'unavailable', reason: 'drifted' };
+	if (lens.approved !== approvalHash(slides, reg, lensId, carrier)) return { status: 'unavailable', reason: 'drifted' };
 	return { status: 'ok', pairs };
 }
 

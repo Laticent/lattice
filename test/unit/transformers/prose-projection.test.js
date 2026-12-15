@@ -2291,3 +2291,16 @@ test('only the image plugin\'s own panel is re-hosted: an author\'s raw panel, h
 	assert.equal(articleHtml.split('<img').length - 1, 1, 'one picture');
 	assert.match(articleHtml, /<img src="https:\/\/example\.com\/a\.png" alt="bg"/);
 });
+
+test("a slide that draws no heading is headed by its title from the record (the section's aria-label)", () => {
+	// design/editorial.md §One title per slide: a quote draws no title; the engine writes its record's `title=` as the
+	// section's aria-label, and the article heads the slide with it, so the slide has a TOC entry and a name.
+	const secs = sections(
+		`<section data-lattice-slide class="quote form" aria-label="Customer voice"><div class="cell-stage">
+			<blockquote><p>The signal was always there.</p></blockquote><p>— Head of Product</p>
+		</div></section>`,
+		'<section data-lattice-slide class="content form" aria-label="Not this"><div class="cell-stage"><div class="masthead-lede"><h2>Drawn heading</h2></div><p>Body.</p></div></section>',
+	);
+	const { toc } = project(secs);
+	assert.deepEqual(toc.map((t) => t.text), ['Customer voice', 'Drawn heading'], 'the drawn heading still wins where there is one');
+});

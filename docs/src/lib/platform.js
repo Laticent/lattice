@@ -80,3 +80,65 @@ async function saveDesktop(host, filename, data) {
 	}
 }
 
+
+/**
+ * Open the PDF `data` in the system PDF viewer.
+ *
+ * DESKTOP ONLY; returns `failed` in a browser, where nothing calls it. The bytes travel
+ * as a raw IPC body to the `open_pdf` command, the name in a header, as in `saveFile`.
+ * The app opens PDFs only (bytes starting `%PDF-`, a name forced to `.pdf`): the OS would
+ * run a script handed to it under another extension.
+ *
+ * @param {string} filename
+ * @param {Blob} data
+ * @returns {Promise<'opened' | 'failed'>}
+ */
+export async function openPdf(filename, data) {
+	const host = tauri();
+	if (!host) return 'failed';
+	try {
+		const bytes = new Uint8Array(await data.arrayBuffer());
+		await host.invoke('open_pdf', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
+		return 'opened';
+	} catch (err) {
+		console.error('[platform] open_pdf failed', err);
+		return 'failed';
+	}
+}
+
+/** A newer app release. `installsItself` is false for a Linux deb or rpm install, which the
+ *  updater cannot replace: the prompt links `page` instead.
+ *  @typedef {{ version: string, installsItself: boolean, page: string }} UpdateOffer */
+
+/**
+ * Ask the release feed for a newer version of the desktop app. `null` in a browser, when this
+ * is the newest, or when the feed cannot be reached (offline is not worth a message).
+ * @returns {Promise<UpdateOffer | null>}
+ */
+export async function checkForUpdate() {
+	const host = tauri();
+	if (!host) return null;
+	try {
+		return /** @type {UpdateOffer | null} */ ((await host.invoke('update_check')) ?? null);
+	} catch (err) {
+		console.warn('[platform] update_check failed', err);
+		return null;
+	}
+}
+
+/**
+ * Download the update `checkForUpdate` found, verify its signature, install it and restart
+ * the app. Resolves `false` if any step failed; on success the app restarts before it resolves.
+ * @returns {Promise<boolean>}
+ */
+export async function installUpdate() {
+	const host = tauri();
+	if (!host) return false;
+	try {
+		await host.invoke('update_install');
+		return true;
+	} catch (err) {
+		console.error('[platform] update_install failed', err);
+		return false;
+	}
+}

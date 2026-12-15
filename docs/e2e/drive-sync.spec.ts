@@ -1,7 +1,8 @@
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CADENCE, closeLibrary, connect, deckText, ID, indexHas, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';
-import { gotoStudio, studioUndo, waitForStudioPaint } from './studio-fixture';
+import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
+import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, studioUndo, waitForStudioPaint } from './studio-fixture';
 
 // DRIVE SYNC ON THE REAL STUDIO (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §10's proof):
 // two persistent browser contexts are two devices on one Google account, each routed to the fake Drive server
@@ -110,6 +111,46 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		const card = b.locator('[data-media-card="site-plan"]');
 		await expect(card).toBeVisible(CADENCE);
 		await expect.poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), CADENCE).toBeGreaterThan(0);
+		expect(drive.transportErrors).toEqual([]);
+	});
+
+	test('a photo deleted with sync on comes back from the Deleted tab, and Drive holds its record live again', async ({ devices }) => {
+		const drive = fakeDrive();
+		await stubGoogle(devices.a, drive, undefined, 'a');
+		const a = await devices.a.newPage();
+		await gotoStudio(a);
+		await connect(a);
+		await openLibraryImages(a);
+		await addPhoto(a, 'synced-trash-photo');
+		const card = a.locator('[data-media-card="synced-trash-photo"]');
+		await expect(card).toHaveCount(1);
+		// Live records on Drive that name this photo: sync's own publish, then the delete, then the restore.
+		const liveRecords = () => drive.files().filter((f) => /^Lattice\/\.lattice\/media\/[^/]+\.json$/.test(f.path) && !f.trashed && new TextDecoder().decode(f.bytes ?? new Uint8Array()).includes('"name":"synced-trash-photo"'));
+		await expect.poll(() => liveRecords().length, CADENCE).toBe(1);
+		const liveImages = () => drive.files().filter((f) => /^Lattice\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed).length;
+		await expect.poll(liveImages, CADENCE).toBe(1);
+
+		// Delete: the record leaves Drive (sync sends the vault's delete up), and the photo waits in the Trash.
+		await card.getByRole('button', { name: 'Delete synced-trash-photo' }).click();
+		await expect(card).toHaveCount(0);
+		await expect.poll(() => liveRecords().length, CADENCE).toBe(0);
+		await expect.poll(liveImages, CADENCE).toBe(0);
+
+		// Restore from the Deleted tab, reached from the Library.
+		await a.getByRole('button', { name: 'Deleted', exact: true }).filter({ visible: true }).first().click();
+		const row = a.getByRole('list', { name: 'Deleted items' }).getByRole('listitem').filter({ hasText: 'synced-trash-photo' });
+		await row.getByRole('button', { name: 'Restore “synced-trash-photo”' }).click();
+		await expect(row).toHaveCount(0);
+		await expect(a.getByText('Nothing deleted')).toBeVisible();
+		// Drive holds the record and the picture live again (sync's next pass sends the restored files up), and the Library
+		// shows the photo. Restoring the record and putting the row back each lead sync to the other, so either alone heals.
+		await expect.poll(() => liveRecords().length, CADENCE).toBe(1);
+		await expect.poll(liveImages, CADENCE).toBe(1);
+		await a.keyboard.press('Escape');
+		await expect(a.getByRole('tab', { name: 'Deleted' })).toHaveCount(0);
+		await closeLibraryImages(a);
+		await openLibraryImages(a);
+		await expect(a.locator('[data-media-card="synced-trash-photo"]')).toHaveCount(1);
 		expect(drive.transportErrors).toEqual([]);
 	});
 

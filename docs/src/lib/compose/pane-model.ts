@@ -159,7 +159,7 @@ export function childPos(parent: PMNode, start: number, k: number): number {
 /** Give pane `index` a `###` title right under its marker, with the placeholder selected so the
  *  first keystroke replaces it. Null when the pane already has a title or has no marker to sit
  *  under (a pane with neither starts at its `###`, so it always has one). */
-export function addPaneTitle(state: EditorState, slidePos: number, index: number, text = 'Pane title'): Transaction | null {
+export function addPaneTitle(state: EditorState, slidePos: number, index: number, text = 'Pane heading'): Transaction | null {
 	const at = slideAt(state.doc, slidePos);
 	const info = at && slidePanes(at.slide);
 	const pane = info?.panes[index];

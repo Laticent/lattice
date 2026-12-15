@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { confirmPhotoFormat } from './photo-format';
-import { CHROME, closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
+import { closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { liveVaultRecord } from './vault-index';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -17,80 +18,6 @@ import { CHROME, closeSettings, expect, expectNotice, gotoStudio, keepNotices, k
 test.describe.configure({ timeout: 300_000 });
 
 /** A WxH PNG of the given color, or of random noise (incompressible, so its size is real). */
-async function addPhoto(page: Page, name: string, o: { w?: number; h?: number; noise?: boolean } = {}) {
-	await page.evaluate(
-		async ({ fileName, w, h, noise }) => {
-			const c = document.createElement('canvas');
-			c.width = w;
-			c.height = h;
-			const g = c.getContext('2d') as CanvasRenderingContext2D;
-			g.fillStyle = 'rgb(16,160,90)';
-			g.fillRect(0, 0, w, h);
-			if (noise) {
-				// Seeded noise (mulberry32, seed from the file name), so a failing run draws the same picture again (HARD RULE #32, F5).
-				let a = [...fileName].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0;
-				const rand = () => {
-					a = (a + 0x6d2b79f5) >>> 0;
-					let t = Math.imul(a ^ (a >>> 15), a | 1);
-					t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-					return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-				};
-				const img = g.getImageData(0, 0, w, h);
-				for (let i = 0; i < img.data.length; i += 4) {
-					img.data[i] = (rand() * 256) | 0;
-					img.data[i + 1] = (rand() * 256) | 0;
-					img.data[i + 2] = (rand() * 256) | 0;
-				}
-				g.putImageData(img, 0, 0);
-			}
-			const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
-			const dt = new DataTransfer();
-			dt.items.add(new File([blob], fileName, { type: 'image/png' }));
-			const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
-			input.files = dt.files;
-			input.dispatchEvent(new Event('change', { bubbles: true }));
-		},
-		{ fileName: name, w: o.w ?? 320, h: o.h ?? 180, noise: o.noise ?? false },
-	);
-	await confirmPhotoFormat(page, 'Keep original');
-}
-
-async function openLibraryImages(page: Page) {
-	// Idempotent: the docked panel stays open, and clicking its launcher again would close it.
-	const images = page.getByRole('tab', { name: 'Media', exact: true });
-	if (await images.isVisible().catch(() => false)) return void (await images.click());
-	const width = page.viewportSize()?.width ?? 1440;
-	if (width >= 1100) {
-		await page.getByRole('button', { name: CHROME.library }).click();
-	} else if (width >= 700) {
-		await page.getByRole('button', { name: CHROME.searchOverflow, exact: true }).click();
-		await page.getByRole('menuitem', { name: /^Library/ }).click();
-	} else {
-		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
-		await page.getByRole('button', { name: /^Library/ }).click();
-	}
-	await images.click();
-	await page.getByRole('button', { name: 'Filter' }).click();
-	await page.getByRole('menuitemradio', { name: 'Images' }).click();
-}
-
-/** The Library is a docked column at desktop widths (it stays open) and a modal sheet below that
- *  (it must be dismissed before another panel opens). Never `Escape` the docked one: it closes it
- *  and leaves the launcher out of step with the panel. */
-async function closeLibrary(page: Page) {
-	if ((page.viewportSize()?.width ?? 1440) >= 1100) return;
-	// A phone reaches the Library through a menu sheet: dismiss the Library, then the menu behind it,
-	// until the header's controls are reachable again.
-	// The header's ☰ (the phone's "Menu", the tablet's "More controls"): the gear moved into it on 2026-12-12.
-	const gear = page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first();
-	for (let i = 0; i < 3 && !(await gear.isVisible().catch(() => false)); i++) {
-		await page.keyboard.press('Escape');
-		// Wait on the signal itself, bounded: the control behind the sheet becoming reachable.
-		await gear.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
-	}
-	await expect(gear).toBeVisible();
-}
-
 /** The header's deck switcher. At phone width it shows only the title, no slide count. */
 function deckSwitcher(page: Page) {
 	return page.locator('header').getByRole('button', { name: /slides?$|Untitled deck|You tell the story\. The room gets it\./ }).first();
@@ -197,17 +124,14 @@ test('a backup carries the photos and a restore puts them back where they were @
 	expect(manifest.counts.media).toBe(2);
 	await closeWorkspace(page);
 
-	// Lose them: delete both through the Library's own two-tap delete.
-	// The deck names both, so each delete also asks "N deck uses it. Delete anyway?": accept it.
-	page.on('dialog', (d) => void d.accept());
+	// Lose them: delete both through the Library's own one-tap delete, and let the Undo window end.
 	await openLibraryImages(page);
 	for (const name of ['keep-deck', 'keep-shared']) {
 		const card = page.locator(`[data-media-card="${name}"]`);
 		await card.getByRole('button', { name: `Delete ${name}` }).click();
-		await card.getByRole('button', { name: new RegExp(`Confirm delete ${name}`) }).click();
 		await expect(card).toHaveCount(0);
 	}
-	expect(await shelf(page)).toEqual([]);
+	await expect.poll(() => shelf(page), { timeout: 20_000 }).toEqual([]);
 	await closeLibrary(page);
 
 	// Restore from the file we just downloaded.
@@ -272,20 +196,15 @@ test('deleting a deck takes the photos kept to that deck, and only those @crossw
 	await deckSwitcher(page).click();
 	const row = page.getByRole('menuitem').filter({ hasText: /Untitled deck/ }).first();
 	await row.hover();
-	// The deck owns a photo, so deleting it asks first. Dismissing keeps the deck and the photo.
-	const asked: string[] = [];
-	let answer = false;
-	page.on('dialog', (d) => {
-		asked.push(d.message());
-		void (answer ? d.accept() : d.dismiss());
-	});
+	// One tap, no question, though the deck owns a photo: the toast's Undo brings back the deck and keeps the photo
+	// (design/editorial.md §Studio buttons that commit).
 	await row.getByRole('button', { name: /^Delete Untitled deck/ }).click();
-	await expect.poll(() => asked.length, { timeout: 15_000 }).toBe(1);
-	expect(asked[0]).toMatch(/1 photo or video kept to it.*can't be undone/);
-	expect((await shelf(page)).map((r) => r.name)).toEqual(['goes-with-deck', 'shared-stays']);
-	// Now confirm.
-	answer = true;
+	await pressNotice(page, /^Deleted/);
+	// The menu may still be open from the delete; open it only if it closed.
 	if (!(await row.isVisible().catch(() => false))) await deckSwitcher(page).click();
+	await expect(row, 'Undo put the deck back').toBeVisible();
+	expect((await shelf(page)).map((r) => r.name)).toEqual(['goes-with-deck', 'shared-stays']);
+	// Delete again and let the window end: the deck's own photo goes with it.
 	await row.hover();
 	await row.getByRole('button', { name: /^Delete Untitled deck/ }).click();
 	expect((await expectNotice(page, 'belonged only to that deck', { timeout: 15_000 })).message).toMatch(/photo/);
@@ -319,6 +238,21 @@ async function cardDecoded(page: Page, name: string): Promise<number> {
 		return el.naturalWidth;
 	});
 }
+
+// A reload inside the Undo window: the new page's boot skips the young entry (another tab may still offer its Undo), so
+// its second pass, once the window ends, must finish the delete, or the photo stays hidden but never deleted.
+test('a photo deleted just before a reload is still deleted once its Undo window ends @crosswidth', async ({ page }) => {
+	await gotoStudio(page);
+	await openLibraryImages(page);
+	await addPhoto(page, 'Brief.png');
+	const card = page.locator('[data-media-card="brief"]');
+	await expect(card).toBeVisible();
+	await card.getByRole('button', { name: 'Delete brief' }).click();
+	await expect(card).toHaveCount(0);
+	await page.reload();
+	await waitForStudioPaint(page);
+	await expect.poll(async () => (await shelf(page)).map((r) => r.name), { timeout: 20_000 }).toEqual([]);
+});
 
 test('a new photo keeps its bytes in the storage vault, and shows after a reload @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
@@ -399,19 +333,7 @@ test('the move-back puts a vault photo back in its row, and it still draws @cros
 	await expect.poll(async () => (await rawRow(page, 'window'))?.vault ?? 'moved back', { timeout: 30_000 }).toBe('moved back');
 	const back = await rawRow(page, 'window');
 	expect(back?.hasBlob || back?.hasData, 'the row holds its bytes again').toBe(true);
-	const fileLeft = await page.evaluate(async (p) => {
-		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
-		});
-		const rec = await new Promise<{ deleted?: boolean } | undefined>((res) => {
-			const q = db.transaction('entries').objectStore('entries').get(p as string);
-			q.onsuccess = () => res(q.result);
-		});
-		db.close();
-		return !!rec && !rec.deleted;
-	}, path);
+	const fileLeft = !!(await liveVaultRecord(page, path as string));
 	expect(fileLeft, 'the vault file is removed').toBe(false);
 	await openLibraryImages(page);
 	expect(await cardDecoded(page, 'window')).toBe(180);

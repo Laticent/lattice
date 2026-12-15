@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { motionSettled } from './barriers';
 import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, openSettings, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
@@ -615,6 +616,71 @@ test('@smoke the detail view works from the keyboard: Enter opens it, Tab stays 
 	expect((await mediaRows(page))[0].credit).toBeUndefined();
 });
 
+// AN UNSAVED DRAFT SURVIVES WALKING AWAY (design/editorial.md §Studio buttons that commit; library-drafts.ts). Escape and a
+// tap outside close the form and keep what was typed; reopening says so, with Discard. Nothing asks "Discard changes?", and
+// nothing is saved to the photo until Save.
+test('@smoke @crosswidth @webkit-tablet @gecko leaving the details keeps an unsaved draft; Discard puts the photo back', async ({ page }) => {
+	test.slow();
+	await gotoStudio(page);
+	const dialog = await openPhotoDialog(page, 'draft');
+	const thumb = page.locator('[data-media-card="draft"]').getByRole('button', { name: 'Details for draft' });
+
+	// Escape leaves: no question, nothing saved, the typing kept.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText(/Discard changes/)).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from \d{1,2}:\d{2}/);
+
+	// A tap outside leaves the same way, and keeps the newer typing.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada King');
+	await page.mouse.click(4, 4);
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada King');
+
+	// Discard puts the photo's own values back; the next visit opens clean.
+	await dialog.locator('[data-media-draft]').getByRole('button', { name: 'Discard' }).click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('');
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+});
+
+// BACK ON A PHONE leaves the details like a tap outside: it closes and keeps the draft, and the Studio stays (the owner,
+// 2026-12-15). `goBack()` is the history move the iOS edge swipe maps onto; the swipe itself is unverified here.
+test('@mobile @webkit-phone Back on a phone closes the details and keeps the unsaved draft', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 1440) >= 700, 'the back gesture is a phone surface');
+	test.slow();
+	await gotoStudio(page);
+	const w = page.viewportSize()?.width ?? 390;
+	await openLibraryImages(page, w);
+	await addPhoto(page, 'Backed.png');
+	const thumb = page.locator('[data-media-card="backed"]').getByRole('button', { name: 'Details for backed' });
+	await thumb.click();
+	const dialog = page.locator('[data-media-detail="backed"]');
+	await expect(dialog).toBeVisible();
+	const depth = async () => Number(((await page.locator('html').getAttribute('data-overlay-back')) ?? '0').split('/')[0]);
+	const under = await depth();
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	// The form's own level registers after paint; Back before that would pop the Library instead.
+	await expect.poll(depth).toBeGreaterThan(0);
+	await page.goBack();
+	await expect(dialog).toBeHidden();
+	expect(new URL(page.url()).pathname).toMatch(/\/studio\/?$/);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	expect(under).toBeGreaterThanOrEqual(0);
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from/);
+});
+
 test('@smoke "Use new name" says so when the browser has no room, and rewrites nothing it could not undo', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
@@ -910,3 +976,116 @@ test('@smoke a photo the browser cannot draw shows our placeholder, not the brow
 	await settled(dialog);
 	await dialog.screenshot({ path: process.env.PLACEHOLDER_SHOT_DIALOG ?? 'test-results/placeholder-dialog.png' });
 });
+
+// THE PICTURE STAYS PUT WHILE THE FIELDS SCROLL (the owner, iPhone, 2026-12-14). The details dialog used to scroll its
+// picture away with the fields, so on a phone it left the screen, more so with the keyboard up. Now it is pinned at the top
+// of the scroll area, the way Compose pins its live preview: the whole picture, in a frame capped at a third of the window's
+// height that shrinks to the picture's shape ("Whole, but shorter", the owner, 2026-12-14). Tapping it opens it full screen.
+// The oracle is the picture's box before and after the fields scroll to their end.
+// Short screens, so the fields have somewhere to scroll: 390x500 is a phone with its keyboard up. Each runs in Chromium
+// (desktop) and, at 390, in real WebKit (webkit-phone: the desktop project drops a `@webkit-*` title, so two copies).
+for (const engine of ['', ' @webkit-phone'])
+	for (const [width, height] of [
+		[1440, 420],
+		[820, 440],
+		[390, 500],
+	] as const)
+	test(`the details dialog keeps its whole picture in view, a third of the window at most, while its fields scroll, at ${width}x${height}${engine}`, async ({ page }, info) => {
+		test.skip(info.project.name !== (engine ? 'webkit-phone' : 'desktop'), 'sets its own three widths; one copy per engine');
+		// The iPhone profile keeps its phone chrome at any width, so its copy runs at the phone's own width only.
+		test.skip(!!engine && width !== 390, 'the iPhone copy runs at 390 only');
+		await gotoStudio(page);
+		await page.setViewportSize({ width, height });
+		await openLibraryImages(page, width);
+		await addPhoto(page, 'Harbour.png');
+		await page.locator('[data-media-card="harbour"]').getByRole('button', { name: 'Details for harbour' }).click();
+		const dialog = page.locator('[data-media-detail="harbour"]');
+		// Found by what a person sees, the picture itself, so the same steps read the old dialog and the new one.
+		const picture = dialog.locator('img').first();
+		await expect(picture).toBeVisible();
+		// Measured once the dialog's opening zoom has finished, or the first box is taken mid-scale.
+		await motionSettled(page, '[role="dialog"]');
+		const before = await picture.boundingBox();
+		if (!before) throw new Error('the picture has no box');
+		// A third of the window at most, and the whole picture: drawn at its own shape (Harbour.png is wider than tall).
+		expect(before.height, 'the picture takes a third of the window at most').toBeLessThanOrEqual(height / 3 + 1);
+		const natural = await picture.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight);
+		expect(before.width / before.height, 'the whole picture, uncropped and unstretched').toBeCloseTo(natural, 1);
+		// No side bars: the frame hugs the picture, so it is the picture's width plus its 1 px border on each side.
+		const frame = await dialog.locator('[data-media-detail-zoom]').boundingBox();
+		if (!frame) throw new Error('the frame has no box');
+		expect(frame.width - before.width, 'the frame shrinks to the picture, no side bars').toBeLessThanOrEqual(3);
+		// Scroll the fields to their end, as a person reaching Date taken or From the file does. The scroll area is the
+		// picture's nearest ancestor that scrolls.
+		const moved = await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (!el) return 0;
+			const from = el.scrollTop;
+			el.scrollTop = el.scrollHeight;
+			return el.scrollTop - from;
+		});
+		expect(moved, 'witness: the fields scrolled, so the test exercises the pin').toBeGreaterThan(0);
+		await expect.poll(async () => (await picture.boundingBox())?.y, { message: 'the picture stays where it was' }).toBeCloseTo(before.y, 0);
+		const after = await picture.boundingBox();
+		if (!after) throw new Error('the picture has no box after the scroll');
+		expect(after.height, 'the picture keeps its size').toBeCloseTo(before.height, 0);
+		// Nothing scrolled under it shows through: the point at the picture's center is the picture.
+		const onTop = await picture.evaluate((img) => {
+			const r = img.getBoundingClientRect();
+			return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === img;
+		});
+		expect(onTop, 'the picture is on top of the fields that scroll under it').toBe(true);
+		// Focus brings a field into view BELOW the picture, not under it: back at the top, focus the last field.
+		const pictureBottom = after.y + after.height;
+		await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (el) el.scrollTop = 0;
+		});
+		const name = dialog.getByLabel('Name', { exact: true });
+		await name.focus();
+		await expect.poll(async () => (await name.boundingBox())?.y ?? 0, { message: 'the focused field is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
+		// And the way back up: from the end, focus the first field. It must come in below the picture, not under it.
+		await picture.evaluate((img) => {
+			let el: HTMLElement | null = img.parentElement;
+			while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+			if (el) el.scrollTop = el.scrollHeight;
+		});
+		const description = dialog.getByLabel('Description', { exact: true });
+		await description.focus();
+		await expect.poll(async () => (await description.boundingBox())?.y ?? 0, { message: 'the field focused on the way up is below the picture' }).toBeGreaterThanOrEqual(pictureBottom - 1);
+	});
+
+// TAP THE PICTURE TO SEE IT FULL SCREEN (the owner, 2026-12-14, "Whole, but shorter": "Tap it to see it full screen"). The
+// pinned frame is small on purpose; a tap shows the picture as large as the screen allows, and a tap closes it again with the
+// details as they were. Phone width, Chromium by touch-sized viewport and real WebKit.
+for (const engine of ['', ' @webkit-phone'])
+	test(`tapping the details picture opens it full screen, and a tap brings the details back${engine}`, async ({ page }, info) => {
+		test.skip(info.project.name !== (engine ? 'webkit-phone' : 'desktop'), 'one copy per engine');
+		await gotoStudio(page);
+		await page.setViewportSize({ width: 390, height: 700 });
+		await openLibraryImages(page, 390);
+		await addPhoto(page, 'Harbour.png');
+		await page.locator('[data-media-card="harbour"]').getByRole('button', { name: 'Details for harbour' }).click();
+		const dialog = page.locator('[data-media-detail="harbour"]');
+		await motionSettled(page, '[role="dialog"]');
+		const description = dialog.getByLabel('Description', { exact: true });
+		await description.fill('Boats at dawn');
+		const small = await dialog.locator('[data-media-detail-zoom] img').boundingBox();
+		if (!small) throw new Error('the picture has no box');
+		await dialog.getByRole('button', { name: 'Show the picture full screen' }).click();
+		const full = page.locator('[data-media-detail-full]');
+		await expect(full).toBeVisible();
+		await motionSettled(page, '[data-media-detail-full]');
+		const big = await full.locator('img').boundingBox();
+		if (!big) throw new Error('the full-screen picture has no box');
+		// As large as the screen allows: the full width at 390 for a picture wider than tall, and larger than the pinned one.
+		expect(big.width, 'full screen fills the width').toBeGreaterThanOrEqual(388);
+		expect(big.height, 'larger than the pinned picture').toBeGreaterThan(small.height);
+		await full.click();
+		await expect(full).toBeHidden();
+		// The details are still open, with what was typed.
+		await expect(dialog).toBeVisible();
+		await expect(description).toHaveValue('Boats at dawn');
+	});

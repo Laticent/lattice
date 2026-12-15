@@ -488,6 +488,60 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(await b.decks.readDeck('d')).toBe('again\n');
 	});
 
+	/** Bring a deleted deck back from the vault's Trash, as a Trash list will: deck.md first, so a deck made again at that
+	 *  id refuses the whole restore (`exists`) before any old doc file lands in its folder; then every doc file its delete
+	 *  put in the Trash (bookkeeping removes erase, so nothing else there has a `purgeAt`). */
+	async function restoreDeck(d: Dev, id: string) {
+		await d.vault.restore(`Decks/${id}.md`);
+		const all = await d.vault.list(`.lattice/decks/${id}`, { recursive: true, tombstones: true });
+		const docs = all.filter((e) => e.purgeAt !== undefined);
+		for (const e of docs) await d.vault.restore(e.path);
+		return 1 + docs.length;
+	}
+
+	it('a deck restored from the Trash after its delete reached Drive comes back on every device, and its tombstone goes', async () => {
+		const { drive, clock, a, b } = await pair(lines('keep me'));
+		await a.decks.remove('d');
+		await run(clock, a);
+		await run(clock, b);
+		expect(await b.decks.readDeck('d')).toBeNull();
+		expect(mdOf(drive)).toBeUndefined();
+		// Restored on a: a new revision of each file, so sync sends the deck up again as new files and trashes the tombstone.
+		expect(await restoreDeck(a, 'd')).toBeGreaterThan(1);
+		expect(await a.decks.readDeck('d')).toBe('keep me\n');
+		await run(clock, a);
+		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(false);
+		expect(mdOf(drive)).toBeDefined();
+		await run(clock, b);
+		expect(await b.decks.fullText('d')).toBe('keep me\n');
+		// And it is a deck like any other again: an edit on b reaches a.
+		await edit(b, 'd', (t) => `${t}and this\n`);
+		await b.decks.promoteAll();
+		await run(clock, b);
+		await run(clock, a);
+		expect(await a.decks.fullText('d')).toBe(lines('keep me', 'and this'));
+	});
+
+	it('a restore never overwrites: a deck made again at the same id since the delete keeps its own text', async () => {
+		const { clock, a, b } = await pair(lines('first'));
+		await a.decks.remove('d');
+		await run(clock, a);
+		await run(clock, b);
+		// b makes a new deck at the same id, which reaches a; a's Trash still holds the old one.
+		await b.decks.save('d', '', 'second\n');
+		await b.decks.promoteAll();
+		await run(clock, b);
+		await run(clock, a);
+		expect(await a.decks.fullText('d')).toBe('second\n');
+		const inTrash = async () => (await a.vault.list('.lattice/decks/d', { recursive: true, tombstones: true })).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
+		const before = await inTrash();
+		expect(before.length).toBeGreaterThan(0);
+		await expect(restoreDeck(a, 'd')).rejects.toMatchObject({ code: 'exists' });
+		expect(await a.decks.fullText('d')).toBe('second\n');
+		// No old doc file came back into the new deck's folder: every one is still in the Trash.
+		expect(await inTrash()).toEqual(before);
+	});
+
 	it('is not Synced while an edit waits in a pending file', async () => {
 		const { clock, a } = await pair(lines('x'));
 		expect(a.engine.status().phase).toBe('synced');

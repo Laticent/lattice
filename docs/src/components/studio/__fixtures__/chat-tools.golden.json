@@ -7,7 +7,8 @@
 			"read_slides",
 			"preview_speech",
 			"find_text",
-			"check_deck"
+			"check_deck",
+			"suggest_feedback"
 		],
 		"talk+library": [
 			"read_component",
@@ -17,6 +18,7 @@
 			"preview_speech",
 			"find_text",
 			"check_deck",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset"
 		],
@@ -28,7 +30,8 @@
 			"preview_speech",
 			"find_text",
 			"check_deck",
-			"render_slide"
+			"render_slide",
+			"suggest_feedback"
 		],
 		"talk+pictures+library": [
 			"read_component",
@@ -39,6 +42,7 @@
 			"find_text",
 			"check_deck",
 			"render_slide",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset"
 		],
@@ -57,7 +61,8 @@
 			"set_theme",
 			"set_finish",
 			"chart_from_data",
-			"create_deck"
+			"create_deck",
+			"suggest_feedback"
 		],
 		"review+library": [
 			"read_component",
@@ -75,6 +80,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -95,7 +101,8 @@
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
-			"create_deck"
+			"create_deck",
+			"suggest_feedback"
 		],
 		"review+pictures+library": [
 			"read_component",
@@ -114,6 +121,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -133,7 +141,8 @@
 			"set_theme",
 			"set_finish",
 			"chart_from_data",
-			"create_deck"
+			"create_deck",
+			"suggest_feedback"
 		],
 		"auto+library": [
 			"read_component",
@@ -151,6 +160,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -171,7 +181,8 @@
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
-			"create_deck"
+			"create_deck",
+			"suggest_feedback"
 		],
 		"auto+pictures+library": [
 			"read_component",
@@ -190,6 +201,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -381,6 +393,27 @@
 				"parameters": {
 					"type": "object",
 					"properties": {}
+				}
+			}
+		},
+		"suggest_feedback": {
+			"type": "function",
+			"function": {
+				"name": "suggest_feedback",
+				"description": "When the person wants to send feedback to the Lattice team (a bug in Lattice or the Studio, a feature request, praise or a complaint about the app), use this to tell them how: it opens nothing and sends nothing; you then tell them to type /feedback. Never use it for feedback on their deck, slides, writing or talk: answer that yourself.",
+				"parameters": {
+					"type": "object",
+					"properties": {
+						"summary": {
+							"type": "string",
+							"maxLength": 2000,
+							"description": "Their feedback in their own words, one short line, for them to bring to /feedback."
+						}
+					},
+					"required": [
+						"summary"
+					],
+					"additionalProperties": false
 				}
 			}
 		},
@@ -857,6 +890,7 @@
 		"chart_from_data": "draft",
 		"render_slide": "read",
 		"create_deck": "act",
+		"suggest_feedback": "read",
 		"list_assets": "read",
 		"view_asset": "read",
 		"caption_asset": "draft"
@@ -887,6 +921,7 @@
 		"chart_from_data": "Building a chart…",
 		"render_slide": "Looking at the slide…",
 		"create_deck": "Drafting a new deck…",
+		"suggest_feedback": "Finding how to send feedback…",
 		"list_assets": "Searching the Library…",
 		"view_asset": "Looking at photos…",
 		"caption_asset": "Saving photo captions…"

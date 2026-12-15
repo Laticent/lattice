@@ -23,7 +23,7 @@ Last slide of every deck. Restates the takeaway or call-to-action. Drops the pag
 ### Variant decision rule
 
 - **default (no modifier).** A single-sentence takeaway or call-to-action closes the deck — the common case.
-- **`qr`.** The audience should leave with a scannable link (docs URL, contact card) rather than just a text call-to-action.
+- **`qr`.** The audience should leave with a scannable link (docs URL, contact card) rather than just a text call-to-action. The code has one place on every closing: on a wide slide a fixed dock at the right, centered on the slide's height, with the copy beside it; on a square, tall or strip slide it stacks under the copy, above the footer. Every cover composition keeps its own layout beside it. A copy that does not fit above the code on a narrow slide moves its message to a page of its own, and the eyebrow, heading and code stay together on the cover.
 - **`index`.** The closing is a reference/see-also list of multiple next steps or resources, not a single takeaway sentence. On a square, tall or strip slide its rows read at body size, not lede size: five two-line rows at lede size ran past the footer on a phone square. It is the one closing that splits: a list that still does not fit becomes an accent cover and its rows over as many pages as they need (`split.onlyVariant`). Any other closing stays one slide, however long.
 - **`spectrum`.** `title` also carries `spectrum` — closes the bookend pair with the same generated gradient bar, echoing the deck's own multi-step color story one last time.
 - **`cover-masthead`.** A heavy rule over the title, set left: the editorial cover. Usually set deck-wide with `cover-layout: masthead`, so the front cover matches.
@@ -39,6 +39,7 @@ Last slide of every deck. Restates the takeaway or call-to-action. Drops the pag
 - **Eyebrow written as bold or plain text instead of inline code.** The eyebrow match is `h2 + p:has(> code:only-child)` — wrap it in backticks immediately after the heading; without the code span it falls through to the general italic subtitle rule instead of the eyebrow lifted above the heading.
 - **The subtitle paragraph is authored before the eyebrow paragraph instead of after it.** The eyebrow match is an immediate-next-ELEMENT-sibling selector (`h2 + p:has(> code:only-child)`) — keep the source order heading → eyebrow → subtitle.
 - **In the `index` variant, the leading reference key isn't wrapped in inline code, e.g. `docs — the component catalog` instead of leading with a backtick-wrapped key.** The `index` variant's mono reference-key styling (`section.closing.index :is(ul,ol) li code`) only applies to an actual `<code>` element — wrap the leading key in backticks so it renders as a mono chip, not plain text.
+- **A `qr` closing with a long heading and a subtitle on a wide slide at `venue: hall`, or with `cover-poster` on a square.** The dock takes about a quarter of the slide's width, and the code never shrinks below its venue floor, so a three-line heading plus a subtitle overflows at hall and the export reports it. Keep a `qr` closing to a short heading and the caption, or drop the subtitle.
 - **A `> …` key insight or a below-note on this slide.** Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up.
 
 ## When to use
@@ -90,8 +91,6 @@ Scan to take the deck with you.
 `closing qr`
 
 ## Leave a scannable takeaway behind.
-
-The payload bullet renders as a QR code sized for the back row.
 
 - https://laticent.io/components/closing
 - Scan to open `caption`

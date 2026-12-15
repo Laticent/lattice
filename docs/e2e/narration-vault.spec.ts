@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, gotoStudio, test } from './studio-fixture';
+import { vaultRecords } from './vault-index';
 
 // NARRATION AUDIO LIVES IN THE STORAGE VAULT (vault slice 2b, design §10 slice 2 of
 // engineering/decisions/2026-11-22-local-first-drive-storage.md; as built:
@@ -87,19 +88,7 @@ async function whereClips(page: Page): Promise<Record<string, string>> {
 
 /** Live files under `Library/Audio/` in the vault's index. */
 async function vaultAudioFiles(page: Page): Promise<string[]> {
-	return page.evaluate(async () => {
-		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
-		});
-		const recs = await new Promise<Array<{ path: string; deleted?: boolean }>>((res) => {
-			const q = db.transaction('entries').objectStore('entries').getAll();
-			q.onsuccess = () => res(q.result);
-		});
-		db.close();
-		return recs.filter((r) => r.path.startsWith('Library/Audio/') && !r.deleted).map((r) => r.path);
-	});
+	return (await vaultRecords(page)).filter((r) => r.path.startsWith('Library/Audio/') && !r.deleted).map((r) => r.path);
 }
 
 /** Many clips, so the boot move runs long enough for a second tab, or a close, to land inside it. */

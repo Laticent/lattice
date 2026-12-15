@@ -17,7 +17,9 @@
  * `media-store.ts`), and stores an ArrayBuffer fine. So `put` tries the Blob and, on that refusal, stores
  * the bytes as a buffer; `get` hands back a Blob either way.
  */
+
 import type { BlobStore } from './backing';
+import { openVaultDb } from './idb-open';
 import { VaultError } from './types';
 
 export const VAULT_BLOB_DB = 'lattice-vault-blobs';
@@ -54,21 +56,12 @@ export function idbBlobs(name: string = VAULT_BLOB_DB, idb: IDBFactory = indexed
 	const stored = { blob: 0, buffer: 0 };
 	const db = () => {
 		if (closed) return Promise.reject(new VaultError('unavailable', 'vault: the blob store is closed'));
-		dbp ??= new Promise<IDBDatabase>((resolve, reject) => {
-			const open = idb.open(name, 1);
-			open.onupgradeneeded = () => {
-				open.result.createObjectStore(BLOBS, { keyPath: 'sha' });
+		dbp ??= openVaultDb(idb, name, (d) => d.createObjectStore(BLOBS, { keyPath: 'sha' }), 'blob store').then((d) => {
+			d.onversionchange = () => {
+				d.close();
+				dbp = null;
 			};
-			open.onsuccess = () => {
-				const d = open.result;
-				d.onversionchange = () => {
-					d.close();
-					dbp = null;
-				};
-				resolve(d);
-			};
-			open.onerror = () => reject(open.error);
-			open.onblocked = () => reject(new VaultError('unavailable', 'vault: the blob store is blocked by another tab'));
+			return d;
 		});
 		dbp.catch(() => {
 			dbp = null;
