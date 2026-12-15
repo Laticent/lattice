@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-15T21:27:52Z
+updated: 2026-12-15T21:30:21Z
 budget: 1 agent run (Opus), the card grader, approved by the owner via the command center
 goal: land
 waits_on: none
@@ -35,9 +35,9 @@ None.
    - evidence: the CI run and the precheck output
    - verify: `gh api repos/laticent/lattice/commits/<sha>/check-runs`
 2. **P2 · Card: one checker, low effort; real-Drive row UNVERIFIED**
-   - why: the owner merges on the card and runs real Drive after the 2026-12-20 12:00 UTC reset
+   - why: the owner merges on it; real Drive runs after the reset
    - where: PR #4203
-   - done when: the card is on the PR and the command center has `card ready #4203 <sha>`
+   - done when: card on the PR, `card ready` sent
    - evidence: the card comment
    - verify: read the PR comments
 
