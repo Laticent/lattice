@@ -10,7 +10,7 @@ tags:
   - area:studio
 line: tab-sync
 state: working
-updated: 2026-12-15T07:34:47Z
+updated: 2026-12-15T12:11:16Z
 budget: 0 agent runs (Opus)
 goal: a tab always shows another tab's save of the open deck
 waits_on: none
