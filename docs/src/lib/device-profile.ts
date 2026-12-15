@@ -292,6 +292,36 @@ export function readSignals(env: BrowserEnv): DeviceSignals {
 	};
 }
 
+/** What Chromium and WebKit answer for `RENDERER` when they mask it; the real string is behind `WEBGL_debug_renderer_info`. */
+const MASKED_RENDERER = /^webkit webgl$/i;
+
+/** The slice of a WebGL context `readWebglRenderer` touches, so a test can pass a fake. */
+export interface WebglProbe {
+	readonly RENDERER: number;
+	getParameter(pname: number): unknown;
+	getExtension(name: string): unknown;
+}
+
+/**
+ * THE RENDERER STRING, WITHOUT A WORD IN THE CONSOLE (owner report, 2026-12-14: the Studio logged two Firefox
+ * warnings on every load from this probe). Measured in Firefox 159 and Chromium 158:
+ *
+ *   - Firefox answers `RENDERER` with the unmasked (sanitized) string already, and asking for
+ *     `WEBGL_debug_renderer_info` logs "WEBGL_debug_renderer_info is deprecated in Firefox… Please use RENDERER".
+ *     So read `RENDERER` first and ask for the extension only when the answer is the mask (Chromium, WebKit).
+ *   - `WEBGL_lose_context.loseContext()` frees the context at once, and in Firefox it logs "WebGL context was lost."
+ *     Chromium frees it silently. So release where the release is silent, the engines that masked; in Firefox the
+ *     1x1 context is dropped with the canvas and the garbage collector frees it: one context, once per page load.
+ */
+export function readWebglRenderer(gl: WebglProbe): string {
+	const plain = gl.getParameter(gl.RENDERER);
+	if (typeof plain === 'string' && plain && !MASKED_RENDERER.test(plain)) return plain;
+	const ext = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null;
+	const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : plain;
+	(gl.getExtension('WEBGL_lose_context') as { loseContext(): void } | null)?.loseContext();
+	return typeof r === 'string' ? r : '';
+}
+
 /** The real browser as a `BrowserEnv`. Only called in the app, never from a unit test. */
 export function browserEnv(win: Window & typeof globalThis): BrowserEnv {
 	return {
@@ -310,12 +340,11 @@ export function browserEnv(win: Window & typeof globalThis): BrowserEnv {
 		},
 		webglRenderer: () => {
 			try {
-				const gl = win.document.createElement('canvas').getContext('webgl');
+				const canvas = win.document.createElement('canvas');
+				canvas.width = canvas.height = 1; // the smallest backing store a context can have
+				const gl = canvas.getContext('webgl');
 				if (!gl) return null;
-				const ext = gl.getExtension('WEBGL_debug_renderer_info');
-				const r = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-				gl.getExtension('WEBGL_lose_context')?.loseContext();
-				return typeof r === 'string' ? r : '';
+				return readWebglRenderer(gl);
 			} catch {
 				return null;
 			}

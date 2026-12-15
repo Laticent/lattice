@@ -5,7 +5,7 @@
  *
  * Messages in: `Request`. Messages out: `Response`, one per request, in the order the calls finish.
  */
-import { type Request, type Response, TokenError } from './protocol';
+import { DRIVE_REPLY_HEADERS, type DriveReply, type Request, type Response, TokenError } from './protocol';
 import { TokenCore } from './token-core';
 
 // Typed by hand, as the vault's worker is: a webworker lib reference would retype every global in the docs program.
@@ -29,6 +29,19 @@ async function run(m: Request): Promise<{ value: unknown; transfer: Transferable
 		}
 		case 'signout':
 			return { value: await core.signOut(), transfer: [] };
+		case 'drive': {
+			// TokenCore.drive keeps the rules: only the Drive operations sync uses, only for the expected account, and the
+			// token only ever on Google's API host. The reply crosses back without its token-bearing request.
+			const res = await core.drive(m.path, { method: m.method, headers: m.headers, body: m.body ?? undefined });
+			const headers: [string, string][] = [];
+			for (const h of DRIVE_REPLY_HEADERS) {
+				const v = res.headers.get(h);
+				if (v !== null) headers.push([h, v]);
+			}
+			const body = await res.arrayBuffer();
+			const value: DriveReply = { status: res.status, headers, body };
+			return { value, transfer: [body] };
+		}
 		case 'drop':
 			core.drop();
 			return { value: core.status(), transfer: [] };

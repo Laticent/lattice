@@ -76,13 +76,14 @@ async function readVaultFile(path) {
   }
 }
 
-/** Remove clip files; a file already gone, or no vault, is not an error. */
+/** Remove clip files; a file already gone, or no vault, is not an error. A cache eviction erases at once: a clip
+ *  never goes to the vault's Trash, or evicting would not free the space the cache's budget promises. */
 async function removeVaultFiles(paths) {
   if (!paths.length) return;
   const seam = await vaultSeam();
   const vault = seam ? await seam.vault().catch(() => null) : null;
   if (!vault) return;
-  for (const p of paths) await vault.remove(p).catch(() => {});
+  for (const p of paths) await vault.remove(p, { trash: false }).catch(() => {});
 }
 
 
@@ -778,13 +779,13 @@ export async function moveClipsIntoVault(seam) {
       if (stored.byteLength !== want.size || (await seam.sha256(stored)) !== want.sha) throw new Error('the vault stored different bytes');
       const outcome = await swapIn(db, key, want, path);
       if (outcome === 'swapped') report.moved++;
-      else if (outcome === 'changed') await vault.remove(path).catch(() => {});
+      else if (outcome === 'changed') await vault.remove(path, { trash: false }).catch(() => {});
     } catch {
       // The clip keeps its bytes in `clips` and still plays. Its file goes, unless a row names it.
       report.failed++;
       if (path) {
         const named = await read(db, META, (meta) => meta.get(key)).catch(() => null);
-        if (named?.vault !== path) await vault.remove(path).catch(() => {});
+        if (named?.vault !== path) await vault.remove(path, { trash: false }).catch(() => {});
       }
     }
   }
@@ -844,7 +845,7 @@ export async function moveClipsOutOfVault(seam) {
         };
       });
       if (!back) continue;
-      await vault.remove(path).catch(() => {});
+      await vault.remove(path, { trash: false }).catch(() => {});
       report.movedBack++;
     } catch {
       report.failed++;

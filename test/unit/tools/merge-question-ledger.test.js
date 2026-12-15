@@ -49,3 +49,36 @@ test('--answered refuses a ledger that is not an object, skips a null entry, and
   assert.equal(mq.cli(['--ledger', 'x.json', '--dry-run', '--answered', '1'], io('{}')), 0);
   assert.equal(writes, 1, '--dry-run wrote the ledger');
 });
+
+test('owner-tested and raise-failed re-ask once at the same head and level, then never (picks 1A, 6A)', () => {
+  for (const reask of ['owner-tested', 'raise-failed']) {
+    const answered = mq.markAnswered([3811], mq.recordAsked([PR], {}, T0));
+    const later = ms(T0) + 10 * mq.PENDING_MS;
+    assert.equal(mq.filterAsked([PR], answered, later).ask.length, 0, 'the failing arm: no reason, no re-ask');
+    assert.equal(mq.filterAsked([{ ...PR, reask: 'bogus' }], answered, later).ask.length, 0, 'an unknown reason is no reason');
+    const again = mq.filterAsked([{ ...PR, reask }], answered, later);
+    assert.equal(again.ask.length, 1, reask);
+    const twice = mq.markAnswered([3811], mq.recordAsked(again.ask, answered, T0));
+    assert.equal(twice['#3811@abcdef1'].reasked, true);
+    assert.equal(mq.filterAsked([{ ...PR, reask }], twice, later).ask.length, 0, `${reask}: only once`);
+    // A pending re-ask still blocks while the dialog may be open.
+    const pending = mq.recordAsked(again.ask, answered, T0);
+    assert.equal(mq.filterAsked([{ ...PR, reask }], pending, ms(T0) + 60_000).ask.length, 0);
+  }
+});
+
+test('CLI: an unknown reask value is refused', () => {
+  const errs = [];
+  const code = mq.cli(['--dry-run', JSON.stringify([{ ...PR, reask: 'please' }])], { readFile: () => '{}', err: (m) => errs.push(m), out: () => {} });
+  assert.equal(code, 2);
+  assert.match(errs.join('\n'), /"reask": "please"/);
+});
+
+test('a re-ask spent at one level does not carry to a new level on the same head', () => {
+  const later = ms(T0) + 10 * mq.PENDING_MS;
+  let l = mq.markAnswered([3811], mq.recordAsked([{ ...PR, level: 'HIGH' }], {}, T0));
+  l = mq.markAnswered([3811], mq.recordAsked([{ ...PR, level: 'HIGH', reask: 'raise-failed' }], l, T0));
+  l = mq.markAnswered([3811], mq.recordAsked([PR], l, T0));
+  assert.equal(l['#3811@abcdef1'].reasked, undefined);
+  assert.equal(mq.filterAsked([{ ...PR, reask: 'owner-tested' }], l, later).ask.length, 1);
+});

@@ -54,7 +54,7 @@
   "test/unit/cli/css-modules.test.js": 3,
   "test/unit/cli/decisions-index.test.js": 0.7,
   "test/unit/cli/docs-portal-merge-race.test.js": 1.5,
-  "test/unit/cli/export-media-addresses.test.js": 7.5,
+  "test/unit/cli/export-media-addresses.test.js": 13.5,
   "test/unit/cli/fence-door-data.test.js": 0.3,
   "test/unit/cli/gotchas-index.test.js": 0.7,
   "test/unit/cli/inline-fields-contract.test.js": 0.1,

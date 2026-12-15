@@ -341,6 +341,17 @@ const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
 /** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
 const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 
+/** Load `deck` into a fresh Studio and open the Share sheet on one row (a `SHARE_EXPORTS` row): the options step before any
+ *  download, for a spec that sets switches between the two clicks. */
+export async function openShareRow(page: Page, deck: string, row: RegExp): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: row }).click();
+	return dialog;
+}
+
 export function livePreview(page: Page): FrameLocator {
 	return page.frameLocator(LIVE_PREVIEW);
 }
@@ -485,12 +496,31 @@ export async function openShowMe(page: Page): Promise<void> {
 	else await page.getByRole('menuitem', { name: 'Show me' }).click();
 }
 
+/**
+ * Close the Settings window, and on a phone the ☰ drawer it came from, so the Studio is in front again. Settings is a
+ * child of the phone drawer since 2026-12-12: closing it brings the drawer back (StudioShell `drawerChildOpen`), so a
+ * single Escape leaves the drawer over the header.
+ */
+export async function closeSettings(page: Page): Promise<void> {
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	// A CSS query, not a role one: the header is aria-hidden behind Settings, but the phone's ☰ is still drawn there.
+	const phone = (await page.locator(`button[aria-label="${CHROME.moreControls}"]`).filter({ visible: true }).count()) > 0;
+	await settings.press('Escape');
+	await expect(settings).toHaveCount(0);
+	if (phone) {
+		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
+		await expect(drawer).toBeVisible();
+		await drawer.press('Escape');
+	}
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 /** Pick a Studio theme by its label in Settings › Appearance, the theme's one home (2026-12-13). Closes Settings. */
 export async function pickTheme(page: Page, label: string): Promise<void> {
 	await openSettings(page);
 	await settingsSection(page, 'Appearance');
 	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: new RegExp(`^${label}`) }).first().click();
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 }
 
 /** Set light or dark from the ☰ menu's footer pair (the phone drawer's pinned footer). Closes the menu after. */

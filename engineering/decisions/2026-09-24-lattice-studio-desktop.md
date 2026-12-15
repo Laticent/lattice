@@ -295,7 +295,7 @@ and needs the owner's export sign-off.
   replace all in one undo step. Slides Compose has locked are searched but never edited, and
   the bar says how many matches it skipped. Both editors render one bar, `find-bar.tsx`.
 - **Print.** `export/print-sheets.js` lays out the PDF's slide images on the same geometry
-  (`nUpCells`, `handoutRegions`) as an HTML page per sheet, and the panel prints it through
+  (`nUpCells`, `handoutRegions`) as an HTML page per sheet, and the panel prints it through *(Superseded 2026-12-14: `handoutRegions` is gone; the handout's layout is `handout-layout.mjs`, #4180.)*
   the hidden frame that 1-up already used.
 
 Checked on the installed Linux `.deb` (Xvfb, WebKitGTK): right-click shows no menu on the

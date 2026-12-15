@@ -92,8 +92,12 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Re-blessed 2026-12-05 (#3562, the THEME 1.0 names): a comment in the inlined player script names the renamed ink,
 // `--on-dark-secondary` -> `--on-bg-inverse-secondary`, 111,669 -> +6 = 111,675 bytes; comment text only, no code or CSS
 // moved (diffed against main's output). Both hosts produce it.
-const GOLDEN_SHA = 'c7f8292ce80b06c18389a1309af95fdf2eca721ebbda992ed1a8e289d684a774';
-const GOLDEN_BYTES = 111675;
+// Re-blessed 2026-12-15 (#4137, the fullscreen guard): the player hides its fullscreen button where the document may not
+// go fullscreen (`document.fullscreenEnabled === false`, WebKit in the --lenses frame). 111,675 -> +221 = 111,896 bytes:
+// the script's CSP hash, a 4-line comment and the one `canFullscreen` expression, nothing else (diffed against main's
+// output). Both hosts produce it.
+const GOLDEN_SHA = 'dd97af67eb80aabf4512c42b164c8ce00844866419297ace785080273e605c1d';
+const GOLDEN_BYTES = 111896;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -158,7 +162,7 @@ export async function pack(data) {
 }
 `,
 	);
-	const WASM_PATH = '/hb-subset.wasm';
+	const WASM_PATH = '/harfbuzz-subset.wasm';
 	const bundle = await esbuild.build({
 		entryPoints: [entry],
 		bundle: true,
@@ -181,7 +185,7 @@ export async function pack(data) {
 			},
 		],
 	});
-	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm'));
+	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'));
 	// A real http origin: `crypto.subtle` (the sha256 cap) exists only in a secure context.
 	const server = http.createServer((req, res) => {
 		if (req.url === WASM_PATH) {

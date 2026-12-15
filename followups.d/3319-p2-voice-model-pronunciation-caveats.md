@@ -36,6 +36,9 @@ where     — 1. a gotcha: engineering/gotchas/ has no voice or TTS topic yet; a
             3. the audit: every model in docs/src/lib/models.config.json `voiceFeatured` and `voiceValue`
                (today kokoro-82m, gemini-3.8-flash, grok-voice-tts-1.0, gemini-3.1-flash-tts-preview,
                orpheus-3b-0.1-ft, mai-voice-2, csm-1b) plus the Gemini direct default gemini-3.8-flash-lite-tts.
+status    — narrowed 2026-12-13 (backlog pass 3): the gotcha and the warning shipped in #3319
+            (`engineering/gotchas/studio-playground.md`, `docs/src/lib/voice-caveats.ts:24`). Left: the listening
+            audit of the other curated voices; the caveat list still has one row.
 done when — the gotcha is written; the Studio shows the warning for every voice the audit finds misreading, and
             no warning for one it does not; the audit table (model × sentence shape → heard) is committed in a
             decision note, with the shapes reused from the P1 item (word last, word first, word alone, word

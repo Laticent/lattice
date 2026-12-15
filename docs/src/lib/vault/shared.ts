@@ -22,6 +22,8 @@ export function pinSharedVault(v: BrowserVault | null | undefined): void {
 
 /** How long after the vault opens its startup scan waits: past the first slide's reads. */
 export const SCAN_AFTER_MS = 10_000;
+/** How often an open tab sweeps the vault's Trash, when idle (core.ts, THE TRASH): purges what passed its 7 days. */
+export const PURGE_EVERY_MS = 60 * 60_000;
 
 export function sharedVault(): Promise<BrowserVault | null> {
 	if (pinned) return pinned;
@@ -33,7 +35,7 @@ export function sharedVault(): Promise<BrowserVault | null> {
 	// the scan has run, and the vault runs the scan itself SCAN_AFTER_MS after it opens, when the browser is idle
 	// (core.ts, A LATER SCAN).
 	vaultP = import('./index')
-		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS }))
+		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS, purgeEveryMs: PURGE_EVERY_MS }))
 		.catch((err) => {
 			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.

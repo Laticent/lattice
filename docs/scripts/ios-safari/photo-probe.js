@@ -97,8 +97,10 @@ async function latticePhotoProbe() {
 		// Escape was the only way here once, and in the iPad simulator one in a run was sometimes never honored (#2961); it is
 		// kept as the last resort, and each way gets a few seconds before the next is tried.
 		const closed = () => !coachOpen() || editorOnTop();
+		// The back button by its name, "Back to Deck", inside the sheet: its visible text, "Deck", is also the phone bar's
+		// Slide & deck caption since #4130, and a match on the text tapped that and opened Deck settings (run 49416086626).
 		for (let i = 0; i < 3 && !closed(); i++) {
-			const back = byText(/^Deck$/);
+			const back = [...document.querySelectorAll('[role="dialog"] button[aria-label="Back to Deck"]')].find(visible);
 			const x = [...document.querySelectorAll('[role="dialog"] button[aria-label="Close"]')].find(visible);
 			if (back) back.click();
 			else if (x && i < 2) x.click();

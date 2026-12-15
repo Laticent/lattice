@@ -4,8 +4,9 @@ description: Why Laticent exists, and what Lattice and lattice.style mean — st
 ---
 
 **Laticent** is structure with taste — the project behind **Lattice**,
-the engine that turns plain Markdown into boardroom-quality decks. Here is
-where it came from, and what *Lattice* means.
+which turns what you write into boardroom-quality decks, starting in the
+Studio, right in your browser. Here is where it came from, and what *Lattice*
+means.
 
 *— Sharmarke Aden, who builds Lattice*
 
@@ -63,8 +64,8 @@ lives.
 
 - **Lattice Style** — the product. Its home is
   [lattice.style](https://lattice.style).
-- **Lattice Studio** — the app you write, design and present in, right in
-  the browser.
-- **Lattice Studio Desktop** — the same Studio as a desktop app (under
-  development), for people who'd rather work outside the browser.
+- **Lattice Studio** — the app you write, design and present in. It runs
+  in your browser today, with nothing to install.
+- **Lattice Studio Desktop** — the same Studio in a native window, on its
+  way for people who'd rather work outside the browser.
 - **Laticent** — the company that makes them.

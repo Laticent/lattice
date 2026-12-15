@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { analyze, partOf, isSeam, structureProblems, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
+const { analyze, partOf, isSeam, structureProblems, unreadModules, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
 
 // Synthetic graphs carry none of the live tree's sanctions, so a run starts with an empty list.
 const run = (g, opts = {}) => analyze(g, { pluginSanctioned: {}, entrySanctioned: {}, requires: new Map(), hostApi: new Map(), ...opts });
@@ -233,6 +233,22 @@ test('a file dependency-cruiser could not read is a problem, not a pass', () => 
   assert.match(structureProblems(run(g)).join('\n'), /read no imports from a file that has some/);
 });
 
+test('a file the cruise does not follow is not unread; a lib/ module with a missed require still is', () => {
+  // A site bundle under docs/src/playground is scanned but not followed (structure.cruise.cjs doNotFollow), so
+  // dependency-cruiser lists it with no edges even though its source imports lib/ modules, as read-along-core does.
+  // The rule reads the source from disk, so the bundle is a real file in the playground, removed afterwards.
+  const rel = `docs/src/playground/unread-${process.pid}.generated.js`;
+  const file = path.join(__dirname, '..', '..', '..', rel);
+  fs.writeFileSync(file, 'import { parseBoundaries } from "../../../lib/core/boundary-parser.mjs";\nexport { parseBoundaries };\n');
+  try {
+    const bundle = { source: rel, dependencies: [] };
+    const door = { source: 'lib/core/boundary-parser.js', dependencies: [] }; // its one require went unlisted
+    assert.deepEqual(unreadModules({ modules: [bundle, door] }), ['lib/core/boundary-parser.js']);
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+});
+
 test('a new folder under docs/src belongs to no part until it is placed on a layer', () => {
   assert.equal(partOf('docs/src/brand-new/x.ts'), null);
   assert.equal(partOf('docs/src/pages/index.astro').name, 'site/pages');
@@ -380,7 +396,7 @@ test('the live manifests: every hostApi entry is a file in its plugin folder', (
 // ignore rules for these paths, so the test runs on the code alone and not on the machine's git (HARD RULE #32).
 test('an unresolved import fails, and names a missing build-made bundle as unbuilt', () => {
   const { unresolvedProblem } = require('../../../tools/structure.js');
-  const ignored = (target) => /^docs\/src\/playground\/[^/]+\.generated\.js$/.test(target) || ['lib/core/dagre-bundle.generated.js', 'lib/core/callout-browser-bundle.generated.js', 'lib/export/picture-callouts-page.generated.js'].includes(target);
+  const ignored = (target) => /^docs\/src\/playground\/[^/]+\.generated\.js$/.test(target) || ['lib/core/dagre-bundle.generated.js', 'lib/core/callout-browser-bundle.generated.js', 'lib/export/picture-callouts-page.generated.js', 'lib/export/anima-player-bundle.generated.mjs', 'lib/export/chart-reveal-player-bundle.generated.mjs', 'lib/export/guide-player-bundle.generated.mjs', 'lib/export/speech-projection-bundle.generated.mjs'].includes(target);
   const r = run(graph([['lib/core/a.js', []]]));
   assert.equal(structureProblems({ ...r, unresolved: ['lib/core/a.js -> ./no-such-file.js'] }).length, 1, 'still one problem per unresolved import');
   for (const u of [

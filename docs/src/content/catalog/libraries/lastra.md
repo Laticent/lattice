@@ -83,6 +83,7 @@ const jpeg = encodeJpeg(small, 1280, 800, 90);
 | --- | --- |
 | `readImage(bytes)` · `displaySize(info)` | Format, stored size, transparency hint and turn; the painted size |
 | `orientationAgreed(bytes)` | Whether Chromium, Firefox and WebKit all apply that turn |
+| `jpegQuality(bytes)` | The quality a JPEG was saved at, 1 to 100, from its quantization table |
 | `cleanerFor(mime)` · `cleanAsync(mime, bytes)` | The file without its metadata, by an allow-list of blocks |
 | `decodeJpeg` · `decodePng` (from `/decode`) | RGBA pixels, with limits and an abort signal |
 | `lanczosResize(src, sw, sh, dw, dh)` | The pixels at a new size, Lanczos-3 |

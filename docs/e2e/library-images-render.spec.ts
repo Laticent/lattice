@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, pressNotice, setEditorContent, test } from './studio-fixture';
 
 // `asset:<name>` renders in the live preview, on the real Studio
 // (engineering/decisions/2026-10-12-library-media-assets.md §2).
@@ -36,7 +36,7 @@ async function addPng(page: Page, name: string, size: { w: number; h: number; co
 	await expect(dialog).toHaveCount(0);
 }
 
-test('@smoke a Library photo paints in the live preview, and deleting it falls back to the stand-in @crosswidth @webkit-tablet @gecko', async ({ page }, testInfo) => {
+test('@smoke a Library photo paints in the live preview, and deleting it falls back to the stand-in @crosswidth @webkit-tablet @gecko @journey-10', async ({ page }, testInfo) => {
 	test.slow();
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -70,18 +70,19 @@ test('@smoke a Library photo paints in the live preview, and deleting it falls b
 	// and not show a broken-image icon.
 	await setEditorContent(page, '# Library photo\n\n![A green probe](asset:probe-photo)\n');
 	await expect(livePreview(page).locator('img[alt="A green probe"]').first()).toHaveAttribute('src', /^blob:/, { timeout: 30_000 });
-	// A deck uses it, so the delete asks once more, naming the damage. Playwright dismisses a dialog nobody
-	// answers, which would keep the photo, so this one is answered and its wording checked.
-	const asked: string[] = [];
-	page.on('dialog', (d) => {
-		asked.push(d.message());
-		void d.accept();
-	});
-	await page.locator('[data-media-card="probe-photo"]').getByRole('button', { name: 'Delete probe-photo' }).click();
-	await page.locator('[data-media-card="probe-photo"]').getByRole('button', { name: /Confirm delete probe-photo/ }).click();
-	await expect(page.locator('[data-media-card="probe-photo"]')).toHaveCount(0);
-	expect(asked).toHaveLength(1);
-	expect(asked[0]).toMatch(/1 deck use “probe-photo”.*placeholder/);
+	// A deck uses it. One tap deletes with no question; the toast names the damage and offers Undo
+	// (design/editorial.md §Studio buttons that commit).
+	const card = page.locator('[data-media-card="probe-photo"]');
+	await card.getByRole('button', { name: 'Delete probe-photo' }).click();
+	await expect(card).toHaveCount(0);
+	expect((await expectNotice(page, 'Deleted probe-photo.')).description).toMatch(/1 deck will show a placeholder/);
+	// Undo inside the window: the card comes back and the deck still shows the photo.
+	await pressNotice(page, 'Deleted probe-photo.');
+	await expect(card).toHaveCount(1);
+	await expect(livePreview(page).locator('img[alt="A green probe"]').first()).toHaveAttribute('src', /^blob:/);
+	// Delete again and let the window end: the deck falls back to the placeholder.
+	await card.getByRole('button', { name: 'Delete probe-photo' }).click();
+	await expect(card).toHaveCount(0);
 	await expect(livePreview(page).locator('img[alt="A green probe"]').first()).toHaveAttribute('src', /^data:image\/svg\+xml/, { timeout: 30_000 });
 	await page.screenshot({ path: testInfo.outputPath('asset-deleted.png') });
 });
