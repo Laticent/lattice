@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-15T11:31:18Z
+updated: 2026-12-15T12:43:39Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-S12 (b1575e8) and S13 (a05ce9b72) are in; main merged in at e3a255364. S13: compose by derived address, `broken`, drift, follow-the-retitle, and the read-only reader-file preview the owner chose (A, 2026-12-15). Demo examples/lens-compose.md; core, Lente, panel and e2e (3 widths) suites green. Next: CI, the route budget, the card.
+S12, S13 and the reader-file preview are in. CI's first build (4e2696395) failed the quality ratchet and the route budget; 0447bd7ff fixes them (one preview frame shared by the chat draft and the reader file, PreviewOverlays out of StudioShell, Fuoco's update split, baseline blessed down only, +1851 B declared). Export renders posted (issuecomment-7733601389). Next: CI green, then the card.
 
 ## Open questions
 None. The owner answered the ❓ (draw the reader's file): recorded on #4136 (issuecomment-7732655078).
