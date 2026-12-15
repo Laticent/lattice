@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: desktop-release
 state: working
-updated: 2026-12-15T11:22:45Z
+updated: 2026-12-15T13:09:03Z
 budget: 3 agent runs (Opus)
 goal: "#4138 prints the signed-off design"
-waits_on: "owner: render sign-off"
+waits_on: CI, checker, card
 unblocks: none
 ---
 
@@ -22,7 +22,7 @@ Design target, from the command center: https://claude.ai/artifact/684Hu7jHtELvg
 Owner picked A (all 12 in #4138). Built at bfdc2ff: nupLayout + notes switch; every Download is the designed PDF. Renders: https://claude.ai/artifact/AbpHsaW1ng7pLh6WtLobTj
 
 ## Open questions
-- Render sign-off, and Print at 1-up without notes: (A) designed PDF in the viewer, or (B) keep the dialog. Sent 2026-12-15.
+- None. Owner signed off the renders and picked A (2026-12-15); de096eae makes Print open the designed PDF for every layout.
 
 ## Next steps, in order
 1. **P1 · Build the designed print grid**
