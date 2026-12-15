@@ -1575,29 +1575,49 @@ function callProbe(id, source, call) {
  */
 async function runJourneysProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
+	const steps = [];
+	const errors = [];
+	// Each stage's steps are kept even when a later stage, or WebDriver itself, fails: a red run names how far it got.
+	const stage = async (prefix, call) => {
+		try {
+			const r = await call();
+			steps.push(...(r?.steps || []).map((s) => ({ ...s, name: prefix ? `${prefix} · ${s.name}` : s.name })));
+			if (!r?.ok) errors.push(r?.error || `${prefix || 'first tab'} failed`);
+			return r ?? { ok: false };
+		} catch (e) {
+			errors.push(`${prefix || 'first tab'}: ${e.message}`);
+			return { ok: false };
+		}
+	};
+	const done = (ua, width) => ({ ok: errors.length === 0 && steps.every((s) => s.pass), error: errors.join('; ') || steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined, ua, width, steps });
 	const run = (call) => callProbe(id, source, call);
-	const opened = await studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe');
-	if (!opened.ok) return opened;
 	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
-	const pdf = await run('latticeJourneysPdf()');
-	const full = pdf.ok ? await run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`) : { ok: false, steps: [] };
-	const first = { ...opened, ok: pdf.ok && full.ok, error: pdf.error ?? full.error, steps: [...opened.steps, ...(pdf.steps || []), ...(full.steps || [])] };
-	if (!first.ok) return first;
+	const opened = await stage('', () => studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe'));
+	if (!opened.ok) return done(opened.ua, opened.width);
+	if (!(await stage('', () => run('latticeJourneysPdf()'))).ok) return done(opened.ua, opened.width);
+	// Two tabs BEFORE full storage, so the refused-save stubs can never touch this tab's state first. Tab B stays open
+	// until tab A shows its sentence (as typed-text-invariant.spec.ts does), so it is never closed mid-save.
 	const home = await wd('GET', `/session/${id}/window`);
-	const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
-	await wd('POST', `/session/${id}/window`, { handle: tab.handle });
-	await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-	const second = await run(`latticeJourneysSecondTab(${JSON.stringify(first.deck)})`);
-	await wd('DELETE', `/session/${id}/window`);
-	await wd('POST', `/session/${id}/window`, { handle: home });
-	const seen = await run(`latticeJourneysSeen(${JSON.stringify(second.said ?? '')})`);
-	await wd('POST', `/session/${id}/refresh`, {});
-	const third = await run(`latticeJourneysAfterReload(${JSON.stringify({ ...first, second: second.said })})`);
-	const halves = [second, seen, third];
-	const steps = [...first.steps, ...(second.steps || []).map((s) => ({ ...s, name: `second tab · ${s.name}` })), ...(seen.steps || []), ...(third.steps || []).map((s) => ({ ...s, name: `after reload · ${s.name}` }))];
-	const failed = steps.filter((s) => !s.pass);
-	const ok = halves.every((h) => h.ok) && failed.length === 0;
-	return { ok, error: ok ? undefined : [...halves.map((h) => h.error), ...failed.map((s) => s.name)].filter(Boolean).join('; '), ua: first.ua, width: first.width, steps };
+	const second = await stage('second tab', async () => {
+		const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
+		if (!tab?.handle) throw new Error(`no second window (${JSON.stringify(tab)})`);
+		await wd('POST', `/session/${id}/window`, { handle: tab.handle });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		return { ...(await run(`latticeJourneysSecondTab(${JSON.stringify(opened.deck)})`)), handle: tab.handle };
+	});
+	await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	if (second.ok && second.said) await stage('', () => run(`latticeJourneysSeen(${JSON.stringify(second.said)})`));
+	if (second.handle) {
+		await wd('POST', `/session/${id}/window`, { handle: second.handle }).catch(() => {});
+		await wd('DELETE', `/session/${id}/window`).catch((e) => errors.push(`closing the second tab: ${e.message}`));
+		await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	}
+	await stage('', () => run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`));
+	await stage('after reload', async () => {
+		await wd('POST', `/session/${id}/refresh`, {});
+		return run(`latticeJourneysAfterReload(${JSON.stringify({ ...opened, second: second.said })})`);
+	});
+	return done(opened.ua, opened.width);
 }
 
 /**

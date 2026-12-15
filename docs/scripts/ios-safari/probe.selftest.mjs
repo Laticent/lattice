@@ -747,25 +747,24 @@ if (process.env.PROBE === 'journeys') {
 		return page;
 	};
 	const page = await open();
+	// The stages, in run.mjs's order: decks and imports, PDF, two tabs (tab B closed only after tab A shows its sentence),
+	// full storage, then the reload.
 	const opened = await page.evaluate(() => globalThis.latticeJourneysProbe());
 	report('iPhone-sized', 'journeys-probe.js', opened);
-	// The stages run.mjs runs as separate WebDriver calls.
 	const pdf = opened.ok ? await page.evaluate(() => globalThis.latticeJourneysPdf()) : { ok: false, steps: [] };
 	if (opened.ok) report('iPhone-sized', 'journeys-probe.js PDF', pdf);
-	const full = pdf.ok ? await page.evaluate((r) => globalThis.latticeJourneysFullStorage(r), opened) : { ok: false, steps: [] };
-	if (pdf.ok) report('iPhone-sized', 'journeys-probe.js full storage', full);
-	const first = { ...opened, ok: opened.ok && pdf.ok && full.ok };
-	if (first.ok) {
+	if (pdf.ok) {
 		const tab = await open();
-		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), first.deck);
+		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), opened.deck);
 		report('iPhone-sized', 'journeys-probe.js second tab', second);
+		if (second.ok && second.said) report('iPhone-sized', 'journeys-probe.js first tab sees it', await page.evaluate((said) => globalThis.latticeJourneysSeen(said), second.said));
 		await tab.close();
-		report('iPhone-sized', 'journeys-probe.js first tab sees it', await page.evaluate((said) => globalThis.latticeJourneysSeen(said), second.said));
-		await page.reload({ waitUntil: 'domcontentloaded' });
+		report('iPhone-sized', 'journeys-probe.js full storage', await page.evaluate((r) => globalThis.latticeJourneysFullStorage(r), opened));
 		// FAIL_ARM=lost-text: the reload half looks for a sentence nobody typed, as it would if the store had dropped it.
 		// It must fail at "J2 the sentence typed before the reload survived" (HARD RULE #34's failing arm).
-		const run = { ...first, second: second.said };
+		const run = { ...opened, second: second.said };
 		if (process.env.FAIL_ARM === 'lost-text') run.deck = { ...run.deck, said: `${run.deck.said} (never typed)` };
+		await page.reload({ waitUntil: 'domcontentloaded' });
 		report('iPhone-sized', 'journeys-probe.js after reload', await page.evaluate((r) => globalThis.latticeJourneysAfterReload(r), run));
 	}
 	await context.close();

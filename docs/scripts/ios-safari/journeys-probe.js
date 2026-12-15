@@ -56,7 +56,9 @@ function journeysKit(result) {
 			if (!k.startsWith('lattice-studio-src-')) continue;
 			try {
 				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
-				if (typeof text === 'string') out[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await sha(text);
+				// A leftover localStorage copy counts only for a deck the vault does not hold: the vault is the store.
+				const path = `Decks/${k.slice('lattice-studio-src-'.length)}.md`;
+				if (typeof text === 'string' && !(path in out)) out[path] = await sha(text);
 			} catch {
 				/* not a deck text */
 			}
@@ -92,8 +94,10 @@ function journeysKit(result) {
 		const s = await until(switcher, 30000, 'the deck switcher');
 		// A Radix menu trigger opens on a primary pointerdown (a mouse's) or on a click (a touch's); send both kinds.
 		s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }));
-		await sleep(150);
-		if (!document.querySelector('[role="menu"]')) s.click();
+		// The menu opening is the signal; only a trigger that did not open on pointerdown gets the click (a second open
+		// would toggle it shut).
+		const opened = await until(() => s.getAttribute('aria-expanded') === 'true' || document.querySelector('[role="menu"]'), 2000, 'the menu').catch(() => null);
+		if (!opened) s.click();
 		return until(() => document.querySelector('[role="menu"]'), 5000, `the deck menu (switcher: ${s.outerHTML.slice(0, 160)})`);
 	};
 	const pick = async (re, what) => {
@@ -254,6 +258,7 @@ async function journeysPdf(k) {
 		return saved.createUrl.call(URL, blob);
 	};
 	let sample;
+	let pressed = false;
 	try {
 		(await k.until(() => [...document.querySelectorAll('button')].find((x) => k.visible(x) && (x.getAttribute('aria-label') === 'Share' || x.textContent?.trim() === 'Share')), 15000, 'the Share button')).click();
 		(await k.until(() => sheetButton(k, /^PDF/), 15000, 'the PDF row')).click();
@@ -270,10 +275,13 @@ async function journeysPdf(k) {
 			.until(() => {
 				// When the tap no longer counts, the Studio offers its "Save" on the ready notice (download-ios.js
 				// `offerBehindToast`). With recording on, the notice is a log entry: press its action as a tap would.
-				if (!handed.length) {
+				if (!handed.length && !pressed) {
 					const ready = (globalThis.__latticeNotices ?? []).find((n) => n.open && n.actions?.some((x) => /^(Save|Share|Open)( PDF)?$/.test(x)));
 					const label = ready?.actions.find((x) => /^(Save|Share|Open)( PDF)?$/.test(x));
-					if (ready && label) ready.press?.(label);
+					if (ready && label) {
+						pressed = true;
+						ready.press?.(label);
+					}
 				}
 				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
 			}, 300000, 'the PDF to be handed over')
