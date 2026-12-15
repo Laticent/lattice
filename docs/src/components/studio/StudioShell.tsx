@@ -9441,7 +9441,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							}
 						}}
 						onBlur={() => finishRename(true, false)}
-						className={cn(BAR_CONTROL, 'min-w-0 max-w-[22rem] flex-1 px-2.5 text-sm font-semibold')}
+						className={cn(BAR_CONTROL, 'min-w-0 max-w-[22rem] flex-[1_1_14rem] px-2.5 text-sm font-semibold')}
 						data-deck-rename
 					/>
 				) : (
