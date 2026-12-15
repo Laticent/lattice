@@ -10,7 +10,7 @@ tags:
   - line:concept-vocabulary
 line: title-model
 state: working
-updated: 2026-12-15T01:57:14Z
+updated: 2026-12-15T02:08:23Z
 budget: 3 agent runs (Opus)
 goal: one title per slide, one heading per pane
 waits_on: none
@@ -18,12 +18,12 @@ unblocks: none
 ---
 
 ## Where it stands
-Taken over on the owner's "take over fix/title-lint-e2e-reds", typed in this session (--override). Head 4a7954d.
-Built: the inline "Title · not shown" field in Compose (the pane heading's frame, dashed, Suggested until typed;
-a plain slide takes a typed ##), the layout menu holds choices only, the pane tag reads "Heading", the fill rule's
-last step ("Quote · slide 7"), and a slide's title read above its panes (lib/core/slide-title.mjs, titleCensus).
-The four e2e fixes from the previous holder stay. Local evidence: 99/99 e2e (desktop, mobile, webkit-phone, gecko),
-26,660/26,660 unit, failing arms for the lint and the Compose field.
+Taken over on the owner's "take over fix/title-lint-e2e-reds", typed in this session (--override).
+Built: the inline "Title · not shown" field in Compose, shown only for a component with no h1/h2 slot in its manifest
+(today quote and big-number), read from the catalog; any other slide takes a typed ##. The layout menu holds choices only,
+the pane tag reads "Heading", the fill rule's last step ("Quote · slide 7"), and a slide's title read above its panes.
+The checker's first grade (MEDIUM) found the field on columns and image slides, and the caret lost when a title is
+cleared; both fixed in 733d23d, with tests and failing arms. The four e2e fixes from the previous holder stay.
 
 ## Open questions
 None.
