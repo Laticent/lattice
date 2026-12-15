@@ -176,6 +176,18 @@ test('the lint plan and the kernel agree on every empty agenda and the section c
   }
 });
 
+test('a `divider light` counts as a section in the fill, the lint and the numbered dividers alike (the #4141 checker)', () => {
+  // The agenda's items must agree with the section numbers the numbered dividers stamp (lib/core/section-index.js), and
+  // both count a light divider. Skipping it in the fill alone made "Two" item 2 of the agenda but section 03 on its slide.
+  const src = deck(slide('agenda', '## Agenda.'), slide('divider numbered', '# One'), slide('divider light numbered', '# A pause'), slide('divider numbered', '# Two'));
+  const plan = autoAgendaPlan(src);
+  assert.equal(plan.length, 1);
+  assert.deepEqual(plan[0].items, ['One', 'A pause', 'Two']);
+  assert.equal(agendaLintPlan(src)[0].sections, 3);
+  const { html } = createEngine().render(src, 'indaco');
+  assert.deepEqual([...html.matchAll(/data-lat-section="(\d+)"/g)].map((m) => m[1]), ['01', '02', '03']);
+});
+
 // ── The deck `agenda:` register (lib/core/resolve-agenda.js) ─────────────────────────────────────
 const withAgenda = (line, ...slides) => deck(...slides).replace('theme: indaco', `theme: indaco\n${line}`);
 

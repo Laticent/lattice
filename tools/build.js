@@ -324,6 +324,9 @@ const STEPS = [
   // `@laticent/squadra/runtime` checks written to verified.generated.json. AFTER the Squadra dist and the
   // stage catalog: it loads both, and lint's vocabulary reads the generated pane and venue tables.
   { label: 'deck lint ruleset stamps (lib/authoring/rules/verified.generated.json)', script: 'build-squadra-stamps.js' },
+  // The deck facts lockfile (engineering/decisions/2026-12-12-lente-deck-facts.md §3.3): every fact name in
+  // lib/core/deck-facts.mjs locked with its tier and type; --check refuses a dropped or re-typed name that is not retired.
+  { label: 'deck facts lockfile (lib/core/deck-facts.lock.json)', script: 'build-deck-facts-lock.js' },
   // THE THREE INDEXES — `uncommitted` + `validates`. Each is generated from a folder of
   // one-file-per-item sources (tools/ headers + package.json scripts, the decision notes,
   // the gotcha topic files) into dist/engineering/, and none is committed: a committed index is a

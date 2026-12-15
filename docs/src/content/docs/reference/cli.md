@@ -34,6 +34,8 @@ npx lattice fmt <deck.md> [more.md …] [options]
 npx lattice migrate meta <deck.md> [more.md …] [options]
 npx lattice migrate notes <deck.md> [more.md …] [options]
 npx lattice layouts [list | skeleton <name> | docs <name>] [options]
+npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
+npx lattice css <deck.md> [-o out.css] [--fonts] [--lens <id>]
 npx lattice completion <bash | zsh | fish | powershell>
 npx lattice mcp
 ```
@@ -164,7 +166,7 @@ These apply to `.zip` output only, except `--image-mode`, which also sets the co
 |---|---|
 | `--lens ID` | Export one approved reader view and nothing else: the other slides are left out of the file, not hidden. Refuses, and writes nothing, when the view is unknown, staged, unapproved, empty or changed since approval, or when the deck's CSS would make a kept slide look different once the others are gone (it selects slides by position), or when the output is a `.lattice`, which runs no browser for that check. Speaker notes and say lines are removed, as `--strip-notes` and `--strip-say` remove them |
 | `--lens-notes` | With `--lens`, keep speaker notes and say lines: the presenter's own copy |
-| `--lenses IDS` | With `--player` and a `.html` output: one file holding every approved reader view (`all`) or the ids named, comma-separated, behind a view picker. The full deck is never approved, so it goes only when named (`full,board`). Each view is exported as `--lens` exports it, so each is its own deck and passes the same checks; a view that is not approved and current is left out and named; one that fails stops the file. The file holds every view in it, so anyone who has it can read them all |
+| `--lenses IDS` | With `--player` and a `.html` output: one file holding every approved reader view (`all`) or the ids named, comma-separated, behind a View menu in the player's bar. The full deck is never approved, so it goes only when named (`full,board`). Each view is exported as `--lens` exports it, so each is its own deck and passes the same checks; a view that is not approved and current is left out and named; one that fails stops the file. The file holds every view in it, so anyone who has it can read them all |
 
 ## Speaker notes and captions
 
@@ -311,6 +313,47 @@ npx lattice layouts docs <name>
 
 Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
 suggests near names), 2 for a usage error.
+
+## `lattice facts`
+
+Every fact Lattice knows about a deck: its size, color mode, theme, language and lenses; its slide, page and word
+counts, written and shown; the components it uses; each slide's component, title, words, media and notes.
+
+```sh wrap hangingIndent=4
+npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
+```
+
+| Option | What it does |
+|---|---|
+| `--json` | One record: `catalog` and `catalogHash` (which names it can hold), then `deck`, `derived` and `slides` |
+| `--lens <id>` | The counts and components of one reader lens's slides; the deck facts stay the deck's |
+| `--version <N>` | Answer as an older catalog version defines each name. A version this Lattice does not have is refused |
+
+Every answer is one of five states: a value; `absent` (the deck does not set it); `unrecognized` with the raw text (the
+deck sets it in a form this version does not know, such as an unknown size); `unknown` with the catalog version (this
+version has no such name); or `retired` with the name to ask instead. A fact's name never changes meaning, so a script
+that reads `--json` today reads the same answers from a later Lattice. Exit codes: 0 on success, 1 when the deck cannot
+be read, 2 for a usage error or a catalog version this Lattice does not have.
+
+## `lattice css`
+
+The exact CSS one deck uses, as a file to ship beside it.
+
+```sh wrap hangingIndent=4
+npx lattice css <deck.md> [-o out.css] [--fonts] [--lens <id>]
+```
+
+It renders the deck the way the `.html` export does and keeps only the rules the deck's own elements match. Before it
+keeps the cut, it checks the cut page against the full one, and gives the whole sheet if any style differs. The sheet
+carries the deck's theme. A typical deck keeps about 180 of 6,100 rules, about 60 KB.
+
+| Option | What it does |
+|---|---|
+| `-o <file>` | Write the CSS to a file, and print its size and the rules it kept (default: standard output) |
+| `--fonts` | Add the embedded font faces the deck uses |
+| `--lens <id>` | The CSS of one approved reader lens. Like `--lens` on an export, it refuses a lens that is unapproved or changed since its approval |
+
+Exit codes: 0 on success, 1 when the render fails or a lens is refused, 2 for a usage error.
 
 ## `lattice video`
 

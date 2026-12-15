@@ -20,7 +20,7 @@
 // Sibling-path note: docs-only (the Drawing Board). Does not touch the three
 // engine render paths.
 
-export const SPEAK_WPM = 135; // boardroom delivery pace, pauses folded in
+export { SPEAK_WPM } from '../../../../../lib/core/resolve-pace.mjs';
 
 import { pages } from '@laticent/lente';
 // The BOUNDARY KERNEL directly, not the Studio's `lint.ts` wrapper around it. This module's
@@ -29,6 +29,10 @@ import { pages } from '@laticent/lente';
 // is the same derivation `lint.ts` reads, so the two still cannot disagree.
 import { slideClassValue } from '../../../../../lib/core/class-entries.mjs';
 import { openDeck } from '../../../../../lib/core/lente-host.mjs';
+import proseWords from '../../../../../lib/core/prose-words.js';
+import { SPEAK_WPM } from '../../../../../lib/core/resolve-pace.mjs';
+
+const { proseWordCount } = proseWords;
 
 // The slide's class is read as the engine resolves it (lib/core/class-entries.mjs `slideClassValue`), so a slide written as a
 // record (`<!-- @meta{decision} -->`) gets the same ROLE as its `_class` comment. It reads one chunk, so a running
@@ -76,13 +80,6 @@ export function parseSlides(source) {
 
 function classOf(chunk) {
   return slideClassValue(chunk).trim().split(/\s+/)[0] || null;
-}
-function wordsOf(chunk) {
-  return chunk
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/[#*_>`~|]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean).length;
 }
 function titleOf(chunk) {
   // Repeat to a fixed point: removing one comment can splice `<!--` back together from the
@@ -197,7 +194,7 @@ export function metasFromSource(source, { bucketOf } = {}) {
   return chunks.map((c, i) => {
     const comp = classOf(c);
     const title = titleOf(c);
-    return metaFromChunk(comp, wordsOf(c), roleOf(comp, i, total, c, bucketOf), title, snippetOf(c, title));
+    return metaFromChunk(comp, proseWordCount(c), roleOf(comp, i, total, c, bucketOf), title, snippetOf(c, title));
   });
 }
 

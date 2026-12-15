@@ -106,4 +106,6 @@
 	--ctl-bar-pad-y: calc(var(--ctl-space) * 1.5);
 	/* The player's bar: frosted, so a slide scrolling under it in the no-JS floor stays faintly legible. */
 	--ctl-bar-glass: color-mix(in srgb, var(--bg) 86%, transparent);
+	/* The player's progress line along the bar's bottom edge: the share of the deck reached, in the accent. */
+	--ctl-progress: var(--accent);
 }

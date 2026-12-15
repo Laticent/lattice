@@ -23,7 +23,7 @@ Merged main (7468ff5): conflicts with #4230, #4250, #4252, #4257 resolved. A loc
 reuses `afterDeckGone`; a delete synced from another device keeps the S6c path; the deck-list event is one cancelable
 event in studio-store, sent through the shelf bridge. Typecheck clean, 175 store/vault tests green, pre-commit hooks green.
 CI lint's quality gate went red on S6c's own complexity and test duplication (engine.ts cycle 18->30, apply 72->77,
-hydrate 30->33, AccountChip 33->36): blessed with the reason in c3b12fc. Route budget (db86f52): studio eagerJsGz +270 B measured locally against main; 1,065 of the plan's 4,096 B used.
+hydrate 30->33, AccountChip 33->36): blessed with the reason in c3b12fc; re-blessed on the second merge of main (only the baseline conflicted). Route budget (db86f52): studio eagerJsGz +270 B measured locally against main; 1,065 of the plan's 4,096 B used.
 
 ## Open questions
 None.

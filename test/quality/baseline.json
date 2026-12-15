@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.56,
-    "duplicateClones": 472,
+    "duplicatedPercent": 1.55,
+    "duplicateClones": 471,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -15,13 +15,13 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 958,
+    "complexityFunctionsAboveThreshold": 957,
     "worstFunctionComplexity": 185
   },
   "areas": {
     "cli": {
-      "clones": 21,
-      "duplicatedLines": 465,
+      "clones": 15,
+      "duplicatedLines": 350,
       "complexOver15": 26,
       "worstComplexity": 345,
       "cycles": 0,
@@ -126,7 +126,7 @@
     "tools": {
       "clones": 380,
       "duplicatedLines": 7370,
-      "complexOver15": 406,
+      "complexOver15": 405,
       "worstComplexity": 105,
       "cycles": 0,
       "hubModules": 2
@@ -1527,7 +1527,6 @@
     "tools/build-showcase-galleries.js::main#0": 21,
     "tools/build-stage-catalog.js::buildListContract#0": 20,
     "tools/build-stage-catalog.js::buildVenueLint#0": 64,
-    "tools/build-stage-catalog.js::main#0": 37,
     "tools/build-staged-pdfs.js::classify#0": 20,
     "tools/build-use-cases.js::validatorSchema#0": 17,
     "tools/build.js::main#0": 25,

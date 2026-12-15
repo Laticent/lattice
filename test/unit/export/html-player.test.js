@@ -1168,7 +1168,8 @@ test('dark/light mode seeds from the BAKED scheme (document fidelity), deferring
 	assert.match(html, /root\.style\.setProperty\('color-scheme',isDark\?'dark':'light'\)/, 'color-scheme is set via setProperty (cross-engine safe), for native controls');
 	// While following, an OS change re-stamps the concrete attribute (guarded for old WebKit).
 	assert.match(html, /if\(following&&window\.matchMedia\)\{try\{matchMedia\('\(prefers-color-scheme:dark\)'\)\.addEventListener\('change',function\(e\)\{if\(following\)\{isDark=e\.matches;applyScheme\(\);\}/, 'a system export re-stamps on an OS change while still following');
-	assert.match(html, /if\(mode\)mode\.onclick=function\(\)\{following=false;isDark=!isDark;applyScheme\(\);\}/, 'one tap stops live-following and commits a concrete mode');
+	// `chose` (#4063) marks the tap as the viewer's own choice, which a --lenses file carries to the next view.
+	assert.match(html, /if\(mode\)mode\.onclick=function\(\)\{following=false;chose=true;isDark=!isDark;applyScheme\(\);\}/, 'one tap stops live-following and commits a concrete mode');
 });
 
 test('the baked scheme rides onto <html> from the authored mode (light default, dark/system honored)', async () => {
@@ -1227,7 +1228,9 @@ test('the player is a flex column (bar + app) sized to the visible viewport (100
 	// keeps the old scrolling document.
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
 	assert.match(html, /\.lp-js body\{display:flex;flex-direction:column;height:100vh;height:100svh;overflow:hidden\}/, 'the JS shell is a flex column at the visible viewport height');
-	assert.match(html, /\.lp-js #lp-bar\{position:static;flex:none\}/, 'the bar is a flex child, not fixed, on the JS path');
+	// Relative, not static (#4063): the bar is still an in-flow flex child, and it anchors the progress line along its
+	// bottom edge and the View menu under its trigger.
+	assert.match(html, /\.lp-js #lp-bar\{position:relative;flex:none\}/, 'the bar is a flex child, not fixed, on the JS path');
 	assert.match(html, /\.lp-js #lp-app\{flex:1;min-height:0;display:flex;flex-direction:column/, 'the app fills the rest of the column');
 	// Read·Slides + Read·Article are the column's scrolling children (no bar-clearance
 	// padding — the flex bar reserves its own space).
@@ -1914,7 +1917,19 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// renders. The chrome CSS gains the layer's button and bar chunks (tokens
 	// inlined) and drops its own look rules and their hex fallbacks; the bar, its buttons and the nav arrows gain `class="lx-ctl"`
 	// hooks after their id. Behavior, keyboard and the script are unchanged; the rendered controls change by design.
-	assert.equal(sha, '96f3a57c300b2133f5a0c4b6c5710ab5517fd763cd6f0409e39ad0f9374977fa', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-15 (#4063, the View picker in the player's bar), on top of #4238; diffed against main's output
+	// for this fixture: 76,727 -> 88,054 bytes (+11,327). The bar's children reorder (count, notes, mode, then fullscreen)
+	// and gain the progress line (#lp-progress, its fill and its tap tip); the title (flex basis 0) shrinks first, with an ellipsis, instead of a
+	// fixed max-width; the chrome CSS gains the layer's menu chunk (with its new label and indicator rules) and the View,
+	// progress and phone rules; the script gains the progress fill and tap, three CHROME entries and the View menu
+	// (drawn only on a --lenses file's message, so this golden draws none), and the Present keys leave Space and Enter to a
+	// focused button. The bar's icons take the Studio's lucide shapes (Speaker notes is StickyNote, not three lines
+	// that read as a menu; FileText, Moon, Play/Pause, MousePointer2, and Maximize turning to Minimize while full screen).
+	// View is the Studio's reader-view pill (the current view's FileText or Glasses icon, its name, a down chevron).
+	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
+	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
+	// The CSP hash moves with the script.
+	assert.equal(sha, '007298f5f1a86f5bf2c252210c5f1d95d7ea9273043bd1ea907cc400259d37f2', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

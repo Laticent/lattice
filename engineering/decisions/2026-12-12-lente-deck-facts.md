@@ -649,7 +649,7 @@ the typing path (§4.1); F5 may index `defines` per slide so a one-slide edit re
 | A fold, deck or lens | ≤ 0.1 / ≤ 0.2 ms p95 |
 | A watch dispatch, 20 watchers | ≤ 0.1 / ≤ 0.2 ms p95 |
 | `cssModules` on request | ≤ 15 / ≤ 120 ms p50 |
-| `type()` with four watched facts (not `cssModules`) | inside 2026-12-11 §7's gate (≤ 2 / ≤ 4.5 ms p95): a watched edit adds at most recompute + fold + dispatch, about 0.15 ms at 1,000 slides |
+| A watched key's facts share: four watched facts (not `cssModules`), `advance()` after the key's `type()` | ≤ 0.6 / ≤ 0.6 ms p95; the keystroke keeps its own 2026-12-11 §7 gate (≤ 2 / ≤ 4.5 ms p95). The owner split the combined gate on 2026-12-14 (#4141): the keystroke alone used 3.3 to 4.15 ms of 4.5 at p95, so the combined number flipped on noise |
 
 With no watcher, facts cost nothing on the typing path.
 
@@ -667,6 +667,49 @@ The owner answered every reader disagreement on 2026-12-12 (§8), so F3 settles 
 | F4 | **The host API and `watch()`** with §4.1's semantics | `slideCount`'s 64-entry memo in `docs/src/components/studio/studio-store.ts:267` (the deck chips read `slides.shown`) | fires only on a move; once per revision; baseline not delivered; a re-entrant edit queued in order; a deleted lens moves to `absent`; no work for an unwatched name; `type()` gate held |
 | F5 | **The CSS path**: `lattice css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
 | F6 | **`lattice facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
+
+### 7.1 As built (2026-12-14, PR #4141)
+
+The six slices are built in `lib/core/deck-facts.mjs`, `lib/cli/facts.mjs` and `lib/cli/css.mjs`. Where the build differs
+from the table above, and why:
+
+- **The folds read their own records, not `doc.facts()`.** That call fingerprints every slide (SHA-256 over its text) on
+  each revision, about 1.5 ms at 1,000 slides, which a key with a watched fact would pay every time. The folds keep one
+  record per slide per revision, read a slide's incoming carry from the adapter's `state.carry`, and reuse every record a
+  change did not touch. A test holds the records equal to `doc.facts()` over 300 random edits. The hook stays, installed by
+  deck-facts when it loads, so the Studio's startup path carries no facts reader.
+- **The lens tag is read in the adapter's one settings pass**, beside class and hide: the lens carrier's field read cost
+  110 µs a slide. It equals the carrier on every corpus slide.
+- **Style tokens are on request** (`slide(id).tokens`, `cssModulesEstimate`), not in the slide record: the Markdown scan
+  is the costliest reader, and only the CSS path asks for it (§4.1).
+- **`slide.role` is not built**: §2.2 names it without a meaning. Adding it is additive (§3 rule 2).
+- **F6 was built before F5**: its CLI is deck-facts' second consumer, which the structure check's `lib/core`
+  single-consumer ceiling asks a new file to have.
+- **`lattice css` renders through the plain `.html` export** (its per-file prune and computed-style gate), so it needs no
+  matcher of its own. The non-default theme question (§5): answered yes; the theme's tokens are in the pruned sheet.
+  Measured: 114 slides of 14 sampled decks render pixel-identical with the pruned sheet.
+- **Kept, not deleted:** the Studio's deck-chip count (`studio-store.ts`), on the startup path, where deck-facts would ship
+  every reader; it already reads Lente's pages. The style loader's `warm` hint: the estimate needs a module's tags too
+  (the chart module wants the `svg` the engine draws), so it would stop prefetching charts.
+- **After PR #4137 merged** (2026-12-15), in the files it held: `lattice facts` and `lattice css` are dispatched from
+  `lattice.js`, and `css --lens` renders one approved lens; Lente's `commentClassReader` is gone, so
+  `suggestMembership` takes its class reader as a required argument; the `.lattice` title reads the first shown slide
+  (`firstShownHeading`, one function for both titles); lint reads `split:` through the engine's `resolveSplitMode`. `slideClassDirectives` is not deleted: four callers
+  (lint's review, scorecard and bare-row-pill, and the CLI's fit-grace) read it, and moving them onto the linter would load
+  the whole linter for one mapping. Instead the two copies became one: `classDirectivesOf(scan)` in
+  `lib/core/class-directive-scan.mjs`, which the linter calls with its memoized scan.
+- **The independent review** (2026-12-15, the checker the owner approved): `divider light` still counts as a section in
+  the agenda fill and its lint. Skipping it there alone made the agenda disagree with the numbered dividers, which
+  `lib/core/section-index.js` stamps counting every divider: "Two" read as item 2 in the agenda and 03 on its slide.
+  Making all of them skip it changes rendered bytes, which §8 question 8 approved this design on the premise of not
+  doing, so it waits for its own decision (`followups.d/4141-p2-divider-light-sections.md`); the facts' own fold reads
+  answer A. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
+  `class:` reaches the facts as the engine stamps it (`deckClassTokensFromFrontMatter`); `slide.component` is
+  `unrecognized` only when the resolved words name no component; the lockfile check refuses a moved `since`, a
+  retirement outside a new version and a `use` that names nothing; a watcher that throws stops no other watcher and no
+  queued revision; fences in comments, fences in list items, images in code spans and reference images read as the
+  engine reads them; `deck.lenses.declared` holds `full` only when the deck writes it; `get('uses')` with no
+  component is a usage error.
 
 ## 8. Questions for the owner, answered
 

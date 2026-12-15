@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "names": {
+    "deck.size": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.colorMode": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.theme": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.lang": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.lenses": {
+      "tier": "deck",
+      "type": "record",
+      "since": 1
+    },
+    "deck.plugins": {
+      "tier": "deck",
+      "type": "list",
+      "since": 1
+    },
+    "slide.classWords": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.title": {
+      "tier": "slide",
+      "type": "string",
+      "since": 1
+    },
+    "slide.words": {
+      "tier": "slide",
+      "type": "number",
+      "since": 1
+    },
+    "slide.media": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.notes": {
+      "tier": "slide",
+      "type": "record",
+      "since": 1
+    },
+    "slide.fences": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.records": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.component": {
+      "tier": "slide",
+      "type": "string",
+      "since": 1
+    },
+    "slide.variant": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.modifiers": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.unrecognized": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.hidden": {
+      "tier": "slide",
+      "type": "boolean",
+      "since": 1
+    },
+    "slide.lens": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.plugins": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "slide.tokens": {
+      "tier": "slide",
+      "type": "record",
+      "since": 1
+    },
+    "slide.panes": {
+      "tier": "slide",
+      "type": "list",
+      "since": 1
+    },
+    "pane.classWords": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.title": {
+      "tier": "pane",
+      "type": "string",
+      "since": 1
+    },
+    "pane.words": {
+      "tier": "pane",
+      "type": "number",
+      "since": 1
+    },
+    "pane.media": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.fences": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.records": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.component": {
+      "tier": "pane",
+      "type": "string",
+      "since": 1
+    },
+    "pane.variant": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.modifiers": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.unrecognized": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.plugins": {
+      "tier": "pane",
+      "type": "list",
+      "since": 1
+    },
+    "pane.tokens": {
+      "tier": "pane",
+      "type": "record",
+      "since": 1
+    },
+    "slides.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "slides.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "pages.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "pages.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "words.written": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "words.shown": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    },
+    "components": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "uses": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.closing": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.title": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "has.agenda": {
+      "tier": "derived",
+      "type": "boolean",
+      "since": 1
+    },
+    "media": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "fences": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "plugins": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "sections": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "cssModules": {
+      "tier": "derived",
+      "type": "list",
+      "since": 1
+    },
+    "talkMinutes": {
+      "tier": "derived",
+      "type": "number",
+      "since": 1
+    }
+  }
+}
