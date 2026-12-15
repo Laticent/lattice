@@ -8,6 +8,8 @@ import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useOverlayBack } from '@/lib/overlay-back';
+import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { draftTime, dropDraft, keepDraft, readDraft } from './library-drafts';
 import { useObjectUrl } from './MediaCard';
@@ -168,6 +170,13 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 		window.addEventListener('pagehide', keep);
 		return () => window.removeEventListener('pagehide', keep);
 	}, [open, keep]);
+	// BACK ON A PHONE leaves the form like a tap outside: it closes and keeps the draft (the owner, 2026-12-15; design/
+	// editorial.md §Studio buttons that commit). Without this the back gesture left the Studio with the form open.
+	const isPhone = useIsPhone();
+	useOverlayBack(isPhone && open, () => {
+		keep();
+		onOpenChange(false);
+	});
 	if (!m) return null;
 
 	/** Escape, a tap outside and the close button leave the form: keep what was typed. Cancel and Save do not come here. */

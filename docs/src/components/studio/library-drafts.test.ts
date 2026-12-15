@@ -44,4 +44,9 @@ describe('library drafts', () => {
 	it('shows the time as hours and minutes', () => {
 		expect(draftTime(new Date(2026, 11, 15, 15, 42).getTime(), 'en-US')).toBe('3:42 PM');
 	});
+	it('keeps the time it was first kept', () => {
+		keepDraft('a1', base, { ...base, credit: 'Ada' }, 1000);
+		keepDraft('a1', base, { ...base, credit: 'Ada King' }, 5000);
+		expect(readDraft('a1', base)).toEqual({ t: 1000, fields: { credit: 'Ada King' } });
+	});
 });

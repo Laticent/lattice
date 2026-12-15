@@ -42,7 +42,8 @@ export function keepDraft(id: string, base: Required<DraftFields>, now: Required
 		was[k] = base[k];
 		changed[k] = now[k];
 	}
-	if (Object.keys(changed).length) all[id] = { t, was, now: changed };
+	// The draft keeps the time it was first kept: "from 3:42" is when the typing was left, not the last close.
+	if (Object.keys(changed).length) all[id] = { t: all[id]?.t ?? t, was, now: changed };
 	else delete all[id];
 	store(all);
 }

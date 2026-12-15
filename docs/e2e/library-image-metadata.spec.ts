@@ -653,6 +653,34 @@ test('@smoke @crosswidth @webkit-tablet @gecko leaving the details keeps an unsa
 	expect((await mediaRows(page))[0].credit).toBeUndefined();
 });
 
+// BACK ON A PHONE leaves the details like a tap outside: it closes and keeps the draft, and the Studio stays (the owner,
+// 2026-12-15). `goBack()` is the history move the iOS edge swipe maps onto; the swipe itself is unverified here.
+test('@mobile @webkit-phone Back on a phone closes the details and keeps the unsaved draft', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 1440) >= 700, 'the back gesture is a phone surface');
+	test.slow();
+	await gotoStudio(page);
+	const w = page.viewportSize()?.width ?? 390;
+	await openLibraryImages(page, w);
+	await addPhoto(page, 'Backed.png');
+	const thumb = page.locator('[data-media-card="backed"]').getByRole('button', { name: 'Details for backed' });
+	await thumb.click();
+	const dialog = page.locator('[data-media-detail="backed"]');
+	await expect(dialog).toBeVisible();
+	const depth = async () => Number(((await page.locator('html').getAttribute('data-overlay-back')) ?? '0').split('/')[0]);
+	const under = await depth();
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	// The form's own level registers after paint; Back before that would pop the Library instead.
+	await expect.poll(depth).toBeGreaterThan(0);
+	await page.goBack();
+	await expect(dialog).toBeHidden();
+	expect(new URL(page.url()).pathname).toMatch(/\/studio\/?$/);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	expect(under).toBeGreaterThanOrEqual(0);
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from/);
+});
+
 test('@smoke "Use new name" says so when the browser has no room, and rewrites nothing it could not undo', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
