@@ -8,8 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PanelDrillBack, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { clearCrashReports, collectCrashReports, crashReportStats, formatErrorLog, OPEN_CRASH_REPORT_EVENT, startCrashSentinel, stopCrashSentinel } from '@/lib/crash-sentinel';
+import { clearCrashReports, collectCrashReports, crashReportStats, OPEN_CRASH_REPORT_EVENT, startCrashSentinel, stopCrashSentinel } from '@/lib/crash-sentinel';
 import { OVERRIDE_KEY } from '@/lib/device-tier-keys';
+import { formatErrorLog } from '@/lib/error-log';
 import { readChatSelection } from '@/lib/model-selection.js';
 import { notify } from '@/lib/notify';
 import { useIsPhone } from '@/lib/use-breakpoint';
