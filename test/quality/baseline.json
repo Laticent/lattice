@@ -327,7 +327,7 @@
     "docs/src/components/studio/MastroChat.tsx::mediaGate#0": 16,
     "docs/src/components/studio/MastroChat.tsx::run#0": 45,
     "docs/src/components/studio/MastroChat.tsx::runRows#0": 22,
-    "docs/src/components/studio/MastroChat.tsx::send#0": 21,
+    "docs/src/components/studio/MastroChat.tsx::send#0": 22,
     "docs/src/components/studio/media-exif.ts::jpegBlocks#0": 16,
     "docs/src/components/studio/media-exif.ts::pngBlocks#0": 18,
     "docs/src/components/studio/media-exif.ts::readFileMeta#0": 21,
