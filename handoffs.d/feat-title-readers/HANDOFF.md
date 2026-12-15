@@ -10,7 +10,7 @@ tags:
   - line:concept-vocabulary
 line: title-readers
 state: working
-updated: 2026-12-15T15:06:55Z
+updated: 2026-12-15T16:28:38Z
 budget: 0 agent runs (Opus)
 goal: readers get a not-shown title; warn only for lensed slides
 waits_on: none
