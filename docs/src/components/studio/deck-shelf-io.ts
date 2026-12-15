@@ -147,6 +147,12 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			const { merged } = await dv.save(id, from, source);
 			failedBase.delete(id);
 			shelfOf().vaultText.set(id, merged);
+			// The vault holds `source` now: a newer unconfirmed save is built on it; with none, the vault's text is the base.
+			const entry = shelfOf().shelf.get(id);
+			if (entry) {
+				if (entry.text === source) delete entry.fromSum;
+				else entry.fromSum = shelfOf().fnv(source);
+			}
 			landedKept(id, source, merged, n);
 			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.get(id)?.text === source) shelfOf().writeBootCache(id);
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);

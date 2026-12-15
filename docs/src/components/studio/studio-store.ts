@@ -475,7 +475,10 @@ export function deckDirection(): 'vault' | 'local' {
 
 /** `text`: what `loadSource` hands out. `base`: the text the open deck's editor derives from; a save from the shell
  *  merges against it, so another tab's edit the editor has not taken yet is kept, not deleted. */
-type ShelfEntry = { text: string; base: string };
+/** `fromSum`: while this tab has saves the vault has not confirmed, the hash of the text the first of them was built
+ *  on. The boot cache names it as its base, never the vault's newer text, which another tab may have saved: the next boot
+ *  replays a cut-off save only onto the text it was built on (the iPhone journey probe, #4232). */
+type ShelfEntry = { text: string; base: string; fromSum?: string };
 const shelf = new Map<string, ShelfEntry>();
 /** The text this tab last knew the vault to hold, per deck: what the boot cache says its text was based on. */
 const vaultText = new Map<string, string>();
@@ -528,10 +531,11 @@ let bootSeeded = false;
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
-	const c = read<{ id?: unknown; text?: unknown }>(BOOT_SRC_LS);
+	const c = read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS);
 	if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
 		const text = normalizeSourceText(c.text);
-		shelf.set(c.id, { text, base: text });
+		// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
+		shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
 	}
 }
 function shelfText(id: string): string | null {
@@ -555,7 +559,10 @@ function writeBootCache(id: string): void {
 	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
 	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
 	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
-	const base = was != null ? fnv(was) : prev?.id === id ? prev.base : undefined;
+	// The text this one is built on: its first unconfirmed save's base, else the vault's text. Naming the vault's text
+	// for a text built on an older one would replay it over another tab's newer save, deleting what that tab typed.
+	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
+	const base = fromSum ?? (was != null ? fnv(was) : prev?.id === id ? prev.base : undefined);
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
 	// Too big, or refused: no cache at all, never a stale one.
 	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
@@ -641,7 +648,9 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 		return false;
 	}
 	const base = entry ? (fromShell ? entry.base : entry.text) : '';
-	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base });
+	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
+	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
+	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
 	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
 	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
