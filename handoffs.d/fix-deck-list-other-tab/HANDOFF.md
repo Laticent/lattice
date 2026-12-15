@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: storage
 state: working
-updated: 2026-12-15T14:32:30Z
+updated: 2026-12-15T14:55:35Z
 budget: 0 agent runs (Opus)
 goal: another tab's new deck is listed at once
 waits_on: none
@@ -21,7 +21,7 @@ unblocks: none
 - Fix: StudioShell re-reads the list on a `storage` event for the index or the title mirror (`isDeckListKey`), and
   on `DECK_LIST_EVENT`, which `heardDeck` sends when another tab's save reaches this tab's copy.
 - With the index listener alone, B listed A's second deck as "Untitled deck": its copy of the text lagged the
-  title mirror. Commit 3 covers that. Rebuild and 3-engine repeat running.
+  title mirror. Commit 3 covers that. Green on 3 engines, under load too; route budget declared (+116).
 
 ## Open questions
 None.
