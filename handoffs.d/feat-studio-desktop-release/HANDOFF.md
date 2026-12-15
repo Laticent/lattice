@@ -6,12 +6,12 @@ pr: 4138
 role: worker
 desk: none
 tags: []
-line: feat-studio-desktop-release
+line: desktop-release
 state: working
-updated: 2026-12-15T04:44:36Z
+updated: 2026-12-15T04:46:34Z
 budget: 3 agent runs (Opus)
-goal: "#4138's Linux print produces the owner's signed-off print design for all 12 cases"
-waits_on: "owner — scope (A) all 12 cases in #4138, or (B) ship #4138 then a 2-up/4-up PR"
+goal: "#4138 prints the signed-off design"
+waits_on: "owner: scope A or B"
 unblocks: none
 ---
 
