@@ -8,27 +8,26 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-15T10:16:39Z
+updated: 2026-12-15T11:31:18Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
-waits_on: the owner, on drawing a composed slide
+waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-S12 done (b1575e8). Main merged in at e3a255364 (the §14 table conflicted). S13 is written but not committed: compose.ts (derived addresses), the cut's composed slides, `broken`, drift, follow-the-retitle in the Reader views panel, demo examples/lens-compose.md; 14 core tests and 36 panel tests pass. Next: the read-only reader preview (the ❓ card's default), then commit S13 and the card.
+S12 (b1575e8) and S13 (a05ce9b72) are in; main merged in at e3a255364. S13: compose by derived address, `broken`, drift, follow-the-retitle, and the read-only reader-file preview the owner chose (A, 2026-12-15). Demo examples/lens-compose.md; core, Lente, panel and e2e (3 widths) suites green. Next: CI, the route budget, the card.
 
 ## Open questions
-- Should the Studio draw a view's made-up slide before approval? ❓ card on #4136 (issuecomment-7728472047); default: build the read-only preview of the reader's file in this PR.
+None. The owner answered the ❓ (draw the reader's file): recorded on #4136 (issuecomment-7732655078).
 
 ## Next steps, in order
-1. **P1 · S13 reader preview**
-   - why: approve what readers see (§4.3)
-   - where: LensesPanel, StudioShell overlay
-   - done when: composed slides drawn
-   - evidence: e2e and 3-width shots
-   - verify: vitest, e2e lenses specs
-2. **P2 · commit S13, then the #4136 card** (the PR 5 grader)
+1. **P1 · the #4136 card**
+   - why: merge ask carries a graded card (#28)
+   - where: PR #4136
+   - done when: card posted, `card ready` sent
+   - evidence: checker grade, CI green
+   - verify: npm run queue:precheck
 
 ## Gotchas met
 - #4071 turned 3 docs e2e specs red on main (compose-empty-deck.spec.ts:159). 🧪 Flake session_01DPMMjEvRgdLLZL6gqE1uxC owns the fix: write none here. If S13 changes Compose's title row or the title-missing ranges, message that session first (desk, 2026-12-13 18:30Z).
