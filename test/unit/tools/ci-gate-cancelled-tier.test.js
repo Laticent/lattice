@@ -184,7 +184,7 @@ test('the venue ratchet is its own required leg, and the queue fails it on a ski
 test('the Studio journeys run in the queue only, block a merge there, and fail on a skip, cancel or failure', () => {
   // The studio-watch plan (owner, 2026-12-14): the 13 core journeys and the typed-text invariants gate every merge.
   assert.ok(ci.jobs.ci.needs.includes('studio-journeys'));
-  assert.equal(ci.jobs['studio-journeys'].if, "github.event_name == 'merge_group'");
+  assert.equal(ci.jobs['studio-journeys'].if, "github.event_name == 'merge_group' || github.event_name == 'pull_request'"); // TEMPORARY: reverted with the ci.yml line
   assert.match(ci.jobs['studio-journeys'].steps.find((s) => /journeys/.test(s.name)).run, /--grep @journey- --retries=0/);
   for (const result of ['skipped', 'cancelled', 'failure']) {
     const r = gate({ event: 'merge_group', results: { 'studio-journeys': result } });
