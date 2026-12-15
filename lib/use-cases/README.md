@@ -33,7 +33,7 @@ chat panel's startup code reads them and must not carry every schema).
    kernel's Outcome means in that host's words, and its effect there. The dispatcher runs the kernel after the gate and
    the validator and hands its Outcome to `host.outcome(id, outcome, args)`; a host with no `outcome` does not run
    kernels, and the use case is `UNKNOWN` to it. A check about the person, not the arguments, belongs in the host's
-   `outcome`, as `open_feedback`'s guard on the person's own last message does.
+   `outcome`; `suggest_feedback`'s only points the person to `/feedback`, so a wrong call costs nothing.
 
 5. A new use case is not `legacy`, so `checkUseCaseManifests` holds it to the rules. Its input compiles as
    JSON Schema and uses only the keywords in `USE_CASE_INPUT_KEYWORDS`; every object is closed
@@ -43,7 +43,7 @@ chat panel's startup code reads them and must not carry every schema).
 
 A kernel that edits the deck returns ops, and ops need the slide spine's `applyOps` (use-case-layer.md §5.2), which the
 dispatcher does not run yet: `tools/build-use-cases.js` refuses a non-legacy use case whose effects reach the deck, and
-the dispatcher refuses one a hand-built catalog marks as a deck edit. `open_feedback` (no deck ops) is the first kernel.
+the dispatcher refuses one a hand-built catalog marks as a deck edit. `suggest_feedback` (no deck ops) is the first kernel.
 
 A value the Studio computes at runtime is a placeholder, never a copy: `{{FIND_MAX_CHARS}}` inside a
 string, `{{guides|join}}` for a list as text, `{{=MAX_VIEWS_PER_TURN}}` as a whole value, and

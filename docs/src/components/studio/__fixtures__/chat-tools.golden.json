@@ -8,7 +8,7 @@
 			"preview_speech",
 			"find_text",
 			"check_deck",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"talk+library": [
 			"read_component",
@@ -18,7 +18,7 @@
 			"preview_speech",
 			"find_text",
 			"check_deck",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset"
 		],
@@ -31,7 +31,7 @@
 			"find_text",
 			"check_deck",
 			"render_slide",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"talk+pictures+library": [
 			"read_component",
@@ -42,7 +42,7 @@
 			"find_text",
 			"check_deck",
 			"render_slide",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset"
 		],
@@ -62,7 +62,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"review+library": [
 			"read_component",
@@ -80,7 +80,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -102,7 +102,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"review+pictures+library": [
 			"read_component",
@@ -121,7 +121,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -142,7 +142,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"auto+library": [
 			"read_component",
@@ -160,7 +160,7 @@
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -182,7 +182,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
-			"open_feedback"
+			"suggest_feedback"
 		],
 		"auto+pictures+library": [
 			"read_component",
@@ -201,7 +201,7 @@
 			"chart_from_data",
 			"render_slide",
 			"create_deck",
-			"open_feedback",
+			"suggest_feedback",
 			"list_assets",
 			"view_asset",
 			"caption_asset"
@@ -396,18 +396,18 @@
 				}
 			}
 		},
-		"open_feedback": {
+		"suggest_feedback": {
 			"type": "function",
 			"function": {
-				"name": "open_feedback",
-				"description": "Offer the person the feedback popup, to send feedback to the Lattice team: a bug in Lattice or the Studio, a feature request, praise or a complaint about the app. Use it ONLY when their own message is meant for the people who make Lattice. Never use it for feedback on their deck, slides, writing or talk: answer that yourself. The popup opens for them to read and edit; nothing is sent. Afterwards tell them they can also type /feedback any time. The Studio checks their message first and may answer that it did not open.",
+				"name": "suggest_feedback",
+				"description": "When the person wants to send feedback to the Lattice team (a bug in Lattice or the Studio, a feature request, praise or a complaint about the app), use this to tell them how: it opens nothing and sends nothing; you then tell them to type /feedback. Never use it for feedback on their deck, slides, writing or talk: answer that yourself.",
 				"parameters": {
 					"type": "object",
 					"properties": {
 						"summary": {
 							"type": "string",
 							"maxLength": 2000,
-							"description": "Their feedback in their own words, as a short draft for the popup's text box. They edit it before anything is sent."
+							"description": "Their feedback in their own words, one short line, for them to bring to /feedback."
 						}
 					},
 					"required": [
@@ -890,7 +890,7 @@
 		"chart_from_data": "draft",
 		"render_slide": "read",
 		"create_deck": "act",
-		"open_feedback": "read",
+		"suggest_feedback": "read",
 		"list_assets": "read",
 		"view_asset": "read",
 		"caption_asset": "draft"
@@ -921,7 +921,7 @@
 		"chart_from_data": "Building a chart…",
 		"render_slide": "Looking at the slide…",
 		"create_deck": "Drafting a new deck…",
-		"open_feedback": "Opening the feedback popup…",
+		"suggest_feedback": "Finding how to send feedback…",
 		"list_assets": "Searching the Library…",
 		"view_asset": "Looking at photos…",
 		"caption_asset": "Saving photo captions…"

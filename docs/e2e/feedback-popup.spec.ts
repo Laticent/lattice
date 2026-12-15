@@ -72,35 +72,27 @@ test('Attach the error log shows the log for review and only then adds it to the
 	expect(await link()).not.toContain('caught for the feedback test');
 });
 
-// THE CHAT TOOL'S WHOLE PATH on the real Studio (#4243 checker): a MOCKED model (HARD RULE #24: no key, no spend) calls
-// `open_feedback`; the dispatcher runs the kernel; the chat host's guard reads the person's own words; only then does
-// the popup open. The same tool call on deck feedback must leave the popup shut and tell the model to answer instead.
-async function mockModelCallingOpenFeedback(page: import('@playwright/test').Page, summary: string) {
+// THE CHAT TOOL'S WHOLE PATH on the real Studio: a MOCKED model (HARD RULE #24: no key, no spend) calls
+// `suggest_feedback`; the dispatcher runs the kernel; the chat host's outcome tells the model to point to /feedback.
+// Nothing opens on the model's word, for a real report or for deck feedback alike (owner, 2026-12-15: actions start with
+// `/`, never a guess at what a message means).
+async function mockModelCallingSuggestFeedback(page: import('@playwright/test').Page) {
 	await connectMockModel(page);
-	const requests = await routeMockModel(page, (_m, n) => (n === 1 ? toolCall('open_feedback', { summary }) : say('Done.')));
+	const requests = await routeMockModel(page, (_m, n) => (n === 1 ? toolCall('suggest_feedback', { summary: 'PDF export crashes' }) : say('Type /feedback to write to the Lattice team.')));
 	const toolResult = () => text(requests[1]?.find((x) => x.role === 'tool')?.content);
 	return { requests, toolResult };
 }
 
-test('the chat tool opens the popup, prefilled, when the person writes to the Lattice team', async ({ page }) => {
-	const { requests, toolResult } = await mockModelCallingOpenFeedback(page, 'PDF export crashes on the last slide');
-	await gotoStudio(page);
-	await openChat(page);
-	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('I want to report a bug to the Lattice team: the export crashes');
-	await page.getByRole('button', { name: 'Send', exact: true }).click();
-	await expect(popup(page)).toBeVisible({ timeout: 30_000 });
-	await expect(popup(page).getByRole('textbox', { name: 'Feedback for the Lattice team' })).toHaveValue('PDF export crashes on the last slide');
-	await expect.poll(() => requests.length).toBeGreaterThanOrEqual(2);
-	expect(toolResult()).toContain('The feedback popup is open');
-});
-
-test('the same tool call on deck feedback leaves the popup shut and tells the model to answer', async ({ page }) => {
-	const { requests, toolResult } = await mockModelCallingOpenFeedback(page, 'feedback on the opening paragraph');
-	await gotoStudio(page);
-	await openChat(page);
-	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('send feedback on my opening paragraph');
-	await page.getByRole('button', { name: 'Send', exact: true }).click();
-	await expect.poll(() => requests.length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
-	expect(toolResult()).toContain('Not opened');
-	await expect(popup(page)).toHaveCount(0);
-});
+for (const message of ['I want to report a bug to the Lattice team: the export crashes', 'send feedback on my opening paragraph']) {
+	test(`the chat tool never opens the popup, only points to /feedback: "${message}"`, async ({ page }) => {
+		const { requests, toolResult } = await mockModelCallingSuggestFeedback(page);
+		await gotoStudio(page);
+		await openChat(page);
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill(message);
+		await page.getByRole('button', { name: 'Send', exact: true }).click();
+		await expect.poll(() => requests.length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+		expect(toolResult()).toContain('type /feedback');
+		await expect(page.getByText('Type /feedback to write to the Lattice team.')).toBeVisible();
+		await expect(popup(page)).toHaveCount(0);
+	});
+}

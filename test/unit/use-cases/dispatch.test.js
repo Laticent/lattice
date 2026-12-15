@@ -157,7 +157,7 @@ test('with no validators of its own, a host runs the generated ones', async () =
 
 
 // THE KERNEL PATH (use-case-layer.md §5.1, §6.1): a non-legacy use case runs a pure kernel, and the host's `outcome`
-// says what its Outcome means. Studio-watch PR6's open_feedback is the first.
+// says what its Outcome means. Studio-watch PR6's suggest_feedback is the first.
 function kernelHost({ outcome, kernels, model } = {}) {
 	const seen = [];
 	const host = {
@@ -228,12 +228,12 @@ test('a deck-editing kernel is refused rather than run with its ops dropped (app
 	assert.deepEqual(seen, []);
 });
 
-test('the generated index runs open_feedback through its real kernel', async () => {
-	const { USE_CASES } = { USE_CASES: { open_feedback: { tier: 'read', hosts: ['chat'], deckEdit: false } } };
+test('the generated index runs suggest_feedback through its real kernel', async () => {
+	const { USE_CASES } = { USE_CASES: { suggest_feedback: { tier: 'read', hosts: ['chat'], deckEdit: false } } };
 	const got = [];
 	const host = { id: 'chat', catalog: USE_CASES, allowed: () => true, handlers: {}, deckEdit: {}, outcome: (id, o) => { got.push(o); return 'ok'; } };
-	assert.deepEqual(await dispatch(host, 'open_feedback', '{"summary":" export is broken "}'), { ok: true, text: 'ok' });
+	assert.deepEqual(await dispatch(host, 'suggest_feedback', '{"summary":" export is broken "}'), { ok: true, text: 'ok' });
 	assert.deepEqual(got, [{ ok: true, data: { prefill: 'export is broken' }, ops: [] }]);
 	// The generated validator still guards it: an unknown field is refused before the kernel runs.
-	assert.equal((await dispatch(host, 'open_feedback', '{"summary":"x","extra":1}')).code, 'BAD_ARGS');
+	assert.equal((await dispatch(host, 'suggest_feedback', '{"summary":"x","extra":1}')).code, 'BAD_ARGS');
 });

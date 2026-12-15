@@ -1,9 +1,8 @@
 // Feedback for the Lattice team, from the Studio chat (studio-watch PR6, owner 2026-12-15).
 //
-// Two doors into the one feedback popup (components/site/FeedbackSheet.tsx):
-//   - `/feedback` typed in the chat. Handled here, on the device: it never reaches the model.
-//   - the chat's `open_feedback` tool, when the person's own message reads as feedback for US. Its guard lives in
-//     feedback-guard.ts, which only the chat agent loads, so this module stays small in the Studio's boot bundle.
+// The chat's door into the feedback popup (components/site/FeedbackSheet.tsx) is `/feedback`, typed by the person.
+// It is handled here, on the device, and never reaches the model. The chat's `suggest_feedback` tool only tells the
+// person to type it: nothing opens on the model's word (owner, 2026-12-15: an action starts with `/`, never a guess).
 
 /** The window event that opens the feedback popup; `detail.prefill` seeds its text. */
 export const OPEN_FEEDBACK_EVENT = 'lattice:open-feedback';

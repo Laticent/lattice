@@ -491,7 +491,7 @@
       "class": "generated"
     },
     {
-      "path": "lib/use-cases/open_feedback/open_feedback.validate.mjs",
+      "path": "lib/use-cases/suggest_feedback/suggest_feedback.validate.mjs",
       "class": "generated"
     },
     {

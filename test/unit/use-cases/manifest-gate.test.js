@@ -165,5 +165,5 @@ test('the kernel index imports exactly one kernel per use case that is not legac
 		.map((e) => e.name)
 		.sort();
 	assert.deepEqual(imported, expected);
-	assert.ok(expected.length >= 1, 'at least one kernel use case (open_feedback) exists');
+	assert.ok(expected.length >= 1, 'at least one kernel use case (suggest_feedback) exists');
 });

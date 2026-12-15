@@ -249,7 +249,7 @@ allows is each manifest's `tier`.
 | `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
-| `open_feedback` | Opens the feedback popup with a draft of the person's words, only when their own message is feedback for the Lattice team, not about their deck; nothing is sent until they post it on GitHub. Typing `/feedback` opens the same popup |
+| `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
 
 When the Library holds photos or videos, it also gets `list_assets`,
 `view_asset` and `caption_asset`. It can draw a diagram, math, a plot or one

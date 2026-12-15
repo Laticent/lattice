@@ -1,12 +1,12 @@
 /**
- * open_feedback's kernel (lib/use-cases/open_feedback/open_feedback.kernel.mjs): pure, no deck ops, and it never
+ * suggest_feedback's kernel (lib/use-cases/suggest_feedback/suggest_feedback.kernel.mjs): pure, no deck ops, and it never
  * decides whether the popup opens. That is the chat host's guard on the person's own message.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const kernelPath = path.join(__dirname, '../../../lib/use-cases/open_feedback/open_feedback.kernel.mjs');
+const kernelPath = path.join(__dirname, '../../../lib/use-cases/suggest_feedback/suggest_feedback.kernel.mjs');
 
 test('the summary becomes the popup prefill, trimmed, with no deck ops', async () => {
 	const { default: kernel } = await import(kernelPath);

@@ -220,10 +220,6 @@ export async function chatAgent(model: MastroModel, history: ChatTurn[], source:
 		themes: [...BUILTIN_PALETTES],
 		finishes: finishNames,
 		renderSlide: seesPictures ? renderer : undefined,
-		// The raw words, not the decorated turn: the toldNote and the compaction prefix name the deck, which the guard reads as a veto.
-		lastUserMessage: opts?.userText,
-		// Handed in by the panel, so this lazy module imports nothing from the Studio's startup code (the rule above).
-		openFeedback: opts?.openFeedback,
 	});
 	const systemTokens = estTokens(staticPrefix) + estTokens(dynamicTail);
 	// The tool definitions ride every round and are billed as input like the rest; the gate and the Stop estimate left them
