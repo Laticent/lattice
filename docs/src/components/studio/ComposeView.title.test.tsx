@@ -87,6 +87,17 @@ describe('ComposeView — the slide title', () => {
 		await vi.waitFor(() => expect(fields(view.container)).toHaveLength(0));
 	});
 
+	it("updates a suggestion's slide number when a slide is added above it", async () => {
+		const FENCE = '<!-- @meta{big-number} -->\n\n```mermaid\nflowchart LR\n  A --> B\n```';
+		const ref = React.createRef<ComposeHandle>();
+		const cat = [...CATALOG, { name: 'big-number', slots: { number: { selector: 'ul > li:first-child' } } }];
+		const view = render(<ComposeView ref={ref} source={['## One', FENCE].join('\n\n---\n\n')} onChange={vi.fn()} paneCatalog={cat} />);
+		await ref.current?.titleOf(1);
+		await vi.waitFor(() => expect(inputOf(fields(view.container)[0]).value).toBe('Big number · slide 2'));
+		ref.current?.applyHistory(['## Zero', '## One', FENCE].join('\n\n---\n\n'));
+		await vi.waitFor(() => expect(inputOf(fields(view.container)[0]).value).toBe('Big number · slide 3'));
+	});
+
 	it('shows no field on an empty slide, or on a plain slide, which takes its title as a typed ##', () => {
 		expect(fields(mount('\n').view.container)).toHaveLength(0);
 		expect(fields(mount('Just a line of text.').view.container)).toHaveLength(0);

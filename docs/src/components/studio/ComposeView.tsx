@@ -901,24 +901,27 @@ function slideTitleField(view: EditorView, getPos: () => number | undefined): Ti
 	// What the field shows: the recorded title, else the suggestion (marked, and never written until the author types).
 	let recorded = '';
 	let shown: PMNode | null = null;
+	let shownAt = -1;
 	const show = () => {
 		const i = indexOf();
 		const slide = slideAt(i);
 		if (!slide) return;
 		shown = slide;
+		shownAt = i;
 		recorded = recordedTitle(slide);
 		const guess = recorded ? null : suggestedTitle(slide, i + 1);
 		input.value = recorded || guess || '';
 		box.toggleAttribute('data-guess', !recorded && !!guess);
 		if (!recorded && !guess && !titleCore) void loadTitleCore().then(() => box.isConnected && document.activeElement !== input && show());
 	};
-	// Every transaction asks; only a field whose slide changed reads it again (a keystroke elsewhere costs one comparison).
+	// Every transaction asks; only a field whose slide changed, or moved (the last step names its number), reads it again.
 	box.refresh = () => {
 		if (document.activeElement === input) {
 			titleEditing.index = indexOf();
 			return;
 		}
-		if (slideAt(indexOf()) !== shown) show();
+		const i = indexOf();
+		if (i !== shownAt || slideAt(i) !== shown) show();
 	};
 	let pause: ReturnType<typeof setTimeout> | null = null;
 	let atFocus = '';
