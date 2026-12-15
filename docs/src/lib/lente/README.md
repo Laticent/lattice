@@ -262,8 +262,9 @@ address is derived from titles, never an id or a position: `[section ›] slide 
 title alone is not unique. `composePlan(doc, lens)` resolves every address to exactly one unit and piece, or names the
 one that names none or two; that lens reads `broken` (`docLensEligibility`, `materialize`). The host's `rules.piece`
 reads a piece's source, and its `cut` writes each composed slide (`o.compose`); the re-parse counts them. The v2 hash
-binds each composed slide's title and pane sources, so a source edit drifts the lens. A lens that composes is a cut
-(`lensKind`; `validateRegistry` says `rung-composes`). After a retitle, a host that advances one `Doc` by `type` keeps
+binds each composed slide's title and pane sources, how many kept slides come before it and what it inherits where it
+lands (`rules.inputs` with its text), so a source edit, a carried setting or a reorder drifts the lens.
+A lens that composes is a cut (`lensKind`; `validateRegistry` says `rung-composes`). After a retitle, a host that advances one `Doc` by `type` keeps
 `pinCompose` from before the edit and calls `followCompose` to write the new addresses; `addressOf` gives the shortest
 unique address of a unit or piece. `previewLens(doc, lensId)` is the file `materialize` would write, before approval, for
 the author to look at (§4.3): the Studio draws it read-only when a view composes.

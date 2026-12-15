@@ -322,6 +322,9 @@ title separates those; a pair that is still identical is resolved at Approve.
 - **Two panes, and it splits off `wide`.** Lente writes the composed slide as an ordinary panes slide, into the
   projection, never the source. A panes slide holds two (`panes.js:213`), and at every size but `wide` it becomes two
   pages, like any panes slide.
+- **A pane reaches no further than its slide.** Its `carry` records keep their settings on the composed slide but do
+  not run on, and its link definitions go: the cut keeps the definition the source uses wherever a slide uses it.
+  Like a member, a composed slide inherits the carried settings before where it lands, and the approval binds them.
 - **The title is one line of plain text**, escaped; the output is re-parsed and must hold exactly the slides the lens
   says (§5.2).
 - **A rung cannot compose.** A rung promises to contain the rung below it (`2026-08-25-lens-view-defaults-and-depth.md`
@@ -355,7 +358,7 @@ Today's pre-image is `[lensId, base, [[authorIndex, slide]…]]` (`project.ts:67
   record:   every reader-affecting field (base, single, select, compose), and the layout RESOLVED to the deck's size and split,
   context:  hash(front matter without `lenses:`, every <style> block in the deck),
   members:  [ slideHash… ]   in author order,
-  composed: [ hash of each composed slide as written ],
+  composed: [ each composed slide as written, how many members come before it, what it inherits where it lands ],
   styles:   digest of the computed-style differences the author approved with them shown, or none (§12) ]
 
 slideHash = hash(normalized slide text, the carried settings it inherits, the link definitions it uses)

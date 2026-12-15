@@ -100,8 +100,9 @@ export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
 	tags: LensTagCarrier;
 	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
-	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. */
-	inputs?(i: number, unitText: (j: number) => string, count: number): string;
+	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. With `composed`, the text of a slide a lens
+	 *  composes at position `i` (before unit `i`; after the last when `i` is `count`): what passes into it there. */
+	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
 	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
 	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the

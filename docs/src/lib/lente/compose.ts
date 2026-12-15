@@ -97,6 +97,8 @@ function titled<S>(doc: Doc<S>): { section: string; title: string; pieces: strin
 
 /** Every unit a slide address names: `[slide]` or `[section, slide]`. */
 function slidesAt(rows: ReturnType<typeof titled>, parts: string[]): number[] {
+	// A slide address has one part or two; a longer one names no slide, never its first part (an address is never guessed).
+	if (parts.length > 2) return [];
 	const [section, slide] = parts.length === 2 ? parts : [null, parts[0]];
 	if (!slide) return [];
 	const out: number[] = [];

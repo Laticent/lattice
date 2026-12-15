@@ -4,7 +4,7 @@ size: 16:9
 pagination: true
 header: "Lattice · Reader views"
 lenses:
-  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:483d11c839f24a2a88132ec6b7ca5c7adc10b5570013e83f113567c79fa93196" }
+  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:9ef3032895494f5996a8d46dfab43a099c5bc9a9fdc4d7460137a0886cb467ac" }
 ---
 
 <!-- @meta{layout=title, lens=recap} -->

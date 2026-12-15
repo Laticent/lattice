@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressOf,
+  approvalHash,
   approvalHashV2,
   composePlan,
   docLensEligibility,
@@ -108,6 +109,59 @@ describe('drift: the approval binds what each address resolved to', () => {
     assert.equal(status(plain).status, 'ok');
     const composed = plain.replace('base: none,', `base: none, compose: ${COMPOSE()},`);
     assert.deepEqual(status(composed), { status: 'unavailable', reason: 'drifted' });
+  });
+});
+
+describe('a composed slide reaches no further than its panes, and the approval binds what reaches it (the #4136 review)', () => {
+  const CARRY = '<!-- @meta{class=dark, carry} -->\n# Appendix';
+  it('a carry record outside the lens, before where it lands, drifts the lens (failing arm: a plain slide does not)', () => {
+    const text = approved();
+    assert.equal(status(text).status, 'ok');
+    const add = (slide) => text.replace('# The ask\n\nFund the pilot.\n', `# The ask\n\nFund the pilot.\n\n---\n\n${slide}\n`);
+    assert.equal(status(add('# Appendix')).status, 'ok');
+    assert.deepEqual(status(add(CARRY)), { status: 'unavailable', reason: 'drifted' });
+  });
+
+  it('a move of the slide its `at` names, past a kept slide, reorders the lens and drifts it', () => {
+    const lens = LENS(COMPOSE(undefined, undefined, '{ after: "Results" }'));
+    const text = approved(lens);
+    assert.equal(status(text).status, 'ok');
+    const moved = [BODY[0], BODY[5], BODY[1], REVENUE, BODY[3], CHURN];
+    assert.deepEqual(status(text.replace(BODY.join('\n\n---\n\n'), moved.join('\n\n---\n\n'))), { status: 'unavailable', reason: 'drifted' });
+  });
+
+  it('a carry record inside a pane holds on the composed slide but does not run on to kept slides', () => {
+    const pane = '<!-- @meta{columns} -->\n## Q3\n\n### A\n- a1\n\n### B\n- b1\n\n<!-- @meta{columns, class=dark, carry} -->';
+    const body = ['<!-- @meta{lens=recap} -->\n# Cover', '<!-- @meta{lens=recap} -->\n# Middle', pane, '<!-- @meta{lens=recap} -->\n# After'];
+    const out = materialize(open(approved(LENS('[{ title: "C", panes: ["Q3 › A", "Q3 › B"], at: { after: "Cover" } }]'), body)), 'recap');
+    assert.equal(out.ok, true);
+    const slides = slidesOf(out.text);
+    assert.doesNotMatch(slides.find((x) => x.includes('# Middle')), /dark/, 'Middle, before the source slide, stays as the source draws it');
+    assert.match(slides.find((x) => x.includes('# After')), /class=dark, carry/, 'After, past it, still takes the carry, as in the source');
+    assert.match(out.text, /<!-- @meta\{columns, class=dark\} -->/, 'the composed slide keeps the setting');
+  });
+
+  it('a link definition inside a pane is not copied, so a kept slide keeps the link its source resolves', () => {
+    const pane = '<!-- @meta{columns} -->\n## Q3\n\n### A\n- a1\n\n### B\n- see [x]\n\n[x]: https://b.example/';
+    const links = '<!-- @meta{lens=recap} -->\n# Links\n\nSee [the report][x].\n\n[x]: https://a.example/';
+    const body = ['<!-- @meta{lens=recap} -->\n# Cover', links, pane];
+    const out = materialize(open(approved(LENS('[{ title: "C", panes: ["Q3 › A", "Q3 › B"], at: { after: "Cover" } }]'), body)), 'recap');
+    assert.equal(out.ok, true);
+    assert.doesNotMatch(out.text, /b\.example/);
+    assert.match(out.text, /\[x\]: https:\/\/a\.example\//);
+  });
+
+  it('an `at` address of three parts names no slide: never its first part', () => {
+    const doc = open(deck(LENS(COMPOSE(undefined, undefined, '{ after: "Results › Nowhere › at all" }'))));
+    assert.match(composePlan(doc, parseLensOf(deck(LENS(COMPOSE(undefined, undefined, '{ after: "Results › Nowhere › at all" }'))))).detail, /names no slide/);
+  });
+
+  it('a legacy approval on a lens that composes and resolves reads drifted: approve again', () => {
+    const plain = 'label: Recap, base: none';
+    const d = open(deck(plain));
+    const h = approvalHash(d.units.map((_, i) => d.unitText(i).trim()), d.registry, 'recap', latticeCutAdapter.rules.tags);
+    assert.equal(status(deck(`${plain}, approved: "${h}"`)).status, 'ok');
+    assert.deepEqual(status(deck(`${plain}, compose: ${COMPOSE()}, approved: "${h}"`)), { status: 'unavailable', reason: 'drifted' });
   });
 });
 
