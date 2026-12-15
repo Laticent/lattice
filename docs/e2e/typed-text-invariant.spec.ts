@@ -32,14 +32,17 @@ function storedDecks(page: Page): Promise<Record<string, string>> {
 				/* not a deck text */
 			}
 		}
-		const db: IDBDatabase = await new Promise((res, rej) => {
+		// Read only: a database the Studio has not made yet is never made here (the open's upgrade is aborted). Made
+		// empty by this read, it held the vault's stores out for good, and the tabs never shared a save (#4252).
+		const db: IDBDatabase | null = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-vault');
+			r.onupgradeneeded = () => r.transaction?.abort();
 			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
+			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
 		});
 		const out: Record<string, string> = {};
-		if (!db.objectStoreNames.contains('entries')) {
-			db.close();
+		if (!db?.objectStoreNames.contains('entries')) {
+			db?.close();
 			return { ...out, ...local };
 		}
 		await new Promise<void>((res) => {
