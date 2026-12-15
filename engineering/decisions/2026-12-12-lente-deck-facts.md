@@ -691,9 +691,14 @@ from the table above, and why:
 - **Kept, not deleted:** the Studio's deck-chip count (`studio-store.ts`), on the startup path, where deck-facts would ship
   every reader; it already reads Lente's pages. The style loader's `warm` hint: the estimate needs a module's tags too
   (the chart module wants the `svg` the engine draws), so it would stop prefetching charts.
-- **Waiting for PR #4137**, which holds the files they touch: the `facts` and `css` dispatch in `lattice.js` (with the
-  changeset); `slideClassDirectives` (lint-core.js) and `commentClassReader` (lente/index.ts); the `.lattice` title rule
-  (lattice.js); `divider light` (agenda-autofill.js with lint-core.js); lint's `splitsOnHeadings`.
+- **After PR #4137 merged** (2026-12-15), in the files it held: `lattice facts` and `lattice css` are dispatched from
+  `lattice.js`, and `css --lens` renders one approved lens; Lente's `commentClassReader` is gone, so
+  `suggestMembership` takes its class reader as a required argument; the `.lattice` title reads the first shown slide
+  (`firstShownHeading`, one function for both titles); `divider light` opens no section in the agenda fill and in lint
+  alike; lint reads `split:` through the engine's `resolveSplitMode`. `slideClassDirectives` is not deleted: four callers
+  (lint's review, scorecard and bare-row-pill, and the CLI's fit-grace) read it, and moving them onto the linter would load
+  the whole linter for one mapping. Instead the two copies became one: `classDirectivesOf(scan)` in
+  `lib/core/class-directive-scan.mjs`, which the linter calls with its memoized scan.
 
 ## 8. Questions for the owner, answered
 

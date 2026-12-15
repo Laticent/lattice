@@ -5,7 +5,6 @@
 // review UI writes only the shortest correct tag. Determinism is scoped to the injected catalog: the
 // SAME catalog in gives the SAME proposals out.
 
-import { findDirectiveComment } from './tags.js';
 import type { ComponentCatalog, ComponentInfo, LensRegistry, Suggestion } from './types.js';
 import { FULL_LENS_ID } from './types.js';
 
@@ -16,9 +15,6 @@ const NAME_RE = /^[A-Za-z0-9-]+$/; // validates a single already-split token; no
  *  engine counts it. This package is zero-dependency and does not carry that grammar itself. */
 export type SlideClassReader = (slideSrc: string) => string;
 
-/** The default reader, for a host without the engine: the first non-fenced `_class` comment (a `_class` shown inside
- *  a code fence is ignored, mirroring the read-path's fence handling). It does not read `@meta` records. */
-export const commentClassReader: SlideClassReader = (src) => findDirectiveComment(src, 'class')?.body.trim() ?? '';
 
 /** The component name of a slide: the first class word, or `text` for bare markdown or a word that is not a name. */
 function nameOf(src: string, read: SlideClassReader): string {
@@ -98,7 +94,7 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: ComponentCatalog) =
 
 /** Propose membership for every registered lens that has a built-in heuristic. Returns the tag WRITES
  *  (diffs from each lens's base) for the review grid — pure, no AI, no persistence. */
-export function suggestMembership(slides: string[], reg: LensRegistry, catalog: ComponentCatalog, classOf: SlideClassReader = commentClassReader): Suggestion[] {
+export function suggestMembership(slides: string[], reg: LensRegistry, catalog: ComponentCatalog, classOf: SlideClassReader): Suggestion[] {
 	const src = (Array.isArray(slides) ? slides : []).map((slide) => nameOf(slide, classOf));
 	const out: Suggestion[] = [];
 	for (const lens of reg.lenses) {

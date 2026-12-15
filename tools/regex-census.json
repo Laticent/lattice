@@ -2258,7 +2258,6 @@
     "/^[ \\t]*glossary[ \\t]*:[^\\n]*\\r?\\n?/m": "safe",
     "/^[ \\t]*inline-code:.*$/m": "safe",
     "/^[ \\t]*pace:[ \\t]*(.*)$/m": "safe",
-    "/^[ \\t]*split:[ \\t]*[\"']?rule[\"']?[ \\t]*(?:#.*)?$/im": "safe",
     "/^[ \\t]*status-shape:\\s*[\"']?([A-Za-z0-9_-]+)[\"']?\\s*$/m": "safe",
     "/^[ \\t]*title:[ \\t]*(.*)$/": "polynomial",
     "/^[ \\t]*~~~[\\s\\S]*?^[ \\t]*~~~/gm": "safe",

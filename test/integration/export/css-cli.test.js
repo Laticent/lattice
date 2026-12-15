@@ -30,13 +30,22 @@ describe('lattice css: the exact sheet of a deck (§5)', () => {
     assert.equal(/@font-face/.test(pruned.css), false);
     assert.ok(/@font-face/.test(deckCss(DECK, { fonts: true }).css));
   });
-  it('the command writes the same sheet, and refuses --lens until the materializer lands', () => {
+  it('the command writes the same sheet; --lens refuses a lens no one approved', () => {
     const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'css-cli-')), 'deck.css');
     const r = spawnSync(process.execPath, [CLI, DECK, '-o', out], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(fs.readFileSync(out, 'utf8'), pruned.css);
     const lens = spawnSync(process.execPath, [CLI, DECK, '--lens', 'exec'], { encoding: 'utf8' });
-    assert.equal(lens.status, 2);
+    assert.equal(lens.status, 1);
+    assert.match(lens.stderr, /never been approved/);
+  });
+  it('--lens gives one approved lens its own sheet, no larger than the deck\'s', () => {
+    const deck = path.join(ROOT, 'examples/lens-export.md');
+    const rules = (s) => Number(/^(\d+)\//.exec(s)[1]);
+    const lens = deckCss(deck, { lens: 'board' });
+    const whole = deckCss(deck);
+    assert.ok(rules(lens.rules) <= rules(whole.rules), `${lens.rules} against ${whole.rules}`);
+    assert.ok(lens.css.length > 0);
   });
   it('reads every stylesheet of a page through the spine reader, ids included', () => {
     assert.deepEqual(pageStyles('<head><style id="a">x{}</style><style>y{}</style></head>'), [

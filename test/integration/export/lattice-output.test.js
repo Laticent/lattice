@@ -255,6 +255,17 @@ for (const [label, bin] of CLIS) {
       assert.ok(back.file('media/pic.jpg'), 'the copy keeps the photo');
     });
 
+    test('a deck with no title: names it by the first SHOWN slide, as every export does (deck facts note §8 Q1)', { timeout: TIMEOUT }, async () => {
+      const dir = tmp('title');
+      const home = tmp('home');
+      fs.writeFileSync(path.join(dir, 'deck.md'), '<!-- @meta{hide} -->\n\n# Draft cover\n\n---\n\n# Shown cover\n\nwords\n');
+      const out = path.join(dir, 'deck.lattice');
+      const r = cli([path.join(dir, 'deck.md'), out], home, NO_BROWSER);
+      assert.equal(r.status, 0, r.stderr);
+      const manifest = JSON.parse(await (await JSZip.loadAsync(fs.readFileSync(out))).file('manifest.json').async('string'));
+      assert.equal(manifest.title, 'Shown cover', 'a hidden slide names nothing');
+    });
+
     test("a link in assets/ that points outside the deck's folder is not packed, and is named", { timeout: TIMEOUT }, async () => {
       const dir = tmp('link');
       const outside = tmp('outside');

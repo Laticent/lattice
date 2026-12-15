@@ -644,6 +644,22 @@ if (process.argv[2] === 'layouts') {
   process.exit(r.status ?? 1);
 }
 
+// `lattice facts <deck.md> [--json]` — every fact Lente knows about a deck, under its catalog version (lib/cli/facts.mjs;
+// engineering/decisions/2026-12-12-lente-deck-facts.md §3 rule 7). Dispatched as a child for the same reason as `packages`.
+if (process.argv[2] === 'facts') {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/facts.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
+  if (r.error) console.error(`error: ${r.error.message}`);
+  process.exit(r.status ?? 1);
+}
+
+// `lattice css <deck.md> [-o out.css] [--fonts]` — the exact CSS one deck uses, from the plain `.html` export's own prune
+// (lib/cli/css.mjs; the deck facts note §5). Dispatched as a child for the same reason as `packages`.
+if (process.argv[2] === 'css') {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/css.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
+  if (r.error) console.error(`error: ${r.error.message}`);
+  process.exit(r.status ?? 1);
+}
+
 // `lattice mcp` — RESERVED, not built. The verb is held for the MCP server the use-case layer plans
 // (engineering/decisions/2026-11-17-use-case-layer.md §10 step 6) so it is no breaking change when it
 // lands: before this, `lattice mcp` read `mcp` as a deck file. It says so and exits 1, before the help
@@ -2471,7 +2487,7 @@ if (OUT_FORMAT === 'lattice') {
   const plural = (k) => `${k} photo${k === 1 ? '' : 's'}`;
   reportPhotosLeftOut(carry, limits.MAX_LATTICE_MEDIA_BYTES, 'the .lattice');
   const { directives: fm } = require('./lib/engine/directives').parseFrontMatter(mdRaw);
-  const heading = (mdRaw.replace(/```[\s\S]*?```/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+  const heading = firstShownHeading(require('./lib/engine/directives').parseFrontMatter(mdRaw).body);
   const title = LATTICE_INPUT?.title || String(fm.title || heading || path.basename(outFile).replace(/\.[^.]+$/, '') || 'Lattice deck').replace(/\s+/g, ' ').trim().slice(0, 120);
   warnThemeDoesNotTravel('.lattice');
   // From a `.lattice`, the deck exactly as the file held it; otherwise as the CLI read it. Under `--strip-notes` /
@@ -3677,14 +3693,7 @@ const { parseFrontMatter: parseFm } = require('./lib/engine/directives');
 const { directives: deckFm, body: deckBody } = parseFm(rawMd);
 const cleanTitle = (t) => String(t == null ? '' : t).replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const deckLang = (String(deckFm.lang || '').match(/^[A-Za-z][\w-]*/) || ['en'])[0];
-// The first heading of the first SHOWN slide: a hidden slide is in no export, so it names none (the second checker's
-// finding — a hidden title slide named the player's <title> and the PDF's metadata).
-const shownBody = (() => {
-  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
-  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
-  return splitSlideChunks(deckBody).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
-})();
-const firstHeading = (shownBody.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+const firstHeading = firstShownHeading(deckBody);
 const deckTitle =
   cleanTitle(deckFm.title) ||
   cleanTitle(firstHeading) ||
@@ -7886,4 +7895,17 @@ async function writeCaptionsSidecar(outPath, slideCount, sayLines = [], script =
       `Captions: ${parts.length} narrated slide${parts.length === 1 ? '' : 's'} → ${base}.vtt + ${parts.length} per-slide .vtt`,
     );
   }
+}
+
+/**
+ * The deck's title when its front matter names none: the first heading of the first SHOWN slide. A hidden slide is in no
+ * export, so it names none (the second checker's finding: a hidden title slide named the player's <title> and the PDF's
+ * metadata), and the `.lattice` file reads it the same way (the deck facts note §8 question 1, the owner's answer A).
+ * @param {string} body the deck without its front matter
+ */
+function firstShownHeading(body) {
+  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
+  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
+  const shown = splitSlideChunks(body).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
+  return (shown.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
 }

@@ -176,6 +176,15 @@ test('the lint plan and the kernel agree on every empty agenda and the section c
   }
 });
 
+test('a `divider light` opens no section, in the fill and in the lint alike (the deck facts note §8 Q2)', () => {
+  // Two dark dividers and a light one: two sections, so the agenda fills with two items, not three.
+  const src = deck(slide('agenda', '## Agenda.'), slide('divider', '# One'), slide('divider light', '# A pause'), slide('divider', '# Two'));
+  const plan = autoAgendaPlan(src);
+  assert.equal(plan.length, 1);
+  assert.deepEqual(plan[0].items, ['One', 'Two']);
+  assert.equal(agendaLintPlan(src)[0].sections, 2);
+});
+
 // ── The deck `agenda:` register (lib/core/resolve-agenda.js) ─────────────────────────────────────
 const withAgenda = (line, ...slides) => deck(...slides).replace('theme: indaco', `theme: indaco\n${line}`);
 
