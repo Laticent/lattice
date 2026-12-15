@@ -22,14 +22,41 @@ test('creating a new deck adds it to the index and switches to it @journey-4', a
 
 test('renaming a deck updates the switcher title @journey-4', async ({ page }) => {
 	await gotoStudio(page);
-	// Rename uses window.prompt — accept with a new title before triggering it.
-	page.once('dialog', (d) => d.accept('Renamed E2E Deck'));
 
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	// Rename is an inline field in the header: type the name, Enter keeps it.
+	await page.getByRole('textbox', { name: 'Deck name' }).fill('Renamed E2E Deck');
+	await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 
 	await expectNotice(page, 'Renamed to');
 	await expect(page.getByRole('button', { name: /Renamed E2E Deck/ })).toBeVisible();
+});
+
+// RENAME IS AN INLINE FIELD (design/editorial.md §Studio buttons that commit): a tap elsewhere keeps the name, as Enter
+// does; Escape puts the old name back and writes nothing. It was a browser prompt, whose OK named nothing.
+test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name, Escape puts the old one back', async ({ page }) => {
+	await gotoStudio(page);
+	page.on('dialog', (d) => {
+		throw new Error(`a browser ${d.type()} box opened: ${d.message()}`);
+	});
+	const field = page.getByRole('textbox', { name: 'Deck name' });
+	const before = (await deckSwitcher(page).innerText()).split('\n')[0].trim();
+
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	await field.fill('Escaped name');
+	await field.press('Escape');
+	await expect(field).toBeHidden();
+	await expect(deckSwitcher(page)).toContainText(before);
+	await expect(deckSwitcher(page)).toBeFocused();
+
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	await field.fill('Kept by a tap');
+	await page.locator('main').first().click({ position: { x: 20, y: 200 } });
+	await expect(field).toBeHidden();
+	await expect(deckSwitcher(page)).toContainText('Kept by a tap');
 });
 
 // The switcher counts a saved deck's slides when it OPENS (studio-store `deckMetaFor`), not when the

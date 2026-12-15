@@ -253,13 +253,14 @@ The mechanical gates live in `test/unit/components/gallery-contract.test.js`
 One rule for the words on Studio's own buttons, outside the slide (owner, 2026-12-14; the audit and its sources are in
 [`2026-12-14-studio-action-semantics.md`](../engineering/decisions/2026-12-14-studio-action-semantics.md)):
 
-> If Undo can take it back, apply it live and close with **Done**; a tap outside does the same. Escape cancels: in a
+> If Undo can take it back, apply it live and close with **Done**; a tap outside, or Back on a phone, does the same. Escape cancels: in a
 > panel it takes back everything since the panel opened, as one step, and the note "Changes discarded." offers **Undo**;
 > in a field you edit in place, a line of slide text or a title, it puts the old text back. If it writes where Undo
-> cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form keeps what you typed
+> cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form, Back included, keeps what you typed
 > as a draft ("Unsaved draft from 3:42", with **Discard**), and nothing asks "Discard changes?"; a secret is never kept.
 > An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with **Undo** on the toast;
 > only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
 
-Escape revised by the owner (#4212). What Back does on a phone is still open. The
+Escape revised by the owner (#4212). Back on a phone keeps, like a tap outside (the owner, 2026-12-15): a stray edge
+swipe must never cost work. The
 [Pentimento page](../docs/src/content/docs/pentimento.md) tells readers the same rule.

@@ -189,6 +189,7 @@ export async function clearLibraryAssets(): Promise<void> {
 		// the Library means every photo, so the media folders are emptied too, not only the files rows name.
 		await mv.clearMediaFolders();
 		(await import('./library-staged-delete')).clearStagedShelf(); // nothing left for an Undo to bring back
+		(await import('./library-drafts')).clearDrafts(); // no record left to hold an unsaved draft
 	} finally {
 		// A clear frees storage, so what it deleted does not wait out 7 days in the vault's Trash, even when one delete failed.
 		await mv.emptyVaultTrash();

@@ -142,7 +142,7 @@ describe('Studio — per-finding AI fix', () => {
 		expect(screen.getByText(/new tightened line/)).toBeInTheDocument();
 		await user.click(apply);
 		expect(applySpy).toHaveBeenCalled();
-		await waitForNotice(/Fix applied/);
+		await waitForNotice(/Applied the fix\./);
 	});
 
 	it('cycles progress in the pill while drafting, then splits into Apply / Discard', async () => {

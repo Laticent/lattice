@@ -11,8 +11,9 @@ summary: An audit of every Studio surface that commits, confirms, dismisses or r
 > **Escape, revised by the owner (#4212):** Escape cancels a live panel as one undoable step ("Changes discarded." with
 > Undo), and a tap outside keeps, like Done. In a field you edit in place, Escape puts the old text back. A staged form
 > keeps an unsaved draft when you leave it and never asks "Discard changes?"; a secret is never kept. What Back does on a
-> phone is still open. §3 to §7 below follow this rule; the Pentimento page (`docs/src/content/docs/pentimento.md` §4 and
-> §6) tells it to readers. Shipped so far: deletes get Undo (#4210) and the live link panel (#4244).
+> phone keeps, like a tap outside (the owner, 2026-12-15; #4263 wires it for the Library details form). §3 to §7 below
+> follow this rule; the Pentimento page (`docs/src/content/docs/pentimento.md` §4 and
+> §6) tells it to readers. Shipped: deletes get Undo (#4210), the live link panel (#4244), and fixes 2 to 4 below (#4263).
 
 Asked by the owner on 2026-12-14: "are we consistent across the studio in our semantics and are we using the right words and
 concepts." **Findings only. No product code changed.** Decided the same day and taken as fixed here: the slide editor popup
@@ -139,8 +140,8 @@ Three rules fall out, in order:
 
 | Model | Fits when | Words | Tap outside, Escape, Back |
 |---|---|---|---|
-| **Live + Done** | The change writes to the deck, so Filo undoes it. Every deck editor, panel and popup. An inline text field (slide text, deck title) is the small form of this model: blur or Enter keeps, Escape restores the field. | **Done** (closes). No Cancel. Reset only where a whole set of settings can be put back. | A tap outside: same as Done. Escape in a panel: cancel everything since it opened, as one step, with the note "Changes discarded." and **Undo**. Escape in an inline field: put its old text back. Back: open. |
-| **Staged form + Cancel / Save** | The change writes somewhere Filo cannot undo (Library records and their names, account settings), several fields must be valid together, or a partial write would be wrong. | **Cancel** and **Save**. When the form starts an action, the verb replaces Save: **Download PDF**, **Restore**, **Rename**. | Escape and a tap outside close the form and keep what you typed as a draft: "Unsaved draft from 3:42", with **Discard**, when you return. Never "Discard changes?". A secret (a password, a key) is never kept. Back: open. |
+| **Live + Done** | The change writes to the deck, so Filo undoes it. Every deck editor, panel and popup. An inline text field (slide text, deck title) is the small form of this model: blur or Enter keeps, Escape restores the field. | **Done** (closes). No Cancel. Reset only where a whole set of settings can be put back. | A tap outside: same as Done. Escape in a panel: cancel everything since it opened, as one step, with the note "Changes discarded." and **Undo**. Escape in an inline field: put its old text back. Back on a phone: same as a tap outside. |
+| **Staged form + Cancel / Save** | The change writes somewhere Filo cannot undo (Library records and their names, account settings), several fields must be valid together, or a partial write would be wrong. | **Cancel** and **Save**. When the form starts an action, the verb replaces Save: **Download PDF**, **Restore**, **Rename**. | Escape and a tap outside close the form and keep what you typed as a draft: "Unsaved draft from 3:42", with **Discard**, when you return. Never "Discard changes?". A secret (a password, a key) is never kept. Back on a phone: the same, the draft kept. |
 | **Proposal + Apply / Discard** | Someone else (the AI, the Foundry) offers a change the author has not made yet. | **Apply**, **Discard**; after either: **Undo**. **Apply all**, **Undo all** for a set. | Inline, so none. The proposal stays until answered. |
 | **Destructive** | Something is removed. | Undoable: act at once, toast "Deleted X." with **Undo**. Not undoable: a dialog that says what is lost, with **Cancel** and the named verb (**Delete deck**, **Delete photo**, **End session**). Typed text only for "Delete everything". | Same as Cancel. |
 
@@ -201,12 +202,14 @@ Ordered by harm.
 1. **Deletes get Undo** (shipped in #4210; `StudioShell.tsx` delete deck, `ComposeView.tsx` delete slide, `Library.tsx` photo, theme and
    component). Soft-delete a deck and its photos until the toast ends or the session closes; drop the slide question and
    the "Sure?" step. The biggest fix, and the only one that closes a data-loss path. About a day.
-2. **No lost work on dismiss** (`MediaDetailDialog.tsx`, `Editor.tsx` lint card; `LinkPanel.tsx` shipped in #4244). A
-   kept draft on a staged form, the lint card's title as an inline field like Compose's. What Back does is still open.
+2. **No lost work on dismiss** (shipped in #4263; `MediaDetailDialog.tsx`, `Editor.tsx` lint card; `LinkPanel.tsx` shipped in #4244). A
+   kept draft on a staged form, the lint card's title as an inline field like Compose's. As built, the lint card keeps a
+   typed title when it closes rather than after a pause: a write mid-typing would answer the finding and close the card
+   under the author. Back keeps, like a tap outside (the owner, 2026-12-15).
    Half a day.
-3. **Undo on every live toast and one set of words** (`Library.tsx` Apply and Insert, `MastroChat.tsx` Auto mode,
+3. **Undo on every live toast and one set of words** (shipped in #4263, with the AI fix and AI rewrite toasts too; `Library.tsx` Apply and Insert, `MastroChat.tsx` Auto mode,
    `ChangeCard.tsx` "Bring back" to Undo, `Foundry.tsx` labels). Half a day.
-4. **No browser boxes, and the rule plus its test** (rename deck inline, live end/leave as an in-app dialog, the rule in
+4. **No browser boxes, and the rule plus its test** (shipped in #4263, the test as `test/unit/docs/studio-button-words.test.js`; rename deck inline, live end/leave as an in-app dialog, the rule in
    `design/editorial.md`, the source-scan test). The test lands last, once 1 and 3 have removed what it bans. Half a day.
 
 PRs 1, 2 and 4 change shared Studio chrome, so each must sweep `docs/e2e` for the old accessible names and run the smoke

@@ -616,6 +616,71 @@ test('@smoke the detail view works from the keyboard: Enter opens it, Tab stays 
 	expect((await mediaRows(page))[0].credit).toBeUndefined();
 });
 
+// AN UNSAVED DRAFT SURVIVES WALKING AWAY (design/editorial.md §Studio buttons that commit; library-drafts.ts). Escape and a
+// tap outside close the form and keep what was typed; reopening says so, with Discard. Nothing asks "Discard changes?", and
+// nothing is saved to the photo until Save.
+test('@smoke @crosswidth @webkit-tablet @gecko leaving the details keeps an unsaved draft; Discard puts the photo back', async ({ page }) => {
+	test.slow();
+	await gotoStudio(page);
+	const dialog = await openPhotoDialog(page, 'draft');
+	const thumb = page.locator('[data-media-card="draft"]').getByRole('button', { name: 'Details for draft' });
+
+	// Escape leaves: no question, nothing saved, the typing kept.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText(/Discard changes/)).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from \d{1,2}:\d{2}/);
+
+	// A tap outside leaves the same way, and keeps the newer typing.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada King');
+	await page.mouse.click(4, 4);
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada King');
+
+	// Discard puts the photo's own values back; the next visit opens clean.
+	await dialog.locator('[data-media-draft]').getByRole('button', { name: 'Discard' }).click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('');
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+});
+
+// BACK ON A PHONE leaves the details like a tap outside: it closes and keeps the draft, and the Studio stays (the owner,
+// 2026-12-15). `goBack()` is the history move the iOS edge swipe maps onto; the swipe itself is unverified here.
+test('@mobile @webkit-phone Back on a phone closes the details and keeps the unsaved draft', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 1440) >= 700, 'the back gesture is a phone surface');
+	test.slow();
+	await gotoStudio(page);
+	const w = page.viewportSize()?.width ?? 390;
+	await openLibraryImages(page, w);
+	await addPhoto(page, 'Backed.png');
+	const thumb = page.locator('[data-media-card="backed"]').getByRole('button', { name: 'Details for backed' });
+	await thumb.click();
+	const dialog = page.locator('[data-media-detail="backed"]');
+	await expect(dialog).toBeVisible();
+	const depth = async () => Number(((await page.locator('html').getAttribute('data-overlay-back')) ?? '0').split('/')[0]);
+	const under = await depth();
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	// The form's own level registers after paint; Back before that would pop the Library instead.
+	await expect.poll(depth).toBeGreaterThan(0);
+	await page.goBack();
+	await expect(dialog).toBeHidden();
+	expect(new URL(page.url()).pathname).toMatch(/\/studio\/?$/);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	expect(under).toBeGreaterThanOrEqual(0);
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from/);
+});
+
 test('@smoke "Use new name" says so when the browser has no room, and rewrites nothing it could not undo', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
