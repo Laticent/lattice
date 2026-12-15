@@ -1314,7 +1314,6 @@
     "/\\bdata-img-bucket=/i": "safe",
     "/\\bdata-img-composition=/": "safe",
     "/\\bdata-img-composition=/i": "safe",
-    "/\\bdata-lp-scheme=\"(light|dark|system)\"/": "safe",
     "/\\bdata-scene-spec=/i": "safe",
     "/\\bdeck-logo\\b/": "safe",
     "/\\bexpression\\s*\\(/gi": "safe",

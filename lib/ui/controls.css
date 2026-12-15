@@ -11,7 +11,7 @@
  * concrete dark attribute: the Studio's `data-mode` and the player's `data-lp-scheme`.
  *
  * Each `@chunk` is emitted separately by tools/build-controls.js, so a host embeds only what it
- * draws: the player ships `button` and `bar`, never `menu`. */
+ * draws: the player ships `button`, `bar` and `menu` (the --lenses View picker). */
 
 /* @chunk button */
 .lx-ctl {
@@ -141,3 +141,24 @@
 .lx-ctl-item svg { pointer-events: none; flex-shrink: 0; }
 .lx-ctl-item svg:not([class*='size-']) { width: var(--ctl-icon); height: var(--ctl-icon); }
 .lx-ctl-sep { height: 1px; background: var(--ctl-line); }
+/* A menu's header row (Studio's DropdownMenuLabel) and a radio row's indicator (DropdownMenuRadioItem's dot). */
+.lx-ctl-label {
+	box-sizing: border-box;
+	padding: var(--ctl-item-pad-y) var(--ctl-item-pad-x);
+	font-size: var(--ctl-font-size);
+	line-height: var(--ctl-line-height);
+	font-weight: var(--ctl-font-weight);
+}
+.lx-ctl-label[data-inset] { padding-left: var(--ctl-item-inset); }
+.lx-ctl-indicator {
+	position: absolute;
+	left: var(--ctl-item-pad-x);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--ctl-indicator);
+	height: var(--ctl-indicator);
+	pointer-events: none;
+}
+/* The dot sits in an inline span inside the box, as Radix's ItemIndicator wraps it: the line box sets where it lands. */
+.lx-ctl-item .lx-ctl-indicator svg { width: var(--ctl-indicator-dot); height: var(--ctl-indicator-dot); fill: currentColor; }

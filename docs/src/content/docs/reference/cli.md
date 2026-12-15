@@ -164,7 +164,7 @@ These apply to `.zip` output only, except `--image-mode`, which also sets the co
 |---|---|
 | `--lens ID` | Export one approved reader view and nothing else: the other slides are left out of the file, not hidden. Refuses, and writes nothing, when the view is unknown, staged, unapproved, empty or changed since approval, or when the deck's CSS would make a kept slide look different once the others are gone (it selects slides by position), or when the output is a `.lattice`, which runs no browser for that check. Speaker notes and say lines are removed, as `--strip-notes` and `--strip-say` remove them |
 | `--lens-notes` | With `--lens`, keep speaker notes and say lines: the presenter's own copy |
-| `--lenses IDS` | With `--player` and a `.html` output: one file holding every approved reader view (`all`) or the ids named, comma-separated, behind a view picker. The full deck is never approved, so it goes only when named (`full,board`). Each view is exported as `--lens` exports it, so each is its own deck and passes the same checks; a view that is not approved and current is left out and named; one that fails stops the file. The file holds every view in it, so anyone who has it can read them all |
+| `--lenses IDS` | With `--player` and a `.html` output: one file holding every approved reader view (`all`) or the ids named, comma-separated, behind a View menu in the player's bar. The full deck is never approved, so it goes only when named (`full,board`). Each view is exported as `--lens` exports it, so each is its own deck and passes the same checks; a view that is not approved and current is left out and named; one that fails stops the file. The file holds every view in it, so anyone who has it can read them all |
 
 ## Speaker notes and captions
 
