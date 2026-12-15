@@ -24,8 +24,9 @@ These are the words for the parts of a slide, in the docs and in the Studio. Use
 The Studio says "title" and "heading" only: never "name", and never "title" for a pane's heading.
 Compose tags a pane's `###` "Heading", and the `title-missing` messages say "heading" for a pane.
 
-**Every slide and every pane has one, even when it is not drawn.** A few components draw no title
-(a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the title
+**Every slide and every pane has one, even when it is not drawn.** A few components have no title
+slot (today a quote and a big number: no `h1` or `h2` in their manifest's slots), any slide may leave
+its `##` out, and a pane may have no `###`. Then the title
 or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
 `<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. Today the outline and a
 lens read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint.
@@ -46,9 +47,10 @@ never comes from its panes' words: those are the panes' headings.
 **Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
 heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
 one would take, never in a menu: menus hold choices (a layout, a look), and words are written where
-they belong. In Compose, a slide whose component draws no title shows a field there, in the pane
+they belong. In Compose, a slide whose component has no title slot shows a field there, in the pane
 heading's frame, dashed and labeled "Title · not shown", filled with the offer and marked
-"Suggested" until you type. A plain slide takes its title as a typed `##`, so it shows no field.
+"Suggested" until you type. Any other slide takes its title as a typed `##`, so it shows no field
+unless it already holds a recorded title.
 
 A slide's title is its own heading, above its panes: a pane's `###` is that pane's heading, never the
 slide's title (`lib/core/slide-title.mjs`).

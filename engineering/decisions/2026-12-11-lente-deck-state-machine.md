@@ -286,10 +286,11 @@ untitled panes the guess comes mostly from the pane's opening words (71), which 
 ("Revenue by line, $M.") and an image's alt text, and less well for a list's first item; one comes from an eyebrow, and
 four have no text to guess from. The rough ones are why a person still confirms each.
 
-- **In Compose**, a slide whose component draws no title shows a **Title · not shown** field in the spot a drawn title
+- **In Compose**, a slide whose component has no title slot (no `h1`/`h2` slot in its manifest: today `quote` and
+  `big-number`) shows a **Title · not shown** field in the spot a drawn title
   would take, in the pane heading's frame, dashed: its `title` field, or the guess, marked "Suggested". Typing writes the
   `title` field after a short pause, never drawn; Escape puts back what it held. A slide with a heading shows no field,
-  since its heading is its title, edited where it stands; a plain `content` slide takes its title as a typed `##`. It was
+  since its heading is its title, edited where it stands; any other slide takes its title as a typed `##`. It was
   first built as a row on each slide's top edge, whose 30px sat in the hidden bar a blank deck reserves, so a pasted deck
   and the phone's start grid jumped; then in the layout menu (owner, 2026-12-13). The owner then ruled (2026-12-14, PR
   #4150) that words are edited where they sit and menus hold choices, and that the field match the pane heading's widget

@@ -755,7 +755,7 @@ function formatSyncPlugin() {
 	});
 }
 
-// THE LINT CORE, for the layout menu's title guess (`titleOf`; lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
+// THE LINT CORE, for a slide title's suggestion (the "Title · not shown" field, `titleOf`; lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
 // loads ./deck-lint: the core is 256 KB the first slide does not need. Null until it arrives.
 // biome-ignore lint/suspicious/noExplicitAny: the lint core's own CJS shape.
 let titleCore: any = null;
@@ -786,6 +786,25 @@ const loadTitleCore = () =>
 const slideTitleKey = new PluginKey<DecorationSet>('cs-slide-title');
 /** How long the field waits after the last key before it writes: one write per pause, not one per letter. */
 const TITLE_PAUSE_MS = 500;
+
+// WHICH COMPONENTS DRAW NO TITLE, read from the catalog the Studio fetches (`paneCatalog`): a component draws one when a slot
+// of its manifest is the slide's `h1` or `h2` (columns, image, contact, title, every chart kind). Today that leaves `quote`
+// and `big-number`. Empty until the catalog arrives, so no field shows before then. Module scoped, like `composeHistory`:
+// only one Compose is ever mounted.
+const titleless: { names: ReadonlySet<string> } = { names: new Set() };
+const SLIDE_HEADING_SLOT = /^\s*h[12](?:\s*,\s*h[1-6])*\s*$/;
+/** The components of `catalog` that draw no slide title. */
+export function titlelessComponents(catalog: readonly PaneCatalogRow[]): Set<string> {
+	const out = new Set<string>();
+	for (const c of catalog) {
+		if (!c.name) continue;
+		const slots = Array.isArray(c.slots) ? c.slots : Object.values(c.slots || {});
+		if (!slots.some((slot) => SLIDE_HEADING_SLOT.test(String(slot?.selector ?? '')))) out.add(c.name);
+	}
+	return out;
+}
+// The slide whose title field has focus: its field stays while the author edits, even once the words are cleared.
+const titleEditing: { index: number | null } = { index: null };
 
 /** Whether `slide` draws a title of its own: a heading above its panes (a pane's `###` is that pane's heading). */
 function drawsTitle(slide: PMNode): boolean {
@@ -831,9 +850,11 @@ function suggestedTitle(slide: PMNode, n: number): string | null {
 }
 
 /** Write `title` into slide `index`'s record ('' takes it out), one history step. False when nothing changed. */
-async function writeSlideTitle(view: EditorView, index: number, title: string): Promise<boolean> {
-	// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
+async function writeSlideTitle(view: EditorView, indexOf: number | (() => number), title: string): Promise<boolean> {
+	// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is found and read: a slide moved meanwhile
+	// is still the one written, and nothing stale is written back.
 	const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
+	const index = typeof indexOf === 'function' ? indexOf() : indexOf;
 	if (!writer || view.isDestroyed || index < 0 || index >= view.state.doc.childCount) return false;
 	const node = view.state.doc.child(index);
 	if (layoutBlocker(node)) return false;
@@ -879,18 +900,25 @@ function slideTitleField(view: EditorView, getPos: () => number | undefined): Ti
 	const slideAt = (i: number) => (i >= 0 && i < view.state.doc.childCount ? view.state.doc.child(i) : null);
 	// What the field shows: the recorded title, else the suggestion (marked, and never written until the author types).
 	let recorded = '';
+	let shown: PMNode | null = null;
 	const show = () => {
 		const i = indexOf();
 		const slide = slideAt(i);
 		if (!slide) return;
+		shown = slide;
 		recorded = recordedTitle(slide);
 		const guess = recorded ? null : suggestedTitle(slide, i + 1);
 		input.value = recorded || guess || '';
 		box.toggleAttribute('data-guess', !recorded && !!guess);
 		if (!recorded && !guess && !titleCore) void loadTitleCore().then(() => box.isConnected && document.activeElement !== input && show());
 	};
+	// Every transaction asks; only a field whose slide changed reads it again (a keystroke elsewhere costs one comparison).
 	box.refresh = () => {
-		if (document.activeElement !== input) show();
+		if (document.activeElement === input) {
+			titleEditing.index = indexOf();
+			return;
+		}
+		if (slideAt(indexOf()) !== shown) show();
 	};
 	let pause: ReturnType<typeof setTimeout> | null = null;
 	let atFocus = '';
@@ -901,10 +929,11 @@ function slideTitleField(view: EditorView, getPos: () => number | undefined): Ti
 		const words = input.value.replace(/\s+/g, ' ').trim();
 		if (words === recorded) return;
 		recorded = words;
-		void writeSlideTitle(view, indexOf(), words);
+		void writeSlideTitle(view, indexOf, words);
 	};
 	input.addEventListener('focus', () => {
 		atFocus = recorded;
+		titleEditing.index = indexOf();
 	});
 	input.addEventListener('input', () => {
 		box.removeAttribute('data-guess');
@@ -913,7 +942,10 @@ function slideTitleField(view: EditorView, getPos: () => number | undefined): Ti
 	});
 	input.addEventListener('blur', () => {
 		write();
+		titleEditing.index = null;
 		show();
+		// A field kept only for the edit (its words cleared on a slide that draws a title) leaves now.
+		if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(slideTitleKey, 'blur'));
 	});
 	input.addEventListener('keydown', (e) => {
 		if (e.key === 'Enter') {
@@ -941,11 +973,12 @@ function slideTitlePlugin() {
 		props: {
 			decorations(state) {
 				const decos: Decoration[] = [];
-				state.doc.forEach((slide, slidePos) => {
+				state.doc.forEach((slide, slidePos, index) => {
 					if (slide.attrs.locked || layoutBlocker(slide) || drawsTitle(slide) || !hasContent(slide)) return;
-					// A plain slide takes its title as a typed `##`, in place: it shows a field only once it holds a recorded title.
-					// So a blank deck's first letter moves nothing (docs/e2e/compose-empty-deck.spec.ts).
-					if (slideComponent(slide) === 'content' && !recordedTitle(slide)) return;
+					// A slide whose component draws a title takes it as a typed `##`, in place, and shows no field unless it already
+					// holds a recorded title, or the author is editing that title now. So a blank deck's first letter moves nothing
+					// (docs/e2e/compose-empty-deck.spec.ts), and clearing the words keeps the field under the caret.
+					if (!titleless.names.has(slideComponent(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
 					decos.push(Decoration.widget(slidePos + 1, (view, getPos) => slideTitleField(view, getPos), { side: -1, key: 'slide-title', stopEvent: () => true, ignoreSelection: true }));
 				});
 				return DecorationSet.create(state.doc, decos);
@@ -2866,9 +2899,10 @@ export type ComposeHandle = {
 	applyLayout: (index: number, choice: { tokens: string[]; skeleton: string | null }) => boolean;
 	/** Put slide `index` back as `layoutOf` read it: the layout menu's Undo, one step for a whole visit. */
 	restoreLayout: (index: number, original: unknown) => boolean;
-	/** The layout menu's title field for slide `index` (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4): whether
-	 *  the slide has a heading (then its heading is its title, and the menu shows no field), the title in its record, and a guess
-	 *  from its own words (the lint core's `titleGuess`, loaded on demand). Null when the slide is gone or locked. */
+	/** Slide `index`'s title as the "Title · not shown" field reads it (design/editorial.md §One title per slide, one heading per
+	 *  pane): whether the slide draws its own heading (then that is its title), the title in its record, and the fill rule's
+	 *  suggestion (the lint core's `titleGuess`, loaded on demand). Null when the slide is gone or locked. For a caller outside
+	 *  the field (a test, the chat); the field itself reads the document. */
 	titleOf: (index: number) => Promise<{ heading: boolean; recorded: string; guess: string | null } | null>;
 	/** Write `title` into slide `index`'s record (`title=`, never drawn), adding a record when it has none, as its own history step.
 	 *  False when nothing changed. */
@@ -3565,6 +3599,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// What each component needs to find in a pane to keep its text, derived here from the catalog the
 	// Studio fetches after the page (not inlined into it), so its code rides Compose's lazy chunk.
 	const paneNeeds = React.useMemo(() => paneNeedsFrom(paneCatalog || []), [paneCatalog]);
+	// Which components draw no title, for the "Title · not shown" field; the fields are drawn again when the catalog arrives.
+	React.useEffect(() => {
+		titleless.names = titlelessComponents(paneCatalog || []);
+		const v = viewRef.current;
+		if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(slideTitleKey, 'catalog'));
+	}, [paneCatalog]);
 	const paneNeedsRef = React.useRef(paneNeeds);
 	paneNeedsRef.current = paneNeeds;
 	const onOpenPanePickerRef = React.useRef(onOpenPanePicker);

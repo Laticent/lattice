@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { type ComposeHandle, ComposeView } from './ComposeView';
+import { type ComposeHandle, ComposeView, titlelessComponents } from './ComposeView';
 
 // THE SLIDE'S TITLE IN COMPOSE (design/editorial.md §One title per slide, one heading per pane). A slide that draws a title
 // (its `##`) is edited where it is drawn, and shows no field. A slide that draws none shows its title in the spot a drawn one
@@ -12,9 +12,18 @@ const QUOTE = '<!-- @meta{layout=quote} -->\n\n> The signal was always there.\n\
 const PANES = '<!-- @meta{columns} -->\n\n### Before\n\n- 1,240 tickets\n\n### After\n\n- 610 tickets';
 const DECK = ['## A titled slide\n\nBody.', QUOTE, PANES].join('\n\n---\n\n');
 
+// The catalog rows the field reads (the real ones come from the Studio's fetch): a component whose slot is the slide's `h2`
+// draws a title; `quote` has none.
+const CATALOG = [
+	{ name: 'content', slots: { heading: { selector: 'h2' } } },
+	{ name: 'columns', slots: { heading: { selector: 'h2' }, pane: { selector: 'lat-pane' } } },
+	{ name: 'image', slots: { heading: { selector: 'h1, h2' }, image: { selector: '.lattice-bg' } } },
+	{ name: 'quote', slots: { quotation: { selector: 'blockquote > p' }, attribution: { selector: 'blockquote + p' } } },
+];
+
 function mount(source = DECK, onChange = vi.fn()) {
 	const ref = React.createRef<ComposeHandle>();
-	const view = render(<ComposeView ref={ref} source={source} onChange={onChange} />);
+	const view = render(<ComposeView ref={ref} source={source} onChange={onChange} paneCatalog={CATALOG} />);
 	const handle = ref.current;
 	if (!handle) throw new Error('no Compose handle');
 	return { handle, onChange, view };
@@ -46,15 +55,35 @@ describe('ComposeView — the slide title', () => {
 		expect(await handle.titleOf(1)).toEqual({ heading: false, recorded: '', guess: 'Mara Okafor, artistic director' });
 	});
 
-	it('shows a "Title · not shown" field only on a slide that draws no title', async () => {
+	it('reads which components draw no title from the catalog', () => {
+		expect([...titlelessComponents(CATALOG)]).toEqual(['quote']);
+		expect([...titlelessComponents([])]).toEqual([]);
+	});
+
+	it('shows a "Title · not shown" field only on a slide whose component draws no title', async () => {
 		const { view, handle } = mount();
 		await handle.titleOf(1); // the lint core, for the suggestion
-		await vi.waitFor(() => expect(fields(view.container)).toHaveLength(2));
-		const [quote, panes] = fields(view.container);
+		// The quote only: the columns slide draws its `##` slot, so its title is typed in place.
+		await vi.waitFor(() => expect(fields(view.container)).toHaveLength(1));
+		const [quote] = fields(view.container);
 		expect(quote.textContent).toContain('Title · not shown');
 		await vi.waitFor(() => expect(inputOf(quote).value).toBe('Mara Okafor, artistic director'));
 		expect(quote.hasAttribute('data-guess')).toBe(true);
-		expect(inputOf(panes).value).toBe('Columns · slide 3');
+		// An image slide draws a title too.
+		expect(fields(mount('<!-- @meta{image} -->\n\nJust a line.').view.container)).toHaveLength(0);
+	});
+
+	it('keeps the field under the caret while its words are cleared, and lets it go on blur', async () => {
+		const { view, onChange } = mount('<!-- @meta{title=Kept} -->\n\nJust a line of text.');
+		const field = fields(view.container)[0];
+		const input = inputOf(field);
+		input.focus();
+		fireEvent.input(input, { target: { value: '' } });
+		await vi.waitFor(() => expect(onChange.mock.calls.at(-1)?.[0] as string).not.toContain('title='), { timeout: 2000 });
+		expect(fields(view.container)).toHaveLength(1);
+		expect(input.isConnected).toBe(true);
+		fireEvent.blur(input);
+		await vi.waitFor(() => expect(fields(view.container)).toHaveLength(0));
 	});
 
 	it('shows no field on an empty slide, or on a plain slide, which takes its title as a typed ##', () => {
