@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-watch
 state: working
-updated: 2026-12-15T05:26:44Z
+updated: 2026-12-15T06:07:33Z
 budget: 6 agent runs (Opus)
 goal: a weekly Safari + Edge pass on core journeys J1-J5, J7-J9
 waits_on: PR 4250, the two-tab fix, for a green iPhone run
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-#4232 open; card LOW pending round 1. iPhone journeys on a real simulator: J1, J4, J7 green; two findings sent to the command center as blockers: two-tab saved text lost on reload (fix #4250), and PDF export from the editor pane sometimes says "Nothing to export yet". Edge on windows-2025: live half green; the @journey half 26/27 (run 49463839974), the one red a phone-only spec now skipped as desktop skips it. iPhone at 442b03c0 (run 49467984205): J1, J4, J7 green; J8 red on the #4251 PDF bug again; the runner now runs every stage past a red one. Device runs against #4250 and #4251 wait for their merges.
+#4232 open; card LOW pending round 1. iPhone journeys on a real simulator: J1, J4, J7 green; two findings sent to the command center as blockers: two-tab saved text lost on reload (fix #4250), and PDF export from the editor pane sometimes says "Nothing to export yet". Edge on windows-2025: live half green; the @journey half 26/27 (run 49463839974), the one red a phone-only spec now skipped as desktop skips it. iPhone at 442b03c0 (run 49467984205): J1, J4, J7 green; J8 red on the #4251 PDF bug again; the runner runs every stage past a red one, and the PDF wait ends on the Studio's failure notice (run 49471234539 hit the 30-min cap). Device runs against #4250 and #4251 wait for their merges.
 
 ## Open questions
 - Can #4232 merge while the iPhone journeys suite is red on the two-tab bug, before #4250 lands? The owner's call.
