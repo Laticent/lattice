@@ -30,6 +30,9 @@ export type DeletedItem = {
 const DECK_RE = /^Decks\/([^/]+)\.md$/;
 const RECORD_RE = /^\.lattice\/media\/([^/]+)\.json$/;
 const DAY = 24 * 60 * 60 * 1000;
+/** How long before a deck's delete a photo kept to it may have gone and still count as deleted with it: the deck's
+ *  photos go in the same step as its files (StudioShell `purgeStagedDeck`), a moment apart. */
+const WITH_DECK_MS = 60_000;
 
 const textOf = async (b: Blob) => new TextDecoder().decode(new Uint8Array(await b.arrayBuffer()));
 
@@ -119,7 +122,9 @@ export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promis
 		// (its name taken since) stays in Deleted with its own row.
 		let photos = 0;
 		for (const r of await trashedRecords(v, deps)) {
-			if (r.row.scope !== item.id) continue;
+			// Kept to this deck, and deleted with it (the deck's delete takes its photos within moments): a photo deleted on
+			// its own before the deck went stays in Deleted, to restore by itself if wanted.
+			if (r.row.scope !== item.id || r.deletedAt < item.deletedAt - WITH_DECK_MS) continue;
 			if (await restorePhoto(v, r.id, r.row, deps).then(() => true, () => false)) photos++;
 		}
 		if (photos) deps.announce();
@@ -161,14 +166,14 @@ async function restorePhoto(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']
 }
 
 /** Every photo record in the Trash, read and checked. */
-async function trashedRecords(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, deps: TrashDeps): Promise<{ id: string; row: MediaRow }[]> {
-	const out: { id: string; row: MediaRow }[] = [];
+async function trashedRecords(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, deps: TrashDeps): Promise<{ id: string; row: MediaRow; deletedAt: number }[]> {
+	const out: { id: string; row: MediaRow; deletedAt: number }[] = [];
 	for (const e of await v.list('.lattice/media', { tombstones: true })) {
 		const id = RECORD_RE.exec(e.path)?.[1];
 		if (!id || e.purgeAt === undefined) continue;
 		const text = await v.readDeleted(e.path).then(textOf, () => null);
 		const row = text === null ? null : deps.parseRecord(text, id);
-		if (row) out.push({ id, row });
+		if (row) out.push({ id, row, deletedAt: e.mtime });
 	}
 	return out;
 }

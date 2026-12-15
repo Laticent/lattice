@@ -134,6 +134,13 @@ describe('photos in the Trash', () => {
 		const deck: DeletedItem = { key: 'deck:deck-1', kind: 'deck', id: 'deck-1', name: 'Q3 review', deletedAt: 0, purgeAt: 1 };
 		expect((await restoreDeleted(deck, deps)).message).toBe('Restored “Q3 review” and its photo');
 		expect((await listMedia()).map((m) => [m.name, m.scope])).toEqual([['deck-own', 'deck-1']]);
+		// A photo kept to the deck but deleted on its own long before the deck went stays in Deleted.
+		const early = await saveMedia({ ...photo('deck-early', bytes(64, 10)), scope: 'deck-1' }, 9);
+		await deleteAsset(early.id);
+		const later: DeletedItem = { ...deck, deletedAt: Date.now() + 10 * 60_000 };
+		expect((await restoreDeleted(later, deps)).message).toBe('Restored “Q3 review”');
+		expect((await listDeleted(deps)).map((i) => i.name).sort()).toEqual(['deck-early', 'deck-lost']);
+		await deleteNow((await listDeleted(deps)).find((i) => i.name === 'deck-early') as DeletedItem, deps);
 		const [orphan] = await listDeleted(deps);
 		expect((await restoreDeleted(orphan, deps)).message).toBe('Restored “deck-lost” to the Library, as its deck is deleted');
 		expect((await listMedia()).find((m) => m.name === 'deck-lost')?.scope).toBe(LIBRARY_SCOPE);

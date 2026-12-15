@@ -1100,6 +1100,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Every way in opens History (the top bar, its overflow, ⌘K, the editor) except the Deleted ones, which ask for it:
 	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
 	const wantDeletedRef = React.useRef(false);
+	const removeDeckRef = React.useRef<(id: string) => void>(() => {});
 	const openDeleted = React.useCallback(() => {
 		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
@@ -3817,6 +3818,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit): the deck leaves the
 	// list now, and its text, history and photos stay until the Undo window ends (`stageDeckDelete`). Only then does
 	// `purgeStagedDeck` delete them, so no question is asked first, the photos included.
+	// The Deleted tab's Undo outlives the render that made it (a notice lasts seconds, and a deck may open meanwhile): it
+	// calls the newest `removeDeck` through this ref, so it sees the deck that is open now.
+	removeDeckRef.current = removeDeck;
 	function removeDeck(id: string) {
 		if (id === deck.id && !live.mayLeaveDeck()) return;
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
@@ -9868,7 +9872,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</div>
 				{historyTab === 'deleted' ? (
 					<React.Suspense fallback={null}>
-						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeck(id)} />
+						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} />
 					</React.Suspense>
 				) : /* The zero state OWNS the empty panel rather than floating at the top of it,
 				    and it carries the lede the header used to. Measured before this change:

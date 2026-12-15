@@ -130,12 +130,15 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
 		await gotoStudio(page);
 		await openLibraryImages(page);
-		await addPhoto(page, 'trash-test-photo');
-		const card = page.locator('[data-media-card="trash-test-photo"]');
-		await expect(card).toHaveCount(1);
-		await card.getByRole('button', { name: 'Delete trash-test-photo' }).click();
-		await expect(card).toHaveCount(0);
-		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/'))), { timeout: 30_000 }).toBe(true);
+		// Two photos, so the row a restore removes has a neighbor to hand the keyboard to.
+		for (const name of ['trash-test-photo', 'trash-other-photo']) {
+			await addPhoto(page, name, { noise: true });
+			const card = page.locator(`[data-media-card="${name}"]`);
+			await expect(card).toHaveCount(1);
+			await card.getByRole('button', { name: `Delete ${name}` }).click();
+			await expect(card).toHaveCount(0);
+		}
+		await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length), { timeout: 30_000 }).toBe(2);
 
 		await page.getByRole('button', { name: 'Deleted', exact: true }).filter({ visible: true }).first().click();
 		await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveAttribute('aria-selected', 'true');
@@ -143,7 +146,9 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await expect(row).toContainText('Photo · Deleted');
 		await row.getByRole('button', { name: 'Restore “trash-test-photo”' }).click();
 		await expectNotice(page, 'Restored “trash-test-photo”');
-		await expect(page.getByText('Nothing deleted')).toBeVisible();
+		await expect(row).toHaveCount(0);
+		// The keyboard moves to the next row, not to the page.
+		await expect(deletedRow(page, 'trash-other-photo').getByRole('button', { name: 'Restore “trash-other-photo”' })).toBeFocused();
 		await closeSheet(page);
 		await closeLibrary(page);
 		await openLibraryImages(page);

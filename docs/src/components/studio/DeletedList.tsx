@@ -46,12 +46,14 @@ export default function DeletedList({
 	const listRef = React.useRef<HTMLUListElement>(null);
 	const [focusTo, setFocusTo] = React.useState<{ key: string | null; control: 'restore' | 'delete' | 'keep' } | null>(null);
 	React.useLayoutEffect(() => {
-		if (!focusTo || !listRef.current) return;
+		// Not while a row is busy: its buttons are disabled then, and a disabled button takes no focus. The request waits
+		// for the render that clears `busy`.
+		if (!focusTo || busy !== null || !listRef.current) return;
 		const rows = [...listRef.current.querySelectorAll<HTMLElement>('[data-deleted-key]')];
 		const row = rows.find((r) => r.dataset.deletedKey === focusTo.key) ?? rows[0];
 		(row?.querySelector<HTMLElement>(`[data-control="${focusTo.control}"]`) ?? row?.querySelector<HTMLElement>('[data-control="restore"]'))?.focus();
 		setFocusTo(null);
-	}, [focusTo]);
+	}, [focusTo, busy]);
 	/** The row after `key` (or before it, at the end), where focus goes once `key` leaves the list. */
 	const neighbor = (key: string) => {
 		const at = items?.findIndex((i) => i.key === key) ?? -1;
