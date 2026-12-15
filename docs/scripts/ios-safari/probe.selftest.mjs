@@ -6,6 +6,7 @@
  *
  *   node scripts/ios-safari/probe.selftest.mjs
  *   PROBE=undo node scripts/ios-safari/probe.selftest.mjs   # the undo probe: edit, WebKit undo command, reload
+ *   PROBE=journeys [FAIL_ARM=lost-text] node scripts/ios-safari/probe.selftest.mjs   # the core journeys at iPhone size: decks, import, PDF, full storage, two tabs, reload
  *   PROBE=media-vault node scripts/ios-safari/probe.selftest.mjs    # the Studio's photo move and move-back across two reloads
  *   PROBE=import-quality node scripts/ios-safari/probe.selftest.mjs   # two JPEGs through the Library's JPEG choice, quality read back
  *   PROBE=chat-storage node scripts/ios-safari/probe.selftest.mjs   # chats move to IndexedDB across a reload; the allowance
@@ -723,6 +724,39 @@ if (process.env.PROBE === 'logo-wall') {
 		report(label, 'logo-wall-probe.js', await page.evaluate(() => globalThis.latticeLogoWallProbe()));
 		await context.close();
 	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'journeys') {
+	// The journeys probe, as run.mjs runs it, at iPhone size: the first half, a second tab on the same profile, a real
+	// reload of the first tab, then the after-reload half. One context is one profile, so the two tabs share the store.
+	const JOURNEYS = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
+	const context = await browser.newContext(devices['iPhone 15 Pro']);
+	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://lattice.style), and it is
+	// back after the reload without being added again.
+	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysSecondTab, latticeJourneysAfterReload });`);
+	const open = async () => {
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		return page;
+	};
+	const page = await open();
+	const first = await page.evaluate(() => globalThis.latticeJourneysProbe());
+	report('iPhone-sized', 'journeys-probe.js', first);
+	if (first.ok) {
+		const tab = await open();
+		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), first.deck);
+		report('iPhone-sized', 'journeys-probe.js second tab', second);
+		await tab.close();
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		// FAIL_ARM=lost-text: the reload half looks for a sentence nobody typed, as it would if the store had dropped it.
+		// It must fail at "J2 the sentence typed before the reload survived" (HARD RULE #34's failing arm).
+		const run = { ...first, second: second.said };
+		if (process.env.FAIL_ARM === 'lost-text') run.deck = { ...run.deck, said: `${run.deck.said} (never typed)` };
+		report('iPhone-sized', 'journeys-probe.js after reload', await page.evaluate((r) => globalThis.latticeJourneysAfterReload(r), run));
+	}
+	await context.close();
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }

@@ -182,6 +182,12 @@ export default defineConfig({
 			use: { viewport: { width: 1440, height: 900 } },
 			grepInvert: /@mobile|@player-parity|^(?!.*@crosswidth).*@webkit/,
 		},
+		// THE WEEKLY DEVICE PASS IN EDGE (devices-weekly.yml, suite `studio-journeys-edge-windows`): the specs tagged with a
+		// `devices` journey (docs/e2e-live/journeys.ts: 1-5 and 7-9), in the Edge a Windows runner has installed. Present only
+		// with E2E_EDGE=1, so no Linux run (the nightly, a session's full run) tries to start an Edge it does not have.
+		...(process.env.E2E_EDGE === '1'
+			? [{ name: 'edge', use: { channel: 'msedge', viewport: { width: 1440, height: 900 } }, grep: /@journey-[1-57-9]\b/ }]
+			: []),
 		// THE SHIPPED DEFAULT, COMPOSE (engineering/decisions/2026-11-10-compose-first.md §6). Every other project's fixture
 		// stores Source, because the helpers type Markdown, so the mode a new visitor lands in was covered only by the
 		// Compose specs. This one stores no mode: the core Studio specs (smoke, undo and Live, lessons, the pane sync) boot in

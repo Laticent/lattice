@@ -656,9 +656,19 @@
     {
       "name": "studio-journeys-edge-windows",
       "os": ["windows-2025"],
-      "paths": ["docs/e2e-live/*", "docs/playwright.live.config.ts"],
-      "run": "cd docs && npm ci && npm run test:live:edge",
-      "why": "The live core journeys (docs/e2e-live/journeys.ts: open, text survives reload, theme, PDF export, offline) in the Edge a Windows user has, against the deployed site https://lattice.style, so it needs no docs build. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
+      "paths": ["docs/e2e-live/*", "docs/playwright.live.config.ts", "docs/playwright.config.ts"],
+      "run": "cd docs && npm ci && npm run test:live:edge && E2E_EDGE=1 E2E_PREBUILT=1 E2E_RECORD=off npx playwright test --project=edge --trace off",
+      "why": "The core journeys in the Edge a Windows user has. Two parts: the live journeys against the deployed site https://lattice.style (docs/e2e-live/live-site.spec.ts: open, text survives reload, theme, PDF, offline), then every spec tagged with a devices journey (@journey-1 to 5 and 7 to 9: undo, deck switch, rename and delete, two tabs and full storage, import, present) against the docs site built on Linux. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
+      "docs_site": true,
+      "on_pull_request": false
+    },
+    {
+      "name": "ios-safari-journeys-iphone",
+      "os": ["macos-26"],
+      "paths": ["docs/scripts/ios-safari/run.sh", "docs/scripts/ios-safari/run.mjs", "docs/scripts/ios-safari/journeys-probe.js", "docs/scripts/ios-safari/show-editor.js"],
+      "run": "PROBE=journeys DEVICES=iPhone bash docs/scripts/ios-safari/run.sh",
+      "why": "The core journeys that lose a person's work, in real Mobile Safari on an iPhone iOS Simulator, the engine CI never runs (docs/e2e-live/journeys.ts; the invariant of docs/e2e/typed-text-invariant.spec.ts): open the Studio; new deck, rename, switch and delete another deck with the open deck unchanged; import a deck and a picture; build a PDF; full storage tells the person and keeps the text; a second WebDriver window shows and saves the same deck; after a real reload nothing typed is gone. Playwright's WebKit runs it first (PROBE=journeys probe.selftest.mjs); it is not Safari. Run weekly by devices-weekly.yml.",
+      "docs_site": true,
       "on_pull_request": false
     }
   ]
