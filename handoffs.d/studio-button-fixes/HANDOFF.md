@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: button-fixes
 state: working
-updated: 2026-12-15T16:28:31Z
+updated: 2026-12-15T17:02:16Z
 budget: 0 agent runs (Opus)
 goal: the audit's fixes 2 to 4, one PR
 waits_on: none
