@@ -37,7 +37,8 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 }
 /** The move has taken the deck in: its key is gone and the index marks it. */
 async function moved(page: Page): Promise<void> {
-	await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
+	// A vault that never opened ("stopped: no-vault") leaves the deck in its key: say so, not a bare timeout (#4256).
+	await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000, message: 'the vault did not open: the deck is still in localStorage' }).toBeNull();
 	const idx = JSON.parse((await ls(page, 'lattice-studio-deck-index')) ?? '[]');
 	expect(idx.find((e: { id: string }) => e.id === ID)?.vault).toBe(true);
 }
