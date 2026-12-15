@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: closing-qr
 state: working
-updated: 2026-12-15T04:13:48Z
+updated: 2026-12-15T04:19:00Z
 budget: 3 agent runs (Opus)
-goal: one QR placement contract (the dock) for closing and divider, all of plan A in
+goal: QR dock in
 waits_on: owner sign-off on the 4-module quiet zone renders
 unblocks: none
 ---
