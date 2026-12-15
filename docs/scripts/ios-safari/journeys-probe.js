@@ -180,8 +180,13 @@ async function journeysOpenLibrary(k) {
 async function journeysImports(k, a, imported, stamp) {
 	const deckInput = document.querySelector('[data-testid="deck-import-input"]');
 	k.step('J7 the deck import input is there', !!deckInput);
+	const was = k.activeId();
 	k.pickFiles(deckInput, [new File([`# ${imported}\n\n- imported on the device\n`], 'journey.md', { type: 'text/markdown' })]);
-	await k.until(() => k.deckText().includes(imported), 20000, 'the imported deck to open');
+	// The signal is the Studio's own: a new open deck named for the file's title. A phone may be on the preview pane, where
+	// the editor is not mounted, so the switcher is read first and the editor only once it is shown again.
+	await k.until(() => k.activeId() !== was && (k.switcher()?.textContent ?? '').includes(imported), 60000, `the imported deck to open (open: ${was}; the switcher reads "${(k.switcher()?.textContent ?? '').trim()}")`);
+	await latticeShowDeckEditor();
+	await k.until(() => k.deckText().includes(imported), 20000, 'the imported deck’s text in the editor');
 	k.step('J7 an imported deck opens with its text', true);
 	await k.pick(new RegExp(escapeRe(a.title)), `the ${a.title} item`);
 	await k.until(() => k.activeId() === a.id, 15000, 'deck A again');
