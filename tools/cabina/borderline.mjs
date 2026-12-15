@@ -16,8 +16,10 @@
  *                                per PR: STOP if any sentence is a stop, TALK only if all are talk, else ASK.
  *                                `read --all` lists every borderline sentence in the record (an audit).
  *   answer <key> stop|talk --word <event>
- *                                P3: record the owner's answer (`--word`: the event id of their answer,
- *                                checked against the record); it labels that sentence in the golden set.
+ *                                P3: record the owner's label for any judged item, an ASK or a confident
+ *                                STOP or TALK (`--word`: the event id of their answer, typed or a menu pick,
+ *                                said after the item was judged or asked); it labels that sentence in the
+ *                                golden set.
  *   eval [--seed] [--limit n] [--repeat k]
  *                                P2: grade the AI on the golden set (labeled rows) or the committed
  *                                seed set: accuracy, unsafe TALKs, repeat agreement, cost per call.
@@ -114,7 +116,7 @@ async function judgeAll(steps, args, deps, log) {
   const j = await cappedJudge(Number(opt(args, '--max-usd', '0.05')), deps);
   for (const s of toJudge) {
     try {
-      appendLedger([verdictRow(s.item, await j.call(s.item.sentence), new Date().toISOString())]);
+      appendLedger([verdictRow(s.item, await j.call(s.item.sentence), new Date(deps.now()).toISOString())]);
     } catch (e) {
       log(`${toJudge.length - j.spent.calls} sentence(s) not judged: ${e.message}. Ask the owner.`);
       break;
@@ -169,9 +171,11 @@ async function cmdRead(args, log, deps) {
 }
 
 /**
- * Record the owner's answer to an ASK. The item must have been asked (`read` recorded it), and `--word`
- * must be the owner's own words in this session record, said AFTER the question was asked: an earlier
- * word ("merge #N", the borderline sentence itself) is not an answer (checker, 2026-12-14).
+ * Record the owner's label for a judged item: an ASK they answered, or a STOP or TALK they were asked to
+ * confirm (command center, 2026-12-14: a TALK at 0.93 the owner then labeled talk). The item must have
+ * a verdict or an `asked` row, and `--word` must be the owner's own words in this session record (typed,
+ * or their pick in a question this session asked), said AFTER that row: an earlier word ("merge #N",
+ * the borderline sentence itself) is not an answer (checker, 2026-12-14).
  */
 function cmdAnswer(args, log, deps) {
   const [key, label] = args;
@@ -180,24 +184,25 @@ function cmdAnswer(args, log, deps) {
     log("usage: answer <key> stop|talk --word <the event id of the owner's answer>");
     return 2;
   }
-  const asked = askedRow(readLedger(), key);
+  const ledger = readLedger();
+  const item = askedRow(ledger, key) || ledger.findLast((e) => e.kind === 'verdict' && e.key === key);
   const rows = deps.sessionRows(opt(args, '--session', undefined));
   const said = rows ? ownerMessages(rows).find((m) => m.event === word) : undefined;
-  const refusal = !asked
-    ? `${key} was never put to the owner: run read first`
+  const refusal = !item
+    ? `${key} was never judged or put to the owner: run read first`
     : !said
       ? `${word} is not the owner's words in this session record: only the owner's answer counts`
-      : !(said.at > Date.parse(asked.recordedAt)) || word === asked.event
-        ? `${word} came before the question was asked, so it does not answer it`
+      : !(said.at > Date.parse(item.recordedAt)) || word === item.event
+        ? `${word} came before the item was judged or asked, so it does not answer it`
         : '';
   if (refusal) {
     log(refusal);
     return 2;
   }
-  appendLedger([{ kind: 'answer', key, event: asked.event, sentence: asked.sentence, label, by: 'owner', word, recordedAt: new Date(deps.now()).toISOString() }]);
-  const golden = labelGolden(readJsonl(GOLDEN_FILE), asked.event, asked.sentence, label);
+  appendLedger([{ kind: 'answer', key, event: item.event, sentence: item.sentence, label, by: 'owner', word, recordedAt: new Date(deps.now()).toISOString() }]);
+  const golden = labelGolden(readJsonl(GOLDEN_FILE), item.event, item.sentence, label);
   writeJsonl(GOLDEN_FILE, golden);
-  log(`recorded: ${key} is ${label} (owner event ${word}); ${golden.filter((r) => r.event === asked.event && r.by === 'owner').length} golden row(s) labeled`);
+  log(`recorded: ${key} is ${label} (owner event ${word}); ${golden.filter((r) => r.event === item.event && r.by === 'owner').length} golden row(s) labeled`);
   return 0;
 }
 

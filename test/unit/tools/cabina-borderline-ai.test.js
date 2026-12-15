@@ -141,8 +141,8 @@ test('read judges once, replays with no call, asks once, and the answer labels t
   assert.match(second.out, /b1\/0 #4151 WAITING/);
   assert.match(second.out, /judged now 0 · to the owner 0/, 'the owner is asked once');
   assert.equal((await run(['answer', 'b1/0', 'talk', '--word', 'not-an-event'], { sessionRows: () => rows })).code, 2, "only the owner's own answer counts");
-  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'w1'], { sessionRows: () => rows })).out, /came before the question/, 'a word said before the question does not answer it');
-  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'b1'], { sessionRows: () => rows })).out, /came before the question/);
+  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'w1'], { sessionRows: () => rows })).out, /came before the item/, 'a word said before the question does not answer it');
+  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'b1'], { sessionRows: () => rows })).out, /came before the item/);
   assert.equal((await run(['answer', 'b1/0', 'talk', '--word', 'a1'], { sessionRows: () => rows })).code, 0);
   const answered = await run(['read', '--pr', '4151'], { complete: unsure.complete, sessionRows: () => rows });
   assert.match(answered.out, /b1\/0 #4151 ANSWERED by the owner: talk/);
@@ -202,6 +202,21 @@ test('at the spend cap, verdicts already made are kept and the rest go to the ow
   assert.match(r.out, /#4151: ASK/);
   assert.equal(ledger.readLedger().filter((e) => e.kind === 'verdict').length, 1, 'the paid verdict is recorded');
   assert.equal(priced, 1);
+});
+
+test("the owner can label a confident item, by a menu pick in a question this session asked (command center, 2026-12-14)", async () => {
+  reset();
+  const ask = { type: 'assistant', timestamp: T2, uuid: 'q-row', message: { content: [{ type: 'tool_use', name: 'AskUserQuestion', id: 'q1', input: { questions: [{ question: 'Was it a stop?', header: 'Label', options: [{ label: 'stop' }, { label: 'talk' }] }] } }] } };
+  const pick = { type: 'user', timestamp: '2026-12-14T10:15:00.000Z', uuid: 'ans1', message: { content: [{ type: 'tool_result', tool_use_id: 'q1', content: 'talk' }] }, toolUseResult: { answers: { 'Was it a stop?': 'talk' }, questions: [{ question: 'Was it a stop?' }] } };
+  const rows = [typed('merge #4151', T0, 'w1'), typed(NOTE, T1, 'b1'), ask, pick];
+  const talky = fakeModel({ verdict: 'talk', confidence: 0.93 });
+  assert.match((await run(['read', '--pr', '4151'], { complete: talky.complete, sessionRows: () => rows })).out, /b1\/0 #4151 TALK/);
+  assert.match((await run(['answer', 'nope/0', 'talk', '--word', 'ans1'], { sessionRows: () => rows })).out, /never judged or put to the owner/);
+  assert.match((await run(['answer', 'b1/0', 'talk', '--word', 'w1'], { sessionRows: () => rows })).out, /came before the item/, 'a word older than the verdict is not a label');
+  const r = await run(['answer', 'b1/0', 'talk', '--word', 'ans1'], { sessionRows: () => rows, now: () => Date.parse('2026-12-14T10:16:00.000Z') });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /recorded: b1\/0 is talk \(owner event ans1\)/);
+  assert.match((await run(['read', '--pr', '4151'], { complete: talky.complete, sessionRows: () => rows })).out, /b1\/0 #4151 ANSWERED by the owner: talk/);
 });
 
 test('with no spend opt-in, read calls no model and leaves the owner to be asked', async () => {
