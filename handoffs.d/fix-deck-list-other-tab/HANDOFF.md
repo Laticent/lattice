@@ -6,9 +6,9 @@ pr: 4257
 role: worker
 desk: none
 tags: []
-line: fix-deck-list-other-tab
+line: storage
 state: working
-updated: 2026-12-15T14:16:06Z
+updated: 2026-12-15T14:17:59Z
 budget: 0 agent runs (Opus)
 goal: another tab's new deck is listed at once
 waits_on: none
