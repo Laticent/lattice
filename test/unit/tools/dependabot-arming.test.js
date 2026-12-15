@@ -37,6 +37,8 @@ test('no other workflow or tool arms a Dependabot PR, and the armer runs on a sc
   assert.deepEqual(Object.keys(wf.on).sort(), ['schedule', 'workflow_dispatch'], 'never on a PR event: those runs cannot read AUTOMATION_PAT');
   const run = JSON.stringify(wf.jobs.arm.steps);
   assert.match(run, /secrets\.AUTOMATION_PAT/);
+  // AUTOMATION_PAT lives in the `automation` environment; a job outside it reads the secret as empty.
+  assert.equal(wf.jobs.arm.environment, 'automation', 'the job must run in the automation environment to read AUTOMATION_PAT');
   assert.match(run, /node tools\/dependabot-arm\.mjs/);
 });
 

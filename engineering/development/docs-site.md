@@ -600,7 +600,7 @@ presence, or location**:
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 
-The `@smoke`-tagged subset is the chrome sanity net: 204 tests on the desktop
+The `@smoke`-tagged subset is the chrome sanity net: 213 tests on the desktop
 project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
 job then runs the five `@phone-smoke` tests on `webkit-phone`
 (`npm run test:e2e:smoke:phone`, about 30 s) against the same build: the ☰ menu,

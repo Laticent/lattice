@@ -9,6 +9,8 @@ replies, issues, PR bodies, changelog fragments, docs, code comments — the
 contract is [engineering/house-style.md](../engineering/house-style.md)
 (HARD RULE #30). The two agree on voice and disagree on shape: a slide title is
 a complete sentence, an issue title is not.
+One exception sits at the end: the words on Studio's own buttons
+([Studio buttons that commit](#studio-buttons-that-commit)).
 
 ## One title per slide, one heading per pane
 
@@ -21,12 +23,12 @@ These are the words for the parts of a slide, in the docs and in the Studio. Use
 | **eyebrow** | A short tag above the title: where the slide sits in the argument. | `` `Context` `` above the title |
 | **deck title** | The document's name: the file, the browser tab, the PDF's title. | `title:` in front matter |
 
-The Studio is to say "title" and "heading" only: never "name", and never "title" for a pane's
-heading. Today it still does both (the Compose tag on a pane's `###`, the `title-missing` messages);
-the follow-up Studio change makes it so.
+The Studio says "title" and "heading" only: never "name", and never "title" for a pane's heading.
+Compose tags a pane's `###` "Heading", and the `title-missing` messages say "heading" for a pane.
 
-**Every slide and every pane has one, even when it is not drawn.** A few components draw no title
-(a quote, a big number, a contact card, a pull quote), and a pane may have no `###`. Then the title
+**Every slide and every pane has one, even when it is not drawn.** A few components have no title
+slot (today a quote and a big number: no `h1` or `h2` in their manifest's slots), any slide may leave
+its `##` out, and a pane may have no `###`. Then the title
 or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
 `<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. Today the outline and a
 lens read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint.
@@ -40,20 +42,20 @@ words, by a fixed rule with no AI: the eyebrow, else the component's own label (
 attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
 six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
 offer is a starting point: it is often a label, not a sentence. It is skipped when it runs past
-eight words or repeats another title, so today a slide can be left with no offer. A fourth step is
-decided and not built yet: the component's name and the slide number ("Quote · slide 7"), so an
-offer always exists.
+eight words or repeats another title. Then the last step names the component and where it sits
+("Quote · slide 7", "Chart · slide 3, pane 2"), so an offer always exists. A pane slide's own title
+never comes from its panes' words: those are the panes' headings.
 
-**Edit it where it sits.** A drawn title or heading is edited on the slide. One that is not shown
-is to be edited in the same place, the spot a drawn one would take, never in a menu: menus hold
-choices (a layout, a look), and words are written where they belong. That is the agreed design; the
-Studio today edits it in a row on Compose's slide bar, and the follow-up Studio change moves it.
+**Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
+heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
+one would take, never in a menu: menus hold choices (a layout, a look), and words are written where
+they belong. In Compose, a slide whose component has no title slot shows a field there, in the pane
+heading's frame, dashed and labeled "Title · not shown", filled with the offer and marked
+"Suggested" until you type. Any other slide takes its title as a typed `##`, so it shows no field
+unless it already holds a recorded title.
 
-**Known gap.** The code that finds a slide's title takes its first heading at any level, so on a
-pane slide with no `##`, the first pane's `###` counts as the slide's title. The model says a slide's
-title is its `##` (or `#`) alone. The fix belongs in `lib/core/slide-title.mjs` (`slideTitles`,
-`headingText`) and `lib/authoring/slide-titles.js` (`titleCensus`), tracked in
-`followups.d/4227-p2-slide-title-ignores-pane-headings.md`.
+A slide's title is its own heading, above its panes: a pane's `###` is that pane's heading, never the
+slide's title (`lib/core/slide-title.mjs`).
 
 ## Titles are complete sentences
 
@@ -236,3 +238,19 @@ demonstrate real-deck usage, a different job. These rules bind `manifest.json`
 The mechanical gates live in `test/unit/components/gallery-contract.test.js`
 (the named `VOICE_DEBT` / `VOICE_EXEMPT` ledger) and `validate()` (total
 `variantDocs` coverage of `variants[]`).
+
+## Studio buttons that commit
+
+One rule for the words on Studio's own buttons, outside the slide (owner, 2026-12-14; the audit and its sources are in
+[`2026-12-14-studio-action-semantics.md`](../engineering/decisions/2026-12-14-studio-action-semantics.md)):
+
+> If Undo can take it back, apply it live and close with **Done**; a tap outside does the same. Escape cancels: in a
+> panel it takes back everything since the panel opened, as one step, and the note "Changes discarded." offers **Undo**;
+> in a field you edit in place, a line of slide text or a title, it puts the old text back. If it writes where Undo
+> cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form keeps what you typed
+> as a draft ("Unsaved draft from 3:42", with **Discard**), and nothing asks "Discard changes?"; a secret is never kept.
+> An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with **Undo** on the toast;
+> only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
+
+Escape revised by the owner (#4212). What Back does on a phone is still open. The
+[Pentimento page](../docs/src/content/docs/pentimento.md) tells readers the same rule.

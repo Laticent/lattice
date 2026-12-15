@@ -23,7 +23,7 @@ describe('titleFieldNode', () => {
 	});
 	it('names a pane field for a pane finding, with no guess note when there is no guess', () => {
 		const node = titleFieldNode({ message: 'No title.', guess: null, pane: 1 }, document, () => {});
-		expect((node.querySelector('input') as HTMLInputElement).placeholder).toBe('Name this pane');
+		expect((node.querySelector('input') as HTMLInputElement).placeholder).toBe('What this pane holds');
 		expect(node.textContent).not.toContain('A guess');
 	});
 });

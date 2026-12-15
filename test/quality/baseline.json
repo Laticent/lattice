@@ -101,7 +101,7 @@
     },
     "site": {
       "clones": 127,
-      "duplicatedLines": 2243,
+      "duplicatedLines": 2242,
       "complexOver15": 378,
       "worstComplexity": 163,
       "cycles": 0,
@@ -109,15 +109,15 @@
     },
     "studio": {
       "clones": 111,
-      "duplicatedLines": 2025,
-      "complexOver15": 216,
+      "duplicatedLines": 2024,
+      "complexOver15": 215,
       "worstComplexity": 485,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2558,
-      "duplicatedLines": 45513,
+      "clones": 2557,
+      "duplicatedLines": 45384,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -252,7 +252,6 @@
     "docs/src/components/studio/ComposeView.tsx::dispatchTransaction#0": 37,
     "docs/src/components/studio/ComposeView.tsx::revealSlide#0": 23,
     "docs/src/components/studio/ComposeView.tsx::syncFormat#0": 27,
-    "docs/src/components/studio/ComposeView.tsx::syncTitle#0": 18,
     "docs/src/components/studio/deck-reset.ts::revertKeys#0": 18,
     "docs/src/components/studio/deck-shelf-io.ts::hydrate#0": 30,
     "docs/src/components/studio/editor-complete.ts::inlineCodeCompletion#0": 22,

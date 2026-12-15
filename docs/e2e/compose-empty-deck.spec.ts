@@ -156,7 +156,7 @@ test('@crosswidth @webkit-phone @gecko a tile makes slide 1 in its layout, and U
 	await expect(start(page)).toBeVisible();
 });
 
-test('@crosswidth a whole deck pasted into an empty one arrives as its own slides', async ({ page, browserName }) => {
+test('@smoke @crosswidth a whole deck pasted into an empty one arrives as its own slides', async ({ page, browserName }) => {
 	await openEmptyDeck(page);
 	await caretOnEmptyLine(page);
 	// A whole deck, settings included: its front matter becomes the deck's, its breaks become slides.

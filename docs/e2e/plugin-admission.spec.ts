@@ -231,6 +231,8 @@ test('under defaults: [] the rail splits a `$$` block as the engine does; the Ma
 // host leaves math off — on slide 2, because with math off the `---` inside `$$` is a slide break,
 // as in the engine. Driven by the host's door with no edit (the editor re-lints on the event), and
 // in both directions, so neither the finding nor its absence is vacuous.
+// The `## Pill` heading gives that math-off slide 2 a title, so `title-missing` (#4071) does not underline the same line
+// and the one range on the page stays the pill's. With math on it sits inside the equation, as the pill does.
 const PILL_DECK = `---
 color-mode: light
 ---
@@ -242,6 +244,8 @@ x
 
 ---
 
+## Pill
+
 \`{ABCDEFG, circle}\` y
 $$
 
@@ -250,7 +254,7 @@ $$
 # Two
 `;
 
-test('the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
+test('@smoke the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
 	test.setTimeout(EVIDENCE ? 300_000 : 120_000);
 	await page.addInitScript(
 		([k, s]) => {
