@@ -1918,15 +1918,16 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// inlined) and drops its own look rules and their hex fallbacks; the bar, its buttons and the nav arrows gain `class="lx-ctl"`
 	// hooks after their id. Behavior, keyboard and the script are unchanged; the rendered controls change by design.
 	// Re-blessed 2026-12-15 (#4063, the View picker in the player's bar), on top of #4238; diffed against main's output
-	// for this fixture: 76,727 -> 86,308 bytes (+9,581). The bar's children reorder (count, notes, mode, then fullscreen)
-	// and gain the progress line (#lp-progress, its fill and its tap tip); the title shrinks with an ellipsis instead of a
+	// for this fixture: 76,727 -> 87,498 bytes (+10,771). The bar's children reorder (count, notes, mode, then fullscreen)
+	// and gain the progress line (#lp-progress, its fill and its tap tip); the title (flex basis 0) shrinks first, with an ellipsis, instead of a
 	// fixed max-width; the chrome CSS gains the layer's menu chunk (with its new label and indicator rules) and the View,
 	// progress and phone rules; the script gains the progress fill and tap, three CHROME entries and the View menu
 	// (drawn only on a --lenses file's message, so this golden draws none), and the Present keys leave Space and Enter to a
 	// focused button. The bar's icons take the Studio's lucide shapes (Speaker notes is StickyNote, not three lines
 	// that read as a menu; FileText, Moon, Play/Pause, MousePointer2, and Maximize turning to Minimize while full screen).
+	// View is the Studio's reader-view pill (the current view's FileText or Glasses icon, its name, a down chevron).
 	// The CSP hash moves with the script.
-	assert.equal(sha, 'd5f6d2da0307a86c4cebd331c209d0bf66ff1540a6cc9dc1af2579ce046a3d2b', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	assert.equal(sha, 'd94f341713449ef2434367fd3dbefab1d4d13b8681dbad88d4e2abe47718dc31', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

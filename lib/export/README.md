@@ -29,7 +29,7 @@ own bar (`player-core.mjs`, #4063), and the two talk by `postMessage`:
 
 | Message | From → to | When | Fields |
 |---|---|---|---|
-| `lattice:lens-views` | page → frame | after every load of the frame | `views` (labels, in order), `current` (index), `scheme` (`light`, `dark` or `null`), `focus` (true after a pick) |
+| `lattice:lens-views` | page → frame | after each load the page started | `views` (labels, in order), `ids` (each view's id: `full` draws the full deck's icon), `current` (index), `scheme` (`light`, `dark` or `null`), `focus` (true after a pick) |
 | `lattice:lens-pick` | frame → page | the reader picks a view | `index`, `scheme` (the viewer's light/dark choice, or `null` while the player follows the device) |
 
 Each side checks `event.source`: the page reads a pick only from `frame.contentWindow`, and the player reads the

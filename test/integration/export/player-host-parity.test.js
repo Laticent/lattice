@@ -100,12 +100,12 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // chrome takes the Studio's look from the layer's button and bar chunks (tokens inlined) and drops its own look rules and hex
 // fallbacks; its bar, buttons and nav arrows gain `class="lx-ctl"` hooks. 111,896 -> +2,645 = 114,541 bytes, measured on
 // #4238 merged with main c8468f7 (with #4137). Both hosts produce it.
-// Re-blessed 2026-12-15 (#4063, the View picker in the player's bar), on top of #4238: 114,541 -> +9,581 = 124,122 bytes,
-// both hosts, the same +9,581 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
+// Re-blessed 2026-12-15 (#4063, the View picker in the player's bar), on top of #4238: 114,541 -> +10,771 = 125,312 bytes,
+// both hosts, the same +10,771 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
 // output. The bar reorders and gains the progress line, the chrome CSS gains the layer's menu chunk and the View and
-// progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons take the Studio's lucide shapes. No packer stage changed.
-const GOLDEN_SHA = 'e0b96327b69bef0cd2f718cf5b8e5f00b84da27686e7d032ada4710c91e5b7bd';
-const GOLDEN_BYTES = 124122;
+// progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons and the View pill take the Studio's lucide shapes. No packer stage changed.
+const GOLDEN_SHA = '4a276b23bfbc9a237e7ccf004aae6bb8a1398f2bd498ad45d4c06ddff5d78a15';
+const GOLDEN_BYTES = 125312;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

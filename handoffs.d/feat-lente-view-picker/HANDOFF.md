@@ -10,7 +10,7 @@ line: lente
 state: working
 updated: 2026-12-15T14:24:52Z
 budget: 1 agent runs (Opus)
-goal: Move the --lenses View picker into the exported player's bar, reorder the bar, add the progress line (#4063).
+goal: View picker in the player bar (#4063)
 waits_on: none
 unblocks: none
 ---

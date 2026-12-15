@@ -164,6 +164,9 @@ describe('--lens export (#1853) and the #2053 check', () => {
       await forge(page, { type: 'lattice:lens-pick', index: 1 });
       assert.equal(await page.$eval('#lh-frame', (f) => f.title), 'Full deck');
       assert.deepEqual(await frame.$$eval('#lp-view-menu [role=menuitemradio]', (els) => els.map((el) => el.textContent)), ['Full deck', 'For the board']);
+      // The trigger is the Studio's pill: the current view's name, between its icon and a down chevron.
+      assert.equal(await frame.$eval('#lp-view-btn .lp-view-text', (el) => el.textContent), 'Full deck');
+      assert.equal(await frame.$eval('#lp-view-btn', (el) => el.querySelectorAll(':scope > svg').length), 2);
       // Escape closes the menu and gives focus back to the trigger.
       await frame.focus('#lp-view-btn');
       await page.keyboard.press('ArrowDown');
@@ -194,6 +197,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
       assert.doesNotMatch(await frame.content(), /Backstage|Not for the board/);
       await frame.waitForFunction(() => document.documentElement.getAttribute('data-lp-scheme') === 'dark', { timeout: 30000 });
       assert.equal(await frame.$eval('[role=menuitemradio][aria-checked=true]', (el) => el.textContent), 'For the board');
+      assert.equal(await frame.$eval('#lp-view-btn .lp-view-text', (el) => el.textContent), 'For the board');
       await frame.click('#lp-stage');
       await page.keyboard.press('ArrowRight');
       await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '2 / 3', { timeout: 30000 });
