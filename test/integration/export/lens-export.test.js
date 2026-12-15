@@ -167,6 +167,8 @@ describe('--lens export (#1853) and the #2053 check', () => {
       // The trigger is the Studio's pill: the current view's name, between its icon and a down chevron.
       assert.equal(await frame.$eval('#lp-view-btn .lp-view-text', (el) => el.textContent), 'Full deck');
       assert.equal(await frame.$eval('#lp-view-btn', (el) => el.querySelectorAll(':scope > svg').length), 2);
+      const pillIcon = (f) => f.$eval('#lp-view-btn > svg', (svg) => (svg.querySelector('circle') ? 'lens' : svg.innerHTML.includes('M10 9H8') ? 'full' : 'other'));
+      assert.equal(await pillIcon(frame), 'full', 'the full deck wears the Studio\'s FileText');
       // Escape closes the menu and gives focus back to the trigger.
       await frame.focus('#lp-view-btn');
       await page.keyboard.press('ArrowDown');
@@ -193,6 +195,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
       frame = await player('For the board');
+      assert.equal(await pillIcon(frame), 'lens', 'an authored view wears the Studio\'s Glasses');
       await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '1 / 3', { timeout: 30000 });
       assert.doesNotMatch(await frame.content(), /Backstage|Not for the board/);
       await frame.waitForFunction(() => document.documentElement.getAttribute('data-lp-scheme') === 'dark', { timeout: 30000 });
@@ -210,8 +213,35 @@ describe('--lens export (#1853) and the #2053 check', () => {
       const bar = await frame.$eval('#lp-bar', (el) => el.getBoundingClientRect().bottom);
       const line = await frame.$eval('#lp-progress', (el) => el.getBoundingClientRect().bottom);
       assert.ok(line <= bar, 'the line\'s tap area stays inside the bar, off the slide');
+      // Fullscreen turns its icon to Minimize, as the Studio's does, and back.
+      await frame.click('#lp-full');
+      await frame.waitForFunction(() => document.getElementById('lp-full').getAttribute('aria-pressed') === 'true', { timeout: 30000 });
+      assert.match(await frame.$eval('#lp-full', (el) => el.innerHTML), /M8 3v3a2 2 0 0 1-2 2H3/);
+      await frame.evaluate(() => document.exitFullscreen());
+      await frame.waitForFunction(() => document.getElementById('lp-full').getAttribute('aria-pressed') === 'false', { timeout: 30000 });
+      assert.match(await frame.$eval('#lp-full', (el) => el.innerHTML), /M8 3H5a2 2 0 0 0-2 2v3/);
+      // A long view name at 820px: the name truncates and the deck title keeps its floor; neither vanishes. The list is
+      // re-posted from the real parent. A list whose ids have a non-string is refused whole (it never draws), and ids of
+      // the wrong length fall back to the view icon.
+      await page.setViewport({ width: 820, height: 900 });
+      await frame.evaluate(() => { window.__seen = []; new MutationObserver(() => { const t = document.querySelector('#lp-view-btn .lp-view-text'); if (t) window.__seen.push(t.textContent); }).observe(document.getElementById('lp-bar'), { childList: true, subtree: true }); });
+      await page.evaluate(() => {
+        const w = document.getElementById('lh-frame').contentWindow;
+        w.postMessage({ type: 'lattice:lens-views', views: ['Refused', 'B'], ids: ['full', 5], current: 0 }, '*');
+        w.postMessage({ type: 'lattice:lens-views', views: ['Audit committee pre-read, Q3 restatement', 'B'], ids: ['full'], current: 0 }, '*');
+      });
+      await frame.waitForFunction(() => document.querySelector('#lp-view-btn .lp-view-text').textContent.startsWith('Audit'), { timeout: 30000 });
+      assert.ok(!(await frame.evaluate(() => window.__seen)).includes('Refused'), 'a list with a non-string id never draws');
+      assert.equal(await pillIcon(frame), 'lens', 'ids of the wrong length fall back to the view icon');
+      const wide = await frame.evaluate(() => ({ title: document.querySelector('#lp-bar > .lp-brand').getBoundingClientRect().width, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
+      assert.ok(wide.title >= 60 && wide.label >= 50 && wide.over === 0, `title ${wide.title}px, label ${wide.label}px, overflow ${wide.over}px`);
       await page.setViewport({ width: 390, height: 844 });
       await frame.waitForFunction(() => getComputedStyle(document.getElementById('lp-count')).display === 'none', { timeout: 30000 });
+      // The "2 of 3" tip from the tap above hides on its own; measure after it has.
+      await frame.waitForSelector('#lp-progress-tip[hidden]', { timeout: 30000 });
+      // On a phone the pill is its icon alone at a fixed size, like its neighbors, and the name is its accessible name.
+      const phone = await frame.evaluate(() => ({ pill: document.getElementById('lp-view-btn').getBoundingClientRect().width, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, name: document.getElementById('lp-view-btn').getAttribute('aria-label'), over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
+      assert.deepEqual(phone, { pill: 32, label: 1, name: 'View: Audit committee pre-read, Q3 restatement', over: 0 });
       assert.equal(await frame.$eval('#lp-progress', (el) => getComputedStyle(el).display), 'block');
       assert.equal(await frame.$eval('#lp-count-sr', (el) => el.textContent), 'Slide 2 of 3', 'screen readers keep the exact count');
     } finally {
