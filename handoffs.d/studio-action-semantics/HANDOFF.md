@@ -1,5 +1,5 @@
 ---
-title: 🧭 Studio interaction philosophy + fix 1 (successor)
+title: 🧭 Studio button words (successor)
 owner: John Luke Picard · session_01DPMMjFJfA4cwKQDc34yfvu
 branch: claude/studio-action-semantics
 pr: 4205
@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: studio-action-semantics
 state: working
-updated: 2026-12-15T13:57:37Z
+updated: 2026-12-15T14:00:48Z
 budget: 0 agent runs (Opus)
-goal: "#4205's audit matches the owner's #4212 Escape rule and #4150's titles, then re-card"
+goal: "#4205 follows the #4212 Escape rule; re-card"
 waits_on: none
 unblocks: none
 ---
