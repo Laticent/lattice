@@ -1660,17 +1660,17 @@ export async function openAddSlideFromStrip(page: Page, side: 'before' | 'after'
 }
 
 /** Open the Lenses (reader-views) panel — a first-class launcher peer of Mastro. */
+export async function openLenses(page: Page): Promise<void> {
+	await page.getByRole('button', { name: CHROME.lenses }).click();
+	await expect(page.getByRole('button', { name: /Add a reader view/ })).toBeVisible();
+}
+
 /** Turn workspace reader views OFF before the app loads, so a spec starts from the deck's own views alone (the
  *  inherited-starters behavior has its own spec, lenses-inherited.spec.ts). Call before `gotoStudio`. */
 export async function withoutWorkspaceLenses(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
 	});
-}
-
-export async function openLenses(page: Page): Promise<void> {
-	await page.getByRole('button', { name: CHROME.lenses }).click();
-	await expect(page.getByRole('button', { name: /Add a reader view/ })).toBeVisible();
 }
 
 /**

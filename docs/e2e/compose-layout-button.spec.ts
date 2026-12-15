@@ -187,3 +187,39 @@ test('@crosswidth @webkit-phone @gecko each layout preview fits inside its frame
 	expect(overflow.length, 'the menu lists layouts with previews').toBeGreaterThan(0);
 	for (const [i, px] of overflow.entries()) expect(px, `preview ${i + 1} is wider than its frame`).toBeLessThanOrEqual(0.5);
 });
+
+// THE SLIDE'S TITLE WHEN IT IS NOT SHOWN (design/editorial.md §One title per slide, one heading per pane). Slide 1 draws no
+// title, so Compose shows one in the spot a drawn title would take, "Title · not shown": the fill rule's suggestion (its
+// eyebrow), never written until the author types. The layout menu holds choices only. The same on phone and desktop.
+const notShown = (page: Page) => page.getByRole('textbox', { name: 'Title · not shown' });
+
+test('@crosswidth @webkit-phone @gecko a slide that draws no title is titled inline in Compose, never in the menu', async ({ page }) => {
+	await openDeck(page);
+	// One field: slides 2 and 3 draw their `##`, which is their title.
+	await expect(notShown(page)).toHaveCount(1);
+	const field = notShown(page);
+	await expect(page.locator('.cs-slide').nth(0).locator('.cs-slide-title')).toHaveCount(1);
+	// The suggestion comes from the lint core, loaded on demand; nothing is written for it.
+	await expect(field).toHaveValue('The whole idea', { timeout: 20_000 });
+	await expect(page.locator('.cs-slide-title[data-guess]')).toHaveCount(1);
+	await field.click();
+	await field.press('Tab');
+	expect(await deckSource(page)).not.toContain('title=');
+	// Typed: written into the slide's record after a pause, the layout kept.
+	await field.fill('One idea and no boxes');
+	await expect.poll(() => deckSource(page)).toContain('title=One idea and no boxes');
+	expect(await deckSource(page)).toContain('layout=big-number');
+	await expect(page.locator('.cs-slide-title[data-guess]')).toHaveCount(0);
+	// Escape puts back what the field held when it took focus.
+	await field.press('Enter');
+	await field.click();
+	await field.fill('Something else');
+	await field.press('Escape');
+	await expect(field).toHaveValue('One idea and no boxes');
+	await expect.poll(() => deckSource(page)).toContain('title=One idea and no boxes');
+	expect(await deckSource(page)).not.toContain('Something else');
+	// The layout menu holds choices only: no title field in it.
+	await ghost(page, 0).click();
+	await expect(menu(page).getByRole('button', { name: 'Done' })).toBeVisible();
+	await expect(menu(page).getByRole('textbox')).toHaveCount(0);
+});

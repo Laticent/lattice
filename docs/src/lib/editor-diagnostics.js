@@ -294,8 +294,8 @@ export function titleFieldNode(f, doc, done) {
 	const input = doc.createElement('input');
 	input.type = 'text';
 	input.value = f.guess || '';
-	input.placeholder = f.pane == null ? 'Name this slide' : 'Name this pane';
-	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane title');
+	input.placeholder = f.pane == null ? "Write the slide's point as a sentence" : 'What this pane holds';
+	input.setAttribute('aria-label', f.pane == null ? 'Slide title' : 'Pane heading');
 	input.style.flex = '1 1 auto';
 	input.style.minWidth = '0';
 	input.style.font = 'inherit';

@@ -2383,6 +2383,21 @@ never turn "passed in headless" into "works on iOS."
   the controller was fed, not the Studio now.
 - **Removable when** — never.
 
+## The Playground editor shows a gutter mark with no underline, on the next slide, when the host leaves math off
+
+- **Symptom** — with `LatticePlayground.setPluginDefaults([])`, a finding on the slide after a `---` inside `$$` shows only a
+  gutter dot on the first line of the slide after it. `.cm-lintRange` counts 0, because CodeMirror draws a zero-width range as a
+  widget (plugin-admission.spec.ts went red on main from #4071).
+- **Cause** — the lint core (`/playground/esm/lint.js`, its own boundary parser) numbered the slide with math off, but
+  `findingsToDiagnostics` mapped the number to lines through the page bundle's copy of the slide-boundary kernel, still on
+  the default grammar. The Playground editor's `followAdmission` switched only the lint's copy.
+- **Fix** — `followAdmission` switches both copies (`setBoundaryPluginsOff`), as `plugin-admission.ts` does for the Studio (#4150).
+- **To debug one like it** — `lintSource` in `docs/src/playground/editor.js` swallows every error and returns no findings, so
+  a broken lint looks like a clean deck. Import `/playground/esm/lint.js` in a real browser and call `lintCore.lintTextWith`,
+  then read the editor's lint state, not the DOM.
+- **Triggered by** — a reader that parses slide boundaries in a bundle the host's admission does not reach.
+- **Removable when** — one boundary parser serves every bundle on the page.
+
 ## The runtime says nothing in the console, and you need its diagnostic lines
 
 - **Symptom** — the Studio's console is clean on a normal session, and you are debugging the runtime: you want the
