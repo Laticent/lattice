@@ -100,7 +100,11 @@ function journeysKit(result) {
 		(await until(() => menuItem(re), 5000, what)).click();
 	};
 	/** A notice the Studio raised, drawn as a toast or kept in the notice log. */
-	const noticed = (re) => re.test(document.body.innerText) || [...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].some((n) => re.test(n.textContent ?? ''));
+	// Drawn as a toast, or kept in the Studio's notice log once the probe has turned recording on (lib/notify.ts).
+	const noticed = (re) =>
+		re.test(document.body.innerText) ||
+		[...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].some((n) => re.test(n.textContent ?? '')) ||
+		(globalThis.__latticeNotices ?? []).some((n) => re.test(String(n?.message ?? '')));
 	const newDeck = async (title, body) => {
 		const before = activeId();
 		await pick(/^New deck/, 'the New deck item');
@@ -232,6 +236,9 @@ const sheetButton = (k, re) => [...document.querySelectorAll('[role="dialog"] bu
  * so record what the page hands over (the file given to navigator.share, or the blob behind a download link).
  */
 async function journeysPdf(k) {
+	// Record what the Studio says from here (lib/notify.ts "Record mode": the log's presence is the switch), so a stalled
+	// PDF names the notice it raised, a toast or not.
+	globalThis.__latticeNotices ??= [];
 	const handed = [];
 	const saved = { share: navigator.share, canShare: navigator.canShare, createUrl: URL.createObjectURL };
 	// defineProperty, not assignment: Safari keeps share and canShare on Navigator.prototype, and a plain assignment
@@ -248,15 +255,22 @@ async function journeysPdf(k) {
 		(await k.until(() => sheetButton(k, /^Download PDF/), 15000, 'Download PDF')).click();
 		const pdf = await k
 			.until(() => {
-				// When the tap no longer counts, the Studio offers a "Save" to tap (download-ios.js `offerBehindToast`).
-				const again = [...document.querySelectorAll('button')].find((x) => k.visible(x) && /^(Save|Share|Open)( PDF)?$/.test(x.textContent?.trim() ?? ''));
-				if (again && !handed.length) again.click();
+				// When the tap no longer counts, the Studio offers its "Save" on the ready notice (download-ios.js
+				// `offerBehindToast`). With recording on, the notice is a log entry: press its action as a tap would.
+				if (!handed.length) {
+					const ready = (globalThis.__latticeNotices ?? []).find((n) => n.open && n.actions?.some((x) => /^(Save|Share|Open)( PDF)?$/.test(x)));
+					const label = ready?.actions.find((x) => /^(Save|Share|Open)( PDF)?$/.test(x));
+					if (ready && label) ready.press?.(label);
+				}
 				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
 			}, 120000, 'the PDF to be handed over')
 			.catch((e) => {
 				// Name what the phone showed at the deadline, so a red device run says where the PDF went.
 				const buttons = [...document.querySelectorAll('button')].filter(k.visible).map((x) => x.getAttribute('aria-label') || x.textContent?.trim()).filter(Boolean).slice(0, 25);
-				const notes = [...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].map((n) => n.textContent?.trim()).filter(Boolean);
+				const notes = [
+					...(globalThis.__latticeNotices ?? []).map((n) => n?.message ?? JSON.stringify(n).slice(0, 120)),
+					...[...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].map((n) => n.textContent?.trim()).filter(Boolean),
+				];
 				throw new Error(`${e.message}; handed: ${handed.map((f) => `${f.type || '?'} ${f.name || ''} ${f.size}`).join(', ') || 'nothing'}; notices: ${notes.join(' | ') || 'none'}; buttons: ${buttons.join(' | ')}`);
 			});
 		const head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 5).arrayBuffer()));
