@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { draftTime, dropDraft, keepDraft, readDraft } from './library-drafts';
 import { useObjectUrl } from './MediaCard';
 import { isIsoDate, type MediaMetaPatch } from './media-edit';
 import { useBytesWhen } from './media-remote';
@@ -121,21 +122,27 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 		if (!oldToggled.current && oldBusy) setOldOpen(true);
 	}, [oldBusy]);
 	const uid = React.useId();
-	// The form starts over every time the dialog OPENS, and when a different photo is shown: a draft from a cancelled visit is
-	// gone, and a refresh of the same photo (the Library reloads while the dialog is open) does not wipe what is being typed.
+	// The form starts over every time the dialog OPENS, and when a different photo is shown, from the record plus any draft kept
+	// on leave (library-drafts.ts): Cancel is the only way to throw typed work away. A refresh of the same photo (the Library
+	// reloads while the dialog is open) does not wipe what is being typed.
 	// `base` is what the form was opened with. Save sends only the fields the person changed from it, so a description the
 	// chat wrote while the dialog was open is never overwritten by a form that never held it.
 	const id = m?.id;
 	const [base, setBase] = React.useState({ name: '', caption: '', credit: '', taken: '' });
+	// When the draft this visit opened with was kept: the form says "Unsaved draft from 3:42", with Discard.
+	const [draftAt, setDraftAt] = React.useState<number | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on opening and on the photo's identity on purpose
 	React.useEffect(() => {
 		if (!open) return;
 		const start = { name: m?.name ?? '', caption: m?.caption ?? '', credit: m?.credit ?? '', taken: m?.taken ?? '' };
 		setBase(start);
-		setName(start.name);
-		setCaption(start.caption);
-		setCredit(start.credit);
-		setTaken(start.taken);
+		const draft = id ? readDraft(id, start) : null;
+		const filled = { ...start, ...draft?.fields };
+		setDraftAt(draft ? draft.t : null);
+		setName(filled.name);
+		setCaption(filled.caption);
+		setCredit(filled.credit);
+		setTaken(filled.taken);
 		setError(null);
 		setSuggestNote(null);
 		setSuggestedName(null);
@@ -149,7 +156,37 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	React.useEffect(() => {
 		visit.current += 1;
 	}, [id, open]);
+	// The form as it stands, for the leave paths: a close that is not Cancel or Save, and the tab going away while it is open.
+	const latest = React.useRef({ id, open, base, now: { name, caption, credit, taken } });
+	latest.current = { id, open, base, now: { name, caption, credit, taken } };
+	const keep = React.useCallback(() => {
+		const l = latest.current;
+		if (l.id && l.open) keepDraft(l.id, l.base, l.now);
+	}, []);
+	React.useEffect(() => {
+		if (!open) return;
+		window.addEventListener('pagehide', keep);
+		return () => window.removeEventListener('pagehide', keep);
+	}, [open, keep]);
 	if (!m) return null;
+
+	/** Escape, a tap outside and the close button leave the form: keep what was typed. Cancel and Save do not come here. */
+	const leave = (next: boolean) => {
+		if (!next) keep();
+		onOpenChange(next);
+	};
+	const cancel = () => {
+		dropDraft(m.id);
+		onOpenChange(false);
+	};
+	const discard = () => {
+		dropDraft(m.id);
+		setDraftAt(null);
+		setName(base.name);
+		setCaption(base.caption);
+		setCredit(base.credit);
+		setTaken(base.taken);
+	};
 
 	const nameOk = name === base.name || isMediaName(name);
 	const dirty = caption !== base.caption || credit !== base.credit || taken !== base.taken || name !== base.name;
@@ -219,6 +256,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 				const e = await onSave(change);
 				if (e) return setError(e);
 			}
+			dropDraft(m.id);
 			onOpenChange(false);
 		} finally {
 			setBusy(false);
@@ -226,7 +264,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	}
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={leave}>
 			<DialogContent
 				// A column, not the base grid: the header and the Save row stay put and only the body scrolls, so Save is never below the fold.
 				className="flex max-h-[90dvh] touch-pan-y touch-pinch-zoom flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
@@ -270,6 +308,13 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 							)}
 							{url && unreadable && <PhotoPlaceholder className="h-[min(33dvh,160px)] w-full rounded-xl border border-border" />}
 						</div>
+
+						{draftAt !== null && (
+							<div role="status" className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-[var(--bg-alt)] px-3 py-1.5 text-xs" data-media-draft>
+								<span className="min-w-0 truncate">Unsaved draft from {draftTime(draftAt)}</span>
+								<Button type="button" size="sm" variant="ghost" onClick={discard}>Discard</Button>
+							</div>
+						)}
 
 						<div className="grid min-w-0 gap-2">
 							<div className="flex items-center justify-between gap-2">
@@ -386,7 +431,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 						{error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 					</div>
 					<DialogFooter className="grid grid-cols-2 gap-2 border-t px-5 py-3 sm:flex sm:px-6">
-						<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+						<Button type="button" variant="outline" onClick={cancel}>Cancel</Button>
 						<Button type="submit" disabled={!canSave}>Save</Button>
 					</DialogFooter>
 				</form>

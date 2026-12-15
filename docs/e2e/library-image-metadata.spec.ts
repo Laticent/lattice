@@ -616,6 +616,43 @@ test('@smoke the detail view works from the keyboard: Enter opens it, Tab stays 
 	expect((await mediaRows(page))[0].credit).toBeUndefined();
 });
 
+// AN UNSAVED DRAFT SURVIVES WALKING AWAY (design/editorial.md §Studio buttons that commit; library-drafts.ts). Escape and a
+// tap outside close the form and keep what was typed; reopening says so, with Discard. Nothing asks "Discard changes?", and
+// nothing is saved to the photo until Save.
+test('@smoke @crosswidth @webkit-tablet @gecko leaving the details keeps an unsaved draft; Discard puts the photo back', async ({ page }) => {
+	test.slow();
+	await gotoStudio(page);
+	const dialog = await openPhotoDialog(page, 'draft');
+	const thumb = page.locator('[data-media-card="draft"]').getByRole('button', { name: 'Details for draft' });
+
+	// Escape leaves: no question, nothing saved, the typing kept.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada Lovelace');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText(/Discard changes/)).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada Lovelace');
+	await expect(dialog.locator('[data-media-draft]')).toContainText(/Unsaved draft from \d{1,2}:\d{2}/);
+
+	// A tap outside leaves the same way, and keeps the newer typing.
+	await dialog.getByLabel('Credit', { exact: true }).fill('Ada King');
+	await page.mouse.click(4, 4);
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('Ada King');
+
+	// Discard puts the photo's own values back; the next visit opens clean.
+	await dialog.locator('[data-media-draft]').getByRole('button', { name: 'Discard' }).click();
+	await expect(dialog.getByLabel('Credit', { exact: true })).toHaveValue('');
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await thumb.click();
+	await expect(dialog.locator('[data-media-draft]')).toHaveCount(0);
+	expect((await mediaRows(page))[0].credit).toBeUndefined();
+});
+
 test('@smoke "Use new name" says so when the browser has no room, and rewrites nothing it could not undo', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
