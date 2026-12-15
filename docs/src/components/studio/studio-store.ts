@@ -621,8 +621,14 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
+/** A deck's text arrived from the vault in this tab (another tab's save): the deck list may name it differently now. */
+export const DECK_LIST_EVENT = 'lattice:deck-list';
+function announceDeckList(): void {
+	if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT));
+}
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
+	announceDeckList,
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,

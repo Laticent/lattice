@@ -185,6 +185,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	const active = shelfOf().loadActiveDeck()?.deckId === id;
 	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
 	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
+	shelfOf().announceDeckList();
 	if (active) {
 		shelfOf().writeBootCache(id);
 		for (const fn of shelfOf().mergedListeners) fn({ deckId: id, from: base, text });
