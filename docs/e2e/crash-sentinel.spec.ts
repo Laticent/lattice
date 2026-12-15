@@ -16,7 +16,7 @@ import { expect, gotoStudio, noticeTexts, openSettings, settingsSection, test } 
  * most was the browser unloading a tab that had been sitting in the background —
  * which is not a crash. What a real phone showed was a crash notice on returning
  * to an idle tab, over and over. So the report is now a place the author GOES
- * (Workspace → General → Crash reports), and these specs drive that route. The
+ * (Settings → Advanced → Error log), and these specs drive that route. The
  * presentation contract moved with it, onto the panel a human actually reads.
  *
  * These specs are the committed form of throwaway harnesses that caught real
@@ -361,7 +361,7 @@ test('records nothing until the workspace switch is on, on WebKit @webkit-phone'
 	expect(state.tabMirror, 'the tab mirror was claimed with recording off').toBeNull();
 
 	await openWorkspace(page);
-	await page.getByRole('switch', { name: /Record what the Studio was doing/ }).click();
+	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
 			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),
@@ -387,7 +387,7 @@ test('a clean session is never reported as a crash', async ({ page }) => {
 	// The switch is the group's standing state; the reports row appears only when
 	// there is something to report. Both are asserted, so this reds on a clean boot
 	// reported as a crash AND on the control itself disappearing.
-	await expect(page.getByRole('switch', { name: /Record what the Studio was doing/ })).toBeVisible();
+	await expect(page.getByRole('switch', { name: /Keep an error log on this device/ })).toBeVisible();
 	await expect(page.getByText(/session(s)? ended unexpectedly/)).toHaveCount(0);
 });
 
@@ -418,7 +418,7 @@ test('records nothing until the workspace switch is on', async ({ page }) => {
 
 	// Now turn it on through the real control, and it starts without a reload.
 	await openWorkspace(page);
-	await page.getByRole('switch', { name: /Record what the Studio was doing/ }).click();
+	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
 			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),

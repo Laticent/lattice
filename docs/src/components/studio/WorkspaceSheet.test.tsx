@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newRecord, SESSION_PREFIX } from '@/lib/crash-sentinel';
 import { readVoiceSelection, selectVoice } from '@/lib/model-selection.js';
 import { notify as notifyModule } from '@/lib/notify';
 import type { MastroStatus } from './mastro';
@@ -881,7 +882,7 @@ describe('WorkspaceSheet — the Settings map', () => {
 			['Narration', /Fetch ahead/],
 			['Storage and backup', /Backup & restore/],
 			['Tours and help', /Guided tours/],
-			['Advanced', /Crash reports/],
+			['Advanced', /Error log/],
 		];
 		for (const [label, text] of where) {
 			await user.click(nav.getByRole('button', { name: label }));
@@ -924,5 +925,24 @@ describe('WorkspaceSheet — the Settings map', () => {
 			await user.click(sheet.getByRole('button', { name: 'Back to Settings' }));
 			expect(sheet.getByRole('navigation', { name: 'Settings sections' })).toBeInTheDocument();
 		});
+	});
+});
+
+describe('WorkspaceSheet — the error log', () => {
+	afterEach(() => {
+		for (const k of Object.keys(localStorage)) if (k.startsWith(SESSION_PREFIX)) localStorage.removeItem(k);
+	});
+
+	it('Copy log puts every stored session on the clipboard, a cleanly closed one too, and says so', async () => {
+		const rec = newRecord('clean-1', Date.now() - 60_000, { closed: true, lastBeat: Date.now() - 30_000, errorCount: 1, errorGroups: [{ message: 'TypeError: caught and survived', n: 1, firstT: 1_000, lastT: 1_000, source: 'console.error' }] });
+		localStorage.setItem(SESSION_PREFIX + rec.id, JSON.stringify(rec));
+		const { user, sheet } = openSheet('advanced');
+		expect(sheet.getByRole('switch', { name: 'Keep an error log on this device' })).toBeInTheDocument();
+		await user.click(sheet.getByRole('button', { name: 'Copy log' }));
+		const copied = await navigator.clipboard.readText();
+		expect(copied).toContain('Lattice Studio error log');
+		expect(copied).toContain('TypeError: caught and survived');
+		expect(copied).toContain('closed cleanly');
+		expect(vi.mocked(notifyModule)).toHaveBeenCalledWith('Error log copied.');
 	});
 });

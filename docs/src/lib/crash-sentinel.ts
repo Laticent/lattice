@@ -34,7 +34,7 @@
  * blameless end of most sessions and is indistinguishable from a crash from in
  * here, so an announcement on every boot was mostly a false alarm, and a false
  * alarm on a schedule is how a real one gets ignored. The TELLING is a place the
- * author goes (Workspace → General → Crash reports), not a thing that finds them.
+ * author goes (Settings → Advanced → Error log), not a thing that finds them.
  * And RECORDING IS OPT-IN: `startCrashSentinel` is a no-op unless the author
  * turned it on. Only two things happen above that gate, and neither records —
  * latching the once-readable boot facts, and expiring old records.
@@ -1139,6 +1139,49 @@ export function clearCrashReports(): void {
 		if (liveId && k === SESSION_PREFIX + liveId) continue;
 		safeRemove(ls(), k);
 	}
+}
+
+/**
+ * The error log as plain text, for the person to copy: every session this device still holds, the one running
+ * now included, newest first, with each error it saw. A crash report (`formatCrashReport`) covers only a session
+ * that ended badly; this covers a session that closed cleanly too, since most errors worth a report are caught,
+ * logged and survived. It reads only this device's records and sends nothing: the person copies it and decides
+ * where it goes. Error messages and stacks are already clipped when recorded (`noteError`); deck text is never
+ * recorded (the module header).
+ */
+export function formatErrorLog(now: number): string {
+	const records: SessionRecord[] = [];
+	for (const k of sessionKeys()) {
+		const rec = readRecord(k);
+		if (rec) records.push(rec);
+	}
+	records.sort((a, b) => b.startedAt - a.startedAt);
+	const lines = [`Lattice Studio error log, copied ${new Date(now).toISOString()}`, 'Kept on this device only. Read it before you share it.'];
+	const ua = records.find((r) => r.ua)?.ua;
+	if (ua) lines.push(`Browser: ${ua}`);
+	let errors = 0;
+	for (const r of records) {
+		const ended = r.id === liveId ? 'running now' : r.closed ? 'closed cleanly' : 'ended without closing';
+		lines.push('', `Session started ${new Date(r.startedAt).toISOString()}, ran ${stamp(Math.max(0, r.lastBeat - r.startedAt))}, ${ended}${r.page ? `, ${r.page}` : ''}`);
+		const groups = Array.isArray(r.errorGroups) ? r.errorGroups : [];
+		if (!groups.length && !r.lastError && !r.failedLoads?.length) {
+			lines.push('  No errors.');
+			continue;
+		}
+		for (const g of groups) {
+			errors += g.n;
+			const where = g.file ? ` (${g.file}${g.line ? `:${g.line}` : ''})` : '';
+			const when = g.n > 1 ? `${elapsedLabel(g.firstT)} to ${elapsedLabel(g.lastT)}` : elapsedLabel(g.firstT);
+			lines.push(`  ×${g.n} ${g.message}${where}${g.source ? ` [${g.source}]` : ''} ${when}${g.opaque ? ' (the browser hid the details: likely not Studio code)' : ''}`);
+		}
+		if (!groups.length && r.lastError) errors += 1;
+		if (r.lastError?.stack) lines.push(`  Last error's stack:`, ...r.lastError.stack.split('\n').map((l) => `    ${l.trim()}`));
+		else if (!groups.length && r.lastError) lines.push(`  ${r.lastError.message}`);
+		for (const url of r.failedLoads ?? []) lines.push(`  Failed to load: ${url}`);
+	}
+	if (!records.length) lines.push('', 'No sessions recorded yet.');
+	lines.splice(2, 0, `${records.length} session${records.length === 1 ? '' : 's'}, ${errors} error${errors === 1 ? '' : 's'}.`);
+	return lines.join('\n');
 }
 
 /**
