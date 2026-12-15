@@ -40,7 +40,7 @@ function code(text) {
 const BOXES = /\bwindow\.(confirm|prompt|alert)\s*\(/;
 const WORDS = ['OK', 'Yes', 'Sure?', 'Confirm', 'Bring back'];
 // The whole text of a <button>, <Button> or <DropdownMenuItem>, after any icon: `>…Word</Button>`.
-const LABEL = new RegExp(`>\\s*(?:<[A-Z][\\w.]*[^>]*/>\\s*)*(${WORDS.map((w) => w.replace(/[?]/g, '\\?')).join('|')})\\s*</(?:button|Button|DropdownMenuItem)>`);
+const LABEL = new RegExp(`>\\s*(?:<[A-Z][\\w.]*[^>]*/>\\s*)*(${WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\s*</(?:button|Button|DropdownMenuItem)>`);
 
 function scan() {
 	const found = [];
