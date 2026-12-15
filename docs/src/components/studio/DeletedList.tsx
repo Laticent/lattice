@@ -49,7 +49,7 @@ export default function DeletedList({
 		if (!focusTo || !listRef.current) return;
 		const rows = [...listRef.current.querySelectorAll<HTMLElement>('[data-deleted-key]')];
 		const row = rows.find((r) => r.dataset.deletedKey === focusTo.key) ?? rows[0];
-		row?.querySelector<HTMLElement>(`[data-control="${focusTo.control}"]`)?.focus() ?? row?.querySelector<HTMLElement>('[data-control="restore"]')?.focus();
+		(row?.querySelector<HTMLElement>(`[data-control="${focusTo.control}"]`) ?? row?.querySelector<HTMLElement>('[data-control="restore"]'))?.focus();
 		setFocusTo(null);
 	}, [focusTo]);
 	/** The row after `key` (or before it, at the end), where focus goes once `key` leaves the list. */

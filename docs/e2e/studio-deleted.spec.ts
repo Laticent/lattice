@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
-import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, pressNotice, test } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, test } from './studio-fixture';
 
 // The Deleted tab beside History (the vault's Trash, lib/vault/README.md §The Trash; the owner's pick, 2026-12-14): a
 // deleted deck or photo waits there 7 days, and Restore brings it back where it was; Delete now ends it at once. Driven
@@ -120,7 +120,9 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Undo test deck' })).toHaveCount(0);
 		await page.keyboard.press('Escape');
 
-		// The top bar's Version history opens on History, not on the Deleted tab last shown.
+		// The Version history button opens on History, not on the Deleted tab last shown: in the top bar, or on a phone in the
+		// Studio menu.
+		if (isPhone(page)) await openStudioMenu(page);
 		await page.getByRole('button', { name: CHROME.versionHistory }).filter({ visible: true }).first().click();
 		await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
 	});
