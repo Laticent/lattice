@@ -204,9 +204,7 @@ wheel or a swipe, and `f` or a double-click for full screen.
    verb has a name (`/present`, `/pdf`, `/settings`, `/feedback`…), and only
    the verbs that would do something right now are listed. A `/name` that matches
    no action is never sent. Start with `//` to send a message that begins with
-   `/`, or press Esc to close the menu and send the text as typed. The names
-   live in `docs/src/components/studio/studio-commands.ts` (`SLASH_NAMES`,
-   `PROMPT_ACTIONS`).
+   `/`, or press Esc to close the menu and send the text as typed.
 5. **Change the look**: the Deck panel, or ask the chat. See the `restyle-deck` skill.
 6. **Present**: ⌘K → "Present".
 7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Lattice" if
