@@ -29,13 +29,35 @@
 //   npm run bench / bench:check                    # the group inside the whole bench
 
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** §7's gates, in ms. */
-export const LENTE_BUDGETS = Object.freeze({ 'lente · type() · 100 slides': 2, 'lente · type() · 1,000 slides': 4.5, 'lente · apply() one op · 100 slides': 2, 'lente · apply() one op · 1,000 slides': 8 });
+export const LENTE_BUDGETS = Object.freeze({
+  'lente · type() · 100 slides': 2,
+  'lente · type() · 1,000 slides': 4.5,
+  'lente · apply() one op · 100 slides': 2,
+  'lente · apply() one op · 1,000 slides': 8,
+  // The deck facts gates (engineering/decisions/2026-12-12-lente-deck-facts.md §6): all facts cold at the median, the rest
+  // at p95, each the median of five runs.
+  'facts · all cold (p50) · 100 slides': 5,
+  'facts · all cold (p50) · 1,000 slides': 40,
+  'facts · one slide recomputed · 100 slides': 0.2,
+  'facts · one slide recomputed · 1,000 slides': 0.2,
+  'facts · a fold · 100 slides': 0.1,
+  'facts · a fold · 1,000 slides': 0.2,
+  'facts · watch dispatch, 20 watchers · 100 slides': 0.1,
+  'facts · watch dispatch, 20 watchers · 1,000 slides': 0.2,
+  // The owner's answer on #4141 (2026-12-14, through the command center): the keystroke keeps its own §7 gate (the
+  // `lente · type()` rows), and the facts' share of a watched key gets its own, 0.6 ms.
+  'facts · a watched key, the facts share · 100 slides': 0.6,
+  'facts · a watched key, the facts share · 1,000 slides': 0.6,
+  'facts · cssModules on request (p50) · 100 slides': 15,
+  'facts · cssModules on request (p50) · 1,000 slides': 120,
+});
 
 const RUNS = 5;
 const KEYS = 500; // per position, per run
@@ -149,7 +171,135 @@ function applyRun(openDeck, applyDeck, text0) {
   return pct(out, 0.95);
 }
 
+/** The style index a host serves (tools/style-needs-lattice.js), built once. */
+let builtIndex = null;
+function styleIndex() {
+  builtIndex ??= createRequire(import.meta.url)('../../tools/style-needs-lattice.js').buildLatticeIndex({ verified: false }).index;
+  return builtIndex;
+}
+
+/** A one-character edit at the middle slide of `doc`: the next Doc and its change. */
+function nudge(doc, k) {
+  const u = doc.units[Math.floor(doc.units.length / 2)];
+  const at = u.end - 1;
+  return doc.type(`${doc.text.slice(0, at)}${k % 2 ? 'y' : 'x'}${doc.text.slice(at)}`, { from: at, toA: at, toB: at + 1 });
+}
+
+/** The facts rows: [name, one run's samples (run index → ms[]), the percentile gated]. Each run warms, then samples. */
+function factsRows(facts, openDeck, text) {
+  const N = 200;
+  // Every slide's facts, as the host API reads them (`recordsFor`: the folds, `slide()`, the watchers), not the Doc's raw
+  // hook, which also fingerprints each slide for its own cache. A cold read needs slide texts no earlier read cached,
+  // so each sample retitles every slide; identical slides still share one entry, as the note's bench counted them.
+  const cold = (r) => {
+    const out = [];
+    for (let k = 0; k < 7; k++) {
+      const doc = openDeck(text.replace(/^(#{1,2} .*)$/gm, `$1 c${r}k${k}`));
+      const t = performance.now();
+      facts.recordsFor(doc);
+      out.push(performance.now() - t);
+    }
+    return out.slice(2);
+  };
+  const keyed = (measure) => (_r) => {
+    let doc = openDeck(text);
+    doc.facts();
+    const out = [];
+    for (let k = 0; k < N + 20; k++) {
+      const { doc: next, change } = nudge(doc, k);
+      const ms = measure(doc, next, change);
+      if (k >= 20) out.push(ms);
+      doc = next;
+    }
+    return out;
+  };
+  const time = (fn) => {
+    const t = performance.now();
+    fn();
+    return performance.now() - t;
+  };
+  const NAMES = ['slides.shown', 'words.shown', 'components', 'deck.size'];
+  return [
+    ['all cold (p50)', cold, 0.5],
+    // The slide the edit touched: its own facts and its resolved ones, read once (the Doc caches the record).
+    ['one slide recomputed', keyed((_d, next) => {
+      const i = Math.floor(next.units.length / 2);
+      const t = next.unitText(i);
+      const carried = next.state.carry[i - 1];
+      return time(() => facts.slideFacts(t, { context: next.frontMatter().text, inputs: carried ? carried.join(' ') : '' }));
+    }), 0.95],
+    // A fold over a revision whose slide records are already read.
+    ['a fold', keyed((_d, next) => {
+      facts.recordsFor(next);
+      return time(() => facts.derivedFact(next, 'words.shown'));
+    }), 0.95],
+    // 20 watchers of four facts each: the folds, the diffs and the calls. The edited slide's record is read first, by a
+    // host with no watchers on the same chain (that is the row above), as §6 counts them apart.
+    ['watch dispatch, 20 watchers', (r) => {
+      const doc0 = openDeck(text);
+      const host = facts.createDeckFacts(doc0);
+      const reader = facts.createDeckFacts(doc0);
+      for (let w = 0; w < 20; w++) host.watch(NAMES, {}, () => {});
+      return keyed((_d, next, change) => {
+        reader.advance(next, change);
+        facts.recordsFor(next);
+        return time(() => host.advance(next, change));
+      })(r);
+    }, 0.95],
+    // The CSS estimate, asked once per revision as a host asks it (on request, never per key), records already read.
+    ['cssModules on request (p50)', (_r) => {
+      const index = styleIndex();
+      const out = [];
+      let doc = openDeck(text);
+      for (let k = 0; k < 7; k++) {
+        const { doc: next } = nudge(doc, k);
+        facts.recordsFor(next);
+        out.push(time(() => facts.cssModulesEstimate(next, { index })));
+        doc = next;
+      }
+      return out.slice(2);
+    }, 0.5],
+    // The facts' share of one key, as a host with four watched facts pays it: `advance()` after the key's `type()`
+    // (untimed: that is the keystroke's own row). The edited slide's record, the folds, the diffs and the call.
+    ['a watched key, the facts share', (_r) => {
+      const host = facts.createDeckFacts(openDeck(text));
+      host.watch(NAMES, {}, () => {});
+      const out = [];
+      for (let k = 0; k < N + 20; k++) {
+        const { doc: next, change } = nudge(host.doc, k);
+        const ms = time(() => host.advance(next, change));
+        if (k >= 20) out.push(ms);
+      }
+      return out;
+    }, 0.95],
+  ];
+}
+
 /** The group: rows `{ dataset, slides, work, p95, runs, budget, verdict }`. */
+/**
+ * THE DECK FACTS ROWS (2026-12-12 §6). Loaded here, not in `load()`: deck-facts installs its readers into the adapter
+ * as it loads, and the keystroke rows measure the adapter as the Studio's startup path runs it, without them.
+ */
+async function factsTier(openDeck, decks) {
+  const facts = await import('../../lib/core/deck-facts.mjs').catch(() => null);
+  if (!facts) return [];
+  const summary = [];
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const label = n === 100 ? '100' : '1,000';
+    const text = decks[i][1];
+    const slides = openDeck(text).units.length;
+    for (const [row, fn, p] of factsRows(facts, openDeck, text)) {
+      const dataset = `facts · ${row} · ${label} slides`;
+      const runs = [];
+      for (let r = 0; r < RUNS; r++) runs.push(pct(fn(r), p));
+      const p95 = pct(runs, 0.5);
+      const budget = LENTE_BUDGETS[dataset];
+      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+    }
+  }
+  return summary;
+}
+
 export async function lenteTier({ quiet = false } = {}) {
   const m = await load();
   if (m.error) {
@@ -191,6 +341,7 @@ export async function lenteTier({ quiet = false } = {}) {
     const budget = LENTE_BUDGETS[dataset];
     summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
   }
+  summary.push(...(await factsTier(openDeck, decks)));
   if (!quiet) {
     console.log("\n=== LENTE · one keystroke through the deck's Doc (median of 5 runs' p95, 1,000 keys each) ===");
     console.log(`${'dataset'.padEnd(40)}${'slides'.padStart(7)}${'mid p95'.padStart(9)}${'top p95'.padStart(9)}${'gate p95'.padStart(10)}${'budget'.padStart(8)}${'parses/key'.padStart(12)}  verdict`);

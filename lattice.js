@@ -584,62 +584,41 @@ if (process.argv[2] === '__complete') {
   process.exit(0);
 }
 
-// `lattice packages …` — the package store (lib/cli/packages.js). Dispatched BEFORE the render
-// argv parsing, which would otherwise read `packages` as a source file and `--type` as an
-// unknown option. The subcommand owns its own --help.
+// The subcommands that run their own script: each is dispatched BEFORE the render argv parsing, which would otherwise read
+// the verb as a source file and its flags as unknown options. Each subcommand owns its own --help.
 //
-// It runs as a CHILD process, and that is what makes the dispatch possible here: everything
-// below is top-level code, so an async `main()` started in-process would race the argv parse,
-// which exits on an unknown option. `spawnSync` blocks until the child is done, and we exit
-// with its code before the render path runs. The cost is one Node startup (~40 ms).
-if (process.argv[2] === 'packages') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/packages.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice video <export.html>` — a narrated HTML export to MP4 + .vtt (lib/export/video-cli.mjs).
-// Dispatched as a child for the same reason as `packages` above; the subcommand owns its --help.
-if (process.argv[2] === 'video') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/export/video-cli.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice fmt <deck.md>` — pretty-print a deck's code blocks in place (lib/authoring/code-format/fmt-cli.mjs).
-// Dispatched as a child for the same reason as `packages` above; the subcommand owns its --help.
-if (process.argv[2] === 'fmt') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/authoring/code-format/fmt-cli.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice migrate meta <deck.md>` — directive comments rewritten as slide records (lib/cli/migrate-meta.mjs,
-// engineering/decisions/2026-10-17-meta-record.md §9 step 5). `lattice migrate notes <deck.md>` — old-form notes
-// rewritten as the four notes (lib/cli/migrate-notes.mjs, engineering/decisions/2026-11-20-four-notes.md). Dispatched
-// as a child for the same reason as `packages`.
-if (process.argv[2] === 'migrate') {
-  const tool = process.argv[3] === 'notes' ? 'migrate-notes.mjs' : 'migrate-meta.mjs';
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli', tool), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice lint [--fix] [--strict] [--json] <deck.md…>` — the deck linter, the same one this repo runs as
-// `npm run lint:deck` (lib/cli/lint-deck.js), so a deck written against an old spelling migrates in one command
-// (`lint --fix`; the 2026-11 key renames, engineering/decisions/2026-11-21-plain-english-key-renames.md). Dispatched
-// as a child for the same reason as `packages`.
-if (process.argv[2] === 'lint') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
-// repository (lib/cli/layouts.js, which shares lib/components/catalog.js with `npm run new:slide`;
-// the portable-skills plan, #3832, slice S3). Dispatched as a child for the same reason as `packages`.
-if (process.argv[2] === 'layouts') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/layouts.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
+// Each runs as a CHILD process, and that is what makes the dispatch possible here: everything below is top-level code, so
+// an async `main()` started in-process would race the argv parse, which exits on an unknown option. `spawnSync` blocks
+// until the child is done, and we exit with its code before the render path runs. The cost is one Node startup (~40 ms).
+const CHILD_COMMANDS = {
+  // `lattice packages …` — the package store.
+  packages: 'lib/cli/packages.js',
+  // `lattice video <export.html>` — a narrated HTML export to MP4 + .vtt.
+  video: 'lib/export/video-cli.mjs',
+  // `lattice fmt <deck.md>` — pretty-print a deck's code blocks in place.
+  fmt: 'lib/authoring/code-format/fmt-cli.mjs',
+  // `lattice migrate meta <deck.md>` — directive comments rewritten as slide records
+  // (engineering/decisions/2026-10-17-meta-record.md §9 step 5). `lattice migrate notes <deck.md>` — old-form notes
+  // rewritten as the four notes (engineering/decisions/2026-11-20-four-notes.md).
+  migrate: (args) => (args[0] === 'notes' ? 'lib/cli/migrate-notes.mjs' : 'lib/cli/migrate-meta.mjs'),
+  // `lattice lint [--fix] [--strict] [--json] <deck.md…>` — the deck linter, the same one this repo runs as
+  // `npm run lint:deck`, so a deck written against an old spelling migrates in one command (`lint --fix`; the 2026-11 key
+  // renames, engineering/decisions/2026-11-21-plain-english-key-renames.md).
+  lint: 'lib/cli/lint-deck.js',
+  // `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
+  // repository (it shares lib/components/catalog.js with `npm run new:slide`; the portable-skills plan, #3832, slice S3).
+  layouts: 'lib/cli/layouts.js',
+  // `lattice facts <deck.md> [--json]` — every fact Lente knows about a deck, under its catalog version
+  // (engineering/decisions/2026-12-12-lente-deck-facts.md §3 rule 7).
+  facts: 'lib/cli/facts.mjs',
+  // `lattice css <deck.md> [-o out.css] [--fonts]` — the exact CSS one deck uses, from the plain `.html` export's own
+  // prune (the deck facts note §5).
+  css: 'lib/cli/css.mjs',
+};
+if (Object.hasOwn(CHILD_COMMANDS, process.argv[2])) {
+  const args = process.argv.slice(3);
+  const script = CHILD_COMMANDS[process.argv[2]];
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, typeof script === 'function' ? script(args) : script), ...args], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
 }
@@ -2471,7 +2450,7 @@ if (OUT_FORMAT === 'lattice') {
   const plural = (k) => `${k} photo${k === 1 ? '' : 's'}`;
   reportPhotosLeftOut(carry, limits.MAX_LATTICE_MEDIA_BYTES, 'the .lattice');
   const { directives: fm } = require('./lib/engine/directives').parseFrontMatter(mdRaw);
-  const heading = (mdRaw.replace(/```[\s\S]*?```/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+  const heading = firstShownHeading(require('./lib/engine/directives').parseFrontMatter(mdRaw).body);
   const title = LATTICE_INPUT?.title || String(fm.title || heading || path.basename(outFile).replace(/\.[^.]+$/, '') || 'Lattice deck').replace(/\s+/g, ' ').trim().slice(0, 120);
   warnThemeDoesNotTravel('.lattice');
   // From a `.lattice`, the deck exactly as the file held it; otherwise as the CLI read it. Under `--strip-notes` /
@@ -3677,14 +3656,7 @@ const { parseFrontMatter: parseFm } = require('./lib/engine/directives');
 const { directives: deckFm, body: deckBody } = parseFm(rawMd);
 const cleanTitle = (t) => String(t == null ? '' : t).replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const deckLang = (String(deckFm.lang || '').match(/^[A-Za-z][\w-]*/) || ['en'])[0];
-// The first heading of the first SHOWN slide: a hidden slide is in no export, so it names none (the second checker's
-// finding — a hidden title slide named the player's <title> and the PDF's metadata).
-const shownBody = (() => {
-  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
-  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
-  return splitSlideChunks(deckBody).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
-})();
-const firstHeading = (shownBody.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+const firstHeading = firstShownHeading(deckBody);
 const deckTitle =
   cleanTitle(deckFm.title) ||
   cleanTitle(firstHeading) ||
@@ -7886,4 +7858,17 @@ async function writeCaptionsSidecar(outPath, slideCount, sayLines = [], script =
       `Captions: ${parts.length} narrated slide${parts.length === 1 ? '' : 's'} → ${base}.vtt + ${parts.length} per-slide .vtt`,
     );
   }
+}
+
+/**
+ * The deck's title when its front matter names none: the first heading of the first SHOWN slide. A hidden slide is in no
+ * export, so it names none (the second checker's finding: a hidden title slide named the player's <title> and the PDF's
+ * metadata), and the `.lattice` file reads it the same way (the deck facts note §8 question 1, the owner's answer A).
+ * @param {string} body the deck without its front matter
+ */
+function firstShownHeading(body) {
+  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
+  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
+  const shown = splitSlideChunks(body).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
+  return (shown.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
 }

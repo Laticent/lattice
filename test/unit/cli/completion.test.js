@@ -90,8 +90,13 @@ const migrateFlags = (rel) => new Set([...literals(between(read(rel), "a.startsW
 const MIGRATE = { meta: migrateFlags('lib/cli/migrate-meta.mjs'), notes: migrateFlags('lib/cli/migrate-notes.mjs') };
 // layouts: its list parser reads each option as `a === '--x'` (lib/cli/layouts.js); --help and -h are read before it.
 const LAYOUTS = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--?[A-Za-z][\w-]*)'/g)].map((m) => m[1]));
-// The verbs lattice.js dispatches on its first word. `__complete` is the hidden protocol command, never offered.
-const DISPATCHED = new Set([...read('lattice.js').matchAll(/process\.argv\[2\] === '([\w-]+)'/g)].map((m) => m[1]).filter((v) => v !== '__complete'));
+// The verbs lattice.js dispatches on its first word: an `argv[2] === '<verb>'` test, or a key of its CHILD_COMMANDS table
+// (the subcommands that run their own script). `__complete` is the hidden protocol command, never offered.
+const LATTICE_JS = read('lattice.js');
+const CHILD_TABLE = LATTICE_JS.slice(LATTICE_JS.indexOf('const CHILD_COMMANDS = {'), LATTICE_JS.indexOf('\n};', LATTICE_JS.indexOf('const CHILD_COMMANDS = {')));
+const DISPATCHED = new Set(
+  [...[...LATTICE_JS.matchAll(/process\.argv\[2\] === '([\w-]+)'/g)].map((m) => m[1]), ...[...CHILD_TABLE.matchAll(/^ {2}([\w-]+): /gm)].map((m) => m[1])].filter((v) => v !== '__complete'),
+);
 const LISTED = new Set(C.SUBCOMMANDS.map(([name]) => name));
 const PACKAGES_PREVS = [['packages'], ...C.PACKAGES_COMMANDS.map(([c]) => ['packages', c])];
 
@@ -381,7 +386,7 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
       const p = t('lattice -p ', ['lattice', '-p', '']);
       assert.ok(p.includes('indaco') && p.includes('cuoio') && p.length >= 30, p.join(' '));
       assert.deepEqual(t('lattice pack', ['lattice', 'pack']), ['packages']);
-      assert.deepEqual(t('lattice ', ['lattice', '']), ['completion', 'deck.md', 'decks', 'fmt', 'layouts', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
+      assert.deepEqual(t('lattice ', ['lattice', '']), ['completion', 'css', 'deck.md', 'decks', 'facts', 'fmt', 'layouts', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
       assert.deepEqual(t('lattice video ', ['lattice', 'video', '']), ['deck.md', 'decks', 'my deck.md', 'packages', 'sp dir', 'talk.html']);
     });
 
