@@ -156,10 +156,11 @@ export refuses an unknown, staged, unapproved, empty or changed view, a deck who
 others are dropped (the #2053 check, `lib/export/lens-guard.js`, every export), and a render whose page count is
 not the one its slides make (§9.5). `--player --lenses <all|ids>` hands every approved view over in one `.html`
 (the full deck only when named, since `full` is never approved):
-each view is exported as `--lens <id> --player` and the page (`lib/export/lens-handover.js`) holds them as data
-behind a view picker, one sandboxed frame at a time. It hides, it does not withhold: the file holds every view in it.
-Measured on `examples/lens-export.md` (7 slides): one player 597 KB; two views 1,205 KB, so each view costs a whole
-player. Design: `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §5, §9.5, §12.
+each view is exported as `--lens <id> --player` and the page (`lib/export/lens-handover.js`) holds them as data,
+one sandboxed frame at a time. The page has no bar: it posts the frame its view list, the player draws a View menu in
+its own bar, and a pick comes back by `postMessage` (#4063; the protocol is in `lib/export/README.md`). It hides, it
+does not withhold: the file holds every view in it. Measured on `examples/lens-export.md` (7 slides): two views
+1,228 KB, so each view costs a whole player. Design: `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §5, §9.5, §12.
 
 **The reading article follows the deck's `color-mode:`**, which the slide sections
 carry and `--read` removes with them: `dark`/`light` as declared, `print` as a light

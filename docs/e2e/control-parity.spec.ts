@@ -15,10 +15,12 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 //   button   the player's real view tabs and notes button   vs  ui/button.tsx (ghost, pressed, outline)
 //   toolbar  the layer's `.lx-ctl-bar` inside the player     vs  ui/toolbar.tsx
 //   menu     the layer's `.lx-ctl-menu` inside the player    vs  ui/dropdown-menu.tsx on Radix, a row highlighted
+//   view-menu  the player's REAL View picker, opened from the   vs  the same, with a label and radio rows
+//            keyboard in an exported --lenses file (#4063), and its checked row alone (view-menu-row)
 //
-// The player ships no menu, so its menu arm is the layer's own rules rendered inside an exported player
-// (the chunk the player does not embed, injected from the same generated module). What a Radix release can
-// break is the Studio side: the menu row's highlight keys on Radix's `data-highlighted`, the panel's
+// The player ships the menu chunk for its View picker (#4063). The `menu` arm draws the layer's plain rows in a
+// player; the `view-menu` arm opens the picker a --lenses file draws and clones the open menu, its markup as drawn,
+// to a whole pixel. What a Radix release can break is the Studio side: the menu row's highlight keys on Radix's `data-highlighted`, the panel's
 // placement on its popper, so a renamed attribute or changed markup turns a pair red here instead of drifting.
 //
 // Both sides draw the same glyphs: the spec copies each player button's own icon and label into the Studio
@@ -47,7 +49,7 @@ const { pngDiff } = createRequire(import.meta.url)(path.join(REPO, 'tools/lib/pn
 };
 
 let playerUrl = '';
-let menuCss = '';
+let lensUrl = '';
 let liftShadow = '';
 
 test.beforeAll(async () => {
@@ -55,8 +57,11 @@ test.beforeAll(async () => {
 	const out = path.join(dir, 'player-controls.html');
 	execFileSync(process.execPath, [path.join(REPO, 'lattice.js'), path.join(REPO, 'examples/player-controls.md'), '--player', '-o', out], { stdio: 'pipe' });
 	playerUrl = pathToFileURL(out).href;
-	const { CONTROL_CSS, CONTROL_VALUES } = await import(pathToFileURL(path.join(REPO, 'lib/ui/controls.generated.mjs')).href);
-	menuCss = CONTROL_CSS.menu;
+	// A --lenses file of the lens test deck (indaco, the same palette): its player draws the View picker.
+	const lensOut = path.join(dir, 'lens-export.html');
+	execFileSync(process.execPath, [path.join(REPO, 'lattice.js'), path.join(REPO, 'examples/lens-export.md'), lensOut, '--player', '--lenses', 'full,board'], { stdio: 'pipe' });
+	lensUrl = pathToFileURL(lensOut).href;
+	const { CONTROL_VALUES } = await import(pathToFileURL(path.join(REPO, 'lib/ui/controls.generated.mjs')).href);
 	liftShadow = CONTROL_VALUES['--ctl-shadow-lg'];
 });
 
@@ -81,11 +86,7 @@ async function openPlayer(page: Page, mode: 'light' | 'dark'): Promise<void> {
 		await page.locator('#lp-mode').click();
 		await expect(page.locator('html')).toHaveAttribute('data-lp-scheme', 'dark');
 	}
-	await page.evaluate(
-		({ css }) => {
-			const style = document.createElement('style');
-			style.textContent = css;
-			document.head.append(style);
+	await page.evaluate(() => {
 			const host = document.createElement('div');
 			host.style.cssText = 'position:fixed;left:24px;top:64px;z-index:999;display:flex;flex-direction:column;align-items:flex-start;gap:16px';
 			// The player's own buttons, cloned (its markup, its shipped CSS) onto the surfaces they sit on, at a whole
@@ -105,17 +106,56 @@ async function openPlayer(page: Page, mode: 'light' | 'dark'): Promise<void> {
 				seg(clone('[data-lp-btn="present"]', 'button-pressed')) +
 				`<div style="display:inline-flex;padding:12px;background:var(--bg);color:var(--text-body)">${clone('#lp-notes-btn', 'button-outline')}</div>` +
 				seg(clone('[data-lp-btn="read-slides"]', 'button-focus')) +
-				// The layer's toolbar and menu: the bar chunk the player ships, and the menu chunk it does not (injected).
+				// The layer's toolbar and menu, from the bar and menu chunks the player ships.
 				'<div style="background:var(--bg);color:var(--text-body);width:480px;padding:12px;box-sizing:border-box">' +
 				'<div class="lx-ctl-bar" data-proof="toolbar"><button class="lx-ctl" data-variant="ghost" data-size="sm">Present</button><button class="lx-ctl" data-variant="ghost" data-size="sm">Read · Slides</button></div></div>' +
 				'<div style="background:var(--bg);color:var(--text-body);padding:12px;font-family:var(--font-body)">' +
 				'<div class="lx-ctl-menu" data-proof="menu" role="menu"><div class="lx-ctl-item" role="menuitem" tabindex="-1" data-highlighted="">Present</div><div class="lx-ctl-item" role="menuitem" tabindex="-1">Read · Slides</div><div class="lx-ctl-item" role="menuitem" tabindex="-1" data-disabled="">Read · Article</div></div></div>';
 			document.body.append(host);
-		},
-		{ css: menuCss },
-	);
+	});
 	await settle(page);
 }
+
+// The player's View picker as a reader meets it: the --lenses file posts its views, the player draws View, and
+// ArrowDown on the trigger opens the menu with the current view highlighted and focused. The open menu is then cloned,
+// as drawn, onto the surface it sits on at a whole pixel (its real spot is right-aligned to a fractional trigger), and
+// its highlighted row takes keyboard focus, as the Studio's does.
+async function openLensMenu(page: Page, mode: 'light' | 'dark'): Promise<Locator> {
+	await page.goto(lensUrl);
+	const frame = page.frameLocator('#lh-frame');
+	const trigger = frame.locator('#lp-bar > #lp-view > #lp-view-btn');
+	await expect(trigger).toBeVisible();
+	if (mode === 'dark') {
+		await frame.locator('#lp-mode').click();
+		await expect(frame.locator('html')).toHaveAttribute('data-lp-scheme', 'dark');
+	}
+	await page.keyboard.press('Tab');
+	await trigger.focus();
+	await page.keyboard.press('ArrowDown');
+	const row = frame.locator('#lp-view-menu [role="menuitemradio"][aria-checked="true"]');
+	await expect(row).toHaveAttribute('data-highlighted', '');
+	await expect.poll(() => row.evaluate((el) => el === document.activeElement)).toBe(true);
+	await frame.locator('#lp-view-menu').evaluate((menu) => {
+		const host = document.createElement('div');
+		host.style.cssText = 'position:fixed;left:24px;top:240px;z-index:999;background:var(--bg);color:var(--text-body);padding:12px;font-family:var(--font-body)';
+		const clone = menu.cloneNode(true) as HTMLElement;
+		clone.removeAttribute('id');
+		clone.setAttribute('data-proof', 'view-menu');
+		host.append(clone);
+		document.body.append(host);
+	});
+	await page.keyboard.press('Escape');
+	await expect(frame.locator('#lp-view-menu')).toBeHidden();
+	await page.keyboard.press('Tab');
+	const proof = frame.locator('[data-proof="view-menu"]');
+	await proof.locator('[data-highlighted]').evaluate((el) => (el as HTMLElement).focus());
+	await expect.poll(() => proof.locator('[data-highlighted]').evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	return proof;
+}
+
+// The checked row alone, so a row-sized change (its dot gone or moved) is a large share of what is compared.
+const checkedRow = (menu: Locator): Locator => menu.locator('[data-highlighted]');
 
 async function openStudio(page: Page, mode: 'light' | 'dark', icons: Record<string, string>): Promise<void> {
 	// The site's faces are `font-display: optional` (src/styles/fonts.css): a load that misses the block
@@ -222,6 +262,10 @@ for (const mode of ['light', 'dark'] as const) {
 		shots.set('button-focus', await shot(player.locator('[data-proof="button-focus"]'), RING_PAD));
 		await keyboardFocus(player, '[data-proof="menu"] [role="menuitem"]');
 		shots.set('menu', await shot(player.locator('[data-proof="menu"]')));
+		const lens = await ctx.newPage();
+		const lensMenu = await openLensMenu(lens, mode);
+		shots.set('view-menu', await shot(lensMenu));
+		shots.set('view-menu-row', await shot(checkedRow(lensMenu)));
 
 		const studio = await ctx.newPage();
 		await openStudio(studio, mode, icons);
@@ -238,6 +282,17 @@ for (const mode of ['light', 'dark'] as const) {
 		await expect(first).toHaveAttribute('data-highlighted', '');
 		await expect.poll(() => first.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
 		twins.set('menu', await shot(menu));
+		// The View picker's twin, walked the same way: Escape closes the first menu, ArrowDown opens this one and
+		// highlights its first radio row (the label takes no highlight).
+		await studio.keyboard.press('Escape');
+		await keyboardFocus(studio, '[data-proof-trigger="view-menu"]');
+		await studio.keyboard.press('ArrowDown');
+		const viewMenu = studio.locator('[data-proof="view-menu"]');
+		const full = viewMenu.getByRole('menuitemradio', { name: 'Full deck' });
+		await expect(full).toHaveAttribute('data-highlighted', '');
+		await expect.poll(() => full.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+		twins.set('view-menu', await shot(viewMenu));
+		twins.set('view-menu-row', await shot(checkedRow(viewMenu)));
 
 		const report: string[] = [];
 		for (const [name, a] of shots) {
