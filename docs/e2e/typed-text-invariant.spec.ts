@@ -279,6 +279,32 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain(second);
 	});
 
+	// The owner's iPhone check of #4250: a deck made in tab A was missing from tab B's switcher until B reloaded. The
+	// list is the tab's own state; it now re-reads when another tab rewrites the shared deck index.
+	test('when one tab makes or deletes a deck, the other tab lists it or drops it', async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const b = await profile.newPage();
+		await open(b);
+		const listed = async (title: string) => {
+			await deckSwitcher(b).click();
+			const n = await b.getByRole('menuitem').filter({ hasText: title }).count();
+			await b.keyboard.press('Escape');
+			await expect(b.getByRole('menu')).toHaveCount(0);
+			return n;
+		};
+		const said = sentence('a deck made in the other tab');
+		await newDeck(a, 'Made in tab A', `- ${said}`);
+		await expect.poll(() => listed('Made in tab A'), { timeout: 30_000 }).toBe(1);
+		await newDeck(a, 'Gone from tab A');
+		await expect.poll(() => listed('Gone from tab A'), { timeout: 30_000 }).toBe(1);
+		await deleteDeck(a, 'Gone from tab A');
+		await expect.poll(() => listed('Gone from tab A'), { timeout: 30_000 }).toBe(0);
+		// The deck made in tab A opens in tab B with what A typed.
+		await switchTo(b, 'Made in tab A');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(said);
+	});
+
 	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
 		const page = await profile.newPage();
 		await open(page);

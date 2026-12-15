@@ -350,6 +350,10 @@ function migrateWelcome(saved: IndexEntry[]): IndexEntry[] {
 		return saved;
 	}
 }
+/** Whether a `storage` event's key is the deck index: another tab added, renamed or deleted a deck. */
+export function isDeckIndexKey(key: string | null): boolean {
+	return key === INDEX_LS;
+}
 function saveIndex(index: IndexEntry[]): void {
 	// A deck saved into the vault before its index entry existed (a restore writes the text first) gets its mark now.
 	for (const e of index) if (unmarked.has(e.id) && !e.vault) e.vault = true;
