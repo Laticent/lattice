@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: closing-qr
 state: working
-updated: 2026-12-15T04:19:00Z
+updated: 2026-12-15T06:22:33Z
 budget: 3 agent runs (Opus)
 goal: QR dock in
 waits_on: owner sign-off on the 4-module quiet zone renders
@@ -16,10 +16,10 @@ unblocks: none
 ---
 
 ## Where it stands
-All of plan A is on #4242 at e12aa4b: the dock, the checker's fixes, the lede-page split keeping code and eyebrow,
-the 4-module quiet zone, `check:jank --variant` with a jank-sweep arm, docs and the demo deck. CI green on e12aa4b.
-Owner signed off the dock renders; the quiet-zone renders wait for sign-off (audit report, section "For sign-off").
-Local evidence run (test:integration:pr, venue --strict, regress) in progress; then one grader checker and the card.
+All of plan A is on #4242: the dock, the checker's fixes (incl. stage/poster lede foot room), the lede-page split,
+the 4-module quiet zone, `check:jank --variant` and its arm, docs, demo deck, the stale venue KNOWN row removed.
+Re-review: clear. Evidence: integration:pr 1798 pass, venue --strict exit 0, build:check OK. Grader: MEDIUM,
+limited by the owner's quiet-zone sign-off. Next: push, ci:run, regrade, post the card.
 
 ## Open questions
 - Owner sign-off on the 4-module quiet zone (asked once; renders in https://claude.ai/artifact/DxVQN5BYWe4hvGqBmZEqS1).
