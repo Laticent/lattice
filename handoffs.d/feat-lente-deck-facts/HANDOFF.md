@@ -9,7 +9,7 @@ tags: []
 line: lente-build
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-15T13:14:26Z
+updated: 2026-12-15T14:33:08Z
 budget: 0 agent runs (Opus)
 goal: PR 7 of
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-The owner approved one independent lib/core review (cap 21). It found 8 items; cf4ff1739 fixes them (CLI entry from any path, facts against the engine's deck class and resolved component, the lock's three gaps, watcher throws, fence and image readers, `full` in deck.lenses, `uses` usage error) and reverts the agenda's `divider light` skip, which disagreed with the numbered dividers (followups.d/4141-p2-divider-light-sections.md). Bench within every gate on a quiet machine. Next: CI, the render slice at head, the grader's regrade, the card.
+Main merged in at 3f1ad9435 (the quality baseline conflicted). The owner approved one independent lib/core review (cap 21). It found 8 items; cf4ff1739 fixes them (CLI entry from any path, facts against the engine's deck class and resolved component, the lock's three gaps, watcher throws, fence and image readers, `full` in deck.lenses, `uses` usage error) and reverts the agenda's `divider light` skip, which disagreed with the numbered dividers (followups.d/4141-p2-divider-light-sections.md). Bench within every gate on a quiet machine. Next: CI, the render slice at head, the grader's regrade, the card.
 
 ## Open questions
 None for the owner yet. As-built choices to record in the PR body and note §7 at the end:
