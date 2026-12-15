@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
+import { caretSettled, editorFocusSettled, expect, expectNotice, gotoStudio, persistedSource, pressNotice, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -252,6 +252,26 @@ test.describe('compose pill editor', () => {
 		await expect(editor(page)).toBeHidden();
 		await expect(drawnPills(page)).toHaveCount(4);
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
+	});
+
+	// The editor is live, so Escape is its cancel (Pentimento §4, owner's Escape rule, 2026-12-14): every pick it made is
+	// taken back as one step, the note says "Changes discarded", and Undo brings the picks back.
+	test('@crosswidth Escape takes back every pick the editor made, and Undo brings them back @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
+		await openDeckInCompose(page);
+		await chip(page, 'SHIPPED').click();
+		// A popover at desktop width, a sheet at phone width: Escape cancels in both.
+		const panel = page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').first();
+		await expect(panel).toBeVisible();
+		await panel.getByRole('radio', { name: 'Color 5' }).click();
+		await panel.getByRole('radio', { name: 'Size: Large' }).click();
+		const picked = DECK.replace('`{SHIPPED, c2}`', '`{SHIPPED, c5, lg}`');
+		await expect.poll(() => savedDeck(page)).toBe(picked);
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeHidden();
+		await expect.poll(() => savedDeck(page), 'Escape takes both picks back').toBe(DECK);
+		await expectNotice(page, 'Changes discarded.');
+		await pressNotice(page, 'Changes discarded.');
+		await expect.poll(() => savedDeck(page), 'Undo brings them back').toBe(picked);
 	});
 
 	test('copying a pill to another slide pastes the exact span, drawn', async ({ page, context }) => {

@@ -6,6 +6,10 @@
 // no Mod-K: the Studio's command palette owns it.
 // Every write goes through lib/compose/link-commands.ts, which refuses an address a slide cannot carry and says why.
 //
+// LIVE (Pentimento §3-4): the address is written as you type, whenever it is one a slide can carry. Done, Enter or a tap
+// outside keeps it; Escape takes back everything the panel wrote as one step, and the toast offers Undo
+// (panel-session.ts). An address a slide cannot carry is never written, and Done says why.
+//
 // Lazy: ComposeView loads this with React.lazy, as it does the inline object editor, so none of it is in the Studio's startup
 // JavaScript. Design: engineering/decisions/2026-10-29-compose-links-markers-insert.md.
 
@@ -18,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { isOpenableHref, linkAt, linkBlocker, normalizeHref, removeLink, setLink } from '@/lib/compose/link-commands';
 import { hasFinePointer } from '@/lib/use-breakpoint';
+import { type BeginPanelSession, usePanelSession } from './panel-session';
 
 /** What ComposeView has open: the text range the link covers (or will cover), and whether the field takes focus. */
 export interface LinkEdit {
@@ -32,6 +37,8 @@ export interface LinkPanelProps {
 	view: EditorView;
 	edit: LinkEdit;
 	onClose: () => void;
+	/** The panel's edit session (panel-session.ts). */
+	beginSession?: BeginPanelSession;
 }
 
 /** The link the range covers, read from the document as it stands now. */
@@ -40,12 +47,27 @@ function linkOf(view: EditorView, from: number, to: number) {
 	return at && at.from <= from && at.to >= to ? at : null;
 }
 
-export default function LinkPanel({ view, edit, onClose }: LinkPanelProps) {
+export default function LinkPanel({ view, edit, onClose, beginSession }: LinkPanelProps) {
 	const existing = linkOf(view, edit.from, edit.to);
 	const [draft, setDraft] = React.useState(existing?.href ?? '');
 	const [refused, setRefused] = React.useState<string | null>(null);
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const id = React.useId();
+	// Any close the panel did not do itself is a tap outside: Compose unmounts the panel when the caret leaves the link
+	// (a click on other text). Declared BEFORE the session, so this cleanup runs first and can still take back a draft
+	// Done would refuse, before the session's own unmount keeps it. A remount in the same task (StrictMode) is not a close.
+	const leaveRef = React.useRef<() => void>(() => {});
+	const mounted = React.useRef(false);
+	React.useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+			queueMicrotask(() => {
+				if (!mounted.current) leaveRef.current();
+			});
+		};
+	}, []);
+	const session = usePanelSession(beginSession, 'Link edit');
 	// ComposeView maps the range through every change while the panel is open; the anchor reads the latest.
 	const editRef = React.useRef(edit);
 	editRef.current = edit;
@@ -69,39 +91,99 @@ export default function LinkPanel({ view, edit, onClose }: LinkPanelProps) {
 		contextElement: view.dom as Element,
 	});
 
+	// Once the panel has closed one way (Done, Escape, Remove), the others do nothing: returning focus to the text after
+	// Escape reads to the popover as focus leaving it, and a second close then wrote the cancelled draft back.
+	const closed = React.useRef(false);
 	const back = () => {
+		closed.current = true;
 		onClose();
 		if (hasFinePointer()) view.focus();
 	};
 
-	const apply = () => {
-		// Done on an unchanged address closes: an address the deck already holds is never re-judged (it may predate these rules).
-		if (existing && draft.trim() === existing.href) return back();
-		const norm = normalizeHref(draft);
-		if ('error' in norm) return setRefused(norm.error);
+	/** Write `address` to the range now, or say why not. True when the deck holds it (written, or already there). */
+	const write = (address: string, quiet: boolean): boolean => {
+		const current = linkOf(view, editRef.current.from, editRef.current.to);
+		if (current && address.trim() === current.href) return true; // never re-judge an address the deck already holds
+		// An empty address is no link: the words stay, plain.
+		if (!address.trim()) return !current || removeLink(current)(view.state, view.dispatch);
+		const norm = normalizeHref(address);
+		if ('error' in norm) {
+			if (!quiet) setRefused(norm.error);
+			return false;
+		}
 		const { doc } = view.state;
-		const from = Math.min(edit.from, doc.content.size);
-		const to = Math.min(edit.to, doc.content.size);
+		const from = Math.min(editRef.current.from, doc.content.size);
+		const to = Math.min(editRef.current.to, doc.content.size);
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, from, to)));
 		const why = linkBlocker(view.state);
-		if (why) return setRefused(why);
-		if (!setLink(norm.href, linkOf(view, from, to))(view.state, view.dispatch)) return setRefused('This link cannot be written here. Edit this slide in Source.');
-		// The caret lands after the link, so the next keystroke does not extend it.
-		const end = linkOf(view, from, to)?.to ?? view.state.selection.to;
-		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end)));
+		if (why) {
+			if (!quiet) setRefused(why);
+			return false;
+		}
+		if (!setLink(norm.href, linkOf(view, from, to))(view.state, view.dispatch)) {
+			if (!quiet) setRefused('This link cannot be written here. Edit this slide in Source.');
+			return false;
+		}
+		return true;
+	};
+
+	/** Keep what is written and close, with the caret after the link so the next keystroke does not extend it. */
+	const keep = () => {
+		const { doc } = view.state;
+		const at = linkOf(view, editRef.current.from, editRef.current.to);
+		const end = at ? at.to : Math.min(editRef.current.to, doc.content.size);
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, end)));
+		session.done();
+	};
+
+	/** Done or Enter: an address the slide cannot carry is refused, with the reason, and the panel stays open. */
+	const apply = () => {
+		if (!write(draft, false)) return;
+		keep();
+		back();
+	};
+
+	/** A tap outside keeps, like Done. But a draft Done would refuse is not left half-written in the deck (typing
+	 *  `javascript:x` writes `javascript` on the way): the panel's writes are taken back instead, with Undo on the note. */
+	const leave = () => {
+		if (closed.current) return;
+		closed.current = true;
+		// The caret stays where the author put it: a click on other text is where they mean to type next. So nothing here
+		// moves the selection. A valid draft is already written (live); an empty one removes the link; one Done would
+		// refuse takes the panel's writes back.
+		const current = linkOf(view, editRef.current.from, editRef.current.to);
+		if (!draft.trim()) {
+			if (current) removeLink(current)(view.state, view.dispatch);
+			session.done();
+		} else if ((current && draft.trim() === current.href) || !('error' in normalizeHref(draft))) session.done();
+		else session.cancel();
+		if (mounted.current) onClose();
+	};
+	leaveRef.current = leave;
+
+	/** Escape: take back what the panel wrote (one step; the toast offers Undo), and close. */
+	const cancel = () => {
+		session.cancel();
 		back();
 	};
 
 	const remove = () => {
 		const target = linkOf(view, edit.from, edit.to);
 		if (!target || !removeLink(target)(view.state, view.dispatch)) return setRefused('There is no link here to remove.');
+		session.done();
 		back();
 	};
 
 	const openable = existing && isOpenableHref(existing.href);
 
 	return (
-		<Popover open onOpenChange={(o) => !o && onClose()}>
+		// A tap outside keeps what is written, like Done.
+		<Popover
+			open
+			onOpenChange={(o) => {
+				if (!o) leave();
+			}}
+		>
 			<PopoverAnchor virtualRef={anchorRef} />
 			<PopoverContent
 				align="start"
@@ -120,10 +202,10 @@ export default function LinkPanel({ view, edit, onClose }: LinkPanelProps) {
 					const t = e.target;
 					if (t instanceof Element && t.closest('a') && view.dom.contains(t)) e.preventDefault();
 				}}
-				// Escape and Done return to the text; a click elsewhere keeps its own focus.
+				// Escape cancels and Done keeps; both return to the text. A click elsewhere keeps its own focus.
 				onEscapeKeyDown={(e) => {
 					e.preventDefault();
-					back();
+					cancel();
 				}}
 			>
 				<label htmlFor={`${id}-href`} className="text-[11px] font-medium text-muted-foreground">
@@ -145,6 +227,7 @@ export default function LinkPanel({ view, edit, onClose }: LinkPanelProps) {
 						onChange={(e) => {
 							setDraft(e.target.value);
 							setRefused(null);
+							write(e.target.value, true);
 						}}
 						onKeyDown={(e) => {
 							if (e.key === 'Enter') {
@@ -174,8 +257,8 @@ export default function LinkPanel({ view, edit, onClose }: LinkPanelProps) {
 					) : (
 						<span />
 					)}
-					<Button type="button" size="sm" onClick={() => (draft.trim() || !existing ? apply() : back())}>
-						{existing ? 'Done' : 'Add link'}
+					<Button type="button" size="sm" onClick={apply}>
+						Done
 					</Button>
 				</div>
 			</PopoverContent>
