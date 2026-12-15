@@ -5,6 +5,9 @@
 //   node scripts/version.mjs                                 # read the tag from GITHUB_REF_NAME
 //   node scripts/version.mjs --check <tag>                   # exit 1 unless the app is already at it
 //
+// Writing a version also refuses while tauri.conf.json carries the placeholder updater key
+// (`updaterKeyProblem`): a release must carry the owner's public key (plan #4024, D2).
+//
 // The tag is the one source of the version (owner, plan #4024: "lattice-studio-desktop-vX.Y.Z").
 // `tauri.conf.json` reads its version from `desktop/package.json`, so this writes that one
 // file, and every installer carries the same number.
@@ -36,6 +39,21 @@ export function versionFromTag(tag) {
 	return version;
 }
 
+/** The placeholder tauri.conf.json carries until the owner's updater public key arrives. */
+export const PUBKEY_PLACEHOLDER = 'OWNER_PUBLIC_KEY_PENDING';
+
+/**
+ * Why tauri.conf.json cannot ship a release, or null. Every installed copy trusts only updates
+ * signed by the private half of `plugins.updater.pubkey`, so a release built with the
+ * placeholder (or with no key) could never update itself again.
+ */
+export function updaterKeyProblem(conf) {
+	const key = conf?.plugins?.updater?.pubkey;
+	if (typeof key !== 'string' || !key.trim()) return 'tauri.conf.json has no plugins.updater.pubkey';
+	if (key === PUBKEY_PLACEHOLDER) return "tauri.conf.json still has the placeholder updater key: put the owner's public key in plugins.updater.pubkey";
+	return null;
+}
+
 function main(argv) {
 	const check = argv.includes('--check');
 	const tag = argv.find((a) => !a.startsWith('--')) ?? process.env.GITHUB_REF_NAME;
@@ -54,6 +72,20 @@ function main(argv) {
 	if (check) {
 		if (pkg.version === version) return 0;
 		console.error(`[desktop] the app is at ${pkg.version}, the tag names ${version}`);
+		return 1;
+	}
+	// Stamping a version is the first step of a release build, so the key is checked here: a
+	// release that cannot verify its own updates must not start. `--check` only reads.
+	let conf;
+	try {
+		conf = JSON.parse(readFileSync(resolve(dirname(file), 'src-tauri/tauri.conf.json'), 'utf8'));
+	} catch (err) {
+		console.error(`[desktop] cannot read src-tauri/tauri.conf.json: ${err.message}`);
+		return 1;
+	}
+	const keyProblem = updaterKeyProblem(conf);
+	if (keyProblem) {
+		console.error(`[desktop] ${keyProblem}`);
 		return 1;
 	}
 	if (pkg.version !== version) {

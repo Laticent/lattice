@@ -1783,7 +1783,7 @@ export class LiveController {
 		const s = r?.session.getState();
 		// FIRST: leaving the bound deck ends (host) or leaves (guest). It must run before the
 		// Studio → Y push below, or the deck switched TO is pushed into everyone's document
-		// (red-team finding 6). The shell asked first (`mayLeaveDeck`).
+		// (red-team finding 6). The shell asked first (`leaveQuestion`).
 		if (r && s && this.bound && this.boundDeck !== null && this.boundDeck !== deps.deckId) {
 			this.host.notify(s.isHost ? 'You switched decks, so the live session ended.' : 'You switched decks, so you left the live session.');
 			this.prevSource = deps.source;
@@ -1962,19 +1962,25 @@ export class LiveController {
 	}
 
 	// ── what the Studio reads ───────────────────────────────────────────────
-	/** True when leaving the current deck is fine, after asking if it would end or leave a session.
-	 *  A yes ends (host) or leaves (guest) RIGHT HERE, before the caller touches the editor: a caller
-	 *  that resets the document first would otherwise push that reset into everyone's copy
-	 *  (checker round 2, finding 1). */
-	mayLeaveDeck(): boolean {
+	/** What leaving the current deck would cost, as the Studio asks it, or null when no session is live. The Studio asks in
+	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
+	 *  browser's OK box, and calls `leaveNow` on a yes. */
+	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
 		const s = this.rt?.session.getState();
-		if (!this.bound || !s || s.stage !== 'live') return true;
+		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
-		const ok = window.confirm(s.isHost ? (others > 0 ? `End the live session for ${others === 1 ? 'the other person' : `the ${others} other people`}?` : 'End the live session?') : 'Leave the live session?');
-		if (!ok) return false;
+		if (!s.isHost) return { title: 'Leave the live session?', body: 'Your copy of the deck stays as it is.', verb: 'Leave session' };
+		const who = others === 1 ? 'the other person' : `the ${others} other people`;
+		return { title: others > 0 ? `End the live session for ${who}?` : 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' };
+	}
+
+	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
+	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
+	leaveNow(): void {
+		const s = this.rt?.session.getState();
+		if (!this.bound || !s || s.stage !== 'live') return;
 		this.teardown(s.isHost ? 'end' : 'leave');
 		this.host.notify(s.isHost ? 'Live session ended. The deck stays as it is.' : 'You left the live session. Your copy of the deck stays.');
-		return true;
 	}
 
 	/** Hosting others: worth a browser prompt before the tab goes. */

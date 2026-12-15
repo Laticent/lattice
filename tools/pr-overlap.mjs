@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 /**
  * `npm run conflicts`: which open PRs touch the same files, which files are hot, and the
  * order to merge them in. A thin gh wrapper; every decision is in tools/pr-overlap-core.mjs.
@@ -19,13 +22,11 @@
  * Exit: 0 printed · 2 bad arguments · 3 gh or git failed (nothing printed as a result).
  * Contract: engineering/workflow/merging.md §Merging; relay.md §Starting a feature.
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { analyze, formatReport, formatWhoElse, selectPrs, stalePrs, whoElse } from './pr-overlap-core.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'pr-overlap-cache.json');
 const CONCURRENCY = 6;
 /** Bump when the cache's shape changes: an older file is then ignored, not misread. 2: list rows carry updated_at. */

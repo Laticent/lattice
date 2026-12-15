@@ -147,8 +147,16 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			const { merged } = await dv.save(id, from, source);
 			failedBase.delete(id);
 			shelfOf().vaultText.set(id, merged);
+			// The vault holds `source` now: a newer unconfirmed save is built on it; with none, the vault's text is the base.
+			const entry = shelfOf().shelf.get(id);
+			if (entry) {
+				if (entry.text === source) delete entry.fromSum;
+				else entry.fromSum = shelfOf().fnv(source);
+			}
 			landedKept(id, source, merged, n);
-			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.get(id)?.text === source) shelfOf().writeBootCache(id);
+			// The cache says so at once, even with a newer save still queued: its base moves with `fromSum`, so a reload
+			// that cuts the newer one off replays it onto what landed here.
+			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);
 		} catch (error) {
 			// Failed after the edit reached the doc (deck-vault `isHeld`): the doc holds it, and the next write carries it.
@@ -180,11 +188,17 @@ export function clearDecks(ids: string[]): void {
 function heardDeck(id: string, text: string, from?: string): void {
 	shelfOf().vaultText.set(id, text);
 	const e = shelfOf().shelf.get(id);
-	if (e?.text === text) return;
+	if (e?.text === text) {
+		// The vault holds what the shelf holds, and no save of it is in flight: nothing is unconfirmed, so no base is
+		// kept (one restored from a cache written before its save landed would hold back the next cut-off save).
+		if (!chains.has(id)) delete e.fromSum;
+		return;
+	}
 	const base = from ?? e?.base ?? text;
 	const active = shelfOf().loadActiveDeck()?.deckId === id;
 	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
 	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
+	shelfOf().announceDeckList();
 	if (active) {
 		shelfOf().writeBootCache(id);
 		for (const fn of shelfOf().mergedListeners) fn({ deckId: id, from: base, text });

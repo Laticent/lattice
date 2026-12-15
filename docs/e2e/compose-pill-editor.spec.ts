@@ -274,6 +274,27 @@ test.describe('compose pill editor', () => {
 		await expect.poll(() => savedDeck(page), 'Undo brings them back').toBe(picked);
 	});
 
+	// BACK ON A PHONE KEEPS, like a tap outside (the owner, 2026-12-15; design/editorial.md §Studio buttons that commit): the
+	// back gesture closes the sheet with its picks in the deck, and the Studio stays. `goBack()` drives the history move the
+	// iOS edge swipe maps onto; the swipe itself is an OS input Playwright cannot make.
+	test('@mobile @webkit-phone Back closes the editor sheet and keeps its picks', async ({ page }) => {
+		test.skip((page.viewportSize()?.width ?? 1440) >= 700, 'the back gesture is a phone surface');
+		await openDeckInCompose(page);
+		await chip(page, 'SHIPPED').click();
+		const panel = page.locator('[data-slot="sheet-content"]').first();
+		await expect(panel).toBeVisible();
+		// The sheet owns a history entry once its level registers (docs/src/lib/overlay-back.ts publishes the depth).
+		await expect.poll(() => page.locator('html').getAttribute('data-overlay-back')).toMatch(/^[1-9]/);
+		await panel.getByRole('radio', { name: 'Color 5' }).click();
+		const picked = DECK.replace('`{SHIPPED, c2}`', '`{SHIPPED, c5}`');
+		await expect.poll(() => savedDeck(page)).toBe(picked);
+		await page.goBack();
+		await expect(panel).toBeHidden();
+		expect(new URL(page.url()).pathname).toMatch(/\/studio\/?$/);
+		await expect.poll(() => savedDeck(page), 'Back keeps the pick').toBe(picked);
+		await expect(page.getByText('Changes discarded.')).toHaveCount(0);
+	});
+
 	test('copying a pill to another slide pastes the exact span, drawn', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await openDeckInCompose(page);

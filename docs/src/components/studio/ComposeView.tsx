@@ -2944,6 +2944,11 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
+/** Whether a person is at this tab: on screen, with the window focused. A hidden tab keeps its focused element. */
+function personAtTab(): boolean {
+	return document.visibilityState === 'visible' && document.hasFocus();
+}
+
 export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
@@ -4275,7 +4280,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				view.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
 				return;
 			}
-		} else if (view.hasFocus() || (document.activeElement instanceof Element && view.dom.contains(document.activeElement) && document.activeElement.closest('.cs-comment-panel'))) {
+		// Only a person at THIS tab can be mid-type. A hidden tab, or a window in the background, keeps its `activeElement`, so
+		// `hasFocus()` stayed true there and another tab's edit waited until a blur that never came: Compose went stale while
+		// every other view showed the edit (the owner's iPhone, #4257). There the change applies at once, caret kept.
+		} else if (personAtTab() && (view.hasFocus() || (document.activeElement instanceof Element && view.dom.contains(document.activeElement) && document.activeElement.closest('.cs-comment-panel')))) {
 			// A note being written is the author mid-type too: its field and its Remove button are inside the editor but are not the editor's own focus.
 			pendingResyncRef.current = source;
 			return;
@@ -4286,6 +4294,28 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			console.error('[compose] resync', e);
 		}
 	}, [source, resyncFrom]);
+
+	// The person left this tab (hidden, or the window lost focus): a change held back while they typed applies now, so
+	// the tab is current when they come back. A live session's IME hold settles on its own (`settleHoldRef`).
+	React.useEffect(() => {
+		const left = () => {
+			if (personAtTab()) return;
+			const v = viewRef.current;
+			const pending = pendingResyncRef.current;
+			if (!v || pending == null || liveHoldRef.current) return;
+			try {
+				resyncRef.current?.(v, pending);
+			} catch (e) {
+				console.error('[compose] resync on leaving the tab', e);
+			}
+		};
+		document.addEventListener('visibilitychange', left);
+		window.addEventListener('blur', left);
+		return () => {
+			document.removeEventListener('visibilitychange', left);
+			window.removeEventListener('blur', left);
+		};
+	}, []);
 
 	// Toggle an inline mark from the floating bar, keeping the selection (the buttons
 	// preventDefault on mousedown so focus never leaves the editor).

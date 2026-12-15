@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 /**
  * `npm run oracle`: the fleet's one view of its work (tools/oracle-core.mjs).
  *
@@ -16,12 +19,10 @@
  * Exit: 0 printed · 2 bad arguments · 3 gh failed.
  * Contract: engineering/workflow/fleet.md §🔮 Oracle.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { priorHits } from './oracle-core.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2);
 
 /** The files `prior` reads: generated indexes when built, the source notes otherwise. */

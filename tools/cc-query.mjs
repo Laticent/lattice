@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 /**
  * The command center's shortcut words: `node tools/cc-query.mjs <word> [args] --snapshot <file>`.
  * Every answer is printed by tools/cc-query-core.mjs from one snapshot; this wrapper only fills the
@@ -27,10 +31,7 @@
  * Exit: 0 printed (an unknown word included: its answer is the list) · 2 bad arguments or snapshot ·
  * 3 GitHub could not be read.
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pushedAtOf } from './arm-batch.mjs';
 import { newestCardOf } from './cabina/core/card-read.mjs';
 import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
@@ -42,7 +43,7 @@ const require = createRequire(import.meta.url);
 const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */

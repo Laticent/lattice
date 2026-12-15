@@ -112,9 +112,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: ⌘Z from a
 		await setEditorContent(page, DECK);
 		await expect.poll(() => editorDoc(page)).toBe(DECK);
 		// Rename rewrites the title heading through the settings funnel.
-		page.once('dialog', (d) => d.accept('Renamed deck'));
 		await page.locator('header').getByRole('button', { name: /^Filo deck/ }).first().click();
 		await page.getByRole('menuitem', { name: /^Rename/ }).click();
+		// Rename is an inline field in the header: type the name, Enter keeps it.
+		await page.getByRole('textbox', { name: 'Deck name' }).fill('Renamed deck');
+		await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 		await expect.poll(() => editorDoc(page)).toContain('# Renamed deck');
 		await page.getByRole('button', { name: 'Deck scope' }).first().click();
 		await page.getByRole('button', { name: 'Deck scope' }).first().focus();
@@ -178,10 +180,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) test(`Filo measures every kind o
 	await page.keyboard.type(' budget');
 	await chord(page, 'undo');
 	await chord(page, 'redo');
-	page.once('dialog', (d) => d.accept('Budget deck'));
 	// The deck switcher is named by the deck's title (a narrower box drops the slide count).
 	await page.locator('header').getByRole('button', { name: /^How to Think About Systems/ }).first().click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	// Rename is an inline field in the header: type the name, Enter keeps it.
+	await page.getByRole('textbox', { name: 'Deck name' }).fill('Budget deck');
+	await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 	await expect.poll(() => editorDoc(page)).toContain('Budget deck');
 	// A broad change: the whole deck replaced, then the replace undone. ONE action, typed over the selection: the
 	// shared helper deletes first and then inserts, two edits that join one step only inside Filo's 500 ms window,

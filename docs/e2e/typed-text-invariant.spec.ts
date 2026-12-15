@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { vaultRecords } from './vault-index';
 import { deckEditorText, onVault, showEditor, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
@@ -19,44 +20,24 @@ test.describe.configure({ timeout: 180_000 });
 /** Every stored deck, `Decks/<id>.md` → SHA-256 of its text: the vault's deck files (deleted records left out),
  *  and any deck still in its localStorage key, which wins, as `saveSource` writes there first. A Firefox under load
  *  can fail to open the vault ("stopped: no-vault"); the Studio then keeps decks in localStorage, as designed. */
-function storedDecks(page: Page): Promise<Record<string, string>> {
-	return page.evaluate(async () => {
+async function storedDecks(page: Page): Promise<Record<string, string>> {
+	const local = await page.evaluate(async () => {
 		const hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-		const local: Record<string, string> = {};
+		const out: Record<string, string> = {};
 		for (const k of Object.keys(localStorage)) {
 			if (!k.startsWith('lattice-studio-src-')) continue;
 			try {
 				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
-				if (typeof text === 'string') local[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
+				if (typeof text === 'string') out[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
 			} catch {
 				/* not a deck text */
 			}
 		}
-		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
-			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
-		});
-		const out: Record<string, string> = {};
-		if (!db.objectStoreNames.contains('entries')) {
-			db.close();
-			return { ...out, ...local };
-		}
-		await new Promise<void>((res) => {
-			const q = db.transaction('entries').objectStore('entries').openCursor();
-			q.onsuccess = () => {
-				const c = q.result;
-				if (!c) return res();
-				const rec = c.value as { sha256?: string; deleted?: boolean };
-				const path = String(c.key);
-				if (/^Decks\/[^/]+\.md$/.test(path) && !rec.deleted && rec.sha256) out[path] = rec.sha256;
-				c.continue();
-			};
-			q.onerror = () => res();
-		});
-		db.close();
-		return { ...out, ...local };
+		return out;
 	});
+	const vault: Record<string, string> = {};
+	for (const r of await vaultRecords(page)) if (/^Decks\/[^/]+\.md$/.test(r.path) && !r.deleted && r.sha256) vault[r.path] = r.sha256;
+	return { ...vault, ...local };
 }
 
 /** The open deck's id, from the Studio's own record of it. */
@@ -277,6 +258,79 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await othersUnchanged(a, before, [id]);
 	});
 
+	test("when something opened the vault's database by name first, two tabs still share their saves", async ({ profile }) => {
+		// A script or a test helper that opens `lattice-vault` with no version before the Studio first does makes an
+		// empty database. The vault must still open (#4252): without it, every deck stays in one tab's localStorage and
+		// neither tab hears the other. The open here is queued before the Studio's own, so the database is made empty first.
+		await profile.addInitScript(() => {
+			const r = indexedDB.open('lattice-vault');
+			r.onsuccess = () => r.result.close();
+		});
+		const a = await profile.newPage();
+		await open(a);
+		const id = await newDeck(a, 'Opened by name first');
+		// In the vault, not in this tab's localStorage. Polled: a new deck is written to localStorage until the vault is
+		// ready and the move takes it in after, so read once it raced the move on a loaded Edge (harness run 49586300732).
+		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
+		const b = await profile.newPage();
+		await open(b);
+		expect(await activeId(b)).toBe(id);
+		const second = sentence('typed in tab B, the database made empty first');
+		await type(b, `\n- ${second}`);
+		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain(second);
+	});
+
+	// The owner's iPhone check of #4250: a deck made in tab A was missing from tab B's switcher until B reloaded. The
+	// list is the tab's own state; it now re-reads when another tab rewrites the shared deck index.
+	test('when one tab makes or deletes a deck, the other tab lists it or drops it', async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const b = await profile.newPage();
+		await open(b);
+		const listed = async (title: string) => {
+			await deckSwitcher(b).click();
+			const n = await b.getByRole('menuitem').filter({ hasText: title }).count();
+			await b.keyboard.press('Escape');
+			await expect(b.getByRole('menu')).toHaveCount(0);
+			return n;
+		};
+		const said = sentence('a deck made in the other tab');
+		await newDeck(a, 'Made in tab A', `- ${said}`);
+		await expect.poll(() => listed('Made in tab A'), { timeout: 30_000 }).toBe(1);
+		await newDeck(a, 'Gone from tab A');
+		await expect.poll(() => listed('Gone from tab A'), { timeout: 30_000 }).toBe(1);
+		await deleteDeck(a, 'Gone from tab A');
+		await expect.poll(() => listed('Gone from tab A'), { timeout: 30_000 }).toBe(0);
+		// The deck made in tab A opens in tab B with what A typed.
+		await switchTo(b, 'Made in tab A');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(said);
+	});
+
+	// The owner's iPhone check of #4257: Compose in tab A did not show what tab B typed. A hidden tab keeps its focused
+	// element, so Compose held the change back for a person who was not typing, until a blur that never came. Playwright
+	// shows every page as visible and focused, so tab A is made "away" as a hidden tab reports it (the stub at the boundary).
+	test('when another tab types, Compose in a tab left in the background shows it', async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const id = await newDeck(a, 'Compose in tab A');
+		await saved(a);
+		if (!(await a.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().isVisible())) await showEditor(a);
+		await a.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+		await a.locator('.cs-host .ProseMirror').click();
+		await a.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+			document.hasFocus = () => false;
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		const b = await profile.newPage();
+		await open(b);
+		expect(await activeId(b)).toBe(id);
+		const said = sentence('typed in tab B while tab A was away');
+		await type(b, `\n- ${said}`);
+		await saved(b);
+		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(said);
+	});
+
 	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
 		const page = await profile.newPage();
 		await open(page);
@@ -284,6 +338,11 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const kept = sentence('storage filled up');
 		await type(page, `\n- ${kept}`);
 		await saved(page);
+		// The deck must be in the vault: with no vault ("stopped: no-vault") it stays in localStorage, which neither the
+		// quota cap nor the injected refusal touches, and the notice never comes. Fail here, by name (#4256: Edge's red).
+		// Polled, not read once: a new deck is written to localStorage until the vault is ready, and the move takes it in
+		// after, so on a loaded Edge it can still be there just after the save (the race #4252's test met there).
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.

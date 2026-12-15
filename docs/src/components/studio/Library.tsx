@@ -277,9 +277,11 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	activeDeckId?: string | null;
 	/** The open deck's CURRENT markdown. The "used in N decks" count reads it live, so it follows what is typed beside the panel; every other deck is read from storage when the panel loads. */
 	activeDeckSource?: string;
-	onApplyTheme: (name: string) => void;
-	onApplyFinish: (name: string) => void;
-	onInsert: (skeleton: string, name: string) => void;
+	/** `label`: the name the toast says; the Studio's toast carries Undo. */
+	onApplyTheme: (name: string, label?: string) => void;
+	onApplyFinish: (name: string, label?: string) => void;
+	/** `toast`: what the Studio's toast says, with Undo. */
+	onInsert: (skeleton: string, name: string, toast?: string) => void;
 	/** Reopen a saved asset in Foundry for editing — one per kind. Optional so a host
 	 *  that has no Foundry mount (there is only one) simply does not show the control.
 	 *
@@ -1117,9 +1119,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		}
 		const { slideSkeleton } = await import('./motion/skeleton');
 		const md = slideSkeleton({ label: m.label, description: m.description, art: m.art, spec: m.spec });
-		onInsert(md, m.name);
+		onInsert(md, m.name, `Inserted “${m.label}”.`);
 		onOpenChange(false);
-		notify(`Inserted “${m.label}”.`);
 	}
 	// A shipped scene inserts through the same writer. A `built` scene has no line-art, so its
 	// still is the drawing: `reinstance` leaves unstamped markup alone and `labelArt` names it.
@@ -1127,9 +1128,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		const art = shippedDrawing(m);
 		if (!art) return;
 		const { slideSkeleton } = await import('./motion/skeleton');
-		onInsert(slideSkeleton({ label: m.label, description: m.description, art, spec: m.spec }), m.name);
+		onInsert(slideSkeleton({ label: m.label, description: m.description, art, spec: m.spec }), m.name, `Inserted “${m.label}”.`);
 		onOpenChange(false);
-		notify(`Inserted “${m.label}”.`);
 	}
 
 	const selCount = sel.size;
@@ -1221,7 +1221,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{t.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Theme</span>{importedTag(t.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
 						{metaLine(<>{t.name} · {t.essentials ? `${Object.keys(t.essentials).length} essentials` : 'theme'} · AA</>, { id: t.id, label: t.label })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onApplyTheme(t.name); notify(`Applied ${t.label}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
+							<button type="button" onClick={() => onApplyTheme(t.name, t.label)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{/* Icon-only, like Share: the row is already tight at mobile. This is
 							    the ONLY way back into a saved theme — Foundry had no seed at all,
 							    so a theme could be made and never reopened. */}
@@ -1244,7 +1244,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">.{c.name}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--text-muted)_30%,transparent)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--text-muted)]">Component</span>{importedTag(c.origin)}</div>
 						{metaLine(<>{c.bucket || 'local'} · scoped · palette-blind</>, { id: c.id, label: `.${c.name}` })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onInsert(c.skeleton, c.name); notify(`Inserted .${c.name}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
+							<button type="button" onClick={() => onInsert(c.skeleton, c.name, `Inserted .${c.name}.`)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
 							{/* Icon-only and in the same slot as the theme card's, so the row reads
 							    the same way whichever kind you are looking at. Four controls is what
 							    the theme card already ships at 390px; this is the fourth, not a fifth. */}
@@ -1271,7 +1271,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{f.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Finish</span>{importedTag(f.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
 						{metaLine(<>{f.name} · layered · palette-blind</>, { id: f.id, label: f.label })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onApplyFinish(f.name); notify(`Applied ${f.label}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
+							<button type="button" onClick={() => onApplyFinish(f.name, f.label)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{onEditFinish && <button type="button" onClick={() => { onEditFinish(f); onOpenChange(false); }} aria-label={`Edit ${f.label}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareFinish(f)} aria-label={`Share ${f.label}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
 							<TrashBtn onClick={() => removeFinish(f)} label={f.label} />

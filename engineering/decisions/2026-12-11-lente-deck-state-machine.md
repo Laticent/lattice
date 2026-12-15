@@ -261,6 +261,8 @@ address = [section title ›] slide title [› pane title]
    we ship that is **64 of 3,798 slides**, all from four layouts (quote 27, big-number 21, split-panel 9, contact 7), and
    **76 of 106 panes**, in 15 decks (list 22, content 15, table 6, image 5, and 12 other components). Pane titles are
    optional today, so most panes have none; the warning is how they get one.
+   **Narrowed (the owner, 2026-12-14):** the warning fires only for a slide in a lens (`lens=` in its record) and its
+   panes, since a lens is what needs a confirmed title; elsewhere the fill rule's suggestion stands in (#4261).
 
 **The section title** is the opener divider's heading; the address carries it only when the slide title alone is not
 unique. **Position is never part of an address**: left, right, top and bottom change with size, because panes

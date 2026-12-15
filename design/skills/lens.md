@@ -371,7 +371,7 @@ lattice deck.md board.pdf --lens brief
   plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
   A view approved before this reads "approved under the old rule" and offers Approve again.
 - **One file, every view.** `lattice deck.md deck.html --player --lenses all` holds every approved view
-  behind a view picker; each view is its own deck. The full deck goes only when named (`--lenses full,board`). The file holds them all, so send it only to people who may
+  behind a View menu in the player's bar; each view is its own deck. The full deck goes only when named (`--lenses full,board`). The file holds them all, so send it only to people who may
   read every view in it.
 - **Select a slide by a class, never by its position.** Dropping slides renumbers the rest, so
   `section:nth-of-type(3)` lands on a different slide in the file: a hidden sentence shows, a confidential mark

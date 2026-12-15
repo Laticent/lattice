@@ -20,13 +20,15 @@
  *
  * Usage:  npm run parser:bakeoff:languages   [--json]
  */
+
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { languageGrammars } from './languages-grammars.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(path.join(ROOT, 'package.json'));
 const esbuild = require('esbuild');
 const LIB = path.join(ROOT, 'docs/src/lib/segno');

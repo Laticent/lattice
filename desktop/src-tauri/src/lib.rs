@@ -57,6 +57,104 @@ async fn save_file(app: tauri::AppHandle, window: tauri::Window, request: Reques
     Ok(true)
 }
 
+/// Open a PDF the Studio produced (its print PDF) in the system PDF viewer, where Print lives.
+///
+/// Why a seam: WebKitGTK (Linux) prints from a web page on the paper its print dialog
+/// starts with (A4 or Letter by locale). It ignores CSS `@page` size and margin, prints
+/// a landscape sheet blank, and does not break pages between flex items, so a 16:9 deck
+/// came out cropped on A4. The Studio's print PDF already fixes the paper, the margin and
+/// one slide per page; the system viewer then prints that file as it is.
+///
+/// PDF ONLY, on purpose: the OS opens the file with whatever app its type names, and any
+/// script in the page can call this, so a page-chosen `.bat` or `.desktop` would run. The
+/// bytes must start `%PDF-` and the name always ends `.pdf`. The file goes to the app's own
+/// per-user cache folder, not the shared temporary folder, where another user could plant a
+/// link at the name. A second print of the same deck overwrites the first.
+#[tauri::command]
+async fn open_pdf(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("open_pdf expects a raw byte body".into());
+    };
+    if !is_pdf(bytes) {
+        return Err("open_pdf opens PDF files only".into());
+    }
+    let name = request
+        .headers()
+        .get(FILENAME_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
+        .unwrap_or_else(|| "untitled".into());
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("print");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+    let path = dir.join(pdf_file_name(&name));
+    std::fs::write(&path, bytes).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
+fn is_pdf(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"%PDF-")
+}
+
+/// A safe file name that always ends `.pdf`, whatever the page sent.
+fn pdf_file_name(name: &str) -> String {
+    let base = safe_file_name(name);
+    let stem = match extension_of(&base) {
+        Some(_) => base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s),
+        None => base.as_str(),
+    };
+    let stem = stem.trim().trim_end_matches(['.', ' ']);
+    format!("{}.pdf", if stem.is_empty() { "untitled" } else { stem })
+}
+
+/// Where a person downloads a release by hand: the deb and rpm installs, which Tauri's
+/// updater cannot replace, get this page instead of a self-update.
+const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/lattice-studio-desktop-v";
+
+/// A newer release, as the Studio's update prompt shows it.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateOffer {
+    version: String,
+    /// True where the updater replaces the app itself (Windows, macOS, the Linux AppImage).
+    /// False for a deb or rpm install: the prompt links `page` instead.
+    installs_itself: bool,
+    page: String,
+}
+
+/// The update `update_check` found, kept for `update_install`, so the page never holds it.
+static PENDING_UPDATE: Mutex<Option<tauri_plugin_updater::Update>> = Mutex::new(None);
+
+/// Ask the release feed (`plugins.updater` in tauri.conf.json) for a newer version.
+/// `None` when this is the newest. The updater checks the release's signature against the
+/// public key in tauri.conf.json before `update_install` runs anything it downloaded.
+#[tauri::command]
+async fn update_check(app: tauri::AppHandle) -> Result<Option<UpdateOffer>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let Some(update) = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let offer = UpdateOffer {
+        page: format!("{RELEASE_PAGE}{}", update.version),
+        version: update.version.clone(),
+        installs_itself: installs_itself(),
+    };
+    *PENDING_UPDATE.lock().map_err(|e| e.to_string())? = Some(update);
+    Ok(Some(offer))
+}
+
+/// Download the update `update_check` found, verify its signature, install it and restart.
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
+    let update = PENDING_UPDATE.lock().map_err(|e| e.to_string())?.take().ok_or("no update to install")?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    app.restart()
+}
+
+/// On Linux, Tauri's updater replaces only an AppImage, which sets `APPIMAGE` to its own path.
+fn installs_itself() -> bool {
+    !cfg!(target_os = "linux") || std::env::var_os("APPIMAGE").is_some()
+}
+
 /// The dialog's suggested name, reduced to a bare file name that every OS accepts. The
 /// Studio builds names from deck titles and upload names, and either can hold a `/` (the
 /// dialog would read it as a folder) or a character Windows refuses in a name
@@ -265,13 +363,15 @@ pub fn run() {
     let builder = builder.menu(studio_menu);
     builder
         .plugin(tauri_plugin_dialog::init())
+        // Called from Rust only (`update_check`, `update_install`), like the opener below.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // The opener is called from Rust only (the navigation and new-window handlers
         // below). Its default build also injects a page script that cancels every
         // target=_blank click and asks the plugin over IPC instead; the page has no
         // plugin permissions (capabilities/default.json), so that call fails silently
         // and the link goes nowhere. Off, so the click reaches `on_new_window`.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
-        .invoke_handler(tauri::generate_handler![save_file, sign_in])
+        .invoke_handler(tauri::generate_handler![save_file, open_pdf, sign_in, update_check, update_install])
         .setup(|app| {
             let mut config = app
                 .config()
@@ -568,6 +668,19 @@ mod tests {
         assert!(is_callback(&Url::parse("http://localhost:3000/lattice-studio/oauth?code=abc").unwrap(), &cb));
         assert!(!is_callback(&Url::parse("http://localhost:3001/lattice-studio/oauth?code=abc").unwrap(), &cb));
         assert!(!is_callback(&Url::parse("http://localhost:3000/other?code=abc").unwrap(), &cb));
+    }
+
+    #[test]
+    fn open_pdf_opens_only_a_pdf_and_always_names_it_pdf() {
+        assert!(is_pdf(b"%PDF-1.7\n..."));
+        assert!(!is_pdf(b"@echo off"));
+        assert!(!is_pdf(b""));
+        assert_eq!(pdf_file_name("Q3 review.pdf"), "Q3 review.pdf");
+        assert_eq!(pdf_file_name("run.bat"), "run.pdf");
+        assert_eq!(pdf_file_name("evil.desktop"), "evil.pdf");
+        assert_eq!(pdf_file_name("../../.bashrc"), "..-..-.pdf"); // flat: no folder, never .bashrc
+        assert_eq!(pdf_file_name("deck"), "deck.pdf");
+        assert_eq!(pdf_file_name("a.tar.gz"), "a.tar.pdf");
     }
 
     #[test]

@@ -2,9 +2,15 @@ import { schedulerDrained } from './barriers';
 import { countDocuments, documentsMade } from './preview-documents';
 import { expect, gotoStudio, livePreview, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';
 
-// The offscreen print frame: its off-screen offset AND its width (PrintOptionsPanel.tsx). The draw host's frame
-// (code-packages/draw-host.ts) sits at the same offset at 1200px, so the offset alone matched two frames.
-const PRINT_FRAME = 'iframe[style*="-10000px"][style*="width: 1024px"]';
+// Print builds the designed PDF and opens it (window.open in a browser); the stub counts opens instead of opening a tab.
+const stubOpen = () => {
+	window.open = () => {
+		const w = window as unknown as { __opened?: number };
+		w.__opened = (w.__opened ?? 0) + 1;
+		return {} as Window;
+	};
+};
+const opened = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { __opened?: number }).__opened ?? 0);
 
 // The Print drawer must not build a preview document per page. WebKit never frees a destroyed
 // preview document (preview-pool.tsx has the measurements), so on an iPad every document the
@@ -31,8 +37,7 @@ const slide = (i: number) => (i % 2 ? `## Slide ${i}\n\nBody ${i}.` : `## Slide 
 const DECK = `---\ntitle: Probe\n---\n\n${Array.from({ length: 12 }, (_, i) => slide(i + 1)).join('\n\n---\n\n')}\n`;
 
 test('paging the Print drawer and reprinting build no new preview documents', async ({ page }) => {
-	// `print()` opens a modal Playwright cannot dismiss; everything up to it is the real path.
-	await page.addInitScript(() => { window.print = () => {}; });
+	await page.addInitScript(stubOpen);
 	await countDocuments(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
@@ -67,21 +72,20 @@ test('paging the Print drawer and reprinting build no new preview documents', as
 	await expect(dialog.getByRole('img', { name: 'Print preview slide 8' })).toBeVisible();
 	expect(await documentsMade(page), 'two sheet flips at 4-up re-point the four pooled frames').toBe(before);
 
-	// Only 1-up prints through the offscreen frame; N-up builds a PDF instead.
+	// Print builds the designed PDF and opens it; a second Print with nothing changed opens the same PDF and builds nothing.
 	await dialog.getByRole('radio', { name: '1-up', exact: true }).click();
 	const print = dialog.getByRole('button', { name: 'Print', exact: true });
 	await print.click();
-	await expect(page.locator(PRINT_FRAME)).toBeAttached({ timeout: 60_000 });
+	await expect.poll(() => opened(page), { timeout: 120_000 }).toBe(1);
 	await expect(print).toBeEnabled({ timeout: 60_000 });
 	before = await documentsMade(page);
 	await print.click();
-	await expect(print).toBeEnabled({ timeout: 60_000 });
-	expect(await documentsMade(page), 'reprinting the same deck prints the frame it already has').toBe(before);
-	await expect(page.locator(PRINT_FRAME)).toHaveCount(1);
+	await expect.poll(() => opened(page), { timeout: 60_000 }).toBe(2);
+	expect(await documentsMade(page), 'reprinting the same deck opens the PDF it already built').toBe(before);
 });
 
 test('reopening the Print drawer builds no preview documents, and each open starts from the defaults', async ({ page }) => {
-	await page.addInitScript(() => { window.print = () => {}; });
+	await page.addInitScript(stubOpen);
 	await countDocuments(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
@@ -90,7 +94,6 @@ test('reopening the Print drawer builds no preview documents, and each open star
 	const dialog = page.getByRole('dialog');
 	const share = page.getByRole('button', { name: 'Share', exact: true });
 	const frames = dialog.locator('[data-slide-frame] iframe');
-	const printFrame = page.locator(PRINT_FRAME);
 	const print = dialog.getByRole('button', { name: 'Print', exact: true });
 	const openPrint = async () => {
 		await share.click();
@@ -98,7 +101,7 @@ test('reopening the Print drawer builds no preview documents, and each open star
 		await expect(dialog.getByRole('img', { name: 'Print preview slide 1' })).toBeVisible({ timeout: 60_000 });
 		await expect(print).toBeEnabled({ timeout: 60_000 });
 	};
-	// The close button, not Escape: a print hands focus to the print frame's own document.
+	// The close button, not Escape.
 	const close = async () => {
 		await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 		await expect(dialog).toHaveCount(0);
@@ -112,9 +115,9 @@ test('reopening the Print drawer builds no preview documents, and each open star
 
 	await openPrint();
 	await expect(frames).toHaveCount(1, { timeout: 30_000 });
-	// Leave the drawer off its defaults, on a later sheet, with the print frame built.
+	// Leave the drawer off its defaults, on a later sheet, with a PDF built.
 	await print.click();
-	await expect(printFrame).toBeAttached({ timeout: 60_000 });
+	await expect.poll(() => opened(page), { timeout: 120_000 }).toBe(1);
 	await expect(print).toBeEnabled({ timeout: 60_000 });
 	await dialog.getByRole('radio', { name: '4-up', exact: true }).click();
 	await dialog.getByRole('radio', { name: 'Black & white', exact: true }).click();
@@ -178,70 +181,15 @@ test('reopening the Print drawer builds no preview documents, and each open star
 	await expect(dialog.locator('iframe.pod-frame'), 'the cells stay on the pool').toHaveCount(0);
 	expect(await documentsMade(page), 'a reopen builds no preview document').toBe(before);
 
-	// 2 — reopen and print the edited deck: written into the print frame the drawer kept.
+	// 2 — reopen and print the edited deck: a new PDF, opened, with no preview document built for it.
 	await close();
 	await openPrint();
 	await defaults();
 	await print.click();
+	await expect.poll(() => opened(page), { timeout: 120_000 }).toBe(2);
 	await expect(print).toBeEnabled({ timeout: 60_000 });
-	await expect(printFrame).toHaveCount(1);
-	expect(await documentsMade(page), 'printing a changed deck after a reopen rewrites the kept print frame once').toBe(before + 1);
-
-	// 3 — reopen and print the same deck again: the frame already holds it.
-	await close();
-	await openPrint();
-	await print.click();
-	await expect(print).toBeEnabled({ timeout: 60_000 });
-	await expect(printFrame).toHaveCount(1);
-	expect(await documentsMade(page), 'a reprint after a reopen prints the frame it already has').toBe(before + 1);
+	// The build reads the slides through one capture frame (deck-export.js `createCaptureFrame`), disposed after: the frame
+	// and its document count 2. The preview builds none.
+	expect(await documentsMade(page), 'printing builds one capture frame and no preview document').toBe(before + 2);
 });
 
-test('a print the author walks away from opens no dialog, and the kept print frame stays out of reach', async ({ page }) => {
-	await page.addInitScript(() => {
-		// Every frame gets this, the print frame included; the count lives on the Studio's window.
-		// It also records whether the frame was inert at the call: an inert frame cannot take the
-		// focus `print()` is handed with, so the drawer lifts `inert` for exactly that moment.
-		window.print = () => {
-			const top = window.top as unknown as { __prints?: number; __inertAtPrint?: boolean[] };
-			top.__prints = (top.__prints ?? 0) + 1;
-			(top.__inertAtPrint ??= []).push(!!(window.frameElement as HTMLIFrameElement | null)?.inert);
-		};
-	});
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await gotoStudio(page);
-	await setEditorContent(page, DECK);
-
-	const dialog = page.getByRole('dialog');
-	const print = dialog.getByRole('button', { name: 'Print', exact: true });
-	const printFrame = page.locator(PRINT_FRAME);
-	const prints = () => page.evaluate(() => (window as unknown as { __prints?: number }).__prints ?? 0);
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
-	await expect(print).toBeEnabled({ timeout: 60_000 });
-
-	// Print, then close while the print frame is still loading the deck. Its requests are held
-	// until the sheet is closed: building the print document keeps the main thread busy for about
-	// a second, so an unheld frame could load, and print, before the Close click landed.
-	let release = () => {};
-	const held = new Promise<void>((r) => { release = r; });
-	await page.route('**/*', async (route) => { await held; await route.continue(); });
-	await print.click();
-	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-	await expect(dialog).toHaveCount(0);
-	release();
-	// The hidden drawer's button returns to "Print" when the hand-off ran; it must not have printed.
-	await expect(page.locator('div[hidden] .pod-primary')).toHaveText('Print', { timeout: 60_000 });
-	expect(await prints(), 'closing the sheet cancels the pending print').toBe(0);
-	await expect(printFrame).toHaveJSProperty('inert', true);
-	await expect(printFrame).toHaveJSProperty('tabIndex', -1);
-
-	// The kept frame still prints, and is inert again once it has.
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
-	await expect(print).toBeEnabled({ timeout: 60_000 });
-	await print.click();
-	await expect.poll(prints, { timeout: 60_000 }).toBe(1);
-	expect(await page.evaluate(() => (window as unknown as { __inertAtPrint?: boolean[] }).__inertAtPrint), 'the frame is not inert while it prints').toEqual([false]);
-	await expect(printFrame).toHaveCount(1);
-	await expect(printFrame).toHaveJSProperty('inert', true);
-});

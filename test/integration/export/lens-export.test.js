@@ -114,7 +114,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stdout, /1 view\(s\)/);
     const html = fs.readFileSync(out, 'utf8');
     // `all` is the approved views: the full deck is never approved, so it is not in the file unless named.
-    assert.match(html, /<select id="lh-lens"><option value="0">For the board<\/option><\/select>/);
+    assert.deepEqual(JSON.parse(/<script type="application\/json" id="lh-views">([^<]*)<\/script>/.exec(html)[1]), ['For the board']);
     assert.doesNotMatch(html, /Backstage|Not for the board/);
     assert.doesNotMatch(html, /Draft view/);
     const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
@@ -128,12 +128,13 @@ describe('--lens export (#1853) and the #2053 check', () => {
     const r = runNodeSync(CLI, [file, out, '--player', '--lenses', 'full,brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(r.status, 0, r.stderr);
     const html = fs.readFileSync(out, 'utf8');
-    assert.match(html, /<option value="0">Full deck<\/option><option value="1">For the board<\/option><\/select>/);
+    assert.deepEqual(JSON.parse(/<script type="application\/json" id="lh-views">([^<]*)<\/script>/.exec(html)[1]), ['Full deck', 'For the board']);
     const docs = JSON.parse(/<script type="application\/json" id="lh-docs">([^<]*)<\/script>/.exec(html)[1]);
     assert.match(docs[0], /Backstage/, 'the full deck holds every slide');
     assert.doesNotMatch(docs[1], /Backstage|Not for the board/, 'the board view holds only its own slides');
 
-    // In a real browser: the picker swaps the sandboxed frame's player, and the keys reach it there.
+    // In a real browser (#4063): the player draws View in its own bar from the list the file posts; a pick from the
+    // keyboard swaps the sandboxed frame's player, the viewer's light/dark carries over, and a forged message does nothing.
     const browser = await require('puppeteer').launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     try {
       const page = await browser.newPage();
@@ -142,19 +143,108 @@ describe('--lens export (#1853) and the #2053 check', () => {
       const player = async (want) => {
         await page.waitForFunction((w) => document.getElementById('lh-frame').title === w, { timeout: 30000 }, want);
         const frame = await (await page.$('#lh-frame')).contentFrame();
-        await frame.waitForSelector('#lp-count');
+        await frame.waitForSelector('#lp-bar > #lp-view > #lp-view-btn', { timeout: 30000 });
         return frame;
       };
       const count = (frame) => frame.$eval('#lp-count', (el) => el.textContent.trim());
+      const barOrder = (frame) => frame.$eval('#lp-bar', (bar) => [...bar.children].filter((el) => getComputedStyle(el).display !== 'none' && !el.classList.contains('lp-sr')).map((el) => el.id || el.className.split(' ')[0]));
       let frame = await player('Full deck');
       assert.equal(await count(frame), '1 / 5');
-      await page.select('#lh-lens', '1');
+      assert.deepEqual((await barOrder(frame)).filter((id) => id !== 'lp-notes-btn'), ['lp-brand', 'lp-seg', 'lp-count', 'lp-view', 'lp-mode', 'lp-full', 'lp-progress']);
+      // Post a forged message to a window, then a marker after it: messages arrive in order, so once the marker is
+      // in, the forged one has been handled (a signal, not a sleep).
+      const forge = (target, data) => target.evaluate((d) => new Promise((done) => {
+        addEventListener('message', (e) => { if (e.data === 'lp-test-marker') done(); });
+        window.postMessage(d, '*');
+        window.postMessage('lp-test-marker', '*');
+      }), data);
+      // A message the player posts to itself is not from the file: the View menu stays as the file drew it.
+      await forge(frame, { type: 'lattice:lens-views', views: ['Forged', 'Also forged'], current: 0 });
+      // The page posting a pick to itself is not the frame: nothing swaps.
+      await forge(page, { type: 'lattice:lens-pick', index: 1 });
+      assert.equal(await page.$eval('#lh-frame', (f) => f.title), 'Full deck');
+      assert.deepEqual(await frame.$$eval('#lp-view-menu [role=menuitemradio]', (els) => els.map((el) => el.textContent)), ['Full deck', 'For the board']);
+      // The trigger is the Studio's pill: the current view's name, between its icon and a down chevron.
+      assert.equal(await frame.$eval('#lp-view-btn .lp-view-text', (el) => el.textContent), 'Full deck');
+      assert.equal(await frame.$eval('#lp-view-btn', (el) => el.querySelectorAll(':scope > svg').length), 2);
+      const pillIcon = (f) => f.$eval('#lp-view-btn > svg', (svg) => (svg.querySelector('circle') ? 'lens' : svg.innerHTML.includes('M10 9H8') ? 'full' : 'other'));
+      assert.equal(await pillIcon(frame), 'full', 'the full deck wears the Studio\'s FileText');
+      // Escape closes the menu and gives focus back to the trigger.
+      await frame.focus('#lp-view-btn');
+      await page.keyboard.press('ArrowDown');
+      await frame.waitForSelector('#lp-view-menu:not([hidden]) [role=menuitemradio][data-highlighted]:focus');
+      assert.equal(await frame.$eval('#lp-view-menu .lx-ctl-label', (el) => el.textContent), await frame.$eval('#lp-bar > .lp-brand', (el) => el.textContent));
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await count(frame), '1 / 5', 'an arrow inside the open menu moves the menu, never the deck');
+      await page.keyboard.press('Escape');
+      await frame.waitForSelector('#lp-view-menu[hidden]');
+      assert.equal(await frame.evaluate(() => document.activeElement.id), 'lp-view-btn');
+      // Space on the closed trigger opens the menu, as on any menu button; it never turns the slide (the deck's own
+      // Space-for-next listens on the window).
+      await page.keyboard.press('Space');
+      await frame.waitForSelector('#lp-view-menu:not([hidden])');
+      assert.equal(await count(frame), '1 / 5', 'Space on a focused button presses the button, not the deck');
+      await page.keyboard.press('Escape');
+      await frame.waitForSelector('#lp-view-menu[hidden]');
+      // The viewer goes dark, then picks the board view from the keyboard: Enter opens, ArrowDown moves, Enter picks.
+      await frame.click('#lp-mode');
+      assert.equal(await frame.$eval('html', (el) => el.getAttribute('data-lp-scheme')), 'dark');
+      await frame.focus('#lp-view-btn');
+      await page.keyboard.press('Enter');
+      await frame.waitForSelector('#lp-view-menu:not([hidden])');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
       frame = await player('For the board');
+      assert.equal(await pillIcon(frame), 'lens', 'an authored view wears the Studio\'s Glasses');
       await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '1 / 3', { timeout: 30000 });
       assert.doesNotMatch(await frame.content(), /Backstage|Not for the board/);
+      await frame.waitForFunction(() => document.documentElement.getAttribute('data-lp-scheme') === 'dark', { timeout: 30000 });
+      assert.equal(await frame.$eval('[role=menuitemradio][aria-checked=true]', (el) => el.textContent), 'For the board');
+      assert.equal(await frame.$eval('#lp-view-btn .lp-view-text', (el) => el.textContent), 'For the board');
       await frame.click('#lp-stage');
       await page.keyboard.press('ArrowRight');
       await frame.waitForFunction(() => document.getElementById('lp-count').textContent.trim() === '2 / 3', { timeout: 30000 });
+      // The progress line: filled to 2 of 3, a tap names the slide, and on a phone it stands in for "2 / 3".
+      // The fill eases in, so wait for it to settle at two thirds (the wait fails on its timeout if it never does).
+      await frame.waitForFunction(() => Math.abs(new DOMMatrix(getComputedStyle(document.getElementById('lp-progress-fill')).transform).a - 2 / 3) < 0.001, { timeout: 30000 });
+      await frame.click('#lp-progress');
+      await frame.waitForSelector('#lp-progress-tip:not([hidden])');
+      assert.equal(await frame.$eval('#lp-progress-tip', (el) => el.textContent), '2 of 3');
+      const bar = await frame.$eval('#lp-bar', (el) => el.getBoundingClientRect().bottom);
+      const line = await frame.$eval('#lp-progress', (el) => el.getBoundingClientRect().bottom);
+      assert.ok(line <= bar, 'the line\'s tap area stays inside the bar, off the slide');
+      // Fullscreen turns its icon to Minimize, as the Studio's does, and back.
+      await frame.click('#lp-full');
+      await frame.waitForFunction(() => document.getElementById('lp-full').getAttribute('aria-pressed') === 'true', { timeout: 30000 });
+      assert.match(await frame.$eval('#lp-full', (el) => el.innerHTML), /M8 3v3a2 2 0 0 1-2 2H3/);
+      await frame.evaluate(() => document.exitFullscreen());
+      await frame.waitForFunction(() => document.getElementById('lp-full').getAttribute('aria-pressed') === 'false', { timeout: 30000 });
+      assert.match(await frame.$eval('#lp-full', (el) => el.innerHTML), /M8 3H5a2 2 0 0 0-2 2v3/);
+      // A long view name at 820px: the name truncates and the deck title keeps its floor; neither vanishes. The list is
+      // re-posted from the real parent. A list whose ids have a non-string is refused whole (it never draws), and ids of
+      // the wrong length fall back to the view icon.
+      await page.setViewport({ width: 820, height: 900 });
+      await frame.evaluate(() => { window.__seen = []; new MutationObserver(() => { const t = document.querySelector('#lp-view-btn .lp-view-text'); if (t) window.__seen.push(t.textContent); }).observe(document.getElementById('lp-bar'), { childList: true, subtree: true }); });
+      await page.evaluate(() => {
+        const w = document.getElementById('lh-frame').contentWindow;
+        w.postMessage({ type: 'lattice:lens-views', views: ['Refused', 'B'], ids: ['full', 5], current: 0 }, '*');
+        w.postMessage({ type: 'lattice:lens-views', views: ['Audit committee pre-read, Q3 restatement', 'B'], ids: ['full'], current: 0 }, '*');
+      });
+      await frame.waitForFunction(() => document.querySelector('#lp-view-btn .lp-view-text').textContent.startsWith('Audit'), { timeout: 30000 });
+      assert.ok(!(await frame.evaluate(() => window.__seen)).includes('Refused'), 'a list with a non-string id never draws');
+      assert.equal(await pillIcon(frame), 'lens', 'ids of the wrong length fall back to the view icon');
+      const wide = await frame.evaluate(() => ({ title: document.querySelector('#lp-bar > .lp-brand').getBoundingClientRect().width, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
+      assert.ok(wide.title >= 60 && wide.label >= 50 && wide.over === 0, `title ${wide.title}px, label ${wide.label}px, overflow ${wide.over}px`);
+      await page.setViewport({ width: 390, height: 844 });
+      await frame.waitForFunction(() => getComputedStyle(document.getElementById('lp-count')).display === 'none', { timeout: 30000 });
+      // The "2 of 3" tip from the tap above hides on its own; measure after it has.
+      await frame.waitForSelector('#lp-progress-tip[hidden]', { timeout: 30000 });
+      // On a phone the pill is its icon and chevron at a fixed size, as tall as its neighbors, and the name is its
+      // accessible name.
+      const phone = await frame.evaluate(() => ({ pill: Math.round(document.getElementById('lp-view-btn').getBoundingClientRect().width), tall: document.getElementById('lp-view-btn').getBoundingClientRect().height === document.getElementById('lp-mode').getBoundingClientRect().height, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, name: document.getElementById('lp-view-btn').getAttribute('aria-label'), over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
+      assert.deepEqual(phone, { pill: 56, tall: true, label: 1, name: 'View: Audit committee pre-read, Q3 restatement', over: 0 });
+      assert.equal(await frame.$eval('#lp-progress', (el) => getComputedStyle(el).display), 'block');
+      assert.equal(await frame.$eval('#lp-count-sr', (el) => el.textContent), 'Slide 2 of 3', 'screen readers keep the exact count');
     } finally {
       await browser.close();
     }

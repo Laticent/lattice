@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { expect, gotoStudio, livePreview, persistedSource, SHARE_EXPORTS, setEditorContent, shareExport, slideCount, test } from './studio-fixture';
 
@@ -18,7 +19,7 @@ import { expect, gotoStudio, livePreview, persistedSource, SHARE_EXPORTS, setEdi
 const EVIDENCE = process.env.ADMISSION_EVIDENCE || '';
 
 // The registered plugins a deck can leave off: every plugin manifest that is not `embedded`.
-const PLUGINS_DIR = new URL('../../lib/plugins/', import.meta.url).pathname;
+const PLUGINS_DIR = fileURLToPath(new URL('../../lib/plugins/', import.meta.url));
 const NON_EMBEDDED_PLUGINS = fs
 	.readdirSync(PLUGINS_DIR)
 	.filter((name) => fs.existsSync(path.join(PLUGINS_DIR, name, `${name}.manifest.json`)))
@@ -254,7 +255,7 @@ $$
 # Two
 `;
 
-test('the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
+test('@smoke the Playground page lint follows the host\'s admission: a pill inside `$$` is linted only with math off', async ({ page }) => {
 	test.setTimeout(EVIDENCE ? 300_000 : 120_000);
 	await page.addInitScript(
 		([k, s]) => {

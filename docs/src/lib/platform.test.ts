@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isDesktop, saveFile } from './platform';
+import { isDesktop, openPdf, saveFile } from './platform';
 
 // The platform seam's two hosts. The web half pins the property the whole design rests
 // on: the download link is clicked SYNCHRONOUSLY, inside the caller's user gesture. The
@@ -20,6 +20,10 @@ describe('saveFile — outside the desktop app', () => {
 
 	it('is not the desktop', () => {
 		expect(isDesktop()).toBe(false);
+	});
+
+	it('a browser opens no PDF viewer', async () => {
+		await expect(openPdf('deck.pdf', new Blob(['%PDF']))).resolves.toBe('failed');
 	});
 
 	it('a plain browser download leaves the "ready" toast to its caller', async () => {
@@ -60,6 +64,19 @@ describe('saveFile — desktop host', () => {
 		expect(body).toBeInstanceOf(Uint8Array);
 		expect(new TextDecoder().decode(body)).toBe('# Hi');
 		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review — final.md');
+	});
+
+	it('openPdf sends the bytes raw with the name in a header, and reports an IPC error as failed', async () => {
+		invoke.mockResolvedValueOnce(null);
+		expect(await openPdf('Q3 review.pdf', new Blob(['%PDF']))).toBe('opened');
+		const [cmd, body, options] = invoke.mock.calls[0];
+		expect(cmd).toBe('open_pdf');
+		expect(new TextDecoder().decode(body)).toBe('%PDF');
+		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review.pdf');
+		const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+		invoke.mockRejectedValueOnce(new Error('no viewer'));
+		expect(await openPdf('a.pdf', new Blob(['x']))).toBe('failed');
+		err.mockRestore();
 	});
 
 	it('reports a dismissed dialog as cancelled and an IPC error as failed', async () => {

@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Sparkles, Unlock, Upload } from 'lucide-react';
+import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Slash, Sparkles, Unlock, Upload } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelBody, PanelDock, PanelHeader, PanelSearch, PanelSection, PanelSheet, SETTING_SCOPE } from '@/components/ui/panel';
@@ -480,6 +480,9 @@ export function ChatShell({ aiReady, deckId, children }: { aiReady: boolean; dec
 							</span>
 							<span className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground">
 								<FileBox className="size-4" />
+							</span>
+							<span className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground">
+								<Slash className="size-3.5" />
 							</span>
 							<span className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground">
 								<Unlock className="size-3.5" />

@@ -224,6 +224,11 @@ Slides and Read Article.
 npx lattice deck.md deck.html --player
 ```
 
+The player's bar reads, left to right: the deck's title, the three views, Speaker
+notes, light or dark, and fullscreen. A thin line along the bar's bottom edge fills as
+you move through the deck. On a phone the line replaces the "1 / 7" count; tap it to
+see "3 of 7" for a moment.
+
 Send the player, not a plain `.html`. A plain `.html` (and the one written
 beside every PDF) keeps any `<script>` or `onerror=` in your deck live, so it
 runs in whoever opens it, and the CLI warns when a deck has any. The player
@@ -307,8 +312,8 @@ Select the slide by a class instead. A `.lattice` is the deck itself, not an exp
 
 ### Send one file with every reader view
 
-`--lenses` builds one player that holds every approved view behind a view picker, so
-each reader picks their own. Name the views, or say `all`:
+`--lenses` builds one player that holds every approved view, so each reader picks
+their own from the View menu in the player's bar. Name the views, or say `all`:
 
 ```sh
 npx lattice deck.md deck.html --player --lenses all

@@ -75,5 +75,13 @@
     "macOS": {
       "minimumSystemVersion": "10.15"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "OWNER_PUBLIC_KEY_PENDING",
+      "endpoints": [
+        "https://github.com/Laticent/lattice/releases/download/lattice-studio-desktop-latest/latest.json"
+      ]
+    }
   }
 }
