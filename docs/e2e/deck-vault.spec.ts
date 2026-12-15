@@ -51,11 +51,17 @@ const vaultHoldsCache = (page: Page) =>
 		const text = JSON.parse(localStorage.getItem('lattice-studio-boot-src') ?? 'null')?.text;
 		if (typeof text !== 'string') return false;
 		const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-		const db: IDBDatabase = await new Promise((res, rej) => {
+		// Read only (#4252): never make the database here (the upgrade is aborted), and always close it.
+		const db: IDBDatabase | null = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-vault');
+			r.onupgradeneeded = () => r.transaction?.abort();
 			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
+			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
 		});
+		if (!db?.objectStoreNames.contains('entries')) {
+			db?.close();
+			return false;
+		}
 		const rec = await new Promise<{ sha256?: string; deleted?: boolean } | undefined>((res) => {
 			const q = db.transaction('entries').objectStore('entries').get(`Decks/${id}.md`);
 			q.onsuccess = () => res(q.result);

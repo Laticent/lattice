@@ -88,11 +88,17 @@ async function whereClips(page: Page): Promise<Record<string, string>> {
 /** Live files under `Library/Audio/` in the vault's index. */
 async function vaultAudioFiles(page: Page): Promise<string[]> {
 	return page.evaluate(async () => {
-		const db: IDBDatabase = await new Promise((res, rej) => {
+		// Read only (#4252): never make the database here (the upgrade is aborted), and always close it.
+		const db: IDBDatabase | null = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-vault');
+			r.onupgradeneeded = () => r.transaction?.abort();
 			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
+			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
 		});
+		if (!db?.objectStoreNames.contains('entries')) {
+			db?.close();
+			return [];
+		}
 		const recs = await new Promise<Array<{ path: string; deleted?: boolean }>>((res) => {
 			const q = db.transaction('entries').objectStore('entries').getAll();
 			q.onsuccess = () => res(q.result);

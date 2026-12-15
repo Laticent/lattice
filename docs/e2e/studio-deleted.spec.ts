@@ -13,7 +13,9 @@ function trashPaths(page: Page): Promise<string[]> {
 	return page.evaluate(
 		() =>
 			new Promise<string[]>((resolve) => {
+				// Read only (#4252): never make the database here.
 				const open = indexedDB.open('lattice-vault');
+				open.onupgradeneeded = () => open.transaction?.abort();
 				open.onerror = () => resolve([]);
 				open.onsuccess = () => {
 					const db = open.result;

@@ -87,6 +87,24 @@ describe('a vault database something opened by name first', () => {
 		c.close();
 	});
 
+	it('gives up, and lets the lock go, when another connection holds the empty database open; the next open repairs', async () => {
+		const idb = new IDBFactory();
+		// A script that opened it by name and never closed it (an e2e helper whose read threw first did exactly this).
+		const leaked: IDBDatabase = await new Promise((resolve, reject) => {
+			const r = idb.open('x');
+			r.onsuccess = () => resolve(r.result);
+			r.onerror = () => reject(r.error);
+		});
+		const locks = serialLocks();
+		const create = (d: IDBDatabase) => d.createObjectStore('meta');
+		await expect(openVaultDb(idb, 'x', create, 'index', locks, 50)).rejects.toMatchObject({ code: 'unavailable' });
+		// The lock is free again, and once the connection closes the queued delete runs, so the next open repairs.
+		leaked.close();
+		const db = await openVaultDb(idb, 'x', create, 'index', locks, 50);
+		expect(db.objectStoreNames.contains('meta')).toBe(true);
+		db.close();
+	});
+
 	it('leaves a database with stores alone, without taking the lock', async () => {
 		const idb = new IDBFactory();
 		const locks = serialLocks();

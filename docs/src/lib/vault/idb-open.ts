@@ -23,12 +23,32 @@ function openV1(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void
 	});
 }
 
-function deleteDb(idb: IDBFactory, name: string): Promise<void> {
+/** How long a delete may wait on another connection to the empty database before the repair gives up. */
+export const BLOCKED_GRACE_MS = 3000;
+
+function deleteDb(idb: IDBFactory, name: string, graceMs: number): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
 		const del = idb.deleteDatabase(name);
-		del.onsuccess = () => resolve();
-		del.onerror = () => reject(del.error);
-		// `blocked` only says another connection is still open; the delete goes on once it closes.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		del.onsuccess = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		del.onerror = () => {
+			clearTimeout(timer);
+			reject(del.error);
+		};
+		// Another connection to the empty database is still open. A well-behaved one (the vault's own, in another tab)
+		// closes on `versionchange` and the delete goes on; one that never closes (a script that opened it by name and
+		// kept it) would hold the delete, and this lock, for good. So the repair gives up after a grace period: the tab
+		// goes on without its vault, as it did before the repair existed, and the delete, still queued, makes the
+		// database new once that connection closes, so the next load repairs it.
+		del.onblocked = () => {
+			timer ??= setTimeout(() => {
+				console.warn('lattice: the storage vault could not be repaired: another connection holds its empty database open');
+				reject(new VaultError('unavailable', `vault: the empty ${name} database is held open by another connection`));
+			}, graceMs);
+		};
 	});
 }
 
@@ -41,7 +61,7 @@ function browserLocks(): RepairLocks | undefined {
  * Open `name` at version 1, `create` making its stores when the database is new. An empty database (no stores) is
  * deleted and made again (this file's header). `what` names the database in an error.
  */
-export async function openVaultDb(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void, what: string, locks: RepairLocks | undefined = browserLocks()): Promise<IDBDatabase> {
+export async function openVaultDb(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void, what: string, locks: RepairLocks | undefined = browserLocks(), graceMs = BLOCKED_GRACE_MS): Promise<IDBDatabase> {
 	const first = await openV1(idb, name, create, what);
 	if (first.objectStoreNames.length > 0) return first;
 	first.close();
@@ -50,7 +70,7 @@ export async function openVaultDb(idb: IDBFactory, name: string, create: (db: ID
 		const again = await openV1(idb, name, create, what);
 		if (again.objectStoreNames.length > 0) return again;
 		again.close();
-		await deleteDb(idb, name);
+		await deleteDb(idb, name, graceMs);
 		return openV1(idb, name, create, what);
 	};
 	return locks ? locks.request(`lattice-vault-idb-repair:${name}`, repair) : repair();

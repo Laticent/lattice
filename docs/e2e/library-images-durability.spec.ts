@@ -333,11 +333,17 @@ test('the move-back puts a vault photo back in its row, and it still draws @cros
 	const back = await rawRow(page, 'window');
 	expect(back?.hasBlob || back?.hasData, 'the row holds its bytes again').toBe(true);
 	const fileLeft = await page.evaluate(async (p) => {
-		const db: IDBDatabase = await new Promise((res, rej) => {
+		// Read only (#4252): never make the database here (the upgrade is aborted), and always close it.
+		const db: IDBDatabase | null = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-vault');
+			r.onupgradeneeded = () => r.transaction?.abort();
 			r.onsuccess = () => res(r.result);
-			r.onerror = () => rej(r.error);
+			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
 		});
+		if (!db?.objectStoreNames.contains('entries')) {
+			db?.close();
+			return false;
+		}
 		const rec = await new Promise<{ deleted?: boolean } | undefined>((res) => {
 			const q = db.transaction('entries').objectStore('entries').get(p as string);
 			q.onsuccess = () => res(q.result);
