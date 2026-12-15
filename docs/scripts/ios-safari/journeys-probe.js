@@ -30,14 +30,20 @@ function journeysKit(result) {
 		}
 	};
 	const sha = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-	/** Every stored deck, `Decks/<id>.md` → SHA-256: the vault's live deck files, then any deck still in localStorage. */
-	const storedDecks = async () => {
-		const out = {};
-		const db = await new Promise((res) => {
-			const r = indexedDB.open('lattice-vault');
+	/** Opens a database only if the Studio already made it: a bare `indexedDB.open` would create an empty one and alter what we measure. */
+	const openExisting = async (name) => {
+		const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+		if (!names.includes(name)) return null;
+		return new Promise((res) => {
+			const r = indexedDB.open(name);
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => res(null);
 		});
+	};
+	/** Every stored deck, `Decks/<id>.md` → SHA-256: the vault's live deck files, then any deck still in localStorage. */
+	const storedDecks = async () => {
+		const out = {};
+		const db = await openExisting('lattice-vault');
 		if (db?.objectStoreNames.contains('entries')) {
 			await new Promise((res) => {
 				const q = db.transaction('entries').objectStore('entries').openCursor();
@@ -125,7 +131,7 @@ function journeysKit(result) {
 		input.files = dt.files;
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 	};
-	return { step, sleep, until, visible, deckText, activeId, storedDecks, saved, type, switcher, menuItem, closeMenu, openSwitcher, pick, noticed, newDeck, pickFiles, sha };
+	return { step, sleep, until, visible, deckText, activeId, openExisting, storedDecks, saved, type, switcher, menuItem, closeMenu, openSwitcher, pick, noticed, newDeck, pickFiles, sha };
 }
 
 /** A 1×1 PNG, a picture any decoder accepts. */
@@ -207,24 +213,21 @@ async function journeysImports(k, a, imported, stamp) {
 	[...ask.querySelectorAll('[role="radio"]')].find((r) => (r.textContent ?? '').trim() === 'Keep original' || r.getAttribute('aria-label') === 'Keep original')?.click();
 	(await k.until(() => [...ask.querySelectorAll('button')].find((x) => k.visible(x) && /^Add photo/.test(x.textContent?.trim() ?? '')), 5000, 'the Add photo button')).click();
 	// The signal: the picture is a stored image in the Library's database (library-images.spec.ts `storedMedia`).
-	const stored = () =>
-		new Promise((res) => {
-			const r = indexedDB.open('lattice-workbench');
-			r.onerror = () => res(false);
-			r.onsuccess = () => {
-				const db = r.result;
-				if (!db.objectStoreNames.contains('assets')) {
-					db.close();
-					return res(false);
-				}
-				const q = db.transaction('assets').objectStore('assets').getAll();
-				q.onsuccess = () => {
-					res(q.result.some((a) => a.kind === 'image' && String(a.name).includes(`journey-${stamp}`)));
-					db.close();
-				};
-				q.onerror = () => res(false);
+	const stored = async () => {
+		const db = await k.openExisting('lattice-workbench');
+		if (!db?.objectStoreNames.contains('assets')) {
+			db?.close();
+			return false;
+		}
+		return new Promise((res) => {
+			const q = db.transaction('assets').objectStore('assets').getAll();
+			q.onsuccess = () => {
+				res(q.result.some((a) => a.kind === 'image' && String(a.name).includes(`journey-${stamp}`)));
+				db.close();
 			};
+			q.onerror = () => res(false);
 		});
+	};
 	await k.until(stored, 30000, 'the picture to be stored in the Library');
 	k.step('J7 a picture imports into the Library', true);
 	// Close the Library: on a phone it is a sheet over the Studio (the Menu's), and the next stage needs the bar.
