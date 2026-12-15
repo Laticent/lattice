@@ -3,6 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // The bracket-match marks, and the cascade they have to win to exist at all.
@@ -24,7 +25,7 @@ import { describe, expect, it } from 'vitest';
 // selector out of node_modules and fails if ours stops out-specifying it. A version
 // bump that lengthens the base selector reintroduces the bug silently otherwise.
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EDITOR = path.join(HERE, 'editor.js');
 const BASE_THEME = path.resolve(HERE, '../../node_modules/@codemirror/language/dist/index.js');
 

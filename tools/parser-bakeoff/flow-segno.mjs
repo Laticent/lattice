@@ -20,15 +20,16 @@
  *
  * Usage:  npm run parser:bakeoff:flow   [--json]
  */
+
 import { createRequire } from 'node:module';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { flowCorpus } from './corpus.mjs';
 import { flowFuzz, makeRowGrammar, rowFromNodes } from './flow-row-grammar.mjs';
 import { reference } from './reference.mjs';
 
 const require = createRequire(import.meta.url);
 const esbuild = require('esbuild');
-const LIB = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../docs/src/lib/segno');
+const LIB = fileURLToPath(new URL('../../docs/src/lib/segno/', import.meta.url));
 const built = await esbuild.build({
   stdin: { contents: "export * from './index.ts';", resolveDir: LIB, loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', tsconfigRaw: '{}', logLevel: 'silent',
