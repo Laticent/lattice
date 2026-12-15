@@ -8,11 +8,11 @@ desk: none
 tags:
   - area:studio
   - line:studio-watch
-line: studio-feedback-popup
+line: feedback-popup
 state: working
-updated: 2026-12-15T04:23:10Z
+updated: 2026-12-15T04:25:12Z
 budget: 4 agent runs (Opus)
-goal: /feedback popup, the open_feedback kernel tool and Attach the error log, merged with a VERY HIGH card
+goal: "#4243 merged with a VERY HIGH card"
 waits_on: none
 unblocks: none
 ---
@@ -34,8 +34,8 @@ None.
 1. **P1 · Ready #4243 and post its card**
    - why: it is the last PR on this line
    - where: PR #4243, branch studio/feedback-popup
-   - done when: the PR is ready, CI is green with `ci:run`, a checker grades the card, and the card is posted with `card ready` sent
-   - evidence: the e2e logs in the PR body (feedback-popup 30/30 repeat, 18/18 load), the unit arms, the screenshots
+   - done when: card posted, `card ready` sent
+   - evidence: e2e logs, unit arms, screenshots
    - verify: one card checker on the head
 
 ## Gotchas met
