@@ -133,6 +133,12 @@
 	--font-sans: var(--font-body);
 }
 
+/* Tailwind's spacing unit is the control layer's (lib/ui/controls.tokens.css), so every `h-8`, `px-3`, `gap-2`
+ * reads it. NOT `inline`: utilities keep the short `var(--spacing)`, and only this one declaration names the token. */
+@theme {
+	--spacing: var(--ctl-space);
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control

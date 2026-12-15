@@ -97,9 +97,9 @@ describe('failing arms', () => {
 	test('a Studio component: an arbitrary literal, a Tailwind scale for an owned value, a hex', () => {
 		const p = ccl.studioProblems('x.tsx', 'const c = "rounded-[6px] focus-visible:ring-[3px] shadow-md disabled:opacity-50 text-[#333]"');
 		assert.equal(p.length, 6, p.join('\n'));
-		// Tailwind's own scale for a control size or spacing step, and an opacity mix of a layer role.
+		// An opacity mix of a layer role; spacing steps pass, since Tailwind's spacing unit is the layer's.
 		const scale = ccl.studioProblems('x.tsx', 'const c = "h-9 px-4 size-9 gap-2 hover:bg-primary/90 dark:bg-input/30 ring-ring/50"');
-		assert.equal(scale.length, 7, scale.join('\n'));
+		assert.equal(scale.length, 3, scale.join('\n'));
 		assert.ok(p.some((m) => /rounded-\[6px\]/.test(m)));
 		assert.ok(p.some((m) => /ring-\[3px\]/.test(m)));
 		assert.ok(p.some((m) => /`shadow-md`/.test(m)));

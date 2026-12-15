@@ -25,6 +25,13 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 // button before it shoots. Both pages paint the same palette (indaco, the demo deck's theme).
 
 const REPO = path.resolve(process.cwd(), '..');
+
+// Compare CODE, not the renderer's text mode. A hosted runner's Chromium draws LCD (subpixel, colored-fringe) text
+// in an uncomposited layer and grayscale text in a composited one, so the Studio's buttons and the player's (which
+// sit in a fixed, composited host here) came out in two different antialiasing modes on CI with identical glyphs:
+// 3-5% of every text pair differed (run 49442530426). Grayscale everywhere, and fractional glyph advances as the
+// player-parity project pins them (playwright.config.ts), take the machine's text settings out of the comparison.
+test.use({ launchOptions: { args: ['--disable-lcd-text', '--font-render-hinting=none'] } });
 const PALETTE = 'indaco';
 // A pixel differs when a channel moves by more than this (of 255): absorbs glyph-edge antialiasing between
 // two documents, never a changed fill, border, radius or ring (each moves whole runs of pixels by far more).

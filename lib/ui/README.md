@@ -39,8 +39,11 @@ Two checks, one for each way the two hosts can come apart.
      fallback counts as a literal. Every bar and nav `<button>` carries `class="lx-ctl"`.
    - `ui/button.tsx`, `ui/dropdown-menu.tsx` and `ui/toolbar.tsx` use no arbitrary-value class
      with a literal (`rounded-[6px]`), no Tailwind scale for an owned value (`shadow-md`,
-     `ring-3`, `opacity-50`), and no hex.
-   - `tailwind.css` imports the tokens and maps each owned theme key to its token, exactly.
+     `ring-3`, `opacity-50`, `bg-primary/90`), and no hex. Spacing steps (`h-8`, `px-3`) are allowed:
+     Tailwind's spacing unit is the layer's (`--spacing: var(--ctl-space)`), and the parity spec pins
+     each step to its `--ctl-h*` / `--ctl-pad-x*` token.
+   - `tailwind.css` imports the tokens and maps each owned theme key to its token, exactly, its
+     spacing unit included.
    - The table below lists every Radix data attribute and `--radix-*` property each `ui/` component
      keys on (next section).
 2. **The two renders must match** (`docs/e2e/control-parity.spec.ts`, `@smoke`, so it runs on

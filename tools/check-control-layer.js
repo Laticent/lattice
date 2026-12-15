@@ -123,9 +123,10 @@ function playerProblems(source) {
 
 /** 3. A Studio ui component's source. */
 const STUDIO_LITERAL = /(?:^|[\s"'`:])((?:rounded|text|leading|font|h|w|size|min-w|min-h|max-w|p|px|py|pt|pb|pl|pr|gap|ring|shadow|bg|border|outline|opacity)-\[([^\]]+)\])/g;
-// Tailwind's own scale for a value the layer owns: a shadow, a ring width, an opacity, a control size or spacing
-// step, and an opacity mix of a layer role (`bg-primary/90`, `ring-ring/50`).
-const STUDIO_SCALE = /(?:^|[\s"'`:])((?:shadow-(?:2xs|xs|sm|md|lg|xl|2xl))|(?:ring-\d+)|(?:opacity-\d+)|(?:(?:h|size|min-h|min-w|p|px|py|pl|pr|gap)-\d+(?:\.\d+)?)|(?:(?:bg|ring|border|text)-(?:primary|accent|input|ring|background|foreground|border|popover|secondary|muted)\/\d+))(?=[\s"'`]|$)/g;
+// Tailwind's own scale for a value the layer owns: a shadow, a ring width, an opacity, and an opacity mix of a layer
+// role (`bg-primary/90`, `ring-ring/50`). Spacing steps (`h-8`, `gap-2`) pass: Tailwind's spacing unit is the layer's
+// (`--spacing` in TAILWIND_MAP).
+const STUDIO_SCALE = /(?:^|[\s"'`:])((?:shadow-(?:2xs|xs|sm|md|lg|xl|2xl))|(?:ring-\d+)|(?:opacity-\d+)|(?:(?:bg|ring|border|text)-(?:primary|accent|input|ring|background|foreground|border|popover|secondary|muted)\/\d+))(?=[\s"'`]|$)/g;
 // Comments are prose, not classes: a `#4109` issue reference is not a hex color, a `was shadow-md` note not a class.
 const stripCodeComments = (src) => src.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, ' ').replace(/(^|[^:"'`])\/\/[^\n]*/g, '$1');
 function studioProblems(file, raw) {
@@ -141,6 +142,7 @@ function studioProblems(file, raw) {
 
 /** The Tailwind theme keys the layer owns, and the token each must read. */
 const TAILWIND_MAP = {
+	'--spacing': '--ctl-space',
 	'--radius': '--ctl-radius',
 	'--lx-ui-accent': '--ctl-hover',
 	'--color-ring': '--ctl-ring-edge',
