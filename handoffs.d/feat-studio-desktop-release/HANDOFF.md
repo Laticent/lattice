@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: feat-studio-desktop-release
 state: working
-updated: 2026-12-15T04:42:38Z
+updated: 2026-12-15T04:44:36Z
 budget: 3 agent runs (Opus)
 goal: "#4138's Linux print produces the owner's signed-off print design for all 12 cases"
 waits_on: "owner — scope (A) all 12 cases in #4138, or (B) ship #4138 then a 2-up/4-up PR"
@@ -25,12 +25,12 @@ Still off-design: 1-up, 2-up and 4-up without notes (plain slides, no title head
 - Scope (A) or (B): sent to the command center, 2026-12-15 04:15Z.
 
 ## Next steps, in order
-1. **P1 · Build the designed grid for the cases the owner picks**
-   - why: the owner rejected the print renders; the signed-off design is the target
-   - where: docs/src/components/studio/export/handout-layout.mjs, handout-pdf.mjs, PrintOptionsPanel.tsx
-   - done when: every picked matrix case prints the design through the Linux print path
-   - evidence: Linux-app print-to-PDF renders, design above output, light and dark
-   - verify: the owner signs off the renders; then card
+1. **P1 · Build the designed print grid**
+   - why: owner rejected the print renders
+   - where: studio/export handout-layout, handout-pdf
+   - done when: picked cases print the design
+   - evidence: Linux print-to-PDF, light and dark
+   - verify: owner signs off the renders
 
 ## Gotchas met
 - The regex-census-recheck pre-commit hook needs `npm ci --prefix tools/recheck --omit=optional --ignore-scripts` first.
