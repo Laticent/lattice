@@ -320,7 +320,7 @@ export function __clearPendingNotices() {
 	publishNotices();
 }
 
-export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. */ onCreateDeck?: (title: string, markdown: string) => string | null; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null }) {
+export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. A promise when the Studio must ask first (leaving a live session): it settles once that question is answered. */ onCreateDeck?: (title: string, markdown: string) => string | null | Promise<string | null>; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null }) {
 	const [messages, setMessages] = React.useState<ChatMessage[]>(() => loadChat(deckId));
 	// The deck whose stored thread `messages` was loaded from (chat-store.ts reads IndexedDB after the
 	// first render). Until it is this deck, nothing is saved and nothing is sent: the thread on screen
@@ -1120,8 +1120,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// THE CONFIRM FOR AN ACT. Only this press creates the deck; the model queued it and cannot press
 	// it. The conversation follows the author to the new deck: it is saved under the new deck's id
 	// before the shell switches, so the next turn continues the same thread there.
-	const answerAction = (idx: number, yes: boolean) => {
-		if (busy || compacting || !ready) return;
+	// One press at a time: while the Studio asks about leaving a live session, a second press must not make a second deck.
+	const creating = React.useRef(false);
+	const answerAction = async (idx: number, yes: boolean) => {
+		if (busy || compacting || !ready || creating.current) return;
 		const m = messages[idx];
 		if (!m?.action || m.action.state) return;
 		// Once answered the card keeps only what it shows: the Markdown is dropped, so a thread does
@@ -1132,10 +1134,13 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			return;
 		}
 		let id: string | null = null;
+		creating.current = true;
 		try {
-			id = onCreateDeck?.(m.action.title, m.action.markdown) ?? null;
+			id = (await onCreateDeck?.(m.action.title, m.action.markdown)) ?? null;
 		} catch {
 			id = null;
+		} finally {
+			creating.current = false;
 		}
 		if (!id) {
 			raiseNotice(deckId, 'error', 'The new deck could not be created.');
@@ -1210,7 +1215,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 								<AssistantBody text={m.content} streaming={false} />
 							</div>
 							<ChatActivityRow activity={m.activity} hasTrace={!!m.trace} onOpen={() => setTraceIdx(i)} />
-							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={busy || compacting || !onCreateDeck} onAnswer={(yes) => answerAction(i, yes)} /> : null}
+							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={busy || compacting || !onCreateDeck} onAnswer={(yes) => void answerAction(i, yes)} /> : null}
 							{m.proposed?.length ? (
 								(() => {
 									const states = reconcile(source, m.proposed, rowStates(m));

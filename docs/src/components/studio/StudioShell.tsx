@@ -143,6 +143,7 @@ import { doneLessons, markOffered, wasOffered } from './lessons/progress';
 import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES } from './library/reserved-names';
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
+import { afterLeaveAsk } from './live/leave-ask';
 import { liveColor } from './live/live-model';
 import { liveSourceBridge } from './live/live-source-bridge';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
@@ -3486,12 +3487,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// LEAVING A LIVE SESSION ASKS IN THE STUDIO'S OWN DIALOG, with a button named for the act (design/editorial.md §Studio
 	// buttons that commit): it affects other people and cannot be undone. True when the caller may go on now; false when the
 	// question is up, and a yes ends or leaves the session, then runs `retry`, the same action again.
-	const [leaveAsk, setLeaveAsk] = React.useState<{ q: { title: string; body: string; verb: string }; retry: () => void } | null>(null);
-	function mayLeave(retry: () => void): boolean {
+	// `cancel`: what a "no" runs, for a caller that waits on the answer (the chat's Create).
+	const [leaveAsk, setLeaveAsk] = React.useState<{ q: { title: string; body: string; verb: string }; retry: () => void; cancel?: () => void } | null>(null);
+	function mayLeave(retry: () => void, cancel?: () => void): boolean {
 		const q = live.leaveQuestion();
 		if (!q) return true;
-		setLeaveAsk({ q, retry });
+		setLeaveAsk({ q, retry, cancel });
 		return false;
+	}
+	// The chat's Create waits for the answer, so its card says "created" or nothing, never "could not be created" while
+	// the question is still up: the id once the deck exists, null on Cancel.
+	function createDeckFromChat(title: string, md: string): Promise<string | null> {
+		return afterLeaveAsk(mayLeave, () => openImportedDeck(md, title, undefined, true, 'Created'));
 	}
 	function loadDeck(d: StudioDeck) {
 		if (d.id !== deck.id && !mayLeave(() => loadDeck(d))) return;
@@ -3845,7 +3852,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// RENAME IS AN INLINE FIELD (design/editorial.md §Studio buttons that commit): the switcher's title becomes a field
 	// holding that raw title. Enter or a tap elsewhere keeps it, Escape puts the old name back and writes nothing. It was a
 	// browser prompt, whose OK named nothing. The rename writes the deck's text, so Undo takes it back.
-	const [renaming, setRenaming] = React.useState<{ text: string; where: string } | null>(null);
+	const [renaming, setRenaming] = React.useState<{ text: string; was: string; where: string } | null>(null);
 	const renameDone = React.useRef(false);
 	const renamePrompt = () => {
 		const cur = resolveTitle(source);
@@ -3858,14 +3865,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// The menu closing must not hand focus back to the switcher: the field takes it.
 		keepMenuFocusRef.current = true;
 		renameDone.current = false;
-		setRenaming({ text: cur?.text ?? deckTitle, where });
+		const start = cur?.text ?? deckTitle;
+		setRenaming({ text: start, was: start, where });
 	};
 	const finishRename = (keep: boolean, refocus: boolean) => {
 		if (renameDone.current || !renaming) return;
 		renameDone.current = true;
 		const t = renaming.text;
 		setRenaming(null);
-		if (keep) renameActiveDeck(t);
+		// Unchanged is not a rename: a deck with no title would otherwise store its shown name as a label, and say so.
+		if (keep && t.trim() !== renaming.was.trim()) renameActiveDeck(t);
 		if (refocus) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-demo="deck-switcher"]')?.focus());
 	};
 	// A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit): the deck leaves the
@@ -7345,7 +7354,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
 		<PanelLoader panel={chatPanel} shell={(body) => <ChatShell aiReady={ai.ready} deckId={deck.id}>{body}</ChatShell>}>
-			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={(t, md) => openImportedDeck(md, t, undefined, false, 'Created')} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} />}
+			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} />}
 		</PanelLoader>
 	);
 
@@ -9447,14 +9456,29 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				) : (
 					deckSwitcher
 				)}
-				<Dialog open={!!leaveAsk} onOpenChange={(o) => { if (!o) setLeaveAsk(null); }}>
+				<Dialog
+					open={!!leaveAsk}
+					onOpenChange={(o) => {
+						if (o) return;
+						leaveAsk?.cancel?.();
+						setLeaveAsk(null);
+					}}
+				>
 					<DialogContent alert data-live-leave>
 						<DialogHeader>
 							<DialogTitle>{leaveAsk?.q.title}</DialogTitle>
 							<DialogDescription>{leaveAsk?.q.body}</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
-							<Button variant="outline" onClick={() => setLeaveAsk(null)}>Cancel</Button>
+							<Button
+								variant="outline"
+								onClick={() => {
+									leaveAsk?.cancel?.();
+									setLeaveAsk(null);
+								}}
+							>
+								Cancel
+							</Button>
 							<Button
 								variant="destructive"
 								onClick={() => {
