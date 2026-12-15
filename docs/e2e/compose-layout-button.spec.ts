@@ -188,59 +188,38 @@ test('@crosswidth @webkit-phone @gecko each layout preview fits inside its frame
 	for (const [i, px] of overflow.entries()) expect(px, `preview ${i + 1} is wider than its frame`).toBeLessThanOrEqual(0.5);
 });
 
-// THE TITLE FIELD (lente §3.4; moved into this menu from a row on each slide's top edge, owner 2026-12-13). Slide 1 has no
-// heading, so the menu offers a title: the guess, tagged, written only when the author confirms it, into the slide's record.
-test('@crosswidth @webkit-phone @gecko a slide with no heading names itself in the menu, and a close keeps typed words', async ({ page }) => {
-	await openDeck(page);
-	await ghost(page, 0).click();
-	const field = menu(page).getByRole('textbox', { name: 'Title' });
-	// The guess comes from the lint core, loaded on demand; nothing is written for it.
-	await expect(field).not.toHaveValue('', { timeout: 20_000 });
-	await expect(menu(page).getByText('Guess', { exact: true })).toBeVisible();
-	expect(await deckSource(page)).not.toContain('title=');
-	await field.fill('The whole idea');
-	await field.press('Enter');
-	await expect.poll(() => deckSource(page)).toContain('title=The whole idea');
-	expect(await deckSource(page)).toContain('layout=big-number');
-	await expect(menu(page).getByText('Guess', { exact: true })).toHaveCount(0);
-	// Typed, then closed with Done: the close writes the words and says so, with one Undo.
-	await field.fill('One idea');
-	await menu(page).getByRole('button', { name: 'Done' }).click();
-	await expect(menu(page)).toBeHidden();
-	await expect.poll(() => deckSource(page)).toContain('title=One idea');
-	await pressNotice(page, /^Slide 1 is titled “One idea”\.$/);
-	await expect.poll(() => deckSource(page)).not.toContain('title=');
-	// A slide with a heading shows no field: its heading is its title.
-	await ghost(page, 2).click();
-	await expect(menu(page).getByRole('button', { name: 'Done' })).toBeVisible();
-	await expect(menu(page).getByRole('textbox', { name: 'Title' })).toHaveCount(0);
-});
+// THE SLIDE'S TITLE WHEN IT IS NOT SHOWN (design/editorial.md §One title per slide, one heading per pane). Slide 1 draws no
+// title, so Compose shows one in the spot a drawn title would take, "Title · not shown": the fill rule's suggestion (its
+// eyebrow), never written until the author types. The layout menu holds choices only. The same on phone and desktop.
+const notShown = (page: Page) => page.getByRole('textbox', { name: 'Title · not shown' });
 
-// THE TITLE FIELD WITH A KEYBOARD UP, on a phone. The menu is the Studio's standard sheet, which lifts and shortens itself by
-// the keyboard (`--kb`, `--vvh`, ui/panel.tsx) while a text field in it has focus. No runner raises iOS's software keyboard
-// (engineering/gotchas/studio-playground.md, "The iOS Simulator's WebDriver taps never raise the software keyboard"), so the
-// keyboard's height is set by hand, as export-filenames.spec.ts does: the field and Done stay above it.
-test('@mobile @webkit-phone a phone typing a title keeps the field and Done above the keyboard', async ({ page }) => {
+test('@crosswidth @webkit-phone @gecko a slide that draws no title is titled inline in Compose, never in the menu', async ({ page }) => {
 	await openDeck(page);
-	await ghost(page, 0).click();
-	const field = menu(page).getByRole('textbox', { name: 'Title' });
-	await expect(field).not.toHaveValue('', { timeout: 20_000 });
+	// One field: slides 2 and 3 draw their `##`, which is their title.
+	await expect(notShown(page)).toHaveCount(1);
+	const field = notShown(page);
+	await expect(page.locator('.cs-slide').nth(0).locator('.cs-slide-title')).toHaveCount(1);
+	// The suggestion comes from the lint core, loaded on demand; nothing is written for it.
+	await expect(field).toHaveValue('The whole idea', { timeout: 20_000 });
+	await expect(page.locator('.cs-slide-title[data-guess]')).toHaveCount(1);
 	await field.click();
-	await expect(field).toBeFocused();
-	const kb = 320;
-	await page.evaluate((k) => {
-		document.documentElement.style.setProperty('--kb', `${k}px`);
-		document.documentElement.style.setProperty('--vvh', `${window.innerHeight - k}px`);
-	}, kb);
-	const visibleBottom = (page.viewportSize()?.height ?? 0) - kb;
-	const done = menu(page).getByRole('button', { name: 'Done' });
-	// The sheet answers to the focused field: it is lifted to the keyboard's top, not left underneath it.
-	await expect.poll(async () => { const b = await menu(page).boundingBox(); return b ? Math.round(b.y + b.height) : Number.POSITIVE_INFINITY; }, { message: 'the sheet stayed under the keyboard' }).toBeLessThanOrEqual(visibleBottom + 1);
-	for (const [name, el] of [['the Title field', field], ['Done', done]] as const) {
-		await expect.poll(async () => (await el.boundingBox())?.y ?? -1, { message: `${name} is above the top of the screen` }).toBeGreaterThanOrEqual(0);
-		await expect.poll(async () => { const b = await el.boundingBox(); return b ? b.y + b.height : Number.POSITIVE_INFINITY; }, { message: `${name} is under the keyboard` }).toBeLessThanOrEqual(visibleBottom);
-	}
-	// Typed with the keyboard up: it lands live, before any close.
-	await field.fill('A whole new idea');
-	await expect.poll(() => deckSource(page)).toContain('title=A whole new idea');
+	await field.press('Tab');
+	expect(await deckSource(page)).not.toContain('title=');
+	// Typed: written into the slide's record after a pause, the layout kept.
+	await field.fill('One idea and no boxes');
+	await expect.poll(() => deckSource(page)).toContain('title=One idea and no boxes');
+	expect(await deckSource(page)).toContain('layout=big-number');
+	await expect(page.locator('.cs-slide-title[data-guess]')).toHaveCount(0);
+	// Escape puts back what the field held when it took focus.
+	await field.press('Enter');
+	await field.click();
+	await field.fill('Something else');
+	await field.press('Escape');
+	await expect(field).toHaveValue('One idea and no boxes');
+	await expect.poll(() => deckSource(page)).toContain('title=One idea and no boxes');
+	expect(await deckSource(page)).not.toContain('Something else');
+	// The layout menu holds choices only: no title field in it.
+	await ghost(page, 0).click();
+	await expect(menu(page).getByRole('button', { name: 'Done' })).toBeVisible();
+	await expect(menu(page).getByRole('textbox')).toHaveCount(0);
 });

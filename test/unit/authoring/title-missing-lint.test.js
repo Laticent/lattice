@@ -159,3 +159,33 @@ test('a slide whose heading an unterminated comment swallowed reports the commen
   assert.equal(lint(src).length, 0);
   assert.ok(lintTextWith(src, vocab).some((f) => f.rule === 'unterminated-comment'));
 });
+
+test("a pane's ### is that pane's heading, never the slide's title", () => {
+  // One slide, one title: its own heading above the panes (design/editorial.md §One title per slide, one heading per pane).
+  const panesOnly = '<!-- @meta{columns} -->\n\n### Before\n\n- 1,240 tickets\n\n### After\n\n- 610 tickets';
+  const f = lint(deck(panesOnly));
+  assert.deepEqual(f.map((x) => [x.slide, x.pane ?? null]), [[1, null]]);
+  // The suggestion never takes a pane's words: the slide has none of its own, so the last step names it.
+  assert.equal(f[0].guess, 'Columns · slide 1');
+  // A heading above the panes is the slide's title, and clears it.
+  assert.equal(lint(deck(`<!-- @meta{columns} -->\n\n## Tickets halved\n\n### Before\n\n- 1,240\n\n### After\n\n- 610`)).length, 0);
+});
+
+test('the last fill step names the component and the slide, so an offer always exists', () => {
+  const { titleFallback } = core;
+  assert.equal(titleFallback('big-number', 7), 'Big number · slide 7');
+  assert.equal(titleFallback('chart', 3, 1), 'Chart · slide 3, pane 2');
+  assert.equal(titleFallback('', 2), 'Slide · slide 2');
+  // No good candidate (a fence has no words): the fallback is the offer.
+  assert.equal(titleGuess('```mermaid\nflowchart LR\n  A --> B\n```', { fallback: 'Diagram · slide 4' }), 'Diagram · slide 4');
+  // A good candidate still wins over it.
+  assert.equal(titleGuess('> Short.\n\n— Jane Doe', { layout: 'quote', fallback: 'Quote · slide 1' }), 'Jane Doe');
+  // Every untitled slide and pane in a deck now carries an offer.
+  const fence = '<!-- @meta{layout=diagram} -->\n\n```mermaid\nflowchart LR\n  A --> B\n```';
+  const f = lint(deck('## Titled', fence));
+  assert.equal(f[0].guess, 'Diagram · slide 2');
+});
+
+test("the opening words drop a heading's # marks", () => {
+  assert.equal(titleGuess('#### Small print\n\nBody.'), 'Small print');
+});

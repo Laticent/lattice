@@ -656,7 +656,7 @@ function paneBar(view: EditorView, getPos: () => number | undefined, info: { dir
 		const add = document.createElement('button');
 		add.type = 'button';
 		add.className = 'cs-pane-add-title';
-		add.textContent = 'Add title';
+		add.textContent = 'Add heading';
 		add.addEventListener('mousedown', (e) => e.preventDefault());
 		add.addEventListener('click', (e) => {
 			e.preventDefault();
@@ -698,7 +698,7 @@ function panePlugin(getOpen: () => ((getPos: () => number | undefined, paneIndex
 						if (pane.marker !== null) decos.push(Decoration.node(at(pane.marker), at(pane.marker) + slide.child(pane.marker).nodeSize, { class: 'cs-pane-marker' }));
 						if (pane.title !== null) {
 							const hidden = pane.mods.includes('no-title');
-							decos.push(Decoration.node(at(pane.title), at(pane.title) + slide.child(pane.title).nodeSize, { class: 'cs-pane-title', 'data-pane-label': hidden ? 'Title · hidden on the slide' : 'Title' }));
+							decos.push(Decoration.node(at(pane.title), at(pane.title) + slide.child(pane.title).nodeSize, { class: 'cs-pane-title', 'data-pane-label': hidden ? 'Heading · hidden on the slide' : 'Heading' }));
 						}
 					}
 				});
@@ -775,6 +775,192 @@ const loadTitleCore = () =>
 			titleCoreLoading = null;
 			return null;
 		}));
+
+// THE SLIDE'S TITLE WHEN IT IS NOT SHOWN (design/editorial.md §One title per slide, one heading per pane). Every slide has
+// one title. Most draw it: their `##`, edited where it is drawn. A slide that draws none (a quote, a big number, a contact
+// card, a pull quote, any named component) keeps it in its record, `title=`, and Compose shows it in the spot a drawn title would take: a field in
+// the pane heading's own frame (`.cs-pane-title`), dashed because the room never sees it, labeled "Title · not shown". It is
+// edited there, never in a menu (owner, 2026-12-14). A plain `content` slide takes its title as a typed `##` and shows none,
+// so a blank deck's first letter does not move (docs/e2e/compose-empty-deck.spec.ts). A slide with no record title shows the fill rule's suggestion
+// (lib/authoring/slide-titles.js `titleGuess`), marked as one and never written until the author types.
+const slideTitleKey = new PluginKey<DecorationSet>('cs-slide-title');
+/** How long the field waits after the last key before it writes: one write per pause, not one per letter. */
+const TITLE_PAUSE_MS = 500;
+
+/** Whether `slide` draws a title of its own: a heading above its panes (a pane's `###` is that pane's heading). */
+function drawsTitle(slide: PMNode): boolean {
+	const info = slidePanes(slide);
+	const end = info ? Math.min(...info.panes.map((p) => p.marker ?? p.anchor)) : slide.childCount;
+	let found = false;
+	for (let i = 0; i < end && !found; i++) {
+		slide.child(i).descendants((n) => {
+			if (n.type.name === 'heading') found = true;
+			return !found;
+		});
+		if (slide.child(i).type.name === 'heading') found = true;
+	}
+	return found;
+}
+
+/** Whether `slide` holds anything but empty lines: an empty slide (a blank deck's first) shows no title field. */
+const hasContent = (slide: PMNode) => {
+	let any = false;
+	slide.forEach((n) => {
+		if (!(n.type.name === 'paragraph' && n.content.size === 0)) any = true;
+	});
+	return any;
+};
+
+/** The slide's recorded title (`title=` in its record), '' when it has none. */
+const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
+
+/** The fill rule's suggestion for `slide`, slide number `n`, or null while the lint core loads (it is 256 KB). */
+function suggestedTitle(slide: PMNode, n: number): string | null {
+	if (!titleCore) return null;
+	const layout = slideComponent(slide);
+	// A pane slide's suggestion comes from its own text above the panes, never a pane's (lib/authoring/slide-titles.js).
+	const info = slidePanes(slide);
+	let text = slide;
+	if (info) {
+		const end = Math.min(...info.panes.map((p) => p.marker ?? p.anchor));
+		let size = 0;
+		for (let i = 0; i < end; i++) size += slide.child(i).nodeSize;
+		text = slide.copy(slide.content.cut(0, size));
+	}
+	return titleCore.titleGuess(serializeSlideNode(text), { layout, fallback: titleCore.titleFallback?.(layout, n) ?? null }) || null;
+}
+
+/** Write `title` into slide `index`'s record ('' takes it out), one history step. False when nothing changed. */
+async function writeSlideTitle(view: EditorView, index: number, title: string): Promise<boolean> {
+	// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
+	const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
+	if (!writer || view.isDestroyed || index < 0 || index >= view.state.doc.childCount) return false;
+	const node = view.state.doc.child(index);
+	if (layoutBlocker(node)) return false;
+	const directives = writer.retitleDirectives((node.attrs.directives as string[]) || [], title);
+	if (!directives) return false;
+	let pos = 0;
+	for (let i = 0; i < index; i++) pos += view.state.doc.child(i).nodeSize;
+	view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Slide title'));
+	return true;
+}
+
+type TitleField = HTMLElement & { refresh?: () => void };
+
+function slideTitleField(view: EditorView, getPos: () => number | undefined): TitleField {
+	const box: TitleField = document.createElement('div');
+	box.className = 'cs-slide-title';
+	box.contentEditable = 'false';
+	const id = `cs-slide-title-${Math.random().toString(36).slice(2, 9)}`;
+	const label = document.createElement('label');
+	label.className = 'cs-slide-title-label';
+	label.htmlFor = id;
+	label.textContent = 'Title · not shown';
+	const input = document.createElement('input');
+	input.type = 'text';
+	input.id = id;
+	input.className = 'cs-slide-title-input';
+	input.placeholder = "Write the slide's point as a sentence";
+	input.spellcheck = true;
+	input.setAttribute('aria-describedby', `${id}-note`);
+	const tag = document.createElement('span');
+	tag.className = 'cs-slide-title-tag';
+	tag.textContent = 'Suggested';
+	const note = document.createElement('span');
+	note.id = `${id}-note`;
+	note.className = 'sr-only';
+	note.textContent = 'Not on the slide. The outline and a lens read it.';
+	box.append(label, input, tag, note);
+
+	const indexOf = () => {
+		const at = getPos();
+		return at === undefined ? -1 : view.state.doc.resolve(at).index(0);
+	};
+	const slideAt = (i: number) => (i >= 0 && i < view.state.doc.childCount ? view.state.doc.child(i) : null);
+	// What the field shows: the recorded title, else the suggestion (marked, and never written until the author types).
+	let recorded = '';
+	const show = () => {
+		const i = indexOf();
+		const slide = slideAt(i);
+		if (!slide) return;
+		recorded = recordedTitle(slide);
+		const guess = recorded ? null : suggestedTitle(slide, i + 1);
+		input.value = recorded || guess || '';
+		box.toggleAttribute('data-guess', !recorded && !!guess);
+		if (!recorded && !guess && !titleCore) void loadTitleCore().then(() => box.isConnected && document.activeElement !== input && show());
+	};
+	box.refresh = () => {
+		if (document.activeElement !== input) show();
+	};
+	let pause: ReturnType<typeof setTimeout> | null = null;
+	let atFocus = '';
+	const write = () => {
+		if (pause) clearTimeout(pause);
+		pause = null;
+		if (box.hasAttribute('data-guess')) return;
+		const words = input.value.replace(/\s+/g, ' ').trim();
+		if (words === recorded) return;
+		recorded = words;
+		void writeSlideTitle(view, indexOf(), words);
+	};
+	input.addEventListener('focus', () => {
+		atFocus = recorded;
+	});
+	input.addEventListener('input', () => {
+		box.removeAttribute('data-guess');
+		if (pause) clearTimeout(pause);
+		pause = setTimeout(write, TITLE_PAUSE_MS);
+	});
+	input.addEventListener('blur', () => {
+		write();
+		show();
+	});
+	input.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			input.blur();
+		} else if (e.key === 'Escape') {
+			// Escape puts back what the field held when it took focus.
+			e.preventDefault();
+			e.stopPropagation();
+			if (pause) clearTimeout(pause);
+			pause = null;
+			input.value = atFocus;
+			box.removeAttribute('data-guess');
+			write();
+			input.blur();
+		}
+	});
+	show();
+	return box;
+}
+
+function slideTitlePlugin() {
+	return new Plugin({
+		key: slideTitleKey,
+		props: {
+			decorations(state) {
+				const decos: Decoration[] = [];
+				state.doc.forEach((slide, slidePos) => {
+					if (slide.attrs.locked || layoutBlocker(slide) || drawsTitle(slide) || !hasContent(slide)) return;
+					// A plain slide takes its title as a typed `##`, in place: it shows a field only once it holds a recorded title.
+					// So a blank deck's first letter moves nothing (docs/e2e/compose-empty-deck.spec.ts).
+					if (slideComponent(slide) === 'content' && !recordedTitle(slide)) return;
+					decos.push(Decoration.widget(slidePos + 1, (view, getPos) => slideTitleField(view, getPos), { side: -1, key: 'slide-title', stopEvent: () => true, ignoreSelection: true }));
+				});
+				return DecorationSet.create(state.doc, decos);
+			},
+		},
+		view() {
+			return {
+				// A write, an Undo or an outside edit changes the record: every field the author is not typing in shows it again.
+				update(view) {
+					for (const el of view.dom.querySelectorAll<TitleField>('.cs-slide-title')) el.refresh?.();
+				},
+			};
+		},
+	});
+}
 
 class SlideView {
 	dom: HTMLElement;
@@ -2517,6 +2703,7 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// A refused pane-merging edit says why, as one status pill (lib/notify.ts), rather than doing nothing.
 		paneMarkerGuard((reason) => notify(reason)),
 		panePlugin(getPaneOpen),
+		slideTitlePlugin(),
 		collapsePlugin(),
 		activeSlidePlugin(),
 		changeFlashPlugin({ onClear: onFlashClear }),
@@ -3099,37 +3286,19 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			};
 			const first = read();
 			if (!first) return null;
-			let heading = false;
-			first.descendants((n) => {
-				if (n.type.name === 'heading') heading = true;
-				return !heading;
-			});
-			if (heading) return { heading, recorded: '', guess: null };
-			// The menu is about to show a title field: fetch the writer now, so a Save or a close writes at once (./title-writer).
-			if (!titleWriter) void loadTitleWriter().then((w) => (titleWriter ??= w));
-			const recorded = String(readMetaField(((first.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
-			if (recorded) return { heading, recorded, guess: null };
-			// The guess comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide again once
-			// it has loaded, since the author may have typed meanwhile.
-			const core = titleCore ?? (await loadTitleCore());
+			if (drawsTitle(first)) return { heading: true, recorded: '', guess: null };
+			const recorded = recordedTitle(first);
+			if (recorded) return { heading: false, recorded, guess: null };
+			// The suggestion comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide
+			// again once it has loaded, since the author may have typed meanwhile.
+			if (!titleCore) await loadTitleCore();
 			const slide = read();
 			if (!slide) return null;
-			return { heading, recorded, guess: core ? core.titleGuess(serializeSlideNode(slide), { layout: slideComponent(slide) }) || null : null };
+			return { heading: false, recorded, guess: suggestedTitle(slide, index + 1) };
 		},
 		async setTitle(index: number, title: string) {
-			// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is read: nothing stale is written back.
-			const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
 			const v = viewRef.current;
-			if (!writer || !v || index < 0 || index >= v.state.doc.childCount) return false;
-			const node = v.state.doc.child(index);
-			if (layoutBlocker(node)) return false;
-			// '' takes the title back out (the title field's Escape, on a slide that had none).
-			const directives = writer.retitleDirectives((node.attrs.directives as string[]) || [], title);
-			if (!directives) return false;
-			let pos = 0;
-			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
-			v.dispatch(v.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Name slide'));
-			return true;
+			return v ? writeSlideTitle(v, index, title) : false;
 		},
 		applyHistory(text: string) {
 			const v = viewRef.current;
@@ -4363,6 +4532,16 @@ function ComposeStyles() {
 			.cs-host .cs-pane-marker{display:none}
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
 			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			/* A slide's title that is not shown: the pane heading's frame (above), dashed because the room never sees it, with room
+			   above it so it does not sit against the slide's pill menu. */
+			.cs-host .cs-slide-title{position:relative;display:flex;align-items:center;gap:8px;margin:14px 0 .6em;padding:17px 10px 6px;border:1px dashed var(--text-muted,#6b7f9a);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-family:var(--font-sans,system-ui,sans-serif)}
+			.cs-host .cs-slide-title-label{position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			.cs-host .cs-slide-title-input{flex:1;min-width:0;padding:0;border:0;outline:0;background:transparent;color:var(--text-heading,inherit);font:inherit;font-size:1rem;font-weight:600;line-height:1.35}
+			.cs-host .cs-slide-title-input::placeholder{color:var(--text-muted,#6b7f9a);font-weight:500}
+			.cs-host .cs-slide-title:focus-within{border-color:var(--accent,#2563eb)}
+			.cs-host .cs-slide-title[data-guess] .cs-slide-title-input{color:var(--text-muted,#6b7f9a)}
+			.cs-host .cs-slide-title-tag{display:none;flex:none;padding:1px 8px;border-radius:999px;background:var(--accent-soft,#e8efff);color:var(--accent,#2563eb);font-size:10px;font-weight:600}
+			.cs-host .cs-slide-title[data-guess] .cs-slide-title-tag{display:inline-block}
 			/* eyebrow / subtitle: an inline-code-only paragraph reads as a mono label */
 			/* The kicker: a line that is one code span. The caret drawn outside the box (lib/compose/code-edge.ts) and ProseMirror's
 			   separator and trailing break after it are not content, so they do not end the match (:only-child would). */
