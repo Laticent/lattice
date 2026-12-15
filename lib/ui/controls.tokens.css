@@ -1,0 +1,109 @@
+/* lib/ui/controls.tokens.css — THE ONE SOURCE for how a UI control looks.
+ *
+ * Read by both hosts, never copied:
+ *   - the Studio (docs/src/styles/tailwind.css imports this file; the Tailwind theme and the
+ *     ui/ components' classes read these names), and
+ *   - the exported player (tools/build-controls.js inlines these values into
+ *     lib/ui/controls.generated.mjs, which lib/export/player-core.mjs embeds).
+ *
+ * Palette-blind: every color is derived from a palette role (--bg, --bg-alt, --border, --accent,
+ * --on-accent, --text-*), which the theme supplies. Geometry, type and motion are structural and
+ * live here as plain values. Each value is the one the Studio shipped before this layer existed
+ * (Tailwind 4 defaults plus our `--radius`), so the Studio renders byte-for-byte as it did.
+ *
+ * A value this file owns may not be written anywhere else in Studio ui/ or player control CSS:
+ * `checkControlLayer` in tools/check-ownership.js fails the build if it is. Contract, the Radix
+ * attributes the styles depend on and the drift check: lib/ui/README.md. */
+:root {
+	/* Geometry. --ctl-space is Tailwind's spacing unit; sizes are whole steps of it. */
+	--ctl-space: 0.25rem;
+	--ctl-radius: 0.5rem;
+	--ctl-radius-sm: calc(var(--ctl-radius) - 4px);
+	--ctl-radius-md: calc(var(--ctl-radius) - 2px);
+	--ctl-radius-lg: var(--ctl-radius);
+	--ctl-radius-xl: calc(var(--ctl-radius) + 4px);
+	--ctl-radius-full: 9999px;
+	--ctl-h: calc(var(--ctl-space) * 9);
+	--ctl-h-xs: calc(var(--ctl-space) * 6);
+	--ctl-h-sm: calc(var(--ctl-space) * 8);
+	--ctl-h-lg: calc(var(--ctl-space) * 10);
+	--ctl-pad-x: calc(var(--ctl-space) * 4);
+	--ctl-pad-x-xs: calc(var(--ctl-space) * 2);
+	--ctl-pad-x-sm: calc(var(--ctl-space) * 3);
+	--ctl-pad-x-lg: calc(var(--ctl-space) * 6);
+	/* Inline padding when a button leads with an icon (Studio's `has-[>svg]:px-*`). */
+	--ctl-pad-x-icon: calc(var(--ctl-space) * 3);
+	--ctl-pad-x-icon-xs: calc(var(--ctl-space) * 1.5);
+	--ctl-pad-x-icon-sm: calc(var(--ctl-space) * 2.5);
+	--ctl-pad-x-icon-lg: calc(var(--ctl-space) * 4);
+	--ctl-gap: calc(var(--ctl-space) * 2);
+	--ctl-gap-xs: calc(var(--ctl-space) * 1);
+	--ctl-gap-sm: calc(var(--ctl-space) * 1.5);
+	--ctl-icon: calc(var(--ctl-space) * 4);
+	--ctl-icon-xs: calc(var(--ctl-space) * 3);
+	/* A menu row's check or radio indicator box, and the radio's dot. */
+	--ctl-indicator: calc(var(--ctl-space) * 3.5);
+	--ctl-indicator-dot: calc(var(--ctl-space) * 2);
+
+	/* Type. The face is the engine's body face; at :root it is always the house sans (a deck's
+	 * typography set re-points it only on a slide `section`). */
+	--ctl-font: var(--font-body);
+	--ctl-font-size: 0.875rem;
+	--ctl-line-height: calc(1.25 / 0.875);
+	--ctl-font-size-xs: 0.75rem;
+	--ctl-line-height-xs: calc(1 / 0.75);
+	--ctl-font-weight: 500;
+
+	/* Color roles, derived from the palette. */
+	--ctl-ink: var(--text-body);
+	--ctl-ink-strong: var(--text-heading);
+	--ctl-ink-muted: var(--text-muted);
+	/* The hover / highlighted surface: a step off the card that stays distinct in dark palettes,
+	 * where a soft accent would collapse onto the surface. */
+	--ctl-hover: color-mix(in oklab, var(--bg-alt), var(--accent) 14%);
+	/* Dark mode takes the hover surface at half strength (Studio's `dark:hover:bg-accent/50`). */
+	--ctl-hover-dim: color-mix(in oklab, var(--ctl-hover) 50%, transparent);
+	--ctl-fill: var(--accent);
+	--ctl-on-fill: var(--on-accent);
+	--ctl-fill-hover: color-mix(in oklab, var(--accent) 90%, transparent);
+	--ctl-line: var(--border);
+	--ctl-surface: var(--bg);
+	--ctl-surface-alt: var(--bg-alt);
+	--ctl-surface-alt-hover: color-mix(in oklab, var(--bg-alt) 80%, transparent);
+	/* The outline button's wash in dark mode, and its hover (Studio's `dark:bg-input/30`, `/50`). */
+	--ctl-wash: color-mix(in oklab, var(--border) 30%, transparent);
+	--ctl-wash-hover: color-mix(in oklab, var(--border) 50%, transparent);
+
+	/* Focus: a 3px ring of the accent at half strength, the edge itself in full accent, and around it the
+	 * site's keyboard outline (docs/src/styles/native-widgets.css reads these two), 2px wide and 2px out. */
+	--ctl-ring-width: 3px;
+	--ctl-ring: color-mix(in oklab, var(--accent) 50%, transparent);
+	--ctl-ring-edge: var(--accent);
+	--ctl-focus-width: 2px;
+	--ctl-focus-offset: 2px;
+
+	/* Depth. Neutral black at low alpha reads on every palette, light or dark; the same
+	 * discipline as the engine's shadows (palette-blind by construction, not by token). */
+	--ctl-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+	--ctl-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	--ctl-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+	/* State. */
+	--ctl-disabled-opacity: 0.5;
+	--ctl-duration: 150ms;
+	--ctl-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+	/* Menu: the panel and its rows. */
+	--ctl-menu-pad: calc(var(--ctl-space) * 1);
+	--ctl-menu-min-w: 8rem;
+	--ctl-item-pad-y: calc(var(--ctl-space) * 1.5);
+	--ctl-item-pad-x: calc(var(--ctl-space) * 2);
+	--ctl-item-inset: calc(var(--ctl-space) * 8);
+
+	/* Toolbar: a row of controls with a rule under it. */
+	--ctl-bar-gap: calc(var(--ctl-space) * 1);
+	--ctl-bar-pad-x: calc(var(--ctl-space) * 2.5);
+	--ctl-bar-pad-y: calc(var(--ctl-space) * 1.5);
+	/* The player's bar: frosted, so a slide scrolling under it in the no-JS floor stays faintly legible. */
+	--ctl-bar-glass: color-mix(in srgb, var(--bg) 86%, transparent);
+}
