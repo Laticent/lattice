@@ -1360,6 +1360,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const leaveTimerRef = React.useRef(0);
 	const leavePendingRef = React.useRef(false);
 	const advanceFrom = React.useCallback((from: number): boolean => {
+		playForRef.current = null; // autoplay's own advance owns the next start
 		leavePendingRef.current = false;
 		if (clampedRef.current !== from) return false; // the viewer moved during the beat: they chose
 		autoAdvanceRef.current = true; // play the next slide once it mounts
@@ -1536,6 +1537,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	React.useEffect(() => {
 		// A silent slide the presenter moved to is being held by the arrival beat, which moves on itself.
 		if (!autoplay || bookend || bookendGap || silentHoldRef.current || narration.idx !== clamped || reader.track.cues.length > 0) return;
+		playForRef.current = null; // the skip owns the next start, not a Play claim on this silent slide
 		if (clamped < count - 1) {
 			selfAdvanceRef.current = true;
 			autoAdvanceRef.current = true;
