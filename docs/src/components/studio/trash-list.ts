@@ -107,29 +107,37 @@ export async function pictureOf(item: DeletedItem, deps: Pick<TrashDeps, 'vault'
 /** Why a restore was refused, in words for a notice. */
 export class RestoreRefused extends Error {}
 
+type Vault = NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>;
+
 /** Bring one item back. A deck comes back to the shelf, with the photos kept to it that went with it; a photo comes back
  *  to the Library under its own name, and to the whole Library when the deck it was kept to is not on the shelf. */
 export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promise<Restored> {
 	const v = await deps.vault();
 	if (!v) throw new RestoreRefused('This browser has no storage to restore from.');
-	if (item.kind === 'deck') {
-		try {
-			await deps.restoreDeck(item.id);
-		} catch (err) {
-			throw refused(err, 'A newer deck now holds its place, so it stays in Deleted.');
-		}
-		// Its own photos went to the Trash with it (StudioShell `purgeStagedDeck`): they come back with it. One that cannot
-		// (its name taken since) stays in Deleted with its own row.
-		let photos = 0;
-		for (const r of await trashedRecords(v, deps)) {
-			// Kept to this deck, and deleted with it (the deck's delete takes its photos within moments): a photo deleted on
-			// its own before the deck went stays in Deleted, to restore by itself if wanted.
-			if (r.row.scope !== item.id || r.deletedAt < item.deletedAt - WITH_DECK_MS) continue;
-			if (await restorePhoto(v, r.id, r.row, deps).then(() => true, () => false)) photos++;
-		}
-		if (photos) deps.announce();
-		return { message: photos ? `Restored “${item.name}” and ${photos === 1 ? 'its photo' : `its ${photos} photos`}` : `Restored “${item.name}”` };
+	return item.kind === 'deck' ? restoreDeckItem(v, item, deps) : restorePhotoItem(v, item, deps);
+}
+
+async function restoreDeckItem(v: Vault, item: DeletedItem, deps: TrashDeps): Promise<Restored> {
+	try {
+		await deps.restoreDeck(item.id);
+	} catch (err) {
+		throw refused(err, 'A newer deck now holds its place, so it stays in Deleted.');
 	}
+	// Its own photos went to the Trash with it (StudioShell `purgeStagedDeck`): they come back with it. One that cannot
+	// (its name taken since) stays in Deleted with its own row.
+	let photos = 0;
+	for (const r of await trashedRecords(v, deps)) {
+		// Kept to this deck, and deleted with it (the deck's delete takes its photos within moments): a photo deleted on
+		// its own before the deck went stays in Deleted, to restore by itself if wanted.
+		if (r.row.scope !== item.id || r.deletedAt < item.deletedAt - WITH_DECK_MS) continue;
+		if (await restorePhoto(v, r.id, r.row, deps).then(() => true, () => false)) photos++;
+	}
+	if (photos) deps.announce();
+	const its = photos === 1 ? ' and its photo' : photos ? ` and its ${photos} photos` : '';
+	return { message: `Restored “${item.name}”${its}` };
+}
+
+async function restorePhotoItem(v: Vault, item: DeletedItem, deps: TrashDeps): Promise<Restored> {
 	const record = `.lattice/media/${item.id}.json`;
 	const row = deps.parseRecord(await v.readDeleted(record).then(textOf, (err) => Promise.reject(refused(err, ''))), item.id);
 	if (!row?.vault) throw new RestoreRefused('This item can no longer be read.');
@@ -143,7 +151,7 @@ export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promis
 
 /** A photo back: its file (in the Trash, or still live because another photo shares its bytes), its record, its row. A
  *  name another photo holds refuses before anything moves; a step that fails after one moved puts it back in the Trash. */
-async function restorePhoto(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, id: string, row: MediaRow & { vault?: string }, deps: TrashDeps): Promise<void> {
+async function restorePhoto(v: Vault, id: string, row: MediaRow & { vault?: string }, deps: TrashDeps): Promise<void> {
 	if (!row.vault) throw new RestoreRefused('This item can no longer be read.');
 	if (await deps.nameTaken(row)) throw new RestoreRefused(`A photo named “${row.name}” is already in the Library. Rename it, then restore again.`);
 	const record = `.lattice/media/${id}.json`;
@@ -166,7 +174,7 @@ async function restorePhoto(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']
 }
 
 /** Every photo record in the Trash, read and checked. */
-async function trashedRecords(v: NonNullable<Awaited<ReturnType<TrashDeps['vault']>>>, deps: TrashDeps): Promise<{ id: string; row: MediaRow; deletedAt: number }[]> {
+async function trashedRecords(v: Vault, deps: TrashDeps): Promise<{ id: string; row: MediaRow; deletedAt: number }[]> {
 	const out: { id: string; row: MediaRow; deletedAt: number }[] = [];
 	for (const e of await v.list('.lattice/media', { tombstones: true })) {
 		const id = RECORD_RE.exec(e.path)?.[1];

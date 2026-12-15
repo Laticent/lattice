@@ -525,6 +525,11 @@ function nothingFocused(): boolean {
 	return !a || a === document.body;
 }
 
+/** The version-history sheet's body: the Deleted list on its Deleted tab, the saved versions otherwise. */
+function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'deleted'; deleted: React.ReactNode; children: React.ReactNode }) {
+	return <>{tab === 'deleted' ? deleted : children}</>;
+}
+
 export default function StudioShell({ options, components: seedComponents = [], componentNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The component catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
@@ -9870,16 +9875,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						]}
 					/>
 				</div>
-				{historyTab === 'deleted' ? (
-					<React.Suspense fallback={null}>
-						<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} />
-					</React.Suspense>
-				) : /* The zero state OWNS the empty panel rather than floating at the top of it,
-				    and it carries the lede the header used to. Measured before this change:
-				    73% of the sheet was blank under a single 12px line — the worst dead air in
-				    the app, and exactly the kind that argues for a shorter sheet when the real
-				    gap is a blank slate. */
-				checkpoints.length === 0 ? (
+				<HistoryOrDeleted
+					tab={historyTab}
+					deleted={
+						<React.Suspense fallback={null}>
+							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} />
+						</React.Suspense>
+					}
+				>
+					{/* The zero state OWNS the empty panel rather than floating at the top of it,
+					    and it carries the lede the header used to. Measured before this change:
+					    73% of the sheet was blank under a single 12px line — the worst dead air in
+					    the app, and exactly the kind that argues for a shorter sheet when the real
+					    gap is a blank slate. */
+					checkpoints.length === 0 ? (
 					<PanelBody center>
 						<PanelEmpty
 							icon={<History />}
@@ -9901,7 +9910,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							))}
 						</ul>
 					</PanelBody>
-				)}
+					)}
+				</HistoryOrDeleted>
 			</PanelSheet>
 			)}
 			{/* Compact (tablet/mobile): Library is the right Sheet. Desktop-Craft renders it

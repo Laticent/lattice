@@ -245,6 +245,18 @@ function FilterRow({ icon, label, desc, count, on, onPick }: { icon: React.React
 	);
 }
 
+/** The header's Deleted button, shown when the shell can open the Deleted tab. */
+function DeletedButton({ onOpen }: { onOpen?: () => void }) {
+	if (!onOpen) return null;
+	return (
+		<Tip label="Deleted photos and decks, kept for 7 days">
+			<Button variant="outline" size="icon-sm" className="shrink-0" onClick={onOpen} aria-label="Deleted">
+				<Trash2 className="size-3.5" />
+			</Button>
+		</Tip>
+	);
+}
+
 export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
@@ -1155,7 +1167,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					    controls as Workspace settings (BackupRestore.tsx), in a Dialog. */}
 					<Tip label="Back up or restore your whole workspace"><Button variant="outline" size="icon-sm" className="shrink-0" onClick={() => setBackupOpen(true)} aria-label="Backup and restore"><LifeBuoy className="size-3.5" /></Button></Tip>
 					{/* Deleted photos and decks wait 7 days in the vault's Trash; this opens them in the version-history sheet. */}
-					{onOpenDeleted && <Tip label="Deleted photos and decks, kept for 7 days"><Button variant="outline" size="icon-sm" className="shrink-0" onClick={onOpenDeleted} aria-label="Deleted"><Trash2 className="size-3.5" /></Button></Tip>}
+					<DeletedButton onOpen={onOpenDeleted} />
 					{/* ONE import, the same on every tab. The kind of file decides where it goes; the person only
 					    chooses files. No `accept` (a list grays out a `.lattice` on iOS; see `classifyDropped`) and no
 					    `capture` (a `capture` skips the choice and opens the camera). */}

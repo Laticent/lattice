@@ -6,29 +6,16 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openMemoryVault } from '@/lib/vault/memory';
 import type { VaultHandle } from '@/lib/vault/types';
+import { bytes, photo } from '@/test/library-media';
 import { DeckVault } from './deck-vault';
 import { deleteAsset, listAssets } from './library/asset-store.js';
-import { LIBRARY_SCOPE, listMedia, type NewMedia, namesOf, putSyncedRow, saveMedia } from './media-store';
+import { LIBRARY_SCOPE, listMedia, namesOf, putSyncedRow, saveMedia } from './media-store';
 import { parseRecord } from './media-sync';
 import { studioVault } from './media-vault';
 import { titleFromSource } from './studio-store';
 import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, RestoreRefused, restoreDeleted, type TrashDeps } from './trash-list';
 
-if (typeof localStorage === 'undefined') {
-	const m = new Map<string, string>();
-	(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
-		getItem: (k) => m.get(k) ?? null,
-		setItem: (k, v) => void m.set(k, String(v)),
-		removeItem: (k) => void m.delete(k),
-	};
-}
-
 const DAY = 24 * 60 * 60 * 1000;
-const bytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255);
-const photo = (name: string, b: Uint8Array): NewMedia => ({
-	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([b as BlobPart], { type: 'image/png' }), mime: 'image/png',
-	bytes: b.length, width: 4, height: 4, sourceName: `${name}.png`, original: true,
-});
 
 describe('photos in the Trash', () => {
 	const vault = async () => {

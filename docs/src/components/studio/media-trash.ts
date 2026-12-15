@@ -4,10 +4,11 @@
 // nothing had written one, and a deleted photo would sit in the Trash as bytes with no name. So the delete writes the
 // record first when none is live, then removes both (media-vault.ts `removeMediaFiles`).
 //
-// Its own module, not media-vault.ts: media-sync.ts (which owns the record format) imports media-vault.ts, and the
-// docs tree keeps 0 import cycles.
+// Its own module, not media-vault.ts: media-sync.ts imports media-vault.ts, and the docs tree keeps 0 import cycles.
+// It takes the record format from the leaf media-record.ts, not media-sync.ts, whose imports lead back to asset-store.js.
+
+import { recordPath, toRecord } from './media-record';
 import type { MediaRow } from './media-store';
-import { recordPath, toRecord } from './media-sync';
 import { removeMediaFiles, studioVault } from './media-vault';
 
 /** Delete a photo's files to the vault's Trash, its record with them. `rows` lists the records of its kind. */

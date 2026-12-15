@@ -56,30 +56,36 @@ async function closeSheet(page: Page) {
 	await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveCount(0);
 }
 
+/** A new deck in the storage vault, with `title` and one `line`, deleted from the switcher; it waits until the Undo
+ *  window ends and the deck's file is in the vault's Trash. */
+async function deleteNewVaultDeck(page: Page, title: string, line: string) {
+	// Decks in the storage vault, as shipped: the fixture keeps them in localStorage (its init script runs first and
+	// writes `local`), so this sets `vault` over it, as new-deck-ready.spec.ts does.
+	await page.addInitScript(() => {
+		const was = localStorage.getItem('lattice-deck-storage');
+		if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
+	});
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expectNotice(page, 'New deck created');
+	await appendToEditor(page, `# ${title}\n\n- ${line}`);
+	await expect.poll(() => deckEditorText(page)).toContain(line);
+	// The deck is in the vault (the boot move takes every deck in, at an idle moment): only a vault deck has a Trash.
+	await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
+	await deckSwitcher(page).click();
+	await expect(page.getByRole('menuitem').filter({ hasText: title }).first()).toBeVisible();
+	// The row's trash button shows on hover, which touch has none of: the click goes to the button itself (decks.spec.ts).
+	await page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click');
+	await expectNotice(page, /^Deleted “/);
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	// The Undo window ends and the deck's files go to the vault's Trash.
+	await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+}
+
 test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	test('a deleted deck waits in Deleted, and Restore puts it back on the shelf with its text', async ({ page }) => {
-		// Decks in the storage vault, as shipped: the fixture keeps them in localStorage (its init script runs first and
-		// writes `local`), so this one sets `vault` over it, as new-deck-ready.spec.ts does.
-		await page.addInitScript(() => {
-			const was = localStorage.getItem('lattice-deck-storage');
-			if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
-		});
-		await gotoStudio(page);
-		await deckSwitcher(page).click();
-		await page.getByRole('menuitem', { name: 'New deck' }).click();
-		await expectNotice(page, 'New deck created');
-		await appendToEditor(page, '# Trash test deck\n\n- bring me back');
-		await expect.poll(() => deckEditorText(page)).toContain('bring me back');
-		// The deck is in the vault (the boot move takes every deck in, at an idle moment): only a vault deck has a Trash.
-		await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
-		await deckSwitcher(page).click();
-		await expect(page.getByRole('menuitem').filter({ hasText: 'Trash test deck' }).first()).toBeVisible();
-		// The row's trash button shows on hover, which touch has none of: the click goes to the button itself (decks.spec.ts).
-		await page.locator('button[aria-label="Delete Trash test deck"]').dispatchEvent('click');
-		await expectNotice(page, /^Deleted “/);
-		if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
-		// The Undo window ends and the deck's files go to the vault's Trash.
-		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+		await deleteNewVaultDeck(page, 'Trash test deck', 'bring me back');
 
 		await openDeletedFromSwitcher(page);
 		const row = deletedRow(page, 'Trash test deck');
@@ -96,20 +102,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('Undo on a restore deletes the deck again the usual way, and History opens on History after a visit to Deleted', async ({ page }) => {
-		await page.addInitScript(() => {
-			const was = localStorage.getItem('lattice-deck-storage');
-			if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
-		});
-		await gotoStudio(page);
-		await deckSwitcher(page).click();
-		await page.getByRole('menuitem', { name: 'New deck' }).click();
-		await expectNotice(page, 'New deck created');
-		await appendToEditor(page, '# Undo test deck\n\n- twice');
-		await expect.poll(() => newDeckInVault(page), { timeout: 60_000 }).toBe(true);
-		await deckSwitcher(page).click();
-		await page.locator('button[aria-label="Delete Undo test deck"]').dispatchEvent('click');
-		if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
-		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+		await deleteNewVaultDeck(page, 'Undo test deck', 'twice');
 
 		await openDeletedFromSwitcher(page);
 		await deletedRow(page, 'Undo test deck').getByRole('button', { name: 'Restore “Undo test deck”' }).click();
