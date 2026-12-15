@@ -37,15 +37,28 @@ jobs:
             const { mergeClosingRefs, openPrRefs } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/closing-keywords.js`);
             const pr = context.payload.pull_request;
 
-            // Post one explanation comment per marker (refresh it if present).
-            // Best-effort: a read-only token (a fork PR) can't comment, but the
-            // check must still fail, so swallow errors and fall through.
+            // One explanation comment per marker: refresh it on a failure, delete
+            // it on a pass so a fixed PR carries no stale ⛔. Best-effort: a
+            // read-only token (a fork PR) can't comment, but the check must still
+            // fail, so swallow errors and fall through.
+            let comments;
+            async function findComment(marker) {
+              comments ??= await github.paginate(github.rest.issues.listComments, {
+                ...context.repo, issue_number: context.issue.number, per_page: 100,
+              });
+              return comments.find((c) => (c.body || '').includes(marker));
+            }
+            async function clear(marker) {
+              try {
+                const existing = await findComment(marker);
+                if (existing) await github.rest.issues.deleteComment({ ...context.repo, comment_id: existing.id });
+              } catch (e) {
+                core.warning(`Could not remove the stale comment (${e.status || e.message}).`);
+              }
+            }
             async function explain(marker, msg) {
               try {
-                const comments = await github.paginate(github.rest.issues.listComments, {
-                  ...context.repo, issue_number: context.issue.number, per_page: 100,
-                });
-                const existing = comments.find((c) => (c.body || '').includes(marker));
+                const existing = await findComment(marker);
                 const fullBody = `${marker}\n${msg}`;
                 if (existing) {
                   await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body: fullBody });
@@ -89,6 +102,7 @@ jobs:
               core.setFailed(`A closing keyword names open PR(s) ${openPrs.map((r) => '#' + r.number).join(', ')}; a merge would close them.`);
             } else {
               core.info('No closing keyword names an open PR.');
+              await clear('<!-- closing-keyword-open-pr -->');
             }
 
             // Strip fenced code blocks and inline code — GitHub doesn't honor
@@ -115,6 +129,7 @@ jobs:
             );
             if (!footgun) {
               core.info('Closing-keyword syntax OK (no multi-ref run after a keyword).');
+              await clear('<!-- closing-keyword-lint -->');
               return;
             }
 
