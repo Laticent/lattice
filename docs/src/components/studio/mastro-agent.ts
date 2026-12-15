@@ -15,6 +15,7 @@
 import { FIND_MAX_CHARS, type FindOptions, findInSlide, literalMatcher, matchSnippet, replaceInSlide, searchTexts } from '@/lib/deck-find';
 import { compilePattern, matchesIn, PATTERN_MAX_MATCHES, PATTERN_TIMEOUT_MS, type PatternRunner, patternFlags, patternSource, type RawMatch } from '@/lib/deck-find-pattern';
 import { browserPatternRunner } from '@/lib/deck-find-pattern-runner';
+import { isFeedbackForUs } from '@/lib/feedback-intent';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 // The splicer, the authoring rules and the front-matter readers are BOUND, not imported
 // (`bindKernel`). This module loads lazily, and those three are startup modules: a static
@@ -456,6 +457,10 @@ export function createToolbox(opts: {
 	/** Runs a find or replace PATTERN off the main thread (deck-find-pattern.ts). Default: a Worker per
 	 *  search, ended after PATTERN_TIMEOUT_MS; where there are no Workers, a pattern is refused. */
 	patterns?: PatternRunner | null;
+	/** The person's own latest message: what open_feedback's guard reads, never the model's account of it. */
+	lastUserMessage?: string;
+	/** Opens the feedback popup with a draft (lib/feedback-intent.ts). Absent → open_feedback says to type /feedback. */
+	openFeedback?: (prefill: string) => void;
 }) {
 	const mode: ChatMode = opts.mode ?? DEFAULT_CHAT_MODE;
 	// The act the turn queued for the author to confirm (one per turn; a later call replaces it).
@@ -1136,11 +1141,27 @@ export function createToolbox(opts: {
 		chart_from_data: (a) => chartFromData(a),
 		render_slide: (a) => renderSlide(a.slide),
 	};
+	// THE KERNEL USE CASES' HOST HALF (dispatch.mjs `outcome`): what each kernel's Outcome means in the chat, and its
+	// effect here. The kernel decides nothing about the person; this is where the Studio's own checks live.
+	type Outcome = { ok: true; data: unknown; ops: unknown[] } | { ok: false; code: string; message: string };
+	const outcomes: Record<string, (o: Outcome) => string> = {
+		open_feedback: (o) => {
+			if (!o.ok) return o.message;
+			// THE GUARD, on the person's own words (feedback-intent.ts): deck feedback never opens the popup, whatever
+			// the model concluded. A refusal tells the model to answer the message itself.
+			if (!isFeedbackForUs(opts.lastUserMessage ?? '')) return "Not opened: the person's message is not feedback for the Lattice team (it reads as being about their deck or their own work). Answer it yourself. Do not mention the popup.";
+			if (!opts.openFeedback) return 'The feedback popup cannot open here. Tell them they can type /feedback in the chat to write to the Lattice team.';
+			opts.openFeedback(String((o.data as { prefill?: unknown } | null)?.prefill ?? ''));
+			note('opened the feedback popup');
+			return 'The feedback popup is open with a draft of their words. Nothing is sent: they edit it and post it on GitHub themselves. Tell them that in one sentence, and that typing /feedback opens it any time.';
+		},
+	};
 	const chatHost = {
 		id: 'chat',
 		catalog: USE_CASES,
 		allowed: (id: string) => toolAllowed(mode, id),
 		handlers,
+		outcome: (id: string, o: Outcome) => (Object.hasOwn(outcomes, id) ? outcomes[id](o) : o.ok ? JSON.stringify(o.data ?? null) : String(o.message ?? '')),
 		deckEdit: {
 			begin: () => {
 				verdict = { refused: false, checked: false, errors: 0, warnings: [] };
@@ -1168,7 +1189,7 @@ export function createToolbox(opts: {
 	return {
 		run,
 		/** The tool ids this toolbox can run, for the test that holds them to the chat's manifests. */
-		handledTools: Object.keys(handlers) as readonly string[],
+		handledTools: [...Object.keys(handlers), ...Object.keys(outcomes)] as readonly string[],
 		activity,
 		get draft() {
 			return draft;

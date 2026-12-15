@@ -7,6 +7,7 @@
 // See engineering/decisions/2026-10-05-studio-chat-agent.md.
 
 import { getSpendDeck } from '@/components/studio/ai/spend.js';
+import { openFeedback } from '@/lib/feedback-intent';
 import { FRONT_MATTER_KEYS } from '../../lib/front-matter-keys';
 // ONLY LAZY-ONLY MODULES ARE IMPORTED HERE. Vite writes every chunk a lazily imported
 // module statically needs into the IMPORTER's preload map — and the importer is the eager
@@ -220,6 +221,9 @@ export async function chatAgent(model: MastroModel, history: ChatTurn[], source:
 		themes: [...BUILTIN_PALETTES],
 		finishes: finishNames,
 		renderSlide: seesPictures ? renderer : undefined,
+		// The raw words, not the decorated turn: the toldNote and the compaction prefix name the deck, which the guard reads as a veto.
+		lastUserMessage: opts?.userText ?? '',
+		openFeedback,
 	});
 	const systemTokens = estTokens(staticPrefix) + estTokens(dynamicTail);
 	// The tool definitions ride every round and are billed as input like the rest; the gate and the Stop estimate left them

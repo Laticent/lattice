@@ -1,0 +1,32 @@
+{
+	"$schema": "../use-case.schema.json",
+	"id": "open_feedback",
+	"title": "Open the feedback popup",
+	"describe": {
+		"chat": "Offer the person the feedback popup, to send feedback to the Lattice team: a bug in Lattice or the Studio, a feature request, praise or a complaint about the app. Use it ONLY when their own message is meant for the people who make Lattice. Never use it for feedback on their deck, slides, writing or talk: answer that yourself. The popup opens for them to read and edit; nothing is sent. Afterwards tell them they can also type /feedback any time. The Studio checks their message first and may answer that it did not open."
+	},
+	"tier": "read",
+	"effects": ["none"],
+	"destructive": false,
+	"idempotent": true,
+	"confirm": "never",
+	"input": {
+		"type": "object",
+		"properties": {
+			"summary": {
+				"type": "string",
+				"maxLength": 2000,
+				"description": "Their feedback in their own words, as a short draft for the popup's text box. They edit it before anything is sent."
+			}
+		},
+		"required": ["summary"],
+		"additionalProperties": false
+	},
+	"requires": [],
+	"hosts": ["chat"],
+	"toolset": "read",
+	"chat": {
+		"position": 165,
+		"activity": "Opening the feedback popup…"
+	}
+}

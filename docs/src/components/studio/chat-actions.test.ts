@@ -279,3 +279,32 @@ describe('fixes from the P4 checker', () => {
 		expect(await box.run('render_slide', JSON.stringify({ slide: 1 }))).toContain('the limit');
 	});
 });
+
+// open_feedback, the first kernel use case (lib/use-cases/open_feedback): the kernel drafts, the chat host decides on the
+// person's OWN last message, never on the model's say-so. Deck feedback must never open the popup.
+describe('open_feedback — the guard runs on the person’s own message', () => {
+	const feedbackBox = (lastUserMessage: string) => {
+		const opened: string[] = [];
+		const tb = createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode: 'talk', lastUserMessage, openFeedback: (p) => opened.push(p) });
+		return { tb, opened };
+	};
+	it('opens the popup with the draft when the person means the Lattice team', async () => {
+		const { tb, opened } = feedbackBox('the export keeps crashing, how do I report it to you guys?');
+		const out = await tb.run('open_feedback', JSON.stringify({ summary: 'PDF export crashes' }));
+		expect(opened).toEqual(['PDF export crashes']);
+		expect(out).toMatch(/popup is open/);
+		expect(out).toMatch(/\/feedback/);
+	});
+	it('does NOT open it for feedback on their deck, whatever the model sent', async () => {
+		const { tb, opened } = feedbackBox('give me feedback on slide 3');
+		const out = await tb.run('open_feedback', JSON.stringify({ summary: 'feedback on slide 3' }));
+		expect(opened).toEqual([]);
+		expect(out).toMatch(/^Not opened/);
+	});
+	it('an empty draft is refused by the kernel, and nothing opens', async () => {
+		const { tb, opened } = feedbackBox('I have feedback for you guys');
+		const out = await tb.run('open_feedback', JSON.stringify({ summary: '   ' }));
+		expect(opened).toEqual([]);
+		expect(out).toMatch(/nothing to put in the popup/);
+	});
+});
