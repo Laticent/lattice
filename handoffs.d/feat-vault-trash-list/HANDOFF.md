@@ -12,7 +12,7 @@ tags:
 line: storage-vault
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-15T00:18:57Z
+updated: 2026-12-15T00:34:29Z
 budget: 3 agent runs (Opus)
 goal: restore deleted decks and photos from the Studio
 waits_on: e2e evidence, the reviewer, the card grader
