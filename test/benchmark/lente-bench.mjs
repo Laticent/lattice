@@ -276,6 +276,30 @@ function factsRows(facts, openDeck, text) {
 }
 
 /** The group: rows `{ dataset, slides, work, p95, runs, budget, verdict }`. */
+/**
+ * THE DECK FACTS ROWS (2026-12-12 §6). Loaded here, not in `load()`: deck-facts installs its readers into the adapter
+ * as it loads, and the keystroke rows measure the adapter as the Studio's startup path runs it, without them.
+ */
+async function factsTier(openDeck, decks) {
+  const facts = await import('../../lib/core/deck-facts.mjs').catch(() => null);
+  if (!facts) return [];
+  const summary = [];
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const label = n === 100 ? '100' : '1,000';
+    const text = decks[i][1];
+    const slides = openDeck(text).units.length;
+    for (const [row, fn, p] of factsRows(facts, openDeck, text)) {
+      const dataset = `facts · ${row} · ${label} slides`;
+      const runs = [];
+      for (let r = 0; r < RUNS; r++) runs.push(pct(fn(r), p));
+      const p95 = pct(runs, 0.5);
+      const budget = LENTE_BUDGETS[dataset];
+      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+    }
+  }
+  return summary;
+}
+
 export async function lenteTier({ quiet = false } = {}) {
   const m = await load();
   if (m.error) {
@@ -317,24 +341,7 @@ export async function lenteTier({ quiet = false } = {}) {
     const budget = LENTE_BUDGETS[dataset];
     summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
   }
-  // THE DECK FACTS ROWS (2026-12-12 §6). Loaded here, not in `load()`: deck-facts installs its readers into the adapter
-  // as it loads, and the keystroke rows above measure the adapter as the Studio's startup path runs it, without them.
-  const facts = await import('../../lib/core/deck-facts.mjs').catch(() => null);
-  if (facts) {
-    for (const [i, n] of [[0, 100], [1, 1000]]) {
-      const label = n === 100 ? '100' : '1,000';
-      const text = decks[i][1];
-      const slides = openDeck(text).units.length;
-      for (const [row, fn, p] of factsRows(facts, openDeck, text)) {
-        const dataset = `facts · ${row} · ${label} slides`;
-        const runs = [];
-        for (let r = 0; r < RUNS; r++) runs.push(pct(fn(r), p));
-        const p95 = pct(runs, 0.5);
-        const budget = LENTE_BUDGETS[dataset];
-        summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
-      }
-    }
-  }
+  summary.push(...(await factsTier(openDeck, decks)));
   if (!quiet) {
     console.log("\n=== LENTE · one keystroke through the deck's Doc (median of 5 runs' p95, 1,000 keys each) ===");
     console.log(`${'dataset'.padEnd(40)}${'slides'.padStart(7)}${'mid p95'.padStart(9)}${'top p95'.padStart(9)}${'gate p95'.padStart(10)}${'budget'.padStart(8)}${'parses/key'.padStart(12)}  verdict`);

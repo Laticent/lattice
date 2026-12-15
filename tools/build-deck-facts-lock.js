@@ -17,26 +17,34 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const LOCK = path.join(ROOT, 'lib/core/deck-facts.lock.json');
 
+/** What the catalog did to the names the lockfile holds: each one kept, or retired, with its meaning. */
+function lockedNameErrors(prev, rows) {
+  const errors = [];
+  for (const [name, was] of Object.entries(prev)) {
+    const row = rows.get(name);
+    if (!row) errors.push(`"${name}" is locked and the catalog no longer has it: keep the row and retire it (retired, use) instead of removing it`);
+    else if (row.retired === undefined && (row.tier !== was.tier || row.type !== was.type)) errors.push(`"${name}" changed from ${was.tier}/${was.type} to ${row.tier}/${row.type}: a change of meaning is a new name, and this row is retired`);
+  }
+  return errors;
+}
+
+/** One name's lock entry: a retired name keeps the meaning it was locked with, and every name keeps its first `since`. */
+function lockEntry(row, was) {
+  const kept = was && row.retired !== undefined;
+  const entry = { tier: kept ? was.tier : row.tier, type: kept ? was.type : row.type, since: was ? was.since : row.since };
+  return row.retired === undefined ? entry : { ...entry, retired: row.retired, use: row.use ?? '' };
+}
+
 /**
  * The next lock for a catalog, and every refusal. Pure, so the tests drive it with a catalog of their own.
  * @param {{ version: number, names: Record<string, { tier: string, type: string, since: number, retired?: number, use?: string }> } | null} lock
  * @param {{ CATALOG: readonly any[], CATALOG_VERSION: number }} cat
  */
 function nextLock(lock, cat) {
-  const errors = [];
-  const added = [];
   const prev = lock?.names ?? {};
-  const rows = new Map(cat.CATALOG.map((r) => [r.name, r]));
-  if (lock && cat.CATALOG_VERSION < lock.version) errors.push(`CATALOG_VERSION went down, from ${lock.version} to ${cat.CATALOG_VERSION}: a catalog version never goes down`);
-  for (const [name, was] of Object.entries(prev)) {
-    const row = rows.get(name);
-    if (!row) {
-      errors.push(`"${name}" is locked and the catalog no longer has it: keep the row and retire it (retired, use) instead of removing it`);
-      continue;
-    }
-    if (row.retired !== undefined) continue;
-    if (row.tier !== was.tier || row.type !== was.type) errors.push(`"${name}" changed from ${was.tier}/${was.type} to ${row.tier}/${row.type}: a change of meaning is a new name, and this row is retired`);
-  }
+  const errors = lockedNameErrors(prev, new Map(cat.CATALOG.map((r) => [r.name, r])));
+  if (lock && cat.CATALOG_VERSION < lock.version) errors.unshift(`CATALOG_VERSION went down, from ${lock.version} to ${cat.CATALOG_VERSION}: a catalog version never goes down`);
+  const added = [];
   const names = {};
   for (const row of cat.CATALOG) {
     const was = prev[row.name];
@@ -44,9 +52,7 @@ function nextLock(lock, cat) {
       if (row.since !== cat.CATALOG_VERSION) errors.push(`"${row.name}" is new, so its since must be the current CATALOG_VERSION (${cat.CATALOG_VERSION}), not ${row.since}`);
       added.push(row.name);
     }
-    const entry = { tier: was && row.retired !== undefined ? was.tier : row.tier, type: was && row.retired !== undefined ? was.type : row.type, since: was ? was.since : row.since };
-    if (row.retired !== undefined) Object.assign(entry, { retired: row.retired, use: row.use ?? '' });
-    names[row.name] = entry;
+    names[row.name] = lockEntry(row, was);
   }
   return { lock: { version: cat.CATALOG_VERSION, names }, errors, added };
 }

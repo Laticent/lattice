@@ -29,8 +29,10 @@ import { pages } from '@laticent/lente';
 // is the same derivation `lint.ts` reads, so the two still cannot disagree.
 import { slideClassValue } from '../../../../../lib/core/class-entries.mjs';
 import { openDeck } from '../../../../../lib/core/lente-host.mjs';
-import { proseWordCount } from '../../../../../lib/core/prose-words.js';
+import proseWords from '../../../../../lib/core/prose-words.js';
 import { SPEAK_WPM } from '../../../../../lib/core/resolve-pace.mjs';
+
+const { proseWordCount } = proseWords;
 
 // The slide's class is read as the engine resolves it (lib/core/class-entries.mjs `slideClassValue`), so a slide written as a
 // record (`<!-- @meta{decision} -->`) gets the same ROLE as its `_class` comment. It reads one chunk, so a running

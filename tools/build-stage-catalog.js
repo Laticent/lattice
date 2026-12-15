@@ -887,6 +887,14 @@ function buildVenueLint() {
   return { source, count: Object.keys(items).length + Object.keys(prose).length + (codeRows ? 1 : 0) + (compareCode ? 1 : 0) };
 }
 
+/** In `--check`, stop the build when a generated file differs from what this run would write. */
+function exitIfStale(file, want) {
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (current === want) return;
+  console.error(`[build-stage-catalog] STALE — run \`node tools/build-stage-catalog.js\` and commit ${path.relative(ROOT, file).split(path.sep).join('/')}`);
+  process.exit(1);
+}
+
 function main() {
   const out = build();
   const { source: conformanceOut, count: conformanceCount } = buildConformance();
@@ -907,91 +915,23 @@ function main() {
   const { source: listContractOut, count: listContractCount } = buildListContract();
   const entryCount = (out.match(/": "/g) || []).length;
   if (check) {
-    const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
-    if (current !== out) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/forms/cell/masthead/stage-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentConformance = fs.existsSync(CONFORMANCE_OUT_FILE) ? fs.readFileSync(CONFORMANCE_OUT_FILE, 'utf8') : '';
-    if (currentConformance !== conformanceOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/forms/cell/masthead/conformance-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentCoda = fs.existsSync(CODA_OUT_FILE) ? fs.readFileSync(CODA_OUT_FILE, 'utf8') : '';
-    if (currentCoda !== codaOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/forms/cell/coda/coda-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentAlign = fs.existsSync(ALIGN_OUT_FILE) ? fs.readFileSync(ALIGN_OUT_FILE, 'utf8') : '';
-    if (currentAlign !== alignOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/align-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentLabelSets = fs.existsSync(LABEL_SET_OUT_FILE) ? fs.readFileSync(LABEL_SET_OUT_FILE, 'utf8') : '';
-    if (currentLabelSets !== labelSetOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/label-set-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentInlineRun = fs.existsSync(INLINE_RUN_OUT_FILE) ? fs.readFileSync(INLINE_RUN_OUT_FILE, 'utf8') : '';
-    if (currentInlineRun !== inlineRunOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/inline-run-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentCallout = fs.existsSync(CALLOUT_OUT_FILE) ? fs.readFileSync(CALLOUT_OUT_FILE, 'utf8') : '';
-    if (currentCallout !== calloutOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/plugins/chart-family/shared/callout-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentAxis = fs.existsSync(AXIS_OUT_FILE) ? fs.readFileSync(AXIS_OUT_FILE, 'utf8') : '';
-    if (currentAxis !== axisOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/axis-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentSpectrum = fs.existsSync(SPECTRUM_OUT_FILE) ? fs.readFileSync(SPECTRUM_OUT_FILE, 'utf8') : '';
-    if (currentSpectrum !== spectrumOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/spectrum-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentSegno = fs.existsSync(SEGNO_OUT_FILE) ? fs.readFileSync(SEGNO_OUT_FILE, 'utf8') : '';
-    if (currentSegno !== segnoOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/segno-slots.generated.js');
-      process.exit(1);
-    }
-    const currentMediaHosts = fs.existsSync(MEDIA_HOSTS_OUT_FILE) ? fs.readFileSync(MEDIA_HOSTS_OUT_FILE, 'utf8') : '';
-    if (currentMediaHosts !== mediaHostsOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/media-hosts.generated.js');
-      process.exit(1);
-    }
-    const currentPane = fs.existsSync(PANE_OUT_FILE) ? fs.readFileSync(PANE_OUT_FILE, 'utf8') : '';
-    if (currentPane !== paneOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/forms/cell/pane/pane-catalog.generated.js');
-      process.exit(1);
-    }
-    const currentPaneLint = fs.existsSync(PANE_LINT_OUT_FILE) ? fs.readFileSync(PANE_LINT_OUT_FILE, 'utf8') : '';
-    if (currentPaneLint !== paneLintOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/authoring/pane-lint.generated.js');
-      process.exit(1);
-    }
-    const currentVenueLint = fs.existsSync(VENUE_LINT_OUT_FILE) ? fs.readFileSync(VENUE_LINT_OUT_FILE, 'utf8') : '';
-    if (currentVenueLint !== venueLintOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/authoring/venue-capacity.generated.js');
-      process.exit(1);
-    }
-    const currentSlotContract = fs.existsSync(SLOT_CONTRACT_OUT_FILE) ? fs.readFileSync(SLOT_CONTRACT_OUT_FILE, 'utf8') : '';
-    if (currentSlotContract !== slotContractOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/authoring/slot-contract.generated.js');
-      process.exit(1);
-    }
-    const currentVariants = fs.existsSync(VARIANTS_OUT_FILE) ? fs.readFileSync(VARIANTS_OUT_FILE, 'utf8') : '';
-    if (currentVariants !== variantsOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/component-variants.generated.js');
-      process.exit(1);
-    }
-    const currentListContract = fs.existsSync(LIST_CONTRACT_OUT_FILE) ? fs.readFileSync(LIST_CONTRACT_OUT_FILE, 'utf8') : '';
-    if (currentListContract !== listContractOut) {
-      console.error('[build-stage-catalog] STALE — run `node tools/build-stage-catalog.js` and commit lib/core/list-contract.generated.js');
-      process.exit(1);
-    }
+    exitIfStale(OUT_FILE, out);
+    exitIfStale(CONFORMANCE_OUT_FILE, conformanceOut);
+    exitIfStale(CODA_OUT_FILE, codaOut);
+    exitIfStale(ALIGN_OUT_FILE, alignOut);
+    exitIfStale(LABEL_SET_OUT_FILE, labelSetOut);
+    exitIfStale(INLINE_RUN_OUT_FILE, inlineRunOut);
+    exitIfStale(CALLOUT_OUT_FILE, calloutOut);
+    exitIfStale(AXIS_OUT_FILE, axisOut);
+    exitIfStale(SPECTRUM_OUT_FILE, spectrumOut);
+    exitIfStale(SEGNO_OUT_FILE, segnoOut);
+    exitIfStale(MEDIA_HOSTS_OUT_FILE, mediaHostsOut);
+    exitIfStale(PANE_OUT_FILE, paneOut);
+    exitIfStale(PANE_LINT_OUT_FILE, paneLintOut);
+    exitIfStale(VENUE_LINT_OUT_FILE, venueLintOut);
+    exitIfStale(SLOT_CONTRACT_OUT_FILE, slotContractOut);
+    exitIfStale(VARIANTS_OUT_FILE, variantsOut);
+    exitIfStale(LIST_CONTRACT_OUT_FILE, listContractOut);
     if (!silent) console.log('[build-stage-catalog] up to date.');
     return;
   }

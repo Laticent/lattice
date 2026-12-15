@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.57,
+    "duplicatedPercent": 1.56,
     "duplicateClones": 473,
     "deadFiles": 0,
     "deadExports": 0,
@@ -15,13 +15,13 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 958,
+    "complexityFunctionsAboveThreshold": 957,
     "worstFunctionComplexity": 185
   },
   "areas": {
     "cli": {
-      "clones": 21,
-      "duplicatedLines": 473,
+      "clones": 16,
+      "duplicatedLines": 378,
       "complexOver15": 26,
       "worstComplexity": 345,
       "cycles": 0,
@@ -102,7 +102,7 @@
     "site": {
       "clones": 127,
       "duplicatedLines": 2243,
-      "complexOver15": 379,
+      "complexOver15": 378,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -111,13 +111,13 @@
       "clones": 111,
       "duplicatedLines": 2025,
       "complexOver15": 216,
-      "worstComplexity": 486,
+      "worstComplexity": 485,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2561,
-      "duplicatedLines": 45618,
+      "clones": 2558,
+      "duplicatedLines": 45529,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -125,8 +125,8 @@
     },
     "tools": {
       "clones": 381,
-      "duplicatedLines": 7391,
-      "complexOver15": 406,
+      "duplicatedLines": 7386,
+      "complexOver15": 405,
       "worstComplexity": 105,
       "cycles": 0,
       "hubModules": 2
@@ -409,7 +409,7 @@
     "docs/src/components/studio/StudioShell.tsx::onKey#1": 28,
     "docs/src/components/studio/StudioShell.tsx::openLatticeImport#0": 25,
     "docs/src/components/studio/StudioShell.tsx::runStripAction#0": 15,
-    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 486,
+    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 485,
     "docs/src/components/studio/suggest-photo-description.ts::suggestPhotoDescription#0": 23,
     "docs/src/components/studio/tts-voice-catalog.ts::groupVoices#0": 17,
     "docs/src/components/studio/tts-voice-catalog.ts::voiceMeta#0": 19,
@@ -1528,14 +1528,13 @@
     "tools/build-showcase-galleries.js::main#0": 21,
     "tools/build-stage-catalog.js::buildListContract#0": 20,
     "tools/build-stage-catalog.js::buildVenueLint#0": 64,
-    "tools/build-stage-catalog.js::main#0": 37,
     "tools/build-staged-pdfs.js::classify#0": 20,
     "tools/build-use-cases.js::validatorSchema#0": 17,
     "tools/build.js::main#0": 25,
     "tools/cabina/adapters/claude-code.mjs::answeredAsks#0": 19,
     "tools/cabina/core/approval.mjs::afkCardReason#0": 16,
     "tools/cabina/core/approval.mjs::approvals#0": 26,
-    "tools/cabina/core/approval.mjs::armDecision#0": 17,
+    "tools/cabina/core/approval.mjs::armDecision#0": 16,
     "tools/cabina/core/words.mjs::answerStop#0": 28,
     "tools/cabina/core/words.mjs::groupApprovals#0": 22,
     "tools/cabina/core/words.mjs::revocations#0": 37,
