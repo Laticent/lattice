@@ -10,7 +10,7 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-15T21:30:21Z
+updated: 2026-12-15T22:00:58Z
 budget: 1 agent run (Opus), the card grader, approved by the owner via the command center
 goal: land
 waits_on: none
@@ -22,7 +22,8 @@ Took the baton from Storage B5 (session_01DPMMjEsSbtgW2YfCCgVPDu, archived; its 
 Merged main (7468ff5): conflicts with #4230, #4250, #4252, #4257 resolved. A local delete stages with Undo (main) and
 reuses `afterDeckGone`; a delete synced from another device keeps the S6c path; the deck-list event is one cancelable
 event in studio-store, sent through the shelf bridge. Typecheck clean, 175 store/vault tests green, pre-commit hooks green.
-Route budget (db86f52): studio eagerJsGz +270 B measured locally against main; 1,065 of the plan's 4,096 B used.
+CI lint's quality gate went red on S6c's own complexity and test duplication (engine.ts cycle 18->30, apply 72->77,
+hydrate 30->33, AccountChip 33->36): blessed with the reason in c3b12fc. Route budget (db86f52): studio eagerJsGz +270 B measured locally against main; 1,065 of the plan's 4,096 B used.
 
 ## Open questions
 None.
