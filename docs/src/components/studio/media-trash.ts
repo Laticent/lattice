@@ -9,7 +9,7 @@
 
 import { recordPath, toRecord } from './media-record';
 import type { MediaRow } from './media-store';
-import { removeMediaFiles, studioVault } from './media-vault';
+import { MEDIA_RECORD_DIR, removeMediaFiles, studioVault } from './media-vault';
 
 /** Delete a photo's files to the vault's Trash, its record with them. `rows` lists the records of its kind. */
 export async function removeMediaToTrash(row: MediaRow & { vault: string }, rows: () => Promise<readonly { vault?: unknown }[]>): Promise<void> {
@@ -17,9 +17,10 @@ export async function removeMediaToTrash(row: MediaRow & { vault: string }, rows
 	const v = rec ? await studioVault() : null;
 	if (v && rec) {
 		const path = recordPath(row.id);
-		// A live record (sync's, perhaps with a thumbnail sync made) already says it; never write over it.
-		const live = await v.read(path).then(
-			() => true,
+		// A live record (sync's, perhaps with a thumbnail sync made) already says it; never write over it. The listing
+		// reads entries, not bytes, so a delete never waits on (or pays for) a photo's read.
+		const live = await v.list(MEDIA_RECORD_DIR).then(
+			(es) => es.some((e) => e.path === path),
 			() => false,
 		);
 		// A record that cannot be written costs the Deleted tab its name for this photo, never the delete itself.

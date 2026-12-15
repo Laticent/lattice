@@ -4,6 +4,7 @@
 import { FileText, ImageIcon, Trash2, Video } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelEmpty } from '@/components/ui/panel';
+import { useObjectUrl } from './MediaCard';
 import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, RestoreRefused, restoreDeleted, studioTrashDeps, type TrashDeps } from './trash-list';
 
 /** Raise a notice through the shell's listener (lib/notify.ts NOTIFY_ACTION_EVENT): this chunk loads lazily, and
@@ -200,25 +201,23 @@ export default function DeletedList({
 
 function Thumb({ item, deps }: { item: DeletedItem; deps: () => Promise<TrashDeps> }) {
 	const box = 'mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-sm,4px)] border border-border bg-background text-muted-foreground';
-	// A photo with no thumbnail in its record shows its own picture, read from the Trash (an object URL, freed on unmount).
-	const [url, setUrl] = React.useState<string | null>(null);
+	// A photo with no thumbnail in its record shows its own picture, read from the Trash (MediaCard's object URL, freed
+	// on unmount).
+	const [blob, setBlob] = React.useState<Blob | undefined>(undefined);
 	React.useEffect(() => {
 		if (item.thumb || item.kind !== 'image') return;
-		let made: string | null = null;
 		let live = true;
 		void deps()
 			.then((d) => pictureOf(item, d))
 			.then((b) => {
-				if (!b || !live) return;
-				made = URL.createObjectURL(b);
-				setUrl(made);
+				if (b && live) setBlob(b);
 			})
 			.catch(() => {});
 		return () => {
 			live = false;
-			if (made) URL.revokeObjectURL(made);
 		};
 	}, [item, deps]);
+	const url = useObjectUrl(blob);
 	const src = item.thumb ?? url;
 	if (src) return <img src={src} alt="" className={`${box} object-cover`} />;
 	const Icon = item.kind === 'deck' ? FileText : item.kind === 'video' ? Video : ImageIcon;
