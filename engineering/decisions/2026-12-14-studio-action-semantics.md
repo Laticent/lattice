@@ -7,6 +7,12 @@ summary: An audit of every Studio surface that commits, confirms, dismisses or r
 
 > **Owner's ruling (2026-12-14, relayed by the command center):** adopt the rule (§6), and build all four fixes in §7,
 > in order, one PR each from `main`. The rule now lives in `design/editorial.md` §Studio buttons that commit.
+>
+> **Escape, revised by the owner (#4212):** Escape cancels a live panel as one undoable step ("Changes discarded." with
+> Undo), and a tap outside keeps, like Done. In a field you edit in place, Escape puts the old text back. A staged form
+> keeps an unsaved draft when you leave it and never asks "Discard changes?"; a secret is never kept. What Back does on a
+> phone is still open. §3 to §7 below follow this rule; the Pentimento page (`docs/src/content/docs/pentimento.md` §4 and
+> §6) tells it to readers. Shipped so far: deletes get Undo (#4210) and the live link panel (#4244).
 
 Asked by the owner on 2026-12-14: "are we consistent across the studio in our semantics and are we using the right words and
 concepts." **Findings only. No product code changed.** Decided the same day and taken as fixed here: the slide editor popup
@@ -64,7 +70,8 @@ Surfaces:
 |---|---|---|---|---|---|---|
 | Slide editor popup (`InlineObjectEditor.tsx:256-279`), a Popover on desktop and a PanelSheet on a phone | Done | live (`editObject` on each change) | closes, keeps | closes, keeps | phone: closes, keeps | yes |
 | Compose text field (`ComposeView.tsx:2053`) | none (blur or ⌘↵) | staged until blur | commits | restores the old text | n/a | yes |
-| Lint card "title missing" (`Editor.tsx:823`) | Done | staged; Done writes it | n/a | unknown | n/a | yes |
+| Lint card "title missing" (`Editor.tsx:841`, `editor-diagnostics.js` `titleFieldNode`) | Done | staged; Done or Enter writes it, and nothing else does | unknown | unknown | n/a | yes |
+| Compose "Title · not shown" field (#4150, `ComposeView.tsx`), on a slide whose component draws no title | none | live; typing writes after a short pause | keeps | puts back what it held | n/a | yes |
 | Link editor (`LinkPanel.tsx:105-178`) | Add link (new), Done (existing), Remove link | staged draft | closes, **drops the draft** | closes, **drops the draft** | not wired | yes, once written |
 | Deck and slide settings (`StudioShell.tsx:7858`) | Reset deck settings, Reset slide settings | live | Panel | closes | closes | yes |
 | Finish editor (`FinishStudio.tsx:390,479`) | Reset, Save, Export CSS | live tuning, explicit save to the Library | unknown | unknown | unknown | unknown |
@@ -122,8 +129,9 @@ Paraphrased from the pages below, not quoted.
 Three rules fall out, in order:
 
 1. **If Undo can take it back, don't ask, and don't stage.** Apply live, then offer Undo.
-2. **A tap outside, Escape or Back never loses work without asking.** In a live editor they keep it. In a staged form they
-   cancel when nothing changed, and ask "Discard changes?" when something did.
+2. **A tap outside, Escape or Back never loses work.** In a live editor a tap outside keeps it, and Escape cancels as one
+   step that Undo brings back. In a staged form, leaving keeps what you typed as a draft. (The guidelines ask "Discard
+   changes?" here; the owner chose the kept draft instead, #4212.)
 3. **A button says what it does.** No OK, no Yes, no "Sure?". The confirm word is the verb: Save, Apply, Delete deck,
    Download PDF, End session.
 
@@ -131,8 +139,8 @@ Three rules fall out, in order:
 
 | Model | Fits when | Words | Tap outside, Escape, Back |
 |---|---|---|---|
-| **Live + Done** | The change writes to the deck, so Filo undoes it. Every deck editor, panel and popup. An inline text field (slide text, deck title) is the small form of this model: blur or Enter keeps, Escape restores the field. | **Done** (closes). No Cancel. Reset only where a whole set of settings can be put back. | Same as Done: close and keep. |
-| **Staged form + Cancel / Save** | The change writes somewhere Filo cannot undo (Library records and their names, account settings), several fields must be valid together, or a partial write would be wrong. | **Cancel** and **Save**. When the form starts an action, the verb replaces Save: **Download PDF**, **Restore**, **Rename**. | Nothing changed: same as Cancel. Something changed: ask "Discard changes?" with **Discard** and **Keep editing**. |
+| **Live + Done** | The change writes to the deck, so Filo undoes it. Every deck editor, panel and popup. An inline text field (slide text, deck title) is the small form of this model: blur or Enter keeps, Escape restores the field. | **Done** (closes). No Cancel. Reset only where a whole set of settings can be put back. | A tap outside: same as Done. Escape in a panel: cancel everything since it opened, as one step, with the note "Changes discarded." and **Undo**. Escape in an inline field: put its old text back. Back: open. |
+| **Staged form + Cancel / Save** | The change writes somewhere Filo cannot undo (Library records and their names, account settings), several fields must be valid together, or a partial write would be wrong. | **Cancel** and **Save**. When the form starts an action, the verb replaces Save: **Download PDF**, **Restore**, **Rename**. | Escape and a tap outside close the form and keep what you typed as a draft: "Unsaved draft from 3:42", with **Discard**, when you return. Never "Discard changes?". A secret (a password, a key) is never kept. Back: open. |
 | **Proposal + Apply / Discard** | Someone else (the AI, the Foundry) offers a change the author has not made yet. | **Apply**, **Discard**; after either: **Undo**. **Apply all**, **Undo all** for a set. | Inline, so none. The proposal stays until answered. |
 | **Destructive** | Something is removed. | Undoable: act at once, toast "Deleted X." with **Undo**. Not undoable: a dialog that says what is lost, with **Cancel** and the named verb (**Delete deck**, **Delete photo**, **End session**). Typed text only for "Delete everything". | Same as Cancel. |
 
@@ -145,11 +153,12 @@ surface that edits anything (it is Done).
 |---|---|---|---|---|
 | Slide editor popup | live + Done | keep | the reference model | fine |
 | Compose text field | blur commits, Escape restores | keep | inline field: Escape is the field-level cancel everyone expects | fine |
-| Lint card title | staged + Done | live + Done (blur writes) | Done on a staged field implies that a tap outside keeps; make it true | wrong word |
-| Link editor | staged; Done or Add link; tap outside and Escape drop the draft | live + Done: a tap outside applies a valid changed address (an invalid one stays open with its error); Escape puts the old address back, as in any field you type in | the same gesture keeps work in the slide editor popup next to it | inconsistent |
+| Lint card title | staged + Done | an inline field, like Compose's "Title · not shown" field (#4150): typing writes after a pause, Escape puts the old text back, Done confirms the guess as it stands | Done on a staged field implies that a tap outside keeps; make it true, the way #4150 did in Compose | wrong word |
+| Compose "Title · not shown" | live; Escape puts back what it held | keep | the inline-field model | fine |
+| Link editor | live + Done (#4244) | keep: a tap outside keeps a valid address; Escape cancels the panel as one undoable step | the owner's Escape rule (#4212) | fine (shipped) |
 | Deck and slide settings | live; Reset | keep | Reset puts back a set, which Undo cannot do in one step | fine |
 | Finish editor | live; Save; Export CSS | keep; check its dismiss behavior when built | saving to the Library is a real second store | fine (unknowns) |
-| Library details | Cancel / Save; tap outside and Escape drop edits | keep Cancel / Save; ask "Discard changes?" on dismiss when dirty; wire Back | HIG and Material both say to ask before dropping edits | inconsistent |
+| Library details | Cancel / Save; tap outside and Escape drop edits | keep Cancel / Save; keep an unsaved draft on dismiss ("Unsaved draft from 3:42", with Discard); no "Discard changes?" | the owner's rule (#4212): leaving is not a choice, so it never costs work | inconsistent |
 | Photo format on add | Cancel + verb | keep; check the verb names the action | — | fine |
 | Asset versions | Restore, Close | keep | Close is right on a list that only acts per row | fine |
 | History Restore | Restore | keep | undoable, named | fine |
@@ -171,26 +180,30 @@ surface that edits anything (it is Done).
 
 ## 6. The rule for `design/editorial.md`
 
-> **Buttons that commit.** If Undo can take it back, apply it live and close with **Done**; a tap outside, Escape or Back
-> does the same. In a field you are typing in, Escape puts the old text back. If it writes where Undo cannot reach, stage it with **Cancel** and **Save** (or the action's own verb), and
-> ask before dropping changes. An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with
+> **Buttons that commit.** If Undo can take it back, apply it live and close with **Done**; a tap outside does the same.
+> Escape cancels: in a panel it takes back everything since the panel opened, as one step, and the note "Changes
+> discarded." offers **Undo**; in a field you edit in place, a line of slide text or a title, it puts the old text back. If
+> it writes where Undo cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form
+> keeps what you typed as a draft ("Unsaved draft from 3:42", with **Discard**), and nothing asks "Discard changes?"; a
+> secret is never kept. An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with
 > **Undo** on the toast; only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
 
 **Holding it.** A cheap source-scan test in `test/unit/docs/` can catch most drift: it reads the Studio `.tsx` and `.ts`
 files and fails on `window.confirm(`, `window.prompt(` and `window.alert(`, and on a button whose text is OK, Yes, Sure?,
 Confirm or Bring back. It costs about 50 lines and runs in the unit tier. It cannot see behavior (whether a tap outside
-keeps work), so a second, smaller arm could fail any `Dialog` in `docs/src/components/studio/` that has a Save button but no
-`onInteractOutside` handler. The behavior itself is best held by one e2e spec per model, later, not now.
+keeps work), so a second, smaller arm could fail any `Dialog` in `docs/src/components/studio/` that has a Save button but
+keeps no draft. The behavior itself is best held by one e2e spec per model, later, not now.
 
 ## 7. The changes it implies, as PR-sized fixes
 
 Ordered by harm.
 
-1. **Deletes get Undo** (`StudioShell.tsx` delete deck, `ComposeView.tsx` delete slide, `Library.tsx` photo, theme and
+1. **Deletes get Undo** (shipped in #4210; `StudioShell.tsx` delete deck, `ComposeView.tsx` delete slide, `Library.tsx` photo, theme and
    component). Soft-delete a deck and its photos until the toast ends or the session closes; drop the slide question and
    the "Sure?" step. The biggest fix, and the only one that closes a data-loss path. About a day.
-2. **No lost work on dismiss** (`MediaDetailDialog.tsx`, `LinkPanel.tsx`, `Editor.tsx` lint card). "Discard changes?" on a
-   dirty staged form, a link draft that applies on a tap outside, Back wired to `overlay-back` for the dialog. Half a day.
+2. **No lost work on dismiss** (`MediaDetailDialog.tsx`, `Editor.tsx` lint card; `LinkPanel.tsx` shipped in #4244). A
+   kept draft on a staged form, the lint card's title as an inline field like Compose's. What Back does is still open.
+   Half a day.
 3. **Undo on every live toast and one set of words** (`Library.tsx` Apply and Insert, `MastroChat.tsx` Auto mode,
    `ChangeCard.tsx` "Bring back" to Undo, `Foundry.tsx` labels). Half a day.
 4. **No browser boxes, and the rule plus its test** (rename deck inline, live end/leave as an in-app dialog, the rule in
