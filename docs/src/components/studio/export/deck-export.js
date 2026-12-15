@@ -629,6 +629,17 @@ function openCaptureDocument(frame, doc, host, runtimeUrl) {
 	});
 }
 
+/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `CAPTURE_OPEN_BUDGET_MS`,
+ *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
+async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
+	let opened = false;
+	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
+	const ready = () => opened || captureWritten(frame);
+	await withTimeout(open, 10000);
+	if (!ready()) await withTimeout(open, CAPTURE_OPEN_BUDGET_MS - 10000);
+	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
+}
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -697,11 +708,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// go on with; a frame whose document has not been WRITTEN yet (the capture shell still on the wire, as on an iPhone
 		// on a slow link) holds no slides, and going on exported "Nothing to export yet" (run 49457859984). So past the
 		// first budget, keep waiting while nothing is written, and fail with the real reason if nothing ever is.
-		let opened = false;
-		const open = openCaptureDocument(frame, frameDoc, host, runtimeUrl).then(() => { opened = true; });
-		await withTimeout(open, 10000);
-		if (!opened && !captureWritten(frame)) await withTimeout(open, CAPTURE_OPEN_BUDGET_MS - 10000);
-		if (!opened && !captureWritten(frame)) throw new Error('The export render did not load. Check the connection and try again.');
+		await openCaptureDocumentWritten(frame, frameDoc, host, runtimeUrl);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');
