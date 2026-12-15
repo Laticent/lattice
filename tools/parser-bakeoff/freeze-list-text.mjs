@@ -21,17 +21,19 @@
  *
  * Usage:  node tools/parser-bakeoff/freeze-list-text.mjs [--from-shipped]
  */
+
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { answered, encode, FROZEN_BLOCK, listTextCorpus, listTextFuzz, shippedReaders } from './list-text.mjs';
 
 const require = createRequire(import.meta.url);
 const legacy = require('../segno-legacy/list-text.js').readers;
 const SHIPPED = process.argv.includes('--from-shipped');
 const readers = SHIPPED ? await shippedReaders() : legacy;
-const OUT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../test/unit/tools/fixtures/list-text.frozen.json');
+const OUT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../test/unit/tools/fixtures/list-text.frozen.json');
 
 const read = (s) => encode(readers, s);
 const fuzz = listTextFuzz(20_000);

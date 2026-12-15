@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 // PDF writer parity — the shared writer (lib/core/pdf-compose) against the screen, with a thin-line sweep.
 //
 // Renders each deck through the CLI with the shared writer (the default), then compares it,
@@ -32,15 +36,12 @@
 //     --montages N    worst pages to montage (default 40)
 //     --out DIR       default .scratch/pdf-writer-parity
 //     --oracle screen|chrome   what to compare against (default screen)
-import { spawn, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { pixelDiff, montageTriptych } = require('./pixel-check.js');
 const { PNG } = require('pngjs');
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };

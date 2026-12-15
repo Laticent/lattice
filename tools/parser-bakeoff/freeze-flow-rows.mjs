@@ -26,10 +26,12 @@
  *
  * Usage:  node tools/parser-bakeoff/freeze-flow-rows.mjs [--from-shipped]
  */
+
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { flowCorpus, flowSegCorpus } from './corpus.mjs';
 import { encodeRow, FROZEN_BLOCK, flowFuzz, segFuzz } from './flow-row-grammar.mjs';
 
@@ -37,7 +39,7 @@ const require = createRequire(import.meta.url);
 const legacy = require('../segno-legacy/flowchart-row.js');
 const SHIPPED = process.argv.includes('--from-shipped');
 const { splitRow } = SHIPPED ? require('../../lib/core/flowchart-grammar.js') : legacy;
-const OUT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../test/unit/tools/fixtures/flow-rows.frozen.json');
+const OUT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../test/unit/tools/fixtures/flow-rows.frozen.json');
 
 const read = (segs) => encodeRow(splitRow(segs));
 const digest = (inputs) => {

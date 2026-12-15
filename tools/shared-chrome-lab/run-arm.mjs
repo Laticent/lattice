@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 /**
  * THROWAWAY measurement driver for engineering/decisions/2026-11-27-shared-chrome-for-tests.md.
  * Runs one arm of the shared-Chrome experiment over a fixed list of integration test files and
@@ -19,16 +25,11 @@
  * It samples /proc every 250 ms for the peak memory in use (MemTotal - MemAvailable, minus the
  * reading before the run) and the mean CPU busy share, and counts live chrome processes.
  */
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import http from 'node:http';
-import { createRequire } from 'node:module';
-import os from 'node:os';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer');
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../..');
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => {

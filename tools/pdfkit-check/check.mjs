@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 /**
  * tools/pdfkit-check/check.mjs — does Apple's PDFKit draw an exported finish PDF the way the screen shows it?
  *
@@ -33,18 +38,14 @@
  *
  * Usage: node tools/pdfkit-check/check.mjs [deck.md ...]
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import os from 'node:os';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { blockiness, worstRegression, worstTile, worstTileAt } from './metrics.mjs';
 
 const require = createRequire(import.meta.url);
 const { PNG } = require('pngjs');
 const puppeteer = require('puppeteer');
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..', '..');
 const OUT = path.join(ROOT, 'platform-suite-artifacts', 'pdf-pdfkit');
 /** Levels a 32 px tile of the drawn page may be further from the screen than the control's (metrics.mjs `worstRegression`).
  * Poppler measures at most 4.2 on the demo deck; a dropped mask is over 100. */
