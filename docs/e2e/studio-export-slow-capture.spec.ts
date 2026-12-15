@@ -18,8 +18,7 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 	let held = 0;
 	await page.route('**/lattice-capture-frame.html*', async (route) => {
 		held++;
-		// flaky-ok: the hold IS the stimulus (a slow network for the shell), not a wait for work; the oracle is the download.
-		await new Promise((r) => setTimeout(r, HOLD_MS));
+		await new Promise((r) => setTimeout(r, HOLD_MS)); // flaky-ok: the hold IS the stimulus (a slow shell), not a wait; the oracle is the download
 		await route.continue();
 	});
 	await gotoStudio(page);
