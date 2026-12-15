@@ -91,6 +91,58 @@ export const COMMAND_DESCRIPTIONS: Record<StudioCommandId, string> = {
 	shortcuts: 'Lists every keyboard shortcut in the Studio.',
 };
 
+/**
+ * Each command's name in the chat's `/` menu (SlashMenu.tsx): `/pdf` runs "Export as PDF…". One per id, so a new
+ * command cannot ship without one. Lowercase words joined by `-`; unique across commands and PROMPT_ACTIONS (a unit
+ * test holds both). Short and what a person would guess, not the id: `/settings`, not `/workspace`.
+ */
+export const SLASH_NAMES: Record<StudioCommandId, string> = {
+	present: 'present',
+	share: 'share',
+	'export-pdf': 'pdf',
+	reshape: 'reshape',
+	insert: 'new-slide',
+	'insert-icon': 'icon',
+	focus: 'focus',
+	'write-compose': 'compose',
+	'write-source': 'source',
+	foundry: 'foundry',
+	'read-article': 'article',
+	library: 'library',
+	workspace: 'settings',
+	'watch-demo': 'demo',
+	feedback: 'feedback',
+	'new-deck': 'new-deck',
+	'import-deck': 'import',
+	coach: 'coach',
+	'fix-all': 'fix-all',
+	'format-code': 'format',
+	'toggle-mode': 'dark-mode',
+	'slide-settings': 'slide',
+	'slide-new-before': 'new-slide-before',
+	'slide-duplicate': 'duplicate',
+	'slide-move-before': 'move-before',
+	'slide-move-after': 'move-after',
+	'slide-hide': 'hide',
+	'slide-show': 'unhide',
+	'slide-delete': 'delete',
+	shortcuts: 'shortcuts',
+};
+
+/**
+ * The chat's PROMPT actions: a `/` name that FILLS the chat box with a ready instruction for the model. It never sends:
+ * the person reads it, edits it, and presses Send (owner, 2026-12-15). The Studio's own verbs are the commands above.
+ */
+export type PromptAction = { slash: string; label: string; prompt: string };
+export const PROMPT_ACTIONS: readonly PromptAction[] = [
+	{ slash: 'tighten', label: 'Tighten this slide', prompt: 'Tighten the wording on this slide: fewer words, the same meaning, and every number and name kept.' },
+	{ slash: 'critique', label: 'Critique the deck', prompt: 'Critique this deck as its toughest listener would: what is weak, unclear or unsupported, slide by slide.' },
+	{ slash: 'notes', label: 'Write speaker notes', prompt: 'Write speaker notes for this slide: what to say, in short spoken sentences.' },
+	{ slash: 'fact-check', label: 'Fact-check the deck', prompt: 'Fact-check this deck: list each number, name and date, and flag any that looks wrong or has no source.' },
+	{ slash: 'shorten', label: 'Shorten the deck', prompt: 'Shorten this deck: cut or merge the slides that repeat, and keep the argument whole.' },
+	{ slash: 'summary', label: 'Write a summary slide', prompt: 'Write one summary slide for this deck: the main point and the three things that support it.' },
+];
+
 /** Run a command by id. Returns false when the Studio does not offer it right now (a command is
  *  left out of the list while it would do nothing, e.g. Focus outside Craft). */
 export function runCommand(commands: readonly StudioCommand[], id: StudioCommandId): boolean {
