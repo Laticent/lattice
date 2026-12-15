@@ -201,6 +201,9 @@ export default defineConfig({
 						name: 'edge',
 						use: { channel: 'msedge', viewport: { width: 1440, height: 900 } },
 						grep: /@journey-[1-57-9]\b/,
+						// Edge is desktop Chromium: skip what the `desktop` project skips (a phone-only or WebKit-only spec, like
+						// print-pdf-route.spec.ts, whose own header says desktop Chromium takes the print dialog instead).
+						grepInvert: /@mobile|@player-parity|^(?!.*@crosswidth).*@webkit/,
 						// Load only the spec files that carry a journey tag: on Windows, loading the whole suite trips specs
 						// that build paths from a file URL by hand (run 49459272799, 'D:\\D:\\…'). Found when the
 						// config loads, so a newly tagged spec joins without editing this list.
