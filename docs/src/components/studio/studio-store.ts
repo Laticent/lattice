@@ -350,9 +350,12 @@ function migrateWelcome(saved: IndexEntry[]): IndexEntry[] {
 		return saved;
 	}
 }
-/** Whether a `storage` event's key is the deck index: another tab added, renamed or deleted a deck. */
-export function isDeckIndexKey(key: string | null): boolean {
-	return key === INDEX_LS;
+/**
+ * Whether a `storage` event's key feeds the deck list: the index (another tab added or deleted a deck) or the list's
+ * title mirror (another tab's edit renamed one; a new deck's title lands there once its heading is typed).
+ */
+export function isDeckListKey(key: string | null): boolean {
+	return key === INDEX_LS || key === LIST_TITLES_LS;
 }
 function saveIndex(index: IndexEntry[]): void {
 	// A deck saved into the vault before its index entry existed (a restore writes the text first) gets its mark now.
