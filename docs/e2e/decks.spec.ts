@@ -7,7 +7,7 @@ function deckCount(page: import('@playwright/test').Page): Promise<number> {
 	return readStorage(page, 'lattice-studio-deck-index').then((v) => (v ? JSON.parse(v).length : 0));
 }
 
-test('creating a new deck adds it to the index and switches to it', async ({ page }) => {
+test('creating a new deck adds it to the index and switches to it @journey-4', async ({ page }) => {
 	await gotoStudio(page);
 
 	// Deck CRUD lives in the deck switcher (not the Workspace launcher).
@@ -20,7 +20,7 @@ test('creating a new deck adds it to the index and switches to it', async ({ pag
 	await expect.poll(() => deckCount(page)).toBeGreaterThanOrEqual(2);
 });
 
-test('renaming a deck updates the switcher title', async ({ page }) => {
+test('renaming a deck updates the switcher title @journey-4', async ({ page }) => {
 	await gotoStudio(page);
 	// Rename uses window.prompt — accept with a new title before triggering it.
 	page.once('dialog', (d) => d.accept('Renamed E2E Deck'));

@@ -5,7 +5,7 @@ import { addedNote, CHROME, expect, gotoStudio, livePreview, openAddSlide, persi
 // the old cmdk text list — tiles are live-preview buttons named "Insert <name>"
 // (the tile action names the component; the DOOR says "New slide").
 
-test('inserting a component adds a slide from the catalog', async ({ page }) => {
+test('inserting a component adds a slide from the catalog @journey-6', async ({ page }) => {
 	await gotoStudio(page);
 	const n = await slideCount(page);
 
