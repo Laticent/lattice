@@ -6,6 +6,7 @@ import { slideCount as deckSlideCount } from '@/components/studio/ai/mastro-edit
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { readCachingEnabled } from '@/components/studio/ai/spend.js';
 import { Textarea } from '@/components/ui/textarea';
+import { feedbackCommand, openFeedback } from '@/lib/feedback-intent';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { frontMatterBlock } from '../../lib/front-matter';
@@ -819,6 +820,15 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 
 	const send = () => {
 		const text = input.trim();
+		// `/feedback` is for the Lattice team, not the model: it opens the feedback popup on this device and never
+		// enters the thread (lib/feedback-intent.ts).
+		const command = feedbackCommand(text);
+		if (command) {
+			setInput('');
+			saveChatDraft(deckId, '');
+			openFeedback(command.prefill);
+			return;
+		}
 		if (compacting) return;
 		// A photo alone is a message: the model is told what was attached either way.
 		if ((!text && !pendingPhotos.length && !pendingVideos.length) || busy || addingPhotos || !ready) return;

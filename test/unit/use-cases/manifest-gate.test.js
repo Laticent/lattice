@@ -138,3 +138,32 @@ test('every input must compile as JSON Schema, legacy included', () => {
 test('a new use case ships a kernel, not a handler in a host', () => {
 	assert.ok(rules([{ ...structuredClone(GOOD), noKernel: true }]).some((e) => e.includes('move_slides/move_slides.kernel.mjs')));
 });
+
+test('a kernel is pure: it imports only relative modules under lib/', () => {
+	const root = tree([GOOD]);
+	const kernel = path.join(root, 'lib/use-cases/move_slides/move_slides.kernel.mjs');
+	const errorsFor = (src) => {
+		fs.writeFileSync(kernel, src);
+		const errors = [];
+		checkUseCaseManifests(errors, { root, legacy: [] });
+		return errors;
+	};
+	assert.deepEqual(errorsFor("import { x } from '../../core/x.mjs';\nexport default () => ({ ok: true, data: x, ops: [] });\n"), []);
+	assert.ok(errorsFor("import fs from 'node:fs';\nexport default () => null;\n").some((e) => e.includes('imports "node:fs"')));
+	assert.ok(errorsFor("import { x } from '../../../docs/src/x.ts';\nexport default () => x;\n").some((e) => e.includes('imports "../../../docs/src/x.ts"')));
+	assert.ok(errorsFor("export default async () => (await import('./x.mjs')).x;\n").some((e) => e.includes('dynamic import')));
+});
+
+test('the kernel index imports exactly one kernel per use case that is not legacy', () => {
+	const src = fs.readFileSync(path.join(ROOT, 'lib/use-cases/kernels.generated.mjs'), 'utf8');
+	const imported = [...src.matchAll(/^import (\w+) from '\.\/(\w+)\/(\w+)\.kernel\.mjs';$/gm)].map(([, a, b, c]) => (a === b && b === c ? a : `${a}|${b}|${c}`)).sort();
+	const dir = path.join(ROOT, 'lib/use-cases');
+	const expected = fs
+		.readdirSync(dir, { withFileTypes: true })
+		.filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, `${e.name}.use-case.json`)))
+		.filter((e) => !JSON.parse(fs.readFileSync(path.join(dir, e.name, `${e.name}.use-case.json`), 'utf8')).legacy)
+		.map((e) => e.name)
+		.sort();
+	assert.deepEqual(imported, expected);
+	assert.ok(expected.length >= 1, 'at least one kernel use case (suggest_feedback) exists');
+});

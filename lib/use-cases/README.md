@@ -27,12 +27,23 @@ chat panel's startup code reads them and must not carry every schema).
    (use-case-layer.md §5.1; until the slide spine lands, on the interim adapter §10 0b allows). The gate
    refuses a new use case without one. **Do not add a handler to `createToolbox`**: that closure is where
    the 19 legacy tools wait to become kernels, not a place for new work.
-3. `npm run build`. The generated files change, the validator included; commit them with the manifest.
-4. A new use case is not `legacy`, so `checkUseCaseManifests` holds it to the rules. Its input compiles as
+3. `npm run build`. The generated files change, the validator and the kernel index (`kernels.generated.mjs`) included;
+   commit them with the manifest.
+4. Give each host that offers it an `outcome` entry (the chat's is in `createToolbox`, `mastro-agent.ts`): what the
+   kernel's Outcome means in that host's words, and its effect there. The dispatcher runs the kernel after the gate and
+   the validator and hands its Outcome to `host.outcome(id, outcome, args)`; a host with no `outcome` does not run
+   kernels, and the use case is `UNKNOWN` to it. A check about the person, not the arguments, belongs in the host's
+   `outcome`; `suggest_feedback`'s only points the person to `/feedback`, so a wrong call costs nothing.
+
+5. A new use case is not `legacy`, so `checkUseCaseManifests` holds it to the rules. Its input compiles as
    JSON Schema and uses only the keywords in `USE_CASE_INPUT_KEYWORDS`; every object is closed
    (`additionalProperties: false`) or a bounded map; every value has a type; every string, array and map
    has a size bound (no more than 100,000, 1,000 and 1,000); every property has a description of at most
    300 characters; each `describe` text is at most 1,200 characters.
+
+A kernel that edits the deck returns ops, and ops need the slide spine's `applyOps` (use-case-layer.md §5.2), which the
+dispatcher does not run yet: `tools/build-use-cases.js` refuses a non-legacy use case whose effects reach the deck, and
+the dispatcher refuses one a hand-built catalog marks as a deck edit. `suggest_feedback` (no deck ops) is the first kernel.
 
 A value the Studio computes at runtime is a placeholder, never a copy: `{{FIND_MAX_CHARS}}` inside a
 string, `{{guides|join}}` for a list as text, `{{=MAX_VIEWS_PER_TURN}}` as a whole value, and

@@ -22,12 +22,6 @@ const CATEGORY_META: Record<FeedbackCategory, { label: string; titlePrefix: stri
 	other: { label: 'Other', titlePrefix: 'Feedback', ghLabel: 'feedback' },
 };
 
-export const FEEDBACK_CATEGORIES: FeedbackCategory[] = ['bug', 'idea', 'confusing', 'other'];
-
-export function feedbackCategoryLabel(category: FeedbackCategory): string {
-	return CATEGORY_META[category].label;
-}
-
 /**
  * Diagnostic lines auto-captured at submit time — raises report quality
  * without asking the user to type browser/viewport/page details themselves.
@@ -49,6 +43,25 @@ function formatDiagnostics(context: Record<string, string>): string {
 		.filter(([, v]) => v)
 		.map(([k, v]) => `- **${k}:** ${v}`)
 		.join('\n');
+}
+
+type IssueOpts = { category: FeedbackCategory; summary: string; details: string; context?: Record<string, string> };
+
+/** The issue URL for these options with a given body, uncut. */
+function issueUrlBuilder(opts: IssueOpts): (details: string) => string {
+	const meta = CATEGORY_META[opts.category];
+	const title = `[${meta.titlePrefix}] ${opts.summary}`.trim();
+	const labels = Array.from(new Set(['feedback', meta.ghLabel])).join(',');
+	const diagnostics = formatDiagnostics(opts.context ?? {});
+	return (details: string) => `${REPO_URL}/issues/new?${new URLSearchParams({ template: TEMPLATE, title, labels, details, diagnostics }).toString()}`;
+}
+
+/**
+ * Whether the issue fits GitHub's URL budget WHOLE, nothing cut. The feedback popup fits an attached error log with
+ * it, so the log it shows the person is exactly the log that goes.
+ */
+export function feedbackIssueFits(opts: IssueOpts): boolean {
+	return issueUrlBuilder(opts)(opts.details).length <= URL_BUDGET;
 }
 
 /**
@@ -77,13 +90,10 @@ export function buildFeedbackIssueUrl(opts: {
 	summary: string;
 	details: string;
 	context?: Record<string, string>;
+	/** Where to send the person for the whole text when the body is cut. Default: the crash report's Copy report. */
+	cutHint?: string;
 }): string {
-	const meta = CATEGORY_META[opts.category];
-	const title = `[${meta.titlePrefix}] ${opts.summary}`.trim();
-	const labels = Array.from(new Set(['feedback', meta.ghLabel])).join(',');
-	const diagnostics = formatDiagnostics(opts.context ?? {});
-	const build = (details: string) =>
-		`${REPO_URL}/issues/new?${new URLSearchParams({ template: TEMPLATE, title, labels, details, diagnostics }).toString()}`;
+	const build = issueUrlBuilder(opts);
 
 	let url = build(opts.details);
 	if (url.length <= URL_BUDGET) return url;
@@ -91,7 +101,7 @@ export function buildFeedbackIssueUrl(opts: {
 	// Binary-search the longest body that fits. Percent-encoding means a byte of
 	// markdown can cost three in the URL, so the ratio is not knowable up front —
 	// and the note itself has to fit inside the budget.
-	const NOTE = '\n\n---\n\n_This report was truncated to fit GitHub\'s URL length limit. Use **Copy report** in the Studio for the full trail._\n';
+	const NOTE = `\n\n---\n\n_This report was truncated to fit GitHub's URL length limit. ${opts.cutHint ?? 'Use **Copy report** in the Studio for the full trail.'}_\n`;
 	let lo = 0;
 	let hi = opts.details.length;
 	while (lo < hi) {
