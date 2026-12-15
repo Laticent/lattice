@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackCommand, isFeedbackForUs } from './feedback-intent';
+import { isFeedbackForUs } from './feedback-guard';
+import { feedbackCommand } from './feedback-intent';
 
 // The owner's worry, as a table: "feedback" about the person's own deck must never read as feedback for us.
 const FOR_US = [

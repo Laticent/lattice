@@ -20,14 +20,14 @@ describe('Attach the error log', () => {
 		const errorLog = vi.fn(async () => LOG);
 		const { sheet, href } = setup(errorLog);
 		await waitFor(() => expect(href()).toContain('Export drops the last slide'));
-		expect(sheet.getByRole('checkbox', { name: 'Attach the error log' })).not.toBeChecked();
+		expect(await sheet.findByRole('checkbox', { name: 'Attach the error log' })).not.toBeChecked();
 		expect(errorLog).not.toHaveBeenCalled();
 		expect(href()).not.toContain('TypeError: boom');
 	});
 
 	it('ticked, shows the whole log for review and only then puts it in the link; unticked, takes it out', async () => {
 		const { user, sheet, href } = setup(async () => LOG);
-		await user.click(sheet.getByRole('checkbox', { name: 'Attach the error log' }));
+		await user.click(await sheet.findByRole('checkbox', { name: 'Attach the error log' }));
 		await waitFor(() => expect(sheet.getByRole('textbox', { name: 'The error log that goes along' })).toHaveValue(LOG));
 		expect(href()).toContain('TypeError: boom');
 		expect(href()).toContain('<summary>Error log</summary>');
@@ -38,7 +38,7 @@ describe('Attach the error log', () => {
 
 	it('a log that cannot be read says so, and nothing of it goes along', async () => {
 		const { user, sheet, href } = setup(() => Promise.reject(new Error('no storage')));
-		await user.click(sheet.getByRole('checkbox', { name: 'Attach the error log' }));
+		await user.click(await sheet.findByRole('checkbox', { name: 'Attach the error log' }));
 		await waitFor(() => expect(sheet.getByRole('textbox', { name: 'The error log that goes along' })).toHaveValue('The error log could not be read here, so none goes along.'));
 		expect(href()).not.toContain('no storage');
 		expect(href()).not.toContain('<summary>Error log</summary>');

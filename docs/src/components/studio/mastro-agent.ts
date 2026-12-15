@@ -15,7 +15,7 @@
 import { FIND_MAX_CHARS, type FindOptions, findInSlide, literalMatcher, matchSnippet, replaceInSlide, searchTexts } from '@/lib/deck-find';
 import { compilePattern, matchesIn, PATTERN_MAX_MATCHES, PATTERN_TIMEOUT_MS, type PatternRunner, patternFlags, patternSource, type RawMatch } from '@/lib/deck-find-pattern';
 import { browserPatternRunner } from '@/lib/deck-find-pattern-runner';
-import { isFeedbackForUs } from '@/lib/feedback-intent';
+import { isFeedbackForUs } from '@/lib/feedback-guard';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 // The splicer, the authoring rules and the front-matter readers are BOUND, not imported
 // (`bindKernel`). This module loads lazily, and those three are startup modules: a static

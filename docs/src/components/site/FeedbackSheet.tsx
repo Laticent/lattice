@@ -1,10 +1,12 @@
 import { Check, Copy, MessageSquareHeart } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
 import { buildFeedbackIssueUrl, captureFeedbackContext } from '@/lib/feedback-issue';
+
+// Only the Studio passes an error log, so the checkbox and its review box load there alone, never with the site header.
+const FeedbackAttachLog = React.lazy(() => import('./FeedbackAttachLog').then((m) => ({ default: m.FeedbackAttachLog })));
 
 
 /**
@@ -124,29 +126,9 @@ export function FeedbackSheet({
 					/>
 				</section>
 				{errorLog && (
-					<section className="space-y-1.5">
-						<div className="flex items-center gap-2">
-							<Checkbox id="feedback-attach-log" checked={attachLog} onCheckedChange={(v) => setAttachLog(v === true)} />
-							<label htmlFor="feedback-attach-log" className="text-[13px] text-[var(--text-heading)]">
-								Attach the error log
-							</label>
-						</div>
-						{attachLog && (
-							<>
-								<p id="feedback-log-help" className="text-[12px] leading-snug text-[var(--text-muted)]">
-									It goes along exactly as shown. Read it first: it lists errors and your browser.
-								</p>
-								<Textarea
-									readOnly
-									aria-label="The error log that goes along"
-									aria-describedby="feedback-log-help"
-									value={logFailed ? 'The error log could not be read here, so none goes along.' : (log ?? 'Reading the error log…')}
-									rows={6}
-									className="font-mono text-[12px] leading-snug md:text-[12px]"
-								/>
-							</>
-						)}
-					</section>
+					<React.Suspense fallback={null}>
+						<FeedbackAttachLog attach={attachLog} onAttach={setAttachLog} log={log} failed={logFailed} />
+					</React.Suspense>
 				)}
 				<p className="text-[11px] leading-relaxed text-muted-foreground">
 					Your page, screen size and browser go along so we can reproduce it{errorLog ? ', and the error log if you attach it' : ''}. Nothing else.
