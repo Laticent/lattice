@@ -734,7 +734,7 @@ if (process.env.PROBE === 'journeys') {
 	const context = await browser.newContext(devices['iPhone 15 Pro']);
 	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://lattice.style), and it is
 	// back after the reload without being added again.
-	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysSecondTab, latticeJourneysSeen, latticeJourneysAfterReload });`);
+	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysPdf, latticeJourneysFullStorage, latticeJourneysSecondTab, latticeJourneysSeen, latticeJourneysAfterReload });`);
 	const open = async () => {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
@@ -742,8 +742,14 @@ if (process.env.PROBE === 'journeys') {
 		return page;
 	};
 	const page = await open();
-	const first = await page.evaluate(() => globalThis.latticeJourneysProbe());
-	report('iPhone-sized', 'journeys-probe.js', first);
+	const opened = await page.evaluate(() => globalThis.latticeJourneysProbe());
+	report('iPhone-sized', 'journeys-probe.js', opened);
+	// The stages run.mjs runs as separate WebDriver calls.
+	const pdf = opened.ok ? await page.evaluate(() => globalThis.latticeJourneysPdf()) : { ok: false, steps: [] };
+	if (opened.ok) report('iPhone-sized', 'journeys-probe.js PDF', pdf);
+	const full = pdf.ok ? await page.evaluate((r) => globalThis.latticeJourneysFullStorage(r), opened) : { ok: false, steps: [] };
+	if (pdf.ok) report('iPhone-sized', 'journeys-probe.js full storage', full);
+	const first = { ...opened, ok: opened.ok && pdf.ok && full.ok };
 	if (first.ok) {
 		const tab = await open();
 		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), first.deck);

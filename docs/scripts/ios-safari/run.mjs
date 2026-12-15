@@ -1576,7 +1576,12 @@ function callProbe(id, source, call) {
 async function runJourneysProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
 	const run = (call) => callProbe(id, source, call);
-	const first = await studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe');
+	const opened = await studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe');
+	if (!opened.ok) return opened;
+	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
+	const pdf = await run('latticeJourneysPdf()');
+	const full = pdf.ok ? await run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`) : { ok: false, steps: [] };
+	const first = { ...opened, ok: pdf.ok && full.ok, error: pdf.error ?? full.error, steps: [...opened.steps, ...(pdf.steps || []), ...(full.steps || [])] };
 	if (!first.ok) return first;
 	const home = await wd('GET', `/session/${id}/window`);
 	const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });

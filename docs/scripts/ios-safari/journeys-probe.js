@@ -5,8 +5,9 @@
  * invariant as docs/e2e/typed-text-invariant.spec.ts ("text a person typed is never lost"), on the engine CI never runs.
  *
  *   latticeJourneysProbe()          J1 the Studio opens; J4 new deck, rename, switch, delete another deck; J7 import a
- *                                   deck and a picture; J8 export a PDF; J5 full storage: the person is told and the
- *                                   typed text stays on screen. Leaves deck A open, its sentence saved.
+ *                                   deck and a picture. Leaves deck A open, its sentence saved.
+ *   latticeJourneysPdf()            J8 the Studio builds a PDF (its own call: a simulator can take minutes).
+ *   latticeJourneysFullStorage(r)   J5 full storage: the person is told and the typed text stays on screen.
  *   latticeJourneysSecondTab(a)     run.mjs opens a second WebDriver window on /studio/: it must show deck A's sentence,
  *                                   then types its own, which the first tab must show (J5 two tabs).
  *   latticeJourneysAfterReload(r)   after a real reload of the first tab: J2 both sentences survived in deck A, the
@@ -208,7 +209,10 @@ async function journeysImports(k, a, imported, stamp) {
 			r.onerror = () => res(false);
 			r.onsuccess = () => {
 				const db = r.result;
-				if (!db.objectStoreNames.contains('assets')) return res(false), db.close();
+				if (!db.objectStoreNames.contains('assets')) {
+					db.close();
+					return res(false);
+				}
 				const q = db.transaction('assets').objectStore('assets').getAll();
 				q.onsuccess = () => {
 					res(q.result.some((a) => a.kind === 'image' && String(a.name).includes(`journey-${stamp}`)));
@@ -249,10 +253,19 @@ async function journeysPdf(k) {
 		handed.push(blob);
 		return saved.createUrl.call(URL, blob);
 	};
+	let sample;
 	try {
 		(await k.until(() => [...document.querySelectorAll('button')].find((x) => k.visible(x) && (x.getAttribute('aria-label') === 'Share' || x.textContent?.trim() === 'Share')), 15000, 'the Share button')).click();
 		(await k.until(() => sheetButton(k, /^PDF/), 15000, 'the PDF row')).click();
 		(await k.until(() => sheetButton(k, /^Download PDF/), 15000, 'Download PDF')).click();
+		// The build's own progress text, sampled, so a slow or stuck build shows where it stood (a simulator is slow).
+		const trail = [];
+		const t0 = Date.now();
+		sample = setInterval(() => {
+			const b = sheetButton(k, /PDF|Building|Preparing|Rendering/);
+			const text = b?.textContent?.trim() ?? 'none';
+			if (trail.at(-1)?.text !== text) trail.push({ text, s: Math.round((Date.now() - t0) / 1000) });
+		}, 1000);
 		const pdf = await k
 			.until(() => {
 				// When the tap no longer counts, the Studio offers its "Save" on the ready notice (download-ios.js
@@ -263,7 +276,7 @@ async function journeysPdf(k) {
 					if (ready && label) ready.press?.(label);
 				}
 				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
-			}, 120000, 'the PDF to be handed over')
+			}, 300000, 'the PDF to be handed over')
 			.catch((e) => {
 				// Name what the phone showed at the deadline, so a red device run says where the PDF went.
 				const buttons = [...document.querySelectorAll('button')].filter(k.visible).map((x) => x.getAttribute('aria-label') || x.textContent?.trim()).filter(Boolean).slice(0, 25);
@@ -271,11 +284,12 @@ async function journeysPdf(k) {
 					...(globalThis.__latticeNotices ?? []).map((n) => n?.message ?? JSON.stringify(n).slice(0, 120)),
 					...[...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].map((n) => n.textContent?.trim()).filter(Boolean),
 				];
-				throw new Error(`${e.message}; handed: ${handed.map((f) => `${f.type || '?'} ${f.name || ''} ${f.size}`).join(', ') || 'nothing'}; notices: ${notes.join(' | ') || 'none'}; buttons: ${buttons.join(' | ')}`);
+				throw new Error(`${e.message}; build text: ${trail.map((t) => `${t.s}s ${t.text}`).join(' → ')}; handed: ${handed.map((f) => `${f.type || '?'} ${f.name || ''} ${f.size}`).join(', ') || 'nothing'}; notices: ${notes.join(' | ') || 'none'}; buttons: ${buttons.join(' | ')}`);
 			});
 		const head = new TextDecoder().decode(new Uint8Array(await pdf.slice(0, 5).arrayBuffer()));
-		k.step('J8 the Studio builds a PDF', head === '%PDF-', `${head} · ${pdf.size} bytes`);
+		k.step('J8 the Studio builds a PDF', head === '%PDF-', `${head} · ${pdf.size} bytes in ${Math.round((Date.now() - t0) / 1000)} s`);
 	} finally {
+		clearInterval(sample);
 		delete navigator.share;
 		delete navigator.canShare;
 		URL.createObjectURL = saved.createUrl;
@@ -321,7 +335,7 @@ async function journeysFullStorage(k, a, stamp) {
 	await k.saved('deck A after storage came back');
 }
 
-/** The first half: J1, J4, J7, J8 and J5 full storage. Leaves deck A open, its sentence saved. */
+/** The first half: J1, J4 and J7. Leaves deck A open, its sentence saved. */
 function latticeJourneysProbe() {
 	const stamp = Date.now().toString(36);
 	const a = { title: `Journey A ${stamp}`, said: `Typed on the device ${stamp}.` };
@@ -332,10 +346,18 @@ function latticeJourneysProbe() {
 		k.step('J1 the Studio opens and shows the deck editor', true);
 		await journeysDecks(k, a, b);
 		await journeysImports(k, a, imported, stamp);
-		await journeysPdf(k);
-		await journeysFullStorage(k, a, stamp);
-		return { deck: a, deleted: b.renamed, imported };
+		return { deck: a, deleted: b.renamed, imported, stamp };
 	});
+}
+
+/** J8, a WebDriver call of its own: a simulator can take minutes to build a PDF, and one call is capped at 360 s. */
+function latticeJourneysPdf() {
+	return journeysRun((k) => journeysPdf(k));
+}
+
+/** J5 full storage, its own call too. Leaves deck A open and saved for the second tab and the reload. */
+function latticeJourneysFullStorage(run) {
+	return journeysRun((k) => journeysFullStorage(k, run.deck, run.stamp));
 }
 
 /** The second tab (J5 two tabs): it opens on deck A, shows its sentence, and saves one of its own. */
