@@ -1,5 +1,5 @@
 import { connectMockModel, routeMockModel, say, text } from './mock-model';
-import { expect, gotoStudio, openChat, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
 // THE CHAT'S `/` MENU (owner, 2026-12-15: "Go, as designed"). Anything typed that starts with `/` is an action, not a
 // message: a menu lists every action; the Studio's verbs run at once, the prompt actions fill the box and never send.
@@ -16,13 +16,13 @@ async function chatWithMockModel(page: import('@playwright/test').Page) {
 	await connectMockModel(page);
 	const requests = await routeMockModel(page, () => say('ok'));
 	await gotoStudio(page);
-	await openChat(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 	return requests;
 }
 
 test('/ opens the menu, typing filters it, and Enter runs a Studio verb at once @crosswidth', async ({ page }) => {
 	await gotoStudio(page);
-	await openChat(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 	await box(page).fill('/');
 	await expect(menu(page)).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /\/tighten/ })).toBeVisible();
@@ -37,7 +37,7 @@ test('/ opens the menu, typing filters it, and Enter runs a Studio verb at once 
 	await expect(menu(page)).toHaveCount(0);
 });
 
-test('a prompt action fills the box and never sends; arrow keys move the pick @crosswidth', async ({ page }) => {
+test('a prompt action fills the box and never sends; arrow keys move the pick @crosswidth @gecko', async ({ page }) => {
 	const requests = await chatWithMockModel(page);
 	await box(page).fill('/');
 	await box(page).press('ArrowDown');
@@ -84,9 +84,9 @@ test('a slash that names no action is never sent: the menu says so @crosswidth',
 	expect(requests.map(asked)).toEqual(['hello']);
 });
 
-test('the / button opens the same menu; a tap on a row runs it @crosswidth @webkit-phone', async ({ page }) => {
+test('the / button opens the same menu; a tap on a row runs it @crosswidth @webkit-phone @parity', async ({ page }) => {
 	await gotoStudio(page);
-	await openChat(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 	const button = page.getByRole('button', { name: 'Actions', exact: true });
 	await expect(button).toHaveAttribute('aria-expanded', 'false');
 	await button.click();
