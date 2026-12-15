@@ -18,7 +18,11 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix committed and pushed (cbf0903b amended): the boot cache names `fromSum`, the base of the first unconfirmed save. 3 unit tests red on main, 3 failing arms red, repeat 10/10, studio+vault unit tier 5615/5615. Draft PR #4250. Local e2e rerun pending (an earlier run failed to build on a stale lente dist; rebuilt).
+#4250 is ready and CI is building 1c58499a. The fix and its tests are pushed.
+- Unit: 3 new tests, red on main. 3 failing arms red. deck-vault.test 10/10 on repeat, 3/3 under load (load 3.8 on 4 cores). Studio and vault unit tier 5615/5615.
+- Local e2e (typed-text-invariant and deck-vault, three engines, fresh build) still running: stale-ev2.txt in the scratchpad.
+- Agents: none running. The owner still holds the budget for 1 checker and 1 grader; start none until the desk or command center sends the answer.
+- The command center will have the safety-net session rerun the iPhone probe once CI is green.
 
 ## Open questions
 None.
