@@ -774,8 +774,7 @@ export function crashReportTitle(report: CrashReport): string {
 	return report.headline;
 }
 
-/** A duration as `42s`, `3m 5s` or `1h 2m` (exported for the error log, `error-log.ts`). */
-export const stamp = (ms: number): string => {
+const stamp = (ms: number): string => {
 	const s = Math.max(0, Math.round(ms / 1000));
 	if (s < 60) return `${s}s`;
 	const m = Math.floor(s / 60);
@@ -941,7 +940,7 @@ export function crashRecordingEnabled(): boolean {
 }
 
 /** Every session key currently in `localStorage`, oldest-started first. */
-export function sessionKeys(): string[] {
+function sessionKeys(): string[] {
 	const store = ls();
 	if (!store) return [];
 	const keys: string[] = [];
@@ -956,7 +955,7 @@ export function sessionKeys(): string[] {
 	return keys;
 }
 
-export function readRecord(key: string): SessionRecord | null {
+function readRecord(key: string): SessionRecord | null {
 	const raw = safeGet(ls(), key);
 	if (!raw) return null;
 	try {
@@ -1141,7 +1140,6 @@ export function clearCrashReports(): void {
 		safeRemove(ls(), k);
 	}
 }
-
 
 /**
  * Forget EVERY session record, the live one included — for Privacy & Data's

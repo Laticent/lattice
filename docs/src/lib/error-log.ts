@@ -1,7 +1,28 @@
 // The error log, as text the person copies (Settings → Advanced → Error log → Copy log). Its own module, imported only
 // by the lazy Settings sheet, so the Studio's boot bundle does not carry it (route budget): the recorder itself is
 // `crash-sentinel.ts`, which loads at boot.
-import { type ErrorGroup, elapsedLabel, liveSession, readRecord, type SessionRecord, sessionKeys, stamp } from './crash-sentinel';
+import { type ErrorGroup, elapsedLabel, isSessionRecord, liveSession, SESSION_PREFIX, type SessionRecord } from './crash-sentinel';
+
+/** Every session record this browser holds. Read here, not through the recorder's own helpers, so the recorder (which
+ *  loads at boot) exports nothing new for a module that loads only with Settings. An unreadable record is skipped. */
+function storedSessions(): SessionRecord[] {
+	const out: SessionRecord[] = [];
+	try {
+		for (let i = 0; i < localStorage.length; i++) {
+			const k = localStorage.key(i);
+			if (!k?.startsWith(SESSION_PREFIX)) continue;
+			try {
+				const rec: unknown = JSON.parse(localStorage.getItem(k) ?? 'null');
+				if (isSessionRecord(rec)) out.push(rec);
+			} catch {
+				/* one unreadable record costs only itself */
+			}
+		}
+	} catch {
+		/* no storage: an empty log */
+	}
+	return out;
+}
 
 /** One folded error, as a line of the error log. */
 function errorLogLine(g: ErrorGroup): string {
@@ -15,7 +36,7 @@ function errorLogLine(g: ErrorGroup): string {
 /** One session of the error log, and how many errors it holds. */
 function errorLogSession(r: SessionRecord): { lines: string[]; errors: number } {
 	const ended = r.id === liveSession()?.id ? 'running now' : r.closed ? 'closed cleanly' : 'ended without closing';
-	const lines = [`Session started ${new Date(r.startedAt).toISOString()}, ran ${stamp(Math.max(0, r.lastBeat - r.startedAt))}, ${ended}${r.page ? `, ${r.page}` : ''}`];
+	const lines = [`Session started ${new Date(r.startedAt).toISOString()}, ran ${elapsedLabel(r.lastBeat - r.startedAt).slice(1)}, ${ended}${r.page ? `, ${r.page}` : ''}`];
 	const groups = Array.isArray(r.errorGroups) ? r.errorGroups : [];
 	const failed = r.failedLoads ?? [];
 	if (!groups.length && !r.lastError && !failed.length) return { lines: [...lines, '  No errors.'], errors: 0 };
@@ -39,10 +60,7 @@ function errorLogSession(r: SessionRecord): { lines: string[]; errors: number } 
  * recorded (the module header).
  */
 export function formatErrorLog(now: number): string {
-	const records = sessionKeys()
-		.map(readRecord)
-		.filter((r): r is SessionRecord => r !== null)
-		.sort((a, b) => b.startedAt - a.startedAt);
+	const records = storedSessions().sort((a, b) => b.startedAt - a.startedAt);
 	const sessions = records.map(errorLogSession);
 	const errors = sessions.reduce((n, x) => n + x.errors, 0);
 	const ua = records.find((r) => r.ua)?.ua;
