@@ -92,6 +92,7 @@ function trimGradient(source: string): string {
 // The Compose editing MODE, on ProseMirror (Option B, one true document), dressed
 // in the Quiet Page: a serif writing surface whose only chrome is a QUIET GRAMMAR
 // GUTTER on the left — Lattice's registers (H1/H2/Eyebrow/Insight/Note), faint at
+// rest (H1 and H2 are the slide's title, design/editorial.md §One title per slide, one heading per pane),
 // rest, LIT for the block the caret is in, click-to-apply. The empty margin becomes
 // the toolbar; restraint stays. One document → selection/copy/undo span slides.
 
@@ -99,8 +100,8 @@ function trimGradient(source: string): string {
 // counted over the 445 example decks (4,263 slides, 2026-12-07): H2 3148, eyebrow 1798, subtitle 575, H1 574, key
 // insight 178, below-note 64. The CSS (`cs-fmt-fold-N`) hides fold 1 first; see the pill's container queries.
 const REGISTERS: { key: Reg; glyph: string; label: string; mono?: boolean; fold: number }[] = [
-	{ key: 'h1', glyph: 'H1', label: 'Heading', mono: true, fold: 3 },
-	{ key: 'h2', glyph: 'H2', label: 'Section', mono: true, fold: 6 },
+	{ key: 'h1', glyph: 'H1', label: 'Big title', mono: true, fold: 3 },
+	{ key: 'h2', glyph: 'H2', label: 'Title', mono: true, fold: 6 },
 	{ key: 'eyebrow', glyph: '·e·', label: 'Eyebrow', mono: true, fold: 5 },
 	{ key: 'subtitle', glyph: '·s·', label: 'Subtitle', mono: true, fold: 4 },
 	{ key: 'insight', glyph: '❦', label: 'Key insight', fold: 2 },
@@ -821,6 +822,17 @@ function drawsTitle(slide: PMNode): boolean {
 	return found;
 }
 
+/** The index of the slide's own title among its top-level blocks: its first `#` or `##` above its panes, or -1. */
+function ownTitleChild(slide: PMNode): number {
+	const info = slidePanes(slide);
+	const end = info ? Math.min(...info.panes.map((p) => p.marker ?? p.anchor)) : slide.childCount;
+	for (let i = 0; i < end; i++) {
+		const n = slide.child(i);
+		if (n.type.name === 'heading' && Number(n.attrs.level) <= 2) return i;
+	}
+	return -1;
+}
+
 /** Whether `slide` holds anything but empty lines: an empty slide (a blank deck's first) shows no title field. */
 const hasContent = (slide: PMNode) => {
 	let any = false;
@@ -977,6 +989,13 @@ function slideTitlePlugin() {
 			decorations(state) {
 				const decos: Decoration[] = [];
 				state.doc.forEach((slide, slidePos, index) => {
+					// A drawn title is boxed and labeled "Title", as a pane's `###` is boxed and labeled "Heading": one look for both.
+					const own = ownTitleChild(slide);
+					if (own >= 0) {
+						let pos = slidePos + 1;
+						for (let i = 0; i < own; i++) pos += slide.child(i).nodeSize;
+						decos.push(Decoration.node(pos, pos + slide.child(own).nodeSize, { class: 'cs-slide-heading', 'data-pane-label': 'Title' }));
+					}
 					if (slide.attrs.locked || layoutBlocker(slide) || drawsTitle(slide) || !hasContent(slide)) return;
 					// A slide whose component draws a title takes it as a typed `##`, in place, and shows no field unless it already
 					// holds a recorded title, or the author is editing that title now. So a blank deck's first letter moves nothing
@@ -4574,7 +4593,8 @@ function ComposeStyles() {
 			/* The marker's own pill: the bar above already names the component in words. */
 			.cs-host .cs-pane-marker{display:none}
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
-			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			.cs-host .cs-slide-heading{position:relative;margin:14px 0 .5em;padding:19px 10px 8px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa)}
+			.cs-host .cs-slide-heading::before,.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
 			/* A slide's title that is not shown: the pane heading's frame (above), dashed because the room never sees it, with room
 			   above it so it does not sit against the slide's pill menu. */
 			.cs-host .cs-slide-title{position:relative;display:flex;align-items:center;gap:8px;margin:14px 0 .6em;padding:17px 10px 6px;border:1px dashed var(--text-muted,#6b7f9a);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-family:var(--font-sans,system-ui,sans-serif)}

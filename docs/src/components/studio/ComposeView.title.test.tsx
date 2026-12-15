@@ -56,6 +56,15 @@ describe('ComposeView — the slide title', () => {
 		expect(await handle.titleOf(1)).toEqual({ heading: false, recorded: '', guess: 'Mara Okafor, artistic director' });
 	});
 
+	it("boxes a slide's drawn title and labels it Title, as a pane's heading is labeled Heading", () => {
+		const { view } = mount();
+		const boxed = [...view.container.querySelectorAll<HTMLElement>('.cs-slide-heading')];
+		expect(boxed.map((h) => [h.tagName, h.getAttribute('data-pane-label'), h.textContent])).toEqual([['H2', 'Title', 'A titled slide']]);
+		const panes = mount(`<!-- @meta{columns} -->\n\n## Tickets halved\n\n### Before\n\n- 1,240\n\n### After\n\n- 610`).view.container;
+		expect([...panes.querySelectorAll('.cs-slide-heading')].map((h) => h.textContent)).toEqual(['Tickets halved']);
+		expect([...panes.querySelectorAll('.cs-pane-title')].map((h) => h.getAttribute('data-pane-label'))).toEqual(['Heading', 'Heading']);
+	});
+
 	it('reads which components draw no title from the catalog', () => {
 		expect([...titlelessComponents(CATALOG)]).toEqual(['quote']);
 		expect([...titlelessComponents([])]).toEqual([]);
