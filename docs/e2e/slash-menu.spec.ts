@@ -69,13 +69,24 @@ test('// sends a literal slash, and Esc lets Enter send the text as typed @cross
 	await box(page).press('Enter');
 	await expect.poll(() => requests.length).toBe(2);
 	expect(asked(requests[1])).toBe('/xyz');
+	// Esc closed the menu, not the chat: the chat sheet (Radix, on tablet and phone) did not hear it.
+	await expect(box(page)).toBeVisible();
+
+	// Esc holds only for the name it closed on: change the name and the menu is back, and Enter runs it.
+	await box(page).fill('/xy');
+	await box(page).press('Escape');
+	await box(page).fill('/feedback');
+	await expect(menu(page)).toBeVisible();
+	await box(page).press('Enter');
+	await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
+	expect(requests.length).toBe(2);
 });
 
 test('a slash that names no action is never sent: the menu says so @crosswidth', async ({ page }) => {
 	const requests = await chatWithMockModel(page);
 	await box(page).fill('/xyz and more words');
 	await box(page).press('Enter');
-	await expect(menu(page)).toContainText('No action is called /xyz.');
+	await expect(menu(page)).toContainText('No action called /xyz is available here.');
 	await expect(box(page)).toHaveValue('/xyz and more words');
 	// The next real message is the FIRST request: the slash before it never left.
 	await box(page).fill('hello');
@@ -103,6 +114,13 @@ test('the / button opens the same menu; a tap on a row runs it @crosswidth @webk
 	await expect(menu(page)).toBeVisible();
 	await menu(page).getByRole('option', { name: /\/notes/ }).click();
 	await expect(box(page)).toHaveValue(/^Write speaker notes for this slide: .* keep the title$/);
+
+	// A Studio verb picked over a draft runs and leaves the draft in the box.
+	await box(page).fill('keep this draft');
+	await button.click();
+	await menu(page).getByRole('option', { name: /\/dark-mode/ }).click();
+	await expect(menu(page)).toHaveCount(0);
+	await expect(box(page)).toHaveValue('keep this draft');
 
 	// A second press closes it.
 	await box(page).fill('');

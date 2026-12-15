@@ -15,6 +15,8 @@ import { matchSlash, promptFill, resolveSlash, type SlashItem, slashQuery } from
 
 type Options = {
 	input: string;
+	/** The open deck: switching decks clears an Esc dismissal carried by the last deck's draft. */
+	deckId: string;
 	setInput: (next: string) => void;
 	/** Every action available right now; read at each use, so a verb runs with the Studio's current state. */
 	getItems: () => SlashItem[];
@@ -31,13 +33,15 @@ function caretToEnd(field: React.RefObject<HTMLTextAreaElement | null>) {
 	});
 }
 
-export function useSlashMenu({ input, setInput, getItems, field }: Options) {
+export function useSlashMenu({ input, deckId, setInput, getItems, field }: Options) {
 	const listId = React.useId();
 	const [focused, setFocused] = React.useState(false);
 	// Opened by the button over a draft that is not a `/` name: the list shows everything and the draft is kept.
 	const [forced, setForced] = React.useState(false);
-	// Esc: the menu stays shut for this `/` text, so Enter sends it as typed.
-	const [dismissed, setDismissed] = React.useState(false);
+	// Esc: the menu stays shut for the `/name` it closed on, so Enter sends it as typed. Another name reopens it.
+	const name = /^\/\S*/.exec(input)?.[0] ?? null;
+	const [dismissedName, setDismissedName] = React.useState<string | null>(null);
+	const dismissed = dismissedName !== null && dismissedName === name;
 	// A send named no action (`/xyz more words`): the menu says so instead of sending.
 	const [unknown, setUnknown] = React.useState<string | null>(null);
 	const [active, setActive] = React.useState(0);
@@ -47,26 +51,28 @@ export function useSlashMenu({ input, setInput, getItems, field }: Options) {
 	const items = open && unknown === null ? matchSlash(getItems(), query ?? '') : [];
 	const current = items[Math.min(active, items.length - 1)];
 
-	// Every edit of the text resets the menu's transient state.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: every edit of the text resets the menu's transient state.
 	React.useEffect(() => {
 		setActive(0);
 		setUnknown(null);
-		if (!input.startsWith('/')) setDismissed(false);
 	}, [input]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new deck starts with the menu's dismissal cleared.
+	React.useEffect(() => setDismissedName(null), [deckId]);
 
 	const close = () => {
 		setForced(false);
 		setUnknown(null);
 	};
 
-	const run = (item: SlashItem, rest: string) => {
+	/** `overDraft`: picked from the button's menu over a draft, which a Studio verb leaves in the box. */
+	const run = (item: SlashItem, rest: string, overDraft = false) => {
 		close();
 		if (item.kind === 'prompt') {
 			setInput(promptFill(item.prompt, rest));
 			caretToEnd(field);
 			return;
 		}
-		setInput('');
+		if (!overDraft) setInput('');
 		// `/feedback` takes the words after it into the popup (lib/feedback-intent.ts); every other verb runs as is.
 		if (item.command.id === 'feedback') openFeedback(rest);
 		else item.command.run();
@@ -75,20 +81,36 @@ export function useSlashMenu({ input, setInput, getItems, field }: Options) {
 	/** Pick a row: re-read the list so the verb runs with the Studio's state now, not the state at the last render. */
 	const pick = (item: SlashItem) => {
 		const fresh = getItems().find((x) => x.slash === item.slash) ?? item;
-		run(fresh, query === null ? input.trim() : '');
+		run(fresh, query === null ? input.trim() : '', query === null);
 	};
+
+	const dismiss = () => {
+		setDismissedName(name ?? '');
+		close();
+	};
+
+	// ESC IS THE MENU'S while it is open. The chat's sheet on a tablet or phone is a Radix dialog, which hears Escape on
+	// `document` in the capture phase, before React's handler on the field: stopping it there came too late and closed
+	// the whole chat. A capture listener on `window` runs first.
+	const dismissRef = React.useRef(dismiss);
+	dismissRef.current = dismiss;
+	React.useEffect(() => {
+		if (!open) return;
+		const onEsc = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape' || document.activeElement !== field.current) return;
+			e.preventDefault();
+			e.stopPropagation();
+			dismissRef.current();
+		};
+		addEventListener('keydown', onEsc, true);
+		return () => removeEventListener('keydown', onEsc, true);
+	}, [open, field]);
 
 	/** The field's keys while the menu is open. True when the key was the menu's. */
 	const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
-		if (!open) return false;
+		// An IME's Enter commits the composition; it must not pick a row.
+		if (!open || e.nativeEvent.isComposing) return false;
 		const n = items.length;
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			e.stopPropagation();
-			setDismissed(true);
-			close();
-			return true;
-		}
 		if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
 			e.preventDefault();
 			setActive((i) => (Math.min(i, n - 1) + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
@@ -104,7 +126,7 @@ export function useSlashMenu({ input, setInput, getItems, field }: Options) {
 
 	/** What sending `text` (trimmed) means: the message to send, or null when it was an action (run, or named none). */
 	const resolve = (text: string): string | null => {
-		if (dismissed) return text;
+		if (dismissed) return text.startsWith('//') ? text.slice(1) : text;
 		const r = resolveSlash(text, getItems());
 		if (r.kind === 'send') return r.text;
 		if (r.kind === 'run') run(r.item, r.rest);
@@ -117,12 +139,11 @@ export function useSlashMenu({ input, setInput, getItems, field }: Options) {
 
 	const toggle = () => {
 		if (open) {
-			setDismissed(true);
-			close();
+			dismiss();
 			if (input === '/') setInput('');
 			return;
 		}
-		setDismissed(false);
+		setDismissedName(null);
 		if (!input.trim()) setInput('/');
 		else if (query === null) setForced(true);
 		field.current?.focus();
@@ -174,7 +195,7 @@ function SlashList({ id, items, active, query, unknown, onPick, onHover }: { id:
 		{ kind: 'command' as const, title: 'Studio', hint: 'runs now' },
 	];
 	if (items[0]?.kind === 'command') groups.reverse();
-	const note = unknown !== null ? `No action is called /${unknown}.` : items.length ? null : `No action matches /${query ?? ''}.`;
+	const note = unknown !== null ? `No action called /${unknown} is available here.` : items.length ? null : `No action matches /${query ?? ''}.`;
 	return (
 		<div data-slash-menu="" className="absolute inset-x-2.5 bottom-[calc(100%-4px)] z-30 flex max-h-[min(28rem,55dvh)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg">
 			<div id={id} role="listbox" aria-label="Actions" className="min-h-0 flex-1 overflow-y-auto p-1">
