@@ -124,7 +124,9 @@ section.qr:is(.closing, .divider):not([data-family="tall"], [data-family="strip"
 }
 section.qr:is(.closing, .divider):not([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
   position: absolute;
-  inset-block: 0;
+  /* The border box's height, not the padding box's: a top or bottom spectrum bar is a border, and the
+   * dock stays centered on the slide under every bar placement (check:edge-shift --variants). */
+  inset-block: calc(0px - var(--_bar-t, 0px)) calc(0px - var(--_bar-b, 0px));
   inset-inline-end: var(--_qr-end);
   width: var(--qc-qr);
   justify-content: center;
@@ -137,6 +139,9 @@ section.qr:is(.closing, .divider):not([data-family="tall"], [data-family="strip"
  * heading and code on the cover (lib/core/carousel.js); on a wide one the export reports it. */
 section.closing.qr {
   --_qr-keep: calc(var(--frame-inset-y) + 2 * var(--fs-meta));
+}
+/* Only a slide that carries the code moves the keep-out onto a child: a lede page has no code to carry it. */
+section.closing.qr:has(> .qr-figure) {
   padding-bottom: calc(var(--_sec-1cqi, 1cqi) * 6.875 - var(--_bar-b, 0px) - var(--_qr-keep));
 }
 /* Wide: the code is docked, so the last flowed copy carries the keep-out. */
@@ -148,14 +153,14 @@ section.closing.qr:not([data-family="tall"], [data-family="strip"], [data-family
 }
 /* Square, tall, strip: the code stacks under its copy, the last thing on the slide, and carries the keep-out.
  * The copy above it keeps its own spacing (a stage or poster closing's foot room is the code's here). */
-section.closing.qr:is([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
+section.closing.qr:where([data-family="tall"], [data-family="strip"], [data-family="square"]) > .qr-figure {
   padding-top: var(--sp-md);
   padding-bottom: var(--_qr-keep);
 }
-section.closing.qr:is(.cover-stage, .cover-poster):is([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
+section.closing.qr:is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
   padding-bottom: 0;
 }
-section.closing.qr:is(.cover-stage, .cover-poster):is([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
+section.closing.qr:is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
   padding-bottom: var(--sp-sm);
 }
 /* A qr closing is safe-centered on every canvas, so copy that runs long grows down, never up into the
