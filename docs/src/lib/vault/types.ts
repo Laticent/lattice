@@ -70,6 +70,9 @@ export interface RemoveOptions {
 export interface PurgeOptions {
 	/** Purge tombstones whose `purgeAt` is at or before this time. Default: now. `Infinity` empties the Trash. */
 	readonly before?: number;
+	/** Purge exactly these paths, when each holds a tombstone in the Trash, whatever its date ("Delete now"). `before` is
+	 *  then ignored. */
+	readonly paths?: readonly string[];
 }
 
 export interface Change {
@@ -148,6 +151,10 @@ export interface VaultHandle extends Vault {
 	/** Purge the Trash: free the bytes of every tombstone whose `purgeAt` is due (`before`, default now), oldest first,
 	 *  under the exclusive lock. Returns how many were purged. The vault runs it itself at open and when idle. */
 	purge(options?: PurgeOptions): Promise<number>;
+	/** The bytes a tombstone in the Trash still holds, to show what it was (a deleted deck's title, a photo's record).
+	 *  `not-found` when `path` holds nothing in the Trash, `damaged` when its bytes are gone. Read them at once: a purge
+	 *  frees them. */
+	readDeleted(path: string): Promise<Blob>;
 	/** Resolves when every queued blob sweep has finished. */
 	settled(): Promise<void>;
 	close(): void;

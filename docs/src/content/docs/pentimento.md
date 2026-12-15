@@ -71,6 +71,10 @@ Canceling works the way a pentimento does. Look closely at an old canvas
 and you can sometimes see an arm that was raised, then lowered. The stroke
 is painted over, not scraped off.
 
+Escape works at two sizes. In a panel, it cancels the whole panel, from whichever of the panel's fields you pressed it
+in. In a single field you edit in place, a line of slide text or a title, it puts that field's old text back and
+nothing else.
+
 So Escape never loses work, which is the point. In a panel it takes the
 edit back as a step you can undo; in a form you save, it closes and keeps
 your draft (below). Either way, it's safe to press. A key people are

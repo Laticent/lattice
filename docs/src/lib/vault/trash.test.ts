@@ -138,6 +138,35 @@ for (const backing of BACKINGS) {
 			expect(await store.blobs.names()).toEqual([await sha256(enc('shared'))]);
 		});
 
+		it('readDeleted shows what a Trash tombstone holds; it refuses a live path, a purged one and a move', async () => {
+			const { v } = await open();
+			await v.write('Decks/gone.md', '# Q3 review\n');
+			await v.remove('Decks/gone.md');
+			expect(await text(await v.readDeleted('Decks/gone.md'))).toBe('# Q3 review\n');
+			await v.write('live.md', 'live');
+			await expect(v.readDeleted('live.md')).rejects.toMatchObject({ code: 'not-found' });
+			await v.move('live.md', 'moved.md');
+			await expect(v.readDeleted('live.md')).rejects.toMatchObject({ code: 'not-found' });
+			await v.purge({ before: Number.POSITIVE_INFINITY });
+			await expect(v.readDeleted('Decks/gone.md')).rejects.toMatchObject({ code: 'not-found' });
+		});
+
+		it('purge by paths frees exactly the named Trash tombstones, whatever their date, and nothing live', async () => {
+			const { v, store } = await open();
+			await v.write('a.md', 'a');
+			await v.write('b.md', 'b');
+			await v.write('keep.md', 'keep');
+			await v.remove('a.md');
+			await v.remove('b.md');
+			// Not due for 7 days, a live path, a path never written: only a.md goes.
+			expect(await v.purge({ paths: ['a.md', 'keep.md', 'never.md'] })).toBe(1);
+			await v.settled();
+			expect((await store.blobs.names()).sort()).toEqual([await sha256(enc('b')), await sha256(enc('keep'))].sort());
+			await expect(v.restore('a.md')).rejects.toMatchObject({ code: 'not-found' });
+			expect(await text(await v.restore('b.md').then(() => v.read('b.md')))).toBe('b');
+			expect(await text(await v.read('keep.md'))).toBe('keep');
+		});
+
 		it('a write or a move onto a deleted path ends its grace and frees the bytes it held', async () => {
 			const { v, store } = await open();
 			await v.write('a.md', 'old a');
