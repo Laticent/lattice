@@ -105,6 +105,24 @@ describe('a vault database something opened by name first', () => {
 		db.close();
 	});
 
+	it("does not hang the next opener behind a repair that gave up: it fails for now and opens once the connection closes (the reviewer's re-check)", async () => {
+		const idb = new IDBFactory();
+		const leaked: IDBDatabase = await new Promise((resolve, reject) => {
+			const r = idb.open('y');
+			r.onsuccess = () => resolve(r.result);
+			r.onerror = () => reject(r.error);
+		});
+		const create = (d: IDBDatabase) => d.createObjectStore('meta');
+		// One tab's repair gives up; its delete stays queued behind the held connection.
+		await expect(openVaultDb(idb, 'y', create, 'index', serialLocks(), 50, 200)).rejects.toMatchObject({ code: 'unavailable' });
+		// Another tab's open queues behind that delete: it gives up too, as retryable, instead of waiting for good.
+		await expect(openVaultDb(idb, 'y', create, 'index', serialLocks(), 50, 200)).rejects.toMatchObject({ code: 'damaged' });
+		leaked.close();
+		const db = await openVaultDb(idb, 'y', create, 'index', serialLocks(), 50, 200);
+		expect(db.objectStoreNames.contains('meta')).toBe(true);
+		db.close();
+	});
+
 	it('leaves a database with stores alone, without taking the lock', async () => {
 		const idb = new IDBFactory();
 		const locks = serialLocks();

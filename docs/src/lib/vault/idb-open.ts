@@ -13,13 +13,34 @@ import { VaultError } from './types';
 /** The Web Locks call this needs; `navigator.locks` in a browser. */
 export type RepairLocks = { request<T>(name: string, fn: () => Promise<T>): Promise<T> };
 
-function openV1(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void, what: string): Promise<IDBDatabase> {
+/** How long an open may wait before the vault gives up for now. Far past any real open: an open waits this long only
+ *  behind a repair's delete that another connection still blocks (below), and a slow one is tried again next time. */
+export const OPEN_TIMEOUT_MS = 30_000;
+
+function openV1(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void, what: string, timeoutMs: number): Promise<IDBDatabase> {
 	return new Promise<IDBDatabase>((resolve, reject) => {
 		const open = idb.open(name, 1);
+		let late = false;
+		const timer = setTimeout(() => {
+			late = true;
+			// `damaged`, not `unavailable`: the vault is tried again on the next use, not written off for the session.
+			reject(new VaultError('damaged', `vault: the ${what} did not open in time`));
+		}, timeoutMs);
 		open.onupgradeneeded = () => create(open.result);
-		open.onsuccess = () => resolve(open.result);
-		open.onerror = () => reject(open.error);
-		open.onblocked = () => reject(new VaultError('unavailable', `vault: the ${what} is blocked by another tab`));
+		open.onsuccess = () => {
+			clearTimeout(timer);
+			// An open that lands after its caller gave up is closed, so it never blocks a later delete or upgrade.
+			if (late) open.result.close();
+			else resolve(open.result);
+		};
+		open.onerror = () => {
+			clearTimeout(timer);
+			reject(open.error);
+		};
+		open.onblocked = () => {
+			clearTimeout(timer);
+			reject(new VaultError('unavailable', `vault: the ${what} is blocked by another tab`));
+		};
 	});
 }
 
@@ -61,17 +82,25 @@ function browserLocks(): RepairLocks | undefined {
  * Open `name` at version 1, `create` making its stores when the database is new. An empty database (no stores) is
  * deleted and made again (this file's header). `what` names the database in an error.
  */
-export async function openVaultDb(idb: IDBFactory, name: string, create: (db: IDBDatabase) => void, what: string, locks: RepairLocks | undefined = browserLocks(), graceMs = BLOCKED_GRACE_MS): Promise<IDBDatabase> {
-	const first = await openV1(idb, name, create, what);
+export async function openVaultDb(
+	idb: IDBFactory,
+	name: string,
+	create: (db: IDBDatabase) => void,
+	what: string,
+	locks: RepairLocks | undefined = browserLocks(),
+	graceMs = BLOCKED_GRACE_MS,
+	openTimeoutMs = OPEN_TIMEOUT_MS,
+): Promise<IDBDatabase> {
+	const first = await openV1(idb, name, create, what, openTimeoutMs);
 	if (first.objectStoreNames.length > 0) return first;
 	first.close();
 	const repair = async () => {
 		// Again inside the lock: another tab may have repaired it, and written to it, since.
-		const again = await openV1(idb, name, create, what);
+		const again = await openV1(idb, name, create, what, openTimeoutMs);
 		if (again.objectStoreNames.length > 0) return again;
 		again.close();
 		await deleteDb(idb, name, graceMs);
-		return openV1(idb, name, create, what);
+		return openV1(idb, name, create, what, openTimeoutMs);
 	};
 	return locks ? locks.request(`lattice-vault-idb-repair:${name}`, repair) : repair();
 }
