@@ -33,7 +33,9 @@ const TOLERANCE = 24;
 // radius change on one button moves 0.95%, so 0.2% holds 4x the noise and still catches it.
 const MAX_SHARE = 0.002;
 
-const { pngDiff } = createRequire(import.meta.url)(path.join(REPO, 'tools/pixel-check.js')) as {
+// pixel-check's own compare, from its dependency-free module (tools/pixel-check.js re-exports it): loading
+// pixel-check.js itself drags its renderer chain into the test runner's loader.
+const { pngDiff } = createRequire(import.meta.url)(path.join(REPO, 'tools/lib/png-diff.js')) as {
 	pngDiff: (a: Buffer, b: Buffer, o: { tolerance: number; diffPng?: string }) => { pixels: number; total: number; note?: string };
 };
 
