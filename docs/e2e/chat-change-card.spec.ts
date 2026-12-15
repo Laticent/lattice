@@ -186,15 +186,15 @@ test('the card follows ⌘Z: an apply the Studio undid reads as undone, and can 
 	await expect.poll(() => persistedSource(page)).toContain('## Revenue grew');
 });
 
-test('discard keeps the row, and Bring back offers it again', async ({ page }) => {
+test('discard keeps the row, and Undo offers it again', async ({ page }) => {
 	test.setTimeout(90_000);
 	const { card } = await askForEdits(page, 1440, 900);
 	await card.getByRole('button', { name: 'Discard: Slide 3' }).click();
-	await expect(card.getByRole('button', { name: 'Bring back: Slide 3' })).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Undo discard: Slide 3' })).toBeVisible();
 	await card.getByRole('button', { name: 'Apply remaining 2' }).click();
 	await expect.poll(() => persistedSource(page)).toContain('## The ask');
 	expect(await persistedSource(page)).toContain('Old point 3.1 ');
-	await card.getByRole('button', { name: 'Bring back: Slide 3' }).click();
+	await card.getByRole('button', { name: 'Undo discard: Slide 3' }).click();
 	await expect(card.getByRole('button', { name: 'Apply: Slide 3' })).toBeVisible();
 });
 

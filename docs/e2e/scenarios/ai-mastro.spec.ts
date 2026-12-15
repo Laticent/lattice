@@ -91,7 +91,7 @@ test('Mastro per-finding AI fix edits the deck source and checkpoints the undo p
 	await page.getByRole('button', { name: 'Apply' }).click();
 
 	// The applied-edit notice is the app's claim; require the outcome behind it.
-	await expectNotice(page, 'restore from History to undo', { timeout: 120_000 });
+	await expectNotice(page, 'Applied the fix.', { timeout: 120_000 });
 	await expect.poll(() => persistedSource(page)).not.toBe(before);
 
 	// The undo path: an automatic pre-edit checkpoint reached version history.

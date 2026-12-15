@@ -738,7 +738,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 					else if (outcome?.applied && !outcome.refusals.length && (await onAutoApply?.(outcome.source))) {
 						reply.applied = true;
 						reply.autoApplied = true;
-						notify('Edit applied (Auto) — restore from History to undo.');
+						// The Studio's toast says so, with Undo (StudioShell `applyChatEditAuto`).
 					} else reply.autoHeld = outcome?.refusals[0] ? `part of it could not be applied: ${outcome.refusals[0]}` : 'the undo point could not be saved, or the deck moved';
 				}
 				commitReply(reply);
