@@ -239,9 +239,10 @@ describe('--lens export (#1853) and the #2053 check', () => {
       await frame.waitForFunction(() => getComputedStyle(document.getElementById('lp-count')).display === 'none', { timeout: 30000 });
       // The "2 of 3" tip from the tap above hides on its own; measure after it has.
       await frame.waitForSelector('#lp-progress-tip[hidden]', { timeout: 30000 });
-      // On a phone the pill is its icon alone at a fixed size, like its neighbors, and the name is its accessible name.
-      const phone = await frame.evaluate(() => ({ pill: document.getElementById('lp-view-btn').getBoundingClientRect().width, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, name: document.getElementById('lp-view-btn').getAttribute('aria-label'), over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
-      assert.deepEqual(phone, { pill: 32, label: 1, name: 'View: Audit committee pre-read, Q3 restatement', over: 0 });
+      // On a phone the pill is its icon and chevron at a fixed size, as tall as its neighbors, and the name is its
+      // accessible name.
+      const phone = await frame.evaluate(() => ({ pill: Math.round(document.getElementById('lp-view-btn').getBoundingClientRect().width), tall: document.getElementById('lp-view-btn').getBoundingClientRect().height === document.getElementById('lp-mode').getBoundingClientRect().height, label: document.querySelector('#lp-view-btn .lp-view-text').getBoundingClientRect().width, name: document.getElementById('lp-view-btn').getAttribute('aria-label'), over: document.getElementById('lp-bar').scrollWidth - document.getElementById('lp-bar').clientWidth }));
+      assert.deepEqual(phone, { pill: 56, tall: true, label: 1, name: 'View: Audit committee pre-read, Q3 restatement', over: 0 });
       assert.equal(await frame.$eval('#lp-progress', (el) => getComputedStyle(el).display), 'block');
       assert.equal(await frame.$eval('#lp-count-sr', (el) => el.textContent), 'Slide 2 of 3', 'screen readers keep the exact count');
     } finally {
