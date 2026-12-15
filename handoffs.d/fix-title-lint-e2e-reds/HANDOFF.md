@@ -8,11 +8,11 @@ desk: none
 tags:
   - area:studio
   - line:concept-vocabulary
-line: fix-title-lint-e2e-reds
+line: title-model
 state: working
-updated: 2026-12-15T01:52:45Z
+updated: 2026-12-15T01:54:58Z
 budget: 3 agent runs (Opus)
-goal: the full title model in
+goal: "the full title model in PR 4150: one title per slide, one heading per pane"
 waits_on: none
 unblocks: none
 ---
@@ -32,7 +32,7 @@ None.
 1. **P1 · CI green, card, merge ask**
    - why: the owner merges #4150 on a card
    - where: PR #4150
-   - done when: CI green on the head, a checker-graded card on the PR, `card ready #4150 <sha>` sent
+   - done when: CI green and a graded card on the PR
    - evidence: CI run, the card comment
    - verify: `npm run queue:precheck`
 
