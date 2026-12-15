@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-watch
 state: working
-updated: 2026-12-15T04:12:44Z
+updated: 2026-12-15T04:30:43Z
 budget: 6 agent runs (Opus)
 goal: a weekly Safari + Edge pass on core journeys J1-J5, J7-J9
 waits_on: PR 4250, the two-tab fix, for a green iPhone run
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-#4232 open, card was LOW, round-1 raise in progress. iPhone journeys probe (docs/scripts/ios-safari/journeys-probe.js) green on Linux WebKit 3/3 with the failing arm; on a real iPhone simulator everything passes except two tabs: tab B's saved sentence is lost when tab A reloads (reported; fix in #4250). Edge suite: live half green on windows-2025; the @journey half (27 tests) is running after the Chromium install fix (b1aac23).
+#4232 open; card LOW pending round 1. iPhone journeys on a real simulator: J1, J4, J7 green; two findings sent to the command center as blockers: two-tab saved text lost on reload (fix #4250), and PDF export from the editor pane sometimes says "Nothing to export yet". Edge: live half green on windows-2025; the @journey half now loads only tagged specs (7f61846), after a Windows path failure in untagged specs.
 
 ## Open questions
 - Can #4232 merge while the iPhone journeys suite is red on the two-tab bug, before #4250 lands? The owner's call.
