@@ -288,7 +288,9 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await saved(page);
 		// The deck must be in the vault: with no vault ("stopped: no-vault") it stays in localStorage, which neither the
 		// quota cap nor the injected refusal touches, and the notice never comes. Fail here, by name (#4256: Edge's red).
-		expect(await page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), 'the vault did not open: the deck is in localStorage').toBeNull();
+		// Polled, not read once: a new deck is written to localStorage until the vault is ready, and the move takes it in
+		// after, so on a loaded Edge it can still be there just after the save (the race #4252's test met there).
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
