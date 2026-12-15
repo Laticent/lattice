@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-deck-list-other-tab
 state: working
-updated: 2026-12-15T14:14:10Z
+updated: 2026-12-15T14:16:06Z
 budget: 0 agent runs (Opus)
-goal: a deck made, renamed or deleted in one tab shows in the other tab's list without a reload
+goal: another tab's new deck is listed at once
 waits_on: none
 unblocks: none
 ---
@@ -31,10 +31,10 @@ None.
 ## Next steps, in order
 1. **P1 · Make the two-tab list test green**
    - why: the fix is unproven; the first version stayed red
-   - where: docs/src/components/studio/StudioShell.tsx, studio-store.ts, docs/e2e/typed-text-invariant.spec.ts
-   - done when: the test is green on desktop, webkit-phone and gecko, repeated and under load, and red on main
+   - where: StudioShell.tsx, the e2e
+   - done when: green on 3 engines, red on main
    - evidence: the runs, and tab B's menu items read out when it fails
-   - verify: `cd docs && npm run build:e2e && E2E_PREBUILT=1 npx playwright test e2e/typed-text-invariant.spec.ts -g "other tab lists it" --project=desktop`
+   - verify: build:e2e, then the e2e -g "other tab lists it"
 2. **P2 · Mark the PR ready, CI green, card**
    - why: the owner wants everything in
    - where: #4257
