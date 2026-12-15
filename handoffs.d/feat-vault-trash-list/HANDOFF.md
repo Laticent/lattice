@@ -12,7 +12,7 @@ tags:
 line: storage-vault
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-14T23:54:03Z
+updated: 2026-12-15T00:03:32Z
 budget: 3 agent runs (Opus)
 goal: restore deleted decks and photos from the Studio
 waits_on: e2e evidence, the reviewer, the card grader
@@ -21,7 +21,7 @@ unblocks: none
 
 ## Where it stands
 - Built and pushed, #4236 (draft): the Deleted tab beside History, reached from the deck switcher and the Library; Restore and Delete now; a restore toast with Undo. Owner's GO: command center event 14b6a2ae.
-- Unit tests green (trash-list.test.ts, trash.test.ts); e2e studio-deleted.spec.ts 9/9 on desktop, webkit-phone, gecko.
+- Unit tests green; e2e 9/9 on three engines before the review. Reviewer: fix first (8 findings); fixes in the last commit, e2e rerun pending.
 - Screenshots at 1440, 820 and 390, light and dark, sent to the owner (test content only).
 
 ## Open questions
