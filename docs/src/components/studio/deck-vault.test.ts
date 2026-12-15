@@ -829,6 +829,62 @@ describe('the boot cache after a cut-off save', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(`${first}- cut off\n`);
 	});
+	it("replays a cut-off save after a reload that found an earlier save had landed (the reviewer's F1)", async () => {
+		seedLegacy();
+		saveActiveDeck('deck-a', 0);
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		await deckVaultSettled();
+		const s1 = `${deckA}- landed before the page died\n`;
+		saveSource('deck-a', s1, { fromShell: true });
+		// The cache as the save was queued: the page dies after the vault took the save, before the cache said so.
+		const beforeLanding = mem.get(BOOT_SRC_LS) as string;
+		await deckVaultSettled();
+		reload();
+		mem.set(BOOT_SRC_LS, beforeLanding);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(s1);
+		// The vault holds what the cache held: nothing is unconfirmed now, so the next cut-off save replays.
+		const cached = await cutOffSave('deck-a', `${s1}- typed after the reload\n`);
+		reload();
+		mem.set(BOOT_SRC_LS, cached);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${s1}- typed after the reload\n`);
+	});
+	it("replays a cut-off save queued behind one that landed (the reviewer's F2)", async () => {
+		seedLegacy();
+		saveActiveDeck('deck-a', 0);
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		await deckVaultSettled();
+		const s1 = `${deckA}- first save\n`;
+		const s2 = `${s1}- second save, cut off\n`;
+		// The second save's writes hang (the reload cuts it off); the first one's go through.
+		const realWrite = vault.write.bind(vault);
+		let reached!: () => void;
+		const writeReached = new Promise<void>((r) => {
+			reached = r;
+		});
+		const holds = (d: unknown) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('second save');
+		vault.write = ((p: string, d: never, m: never) => {
+			if (!holds(d)) return realWrite(p, d, m);
+			reached();
+			return new Promise(() => {});
+		}) as never;
+		saveSource('deck-a', s1, { fromShell: true });
+		saveSource('deck-a', s2, { fromShell: true }); // queued behind the first, before it lands
+		await writeReached;
+		const cached = mem.get(BOOT_SRC_LS) as string;
+		vault.write = realWrite;
+		expect(await text(deckPath('deck-a'))).toBe(s1);
+		reload();
+		mem.set(BOOT_SRC_LS, cached);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(s2);
+	});
 	it('does not replay a save that had landed after all, when another tab saved since', async () => {
 		seedLegacy();
 		saveActiveDeck('deck-a', 0);
