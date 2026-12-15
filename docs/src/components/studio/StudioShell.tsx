@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowLeftToLine, ArrowRightToLine, BookMarked, Braces, C
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
+import { OPEN_FEEDBACK_EVENT } from '@/lib/feedback-intent';
 import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
@@ -1146,6 +1147,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (!shareOpen) setShareStart('menu');
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+	// What the popup starts from when the chat opens it (`/feedback <text>`); the menu's Send feedback starts it blank.
+	const [feedbackPrefill, setFeedbackPrefill] = React.useState('');
+	React.useEffect(() => {
+		const heard = (e: Event) => {
+			setFeedbackPrefill(String((e as CustomEvent<{ prefill?: string }>).detail?.prefill ?? ''));
+			setFeedbackOpen(true);
+		};
+		addEventListener(OPEN_FEEDBACK_EVENT, heard);
+		return () => removeEventListener(OPEN_FEEDBACK_EVENT, heard);
+	}, []);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
 	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
 	// shows an empty box that then fills in (see `openMenu`).
@@ -9806,7 +9817,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localComponents={usedLocalComponents} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={setFeedbackOpen} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}

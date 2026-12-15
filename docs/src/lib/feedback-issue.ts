@@ -22,12 +22,6 @@ const CATEGORY_META: Record<FeedbackCategory, { label: string; titlePrefix: stri
 	other: { label: 'Other', titlePrefix: 'Feedback', ghLabel: 'feedback' },
 };
 
-export const FEEDBACK_CATEGORIES: FeedbackCategory[] = ['bug', 'idea', 'confusing', 'other'];
-
-export function feedbackCategoryLabel(category: FeedbackCategory): string {
-	return CATEGORY_META[category].label;
-}
-
 /**
  * Diagnostic lines auto-captured at submit time — raises report quality
  * without asking the user to type browser/viewport/page details themselves.
