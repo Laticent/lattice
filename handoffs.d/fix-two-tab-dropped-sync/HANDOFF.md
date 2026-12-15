@@ -5,10 +5,12 @@ branch: fix/two-tab-dropped-sync
 pr: none yet
 role: worker
 desk: none
-tags: [line:storage, area:studio]
+tags:
+  - line:storage
+  - area:studio
 line: tab-sync
 state: working
-updated: 2026-12-15T05:20:09Z
+updated: 2026-12-15T06:27:33Z
 budget: 0 agent runs (Opus)
 goal: a tab always shows another tab's save of the open deck
 waits_on: none
