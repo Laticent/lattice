@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.57,
+    "duplicatedPercent": 1.56,
     "duplicateClones": 473,
     "deadFiles": 0,
     "deadExports": 0,
@@ -21,7 +21,7 @@
   "areas": {
     "cli": {
       "clones": 21,
-      "duplicatedLines": 473,
+      "duplicatedLines": 465,
       "complexOver15": 26,
       "worstComplexity": 345,
       "cycles": 0,
@@ -111,13 +111,13 @@
       "clones": 111,
       "duplicatedLines": 2025,
       "complexOver15": 215,
-      "worstComplexity": 486,
+      "worstComplexity": 485,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2559,
-      "duplicatedLines": 45539,
+      "clones": 2560,
+      "duplicatedLines": 45502,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -125,7 +125,7 @@
     },
     "tools": {
       "clones": 381,
-      "duplicatedLines": 7391,
+      "duplicatedLines": 7386,
       "complexOver15": 406,
       "worstComplexity": 105,
       "cycles": 0,
@@ -408,7 +408,7 @@
     "docs/src/components/studio/StudioShell.tsx::onKey#1": 28,
     "docs/src/components/studio/StudioShell.tsx::openLatticeImport#0": 25,
     "docs/src/components/studio/StudioShell.tsx::runStripAction#0": 15,
-    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 486,
+    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 485,
     "docs/src/components/studio/suggest-photo-description.ts::suggestPhotoDescription#0": 23,
     "docs/src/components/studio/tts-voice-catalog.ts::groupVoices#0": 17,
     "docs/src/components/studio/tts-voice-catalog.ts::voiceMeta#0": 19,
