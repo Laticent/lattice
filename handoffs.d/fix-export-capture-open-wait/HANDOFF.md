@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-export-capture-open-wait
 state: working
-updated: 2026-12-15T05:49:03Z
+updated: 2026-12-15T06:07:29Z
 budget: 0 agent runs (Opus)
 goal: A Studio export waits for its capture frame to load instead of exporting an empty frame after 10 s
 waits_on: none
