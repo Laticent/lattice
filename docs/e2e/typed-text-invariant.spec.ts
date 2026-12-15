@@ -280,6 +280,27 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await othersUnchanged(a, before, [id]);
 	});
 
+	test("when something opened the vault's database by name first, two tabs still share their saves", async ({ profile }) => {
+		// A script or a test helper that opens `lattice-vault` with no version before the Studio first does makes an
+		// empty database. The vault must still open (#4252): without it, every deck stays in one tab's localStorage and
+		// neither tab hears the other. The open here is queued before the Studio's own, so the database is made empty first.
+		await profile.addInitScript(() => {
+			const r = indexedDB.open('lattice-vault');
+			r.onsuccess = () => r.result.close();
+		});
+		const a = await profile.newPage();
+		await open(a);
+		const id = await newDeck(a, 'Opened by name first');
+		// In the vault, not in this tab's localStorage.
+		expect(await a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`)).toBeNull();
+		const b = await profile.newPage();
+		await open(b);
+		expect(await activeId(b)).toBe(id);
+		const second = sentence('typed in tab B, the database made empty first');
+		await type(b, `\n- ${second}`);
+		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain(second);
+	});
+
 	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
 		const page = await profile.newPage();
 		await open(page);
