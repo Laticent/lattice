@@ -122,7 +122,9 @@ section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="str
    * of centering it over them. Unset, it is `center`, as before. */
   justify-items: var(--headline-justify, center);
 }
-section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :not(.qr-figure):not(.marker-rail):not(.fixme-tab):not(.slide-edge) {
+/* `.backdrop` stays out: it is absolutely positioned, and a grid column would make column 1 its containing
+ * block, pulling the finish (the editorial ledger rail) in from the slide edge onto the text. */
+section:where(.closing, .divider).qr:not([data-family="tall"], [data-family="strip"], [data-family="square"]) > :not(.qr-figure):not(.marker-rail):not(.fixme-tab):not(.slide-edge):not(.backdrop) {
   grid-column: 1;
 }
 /* The grid rule above also gives the running header and footer a grid column, so their `left` measures
