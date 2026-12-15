@@ -549,6 +549,15 @@ export function deckLoaded(id: string): boolean {
 	seedBoot();
 	return shelf.has(id);
 }
+/** The text the cached text is built on: its first unconfirmed save's base, else the vault's text (`was`), else, before
+ *  the vault is read, the base the cache already names. Naming the vault's text for a text built on an older one would
+ *  replay it over another tab's newer save, deleting what that tab typed (the iPhone journey probe, #4232). */
+function cacheBase(id: string, was: string | undefined, prev: { id?: string; base?: string } | null): string | undefined {
+	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
+	if (fromSum != null) return fromSum;
+	if (was != null) return fnv(was);
+	return prev?.id === id ? prev.base : undefined;
+}
 /** `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
 function writeBootCache(id: string): void {
@@ -559,10 +568,7 @@ function writeBootCache(id: string): void {
 	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
 	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
 	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
-	// The text this one is built on: its first unconfirmed save's base, else the vault's text. Naming the vault's text
-	// for a text built on an older one would replay it over another tab's newer save, deleting what that tab typed.
-	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
-	const base = fromSum ?? (was != null ? fnv(was) : prev?.id === id ? prev.base : undefined);
+	const base = cacheBase(id, was, prev);
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
 	// Too big, or refused: no cache at all, never a stale one.
 	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;

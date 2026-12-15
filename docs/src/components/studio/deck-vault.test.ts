@@ -44,6 +44,23 @@ function seedLegacy() {
 }
 const pack = (label: string) => async () => new Blob([`zip:${label}`]);
 /** What a reload does to this tab: the in-memory shelf goes, localStorage and the vault stay. */
+/** Save `source` from the shell while the vault's writes hang, as a reload cuts the save off; the boot cache as it was. */
+async function cutOffSave(id: string, source: string): Promise<string> {
+	const realWrite = vault.write.bind(vault);
+	let reached!: () => void;
+	const writeReached = new Promise<void>((r) => {
+		reached = r;
+	});
+	vault.write = (() => {
+		reached();
+		return new Promise(() => {});
+	}) as never;
+	saveSource(id, source, { fromShell: true });
+	const cached = mem.get(BOOT_SRC_LS) as string;
+	await writeReached;
+	vault.write = realWrite;
+	return cached;
+}
 function reload() {
 	resetShelfForTests();
 }
@@ -787,19 +804,7 @@ describe('the boot cache after a cut-off save', () => {
 		await vi.waitFor(() => expect(heard).toContain(fromB));
 		stop();
 		// A saves the text its editor still shows (the flush as the page hides), and the reload cuts that save off.
-		const realWrite = vault.write.bind(vault);
-		let reached!: () => void;
-		const writeReached = new Promise<void>((r) => {
-			reached = r;
-		});
-		vault.write = (() => {
-			reached();
-			return new Promise(() => {});
-		}) as never;
-		saveSource('deck-a', deckA, { fromShell: true });
-		const cached = mem.get(BOOT_SRC_LS) as string;
-		await writeReached;
-		vault.write = realWrite;
+		const cached = await cutOffSave('deck-a', deckA);
 		reload();
 		mem.set(BOOT_SRC_LS, cached);
 		await decksReady();
@@ -817,19 +822,7 @@ describe('the boot cache after a cut-off save', () => {
 		saveSource('deck-a', first, { fromShell: true });
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(first);
-		const realWrite = vault.write.bind(vault);
-		let reached!: () => void;
-		const writeReached = new Promise<void>((r) => {
-			reached = r;
-		});
-		vault.write = (() => {
-			reached();
-			return new Promise(() => {});
-		}) as never;
-		saveSource('deck-a', `${first}- cut off\n`, { fromShell: true });
-		const cached = mem.get(BOOT_SRC_LS) as string;
-		await writeReached;
-		vault.write = realWrite;
+		const cached = await cutOffSave('deck-a', `${first}- cut off\n`);
 		reload();
 		mem.set(BOOT_SRC_LS, cached);
 		await decksReady();
