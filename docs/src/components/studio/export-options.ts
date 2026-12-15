@@ -40,7 +40,35 @@ export type ExportOptions = {
 	/** One page per step of a `_build` / `_focusSteps` slide (the CLI's `--steps`), each keeping its slide's page
 	 *  number. Off by default: a file you send reads one slide a page, at rest. Offered only when the deck steps. */
 	steps: boolean;
+	/** The PDF as a handout: each slide with its `@handout` notes, as the Print drawer's Handout layout prints it
+	 *  (deck-export.js `buildHandoutPdf`). Never a speaker note. On by default for a deck with handout notes: it was
+	 *  written to be read later (owner, 2026-12-14). Offered only on a PDF of a deck that has handout notes; a handout
+	 *  carries no comments, no steps and no re-openable copy. */
+	handoutNotes: boolean;
 };
+
+/** Does the deck carry a handout note (`<!-- @handout{…} -->`) on any slide? Outside code fences, where it is an
+ *  example, not a note. The four notes: engineering/decisions/2026-11-20-four-notes.md. */
+export function deckHasHandouts(source: string | undefined): boolean {
+	if (!source) return false;
+	// CommonMark fences: up to 3 spaces of indent, 3+ backticks or tildes; the closer is the same character, at least as
+	// long, with nothing after it; an unclosed fence runs to the end of the document.
+	let fence: { char: string; len: number } | null = null;
+	const prose: string[] = [];
+	for (const line of source.split(/\r?\n/)) {
+		const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+		if (fence) {
+			if (m && m[1][0] === fence.char && m[1].length >= fence.len && !m[2].trim()) fence = null;
+			continue;
+		}
+		if (m && !(m[1][0] === '`' && m[2].includes('`'))) {
+			fence = { char: m[1][0], len: m[1].length };
+			continue;
+		}
+		prose.push(line);
+	}
+	return /<!--\s*@handout\{/.test(prose.join('\n'));
+}
 
 /** Does any slide of `source` set `build` or `focusSteps`, in a directive comment (`<!-- _build -->`) or a record
  *  (`<!-- @meta{focus-steps="row 1 | row 2"} -->`)? Read through the shared reader (lib/core/meta-scan.mjs), so a deck

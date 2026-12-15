@@ -79,11 +79,11 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
 		await check(BACKUP_TMP);
 		await vault.write(BACKUP_PATH, new Blob([bytes]));
 		await check(BACKUP_PATH);
-		await vault.remove(BACKUP_TMP).catch(() => {});
+		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
 		return true;
 	} catch {
 		// The old zip is untouched: a vault write replaces a file only once its new bytes are stored.
-		await vault.remove(BACKUP_TMP).catch(() => {});
+		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
 		return false;
 	}
 }
@@ -175,7 +175,8 @@ export function moveDecksOutOfVault(): Promise<DeckMoveBackReport> {
 					report.left++;
 					continue;
 				}
-				await dv.remove(id);
+				// The deck lives in localStorage again: the vault's copy is erased, not Trashed.
+				await dv.remove(id, { trash: false });
 				report.movedBack++;
 			} catch {
 				report.left++;

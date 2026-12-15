@@ -7,7 +7,7 @@
  * land together or not at all. The device id lives in `meta`, never in `entries`, so nothing built from
  * the vault's files (a backup) can carry it.
  */
-import type { IndexStore, Plan } from './backing';
+import { dueInTrash, holds, type IndexStore, type Plan } from './backing';
 import { type JournalRecord, type Rec, VaultError } from './types';
 
 export const VAULT_DB = 'lattice-vault';
@@ -106,7 +106,15 @@ export function idbIndex(name: string = VAULT_DB, idb: IDBFactory = indexedDB): 
 		async refs(sha) {
 			const tx = (await db()).transaction(ENTRIES, 'readonly');
 			const all = (await req(tx.objectStore(ENTRIES).index(BY_SHA).getAll(sha))) as Rec[];
-			return all.filter((r) => !r.deleted).length;
+			return all.filter(holds).length;
+		},
+		// The Trash is read from the whole entries store, not from an index on `purgeAt`: an index means a database
+		// version bump, which a browser cannot undo and which fails every tab still open on the release before it
+		// (`VersionError`). The sweep runs at open and hourly, under the exclusive lock, over one small record per path.
+		async purgeable(before, limit) {
+			const tx = (await db()).transaction(ENTRIES, 'readonly');
+			const all = (await req(tx.objectStore(ENTRIES).getAll())) as Rec[];
+			return dueInTrash(all, before, limit);
 		},
 		async journal(after) {
 			const tx = (await db()).transaction(JOURNAL, 'readonly');

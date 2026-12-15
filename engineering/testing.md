@@ -102,6 +102,15 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
 
+**Invariants, not only paths.** A path test checks that one action works ("delete works"). An invariant test
+checks a promise holds whatever the person does next. `docs/e2e/typed-text-invariant.spec.ts` holds the first one,
+*typed text is never lost*: it types a sentence, waits until the vault holds it, does one risky thing (reload, delete
+another deck, delete the open deck, switch decks before the save lands, edit in a second tab, run out of storage),
+then checks the sentence is in its deck after a reload and that every other deck's file in the vault has the same
+SHA-256 as before. It runs on the shipped store (the storage vault, in a persistent profile from
+`docs/e2e/vault-profile.ts`), tagged `@smoke` and `@phone-smoke`. A new way to lose work gets a test there, not a
+new spec of its own.
+
 **What it proves.** The built product behaves on a real engine, at a real viewport, on a real OS.
 
 **Fidelity gaps.**
@@ -167,6 +176,22 @@ shape.
   are each correct, and together they pay twice.
 
 ---
+
+### The live check
+
+Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
+subset against the **deployed** site, `https://lattice.style`: after each successful "Deploy docs site"
+run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
+only the deploy can break: hosting, caching, paths and a file the deploy left out.
+
+- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
+  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
+- **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
+  names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
+- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
+  comments on it; a person closes it.
+- **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
+  Chromium binary when the preinstalled one predates the pinned Playwright.
 
 ## Part 2 — Write a test that cannot flake
 

@@ -38,3 +38,18 @@ Measured 2026-10-06. Every CI workflow that loads these files runs root `npm ci`
 `prepare` already runs `tools/build.js --only-uncommitted`. The two that do not
 (`labels.yml` → `tools/sync-labels.js`, `sync-backlog.yml` → `tools/sync-backlog.js`)
 import none of them, checked by walking their relative imports.
+
+**Slice 1 done (2026-12-14).** The four export player bundles that a dependency bump rebuilds
+(`lib/export/{anima-player,chart-reveal-player,guide-player,speech-projection}-bundle.generated.mjs`)
+are built, not committed: the owner's dependency policy needs a green Dependabot batch to land
+without a person rebuilding them. The release zip now adds every ignored `lib/**/*.generated.*`
+(it had been missing the dagre, callout and picture-callouts bundles too).
+
+**What is left, re-measured 2026-12-14:** 76 tracked `lib/**/*.generated.*` files, not 40, from
+about 25 generators. Several of those generators also write committed files that are not
+`*.generated.*` (component docs, `lib/base/*.css`), so marking a step uncommitted would drop the
+freshness gate on those files too. Each needs its write set measured before it moves. The export
+bundles were the ones a bump was seen to break (#1497); whether a bump can also change any of these
+76 (for example the icon data from `@tabler/icons`, whose minors are already held) was not measured
+file by file. The main cost left is merge conflicts, as first measured.
+

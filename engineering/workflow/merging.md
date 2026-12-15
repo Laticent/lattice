@@ -5,11 +5,14 @@
 - **The owner merges a PR by saying so** (owner, 2026-12-05, #3810: "I type merge #N or merge N and
   you just merge it ... user events are me, agent events are you"; then "keep head and negation").
   An agent drives the PR to green and asks; it never merges on its own. **Scope: authored work.**
-  Three machine-generated PR classes auto-merge themselves through the queue: the backlog mirror
+  Four machine-generated PR classes auto-merge themselves through the queue: the backlog mirror
   (`sync-backlog.yml`), the release (`release.yml`, where dispatching the workflow *is* the
-  authorization) and the nightly golden bless (`golden-bless.yml`). Dependabot PRs do not: a green
-  one joins the merge question and arms through arm-batch like any other PR (owner, 2026-12-04,
-  #3810). See `engineering/workflow/automation.md` § Automation vs. the main ruleset.
+  authorization), the nightly golden bless (`golden-bless.yml`) and the Dependabot PRs the dependency
+  policy names (`dependabot-arm.yml`: security fixes and the patch group on green, the minor group once
+  labeled `deps:reviewed`; owner, 2026-12-14, replacing the 2026-12-04 rule of #3810). Every other
+  Dependabot PR (the `reviewed` group, a planned major) joins the merge question like any other PR. None
+  of the four needs a pre-merge card (#28): there is no agent's work to grade. See
+  `engineering/workflow/automation.md` § Automation vs. the main ruleset and § Dependency updates.
 - **The owner's words are checked where they are recorded, and GitHub enforces the rest** (owner,
   2026-12-06: "i type words not commands", then "Go ahead with option A: merges go through arm-batch,
   which checks my \"merge #N\" words, and the text-scanning merge guard is retired", event
@@ -74,8 +77,8 @@
      - **What it covers:** a PR whose newest comment headed `🚦 Pre-merge — #N` passes the same card
        rules as `tools/merge-eligible.mjs`: posted by the owner's account and never edited, VERY HIGH,
        picking MERGE, graded by a checker, and naming the PR's current head SHA. A card that does not
-       name its head is not covered (`/confidence` shows it as stale). Never a bot's PR (Dependabot
-       waits for the owner's word), and never a PR the owner stopped by name, or with "hold them"
+       name its head is not covered (`/confidence` shows it as stale). Never a bot's PR (a Dependabot PR the policy
+       names arms itself through `dependabot-arm.yml`; the rest wait for the owner's word), and never a PR the owner stopped by name, or with "hold them"
        while it was in the merge question, until a new `merge #N`. Never a PR that changes what CLAUDE.md
        keeps for the owner: export and fonts, CI and hooks, the gate and the merge tools, the rule docs,
        security code, or a visual surface (layout and plugin code, any CSS, themes included, images, fonts
@@ -104,6 +107,20 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
+     A stop word that is only talked about is not a stop (owner's pick A, 2026-12-14: a design note,
+     "save and cancel might make sense", revoked live merge words). In a message that approves nothing,
+     each sentence with a stop word reads one of three ways (`stopClass` in tools/cabina/core/words.mjs;
+     owner, 2026-12-14: "anything borderline gets put to me for clarification"):
+     - **talk**, which holds nothing: every stop word is used as a name, after `called`, `labeled` or
+       `word`, before `button`, `option`, `label` or `key` ("the stop button"), or `say X or Y`
+       ("say cancel or apply");
+     - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
+       `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
+       ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
+       `held: borderline stop word, ask the owner: "<sentence>"`; the command center asks the owner once,
+       and the owner's answer (a new `merge #N`, or a stop) decides;
+     - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
+     A message is borderline only when nothing else in it stops.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`
