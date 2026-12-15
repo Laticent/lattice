@@ -5,12 +5,14 @@ branch: feat/title-readers
 pr: none yet
 role: worker
 desk: none
-tags: [area:engine, line:concept-vocabulary]
+tags:
+  - area:engine
+  - line:concept-vocabulary
 line: title-readers
 state: working
-updated: 2026-12-15T14:23:24Z
+updated: 2026-12-15T14:23:25Z
 budget: 0 agent runs (Opus)
-goal: "readers get a not-shown title; warn only for lensed slides"
+goal: readers get a not-shown title; warn only for lensed slides
 waits_on: none
 unblocks: none
 ---
