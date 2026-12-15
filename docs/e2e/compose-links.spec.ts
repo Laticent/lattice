@@ -88,7 +88,7 @@ test.describe('links in Compose', () => {
 // THE LIVE PANEL (Pentimento §3-4, owner's Escape rule, 2026-12-14): the address is written as it is typed. A tap outside keeps
 // it, like Done. Escape takes back everything the panel wrote as one step, says "Changes discarded", and Undo brings it back.
 test.describe('the link panel is live, and Escape takes it back', () => {
-	test('@crosswidth typing writes the address; Escape takes it back with Undo on the note', async ({ page }) => {
+	test('@crosswidth typing writes the address; Escape takes it back with Undo on the note @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await address(page).fill('https://example.com/notes-v2');
@@ -101,7 +101,7 @@ test.describe('the link panel is live, and Escape takes it back', () => {
 		await expect.poll(() => savedDeck(page), 'Undo brings it back, exactly as left').toBe(DECK.replace('notes)', 'notes-v2)'));
 	});
 
-	test('a tap outside keeps the address, like Done', async ({ page }) => {
+	test('a tap outside keeps the address, like Done @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await address(page).fill('https://example.com/kept');
@@ -111,7 +111,7 @@ test.describe('the link panel is live, and Escape takes it back', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('notes)', 'kept)'));
 	});
 
-	test('a new link typed then cancelled leaves the words plain', async ({ page }) => {
+	test('a new link typed then cancelled leaves the words plain @gecko @webkit-tablet', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await selectWord(page, 'plan');
 		await page.getByRole('toolbar', { name: 'Text formatting' }).getByRole('button', { name: 'Link' }).click();
@@ -122,10 +122,12 @@ test.describe('the link panel is live, and Escape takes it back', () => {
 	});
 });
 
+// Not on @webkit-phone where the test starts from the selection bar: a mouse double-click there does not raise it (as for
+// the selection-bar test above). The panel itself runs on the phone in the other tests.
 // Keystroke by keystroke, as a person types: every prefix that is an address a slide can carry is written on the way
 // (`h`, `java`…), so what the panel keeps on the way out has to be judged again there (the checker on this change).
 test.describe('the live link panel, typed a key at a time', () => {
-	test('clearing an address and pressing Done removes the link and closes', async ({ page }) => {
+	test('clearing an address and pressing Done removes the link and closes @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await address(page).click();
@@ -136,7 +138,7 @@ test.describe('the live link panel, typed a key at a time', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('[launch notes](https://example.com/notes)', 'launch notes'));
 	});
 
-	test('a tap outside never keeps a half-typed address Done would refuse', async ({ page }) => {
+	test('a tap outside never keeps a half-typed address Done would refuse @gecko @webkit-tablet', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await selectWord(page, 'plan');
 		await page.getByRole('toolbar', { name: 'Text formatting' }).getByRole('button', { name: 'Link' }).click();
@@ -148,7 +150,7 @@ test.describe('the live link panel, typed a key at a time', () => {
 		await expect.poll(() => savedDeck(page), 'no prefix of the refused address is left in the deck').toBe(DECK);
 	});
 
-	test('a click on other text closes the panel and the next keystroke lands where the click put it', async ({ page }) => {
+	test('a click on other text closes the panel and the next keystroke lands where the click put it @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await address(page).fill('https://example.com/moved');
@@ -161,7 +163,7 @@ test.describe('the live link panel, typed a key at a time', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('notes)', 'moved)').replace('## Launch', '## Launch!'));
 	});
 
-	test('Escape after typing an address a key at a time takes all of it back', async ({ page }) => {
+	test('Escape after typing an address a key at a time takes all of it back @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror a').first().click();
 		await address(page).click();

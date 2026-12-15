@@ -256,7 +256,7 @@ test.describe('compose pill editor', () => {
 
 	// The editor is live, so Escape is its cancel (Pentimento §4, owner's Escape rule, 2026-12-14): every pick it made is
 	// taken back as one step, the note says "Changes discarded", and Undo brings the picks back.
-	test('@crosswidth Escape takes back every pick the editor made, and Undo brings them back', async ({ page }) => {
+	test('@crosswidth Escape takes back every pick the editor made, and Undo brings them back @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
 		await openDeckInCompose(page);
 		await chip(page, 'SHIPPED').click();
 		// A popover at desktop width, a sheet at phone width: Escape cancels in both.
