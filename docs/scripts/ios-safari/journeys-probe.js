@@ -210,6 +210,13 @@ async function journeysImports(k, a, imported, stamp) {
 		});
 	await k.until(stored, 30000, 'the picture to be stored in the Library');
 	k.step('J7 a picture imports into the Library', true);
+	// Close the Library: on a phone it is a sheet over the Studio (the Menu's), and the next stage needs the bar.
+	const sheet = () => [...document.querySelectorAll('[role="dialog"]')].find(k.visible);
+	await k.until(() => {
+		if (!sheet()) return true;
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+		return false;
+	}, 15000, 'the Library sheet to close');
 }
 
 /** A visible button in the Share sheet whose text starts with `re`. */
