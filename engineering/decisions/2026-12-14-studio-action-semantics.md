@@ -91,7 +91,7 @@ Surfaces:
 | Delete deck (`StudioShell.tsx:3798,8935`) | trash icon; a browser confirm only when the deck owns photos | acts at once | — | — | — | **none** |
 | Delete Library photo (`Library.tsx:724`) | browser confirm only when a deck uses it: **OK, Cancel** | acts | — | — | — | none |
 | Delete theme or component (`Library.tsx:1203,1226`) | two-tap "Sure?"; resets after 3 s | acts on the 2nd tap | cancels | — | — | none |
-| Delete everything (`WorkspaceSheet.tsx:1292`) | Cancel + a confirm that needs typed text | staged | unknown | unknown | unknown | none |
+| Delete everything (`WorkspaceSheet.tsx:1300-1321`) | Cancel + **Delete everything**, enabled once you type "delete" | staged | closes, cancels (Radix default; `alert` only sets the role) | closes, cancels | unknown | none |
 | Delete a comment (`SlideComments.tsx:119`) | Delete | acts at once | — | — | — | unknown |
 | Restore a backup (`BackupRestore.tsx:114`) | Restore backup (file pick) | adds decks and copies, then reloads | — | — | — | none needed, per the help text at line 138 ("Restoring never overwrites"); whether settings and the Library merge the same way is UNVERIFIED |
 | End or leave live (`live/live-controller.ts:1956`, `live/LivePanel.tsx:578`) | browser confirm: **OK, Cancel**; a panel confirm with Cancel | asks, then acts | — | — | — | n/a |
