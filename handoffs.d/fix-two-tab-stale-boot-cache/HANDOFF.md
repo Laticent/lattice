@@ -8,7 +8,7 @@ desk: none
 tags:
   - line:storage
   - area:studio
-line: fix-two-tab-stale-boot-cache
+line: stale-tab-save
 state: working
 updated: 2026-12-15T04:03:30Z
 budget: 0 agent runs (Opus); 1 checker started and stopped unreported, counted by the desk
