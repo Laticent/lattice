@@ -90,6 +90,8 @@ export function buildFeedbackIssueUrl(opts: {
 	summary: string;
 	details: string;
 	context?: Record<string, string>;
+	/** Where to send the person for the whole text when the body is cut. Default: the crash report's Copy report. */
+	cutHint?: string;
 }): string {
 	const build = issueUrlBuilder(opts);
 
@@ -99,7 +101,7 @@ export function buildFeedbackIssueUrl(opts: {
 	// Binary-search the longest body that fits. Percent-encoding means a byte of
 	// markdown can cost three in the URL, so the ratio is not knowable up front —
 	// and the note itself has to fit inside the budget.
-	const NOTE = '\n\n---\n\n_This report was truncated to fit GitHub\'s URL length limit. Use **Copy report** in the Studio for the full trail._\n';
+	const NOTE = `\n\n---\n\n_This report was truncated to fit GitHub's URL length limit. ${opts.cutHint ?? 'Use **Copy report** in the Studio for the full trail.'}_\n`;
 	let lo = 0;
 	let hi = opts.details.length;
 	while (lo < hi) {

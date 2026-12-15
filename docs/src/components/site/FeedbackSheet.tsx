@@ -80,7 +80,9 @@ export function FeedbackSheet({
 	// A real <a href> — not window.open() — so the click is a genuine browser
 	// navigation a popup blocker won't intercept, keyboard/middle-click/"open in
 	// new tab" all work, and there's a real URL to inspect before following it.
-	const feedbackUrl = React.useMemo(() => buildFeedbackIssueUrl({ category: 'other', summary, details, context: diagnostics }), [summary, details, diagnostics]);
+	// A body too long for the link is cut there (feedback-issue.ts); the draft then stays, so the hint in the issue is true.
+	const cut = !feedbackIssueFits({ category: 'other', summary, details, context: diagnostics });
+	const feedbackUrl = React.useMemo(() => buildFeedbackIssueUrl({ category: 'other', summary, details, context: diagnostics, cutHint: 'Your full text is still in the feedback popup: open it again to copy the rest.' }), [summary, details, diagnostics]);
 	// What goes along besides the words, named truthfully: the surface's own context lines (the Studio's deck and theme).
 	const extras = Object.keys(context ?? {}).map((k) => k.toLowerCase());
 
@@ -139,7 +141,7 @@ export function FeedbackSheet({
 				<div className="flex flex-col gap-2 sm:flex-row-reverse">
 					{canSubmit ? (
 						<Button asChild className="sm:flex-1">
-							<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => { setText(''); setAttachLog(false); onOpenChange(false); }}>
+							<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => { if (!cut) setText(''); setAttachLog(false); onOpenChange(false); }}>
 								Open on GitHub
 							</a>
 						</Button>

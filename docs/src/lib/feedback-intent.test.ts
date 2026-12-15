@@ -14,6 +14,11 @@ const FOR_US = [
 	'The Studio froze twice today',
 	'how can I contact whoever makes this',
 	'Feedback for Lattice: dark mode is too dim',
+	// Real reports that name an app part, which must not read as the deck (raise round 2).
+	'the studio crashes when I open the notes panel',
+	'Lattice docs page is broken',
+	'I lost my work when Lattice crashed',
+	'Lattice crashes on my laptop',
 ];
 const NOT_US = [
 	'Give me feedback on slide 3',
@@ -41,6 +46,20 @@ const NOT_US = [
 	'Write a feature request page for our product roadmap',
 	'tighten the wording of the agenda',
 	'the bullet points on my third page are too long',
+	// Round 2: the checker's phrasings the fix was NOT written against. A rule, not a word list: "my"/"our" + a noun
+	// is the person's own work, and a bare "report the …" is a task, not a report to us.
+	'report a problem with my table',
+	'how do i report a typo in my quote',
+	'Lattice: my footer overlaps the logo',
+	'the studio: my diagram is crooked',
+	'Give feedback to the team on my image placement',
+	'report the numbers in my appendix',
+	'send feedback on my cover',
+	'Lattice is the name of our company, help me with the closing',
+	'report a bug in my code sample',
+	'Report the KPIs for this quarter',
+	'feedback for you: the quote on my cover is too small',
+	'can you report the risks in a table',
 	'',
 	'/feedback the export is broken',
 ];

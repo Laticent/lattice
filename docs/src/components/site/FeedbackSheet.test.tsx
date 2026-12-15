@@ -66,6 +66,22 @@ describe('Attach the error log', () => {
 		expect(screen.getByText(/with the deck and theme names, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
 	});
 
+	it('a typed message too long for the link says where the full text is, not a Copy report this popup lacks', () => {
+		render(<FeedbackSheet open onOpenChange={() => {}} prefill={'x'.repeat(9000)} />);
+		const link = decodeURIComponent((screen.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href') ?? '').replace(/\+/g, ' '));
+		expect(link).toContain('Your full text is still in the feedback popup: open it again to copy the rest.');
+		expect(link).not.toContain('Copy report');
+	});
+
+	it('and the hint is true: a cut report keeps its draft after Open on GitHub', async () => {
+		const user = userEvent.setup();
+		const long = 'y'.repeat(9000);
+		const { rerender } = render(<FeedbackSheet open onOpenChange={() => {}} prefill={long} />);
+		await user.click(screen.getByRole('link', { name: 'Open on GitHub' }));
+		rerender(<FeedbackSheet open onOpenChange={() => {}} prefill="" />);
+		expect(screen.getByRole('textbox', { name: 'Feedback for the Lattice team' })).toHaveValue(long);
+	});
+
 	it('fitLog keeps whole lines, newest first, and says where it cut', () => {
 		const log = 'a\nbb\nccc\ndddd';
 		expect(fitLog(log, () => true)).toBe(log);
