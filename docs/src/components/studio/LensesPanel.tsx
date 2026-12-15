@@ -3,8 +3,10 @@ import * as React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
 	approvalHash,
+	approvalHashV2,
 	type ComponentCatalog,
 	type Diagnostic,
+	type Doc,
 	FULL_LENS_ID,
 	isPristineInherited,
 	type LensBase,
@@ -13,14 +15,18 @@ import {
 	ladderRungs,
 	lensIndices,
 	lensKind,
+	lensMembers,
+	openDoc,
 	parseSlideTags,
 	suggestMembership,
 	taggedLensIds,
+	usesV2Fields,
 	validateLadder,
 	type WorkspaceLensConfig,
 } from '@/lib/lente-host';
 import { cn } from '@/lib/utils';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { slideClass } from '../../lib/deck-lint';
 import { LensIcon, PreviewIcon } from './icons';
 // The reader archetypes (the "Add a reader view" menu) — the SHARED source of truth, also used by the
@@ -45,12 +51,17 @@ type LensStatus = 'empty' | 'draft' | 'approved' | 'drifted' | 'hidden';
 // The one place that decides, from the library, what a lens's state IS — so the badge, the Approve
 // button, and reader-eligibility never disagree. `hidden` is checked FIRST (it's how the reader gate
 // short-circuits, project.ts lensEligibility) so an approved-but-hidden lens never reads "readable."
-function lensStatus(slides: string[], reg: LensRegistry, lens: LensDef): { status: LensStatus; members: number } {
-	const members = lensIndices(slides, reg, lens.id).length;
-	if (lens.hidden) return { status: 'hidden', members };
-	if (members === 0) return { status: 'empty', members };
-	if (!lens.approved) return { status: 'draft', members };
-	return { status: lens.approved === approvalHash(slides, reg, lens.id) ? 'approved' : 'drifted', members };
+// Over the deck's Doc, through the adapter `--lens` uses: membership honors `select`, and an approval
+// reads approved under v2 or, on a lens with no v2 field, under the old rule (`oldRule`, Lente note §4.2).
+type LensFact = { status: LensStatus; members: number; oldRule: boolean; hash: string };
+function lensStatus(doc: Doc<unknown>, slides: string[], reg: LensRegistry, lens: LensDef, hash: string): { status: LensStatus; members: number; oldRule: boolean } {
+	const members = lensMembers(doc, lens.id, lens).length;
+	if (lens.hidden) return { status: 'hidden', members, oldRule: false };
+	if (members === 0) return { status: 'empty', members, oldRule: false };
+	if (!lens.approved) return { status: 'draft', members, oldRule: false };
+	if (lens.approved === hash) return { status: 'approved', members, oldRule: false };
+	const oldRule = !usesV2Fields(lens) && lens.approved === approvalHash(slides, reg, lens.id);
+	return { status: oldRule ? 'approved' : 'drifted', members, oldRule };
 }
 
 // Badge = a SHORT word (fits the narrow Mastro column, ~200px) + a `title` tooltip carrying the full
@@ -113,6 +124,7 @@ function slideTitle(slideSrc: string): string {
 const studioClassOf = (slideSrc: string): string => slideClassValue(slideSrc);
 
 export function LensesPanel({
+	source,
 	slides,
 	registry,
 	catalog,
@@ -125,6 +137,8 @@ export function LensesPanel({
 	adding: addingProp,
 	onAddingChange,
 }: {
+	/** The whole deck, front matter included: approval v2 binds its settings and styles (Lente note §4.1). */
+	source: string;
 	slides: string[];
 	registry: LensRegistry;
 	catalog: ComponentCatalog;
@@ -146,6 +160,25 @@ export function LensesPanel({
 	onAddingChange?: (v: boolean) => void;
 }) {
 	const wsDefs = React.useMemo(() => new Map((workspace?.lenses ?? []).map((l) => [l.id, l])), [workspace]);
+	// The deck as the export reads it (lib/core/lente-cut.mjs), for membership and the v2 hash.
+	const doc = React.useMemo(() => openDoc(latticeCutAdapter, source), [source]);
+	// Each lens's v2 hash and state, once per edit: every row, the landing note, Preview and Approve read these, so a
+	// render of the panel hashes nothing (a hash reads the whole deck).
+	const facts = React.useMemo(() => {
+		const out = new Map<string, LensFact>();
+		for (const l of registry.lenses) {
+			if (l.id === FULL_LENS_ID) continue;
+			const hash = approvalHashV2(doc, l.id, l);
+			out.set(l.id, { hash, ...lensStatus(doc, slides, registry, l, hash) });
+		}
+		return out;
+	}, [doc, slides, registry]);
+	const factOf = (lens: LensDef): LensFact => {
+		const known = facts.get(lens.id);
+		if (known) return known;
+		const hash = approvalHashV2(doc, lens.id, lens);
+		return { hash, ...lensStatus(doc, slides, registry, lens, hash) };
+	};
 	// Ids the deck has tagged — a view that's been tagged is no longer an untouched "Starter" (it's been
 	// worked on, and it materializes into the deck), so its badge clears even while its def stays pristine.
 	const taggedIds = React.useMemo(() => taggedLensIds(slides), [slides]);
@@ -165,7 +198,7 @@ export function LensesPanel({
 	// gate automatically (the hash moves), and nothing is ever approved unseen (§9.4).
 	const [previewedHash, setPreviewedHash] = React.useState<Record<string, string>>({});
 	function preview(lens: LensDef) {
-		setPreviewedHash((p) => ({ ...p, [lens.id]: approvalHash(slides, registry, lens.id) }));
+		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
 		onPreview(lens.id);
 	}
 
@@ -190,7 +223,8 @@ export function LensesPanel({
 	// Approve = bind the content hash of the CURRENT membership (the design's §6.2 gate). Re-approve after
 	// a drift is the same write with the fresh hash. Un-approve strips it (back to Draft — hidden again).
 	function setApproval(lens: LensDef, approve: boolean) {
-		const approved = approve ? approvalHash(slides, registry, lens.id) : undefined;
+		// Approve always writes v2 (Lente note §4.2): it binds what readers see, settings and styles included.
+		const approved = approve ? factOf(lens).hash : undefined;
 		const next = { ...lens };
 		if (approved) next.approved = approved;
 		else delete next.approved;
@@ -228,7 +262,7 @@ export function LensesPanel({
 	// is not parser-normalized.
 	const landingNote = ((): string => {
 		if (landingId === FULL_LENS_ID || !landing) return 'Present opens on the whole deck. Readers can still switch to any approved view.';
-		const { status } = lensStatus(slides, registry, landing);
+		const { status } = factOf(landing);
 		if (status === 'approved') return `Present opens on ${landing.label}. Readers can still switch to any other approved view.`;
 		if (status === 'hidden') return `${landing.label} is staged, so readers are never offered it — they land on ${fullLabel}.`;
 		if (status === 'empty') return `${landing.label} has no slides yet, so readers land on ${fullLabel} until you tag some.`;
@@ -278,11 +312,12 @@ export function LensesPanel({
 			{lenses.length > 0 && (
 				<ul className="mt-2.5 list-none space-y-2 pl-0">
 					{lenses.map((lens) => {
-						const currentHash = approvalHash(slides, registry, lens.id);
+						const fact = factOf(lens);
 						return (
 							<LensRow
 								key={lens.id}
 								lens={lens}
+								fact={fact}
 								slides={slides}
 								registry={registry}
 								suggestions={suggestions.filter((s) => s.lensId === lens.id)}
@@ -291,7 +326,7 @@ export function LensesPanel({
 								ladderFindings={ladderFindings.filter((f) => f.lensId === lens.id)}
 								isStarter={isPristineInherited(lens, wsDefs.get(lens.id)) && !taggedIds.has(lens.id)}
 								isActive={activeLens === lens.id}
-								previewedOk={previewedHash[lens.id] === currentHash}
+								previewedOk={previewedHash[lens.id] === fact.hash}
 								open={expanded === lens.id}
 								onToggle={() => setExpanded((e) => (e === lens.id ? null : lens.id))}
 								onPreview={() => preview(lens)}
@@ -332,6 +367,7 @@ export function LensesPanel({
 
 function LensRow({
 	lens,
+	fact,
 	slides,
 	registry,
 	suggestions,
@@ -350,6 +386,8 @@ function LensRow({
 	onRemove,
 }: {
 	lens: LensDef;
+	/** The lens's state, computed once per edit by the panel. */
+	fact: LensFact;
 	slides: string[];
 	registry: LensRegistry;
 	suggestions: Array<{ index: number; lensId: string; member: boolean; reason: string }>;
@@ -369,7 +407,7 @@ function LensRow({
 	onUnapprove: () => void;
 	onRemove: () => void;
 }) {
-	const { status, members } = lensStatus(slides, registry, lens);
+	const { status, members, oldRule } = fact;
 	const copy = STATUS_COPY[status];
 	// RAW tagged set — every slide the author tagged, so a `single` lens's extra tags stay removable.
 	const tagged = React.useMemo(() => new Set(slides.map((s, i) => (isTagged(s, lens) ? i : -1)).filter((i) => i >= 0)), [slides, lens]);
@@ -454,6 +492,7 @@ function LensRow({
 					{status === 'empty' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">No slides yet. {catalogReady ? 'Suggest a starting set, or tag slides by hand below' : 'Tag slides by hand below'} — then preview and approve.</p>}
 					{status === 'hidden' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">This view is staged (hidden) — readers aren’t offered it even once approved. It’s here for you to build and preview.</p>}
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
+					<OldRuleNote show={oldRule} onApprove={onApprove} />
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
 
@@ -524,5 +563,17 @@ function LensRow({
 				</div>
 			)}
 		</li>
+	);
+}
+
+/** A lens approved under the old rule reads approved, but its approval skips the deck's settings and styles (Lente note
+ *  §4.2): say so, and offer the one-click way to approve it under v2. */
+function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void }) {
+	if (!show) return null;
+	return (
+		<p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+			Approved under the old rule, which does not check the deck’s settings and styles.{' '}
+			<button type="button" onClick={onApprove} className="font-semibold text-foreground underline underline-offset-2">Approve again</button> to check them too.
+		</p>
 	);
 }

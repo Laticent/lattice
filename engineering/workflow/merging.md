@@ -117,8 +117,16 @@
      - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
        `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
        ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
-       `held: borderline stop word, ask the owner: "<sentence>"`; the command center asks the owner once,
-       and the owner's answer (a new `merge #N`, or a stop) decides;
+       `held: borderline stop word, ask the owner: "<sentence>"`. The command center, and only it, then
+       runs `node tools/cabina/borderline.mjs read --pr <N…>` (owner, 2026-12-14: "put them in the loop
+       only when it is really necessary"). A small model at temperature 0 reads each borderline sentence
+       of that message against a fixed rubric, once; the verdict is recorded by event id with its
+       confidence and reason. A PR reads TALK only when every sentence does:
+       **STOP** at any confidence is the owner's stop; **TALK** at confidence 0.9 or more means "not a
+       stop" and approves nothing, so the PR goes in the next merge question and still needs the owner's
+       `merge #N`; anything else **ASKs** the owner once, and
+       `node tools/cabina/borderline.mjs answer <key> stop|talk --word <event>` records it. The gate and
+       arm-batch never call the model, so they stay replayable; AI never approves a merge;
      - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
      A message is borderline only when nothing else in it stops.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event

@@ -87,7 +87,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				const title = cached(titleLabels, text, slideTitle);
 				const cls = deckClasses[flatPart(index, c, k)] ?? cached(classLabels, text, slideClass);
 				const label = readLabels ? title || `Slide ${n}` : cls;
-				// A hidden slide (`<!-- hide -->`) keeps its place in the strip, the editor's order, and says it is hidden: the
+				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).

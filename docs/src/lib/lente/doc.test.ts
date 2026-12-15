@@ -5,6 +5,7 @@
 
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cut as cutCourse, FENCE } from './course-cut.fixture.js';
 import { type Doc, type DocAdapter, type DocUnit, type EditSpan, openDoc, type UnitSpan } from './doc.js';
 import { type LensTagCarrier, setLensTagCarrier } from './tags.js';
 
@@ -13,30 +14,7 @@ import { type LensTagCarrier, setLensTagCarrier } from './tags.js';
 // after the lesson's first content line starts a new section (a part). A lesson's lens tag is a `lens: …` line. The
 // course's settings sit between `+++` fences at the top, where the `lenses:` block lives.
 
-const SEP = /^====[ \t]*(?:\n|$)/gm;
-const FENCE = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n/;
-
-function cut(text: string): UnitSpan[] {
-	const fm = FENCE.exec(text);
-	const body = fm ? fm[0].length : 0;
-	const out: UnitSpan[] = [];
-	let at = body;
-	const push = (a: number, b: number) => {
-		const s = text.slice(a, b);
-		const lead = s.length - s.trimStart().length;
-		const parts = [lead];
-		const re = /^## /gm;
-		for (let m = re.exec(s); m; m = re.exec(s)) if (m.index > lead) parts.push(m.index);
-		out.push({ from: a, start: a + lead, end: b, parts, opens: /^\s*MODULE:/.test(s) });
-	};
-	SEP.lastIndex = body;
-	for (let m = SEP.exec(text); m; m = SEP.exec(text)) {
-		push(at, m.index);
-		at = m.index + m[0].length;
-	}
-	push(at, text.length);
-	return out;
-}
+const cut = (text: string) => cutCourse(text, { modules: true, keepEmpty: true });
 
 /** A splice from a whole re-cut: the units the two cuts share at each end stand; the rest is the region. */
 function splice(prev: { text: string; units: readonly UnitSpan[] }, text: string, span: EditSpan) {

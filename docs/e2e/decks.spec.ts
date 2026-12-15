@@ -7,7 +7,7 @@ function deckCount(page: import('@playwright/test').Page): Promise<number> {
 	return readStorage(page, 'lattice-studio-deck-index').then((v) => (v ? JSON.parse(v).length : 0));
 }
 
-test('creating a new deck adds it to the index and switches to it', async ({ page }) => {
+test('creating a new deck adds it to the index and switches to it @journey-4', async ({ page }) => {
 	await gotoStudio(page);
 
 	// Deck CRUD lives in the deck switcher (not the Workspace launcher).
@@ -20,7 +20,7 @@ test('creating a new deck adds it to the index and switches to it', async ({ pag
 	await expect.poll(() => deckCount(page)).toBeGreaterThanOrEqual(2);
 });
 
-test('renaming a deck updates the switcher title', async ({ page }) => {
+test('renaming a deck updates the switcher title @journey-4', async ({ page }) => {
 	await gotoStudio(page);
 	// Rename uses window.prompt — accept with a new title before triggering it.
 	page.once('dialog', (d) => d.accept('Renamed E2E Deck'));
@@ -68,7 +68,7 @@ test('deleting the open deck opens the next deck with its own text, and saves no
 	// after the delete is tested on every engine and input (the fix does not depend on how the click arrives).
 	await expect(page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first()).toBeVisible();
 	await page.locator('button[aria-label="Delete Doomed deck"]').dispatchEvent('click');
-	await expectNotice(page, 'Deck deleted');
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Doomed deck”.');
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toHaveCount(0);
 	await expect.poll(() => deckEditorText(page)).not.toContain('delete me');
