@@ -457,11 +457,6 @@ function LensRow({
 }) {
 	const { status, members, oldRule } = fact;
 	const copy = STATUS_COPY[status];
-	// The slides this view makes from panes (Lente note §3.4), named before anyone approves them.
-	const composed = React.useMemo(() => {
-		const r = parseCompose(lens.compose);
-		return r.ok ? r.slides : [];
-	}, [lens.compose]);
 	// RAW tagged set — every slide the author tagged, so a `single` lens's extra tags stay removable.
 	const tagged = React.useMemo(() => new Set(slides.map((s, i) => (isTagged(s, lens) ? i : -1)).filter((i) => i >= 0)), [slides, lens]);
 	// Projected membership (what a reader actually gets) — drives which suggestions are still "pending."
@@ -545,36 +540,11 @@ function LensRow({
 					{status === 'empty' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">No slides yet. {catalogReady ? 'Suggest a starting set, or tag slides by hand below' : 'Tag slides by hand below'} — then preview and approve.</p>}
 					{status === 'hidden' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">This view is staged (hidden) — readers aren’t offered it even once approved. It’s here for you to build and preview.</p>}
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
-					{status === 'broken' && (
-						<p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">
-							A slide this view makes can’t find its pane: {fact.broken}. Readers can’t see this view until it points at one pane again.
-							{onFollow && (
-								<>
-									{' '}
-									<button type="button" onClick={onFollow} className="font-semibold text-foreground underline underline-offset-2">Follow the retitle</button>, then preview and re-approve.
-								</>
-							)}
-						</p>
-					)}
+					<BrokenNote show={status === 'broken'} detail={fact.broken} onFollow={onFollow} />
 					<OldRuleNote show={oldRule} onApprove={onApprove} />
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
-					{composed.length > 0 && (
-						<div className="mt-2">
-							<p className="text-[11px] font-semibold leading-snug text-[var(--text-heading)]">
-								Makes {composed.length} slide{composed.length === 1 ? '' : 's'} for readers, from two panes each:
-							</p>
-							<ul className="mt-1 list-none space-y-1 pl-0">
-								{composed.map((c) => (
-									<li key={c.title} className="text-[11px] leading-snug text-muted-foreground">
-										<span className="block font-semibold text-foreground">{c.title}</span>
-										<span className="block">From {c.panes.join(', and ')}</span>
-										<span className="block">{c.at === 'end' ? 'At the end' : `After ${c.at.after}`}</span>
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
+					<ComposedSlides compose={lens.compose} />
 
 					{/* The containment invariant, in the author's words. A rung must contain the rung below it —
 					    that is what would make a future "go deeper" additive rather than a button that swaps in
@@ -648,6 +618,47 @@ function LensRow({
 
 /** A lens approved under the old rule reads approved, but its approval skips the deck's settings and styles (Lente note
  *  §4.2): say so, and offer the one-click way to approve it under v2. */
+/** The slides a view makes from panes (Lente note §3.4), named before anyone approves them. Nothing when it makes none. */
+function ComposedSlides({ compose }: { compose?: string }) {
+	const composed = React.useMemo(() => {
+		const r = parseCompose(compose);
+		return r.ok ? r.slides : [];
+	}, [compose]);
+	if (!composed.length) return null;
+	return (
+		<div className="mt-2">
+			<p className="text-[11px] font-semibold leading-snug text-[var(--text-heading)]">
+				Makes {composed.length} slide{composed.length === 1 ? '' : 's'} for readers, from two panes each:
+			</p>
+			<ul className="mt-1 list-none space-y-1 pl-0">
+				{composed.map((c) => (
+					<li key={c.title} className="text-[11px] leading-snug text-muted-foreground">
+						<span className="block font-semibold text-foreground">{c.title}</span>
+						<span className="block">From {c.panes.join(', and ')}</span>
+						<span className="block">{c.at === 'end' ? 'At the end' : `After ${c.at.after}`}</span>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+/** A view whose composed slide names no pane, or two: which address, and the follow after a retitle when there is one. */
+function BrokenNote({ show, detail, onFollow }: { show: boolean; detail?: string; onFollow?: () => void }) {
+	if (!show) return null;
+	return (
+		<p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">
+			A slide this view makes can’t find its pane: {detail}. Readers can’t see this view until it points at one pane again.
+			{onFollow && (
+				<>
+					{' '}
+					<button type="button" onClick={onFollow} className="font-semibold text-foreground underline underline-offset-2">Follow the retitle</button>, then preview and re-approve.
+				</>
+			)}
+		</p>
+	);
+}
+
 function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void }) {
 	if (!show) return null;
 	return (

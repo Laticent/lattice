@@ -159,6 +159,7 @@ import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, S
 import type { Fix } from './photo-verdict';
 import { checkedBlocks, type PluginCheck, uncheckedTitles } from './plugin-checks';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
+import { PreviewOverlays } from './preview-overlays';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
@@ -179,8 +180,6 @@ import { lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
-const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
-const LensFilePreview = React.lazy(() => import('./LensFilePreview').then((m) => ({ default: m.LensFilePreview })));
 
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
@@ -6831,6 +6830,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: an edit or a deck switch is the trigger.
 	React.useEffect(() => setLensFile(null), [deck.id, source]);
+	// What both read-only previews (PreviewOverlays) draw with: the live preview's own options, palette, theme, mode and CSS,
+	// and its slide box, so a preview shows the slide exactly as the pane does.
+	const overlayRender = React.useMemo(
+		() => ({ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }),
+		[options, preview.paletteOverride, preview.extraTheme, preview.modeOverride, previewExtraCss, webAllowed],
+	);
+	const overlayFrame = React.useMemo<React.CSSProperties>(
+		() => ({ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }),
+		[previewRatio, previewPaneSize, previewRatioValue],
+	);
 
 	// The photo finding is measured, not linted, and "Fix all" cannot draft it, so it rides alongside the lint top six
 	// instead of competing with them for a slot: the count the panel shows and the set "Fix all" drafts stay one set.
@@ -8509,31 +8518,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    so cannot preventDefault the browser's own page zoom. The card's aspect
 			    ratio follows the deck's selected Size, not a fixed 16:9. */}
 			<div ref={previewHolderRef} className={cn('relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden', landscapePhone ? 'bg-muted px-0 py-3' : 'bg-card p-4 sm:p-5')}>
-				{/* Over the preview pane only where Reader views is docked beside it; where it is a sheet (tablet, phone) the
-				    file opens as a sheet above it, or the sheet's scrim would cover it. */}
-				{lensFile && !chatDraft && !compact && (
-					<React.Suspense fallback={null}>
-						<LensFilePreview
-							file={lensFile}
-							variant="pane"
-							onClose={closeLensFile}
-							render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }}
-							frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }}
-						/>
-					</React.Suspense>
-				)}
-				{chatDraft && !mobile && (
-					<React.Suspense fallback={null}>
-						<ChatDraftPreview
-							draft={chatDraft}
-							current={source}
-							variant="pane"
-							onClose={closeChatDraft}
-							render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }}
-							frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}`, width: previewPaneSize ? `${Math.floor(Math.min(previewPaneSize.w, previewPaneSize.h * previewRatioValue))}px` : '100%' }}
-						/>
-					</React.Suspense>
-				)}
+				<PreviewOverlays where="pane" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
 				{/* pointer-events-none so a swipe over the slide (an engine iframe, which
 				    would otherwise swallow the touch) reaches the swipe container. The debug
 				    overlay's press-and-hold rides a parent-hosted capture surface layered
@@ -10064,16 +10049,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<WelcomeCard mode={welcomeMode} onClose={closeWelcome} onStart={startWelcomeTour} onTest={testWelcomeSound} onLessons={openLessonsAfterTour} end={endCard} onNext={startNextTour} />
 				</React.Suspense>
 			)}
-			{chatDraft && mobile && (
-				<React.Suspense fallback={null}>
-					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
-				</React.Suspense>
-			)}
-			{lensFile && !chatDraft && compact && (
-				<React.Suspense fallback={null}>
-					<LensFilePreview file={lensFile} variant="sheet" onClose={closeLensFile} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
-				</React.Suspense>
-			)}
+			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
 			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
 			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
 			    door. A phone's toasts stand at the top, so its offset needs no lift. */}

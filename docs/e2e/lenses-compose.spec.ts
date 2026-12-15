@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, gotoStudio, isPhone, openLenses, openStudioMenu, test, typeDeck } from './studio-fixture';
+import { expect, gotoStudio, isPhone, openLenses, openStudioMenu, test, typeDeck, withoutWorkspaceLenses } from './studio-fixture';
 
 // A reader view that COMPOSES (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4), on the real browser
 // (HARD RULE #23). The jsdom tier (LensesPanel.test.tsx, test/unit/core/lente-compose.test.js) proves the resolver, the
@@ -13,9 +13,7 @@ const DEMO = readFileSync(new URL('../../examples/lens-compose.md', import.meta.
 const recapRow = (page: import('@playwright/test').Page) => page.getByRole('button', { name: /^Recap \d+ slides?/ });
 
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => {
-		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
-	});
+	await withoutWorkspaceLenses(page);
 	await gotoStudio(page);
 	await typeDeck(page, DEMO);
 	await openReaderViews(page);

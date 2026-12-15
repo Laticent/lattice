@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.57,
+    "duplicatedPercent": 1.56,
     "duplicateClones": 473,
     "deadFiles": 0,
     "deadExports": 0,
@@ -21,7 +21,7 @@
   "areas": {
     "cli": {
       "clones": 21,
-      "duplicatedLines": 473,
+      "duplicatedLines": 465,
       "complexOver15": 26,
       "worstComplexity": 345,
       "cycles": 0,
@@ -102,7 +102,7 @@
     "site": {
       "clones": 127,
       "duplicatedLines": 2243,
-      "complexOver15": 379,
+      "complexOver15": 377,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -111,13 +111,13 @@
       "clones": 111,
       "duplicatedLines": 2025,
       "complexOver15": 216,
-      "worstComplexity": 486,
+      "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2561,
-      "duplicatedLines": 45618,
+      "clones": 2559,
+      "duplicatedLines": 45532,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -125,7 +125,7 @@
     },
     "tools": {
       "clones": 381,
-      "duplicatedLines": 7391,
+      "duplicatedLines": 7386,
       "complexOver15": 406,
       "worstComplexity": 105,
       "cycles": 0,
@@ -409,7 +409,7 @@
     "docs/src/components/studio/StudioShell.tsx::onKey#1": 28,
     "docs/src/components/studio/StudioShell.tsx::openLatticeImport#0": 25,
     "docs/src/components/studio/StudioShell.tsx::runStripAction#0": 15,
-    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 486,
+    "docs/src/components/studio/StudioShell.tsx::StudioShell#0": 480,
     "docs/src/components/studio/suggest-photo-description.ts::suggestPhotoDescription#0": 23,
     "docs/src/components/studio/tts-voice-catalog.ts::groupVoices#0": 17,
     "docs/src/components/studio/tts-voice-catalog.ts::voiceMeta#0": 19,
@@ -555,7 +555,6 @@
     "docs/src/lib/fuoco/hub.ts::reportNow#0": 20,
     "docs/src/lib/fuoco/hub.ts::reportUnitNow#0": 19,
     "docs/src/lib/fuoco/hub.ts::step#0": 40,
-    "docs/src/lib/fuoco/hub.ts::update#0": 35,
     "docs/src/lib/fuoco/outline.ts::carryIds#0": 27,
     "docs/src/lib/fuoco/scroll.test.ts::run#0": 41,
     "docs/src/lib/image-size-memo.ts::prefetch#0": 17,
@@ -1535,7 +1534,7 @@
     "tools/cabina/adapters/claude-code.mjs::answeredAsks#0": 19,
     "tools/cabina/core/approval.mjs::afkCardReason#0": 16,
     "tools/cabina/core/approval.mjs::approvals#0": 26,
-    "tools/cabina/core/approval.mjs::armDecision#0": 17,
+    "tools/cabina/core/approval.mjs::armDecision#0": 16,
     "tools/cabina/core/words.mjs::answerStop#0": 28,
     "tools/cabina/core/words.mjs::groupApprovals#0": 22,
     "tools/cabina/core/words.mjs::revocations#0": 37,

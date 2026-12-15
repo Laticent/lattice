@@ -62,17 +62,24 @@ export function parseCompose(raw: string | undefined): { ok: true; slides: Compo
 	const slides: ComposedSlide[] = [];
 	for (const item of splitTopLevel(t.slice(1, -1))) {
 		if (!item.trim()) continue;
-		const m = inlineMap(item);
-		const title = norm(stripQuotes(m.title ?? ''));
-		if (!title) return { ok: false, detail: `composed slide ${slides.length + 1} has no title` };
-		if (/[\r\n]/.test(stripQuotes(m.title ?? ''))) return { ok: false, detail: `the title of "${title}" is more than one line` };
-		const panes = inlineList(m.panes ?? '') ?? [];
-		if (panes.length !== 2) return { ok: false, detail: `"${title}" names ${panes.length} panes; a composed slide holds two` };
-		const at = m.at == null || stripQuotes(m.at) === 'end' ? 'end' : inlineMap(m.at).after;
-		if (at !== 'end' && !(at && stripQuotes(at).trim())) return { ok: false, detail: `"${title}" has an \`at\` that is neither end nor { after: … }` };
-		slides.push({ title, panes, at: at === 'end' ? 'end' : { after: stripQuotes(at as string) } });
+		const one = parseOne(inlineMap(item), slides.length + 1);
+		if (typeof one === 'string') return { ok: false, detail: one };
+		slides.push(one);
 	}
 	return { ok: true, slides };
+}
+
+/** One entry of `compose`, or why it cannot be read. `n` is its 1-based place, for a message about an untitled one. */
+function parseOne(m: Record<string, string>, n: number): ComposedSlide | string {
+	const raw = stripQuotes(m.title ?? '');
+	const title = norm(raw);
+	if (!title) return `composed slide ${n} has no title`;
+	if (/[\r\n]/.test(raw)) return `the title of "${title}" is more than one line`;
+	const panes = inlineList(m.panes ?? '') ?? [];
+	if (panes.length !== 2) return `"${title}" names ${panes.length} panes; a composed slide holds two`;
+	if (m.at == null || stripQuotes(m.at) === 'end') return { title, panes, at: 'end' };
+	const after = stripQuotes(inlineMap(m.at).after ?? '').trim();
+	return after ? { title, panes, at: { after } } : `"${title}" has an \`at\` that is neither end nor { after: … }`;
 }
 
 /** The canonical `compose` value for `slides`: what `followCompose` writes back. */
