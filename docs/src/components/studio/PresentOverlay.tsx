@@ -1301,7 +1301,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const narrationIdxRef = React.useRef(narration.idx);
 	narrationIdxRef.current = narration.idx;
 	const playForRef = React.useRef<number | null>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the reader and the intent are read through refs; the record and the playing flag are the triggers.
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
