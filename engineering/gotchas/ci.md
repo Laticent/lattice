@@ -665,12 +665,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## `studio-smoke` is red or green on its own; the `ci` gate does not count it
 
-- **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
+- **Symptom:** `studio-smoke` or `studio-smoke-phone` is red while `ci` is green, or the reverse. On a markdown-only PR
   one e2e test fails.
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
   `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
   `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
-  (around lines 975-982) says `golden-diff` and `studio-smoke` are "intentionally ABSENT" from
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke` and `studio-smoke-phone` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on

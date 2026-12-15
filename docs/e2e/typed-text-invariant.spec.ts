@@ -305,6 +305,31 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(said);
 	});
 
+	// The owner's iPhone check of #4257: Compose in tab A did not show what tab B typed. A hidden tab keeps its focused
+	// element, so Compose held the change back for a person who was not typing, until a blur that never came. Playwright
+	// shows every page as visible and focused, so tab A is made "away" as a hidden tab reports it (the stub at the boundary).
+	test('when another tab types, Compose in a tab left in the background shows it', async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const id = await newDeck(a, 'Compose in tab A');
+		await saved(a);
+		if (!(await a.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().isVisible())) await showEditor(a);
+		await a.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+		await a.locator('.cs-host .ProseMirror').click();
+		await a.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+			document.hasFocus = () => false;
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		const b = await profile.newPage();
+		await open(b);
+		expect(await activeId(b)).toBe(id);
+		const said = sentence('typed in tab B while tab A was away');
+		await type(b, `\n- ${said}`);
+		await saved(b);
+		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(said);
+	});
+
 	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
 		const page = await profile.newPage();
 		await open(page);
