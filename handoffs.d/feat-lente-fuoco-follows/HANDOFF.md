@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-build
 state: working
-updated: 2026-12-15T12:43:39Z
+updated: 2026-12-15T14:40:52Z
 budget: 0 agent runs (Opus)
 goal: PR 5 of
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-S12, S13 and the reader-file preview are in. CI's first build (4e2696395) failed the quality ratchet and the route budget; 0447bd7ff fixes them (one preview frame shared by the chat draft and the reader file, PreviewOverlays out of StudioShell, Fuoco's update split, baseline blessed down only, +1851 B declared). Export renders posted (issuecomment-7733601389). Next: CI green, then the card.
+S12, S13 and the reader-file preview are in; main merged in at bd5e7d4f9 (the quality baseline conflicted twice). CI's first build (4e2696395) failed the quality ratchet and the route budget; 0447bd7ff fixes them (one preview frame shared by the chat draft and the reader file, PreviewOverlays out of StudioShell, Fuoco's update split, baseline blessed down only, +1851 B declared). Export renders posted (issuecomment-7733601389). Next: CI green, then the card.
 
 ## Open questions
 None. The owner answered the ❓ (draw the reader's file): recorded on #4136 (issuecomment-7732655078).
