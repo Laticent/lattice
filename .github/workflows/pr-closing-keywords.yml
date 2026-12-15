@@ -11,23 +11,104 @@ name: PR closing-keyword lint
 # if this lint is bypassed (edited-after-checks, admin merge). The two agree on
 # the semantics: `Closes #A, #B` means "close both". Both ignore refs inside
 # code spans/blocks and only consider same-repo `#N` refs, mirroring GitHub.
+#
+# Second arm: GitHub also closes a same-repo PULL REQUEST that a closing keyword
+# names, from the body or from a commit message that lands on main (the merge of
+# #4241 closed the open PR #4137 that way). This check fails when a keyword binds
+# a number that is an open PR. This run is the early warning; the `closing-keywords`
+# job in ci.yml blocks the merge in the queue. The logic is pure and unit-tested in
+# .github/scripts/closing-keywords.js; this YAML is only the wiring.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
+  contents: read # checkout of .github/scripts
+  issues: read # one issues.get per closing-keyword number
   pull-requests: write
 
 jobs:
   lint-closing-keywords:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4 # for .github/scripts/*.js
       - uses: actions/github-script@v7
         with:
           script: |
+            const { mergeClosingRefs, openPrRefs } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/closing-keywords.js`);
+            const pr = context.payload.pull_request;
+
+            // One explanation comment per marker: refresh it on a failure, delete
+            // it on a pass so a fixed PR carries no stale ⛔. Best-effort: a
+            // read-only token (a fork PR) can't comment, but the check must still
+            // fail, so swallow errors and fall through.
+            let comments;
+            async function findComment(marker) {
+              comments ??= await github.paginate(github.rest.issues.listComments, {
+                ...context.repo, issue_number: context.issue.number, per_page: 100,
+              });
+              return comments.find((c) => (c.body || '').includes(marker));
+            }
+            async function clear(marker) {
+              try {
+                const existing = await findComment(marker);
+                if (existing) await github.rest.issues.deleteComment({ ...context.repo, comment_id: existing.id });
+              } catch (e) {
+                core.warning(`Could not remove the stale comment (${e.status || e.message}).`);
+              }
+            }
+            async function explain(marker, msg) {
+              try {
+                const existing = await findComment(marker);
+                const fullBody = `${marker}\n${msg}`;
+                if (existing) {
+                  await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body: fullBody });
+                } else {
+                  await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: fullBody });
+                }
+              } catch (e) {
+                core.warning(`Could not post the explanation comment (${e.status || e.message}); failing the check anyway.`);
+              }
+            }
+
+            // Arm 2: a closing keyword that names an open PR. One read per number.
+            const commits = (await github.paginate(github.rest.pulls.listCommits, {
+              ...context.repo, pull_number: pr.number, per_page: 100,
+            })).map((c) => c.commit.message);
+            const refs = mergeClosingRefs({
+              body: pr.body, title: pr.title, commits, ...context.repo, self: pr.number,
+            });
+            const openPrs = await openPrRefs(refs, async (n) => {
+              try {
+                const { data } = await github.rest.issues.get({ ...context.repo, issue_number: n });
+                return { isPr: Boolean(data.pull_request), state: data.state };
+              } catch (e) {
+                if (e.status === 404 || e.status === 410) return null;
+                throw e;
+              }
+            });
+            if (openPrs.length) {
+              const lines = openPrs.map((r) => `- #${r.number} (in ${r.where})`);
+              await explain('<!-- closing-keyword-open-pr -->', [
+                '⛔ **A closing keyword names an open pull request.**',
+                '',
+                'On merge, GitHub closes every same-repo issue *or pull request* that a ' +
+                'closing keyword (close, fix, resolve and their forms) names. These are open PRs:',
+                '',
+                ...lines,
+                '',
+                'Drop the keyword (write "see", "after" or "follows") or drop the `#` before ' +
+                'the number. Fix it in the description, or reword the commit message.',
+              ].join('\n'));
+              core.setFailed(`A closing keyword names open PR(s) ${openPrs.map((r) => '#' + r.number).join(', ')}; a merge would close them.`);
+            } else {
+              core.info('No closing keyword names an open PR.');
+              await clear('<!-- closing-keyword-open-pr -->');
+            }
+
             // Strip fenced code blocks and inline code — GitHub doesn't honor
             // closing keywords there, and our own help text quotes the syntax.
-            const body = (context.payload.pull_request.body || '')
+            const body = (pr.body || '')
               .replace(/```[\s\S]*?```/g, ' ')
               .replace(/`[^`]*`/g, ' ');
 
@@ -49,6 +130,7 @@ jobs:
             );
             if (!footgun) {
               core.info('Closing-keyword syntax OK (no multi-ref run after a keyword).');
+              await clear('<!-- closing-keyword-lint -->');
               return;
             }
 
@@ -77,24 +159,6 @@ jobs:
               'as a backstop — but fix the description so the linked-issue UI is correct too.)_',
             ].join('\n');
 
-            // Post the explanation once (refresh it if already present). Best-effort:
-            // a read-only token (e.g. a fork PR) can't comment, but the check must
-            // still fail, so swallow comment errors and fall through to setFailed.
-            try {
-              const marker = '<!-- closing-keyword-lint -->';
-              const { data: comments } = await github.rest.issues.listComments({
-                ...context.repo,
-                issue_number: context.issue.number,
-              });
-              const existing = comments.find((c) => (c.body || '').includes(marker));
-              const fullBody = `${marker}\n${msg}`;
-              if (existing) {
-                await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body: fullBody });
-              } else {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: fullBody });
-              }
-            } catch (e) {
-              core.warning(`Could not post the explanation comment (${e.status || e.message}); failing the check anyway.`);
-            }
+            await explain('<!-- closing-keyword-lint -->', msg);
 
             core.setFailed('PR description has a bare list after a closing keyword; only the first issue would close.');

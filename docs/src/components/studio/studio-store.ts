@@ -4,6 +4,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
+import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -551,11 +552,20 @@ function writeBootCache(id: string): void {
 	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
-	const prev = read<{ id?: string; base?: string }>(BOOT_SRC_LS);
+	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
+	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
+	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
 	const base = was != null ? fnv(was) : prev?.id === id ? prev.base : undefined;
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
 	// Too big, or refused: no cache at all, never a stale one.
-	if (raw === null || raw.length > BOOT_CACHE_MAX || writeOrError(BOOT_SRC_LS, raw) !== null) remove(BOOT_SRC_LS);
+	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (!cached) remove(BOOT_SRC_LS);
+	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
+	if (left || cached)
+		toIo((m) => {
+			if (left) m.keepIfSaving(left);
+			if (cached && text != null) m.bootCacheNames(id, text, base);
+		});
 }
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
@@ -614,7 +624,11 @@ export const shelfInternals = {
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
+	decksReady: () => decksReady(),
+	titleFromSource,
+	SRC_PREFIX,
 };
+bindShelf(shelfInternals);
 
 function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	seedBoot();
@@ -989,6 +1003,59 @@ export function deleteDeck(id: string): void {
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
 }
 
+// ── A deck delete with Undo (design/editorial.md §Studio buttons that commit) ─────────────────────
+// A delete leaves the list at once and keeps the deck's data until the Undo window ends: `stageDeckDelete`
+// takes it off the list, `restoreDeckDelete` puts it back where it was, `purgeDeckDelete` deletes the data.
+// The staged ids are stored, so a tab closed inside the window still finishes the delete at the next boot
+// (`stagedDeckDeletes`), and a deck is never left half-deleted.
+const STAGED_DELETES_LS = 'lattice-studio-staged-deletes'; // [{ entry, at, t }]
+// `at` is the deck's place in the list; `t` when it was staged, so another tab's boot leaves a live Undo window alone.
+type StagedDelete = { entry: IndexEntry; at: number; t?: number };
+function loadStaged(): StagedDelete[] {
+	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
+}
+function saveStaged(list: StagedDelete[]): void {
+	if (list.length) write(STAGED_DELETES_LS, list);
+	else remove(STAGED_DELETES_LS);
+}
+/** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
+export function stageDeckDelete(id: string): boolean {
+	const index = loadIndex();
+	const at = index.findIndex((e) => e.id === id);
+	if (at < 0) return false;
+	saveStaged([...loadStaged().filter((s) => s.entry.id !== id), { entry: index[at], at, t: Date.now() }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	clearActiveDeckIf(id);
+	return true;
+}
+/** Put a staged deck back at its old place in the list. False when it is no longer staged (already purged). */
+export function restoreDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	const s = staged.find((x) => x.entry.id === id);
+	if (!s) return false;
+	const index = loadIndex().filter((e) => e.id !== id);
+	index.splice(Math.min(s.at, index.length), 0, s.entry);
+	saveIndex(index);
+	saveStaged(staged.filter((x) => x !== s));
+	return true;
+}
+/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
+export function purgeDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	if (!staged.some((x) => x.entry.id === id)) return false;
+	saveStaged(staged.filter((x) => x.entry.id !== id));
+	deleteDeck(id);
+	return true;
+}
+/** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab.
+ *  `minAgeMs` skips one staged more recently than that: another open tab may still be showing its Undo. */
+export function stagedDeckDeletes(minAgeMs = 0): string[] {
+	const now = Date.now();
+	return loadStaged()
+		.filter((s) => !(minAgeMs && s.t && now - s.t < minAgeMs))
+		.map((s) => s.entry.id);
+}
+
 // ── Privacy & Data (Workspace → Privacy & Data tab) ─────────────────────────
 // This module already owns the knowledge of which keys make up deck CONTENT
 // (as opposed to settings/instructions, kept deliberately separate below) — so
@@ -1041,6 +1108,10 @@ export function clearAllDecks(): void {
 		remove(CHAT_DRAFT_PREFIX + id);
 		clearComments(id);
 	}
+	// A deck still inside its Undo window: its entry names the deck, and an Undo after the clear would bring back an
+	// empty one, so the staged list goes too (its content goes with the sweep below).
+	for (const s of loadStaged()) dropSource(s.entry.id);
+	remove(STAGED_DELETES_LS);
 	// Then sweep by KEY PREFIX for anything the index no longer knows about: a
 	// deck removed earlier via the ordinary deck-switcher delete could leave its
 	// checkpoint/chat/chat-draft/comment keys orphaned once its id fell out of

@@ -49,6 +49,13 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-12-09 (run it alone, `git status --ignored`): its entire write set is
   // lib/export/picture-callouts-page.generated.js, which .gitignore carries.
   'build-cartiglio-bundle.js',
+  // Measured 2026-12-14 (touch a marker, run each alone, `find -newer`): each one's entire write set is its own
+  // lib/export/*-bundle.generated.mjs, which .gitignore carries. chart-reveal writes only when the bytes change,
+  // so its run against an up-to-date file wrote nothing; its OUT_FILE is its only write.
+  'build-anima-player.js',
+  'build-chart-reveal-player.js',
+  'build-guide-player.js',
+  'build-speech-projection-bundle.js',
   // Measured 2026-11-10 (touch a marker, run it alone, `find -newer`): its entire write set is dist/lattice-vscode-min.css,
   // dist/lattice-vscode-bundle-min.css, dist/lattice-vscode-stub.css and dist/lattice-vscode-bundle-stub.css, all under the
   // ignored dist/.
@@ -200,9 +207,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Measured 2026-11-16 against a timestamped tree: its whole write set is docs/src/lib/cenno/README.md
   // (the per-module size table between its markers), which git tracks, and only when the table changed.
   'build-cenno-sizes.js',
-  // Measured 2026-11-16 against a timestamped tree: its whole write set is
-  // lib/export/chart-reveal-player-bundle.generated.mjs, which git tracks — player-core imports it.
-  'build-chart-reveal-player.js',
+  // Measured 2026-12-14 against a timestamped tree: its whole write set is lib/ui/controls.generated.mjs, which git
+  // tracks (player-core imports it), and only when the control layer's CSS changed.
+  'build-controls.js',
   // Measured 2026-09-28: writes exactly docs/src/lib/segno/notation.generated.ts, which git
   // tracks — the docs site and Vitest import it. Since Segno phase 3 (2026-10-06) also
   // lib/core/flowchart-row.generated.js, tracked too: `splitRow` requires it; and since phase 3's
@@ -220,14 +227,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Its whole write set is docs/src/content/docs/reference/requirements.md, which git tracks: the
   // requirements page, which build:check compares and validates (issue #4109).
   'build-requirements.js', // docs/src/content/docs/reference
-  'build-anima-player.js', // lib/export
-  'build-guide-player.js', // lib/export — the Guide for narrated exports (committed, like Anima's)
   // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
   'build-ltt-schema.js', // docs/src/lib/battuta
-  // Measured 2026-09-20 against a timestamped tree: its whole write set is
-  // lib/export/speech-projection-bundle.generated.mjs, which git tracks.
-  'build-speech-projection-bundle.js', // lib/export
   'derive-cat-ink.js', // themes/*.css
   'derive-chart-cat-ink.js', // themes/*.css
   'build-split-treatments.js', // engineering/decisions/*.md

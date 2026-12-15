@@ -46,7 +46,6 @@ test('importing a plugin clears the unknown-plugin warning a deck got before it,
 	await expect(page.locator('.cm-lintRange-warning')).toHaveCount(0, { timeout: 15_000 });
 	// And the other way: removing the plugin makes the deck's list wrong again.
 	await page.locator('[data-library-plugin="gantt-plugin"]').getByRole('button', { name: /^Delete / }).click();
-	await page.getByRole('button', { name: /^Confirm delete / }).click();
 	await expect(page.locator('[data-library-plugin]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.cm-lintRange-warning').first()).toBeVisible({ timeout: 15_000 });
@@ -120,7 +119,6 @@ for (const [label, width, height] of [
 		// Remove.
 		await pick('Plugins');
 		await card.getByRole('button', { name: /^Delete / }).click();
-		await page.getByRole('button', { name: /^Confirm delete / }).click();
 		await expect(card).toHaveCount(0);
 		await expect(page.getByText('No plugins yet')).toBeVisible();
 	});

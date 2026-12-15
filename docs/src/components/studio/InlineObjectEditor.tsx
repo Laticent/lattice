@@ -26,6 +26,7 @@ import { IconPanel } from './IconPanel';
 import { ImagePanel } from './ImagePanel';
 import { PillPanel, readSlotColors } from './PillEditor';
 import { PluginKindPanel } from './PluginKindPanel';
+import { type BeginPanelSession, usePanelSession } from './panel-session';
 import { RawPanel } from './RawPanel';
 import { SparkPanel } from './SparkPanel';
 
@@ -97,6 +98,9 @@ const RAW_ENTRY: Record<RawObjectKind, PanelEntry> = {
 	html: { title: 'Edit HTML block', Panel: () => <></> },
 };
 
+/** The edit session's label: "Spark edit", so a cancel reads "Discard spark edit". */
+const editLabel = (entry: { title: string } | undefined): string => `${entry ? entry.title : 'Object'} edit`;
+
 /** A virtual anchor that finds the object's place in the page again on every measurement. */
 type Anchor = { getBoundingClientRect: () => DOMRect; contextElement?: Element };
 
@@ -106,6 +110,7 @@ export function InlineObjectEditorHost({
 	open,
 	onClose,
 	onOpenLibrary,
+	beginSession,
 }: {
 	view: EditorView;
 	kernels: InlineKernels;
@@ -114,6 +119,8 @@ export function InlineObjectEditorHost({
 	onClose: () => void;
 	/** Open the Library panel, for an image whose photo is not there yet. */
 	onOpenLibrary?: () => void;
+	/** The panel's edit session (panel-session.ts): Escape takes back what this editor wrote. */
+	beginSession?: BeginPanelSession;
 }) {
 	const phone = useIsPhone();
 	// The preview frame is read once per open: the theme can differ between two opens.
@@ -125,6 +132,8 @@ export function InlineObjectEditorHost({
 	const rawKind = rawObjectKind(imageNode);
 	const owner = image || rawKind ? null : kindOf(open.src, kernels);
 	const entry = image ? IMAGE_ENTRY : rawKind ? RAW_ENTRY[rawKind] : owner ? PANELS[owner.kind.id] : undefined;
+	// Every change this editor makes applies at once; Done or a tap outside keeps them, Escape takes them back (Pentimento §4).
+	const session = usePanelSession(beginSession, editLabel(entry));
 	const held = React.useRef(false);
 	const holdOpen = React.useCallback((v: boolean) => {
 		held.current = v;
@@ -176,6 +185,20 @@ export function InlineObjectEditorHost({
 		onClose();
 		if (hasFinePointer()) view.focus();
 	}, [onClose, view]);
+
+	// Escape cancels: what this editor wrote is taken back as one step, and the toast offers Undo (Pentimento §4). A tap
+	// outside or Done keeps it. A held editor (a picker open inside it) lets the picker take the key.
+	const cancelEdit = React.useCallback(
+		(e: KeyboardEvent) => {
+			if (held.current) return;
+			e.preventDefault();
+			session.cancel();
+			closeObjectEditor(view);
+			onClose();
+			if (hasFinePointer()) view.focus();
+		},
+		[session, view, onClose],
+	);
 
 	// WHERE A WRITE GOES is read from the plugin at the moment of the pick, not from `openRef`, which is the open object as of
 	// the last render: a transaction that moved positions before React re-rendered left `openRef.current.pos` on the NEXT
@@ -253,7 +276,7 @@ export function InlineObjectEditorHost({
 
 	if (phone) {
 		return (
-			<PanelSheet open onOpenChange={(o) => !o && !held.current && close()} width="md">
+			<PanelSheet open onOpenChange={(o) => !o && !held.current && close()} onEscapeKeyDown={cancelEdit} width="md">
 				<PanelHeader icon={KIND_ICON[kindId]} title={entry.title} />
 				{/* The sheet's body is the one scroll region on a phone, so a panel's own scroll area stands down here: a pinned
 				    preview then pins to the body and stays in view while the author scrolls (owner, 2026-12-08). The body has no
@@ -273,6 +296,7 @@ export function InlineObjectEditorHost({
 				aria-label={entry.title}
 				className="flex w-[min(21rem,90vw)] flex-col overflow-hidden max-h-[max(220px,calc(var(--radix-popover-content-available-height)-12px))]"
 				onOpenAutoFocus={(e) => e.preventDefault()}
+				onEscapeKeyDown={cancelEdit}
 			>
 				{panel}
 			</PopoverContent>

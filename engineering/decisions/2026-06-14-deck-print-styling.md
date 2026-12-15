@@ -80,7 +80,7 @@ recorded via the bench's print re-place tier (`test/benchmark/engine-bench.mjs`,
   control in the Print drawer (1-up / 2-up / 4-up) with a live grid preview; nup=1 is exactly
   `fitSlideOnSheet`. Rides the cached images (placement-only), so switching re-places with no
   re-rasterize.
-- **Speaker-notes handout.** `handoutRegions` bands the slide (top) over its notes; the
+- **Speaker-notes handout.** `handoutRegions` bands the slide (top) over its notes; the *(Superseded 2026-12-14: `handoutRegions` is gone; the handout's layout is `handout-layout.mjs`, #4180.)*
   assembler's handout path draws the note text (jsPDF) from the shared `notesCore` boundary.
   Added as the "Notes" layout. Desktop routes N-up/handout through the PDF (the vector
   one-slide-per-page path can't grid or add a notes band).

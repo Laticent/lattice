@@ -92,8 +92,16 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Re-blessed 2026-12-05 (#3562, the THEME 1.0 names): a comment in the inlined player script names the renamed ink,
 // `--on-dark-secondary` -> `--on-bg-inverse-secondary`, 111,669 -> +6 = 111,675 bytes; comment text only, no code or CSS
 // moved (diffed against main's output). Both hosts produce it.
-const GOLDEN_SHA = 'c7f8292ce80b06c18389a1309af95fdf2eca721ebbda992ed1a8e289d684a774';
-const GOLDEN_BYTES = 111675;
+// Re-blessed 2026-12-15 (#4137, the fullscreen guard): the player hides its fullscreen button where the document may not
+// go fullscreen (`document.fullscreenEnabled === false`, WebKit in the --lenses frame). 111,675 -> +221 = 111,896 bytes:
+// the script's CSP hash, a 4-line comment and the one `canFullscreen` expression, nothing else (diffed against main's
+// output). Both hosts produce it.
+// Re-blessed 2026-12-15 (#4238, the shared control layer, lib/ui/README.md; the owner signed off the renders): the player
+// chrome takes the Studio's look from the layer's button and bar chunks (tokens inlined) and drops its own look rules and hex
+// fallbacks; its bar, buttons and nav arrows gain `class="lx-ctl"` hooks. 111,896 -> +2,645 = 114,541 bytes, measured on
+// #4238 merged with main c8468f7 (with #4137). Both hosts produce it.
+const GOLDEN_SHA = 'c425e39fbe1767ab5d851e3ae8ce3c9d75f6c49376db81b49d6c3968451a2427';
+const GOLDEN_BYTES = 114541;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

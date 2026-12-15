@@ -25,7 +25,7 @@ const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
 function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null }) {
-  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
+  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', 'studio-journeys': 'success', 'closing-keywords': 'success', ...results };
   const values = {
     'github.event_name': event,
     'github.repository': 'Laticent/lattice',
@@ -143,7 +143,7 @@ test('in the merge queue a cancelled path filter fails', () => {
 
 test('in the merge queue a skipped integration fails: the queue is the only place it runs (D2)', () => {
   assert.equal(gate({ event: 'merge_group', results: { integration: 'skipped' } }).code, 1);
-  assert.match(gate({ event: 'merge_group', results: { integration: 'skipped' } }).text, /only place the render tier runs/);
+  assert.match(gate({ event: 'merge_group', results: { integration: 'skipped' } }).text, /integration was skipped in the merge queue, the only place it runs/);
   assert.equal(gate({ event: 'merge_group' }).code, 0, 'a green queue run still passes');
   assert.equal(gate({ event: 'merge_group', results: { 'docs-build': 'skipped' } }).code, 0, 'other tiers may still skip');
   assert.equal(gate({ results: { integration: 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
@@ -179,6 +179,69 @@ test('the venue ratchet is its own required leg, and the queue fails it on a ski
   }
   assert.equal(gate({ results: { 'integration-venue': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
   assert.equal(gate({ results: { 'integration-venue': 'failure' } }).code, 1);
+});
+
+test('the Studio journeys run in the queue only, block a merge there, and fail on a skip, cancel or failure', () => {
+  // The studio-watch plan (owner, 2026-12-14): the 13 core journeys and the typed-text invariants gate every merge.
+  assert.ok(ci.jobs.ci.needs.includes('studio-journeys'));
+  assert.equal(ci.jobs['studio-journeys'].if, "github.event_name == 'merge_group'");
+  assert.match(ci.jobs['studio-journeys'].steps.find((s) => /journeys/.test(s.name)).run, /--grep @journey- --retries=0/);
+  for (const result of ['skipped', 'cancelled', 'failure']) {
+    const r = gate({ event: 'merge_group', results: { 'studio-journeys': result } });
+    assert.equal(r.code, 1, result);
+    assert.match(r.text, /studio-journeys/, result);
+  }
+  assert.equal(gate({ results: { 'studio-journeys': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
+});
+
+test('the closing-keyword check runs in the queue only, blocks a merge there, and fails on a skip, cancel or failure', () => {
+  // Owner, 2026-12-15, "Block merges": a keyword naming an open PR closes it on merge (#4241 closed #4137).
+  assert.ok(ci.jobs.ci.needs.includes('closing-keywords'));
+  assert.equal(ci.jobs['closing-keywords'].if, "github.event_name == 'merge_group'");
+  assert.match(ci.jobs['closing-keywords'].steps.at(-1).with.script, /queuePrNumber\(ref\)/);
+  for (const result of ['skipped', 'cancelled', 'failure']) {
+    const r = gate({ event: 'merge_group', results: { 'closing-keywords': result } });
+    assert.equal(r.code, 1, result);
+    assert.match(r.text, /closing-keywords/, result);
+  }
+  assert.equal(gate({ event: 'merge_group' }).code, 0, 'a passing check lets the queue merge');
+  assert.equal(gate({ results: { 'closing-keywords': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
+});
+
+test('the queue script itself: fails on a keyword naming an open PR, passes on an issue', async () => {
+  // Runs the job's github-script body with a stubbed client, so a wrong field name fails here, not in the queue.
+  const script = ci.jobs['closing-keywords'].steps.at(-1).with.script;
+  const AsyncFunction = (async () => {}).constructor;
+  const run = async ({ body, commits = [], ref = 'refs/heads/gh-readonly-queue/main/pr-4241-abc123' }) => {
+    const out = { failed: null, info: [] };
+    const STATE = { 4137: { pull_request: {}, state: 'open' }, 4000: { state: 'open' } };
+    const github = {
+      paginate: async (fn, args) => (await fn(args)).data,
+      rest: {
+        pulls: {
+          get: async () => ({ data: { body, title: 'test(ci): stabilize' } }),
+          listCommits: async () => ({ data: commits.map((message) => ({ commit: { message } })) }),
+        },
+        issues: {
+          get: async ({ issue_number: n }) => {
+            if (!STATE[n]) throw Object.assign(new Error('Not Found'), { status: 404 });
+            return { data: STATE[n] };
+          },
+        },
+      },
+    };
+    const context = { repo: { owner: 'laticent', repo: 'lattice' }, payload: { merge_group: { head_ref: ref } } };
+    const core = { setFailed: (m) => { out.failed = m; }, info: (m) => out.info.push(m) };
+    process.env.GITHUB_WORKSPACE = ROOT;
+    await new AsyncFunction('require', 'github', 'context', 'core', script)(require, github, context, core);
+    return out;
+  };
+  const bad = await run({ body: 'Follow-up.', commits: ['The old note said `fix #4137`.'] });
+  assert.match(bad.failed || '', /#4137 \(in a commit message\)/, 'the #4241 case blocks');
+  const good = await run({ body: 'Closes #4000', commits: ['fix #9999'] });
+  assert.equal(good.failed, null, 'an issue number and an unknown number pass');
+  const noPr = await run({ body: '', ref: 'refs/heads/main' });
+  assert.match(noPr.failed || '', /could not read the PR number/, 'an unreadable ref fails closed');
 });
 
 test('node 24 runs in the queue only when a dependency or CI path changed, and the gate holds it to that', () => {
@@ -349,7 +412,7 @@ args="$*"
 jqf() { while [ "$1" != "--jq" ]; do shift; done; echo "$2"; }
 case "$args" in
   *rerun-failed-jobs*) echo "$args" | grep -o 'runs/[0-9]*' >> "${log}" ;;
-  *actions/runs\?head_sha*) ${listFails ? 'exit 1' : `jq -r "$(jqf "$@")" "${path.join(bin, 'runs.json')}"`} ;;
+  *actions/runs?head_sha*) ${listFails ? 'exit 1' : `jq -r "$(jqf "$@")" "${path.join(bin, 'runs.json')}"`} ;;
   *actions/runs/*/jobs*) id=$(echo "$args" | sed -E 's#.*actions/runs/([0-9]+)/jobs.*#\\1#'); jq -r "$(jqf "$@")" "${bin}/jobs-$id.json" ;;
 esac
 `, { mode: 0o755 });

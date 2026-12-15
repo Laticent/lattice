@@ -1,0 +1,32 @@
+{
+	"$schema": "../use-case.schema.json",
+	"id": "suggest_feedback",
+	"title": "Point to /feedback",
+	"describe": {
+		"chat": "When the person wants to send feedback to the Lattice team (a bug in Lattice or the Studio, a feature request, praise or a complaint about the app), use this to tell them how: it opens nothing and sends nothing; you then tell them to type /feedback. Never use it for feedback on their deck, slides, writing or talk: answer that yourself."
+	},
+	"tier": "read",
+	"effects": ["none"],
+	"destructive": false,
+	"idempotent": true,
+	"confirm": "never",
+	"input": {
+		"type": "object",
+		"properties": {
+			"summary": {
+				"type": "string",
+				"maxLength": 2000,
+				"description": "Their feedback in their own words, one short line, for them to bring to /feedback."
+			}
+		},
+		"required": ["summary"],
+		"additionalProperties": false
+	},
+	"requires": [],
+	"hosts": ["chat"],
+	"toolset": "read",
+	"chat": {
+		"position": 165,
+		"activity": "Finding how to send feedback…"
+	}
+}

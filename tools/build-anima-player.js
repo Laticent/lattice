@@ -184,7 +184,7 @@ async function main() {
   if (check) {
     const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
     if (current !== out) {
-      console.error('[build-anima-player] STALE — run `npm run anima-player:build` and commit lib/export/anima-player-bundle.generated.mjs');
+      console.error('[build-anima-player] STALE — run `npm run anima-player:build` (lib/export/anima-player-bundle.generated.mjs is built, not committed)');
       process.exit(1);
     }
     if (!silent) console.log('[build-anima-player] up to date.');

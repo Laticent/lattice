@@ -1215,7 +1215,7 @@ test('fullscreen is feature-detected and the button hides when the API is unavai
 	// elements (only native video) — a click there silently no-oped forever, reading
 	// as "broken." Hide the control entirely rather than leave a dead affordance.
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	assert.match(html, /var canFullscreen=!!\(fsEl\.requestFullscreen\|\|fsEl\.webkitRequestFullscreen\)/, 'fullscreen support is feature-detected up front');
+	assert.match(html, /var canFullscreen=!!\(fsEl\.requestFullscreen\|\|fsEl\.webkitRequestFullscreen\)&&document\.fullscreenEnabled!==false&&document\.webkitFullscreenEnabled!==false;/, 'fullscreen support is feature-detected up front, and a document the permission denies hides it too');
 	assert.match(html, /if\(full&&!canFullscreen\)full\.style\.display='none'/, 'the button hides itself when unsupported');
 });
 
@@ -1907,7 +1907,14 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// Re-blessed 2026-12-04 (THEME 1.0's names, token system T6): the player's pruned CSS names the 1.0 tokens
 	// (`--cat-N`, `--cat-N-pale`, `--bg-inverse` …) where it named the old ones. Token names only, no declaration added or
 	// changed; the rendered galleries are pixel-identical before and after.
-	assert.equal(sha, 'd3fb6737a79b20299cf698d0e9a288b7d716ea16b5527464fc19cf8c80240218', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-14 (#4137): the fullscreen button also hides when the document may not go fullscreen
+	// (`document.fullscreenEnabled === false`, as WebKit reports in the --lenses hand-over's sandboxed frame). One
+	// expression in the script; no markup or CSS moves.
+	// Re-blessed 2026-12-15 for the shared control layer (#4238, lib/ui/README.md), recomputed on top of #4137's re-bless; owner signed off the
+	// renders. The chrome CSS gains the layer's button and bar chunks (tokens
+	// inlined) and drops its own look rules and their hex fallbacks; the bar, its buttons and the nav arrows gain `class="lx-ctl"`
+	// hooks after their id. Behavior, keyboard and the script are unchanged; the rendered controls change by design.
+	assert.equal(sha, '96f3a57c300b2133f5a0c4b6c5710ab5517fd763cd6f0409e39ad0f9374977fa', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

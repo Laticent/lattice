@@ -21,6 +21,7 @@ export const TOOL_TIERS: Readonly<Record<string, ToolTier>> = {
 	chart_from_data: "draft",
 	render_slide: "read",
 	create_deck: "act",
+	suggest_feedback: "read",
 	list_assets: "read",
 	view_asset: "read",
 	caption_asset: "draft",

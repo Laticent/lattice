@@ -25,6 +25,9 @@ export interface Entry {
 	readonly deleted?: true;
 	/** The startup scan found this file's bytes missing or different from its record; a read refuses it. */
 	readonly damaged?: true;
+	/** Only on a tombstone a `remove` left in the Trash: when its bytes are purged (ms since the epoch). Until then the
+	 *  tombstone holds its blob and `restore` brings the file back. A move's tombstone, and a purged one, have none. */
+	readonly purgeAt?: number;
 }
 
 /** The index's record for a path: an entry, a tombstone, or an entry the startup scan found damaged. */
@@ -58,6 +61,20 @@ export interface Meta {
 	readonly baseRevision?: number;
 }
 
+export interface RemoveOptions {
+	/** `false` erases at once, as a cache eviction should: the tombstone holds nothing and nothing can restore it.
+	 *  Default `true`: the file goes to the Trash for the grace period (`TRASH_GRACE_MS`). */
+	readonly trash?: boolean;
+}
+
+export interface PurgeOptions {
+	/** Purge tombstones whose `purgeAt` is at or before this time. Default: now. `Infinity` empties the Trash. */
+	readonly before?: number;
+	/** Purge exactly these paths, when each holds a tombstone in the Trash, whatever its date ("Delete now"). `before` is
+	 *  then ignored. */
+	readonly paths?: readonly string[];
+}
+
 export interface Change {
 	readonly op: Op;
 	readonly path: string;
@@ -86,8 +103,13 @@ export interface Vault {
 	read(path: string): Promise<Blob>;
 	write(path: string, data: Blob | string | Uint8Array | ArrayBuffer, meta?: Meta): Promise<Entry>;
 	move(from: string, to: string): Promise<Entry>;
-	/** Leaves a tombstone, so sync can carry the delete. */
-	remove(path: string): Promise<void>;
+	/** Leaves a tombstone, so sync can carry the delete. The tombstone keeps the bytes for the grace period (the Trash),
+	 *  unless `{ trash: false }`. */
+	remove(path: string, options?: RemoveOptions): Promise<void>;
+	/** Bring a file in the Trash back at its path: a new revision with its old id and bytes, journaled and heard as a
+	 *  `write`. `not-found` when the path holds no tombstone in the Trash (never removed, moved away, or purged),
+	 *  `exists` when a live file is at the path, `damaged` when its bytes are gone or torn. */
+	restore(path: string): Promise<Entry>;
 	/** Hear every change, from this tab and from others. Returns the unsubscribe. */
 	watch(fn: (changes: Change[]) => void): () => void;
 }
@@ -126,6 +148,13 @@ export interface VaultHandle extends Vault {
 	deviceId(): Promise<string>;
 	/** The next per-device sequence number, assigned under a lock so two tabs never get the same one. */
 	nextSeq(): Promise<number>;
+	/** Purge the Trash: free the bytes of every tombstone whose `purgeAt` is due (`before`, default now), oldest first,
+	 *  under the exclusive lock. Returns how many were purged. The vault runs it itself at open and when idle. */
+	purge(options?: PurgeOptions): Promise<number>;
+	/** The bytes a tombstone in the Trash still holds, to show what it was (a deleted deck's title, a photo's record).
+	 *  `not-found` when `path` holds nothing in the Trash, `damaged` when its bytes are gone. Read them at once: a purge
+	 *  frees them. */
+	readDeleted(path: string): Promise<Blob>;
 	/** Resolves when every queued blob sweep has finished. */
 	settled(): Promise<void>;
 	close(): void;

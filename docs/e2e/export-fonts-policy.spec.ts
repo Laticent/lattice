@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Browser, Page } from '@playwright/test';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, openShareRow, setEditorContent, test } from './studio-fixture';
 
 // The font policy (lib/core/font-policy.js) on the REAL Studio: the Share → Webpage panel's "Fonts" choice decides how much
 // of the emoji font the downloaded player carries. The oracle is the downloaded FILE: its emoji @font-face rules and size.
@@ -47,14 +47,7 @@ onEveryEngine('@smoke Share → Webpage cuts the emoji font to the deck by defau
 // The same policy on the other Studio exports: the oracle is the downloaded file.
 const WORDS = '# Fonts policy\n\nA slide with some real text to embed.\n\n---\n\n## Second\n\n- One\n- Two\n';
 
-async function openShare(page: Page, row: RegExp) {
-	await gotoStudio(page);
-	await setEditorContent(page, WORDS);
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: row }).click();
-	return dialog;
-}
+const openShare = (page: Page, row: RegExp) => openShareRow(page, WORDS, row);
 
 async function editablePptxEntries(page: Page, text?: string): Promise<string[]> {
 	const dialog = await openShare(page, /^PowerPoint/);

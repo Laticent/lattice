@@ -60,9 +60,13 @@ export const {
 } = ai;
 `;
 
+const { shareEsm } = require('./lib/share-esm');
+
 const BUILD_OPTIONS = {
   stdin: { contents: ENTRY_CONTENTS, resolveDir: SRC_DIR, loader: 'js', sourcefile: 'layout-core.entry.js' },
   bundle: true,
+  // The Studio's own ES modules stay shared imports, never a second copy here (tools/lib/share-esm.js).
+  plugins: [shareEsm({ root: ROOT, outFile: OUT_FILE })],
   format: 'esm',
   platform: 'browser',
   target: ['chrome109'],
