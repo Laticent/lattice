@@ -96,8 +96,9 @@ nothing.
 - **`studio-journeys`** — merge queue only, and it blocks (owner, studio-watch plan, 2026-12-14). Runs every
   e2e test tagged `@journey-<n>` on `desktop` and `webkit-phone`: one or two tests for each of the 13 core journeys
   in `docs/e2e-live/journeys.ts`, plus the typed-text invariants (`docs/e2e/typed-text-invariant.spec.ts`).
-  `npm run build:e2e` first, `--retries=0`, about 6–8 min. Chromium and WebKit come from two cache calls, each
-  a row `apt-cache-warm.yml` keeps warm. On a pull request it reads `skipped`; in the queue the gate fails a skip.
+  `npm run build:e2e` first, `--retries=0`, about 6–8 min. Chromium comes as `studio-smoke` gets it: a
+  restore-only cache of the entry `apt-cache-warm.yml` keeps on main, then `npx playwright install chromium`, so a
+  queue run never saves a cache under its throwaway ref. WebKit comes from the `playwright-browsers` action's warm row. On a pull request it reads `skipped`; in the queue the gate fails a skip.
   `test/unit/tools/journey-tags.test.js` fails when a journey has no tagged test. Run it locally from `docs/` with
   `E2E_PREBUILT=1 npx playwright test --project=desktop --project=webkit-phone --grep @journey-` after
   `npm run build:e2e`.
