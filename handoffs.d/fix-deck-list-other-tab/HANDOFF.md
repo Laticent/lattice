@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: storage
 state: working
-updated: 2026-12-15T14:17:59Z
+updated: 2026-12-15T14:32:30Z
 budget: 0 agent runs (Opus)
 goal: another tab's new deck is listed at once
 waits_on: none
@@ -17,13 +17,11 @@ unblocks: none
 
 ## Where it stands
 - Found by the owner on a real iPhone while checking #4250. On main, not from #4250.
-- Root cause: the shell's deck list is React state, re-read only after this tab's own actions; another tab's writes to
-  the shared index never reach it.
-- Fix so far: a `storage` listener in StudioShell.tsx re-reads the list on the deck index key (`isDeckListKey`).
-- The e2e "when one tab makes or deletes a deck, the other tab lists it or drops it" is red on main (0 listed), but
-  was ALSO red with the index-only fix on desktop and webkit-phone (gecko suspected too): likely the new deck's title
-  reaches only the title mirror (`LIST_TITLES_LS`), so the listener now covers that key too (commit 2). Not yet
-  rebuilt or rerun.
+- Root cause: the shell's deck list is React state, re-read only after this tab's own actions.
+- Fix: StudioShell re-reads the list on a `storage` event for the index or the title mirror (`isDeckListKey`), and
+  on `DECK_LIST_EVENT`, which `heardDeck` sends when another tab's save reaches this tab's copy.
+- With the index listener alone, B listed A's second deck as "Untitled deck": its copy of the text lagged the
+  title mirror. Commit 3 covers that. Rebuild and 3-engine repeat running.
 
 ## Open questions
 None.
