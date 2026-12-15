@@ -5,10 +5,12 @@ branch: fix/two-tab-stale-boot-cache
 pr: 4250
 role: worker
 desk: none
-tags: [line:storage, area:studio]
+tags:
+  - line:storage
+  - area:studio
 line: fix-two-tab-stale-boot-cache
 state: working
-updated: 2026-12-15T03:57:45Z
+updated: 2026-12-15T03:57:59Z
 budget: 0 agent runs (Opus); 1 checker started and stopped unreported, counted by the desk
 goal: a stale tab's reload never deletes another tab's newer deck save
 waits_on: the desk's word on 1 checker + 1 grader (owner)
