@@ -6,8 +6,10 @@ name: Disarm auto-merge on push
 # push that nobody checked. This turns auto-merge off on every new push to a
 # PR that has it on; the PR merges again only after the owner's word on the new head. The owner approved this job on 2026-11-21.
 #
-# Dependabot PRs are disarmed like any other since 2026-12-04 (#3810): the owner arms
-# them through arm-batch, so a rebase is a head nobody saw. The one exception is the
+# Dependabot PRs are disarmed like any other since 2026-12-04 (#3810): a rebase is a head
+# nobody saw. Since 2026-12-14 dependabot-arm.yml arms the ones the dependency policy names; on
+# its next run it judges the new head afresh, and never re-arms a head it armed before (owner's
+# policy, engineering/workflow/automation.md § Dependency updates). The one exception is the
 # PRs the retired dependabot-auto-merge.yml armed (enabled by github-actions[bot]);
 # the owner said to disarm none of those without their word. The job also skips the two
 # generated branches that force-push and re-arm themselves (golden-bless.yml,

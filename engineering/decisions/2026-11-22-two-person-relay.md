@@ -522,6 +522,13 @@ On the command center, 2026-11-24:
 On 2026-11-29 an owner's typed turn also carried `text_not_typed: true` (event
 `e3a7dbaf-af80-4f7b-9147-a2578e862bf2`, `merge #3661`); the check ignores that field.
 
+On 2026-12-14 the iOS client sent typed turns as a list of text blocks, not a string, and the check
+refused them until `tools/relay-word.js` read such a list as text (only text blocks; any other block is
+refused):
+- event `7c8efec8-7e68-8cef-a40c-79e88cd93f8e`, `fix #4137`:
+  `{"client_platform":"ios","message":{"content":[{"text":"fix #4137","type":"text"}],"role":"user"},"server_received_wall_ms":…,"trace_context":…}`;
+- event `9fc381fe-c01a-8b7d-8630-c8d9ceea2a32`, `take over #4150`: the same shape with `"text_not_typed":true`.
+
 A menu pick, read 2026-12-11: the answer, event `15e391ea-feaa-4d73-a84d-afc046f34ea0`
 (`{"tool_result_meta":[{"id":"toolu_…","permission_decision":{"decision":"accept","source":"user_temporary"}}],
 "tool_use_result":{"answers":{"<question>":"<picked labels, joined by \", \">"},"questions":[…]}}`), and the

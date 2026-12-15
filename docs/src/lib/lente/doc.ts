@@ -28,7 +28,7 @@ import { sha256Hex } from './hash.js';
 import { normalizeText, normalizeUnit } from './normalize.js';
 import { parseLensRegistry } from './registry.js';
 import { type LensTagCarrier, parseTagsWith } from './tags.js';
-import { FULL_LENS_ID, type LensDef, type LensRegistry, type SlideTags } from './types.js';
+import { FULL_LENS_ID, type LensDef, type LensLayout, type LensRegistry, type SlideTags } from './types.js';
 
 export { normalizeUnit };
 
@@ -101,13 +101,19 @@ export interface DocRules {
 	tags: LensTagCarrier;
 	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
 	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. */
-	inputs?(i: number, unitText: (j: number) => string): string;
+	inputs?(i: number, unitText: (j: number) => string, count: number): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
 	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
 	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the
 	 *  answer on all three, so an edit recomputes the units whose text or inputs it changed, and a context edit all of
 	 *  them. Absent: every unit's facts are `{}`. */
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	/** What the deck's own settings are to an approval (approval v2, note §4.1): `settings` is the front matter without
+	 *  the lens registry; the host adds what else reaches every slide (Lattice: each `<style>` block). Absent: `settings`. */
+	context?(settings: string, text: string): string;
+	/** The deck's own layout, from its front matter (Lattice: `size:` and `split:`), which a lens with no `layout` of its
+	 *  own resolves to at approval. Absent: none. */
+	layout?(frontMatter: string): { size?: string; split?: string };
 	/** Whether a unit is hidden: it stays in the document, and takes no page (`pages`). Absent: no unit is. */
 	hidden?(unitText: string): boolean;
 	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
@@ -151,6 +157,18 @@ export interface DocAdapter<S = unknown> {
 	readonly rules: DocRules;
 	/** The text side of `apply` (./apply.ts). Absent: the host cannot apply ops (every changeset is INVALID). */
 	readonly writer?: DocWriter<S>;
+	/** The text side of `materialize` (./materialize.ts). Absent: the host cannot materialize a lens. */
+	readonly cut?: DocCut<S>;
+}
+
+/** The host's half of `materialize` (2026-12-11 note §5.2): the source of a deck holding only units `keep`, in author
+ *  order, with what the host must carry onto them (settings earlier units pass in, definitions they use) and nothing
+ *  else of the removed units, the lens registry or its tags. Lente re-parses the result and refuses it unless it holds
+ *  exactly `keep.length` shown units. Private channels (speaker notes, narration) are the caller's to strip, with the
+ *  host's own audited strip, so the cut never holds a second copy of what counts as private. */
+export interface DocCut<S> {
+	/** `o.layout`: the lens's own size and split (note §3.3), which the cut deck renders at. */
+	cut(doc: Doc<S>, keep: readonly number[], o?: { layout?: LensLayout }): string;
 }
 
 /** What one transition changed, so no caller diffs two outlines (§2.2). Ids are this session's. */
@@ -507,7 +525,7 @@ class DocImpl<S> implements Doc<S> {
 			if (lens && !memberWith(this.adapter.rules.tags, this.unitText(i), lens)) continue;
 			let facts: Readonly<Record<string, unknown>> = EMPTY_FACTS;
 			if (read) {
-				const passed = inputs ? inputs(i, textOf) : '';
+				const passed = inputs ? inputs(i, textOf, this.units.length) : '';
 				const key = `${this.fingerprint(i)}|${ctx}${passed ? `|${sha256Hex(passed).slice(0, 16)}` : ''}`;
 				let f = memo.get(key);
 				if (f === undefined) {

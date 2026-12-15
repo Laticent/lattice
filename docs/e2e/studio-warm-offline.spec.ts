@@ -164,7 +164,7 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 };
 // The reading view is a tablet-and-up stop (a phone has no Read), so its WebKit arm runs at iPad size: the surface
 // #3749's real-iPad check covered, here on every nightly.
-test('Present and the reading view open offline after a session that never opened them', presentAndReadOffline);
+test('Present and the reading view open offline after a session that never opened them @journey-13', presentAndReadOffline);
 test('Present and the reading view open offline after a session that never opened them (WebKit) @webkit-tablet', presentAndReadOffline);
 
 test('Foundry opens offline after a deploy-fresh session, for a browser that has used it', async ({ page }) => {
