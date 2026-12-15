@@ -68,7 +68,7 @@ test('deleting the open deck opens the next deck with its own text, and saves no
 	// after the delete is tested on every engine and input (the fix does not depend on how the click arrives).
 	await expect(page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first()).toBeVisible();
 	await page.locator('button[aria-label="Delete Doomed deck"]').dispatchEvent('click');
-	await expectNotice(page, 'Deck deleted');
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Doomed deck”.');
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toHaveCount(0);
 	await expect.poll(() => deckEditorText(page)).not.toContain('delete me');
