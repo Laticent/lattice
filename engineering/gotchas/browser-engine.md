@@ -478,12 +478,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   a `print` signal handler that calls `print()` itself prints the main frame, not the iframe that asked (only the
   default handler prints that frame); and the slide's own 1% (`--_sec-1cqi`) is a pixel stamp for the screen
   box, so a slide resized for paper keeps screen-sized type.
-- **Fix:** before `print()` the page sends the drawer's paper (`preparePrintSheet`, `print_sheet`); the `print`
-  signal sets it as a custom PORTRAIT paper with 9 mm margins and returns `false`. The print CSS is
-  `buildFluidPrintCss` (`docs/src/components/studio/print-sheet-fluid.mjs`): block flow, each slide at the page width with its aspect, `.lattice` a size
-  container with `--_sec-1cqi` re-declared as a registered `1cqi` length, and no filters (PR #4138). To drive the
-  app in this container: `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver
-  HTTP on port 4444 with `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with
-  a WebDriver element click and wait until their spinners are gone. WebDriver swallows `window.print()`, so drive
-  the print dialog without it: launch the app under Xvfb with openbox and click with xdotool.
-- **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters.
+- **Fix:** the Print drawer no longer prints an HTML page in the app. Every layout builds the designed PDF (the
+  handout grid, `buildHandoutPdf`) and opens it in the system PDF viewer (`openPdf`), whose own print path
+  paginates correctly (owner, 2026-12-15). #4138 first tried a paper hand-off to the GTK dialog with fluid print
+  CSS; it printed whole slides but not the designed page, and was removed. To drive the app in this container:
+  `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver HTTP on port 4444 with
+  `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with a WebDriver element
+  click and wait until their spinners are gone.
+- **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
+  print could open the dialog directly again.

@@ -158,9 +158,9 @@ describe('buildSrcdoc', () => {
 			// the Playground-only deck-render.js). Forwards `...opts`; every host that reaches it
 			// today is a live preview.
 			'playground/deck-render.js': ['default'],
-			// The print PREVIEW cells (watched), then the DESKTOP PRINT document (offscreen at
-			// -10000px, handed straight to print() — the author's PDF).
-			'components/studio/PrintOptionsPanel.tsx': ['default', 'false'],
+			// The print PREVIEW cells (watched). Print builds the PDF through deck-export.js's capture frame below; the drawer's
+			// own print document went with #4138.
+			'components/studio/PrintOptionsPanel.tsx': ['default'],
 			// The offscreen raster capture frame: rasterized through html-to-image, which bakes
 			// the computed style into the .pdf/.png/.pptx.
 			'components/studio/export/deck-export.js': ['false'],

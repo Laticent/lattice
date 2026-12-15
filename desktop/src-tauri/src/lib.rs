@@ -106,40 +106,6 @@ fn pdf_file_name(name: &str) -> String {
     format!("{}.pdf", if stem.is_empty() { "untitled" } else { stem })
 }
 
-/// The paper the Print drawer picked, for the next print from the page (Linux only).
-///
-/// Why: WebKitGTK prints on the paper its print dialog starts with (A4 or Letter by locale)
-/// and reads neither CSS `@page` size nor margin, so a 16:9 deck came out cropped on A4. The
-/// page calls this just before `print()`; the WebView's `print` signal then hands the dialog
-/// this paper and the drawer's 9 mm margins (`print_on_the_drawer_sheet`). The page's print CSS
-/// sizes each slide to the page width (`buildFluidPrintCss`, docs/src/components/studio/print-sheet-fluid.mjs), so a person who changes
-/// the paper in the dialog still gets every slide whole. A no-op on Windows and macOS, whose
-/// engines read `@page`.
-#[derive(serde::Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-struct PrintSheet {
-    width_mm: f64,
-    height_mm: f64,
-    /// What the dialog calls the paper, e.g. "US Legal, landscape".
-    label: String,
-}
-
-/// Taken by the next print, so a later print from elsewhere (Print source) keeps the dialog's
-/// own paper.
-static PRINT_SHEET: Mutex<Option<PrintSheet>> = Mutex::new(None);
-
-#[tauri::command]
-fn print_sheet(sheet: PrintSheet) -> Result<(), String> {
-    if !(sheet.width_mm.is_finite() && sheet.height_mm.is_finite() && (50.0..=2000.0).contains(&sheet.width_mm) && (50.0..=2000.0).contains(&sheet.height_mm)) {
-        return Err("print_sheet: paper size out of range".into());
-    }
-    *PRINT_SHEET.lock().map_err(|e| e.to_string())? = Some(sheet);
-    Ok(())
-}
-
-/// The drawer's safe margin, the same 9 mm `lib/core/print-sheet.mjs` holds (`PRINT_SAFE_PX`).
-const PRINT_MARGIN_MM: f64 = 9.0;
-
 /// Where a person downloads a release by hand: the deb and rpm installs, which Tauri's
 /// updater cannot replace, get this page instead of a self-update.
 const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/lattice-studio-desktop-v";
@@ -405,7 +371,7 @@ pub fn run() {
         // plugin permissions (capabilities/default.json), so that call fails silently
         // and the link goes nowhere. Off, so the click reaches `on_new_window`.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
-        .invoke_handler(tauri::generate_handler![save_file, open_pdf, print_sheet, sign_in, update_check, update_install])
+        .invoke_handler(tauri::generate_handler![save_file, open_pdf, sign_in, update_check, update_install])
         .setup(|app| {
             let mut config = app
                 .config()
@@ -549,7 +515,6 @@ fn hide_the_engine(window: &tauri::WebviewWindow) {
             ContextMenuAction::IgnoreSpelling,
             ContextMenuAction::LearnSpelling,
         ];
-        print_on_the_drawer_sheet(&webview.inner());
         webview.inner().connect_context_menu(|_, menu, _, _| {
             for item in menu.items() {
                 if !KEEP.contains(&item.stock_action()) {
@@ -559,28 +524,6 @@ fn hide_the_engine(window: &tauri::WebviewWindow) {
             // `true` = handled: an empty menu is not shown at all.
             menu.n_items() == 0
         });
-    });
-}
-
-/// Hand the print dialog the paper `print_sheet` set. Returning `false` lets WebKitGTK's own
-/// handler run its dialog for the frame that called `print()` (a handler that printed by itself
-/// would print the main page instead). The paper is a custom size in PORTRAIT orientation even
-/// when it is wider than tall: WebKitGTK prints a landscape page setup as blank pages.
-#[cfg(target_os = "linux")]
-fn print_on_the_drawer_sheet(view: &webkit2gtk::WebView) {
-    use webkit2gtk::{PrintOperationExt, WebViewExt};
-    view.connect_print(|_, operation| {
-        let Some(sheet) = PRINT_SHEET.lock().ok().and_then(|mut s| s.take()) else {
-            return false;
-        };
-        let setup = gtk::PageSetup::new();
-        setup.set_paper_size(&gtk::PaperSize::new_custom("lattice-sheet", &sheet.label, sheet.width_mm, sheet.height_mm, gtk::Unit::Mm));
-        setup.set_orientation(gtk::PageOrientation::Portrait);
-        for set in [gtk::PageSetup::set_top_margin, gtk::PageSetup::set_bottom_margin, gtk::PageSetup::set_left_margin, gtk::PageSetup::set_right_margin] {
-            set(&setup, PRINT_MARGIN_MM, gtk::Unit::Mm);
-        }
-        operation.set_page_setup(&setup);
-        false
     });
 }
 
@@ -725,17 +668,6 @@ mod tests {
         assert!(is_callback(&Url::parse("http://localhost:3000/lattice-studio/oauth?code=abc").unwrap(), &cb));
         assert!(!is_callback(&Url::parse("http://localhost:3001/lattice-studio/oauth?code=abc").unwrap(), &cb));
         assert!(!is_callback(&Url::parse("http://localhost:3000/other?code=abc").unwrap(), &cb));
-    }
-
-    #[test]
-    fn print_sheet_takes_a_real_paper_size_only() {
-        let sheet = |w: f64, h: f64| PrintSheet { width_mm: w, height_mm: h, label: "x".into() };
-        assert!(print_sheet(sheet(355.6, 215.9)).is_ok());
-        assert_eq!(PRINT_SHEET.lock().unwrap().take(), Some(sheet(355.6, 215.9)));
-        for (w, h) in [(0.0, 215.9), (355.6, f64::NAN), (5000.0, 215.9), (-1.0, -1.0)] {
-            assert!(print_sheet(sheet(w, h)).is_err(), "{w} x {h}");
-        }
-        assert_eq!(PRINT_SHEET.lock().unwrap().take(), None);
     }
 
     #[test]

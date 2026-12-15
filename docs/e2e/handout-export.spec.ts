@@ -35,9 +35,9 @@ test('a deck with only speaker notes offers no handout', async ({ page }) => {
 	await expect(dialog.getByRole('switch', { name: 'Include handout notes' })).toHaveCount(0);
 });
 
-test('the Print drawer\'s Handout preview is headed by the deck title', async ({ page }) => {
+test('the Print drawer\'s handout preview is headed by the deck title', async ({ page }) => {
 	const dialog = await openShareRow(page, DECK, SHARE_EXPORTS.print.row);
-	await dialog.getByRole('radio', { name: 'Handout', exact: true }).click();
+	await expect(dialog.getByRole('radio', { name: 'On', exact: true })).toHaveAttribute('aria-checked', 'true');
 	await expect(dialog.getByText('Quarterly plan', { exact: true }).first()).toBeVisible({ timeout: 60_000 });
 	await expect(dialog.getByText('Opening slide', { exact: true })).toHaveCount(1);
 });

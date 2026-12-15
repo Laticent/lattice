@@ -180,8 +180,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 	const activeRule = activeOutline
 		? '.lattice>section.db-active{outline:3px solid ' + activeOutline + ';outline-offset:4px;}'
 		: '';
-	// `printOpts.css` replaces the generated sheet: the Linux app's Print drawer passes its own (print-sheet-fluid.mjs).
-	const printCss = printRules ? (printOpts?.css ?? buildPrintCss(gw, gh, printOpts)) : '';
+	const printCss = printRules ? buildPrintCss(gw, gh, printOpts) : '';
 	return (
 		'html,body{margin:0;padding:' + padding + 'px;background:' + bg + ';}' +
 		// Center a short deck in the viewport instead of pinning it to the top with a
@@ -277,7 +276,7 @@ export function buildSrcdoc({
 	printRules = false,
 	// { paper, orientation, fit } for buildPrintCss (undefined → auto). Structural type
 	// so a caller's PrintOptions (which also carries `color`) is assignable.
-	printOpts = /** @type {{paper?:string,orientation?:string,fit?:string,css?:string}|undefined} */ (undefined),
+	printOpts = /** @type {{paper?:string,orientation?:string,fit?:string}|undefined} */ (undefined),
 	clamp = true,
 	sync = false,
 	center = false, // vertically center a short deck instead of pinning it to the top

@@ -39,17 +39,14 @@ import { authoring } from '@/playground/authoring-door.js';
 import { buildSrcdoc, splitSections } from '@/playground/deck-preview.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, getFrontMatter, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
-import { isDesktop, openPdf, preparePrintSheet, printsFluid } from '../../lib/platform.js';
-import { writeSrcdoc } from '../../lib/srcdoc-write.js';
+import { isDesktop, openPdf } from '../../lib/platform.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, headerGeometry, layoutHandout } from './export/handout-layout.mjs';
 import { handoutPrintSheet } from './export/handout-sheet.mjs';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
-import { buildFluidPrintCss } from './print-sheet-fluid.mjs';
 import { buildDeckRender, type DeckRender, type ExtraTheme, withExportMarker } from './share-export';
 import { hasDrawnFence } from './slide-thumb';
 import { DEGRADED_TOAST_MS } from './toast-duration';
@@ -65,77 +62,9 @@ const DEFAULT_OPTS: Opts = { paper: 'auto', orientation: 'auto', color: 'color',
 
 const SHEET_LABEL: Record<Exclude<Paper, 'auto'>, string> = { letter: 'US Letter', legal: 'US Legal', a4: 'A4' };
 
-// Desktop print: mount the print-ready HTML in a hidden iframe and call its print().
-// HTML-in-iframe printing RELIABLY opens the browser's print dialog — unlike a PDF blob
-// in an iframe, which Chrome routinely refuses to print programmatically. Desktop honors
-// CSS `@page`, so the vector deck prints one-slide-per-page at the chosen paper, crisp.
-//
-// The iframe must LOAD the full deck (web fonts + the in-frame FIT agent) before the
-// dialog captures a laid-out page — a ~1-2s beat with nothing visible on the button. So
-// `onDialog` fires the instant we hand off to `print()`, letting the caller show a
-// "Preparing print…" spinner across that window and clear it when the dialog opens. It
-// fires exactly once (a safety timer covers a load that never fires, so the caller's
-// loading state can never stick).
-/**
- * WHEN MAY THIS DOCUMENT BE HANDED TO `print()`?
- *
- * `buildSrcdoc` hides `.lattice` until the FIT agent reveals it, so printing before
- * that reveal prints BLANK PAGES — and the reveal waits for the document's own faces
- * to settle (lib/core/preview-font-gate.mjs). This used to be a flat 450ms beat, a
- * guess against "web fonts settle".
- *
- * HARDENING, NOT A BUG FIX, and the measurement is the reason to say so rather than
- * claim a save: driving the real Share -> Print deck -> Print with faces on a 600ms
- * link and THIS WAIT REMOVED, `.lattice` still computed `visible` at the `print()`
- * call, because the reveal lands before the frame's `load` event and the beat starts
- * at `load`; with faces hung, `load` never fires and nothing prints either way. So the
- * old beat was not losing. What it was doing is resting on "the reveal happens before
- * onload" — incidental, not guaranteed, and the thing that breaks silently into a file
- * the author keeps if a future change moves the reveal later. Asking the gate removes
- * the coupling for the price of one promise hop.
- *
- * So: ask the gate when there is one, and keep a bound so a document that never resolves
- * still opens a dialog rather than none. Extracted from `printHtmlDoc` because that
- * function needs a real iframe and a real load event to exercise, and the part worth
- * pinning is this policy — see `print-ready.test.ts`.
- *
- * @param gate the frame's `window.__latticeFontsReady`, or undefined when the document
- *   carries no gate (an older cached build) — then the pre-gate 450ms beat, unchanged.
- * @param run  hand off to `print()`.
- * @param timer injectable `setTimeout`, for the test.
- */
-export function whenPrintReady(
-	gate: Promise<void> | undefined,
-	run: () => void,
-	timer: (fn: () => void, ms: number) => unknown = setTimeout,
-): void {
-	if (!gate?.then) {
-		timer(run, 450);
-		return;
-	}
-	let fired = false;
-	// One more beat AFTER the gate: the reveal itself rides the same promise, so this
-	// lets its style write lay out before the dialog captures the page.
-	const armed = () => {
-		if (fired) return;
-		fired = true;
-		timer(run, 120);
-	};
-	// Resolve AND reject both release — a gate that failed is not a reason to withhold
-	// the print dialog, only a reason to accept the pre-gate rendering.
-	gate.then(armed, armed);
-	// The bound. Never leave the author with a spinner and no dialog.
-	timer(armed, 3000);
-}
-
 /** The preview stage's padding, summed per axis: 20px sides; 20px top + 28px bottom (see STYLE). */
 const STAGE_PAD_X = 40;
 const STAGE_PAD_Y = 48;
-
-/** The frame's measuring-lists registry (lib/core/measure-kit.js), or undefined before its runtime ran. */
-type MeasureRegistry = { idle: (ms?: number) => Promise<boolean>; settle: () => number };
-const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
-	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
 
 /** A slide's title for the handout preview: the text of its first heading, parsed by the browser (inert: a parsed document
  *  never runs scripts or loads anything). */
@@ -148,6 +77,26 @@ function headingText(html: string): string {
 /** One page of the handout plan (handout-layout.mjs `layoutHandout`), numbered for the running head. */
 type HandoutPage = ReturnType<typeof layoutHandout>[number] & { number: number };
 type HandoutCell = HandoutPage['cells'][number];
+
+/** Notes print when the switch is on and the deck has any handout words. */
+function notesPrint(on: boolean, hasHandouts: boolean): boolean {
+	return on && hasHandouts;
+}
+
+/** The Layout field's hint: 4-up with notes always prints portrait (handout-sheet.mjs `handoutPrintSheet`). */
+function layoutHint(handout: boolean, nup: number): string {
+	return handout && nup === 4 ? '4-up with notes prints portrait' : 'Slides on each sheet';
+}
+
+/** The Handout notes switch, offered only on a deck with handout words. */
+function NotesField({ offered, on, onPick }: { offered: boolean; on: boolean; onPick: (on: boolean) => void }) {
+	if (!offered) return null;
+	return (
+		<Field label="Handout notes" hint="Each slide's handout notes, never its speaker notes">
+			<Seg opts={[['on', 'On'], ['off', 'Off']]} value={on ? 'on' : 'off'} onPick={(v) => onPick(v === 'on')} />
+		</Field>
+	);
+}
 
 /** The deck's `title:`, which heads every printed page; empty when it has none. */
 function deckTitleOf(source: string): string {
@@ -220,95 +169,6 @@ function HandoutPreviewCell({ c, kind, pt, label }: { c: HandoutCell; kind: stri
 	);
 }
 
-/** The panel's one print frame and the document it holds (see `printHtmlDoc`). */
-type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean; onLoaded: () => void };
-
-// ONE PRINT FRAME PER PANEL, REUSED. Each print used to mount a fresh frame and remove it after
-// the dialog. WebKit never frees a destroyed preview document (preview-pool.tsx has the
-// measurements), so every print stranded a whole deck's document. Now the panel keeps one frame:
-// printing the SAME document again prints the frame it already has (no new document), and a
-// changed deck is written into that frame (one document, as before). The panel removes the frame
-// when it unmounts, which is when the Studio does: the Share sheet keeps this panel mounted.
-//
-// So the frame outlives the sheet, and two things follow. It is `inert` except for the moment it
-// prints, or a deck with links left an invisible, `aria-hidden` document in the Studio's Tab order.
-// And `isLive` is asked before the dialog opens: a print the author walked away from (closed the
-// sheet, or went back to the menu, while the frame was still loading) does not pop a dialog over the
-// Studio, as it could not when closing the sheet unmounted the frame.
-function printHtmlDoc(doc: string, runtimeUrl: string, slot: { current: PrintFrame | null }, onDialog?: () => void, isLive: () => boolean = () => true, beforePrint?: () => Promise<void>): void {
-	let signaled = false;
-	const signal = () => { if (!signaled) { signaled = true; try { onDialog?.(); } catch { /* noop */ } } };
-	// Clear the caller's loading state right as we open the dialog (print() then blocks).
-	const printWhenReady = (frame: HTMLIFrameElement) => {
-		try {
-			const go = () => {
-				signal();
-				if (!isLive()) return;
-				// Whatever is still measuring packs now with what it knows: a list left `measuring` is
-				// hidden by its component's CSS and would print as a gap.
-				try { measuringOf(frame)?.settle(); } catch { /* noop */ }
-				// Give focus back once the dialog closes (print() blocks until then). Left on the hidden frame, the
-				// person's next key went to its document: an Escape to close the Share sheet did nothing.
-				const back = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-				const open = () => {
-					frame.inert = false;
-					try {
-						frame.contentWindow?.focus();
-						frame.contentWindow?.print();
-					} catch { /* noop */ } finally {
-						frame.inert = true;
-						if (back?.isConnected) back.focus({ preventScroll: true });
-						else if (document.activeElement === frame) frame.blur();
-					}
-				};
-				// The Linux app sets its dialog's paper first (`preparePrintSheet`); every other host prints at once.
-				if (beforePrint) void beforePrint().finally(open);
-				else open();
-			};
-			const w = frame.contentWindow as (Window & { __latticeFontsReady?: Promise<void> }) | null;
-			// Hold for the collage / logo-wall measure too (lib/core/measure-kit.js), inside the same 3 s bound.
-			const measured = measuringOf(frame)?.idle(2500);
-			const fonts = w?.__latticeFontsReady;
-			whenPrintReady(fonts && measured ? Promise.all([fonts, measured]).then(() => undefined) : fonts, go);
-		} catch { signal(); }
-	};
-	const kept = slot.current?.frame.isConnected ? slot.current : null;
-	if (kept && kept.doc === doc) {
-		// Still loading (a load that stalled past the safety timer): take over its callback, so the
-		// document prints once, when it lands, and this call's caller is the one released.
-		if (kept.loaded) printWhenReady(kept.frame);
-		else kept.onLoaded = () => printWhenReady(kept.frame);
-		return;
-	}
-	const frame = kept?.frame ?? document.createElement('iframe');
-	if (!kept) {
-		frame.setAttribute('aria-hidden', 'true');
-		// An export frame: the runtime in it draws its figures itself, as the CLI does, and does not ask the Studio's draw host.
-		frame.dataset.latticeExport = 'print';
-		frame.tabIndex = -1;
-		frame.inert = true;
-		// Off-screen at a real size (not 0×0/hidden) so fonts + layout actually render before
-		// print; the @media print rules (not the on-screen size) drive the printed output.
-		frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1024px;height:720px;border:0;';
-	}
-	const entry: PrintFrame = { frame, doc, loaded: false, onLoaded: () => printWhenReady(frame) };
-	const loaded = () => { entry.loaded = true; entry.onLoaded(); };
-	// On a page with a policy the document goes into the capture shell, as the export capture frame's does: as `srcdoc` it
-	// would inherit the page's policy and print every function plot as its source (lib/capture-shell-open.js).
-	const srcdoc = () => {
-		frame.onload = loaded;
-		// writeSrcdoc: a kept frame is rewritten, and Firefox gives a rewritten frame no service worker (lib/srcdoc-write.js).
-		writeSrcdoc(frame, doc);
-	};
-	const shell = captureShellFor(runtimeUrl);
-	if (shell) writeIntoCaptureShell(frame, shell, doc, loaded, srcdoc);
-	else srcdoc();
-	slot.current = entry;
-	if (!kept) document.body.appendChild(frame);
-	// Safety: if load never fires, release the caller's loading state.
-	setTimeout(signal, 60_000);
-}
-
 export function PrintOptionsPanel({
 	options,
 	source,
@@ -372,22 +232,17 @@ export function PrintOptionsPanel({
 	// (download.js `needsPdfToPrint`; 2026-06-14-deck-print-styling.md). iOS is one of them, and keeps its own words.
 	const ios = React.useMemo(() => isIOSLike(), []);
 	const pdfPrint = React.useMemo(() => needsPdfToPrint(), []);
-	// The Linux desktop app's engine lays print out on the dialog's paper: slides take the page width there.
-	const fluidPrint = React.useMemo(() => printsFluid(), []);
 
 	const mountedRef = React.useRef(true);
 	const activeRef = React.useRef(active);
 	activeRef.current = active;
 	const builtUrlRef = React.useRef<string | null>(null);
-	const printFrameRef = React.useRef<PrintFrame | null>(null);
 	React.useEffect(() => { builtUrlRef.current = builtPdf?.url ?? null; }, [builtPdf]);
 	React.useEffect(() => {
 		mountedRef.current = true;
 		return () => {
 			mountedRef.current = false;
 			if (builtUrlRef.current) { try { URL.revokeObjectURL(builtUrlRef.current); } catch { /* noop */ } }
-			try { printFrameRef.current?.frame.remove(); } catch { /* noop */ }
-			printFrameRef.current = null;
 		};
 	}, []);
 
@@ -449,7 +304,7 @@ export function PrintOptionsPanel({
 	// Layout → slides a sheet; notes print when the switch is on and the deck has any handout words. Every layout is set on the
 	// one handout grid (handout-layout.mjs), with or without notes.
 	const hasHandouts = slideHandouts.some((h) => Boolean(h?.trim()));
-	const handout = opts.notes && hasHandouts;
+	const handout = notesPrint(opts.notes, hasHandouts);
 	const nup = Number(opts.layout) as NUp;
 	const gw = render?.geom?.w || 1280;
 	const gh = render?.geom?.h || 720;
@@ -615,56 +470,6 @@ export function PrintOptionsPanel({
 			.catch(() => downloadUrl(url, pdfFilename()));
 	}, [pdfFilename]);
 
-	// The print-ready HTML (vector deck, one slide per page at the chosen paper) for the
-	// DESKTOP print path — desktop honors CSS @page, so this prints crisp + correct.
-	const printDoc = React.useCallback((): string => {
-		if (!render) return '';
-		return buildSrcdoc({
-			html: render.html, css: render.css, mode: render.mode, geom: render.geom,
-			runtimeUrl: render.runtimeUrl, fontCss: render.fontCss,
-			...(render.dagreUrl ? { dagreUrl: render.dagreUrl } : {}),
-			webOrigins: render.webOrigins ?? [],
-			// `diagrams: false` — the same opt-out `deck-export.js`'s capture frame takes, for
-			// the same reason and on the same kind of document. This one is never watched (it
-			// is mounted off-screen at -10000px and handed straight to `print()`), and what it
-			// produces is a file the author keeps. The anti-flash rule withholds an un-tagged
-			// fence's ink, so stamping here means a Mermaid failure prints an EMPTY SLOT where
-			// the author's unrendered source used to be — an export-bytes regression on an
-			// authoring-error surface. The print PREVIEW cells above deliberately keep the
-			// stamp: those are watched, and that is exactly what the rule is for.
-			//
-			// Both halves are driven rather than reasoned — the real Studio, Share → Print deck
-			// → Print, Mermaid 404'd at the network, reading the offscreen print document itself
-			// once the FIT agent has revealed it:
-			//
-			//                          stamped        diagrams:false   …and after #2092
-			//   data-lattice-diagrams   true           false            false
-			//   data-lattice-settle     "pending"      "pending"        "unavailable"
-			//   computed display, <pre> none           none             block  ← the source
-			//
-			// The middle column is why this line matters and the right one is why it is no longer
-			// redundant. Until #2092 the older settle-state rule hid the fence either way
-			// — the runtime tagged it `pending` at boot and nothing un-tagged it when Mermaid
-			// never arrived — so this document printed a blank where the author's source belonged.
-			// The runtime hands those fences back now, and THAT is what would have made a stamp
-			// here live: an un-tagged fence under `[data-lattice-diagrams]` paints nothing.
-			//
-			// This path is also why the give-up has a synchronous arm at all. There is no diagram
-			// wait here — `load` plus a 450ms beat, then `print()` — so a release on the runtime's
-			// ten-second deadline would miss the capture entirely. (The library now arrives through
-			// the runtime's plugin host, a script the runtime inserts before `load`, so a 404 fails
-			// it — and releases the fences — before `load` fires, as the old parser-inserted tag did.)
-			// (Read the fence AFTER the FIT reveal or the measurement is worthless — `buildSrcdoc`
-			// hides `.lattice` until then, so every element in the document computes to hidden.)
-			diagrams: false,
-			printRules: true,
-			printOpts: fluidPrint
-				? { css: buildFluidPrintCss(render.geom.w, render.geom.h, { paper: opts.paper, orientation: opts.orientation }) }
-				: { paper: opts.paper, orientation: opts.orientation, fit: 'page' },
-			contentVisibility: false, cursor: false, sync: false,
-		});
-	}, [render, opts.paper, opts.orientation, fluidPrint]);
-
 	const doDownload = React.useCallback(async () => {
 		if (!render || building) return;
 		setBuilding('download');
@@ -719,21 +524,8 @@ export function PrintOptionsPanel({
 	const doPrint = React.useCallback(() => {
 		if (!render || building) return;
 		if (!pdfPrint) {
-			// Desktop, plain 1-up: print the vector deck via a hidden HTML iframe → reliable
-			// dialog, no PDF. The iframe still needs ~1-2s to load fonts + run FIT before the
-			// dialog opens, so show the spinner across that prep and clear it when handed off.
-			if (nup === 1 && !handout) {
-				setBuilding('print');
-				setStatus('Preparing print…');
-				// The Linux app's dialog takes its paper from the app, not from `@page` (platform.js `printsFluid`).
-				const toMm = (px: number) => Math.round(((px * 25.4) / 96) * 10) / 10;
-				const sheetForHost = { widthMm: toMm(sheet.pageW), heightMm: toMm(sheet.pageH), label: `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]}, ${sheet.orientation}` };
-				printHtmlDoc(printDoc(), render.runtimeUrl, printFrameRef, () => { if (mountedRef.current) { setBuilding(null); setStatus(''); } }, () => activeRef.current, fluidPrint ? () => preparePrintSheet(sheetForHost) : undefined);
-				return;
-			}
-			// Desktop, N-up / handout: the one-slide-per-page vector path can't grid or add a
-			// notes band, so build the PDF and open it in a tab to print from the viewer (falls
-			// back to a download if blocked). The desktop app opens the PDF in the system viewer.
+			// Desktop: build the designed PDF (every layout, owner 2026-12-15) and open it to print from the viewer: a tab in a
+			// browser (a download if blocked), the system viewer in the desktop app.
 			setBuilding('print');
 			buildPdf()
 				.then((url) => { if (mountedRef.current && activeRef.current) openPdfTab(url); })
@@ -751,7 +543,7 @@ export function PrintOptionsPanel({
 			.then(() => { if (mountedRef.current && activeRef.current) notify('PDF ready — tap “Open PDF” to print.'); })
 			.catch((e) => notify(messageForFailure(e, 'Could not build the PDF.'), { tone: 'error' }))
 			.finally(() => { if (mountedRef.current) { setBuilding(null); setStatus(''); } });
-	}, [render, building, pdfPrint, fluidPrint, nup, handout, sheet.pageW, sheet.pageH, sheet.paper, sheet.orientation, cachedForCurrent, builtPdf, printDoc, buildPdf, openPdfTab, openPdfToPrint]);
+	}, [render, building, pdfPrint, cachedForCurrent, builtPdf, buildPdf, openPdfTab, openPdfToPrint]);
 
 	// A fresh render (no re-render in flight) is all either action needs to START — the PDF
 	// is built on click, not up front. Both drop the instant a color change begins.
@@ -837,14 +629,10 @@ export function PrintOptionsPanel({
 				<Field label="Orientation" hint={AUTO_HINT[handout ? 'handout' : 'deck'].orientation}>
 					<Seg opts={[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']]} value={opts.orientation} onPick={(v) => seg('orientation', v as Orient)()} />
 				</Field>
-				<Field label="Layout" hint={handout && nup === 4 ? '4-up with notes prints portrait' : 'Slides on each sheet'}>
+				<Field label="Layout" hint={layoutHint(handout, nup)}>
 					<Seg opts={[['1', '1-up'], ['2', '2-up'], ['4', '4-up']]} value={opts.layout} onPick={(v) => seg('layout', v as Layout)()} />
 				</Field>
-				{hasHandouts ? (
-					<Field label="Handout notes" hint="Each slide's handout notes, never its speaker notes">
-						<Seg opts={[['on', 'On'], ['off', 'Off']]} value={opts.notes ? 'on' : 'off'} onPick={(v) => seg('notes', v === 'on')()} />
-					</Field>
-				) : null}
+				<NotesField offered={hasHandouts} on={opts.notes} onPick={(on) => seg('notes', on)()} />
 				<Field label="Color" hint="B&W is toner-safe">
 					<Seg opts={[['color', 'Color'], ['bw', 'Black & white']]} value={opts.color} onPick={(v) => seg('color', v as Color)()} />
 				</Field>

@@ -81,7 +81,7 @@ a local build needs no key; the release workflow turns it on.
 
 | Path | What |
 |---|---|
-| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `print_sheet`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
+| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
 | `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |
@@ -104,17 +104,8 @@ Save As opens owned by the app window, in front of it. On macOS the menu bar kee
 takes Cmd+C, Cmd+V and Cmd+Z through it) and Window. The first window opens at 1440 × 900, or
 smaller on a smaller screen, so its edges never start off-screen.
 
-Print on Linux opens the system print dialog on the paper picked in the Print drawer, and every
-slide prints whole, with real text. WebKitGTK does not make that easy (2.52, 2026-12-13): it
-prints on the paper its dialog starts with (A4 or Letter by locale) and ignores CSS `@page`
-size and margin, prints a landscape page setup blank, runs slides together across flex items,
-and paints any CSS filter solid black. So, before `print()`, the page tells the app the
-drawer's paper (`preparePrintSheet` in `docs/src/lib/platform.js`, `print_sheet` in
-`src-tauri/src/lib.rs`), and the WebView's `print` signal hands the dialog that paper as a
-custom size in portrait orientation, with the drawer's 9 mm margins. The print CSS for this
-engine (`buildFluidPrintCss`, `docs/src/components/studio/print-sheet-fluid.mjs`) sizes each slide to the page
-width and re-anchors the slide's own 1% to that box, so a person who picks another paper in the
-dialog still gets every slide whole; it also drops CSS filters. Windows and macOS keep the zoom
-print, which their engines honor. The drawer's 2-up, 4-up and notes handouts are built as a PDF
-and open in the system PDF viewer on every OS (`openPdf`, `open_pdf`, which opens PDFs only and
-writes to the app's own cache folder), because the app opens no browser tabs.
+Print builds the designed PDF for every layout (1-up, 2-up and 4-up, with or without handout notes, on the
+handout grid) and opens it in the system PDF viewer on every OS (`openPdf`, `open_pdf`, which opens PDFs only and
+writes to the app's own cache folder), because the app opens no browser tabs; Print lives in the viewer. The owner
+chose this on 2026-12-15 over printing an HTML page through the engine's dialog, which WebKitGTK cannot paginate
+(see `engineering/gotchas/browser-engine.md`, "The Linux desktop app prints a 16:9 deck cropped on A4").

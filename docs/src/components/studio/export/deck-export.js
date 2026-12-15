@@ -2252,6 +2252,11 @@ function handoutFaceStacks(section) {
 	};
 }
 
+/** The print's shape from the drawer's options: 1, 2 or 4 slides a sheet (1 unless 2 or 4), notes on unless turned off. */
+function printShape(opts) {
+	return { nup: opts?.nup === 2 || opts?.nup === 4 ? opts.nup : 1, notes: opts?.notes !== false };
+}
+
 /**
  * The printed handout as a Blob: the deck's own vector pages placed on the handout grid with each slide's `@handout` words as
  * real text in the deck's faces (handout-layout.mjs, handout-pdf.mjs; engineering/decisions/2026-12-14-printed-handout.md).
@@ -2320,8 +2325,7 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 			// The writer ends every chain in a standard face, so a deck whose faces cannot be read still prints its words.
 			embedded[role] = chain;
 		}
-		const nup = opts?.nup === 2 || opts?.nup === 4 ? opts.nup : 1;
-		const notes = opts?.notes !== false;
+		const { nup, notes } = printShape(opts);
 		const sheet = handoutPrintSheet(w, h, { paper: opts?.paper, orientation: opts?.orientation, nup, notes });
 		const bytes = await writeHandoutPdf({
 			pdfLib, fontkit, deckPdf, slides, geom: { w, h }, faces: embedded, colors, deckTitle, nup, notes,
