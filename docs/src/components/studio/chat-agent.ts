@@ -222,7 +222,7 @@ export async function chatAgent(model: MastroModel, history: ChatTurn[], source:
 		finishes: finishNames,
 		renderSlide: seesPictures ? renderer : undefined,
 		// The raw words, not the decorated turn: the toldNote and the compaction prefix name the deck, which the guard reads as a veto.
-		lastUserMessage: opts?.userText ?? '',
+		lastUserMessage: opts?.userText,
 		openFeedback,
 	});
 	const systemTokens = estTokens(staticPrefix) + estTokens(dynamicTail);

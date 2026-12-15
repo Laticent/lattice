@@ -13812,6 +13812,21 @@ function checkUseCaseValidators(errors, { root = ROOT } = {}) {
   }
 }
 
+/**
+ * A use case's kernel is pure (use-case-layer.md §5.1): every import is a relative path that stays under lib/, so it
+ * cannot pull in node:fs, the network or the Studio. Text matching, deliberately: a kernel is a small file and runs in
+ * every host.
+ */
+function checkKernelPurity(errors, kernelFile, root) {
+  const src = readCssSource(kernelFile);
+  const rel = path.relative(root, kernelFile);
+  for (const [, spec] of src.matchAll(/^\s*(?:import|export)\b[^'";]*?['"]([^'"]+)['"]/gm)) {
+    const inLib = (spec.startsWith('./') || spec.startsWith('../')) && path.resolve(path.dirname(kernelFile), spec).startsWith(path.join(root, 'lib') + path.sep);
+    if (!inLib) errors.push(`${rel}: imports "${spec}". A kernel is pure (use-case-layer.md §5.1): import only relative modules under lib/.`);
+  }
+  if (/\bimport\s*\(/.test(src)) errors.push(`${rel}: a dynamic import. A kernel is pure (use-case-layer.md §5.1): import statically, relative modules under lib/ only.`);
+}
+
 function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY_USE_CASES } = {}) {
   const dir = path.join(root, 'lib', 'use-cases');
   if (!fs.existsSync(dir)) return;
@@ -13842,16 +13857,7 @@ function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY
     // A new use case is a manifest PLUS a pure kernel (§2, §5.1), not a handler in a host's closure.
     const kernelFile = path.join(dir, ent.name, `${ent.name}.kernel.mjs`);
     if (!fs.existsSync(kernelFile)) errors.push(`${rel}: a new use case ships its kernel beside it, ${ent.name}/${ent.name}.kernel.mjs (use-case-layer.md §5.1); a handler inside a host is legacy only.`);
-    else {
-      // Pure means no reach outside lib/ (§5.1): every import is a relative path, so a kernel cannot pull in
-      // node:fs, the network or the Studio. Text matching, deliberately: a kernel is a small file and runs in every host.
-      const src = readCssSource(kernelFile);
-      for (const [, spec] of src.matchAll(/^\s*(?:import|export)\b[^'";]*?['"]([^'"]+)['"]/gm)) {
-        const inLib = (spec.startsWith('./') || spec.startsWith('../')) && path.resolve(path.dirname(kernelFile), spec).startsWith(path.join(root, 'lib') + path.sep);
-        if (!inLib) errors.push(`${path.relative(root, kernelFile)}: imports "${spec}". A kernel is pure (use-case-layer.md §5.1): import only relative modules under lib/.`);
-      }
-      if (/\bimport\s*\(/.test(src)) errors.push(`${path.relative(root, kernelFile)}: a dynamic import. A kernel is pure (use-case-layer.md §5.1): import statically, relative modules under lib/ only.`);
-    }
+    else checkKernelPurity(errors, kernelFile, root);
     for (const [host, text] of Object.entries(m.describe || {})) {
       if (typeof text === 'string' && text.length > USE_CASE_DESCRIBE_MAX) errors.push(`${rel}: describe.${host} is ${text.length} characters; keep it to ${USE_CASE_DESCRIBE_MAX}, with when to use it and when not.`);
     }

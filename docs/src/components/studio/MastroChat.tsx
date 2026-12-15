@@ -312,6 +312,12 @@ function raiseTurnNotice(deck: string, seq: number, kind: ChatNotice['kind'], te
 	raiseNotice(deck, kind, text);
 }
 
+/** What the person typed in the last turn, before any note the Studio adds for the model (`ChatOptions.userText`). */
+function lastUserText(history: readonly { role: string; content: string }[]): string {
+	const last = history.at(-1);
+	return last?.role === 'user' ? last.content : '';
+}
+
 /** Test seam. Module state outlives a `render()`, so a suite that never cleared this would
  *  carry one case's failure into the next. Not used by the app. */
 export function __clearPendingNotices() {
@@ -689,7 +695,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 					if (mountedRef.current) thoughtStore.current.set({ deck: sendDeckId, text: thoughtBuf.current.replace(/\s+/g, ' ').trim().slice(-200) });
 				}, 250);
 			};
-			const out = await chatComplete(turns, source, refDoc.docs, { onToken, onActivity, onReasoning, signal: controller.signal, mode: sendMode, constrainFacts: factsLocked, grounding: groundingRef.current, ...(seen.length ? { photos: seen } : {}), ...(clips.length ? { videos: clips } : {}), userText: history[lastIdx]?.role === 'user' ? history[lastIdx].content : '' });
+			const out = await chatComplete(turns, source, refDoc.docs, { onToken, onActivity, onReasoning, signal: controller.signal, mode: sendMode, constrainFacts: factsLocked, grounding: groundingRef.current, ...(seen.length ? { photos: seen } : {}), ...(clips.length ? { videos: clips } : {}), userText: lastUserText(history) });
 			if (out.status === 'offline') {
 				raiseTurnNotice(sendDeckId, turnSeq, 'offline', offlineNotice(out.readiness));
 				// The author has to connect a model (no key, none chosen, not loaded): their message waits, and is answered
