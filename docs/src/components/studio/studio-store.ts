@@ -564,7 +564,7 @@ function writeBootCache(id: string): void {
 	if (left || cached)
 		toIo((m) => {
 			if (left) m.keepIfSaving(left);
-			if (cached) m.bootCacheNames(id);
+			if (cached && text != null) m.bootCacheNames(id, text, base);
 		});
 }
 function markVault(id: string, on: boolean): void {

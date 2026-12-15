@@ -476,6 +476,10 @@ describe('load order (the red team\'s finding 1)', () => {
 	});
 });
 
+/** One turn of the event loop: the shelf module is already loaded, so the store's hand-off to it has run. */
+async function handOff(): Promise<void> {
+	await new Promise((r) => setTimeout(r, 0)); // flaky-ok: waits for a hand-off, not for a time
+}
 /** The decks moved into the vault, on deck A: returns the vault's own write, for a test that stubs it. */
 async function vaultOnDeckA(ready?: () => void): Promise<VaultHandle['write']> {
 	seedLegacy();
@@ -503,8 +507,7 @@ describe('the boot cache after a cut-off save', () => {
 		saveActiveDeck('deck-a', 0); // back to deck A, where the person deletes the line again
 		saveSource('deck-a', deckA, { fromShell: true });
 		await expect.poll(() => JSON.parse(mem.get(BOOT_SRC_LS) as string).text).toBe(deckA);
-		// The cache on deck A holds the newer text, so this tab's copy of A goes.
-		await expect.poll(() => mem.get(UNSAVED_LS)).toBeUndefined();
+		await handOff(); // the cache on deck A holds the newer text, and this tab's copy of A takes it
 		const cache = mem.get(BOOT_SRC_LS) as string;
 		reload();
 		mem.set(BOOT_SRC_LS, cache);
@@ -537,6 +540,44 @@ describe('the boot cache after a cut-off save', () => {
 		await decksReady();
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(s1);
+	});
+	it('keeps the copy after a switch back while its save is in flight, so another tab rewriting the boot cache loses nothing', async () => {
+		await keptBySwitch(); // A's save still hangs
+		saveActiveDeck('deck-a', 0); // back to deck A: the boot cache holds the edit
+		await handOff();
+		mem.set(BOOT_SRC_LS, JSON.stringify({ id: 'deck-b', text: deckB })); // a second tab, on deck B, rewrites the shared cache
+		reload(); // this tab reloads before its save lands
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- typed, then switched\n`);
+	});
+	it('does not replay a copy over another tab edit that an earlier save merged in', async () => {
+		await vaultOnDeckA();
+		const dv = (await (await import('./deck-shelf-io')).shelfEngine()) as DeckVault;
+		const realSave = dv.save.bind(dv);
+		let release!: () => void;
+		const gate = new Promise<void>((r) => {
+			release = r;
+		});
+		let calls = 0;
+		dv.save = (async (id: string, b: string, n: string) => {
+			calls++;
+			if (calls > 1) return new Promise(() => {}); // the switch's save: cut off by the reload
+			await gate;
+			return realSave(id, b, n);
+		}) as never;
+		saveSource('deck-a', `${deckA}- first\n`, { fromShell: true });
+		saveSource('deck-a', `${deckA}- first\n- second\n`, { fromShell: true });
+		saveActiveDeck('deck-b', 0);
+		await expect.poll(() => mem.get(UNSAVED_LS)).toBeTruthy();
+		await new DeckVault({ vault, slot: 7 }).save('deck-a', deckA, `- X\n${deckA}`); // another tab's edit lands first
+		release();
+		await expect.poll(() => calls).toBe(2); // the first save has landed, merged with the other tab's edit
+		dv.save = realSave as never;
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toContain('- X\n');
 	});
 	it('saves the cached text again when the vault still holds its base', async () => {
 		// The vault write never runs: the tab closes first.

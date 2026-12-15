@@ -107,12 +107,16 @@ export function keepIfSaving(left: { id: string; text: string; base?: string }):
 function mine(k: Kept): boolean {
 	return tabLock !== undefined && k.by === (tabLock ?? undefined);
 }
-/** This tab wrote the boot cache for `id`: it holds the newer text, so this tab's own copy of `id` is not needed. Left
- *  in place, it would replay over a line the person deleted after coming back to the deck (the checker's finding A). */
-export function bootCacheNames(id: string): void {
+/** This tab wrote the boot cache for `id` with `text` over `base`: it holds the newer text, so this tab's own copy of
+ *  `id` takes it. Left as it was, the copy would replay over a line the person deleted after coming back to the deck (the
+ *  checker's finding A). Every tab shares the cache, so while a save of `id` is in flight the copy stays, with the
+ *  cache's text, in case another tab overwrites the cache before it lands (finding N1); with none in flight it goes. */
+export function bootCacheNames(id: string, text: string, base?: string): void {
 	const all = readUnsaved();
-	if (!all[id] || !mine(all[id])) return;
-	delete all[id];
+	const k = all[id];
+	if (!k || !mine(k)) return;
+	if (chains.has(id)) all[id] = { ...k, text, base, seq: lastSeq.get(id) };
+	else delete all[id];
 	writeUnsaved(all);
 }
 /** Save number `n` of `id` with `source` landed as `merged`. A kept copy of that text is in the vault now. So is this
@@ -124,7 +128,9 @@ function landedKept(id: string, source: string, merged: string, n: number): void
 	const k = all[id];
 	if (!k || (k.text !== source && !mine(k))) return;
 	if (k.text === source || k.seq == null || n >= k.seq) delete all[id];
-	else all[id] = { ...k, base: shelfOf().fnv(merged) };
+	// Only onto a save that landed as sent: one that merged another tab's edit would have the replay erase it (N3).
+	else if (merged === source) all[id] = { ...k, base: shelfOf().fnv(merged) };
+	else delete all[id];
 	writeUnsaved(all);
 }
 
