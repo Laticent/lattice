@@ -72,3 +72,12 @@ with no metadata). Whether the merge queue takes a PR this workflow arms is unve
 
 Whether the `"*"` major `ignore` also suppresses a security update whose only fix is a major. If it does, that fix
 still raises a Dependabot alert, and the security desk takes it from there. Check on the first such alert.
+
+## 6. After merge (2026-12-15)
+
+- The first manual dry run stopped at "the AUTOMATION_PAT secret is not set": the job was not in the
+  `automation` environment that holds the token. #4254 added `environment: automation`; the next dry run on
+  `main` read the token and would have armed #4233 (the root patch group).
+- The workflow's own schedule (`23 */4 * * *`) made no run in its first 5 slots, while other scheduled
+  workflows fired. The owner picked starting it from the backlog nightly, which is proven to fire daily.
+

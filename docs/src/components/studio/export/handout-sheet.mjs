@@ -16,3 +16,12 @@ export function resolveHandoutSheet(gw, gh, opts) {
 		orientation: o.orientation === 'landscape' || o.orientation === 'portrait' ? o.orientation : 'portrait',
 	});
 }
+
+// The paper for any print on the handout grid. With notes: the handout's (Auto = Letter portrait), and 4-up always portrait,
+// since a landscape 4-up row leaves the notes about 28 characters wide (the owner's pick, 2026-12-14: "4-up with notes in
+// portrait only"). Without notes: the deck's own least-wasteful sheet, as the slide-per-page print always chose.
+export function handoutPrintSheet(gw, gh, opts) {
+	const o = opts || {};
+	if (o.notes === false) return resolvePrintSheet(gw, gh, { paper: o.paper, orientation: o.orientation });
+	return resolveHandoutSheet(gw, gh, o.nup === 4 ? { ...o, orientation: 'portrait' } : o);
+}

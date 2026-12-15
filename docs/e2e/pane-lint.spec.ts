@@ -48,7 +48,7 @@ const PANES_DECK = [
 	'',
 ].join('\n');
 
-test('the editor says a panes slide will re-orient, and underlines a pane past its budget', async ({ page }) => {
+test('@smoke the editor says a panes slide will re-orient, and underlines a pane past its budget', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, PANES_DECK);
 	await expect(page.locator('.cm-lintRange-info').filter({ hasText: 'pane=code' }).first()).toBeVisible({ timeout: 15_000 });

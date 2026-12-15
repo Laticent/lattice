@@ -39,7 +39,11 @@ export function sharedVault(): Promise<BrowserVault | null> {
 		.catch((err) => {
 			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.
-			if (codeOf(err) !== 'unavailable') vaultP = null;
+			// A real failure is said: a tab without its vault keeps its decks apart from the other tabs' (#4252).
+			if (codeOf(err) !== 'unavailable') {
+				console.warn('lattice: the storage vault did not open', (err as Error)?.name, (err as Error)?.message ?? err);
+				vaultP = null;
+			}
 			return null;
 		});
 	return vaultP;

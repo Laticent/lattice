@@ -466,3 +466,24 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   120 of 120 under load afterwards.
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
+
+## The Linux desktop app prints a 16:9 deck cropped on A4
+
+- **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
+  comes out on A4 or Letter portrait with both sides of every slide cut off, slides run together across pages,
+  and dark slides print with a black backdrop and a white corner on page 1.
+- **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
+  `@page` size and margin, prints a landscape GTK page setup as blank pages, does not break pages between flex or
+  grid items, and paints any CSS-filtered box solid black (the finish's blurred clear layer). Two traps for a fix:
+  a `print` signal handler that calls `print()` itself prints the main frame, not the iframe that asked (only the
+  default handler prints that frame); and the slide's own 1% (`--_sec-1cqi`) is a pixel stamp for the screen
+  box, so a slide resized for paper keeps screen-sized type.
+- **Fix:** the Print drawer no longer prints an HTML page in the app. Every layout builds the designed PDF (the
+  handout grid, `buildHandoutPdf`) and opens it in the system PDF viewer (`openPdf`), whose own print path
+  paginates correctly (owner, 2026-12-15). #4138 first tried a paper hand-off to the GTK dialog with fluid print
+  CSS; it printed whole slides but not the designed page, and was removed. To drive the app in this container:
+  `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver HTTP on port 4444 with
+  `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with a WebDriver element
+  click and wait until their spinners are gone.
+- **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
+  print could open the dialog directly again.

@@ -105,7 +105,7 @@ import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
-import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, SLIDE_SEP, type SlideAt } from './deck-ops';
+import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { deckHitsFor } from './deck-search-palette';
@@ -565,6 +565,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				if (v && Array.isArray(v.modifierGroups) && v.modifierGroups.length) setCompletionVocab(v as CompletionVocab);
 			})
 			.catch(() => {});
+	}, []);
+	// The desktop app asks its release feed for a newer version once per launch, after the first render has settled.
+	// The prompt loads on demand, so the website never carries it. The Tauri global is read here, not through
+	// lib/host.js `isDesktop`, which would put host.js in the Studio's eager bundle (+120 B gz, measured on #4138; the
+	// same choice as `playsEmbeddedVideo` in video-overlay.js).
+	React.useEffect(() => {
+		if (!(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) return;
+		const timer = window.setTimeout(() => {
+			import('@/lib/desktop-update.js').then((m) => m.offerUpdate()).catch(() => {});
+		}, 8000);
+		return () => window.clearTimeout(timer);
 	}, []);
 	React.useEffect(() => {
 		if (components.length || !catalogUrl || catalogAttempt > 3) return;
@@ -4277,6 +4288,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// one. The action list is built further down (it closes over handlers declared later), so the
 	// hook reads it through a ref that render keeps current.
 	const commandsRef = React.useRef<StudioCommand[]>([]);
+	// The chat's `/` menu reads the same list (SlashMenu.tsx), through the same ref: a stable getter, so the chat does
+	// not re-render for it.
+	const chatCommands = React.useCallback(() => commandsRef.current, []);
 	const { lessonActive, startLesson, warmLessons } = useStudioLesson(rootRef, {
 		get commands() {
 			return commandsRef.current;
@@ -7354,7 +7368,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
 		<PanelLoader panel={chatPanel} shell={(body) => <ChatShell aiReady={ai.ready} deckId={deck.id}>{body}</ChatShell>}>
-			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} />}
+			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} commands={chatCommands} />}
 		</PanelLoader>
 	);
 

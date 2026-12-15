@@ -46,7 +46,11 @@ test('the script stamps desktop/package.json, which tauri.conf.json reads', () =
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-version-'));
 	try {
 		fs.mkdirSync(path.join(dir, 'scripts'));
+		fs.mkdirSync(path.join(dir, 'src-tauri'));
 		fs.copyFileSync(SCRIPT, path.join(dir, 'scripts', 'version.mjs'));
+		const conf = path.join(dir, 'src-tauri', 'tauri.conf.json');
+		const withKey = (pubkey) => fs.writeFileSync(conf, JSON.stringify({ plugins: { updater: { pubkey } } }));
+		withKey('dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk=');
 		const pkg = path.join(dir, 'package.json');
 		fs.writeFileSync(pkg, '{\n  "name": "x",\n  "version": "0.1.0",\n  "private": true\n}\n');
 		const run = (...args) => execFileSync(process.execPath, [path.join(dir, 'scripts', 'version.mjs'), ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GITHUB_REF_NAME: '' } });
@@ -59,6 +63,13 @@ test('the script stamps desktop/package.json, which tauri.conf.json reads', () =
 		assert.equal(JSON.parse(fs.readFileSync(pkg, 'utf8')).version, '1.4.2', 'a refused tag writes nothing');
 		execFileSync(process.execPath, [path.join(dir, 'scripts', 'version.mjs')], { stdio: 'pipe', env: { ...process.env, GITHUB_REF_NAME: 'lattice-studio-desktop-v1.5.0' } });
 		assert.equal(JSON.parse(fs.readFileSync(pkg, 'utf8')).version, '1.5.0', 'GITHUB_REF_NAME is the tag in CI');
+
+		// A release never starts with the placeholder key: its installs could not verify an update.
+		withKey('OWNER_PUBLIC_KEY_PENDING');
+		assert.throws(() => run('lattice-studio-desktop-v1.5.1'), /placeholder updater key/);
+		assert.equal(JSON.parse(fs.readFileSync(pkg, 'utf8')).version, '1.5.0', 'a refused key writes nothing');
+		run('--check', 'lattice-studio-desktop-v1.5.0');
+		withKey('dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk=');
 
 		// Run through a symlinked path (macOS's /var, a symlinked checkout): it must still stamp,
 		// and still refuse, rather than skip its work and exit 0.
@@ -74,4 +85,13 @@ test('the script stamps desktop/package.json, which tauri.conf.json reads', () =
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test('tauri.conf.json names the fixed release feed, never the repo-wide latest', async () => {
+	// The repo's "latest" GitHub Release is the npm package; the app reads a fixed release.
+	const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/src-tauri/tauri.conf.json'), 'utf8'));
+	assert.deepEqual(conf.plugins.updater.endpoints, ['https://github.com/Laticent/lattice/releases/download/lattice-studio-desktop-latest/latest.json']);
+	const { updaterKeyProblem } = await load();
+	assert.match(updaterKeyProblem({}), /no plugins\.updater\.pubkey/);
+	assert.equal(updaterKeyProblem({ plugins: { updater: { pubkey: 'abc' } } }), null);
 });
