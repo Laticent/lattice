@@ -193,6 +193,16 @@ test('a kernel that throws becomes KERNEL_FAILED for the host to word', async ()
 	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' });
 });
 
+test('a read kernel that returns deck ops is a kernel bug: KERNEL_FAILED, never ops silently dropped', async () => {
+	const { host } = kernelHost({ kernels: { tell_it: () => ({ ok: true, data: { said: 'x' }, ops: [{ op: 'slide.delete' }] }) } });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: 'refused KERNEL_FAILED' });
+});
+
+test('a host outcome that returns an object with no text reads as empty, not a throw', async () => {
+	const { host } = kernelHost({ outcome: () => ({}) });
+	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: true, text: '' });
+});
+
 test('a host with no outcome hook runs no kernel: the use case is UNKNOWN to it', async () => {
 	const { host } = kernelHost({ outcome: null });
 	assert.deepEqual(await dispatch(host, 'tell_it', '{}'), { ok: false, code: 'UNKNOWN', id: 'tell_it' });
