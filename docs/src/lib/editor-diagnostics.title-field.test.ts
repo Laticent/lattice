@@ -40,7 +40,9 @@ describe('titleFieldNode', () => {
 			};
 			return { node, input, type, done, kept, form: node.querySelector('form') as HTMLFormElement };
 		};
-		const tick = () => new Promise((r) => setTimeout(r, 0));
+		// The removal watch is a MutationObserver: its callback is a microtask queued by `remove()`, so one awaited
+		// microtask after the removal is the moment it has run.
+		const tick = () => Promise.resolve();
 		it('a focus moving out of the card keeps the typed title, once', async () => {
 			const { node, type, kept, done } = setup();
 			type('  Customer voice ');
