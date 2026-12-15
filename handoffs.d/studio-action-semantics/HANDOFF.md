@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: action-semantics
 state: working
-updated: 2026-12-15T14:04:56Z
+updated: 2026-12-15T14:07:32Z
 budget: 0 agent runs (Opus)
 goal: "#4205 follows the #4212 Escape rule; re-card"
 waits_on: none
