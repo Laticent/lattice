@@ -9,6 +9,8 @@ replies, issues, PR bodies, changelog fragments, docs, code comments — the
 contract is [engineering/house-style.md](../engineering/house-style.md)
 (HARD RULE #30). The two agree on voice and disagree on shape: a slide title is
 a complete sentence, an issue title is not.
+One exception sits at the end: the words on Studio's own buttons
+([Studio buttons that commit](#studio-buttons-that-commit)).
 
 ## One title per slide, one heading per pane
 
@@ -236,3 +238,19 @@ demonstrate real-deck usage, a different job. These rules bind `manifest.json`
 The mechanical gates live in `test/unit/components/gallery-contract.test.js`
 (the named `VOICE_DEBT` / `VOICE_EXEMPT` ledger) and `validate()` (total
 `variantDocs` coverage of `variants[]`).
+
+## Studio buttons that commit
+
+One rule for the words on Studio's own buttons, outside the slide (owner, 2026-12-14; the audit and its sources are in
+[`2026-12-14-studio-action-semantics.md`](../engineering/decisions/2026-12-14-studio-action-semantics.md)):
+
+> If Undo can take it back, apply it live and close with **Done**; a tap outside does the same. Escape cancels: in a
+> panel it takes back everything since the panel opened, as one step, and the note "Changes discarded." offers **Undo**;
+> in a field you edit in place, a line of slide text or a title, it puts the old text back. If it writes where Undo
+> cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form keeps what you typed
+> as a draft ("Unsaved draft from 3:42", with **Discard**), and nothing asks "Discard changes?"; a secret is never kept.
+> An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with **Undo** on the toast;
+> only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
+
+Escape revised by the owner (#4212). What Back does on a phone is still open. The
+[Pentimento page](../docs/src/content/docs/pentimento.md) tells readers the same rule.
