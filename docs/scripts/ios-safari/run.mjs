@@ -1594,7 +1594,8 @@ async function runJourneysProbe(id) {
 	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
 	const opened = await stage('', () => studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe'));
 	if (!opened.ok) return done(opened.ua, opened.width);
-	if (!(await stage('', () => run('latticeJourneysPdf()'))).ok) return done(opened.ua, opened.width);
+	// A red stage does not stop the rest: a weekly run reports every journey, not only the first that failed.
+	await stage('', () => run('latticeJourneysPdf()'));
 	// Two tabs BEFORE full storage, so the refused-save stubs can never touch this tab's state first. Tab B stays open
 	// until tab A shows its sentence (as typed-text-invariant.spec.ts does), so it is never closed mid-save.
 	const home = await wd('GET', `/session/${id}/window`);

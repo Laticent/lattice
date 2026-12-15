@@ -753,7 +753,8 @@ if (process.env.PROBE === 'journeys') {
 	report('iPhone-sized', 'journeys-probe.js', opened);
 	const pdf = opened.ok ? await page.evaluate(() => globalThis.latticeJourneysPdf()) : { ok: false, steps: [] };
 	if (opened.ok) report('iPhone-sized', 'journeys-probe.js PDF', pdf);
-	if (pdf.ok) {
+	// A red PDF stage does not stop the rest, as in run.mjs.
+	if (opened.ok) {
 		const tab = await open();
 		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), opened.deck);
 		report('iPhone-sized', 'journeys-probe.js second tab', second);
