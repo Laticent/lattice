@@ -7,8 +7,8 @@
 // ONLY when the user clicks Print or Download, never on a config change. The live
 // preview is cheap engine HTML (re-rendered only on a color change; paper/orientation
 // just re-fit the same render via CSS), so flipping paper/orientation/color is free.
-// A built PDF is cached by (render, paper, orientation), so a second Print/Download with
-// the same settings reuses it instead of re-rasterizing.
+// A built PDF is cached by (render, paper, orientation, layout, notes, file name), so a second
+// Print/Download with the same settings reuses it instead of building it again.
 //
 // PRINT IS PLATFORM-BEST:
 //   · DESKTOP honors CSS `@page`, so Print prints the crisp VECTOR deck through a hidden
