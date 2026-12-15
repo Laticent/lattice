@@ -7,7 +7,9 @@
  * land together or not at all. The device id lives in `meta`, never in `entries`, so nothing built from
  * the vault's files (a backup) can carry it.
  */
+
 import { dueInTrash, holds, type IndexStore, type Plan } from './backing';
+import { openVaultDb } from './idb-open';
 import { type JournalRecord, type Rec, VaultError } from './types';
 
 export const VAULT_DB = 'lattice-vault';
@@ -39,25 +41,22 @@ export function idbIndex(name: string = VAULT_DB, idb: IDBFactory = indexedDB): 
 	let closed = false;
 	const db = () => {
 		if (closed) return Promise.reject(new VaultError('unavailable', 'vault: the index is closed'));
-		dbp ??= new Promise<IDBDatabase>((resolve, reject) => {
-			const open = idb.open(name, 1);
-			open.onupgradeneeded = () => {
-				const d = open.result;
+		dbp ??= openVaultDb(
+			idb,
+			name,
+			(d) => {
 				d.createObjectStore(ENTRIES, { keyPath: 'path' }).createIndex(BY_SHA, 'sha256', { unique: false });
 				d.createObjectStore(JOURNAL, { keyPath: 'seq', autoIncrement: true });
 				d.createObjectStore(META);
+			},
+			'index',
+		).then((d) => {
+			// Another tab deleting or upgrading the database must not hang behind this connection.
+			d.onversionchange = () => {
+				d.close();
+				dbp = null;
 			};
-			open.onsuccess = () => {
-				const d = open.result;
-				// Another tab deleting or upgrading the database must not hang behind this connection.
-				d.onversionchange = () => {
-					d.close();
-					dbp = null;
-				};
-				resolve(d);
-			};
-			open.onerror = () => reject(open.error);
-			open.onblocked = () => reject(new VaultError('unavailable', 'vault: the index is blocked by another tab'));
+			return d;
 		});
 		dbp.catch(() => {
 			dbp = null;
