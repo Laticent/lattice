@@ -38,3 +38,24 @@ test('the frame is sandboxed to scripts alone: no player reaches this page or an
 test('no view to hand over is an error, never an empty page', () => {
   assert.throws(() => handOverHtml({ title: 't', lenses: [] }), /no lens/);
 });
+
+test('the View bar takes each player\'s own light or dark, never the device\'s alone (the iPhone dark-mode clash)', () => {
+  const { colorSchemeOf } = require('../../../lib/export/lens-handover.js');
+  assert.equal(colorSchemeOf('<html lang="en" data-lp-scheme="light">'), 'light');
+  assert.equal(colorSchemeOf('<html lang="en" data-lp-scheme="dark" data-lp-deck-mode="dark">'), 'dark');
+  assert.equal(colorSchemeOf('<html data-lp-scheme="system">'), 'light dark');
+  assert.equal(colorSchemeOf('<p>no scheme named</p>'), 'light');
+  const two = handOverHtml({
+    title: 't',
+    lenses: [
+      { id: 'a', label: 'A', html: '<html data-lp-scheme="light"></html>' },
+      { id: 'b', label: 'B', html: '<html data-lp-scheme="dark"></html>' },
+    ],
+  });
+  // The page itself is light until a view says otherwise: a device in dark mode alone must not turn it dark.
+  assert.match(two, /:root\{color-scheme:light\}/);
+  assert.doesNotMatch(two, /color-scheme:light dark/);
+  const schemes = /<script type="application\/json" id="lh-schemes">([^<]*)<\/script>/.exec(two);
+  assert.deepEqual(JSON.parse(schemes[1]), ['light', 'dark']);
+  assert.match(two, /document\.documentElement\.style\.colorScheme=schemes\[i\]/);
+});
