@@ -150,9 +150,7 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 	};
 
 	const fieldProps = {
-		'aria-autocomplete': 'list' as const,
-		'aria-controls': open ? listId : undefined,
-		'aria-activedescendant': open && current ? `${listId}-${current.slash}` : undefined,
+		...fieldAria(open, listId, current),
 		onFocus: () => setFocused(true),
 		onBlur: () => {
 			setFocused(false);
@@ -162,12 +160,28 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 
 	const menu = open ? <SlashList id={listId} items={items} active={current} query={query} unknown={unknown} onPick={pick} onHover={(i) => setActive(i)} /> : null;
 
-	const button = (
+	const button = <SlashButton open={open} listId={listId} onToggle={toggle} />;
+
+	return { open, onKeyDown, resolve, fieldProps, menu, button };
+}
+
+/** The field's side of the listbox pattern: which list it drives and which row is current. */
+function fieldAria(open: boolean, listId: string, current: SlashItem | undefined) {
+	return {
+		'aria-autocomplete': 'list' as const,
+		'aria-controls': open ? listId : undefined,
+		'aria-activedescendant': open && current ? `${listId}-${current.slash}` : undefined,
+	};
+}
+
+/** The composer bar's `/` button: opens the same menu as typing `/`, at every width. */
+function SlashButton({ open, listId, onToggle }: { open: boolean; listId: string; onToggle: () => void }) {
+	return (
 		<button
 			type="button"
 			// Keep the caret where it is: the menu filters from the field, and a tap must not close the keyboard.
 			onMouseDown={(e) => e.preventDefault()}
-			onClick={toggle}
+			onClick={onToggle}
 			aria-label="Actions"
 			aria-expanded={open}
 			aria-controls={open ? listId : undefined}
@@ -177,8 +191,6 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 			<Slash className="size-3.5" />
 		</button>
 	);
-
-	return { open, onKeyDown, resolve, fieldProps, menu, button };
 }
 
 const ROW = 'flex min-h-9 w-full cursor-default items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px]';
