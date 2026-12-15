@@ -6,9 +6,9 @@ pr: 4242
 role: worker
 desk: none
 tags: []
-line: closing-qr-rail-1797293659
+line: closing-qr
 state: working
-updated: 2026-12-15T04:11:08Z
+updated: 2026-12-15T04:13:48Z
 budget: 3 agent runs (Opus)
 goal: one QR placement contract (the dock) for closing and divider, all of plan A in
 waits_on: owner sign-off on the 4-module quiet zone renders
@@ -27,8 +27,8 @@ Local evidence run (test:integration:pr, venue --strict, regress) in progress; t
 ## Next steps, in order
 1. **P1 · Finish the evidence run and post the card**
    - why: HARD RULE #28, the merge ask needs a graded card on the PR
-   - where: .scratch/qr-audit/ev-*.log; engineering/workflow/pre-merge-card.md
-   - done when: card posted on #4242 and `card ready #4242 <sha>` sent to the command center
+   - where: workflow/pre-merge-card.md
+   - done when: card on #4242, card ready sent
    - evidence: integration, venue --strict and regress logs green
    - verify: npm run queue:precheck exits 0
 
