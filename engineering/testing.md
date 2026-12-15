@@ -102,6 +102,15 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
 
+**Invariants, not only paths.** A path test checks that one action works ("delete works"). An invariant test
+checks a promise holds whatever the person does next. `docs/e2e/typed-text-invariant.spec.ts` holds the first one,
+*typed text is never lost*: it types a sentence, waits until the vault holds it, does one risky thing (reload, delete
+another deck, delete the open deck, switch decks before the save lands, edit in a second tab, run out of storage),
+then checks the sentence is in its deck after a reload and that every other deck's file in the vault has the same
+SHA-256 as before. It runs on the shipped store (the storage vault, in a persistent profile from
+`docs/e2e/vault-profile.ts`), tagged `@smoke` and `@phone-smoke`. A new way to lose work gets a test there, not a
+new spec of its own.
+
 **What it proves.** The built product behaves on a real engine, at a real viewport, on a real OS.
 
 **Fidelity gaps.**
