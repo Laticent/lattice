@@ -157,10 +157,10 @@ section.closing.qr:where([data-family="tall"], [data-family="strip"], [data-fami
   padding-top: var(--sp-md);
   padding-bottom: var(--_qr-keep);
 }
-section.closing.qr:is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
+section.closing.qr:has(> .qr-figure):is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))) {
   padding-bottom: 0;
 }
-section.closing.qr:is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
+section.closing.qr:has(> .qr-figure):is(.cover-stage, .cover-poster):where([data-family="tall"], [data-family="strip"], [data-family="square"]) > :nth-last-child(1 of h1, h2, ul, ol, p:not(:has(> code:only-child):not(:where([data-prose])))):is(h1, h2) {
   padding-bottom: var(--sp-sm);
 }
 /* A qr closing is safe-centered on every canvas, so copy that runs long grows down, never up into the
