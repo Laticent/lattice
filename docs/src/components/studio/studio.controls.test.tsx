@@ -194,15 +194,16 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(editor);
 		await user.paste(`<!-- @meta{layout=title} -->\n\n# ${long}\n\nbody`);
 
-		// The prompt is prefilled with the whole heading, not the 60-char display title.
-		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => `${long} II`);
+		// The inline field is prefilled with the whole heading, not the 60-char display title.
 		await user.click(screen.getByRole('button', { name: new RegExp(long.slice(0, 40)) }));
 		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
-		expect(prompt).toHaveBeenCalledWith(expect.any(String), long);
+		const field = (await screen.findByRole('textbox', { name: 'Deck name' })) as HTMLInputElement;
+		expect(field.value).toBe(long);
+		await user.clear(field);
+		await user.type(field, `${long} II{Enter}`);
 
 		// …and the deck's own heading carries the full new title — nothing lost off the end.
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toContain(`# ${long} II`));
-		prompt.mockRestore();
 	});
 
 	it('the pre-paint MIRROR carries the override — driven through the real save path, not hand-fed', async () => {
@@ -314,18 +315,20 @@ describe('Studio — every top-bar control responds', () => {
 
 		// The switcher trigger carries the override, not the cover heading.
 		const trigger = await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ });
-		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => 'Board pack — Q4 FY26 (v3)');
 		await user.click(trigger);
 		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
-		// Prefilled with the RAW override, and the prompt says what it is about to rewrite.
-		expect(prompt).toHaveBeenCalledWith(expect.stringMatching(/front matter/), 'Board pack — Q4 FY26 (final)');
+		// Prefilled with the RAW override, and the field says what it is about to rewrite.
+		const field = (await screen.findByRole('textbox', { name: 'Deck name' })) as HTMLInputElement;
+		expect(field.value).toBe('Board pack — Q4 FY26 (final)');
+		expect(field.getAttribute('title')).toMatch(/front matter/);
+		await user.clear(field);
+		await user.type(field, 'Board pack — Q4 FY26 (v3){Enter}');
 
 		await waitFor(() => {
 			const src = screen.getByLabelText('Deck source').textContent ?? '';
 			expect(src).toContain('title: "Board pack — Q4 FY26 (v3)"');
 			expect(src).toContain('# Q4'); // the cover slide is untouched
 		});
-		prompt.mockRestore();
 	});
 
 	it('imports a deck from a .md file (title from its heading)', async () => {

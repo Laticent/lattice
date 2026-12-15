@@ -16,6 +16,7 @@ import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 	DropdownMenuSeparator, DropdownMenuTrigger,
@@ -3482,8 +3483,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// goes, so the deck says it in one place (non-destructive to any other author classes).
 	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress Track off' : 'Progress Track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
 
+	// LEAVING A LIVE SESSION ASKS IN THE STUDIO'S OWN DIALOG, with a button named for the act (design/editorial.md §Studio
+	// buttons that commit): it affects other people and cannot be undone. True when the caller may go on now; false when the
+	// question is up, and a yes ends or leaves the session, then runs `retry`, the same action again.
+	const [leaveAsk, setLeaveAsk] = React.useState<{ q: { title: string; body: string; verb: string }; retry: () => void } | null>(null);
+	function mayLeave(retry: () => void): boolean {
+		const q = live.leaveQuestion();
+		if (!q) return true;
+		setLeaveAsk({ q, retry });
+		return false;
+	}
 	function loadDeck(d: StudioDeck) {
-		if (d.id !== deck.id && !live.mayLeaveDeck()) return;
+		if (d.id !== deck.id && !mayLeave(() => loadDeck(d))) return;
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
@@ -3536,7 +3547,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const stripEditableRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
-		if (!live.mayLeaveDeck()) return;
+		if (!mayLeave(() => newDeck())) return;
 		flushActiveDeck();
 		const d = createDeck(undefined, undefined, { blank: true });
 		// Picked from the deck menu, the menu traps the focus while it is open, so it closes in the same commit.
@@ -3569,7 +3580,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// `newDeck` above), so it can close over `notify` without a dep-array TDZ.
 	function createDemoFirstDeck() {
 		// The demo blanks the editor below; while live that would blank the SHARED deck for everyone.
-		if (!live.mayLeaveDeck()) return;
+		if (!mayLeave(() => createDemoFirstDeck())) return;
 		// Flush the deck we're switching away from first (as newDeck/switchDeck do) — a
 		// viewer who clicks "Watch demo" within the 400ms autosave debounce of an edit
 		// would otherwise lose that edit when we switch decks.
@@ -3650,7 +3661,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	function openImportedDeck(rawText: string, title: string, comments?: unknown, alreadyAsked = false, verb = 'Imported'): string | null {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		// `alreadyAsked`: the import funnel asked before it saved the file's photos, so it must not ask twice.
-		if (!alreadyAsked && !live.mayLeaveDeck()) return null;
+		if (!alreadyAsked && !mayLeave(() => openImportedDeck(rawText, title, comments, true, verb))) return null;
 		// THE STUDIO'S DECK-IMPORT LINE-ENDING BOUNDARY, and it belongs HERE — at the funnel —
 		// not in a caller. Deck source reaches this function from every format `deck-import.ts`
 		// reads — a plain `.md`, a `.lattice` zip's `deck.md`, a webpage envelope, the `.lattice`
@@ -3684,7 +3695,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}
 	// THE ONE FUNNEL every imported file reaches (deck-import.ts says which files): the deck
 	// source, the comments a `.lattice` carries, and the saved packages it brought along.
-	async function openLatticeImport({ source: srcIn, title, comments, packages, photos }: LatticeImport) {
+	async function openLatticeImport(imp: LatticeImport) {
+		const { source: srcIn, title, comments, packages, photos } = imp;
 		// The photos a `.lattice` carries go into the Library BEFORE the deck opens, for the reason the
 		// packages do below: a photo that had to take a new name (this Library already holds a different
 		// picture under it) is renamed in the deck's source before the deck exists. `restoreLatticePhotos`
@@ -3693,7 +3705,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		let photoNote: { got: number; refused: { name: string; why: string }[] } | null = null;
 		// Ask about leaving a live session, and notice an empty file, BEFORE anything is saved: a deck that then
 		// does not open must not leave the file's photos in the Library behind a toast saying they were added.
-		if (!live.mayLeaveDeck()) return;
+		if (!mayLeave(() => void openLatticeImport(imp))) return;
 		const willOpen = normalizeSourceText(srcIn).trim().length > 0;
 		if (photos && willOpen) {
 			try {
@@ -3830,16 +3842,31 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// emphasis and everything past the cap from their cover slide the moment they edited
 	// the name. The prompt also NAMES what it is about to rewrite, so a deck whose shelf
 	// name is deliberately not its cover doesn't look like Rename is aimed at the slide.
+	// RENAME IS AN INLINE FIELD (design/editorial.md §Studio buttons that commit): the switcher's title becomes a field
+	// holding that raw title. Enter or a tap elsewhere keeps it, Escape puts the old name back and writes nothing. It was a
+	// browser prompt, whose OK named nothing. The rename writes the deck's text, so Undo takes it back.
+	const [renaming, setRenaming] = React.useState<{ text: string; where: string } | null>(null);
+	const renameDone = React.useRef(false);
 	const renamePrompt = () => {
 		const cur = resolveTitle(source);
 		const where =
 			cur?.from === 'front-matter'
-				? 'Rename deck — this rewrites its title: front matter, not the cover slide'
+				? 'Rewrites the title in the front matter, not the cover slide'
 				: cur
-					? 'Rename deck — this rewrites its title heading'
-					: 'Rename deck';
-		const t = window.prompt(where, cur?.text ?? deckTitle);
-		if (t != null) renameActiveDeck(t);
+					? 'Rewrites the title heading'
+					: 'Names the deck';
+		// The menu closing must not hand focus back to the switcher: the field takes it.
+		keepMenuFocusRef.current = true;
+		renameDone.current = false;
+		setRenaming({ text: cur?.text ?? deckTitle, where });
+	};
+	const finishRename = (keep: boolean, refocus: boolean) => {
+		if (renameDone.current || !renaming) return;
+		renameDone.current = true;
+		const t = renaming.text;
+		setRenaming(null);
+		if (keep) renameActiveDeck(t);
+		if (refocus) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-demo="deck-switcher"]')?.focus());
 	};
 	// A deck delete acts at once and offers Undo (design/editorial.md §Studio buttons that commit): the deck leaves the
 	// list now, and its text, history and photos stay until the Undo window ends (`stageDeckDelete`). Only then does
@@ -3848,7 +3875,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// calls the newest `removeDeck` through this ref, so it sees the deck that is open now.
 	removeDeckRef.current = removeDeck;
 	function removeDeck(id: string) {
-		if (id === deck.id && !live.mayLeaveDeck()) return;
+		if (id === deck.id && !mayLeave(() => removeDeck(id))) return;
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
 		// learns only when the author leaves the deck.
 		const goneName = id === deck.id ? deckTitle : decks.find((d) => d.id === id)?.title;
@@ -9394,7 +9421,55 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    Write-and-up concern — which left a reader with a saved Read posture no route
 				    to their other decks at all, and made the row's left run change SHAPE on every
 				    dial step. */}
-				{deckSwitcher}
+				{renaming ? (
+					<Input
+						autoFocus
+						aria-label="Deck name"
+						aria-description={renaming.where}
+						title={renaming.where}
+						value={renaming.text}
+						onFocus={(e) => e.currentTarget.select()}
+						onChange={(e) => setRenaming({ ...renaming, text: e.target.value })}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter') {
+								e.preventDefault();
+								finishRename(true, true);
+							} else if (e.key === 'Escape') {
+								e.preventDefault();
+								e.stopPropagation();
+								finishRename(false, true);
+							}
+						}}
+						onBlur={() => finishRename(true, false)}
+						className={cn(BAR_CONTROL, 'min-w-0 max-w-[22rem] flex-1 px-2.5 text-sm font-semibold')}
+						data-deck-rename
+					/>
+				) : (
+					deckSwitcher
+				)}
+				<Dialog open={!!leaveAsk} onOpenChange={(o) => { if (!o) setLeaveAsk(null); }}>
+					<DialogContent alert data-live-leave>
+						<DialogHeader>
+							<DialogTitle>{leaveAsk?.q.title}</DialogTitle>
+							<DialogDescription>{leaveAsk?.q.body}</DialogDescription>
+						</DialogHeader>
+						<DialogFooter>
+							<Button variant="outline" onClick={() => setLeaveAsk(null)}>Cancel</Button>
+							<Button
+								variant="destructive"
+								onClick={() => {
+									const ask = leaveAsk;
+									setLeaveAsk(null);
+									if (!ask) return;
+									live.leaveNow();
+									ask.retry();
+								}}
+							>
+								{leaveAsk?.q.verb}
+							</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
 
 				{/* RULE 2 of 3 — deck | dial, closing the identity band. The row's left-to-right
 				    reads as descending scope: which app, which deck, which view of it — and only
