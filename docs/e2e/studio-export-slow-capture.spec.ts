@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { expectNotice, noNotice } from './notices';
 import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
 
 // A SLOW CAPTURE DOCUMENT IS WAITED FOR, NEVER EXPORTED EMPTY.
@@ -16,7 +17,7 @@ const DECK = '---\ntheme: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n---
 // sometimes landed in time: the intermittency the probe saw. 25 s is past every old wait, and well inside the new budget.
 const HOLD_MS = 25_000;
 
-test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone', async ({ page }) => {
+test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(240_000);
 	let held = 0;
 	await page.route('**/lattice-capture-frame.html*', async (route) => {
@@ -34,4 +35,24 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 	expect(held, 'the export loaded the capture shell, so the hold applied').toBeGreaterThan(0);
 	// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
 	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+});
+
+// The other arm: a shell that never answers. The export waits its budget (deck-export.js `CAPTURE_OPEN_BUDGET_MS`), then
+// fails with the real reason, never with "Nothing to export yet", and makes no file.
+test('a PDF export whose capture shell never loads says so and makes no file @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+	test.setTimeout(240_000);
+	let held = 0;
+	// Never continued: the request stays open until the page closes.
+	await page.route('**/lattice-capture-frame.html*', () => { held++; });
+	let downloads = 0;
+	page.on('download', () => { downloads++; });
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	await expect.poll(() => persistedSource(page)).toContain('# Second');
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	await shareExport(page, 'pdf');
+	await expectNotice(page, /The export render did not load/, { timeout: 150_000 });
+	expect(held, 'the export asked for the capture shell').toBeGreaterThan(0);
+	expect(downloads, 'no file was made').toBe(0);
+	expect(await noNotice(page, /Nothing to export yet/), 'not the old message').toBe(true);
 });
