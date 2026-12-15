@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowLeftToLine, ArrowRightToLine, BookMarked, Braces, C
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
+import { OPEN_FEEDBACK_EVENT } from '@/lib/feedback-intent';
 import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
@@ -31,6 +32,7 @@ import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
 import { Switch } from '@/components/ui/switch';
+import { toolbarClass } from '@/components/ui/toolbar';
 import { Tip } from '@/components/ui/tooltip';
 import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout-effect';
 import { type SplitSide, useResizableSplit } from '@/components/ui/use-resizable-split';
@@ -256,6 +258,8 @@ const Foundry = React.lazy(() => {
 // The Plugins tab pulls the plugin grammar and the admission kernel (lib/plugins/host-grammar.mjs);
 // lazy, so they load when the tab is shown rather than in the Studio's startup JavaScript
 // (docs/route-budget.json — eagerly it cost the studio route 7.6 KB gz).
+// The feedback popup's "Attach the error log" (#4243): lib/error-log.ts loads only when someone ticks it.
+const loadErrorLog = () => import('@/lib/error-log').then((m) => m.formatErrorLog(Date.now()));
 const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
 // The Deleted tab of the version-history sheet (the vault's Trash): loaded only when that tab is shown.
 const DeletedList = React.lazy(() => import('./DeletedList'));
@@ -1173,6 +1177,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (!shareOpen) setShareStart('menu');
 	}, [shareOpen]);
 	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+	// What the popup starts from when the chat opens it (`/feedback <text>`); the menu's Send feedback starts it blank.
+	const [feedbackPrefill, setFeedbackPrefill] = React.useState('');
+	React.useEffect(() => {
+		const heard = (e: Event) => {
+			setFeedbackPrefill(String((e as CustomEvent<{ prefill?: string }>).detail?.prefill ?? ''));
+			setFeedbackOpen(true);
+		};
+		addEventListener(OPEN_FEEDBACK_EVENT, heard);
+		return () => removeEventListener(OPEN_FEEDBACK_EVENT, heard);
+	}, []);
 	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
 	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
 	// shows an empty box that then fills in (see `openMenu`).
@@ -8242,7 +8256,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    pre-paint shell came to draw ONE control here against this row's twelve without any
 			    spec noticing (reported on an iPad Air 4). */}
 			{!mobile && (
-			<div ref={editBarRef} data-slot="edit-bar" className="group/editbar flex items-center gap-1 border-b border-border px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+			<div ref={editBarRef} data-slot="edit-bar" className={cn(toolbarClass, 'group/editbar font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground')}>
 				{/* The pane's title IS its mode switch, Compose first (2026-11-10-compose-first.md): the word
 				    `EDIT` that sat here named neither mode and cost the width the two words need. */}
 				<EditModeToggle mode={editMode} onPick={setEditMode} />
@@ -9890,7 +9904,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localComponents={usedLocalComponents} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={setFeedbackOpen} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}

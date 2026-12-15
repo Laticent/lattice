@@ -1136,11 +1136,23 @@ export function createToolbox(opts: {
 		chart_from_data: (a) => chartFromData(a),
 		render_slide: (a) => renderSlide(a.slide),
 	};
+	// THE KERNEL USE CASES' HOST HALF (dispatch.mjs `outcome`): what each kernel's Outcome means in the chat, and its
+	// effect here. The kernel decides nothing about the person; this is where the Studio's own checks live.
+	type Outcome = { ok: true; data: unknown; ops: unknown[] } | { ok: false; code: string; message: string };
+	const outcomes: Record<string, (o: Outcome) => string> = {
+		// Points to `/feedback`; opens nothing. Actions start with `/`, never a guess at what a message means (owner,
+		// 2026-12-15), so a wrong call costs the person nothing.
+		suggest_feedback: (o) =>
+			o.ok
+				? 'Nothing opened and nothing was sent. Tell them, in one sentence, to type /feedback in the chat (they can add their note after it) to write to the Lattice team: it opens a popup they review, and nothing leaves until they post it on GitHub.'
+				: o.message,
+	};
 	const chatHost = {
 		id: 'chat',
 		catalog: USE_CASES,
 		allowed: (id: string) => toolAllowed(mode, id),
 		handlers,
+		outcome: (id: string, o: Outcome) => (Object.hasOwn(outcomes, id) ? outcomes[id](o) : o.ok ? JSON.stringify(o.data ?? null) : String(o.message ?? '')),
 		deckEdit: {
 			begin: () => {
 				verdict = { refused: false, checked: false, errors: 0, warnings: [] };
@@ -1168,7 +1180,7 @@ export function createToolbox(opts: {
 	return {
 		run,
 		/** The tool ids this toolbox can run, for the test that holds them to the chat's manifests. */
-		handledTools: Object.keys(handlers) as readonly string[],
+		handledTools: [...Object.keys(handlers), ...Object.keys(outcomes)] as readonly string[],
 		activity,
 		get draft() {
 			return draft;

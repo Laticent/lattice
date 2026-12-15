@@ -32,3 +32,12 @@ test('refuses what would change bytes silently or print the wrong thing', () => 
 test('every runtime value is a number or a list of strings', () => {
 	for (const [name, type] of Object.entries(CHAT_VARS)) assert.ok(type === 'number' || type === 'readonly string[]', name);
 });
+
+test('the kernel index refuses a use case with a deck effect, whatever its tier', () => {
+	const { generateKernels } = require(path.join(__dirname, '../../../tools/build-use-cases.js'));
+	const m = (over) => ({ id: 'k', legacy: false, tier: 'read', effects: ['none'], ...over });
+	assert.match(generateKernels([m()]), /import k from '\.\/k\/k\.kernel\.mjs';/);
+	assert.throws(() => generateKernels([m({ effects: ['deck.structure'] })]), /applyOps/);
+	assert.throws(() => generateKernels([m({ tier: 'draft', effects: ['deck.text'] })]), /applyOps/);
+	assert.doesNotMatch(generateKernels([m({ legacy: true, effects: ['deck.text'] })]), /import/);
+});
