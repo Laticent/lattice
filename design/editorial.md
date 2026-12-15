@@ -32,7 +32,8 @@ or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=â€
 read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint. A
 slide's not-shown title is also its accessible name: the engine writes it as the slide's
 `aria-label`, so a screen reader announces it, and the player's article heads the slide with it. A
-pane's not-shown heading names the pane in the outline and the lint only. The PDF does not carry
+pane's not-shown heading names the pane in the outline and the lint only. The front-matter `title:`
+names the deck, never a slide. The PDF does not carry
 it yet: it has no per-slide bookmarks. The `no-title`
 modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
 page, so screen readers still read it.

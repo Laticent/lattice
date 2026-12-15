@@ -33,3 +33,14 @@ test('the title is escaped like any attribute value', async () => {
 	const [label] = await sectionsOf('<!-- @meta{quote, title="Q&A: \\"live\\" <now>"} -->\n\n> A quote.');
 	assert.ok(label && !label.includes('<') && !label.includes('"'), label);
 });
+
+test("a front-matter title names the deck, never a slide", async () => {
+	const out = await render('---\ntheme: indaco\ntitle: Board Review Q3\n---\n\n## Revenue grew\n\nBody.\n\n---\n\n<!-- @meta{quote} -->\n\n> A quote.', {});
+	const html = typeof out === 'string' ? out : out.html;
+	assert.doesNotMatch(html, /aria-label="Board Review Q3"/);
+});
+
+test('a slide that draws its title is named by it, not by its record title', async () => {
+	const labels = await sectionsOf('<!-- @meta{title=Record only} -->\n\n## Drawn heading\n\nBody.');
+	assert.deepEqual(labels, [null]);
+});
