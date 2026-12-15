@@ -36,14 +36,16 @@ import { notify } from '@/lib/notify';
 // Read synchronously: ShareSheet, which renders this panel, loads only after loadAuthoring()
 // (studio-panels.ts).
 import { authoring } from '@/playground/authoring-door.js';
-import { buildSrcdoc, handoutRegions, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
+import { buildSrcdoc, nUpCells, resolvePrintSheet, splitSections } from '@/playground/deck-preview.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../lib/capture-shell-open.js';
 import { splitSlides } from '../../lib/deck-lint';
-import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
+import { frontMatterBlock, getFrontMatter, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
+import { HEAD_TOP as HANDOUT_HEAD_TOP, MARGIN as HANDOUT_MARGIN, TYPE as HANDOUT_TYPE, headerGeometry, layoutHandout } from './export/handout-layout.mjs';
+import { resolveHandoutSheet } from './export/handout-sheet.mjs';
 import { OffFencesNotice } from './OffFencesNotice';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
 import { buildDeckRender, type DeckRender, type ExtraTheme, withExportMarker } from './share-export';
@@ -54,7 +56,7 @@ type Paper = 'auto' | 'letter' | 'legal' | 'a4';
 type Orient = 'auto' | 'landscape' | 'portrait';
 type Color = 'color' | 'bw';
 type NUp = 1 | 2 | 4;
-// Sheet layout: 1/2/4 slides per sheet, or the speaker-notes handout (slide + its notes).
+// Sheet layout: 1/2/4 slides per sheet, or the handout (each slide + its `@handout` words; never a speaker note).
 type Layout = '1' | '2' | '4' | 'handout';
 type Opts = { paper: Paper; orientation: Orient; color: Color; layout: Layout };
 const DEFAULT_OPTS: Opts = { paper: 'auto', orientation: 'auto', color: 'color', layout: '1' };
@@ -132,6 +134,81 @@ const STAGE_PAD_Y = 48;
 type MeasureRegistry = { idle: (ms?: number) => Promise<boolean>; settle: () => number };
 const measuringOf = (frame: HTMLIFrameElement): MeasureRegistry | undefined =>
 	(frame.contentDocument as (Document & { __latticeMeasure?: MeasureRegistry }) | null)?.__latticeMeasure;
+
+/** A slide's title for the handout preview: the text of its first heading, parsed by the browser (inert: a parsed document
+ *  never runs scripts or loads anything). */
+function headingText(html: string): string {
+	if (typeof DOMParser === 'undefined') return '';
+	const doc = new DOMParser().parseFromString(html, 'text/html');
+	return (doc.querySelector('h1, h2, h3')?.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+/** One page of the handout plan (handout-layout.mjs `layoutHandout`), numbered for the running head. */
+type HandoutPage = ReturnType<typeof layoutHandout>[number] & { number: number };
+
+/** The status line's layout suffix: handout, N-up, or nothing for 1-up. */
+function layoutLabelFor(handout: boolean, nup: number): string {
+	if (handout) return ' · handout';
+	return nup > 1 ? ` · ${nup}-up` : '';
+}
+
+/** What Auto means for paper and orientation: a handout's defaults, or the deck's. */
+const AUTO_HINT = {
+	handout: { paper: 'Auto = US Letter for a handout', orientation: 'Auto = portrait for a handout' },
+	deck: { paper: 'Auto = least-wasteful fit', orientation: 'Auto follows the deck' },
+} as const;
+
+/** The handout page that starts slide `slide` (clamped to the deck), or null before the plan exists. */
+function handoutSheetPage(plan: { pages: HandoutPage[] } | null, slide: number, count: number): HandoutPage | null {
+	const index = Math.min(slide, Math.max(0, count - 1));
+	return plan?.pages.find((p) => p.kind === 'sheet' && p.index === index) || null;
+}
+
+/** The slide's rect on a handout page, from points to the drawer's CSS pixels (1 pt = 1/0.75 px). */
+function handoutCells(page: HandoutPage | null) {
+	const r = page?.slide;
+	return r ? [{ x: r.x / 0.75, y: r.y / 0.75, w: r.w / 0.75, h: r.h / 0.75 }] : [];
+}
+
+/** One handout page in the drawer preview, drawn from the same plan the PDF writer draws (handout-layout.mjs): the running
+ *  head, the slide's label and title over a hairline, its notes, and the marker when they continue. Sizes are points
+ *  scaled to the sheet's pixel width; the faces are the house pair, so a line can break a word earlier or later than the
+ *  PDF, which sets the deck's own faces. */
+function HandoutPreviewPage({ page, W, widthPx, deckTitle, total }: { page: HandoutPage; W: number; widthPx: number; deckTitle: string; total: number }) {
+	const k = widthPx / W; // px per point
+	const pt = (v: number) => `${(v * k).toFixed(2)}px`;
+	const label = { position: 'absolute' as const, font: `500 ${pt(HANDOUT_TYPE.label.size)}/${pt(HANDOUT_TYPE.label.lead)} 'JetBrains Mono', monospace`, letterSpacing: `${HANDOUT_TYPE.label.track}em`, textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const };
+	const head = page.header;
+	// Every header position from the one function the PDF writer uses (handout-layout.mjs `headerGeometry`).
+	const g = headerGeometry(page);
+	return (
+		<div className="pod-handout" aria-hidden="true">
+			<span style={{ ...label, left: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), font: `400 ${pt(HANDOUT_TYPE.head.size)}/${pt(HANDOUT_TYPE.head.lead)} Outfit, sans-serif`, letterSpacing: 0, textTransform: 'none', color: 'var(--pod-ink-head)' }}>{deckTitle}</span>
+			<span style={{ ...label, right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_HEAD_TOP), color: 'var(--pod-ink-muted)' }}>Page {page.number} of {total}</span>
+			<span className="pod-rule" style={{ left: pt(HANDOUT_MARGIN), right: pt(HANDOUT_MARGIN), top: pt(HANDOUT_MARGIN) }} />
+			{head && g ? (
+				<>
+					<span style={{ ...label, left: pt(head.x), top: pt(g.labelTop), color: 'var(--pod-ink-accent)' }}>
+						Slide {String(page.index + 1).padStart(2, '0')}
+						{page.kind === 'cont' ? <span style={{ color: 'var(--pod-ink-muted)' }}> · continued</span> : null}
+					</span>
+					<span style={{ position: 'absolute', left: pt(head.x), top: pt(g.titleTop), width: pt(head.w), font: `700 ${pt(HANDOUT_TYPE.title.size)}/${pt(HANDOUT_TYPE.title.lead)} 'Playfair Display', serif`, color: 'var(--pod-ink-head)' }}>
+						{page.titleLines.join(' ')}
+					</span>
+					<span className="pod-rule" style={{ left: pt(head.x), width: pt(g.ruleW), top: pt(g.ruleY) }} />
+					{page.lines.map((l: { t: string; y: number; x?: number; para: number }) => (
+						<span key={`${l.x || 0}:${l.para}:${l.y}`} style={{ position: 'absolute', left: pt(page.notes.x + (l.x || 0)), top: pt(page.linesTop + l.y), font: `400 ${pt(HANDOUT_TYPE.note.size)}/${pt(HANDOUT_TYPE.note.lead)} Outfit, sans-serif`, whiteSpace: 'nowrap', color: 'var(--pod-ink)' }}>
+							{l.t}
+						</span>
+					))}
+					{page.more ? (
+						<span style={{ ...label, left: pt(g.moreX), top: pt(g.moreTop), color: 'var(--pod-ink-accent)' }}>Continued after this page</span>
+					) : null}
+				</>
+			) : null}
+		</div>
+	);
+}
 
 /** The panel's one print frame and the document it holds (see `printHtmlDoc`). */
 type PrintFrame = { frame: HTMLIFrameElement; doc: string; loaded: boolean; onLoaded: () => void };
@@ -356,17 +433,41 @@ export function PrintOptionsPanel({
 		return () => { alive = false; };
 	}, [options, printSrc, palette, mode, extraTheme, extraCss]);
 
-	// Layout → the two derived knobs: slides-per-sheet (grid) OR the notes handout.
+	// Layout → the two derived knobs: slides-per-sheet (grid) OR the handout.
 	const handout = opts.layout === 'handout';
 	const nup: NUp = handout ? 1 : (Number(opts.layout) as NUp);
 	const gw = render?.geom?.w || 1280;
 	const gh = render?.geom?.h || 720;
-	const sheet = resolvePrintSheet(gw, gh, opts);
+	// A handout reads like a report page: `auto` paper and orientation mean portrait Letter (handout-sheet.mjs).
+	const sheet = handout ? resolveHandoutSheet(gw, gh, opts) : resolvePrintSheet(gw, gh, opts);
+	// The handout's words: each slide's `@handout` (the four notes, engineering/decisions/2026-11-20-four-notes.md). Never
+	// `@note`: speaker notes are the presenter's, and a printed handout goes to the room (owner, 2026-12-14).
+	const slideHandouts = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideHandouts(sections) : []), [sections]);
+	// The handout plan the PDF writer draws (handout-layout.mjs), in points, measured here with the house faces.
+	const handoutPlan = React.useMemo(() => {
+		if (!handout || typeof document === 'undefined') return null;
+		const ctx = document.createElement('canvas').getContext('2d');
+		const measure = (font: string) => (t: string) => {
+			if (!ctx) return t.length * 5;
+			ctx.font = font;
+			return ctx.measureText(t).width;
+		};
+		const W = sheet.pageW * 0.75;
+		const H = sheet.pageH * 0.75;
+		const slidesData = sections.map((sec, i) => ({
+			// The drawer's sections are the engine's HTML: the title is the first heading's text, read by the browser's own
+			// parser (never a regex over markup), and only ever shown as React text.
+			title: headingText(String(sec)),
+			notes: String(slideHandouts[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
+		}));
+		const pages = layoutHandout(slidesData, { W, H, gw, gh, fonts: { note: measure(`400 ${HANDOUT_TYPE.note.size}px Outfit, sans-serif`), title: measure(`700 ${HANDOUT_TYPE.title.size}px 'Playfair Display', serif`) } });
+		return { W, H, pages: pages.map((p, n) => ({ ...p, number: n + 1 })) as HandoutPage[], deckTitle: getFrontMatter(source, 'title') || slidesData[0]?.title || name };
+	}, [handout, sections, slideHandouts, sheet.pageW, sheet.pageH, gw, gh, name, source]);
 	// Placement rects for the current sheet → each as a % of the sheet element (resolution-
-	// independent, no pixel measuring). Handout = the slide's top-band region; else the
-	// N-up cells (nup=1 is a single full-page cell).
-	const handoutBands = handout ? handoutRegions(gw, gh, sheet.pageW, sheet.pageH, 'page') : null;
-	const cells = handoutBands ? [handoutBands.slide] : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
+	// independent, no pixel measuring). Handout = the slide's place on its first page (points → the sheet's px); else
+	// the N-up cells (nup=1 is a single full-page cell).
+	const handoutPage = handoutSheetPage(handoutPlan, slide, sections.length);
+	const cells = handout ? handoutCells(handoutPage) : nUpCells(gw, gh, sheet.pageW, sheet.pageH, nup, 'page');
 	const pct = (r: { x: number; y: number; w: number; h: number }) => ({
 		left: (r.x / sheet.pageW) * 100,
 		top: (r.y / sheet.pageH) * 100,
@@ -374,15 +475,12 @@ export function PrintOptionsPanel({
 		height: (r.h / sheet.pageH) * 100,
 	});
 	const cellRects = cells.map(pct);
-	const notesRect = handoutBands ? pct(handoutBands.notes) : null;
 	// The preview + pager page by SHEET. Handout is one slide per sheet; N-up packs `nup`.
 	const sheetsTotal = Math.max(1, Math.ceil((sections.length || 1) / nup));
 	const pageIdx = Math.min(slide, sheetsTotal - 1);
-	// Speaker notes per slide (shared notesCore boundary) — for the handout preview + PDF.
-	const slideNotes = React.useMemo<(string | null)[]>(() => (sections.length ? authoring().notesCore.extractSlideNotes(sections) : []), [sections]);
 	const marginX = ((9 / 25.4) / (sheet.pageW / 96)) * 100; // 9mm as % of sheet width
 	const marginY = ((9 / 25.4) / (sheet.pageH / 96)) * 100;
-	const layoutLabel = handout ? ' · notes handout' : nup > 1 ? ` · ${nup}-up` : '';
+	const layoutLabel = layoutLabelFor(handout, nup);
 	const dims = `${SHEET_LABEL[sheet.paper as Exclude<Paper, 'auto'>]} · ${sheet.orientation} · ${Math.round((sheet.pageW / 96) * 72)} × ${Math.round((sheet.pageH / 96) * 72)} pt${layoutLabel}`;
 	// Sheet pixel size: the largest sheet-aspect rect that fits the measured stage box.
 	const aspect = sheet.pageW / sheet.pageH;
@@ -393,7 +491,8 @@ export function PrintOptionsPanel({
 	const availW = box.w ? Math.max(60, box.w - STAGE_PAD_X) : 300;
 	const availH = box.h ? Math.max(60, box.h - STAGE_PAD_Y) : 170;
 	const sheetH = Math.min(availH, availW / aspect);
-	const sheetPx = { width: `${Math.round(sheetH * aspect)}px`, height: `${Math.round(sheetH)}px` };
+	const sheetWidthPx = Math.round(sheetH * aspect);
+	const sheetPx = { width: `${sheetWidthPx}px`, height: `${Math.round(sheetH)}px` };
 	// THE STAGE TAKES ITS HEIGHT FROM THE PAPER. It was a fixed 180px, so the sheet was 264x160 at
 	// every width: 66% of the desktop drawer's stage, with dark bands either side, and a portrait
 	// sheet shrank to ~100px wide. Now the sheet fills the stage's width and the stage wraps it.
@@ -412,7 +511,7 @@ export function PrintOptionsPanel({
 	// for almost every deck; where the engine renders a different number of pages than the
 	// markdown has slides, the cells keep one self-contained document each (below) so the
 	// preview never shows a different page from the one that prints.
-	// A hidden slide (`<!-- hide -->`) never prints: `buildDeckRender` drops it from `sections` and names its position in
+	// A hidden slide (`@meta{hide}`) never prints: `buildDeckRender` drops it from `sections` and names its position in
 	// `render.hidden`, so printed page k shows the k-th SHOWN markdown slide (engineering/decisions/2026-11-06-hidden-slides.md).
 	// Both are AUTHORED slides (`---` blocks), so the hidden ones come from the source, not from `render.hidden`, whose
 	// positions are rendered sections and differ in a heading-split deck (the checker's finding). A deck whose shown
@@ -472,29 +571,34 @@ export function PrintOptionsPanel({
 	const buildPdf = React.useCallback(async (): Promise<string> => {
 		if (!render) throw new Error('deck not ready');
 		if (cachedForCurrent && builtPdf) return builtPdf.url;
-		const s = resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
 		const ex = await import('@/components/studio/export/deck-export.js');
-		// Reuse the rasterized slide images when only paper/orientation/layout moved (render
-		// unchanged) — the assemble below re-places them, no re-rasterize. N-up and the notes
-		// handout change only placement, so they too ride the cache. Otherwise rasterize once.
-		let imgs = imgCache && imgCache.render === render ? imgCache : null;
 		// An image the capture cannot fetch no longer fails the build — it is simply left
 		// out. That must not be silent here either: this drawer's own status line is
 		// transient, so the reason goes to the toast, exactly as the Share sheet does it.
-		// It is announced AFTER the assemble below, never here: a build that then throws
+		// It is announced AFTER the build below, never here: a build that then throws
 		// would otherwise tell the author their print deck was "ready" and immediately that
 		// it could not be built.
 		const imageFailures = ex.createImageFailureLog();
-		if (!imgs) {
-			const out = await ex.rasterizeDeckImages(await withExportMarker(render), (m: string) => { if (mountedRef.current) setStatus(m); }, { imageFailures });
-			imgs = { render, images: out.images, geom: out.geom, pageFormat: out.pageFormat };
-			if (mountedRef.current) setImgCache(imgs);
+		const onStatus = (m: string) => { if (mountedRef.current) setStatus(m); };
+		let blob: Blob;
+		if (handout) {
+			// The handout has its own writer: the deck's vector pages on the handout grid, its `@handout` words set as text in
+			// the deck's faces (deck-export.js `buildHandoutPdf`). It reads the slides itself, so it skips the picture cache.
+			blob = await ex.buildHandoutPdf(await withExportMarker(render), name, onStatus, { deck: name, engine: 'lattice' }, { paper, orientation, imageFailures });
+		} else {
+			const s = resolvePrintSheet(render.geom.w, render.geom.h, { paper, orientation });
+			// Reuse the rasterized slide images when only paper/orientation/layout moved (render
+			// unchanged) — the assemble below re-places them, no re-rasterize. Otherwise rasterize once.
+			let imgs = imgCache && imgCache.render === render ? imgCache : null;
+			if (!imgs) {
+				const out = await ex.rasterizeDeckImages(await withExportMarker(render), onStatus, { imageFailures });
+				imgs = { render, images: out.images, geom: out.geom, pageFormat: out.pageFormat };
+				if (mountedRef.current) setImgCache(imgs);
+			}
+			blob = await ex.assembleSheetPdf(imgs.images, imgs.geom, name, { deck: name, engine: 'lattice' }, {
+				sheet: { pageW: s.pageW, pageH: s.pageH }, pageFormat: imgs.pageFormat, nup, onStatus,
+			});
 		}
-		const blob = await ex.assembleSheetPdf(imgs.images, imgs.geom, name, { deck: name, engine: 'lattice' }, {
-			sheet: { pageW: s.pageW, pageH: s.pageH }, pageFormat: imgs.pageFormat, nup, handout,
-			notes: handout ? slideNotes.map((n) => n || '') : undefined,
-			onStatus: (m: string) => { if (mountedRef.current) setStatus(m); },
-		});
 		const missing = ex.missingImageReason(imageFailures);
 		if (missing) notify(`Print deck built — but ${missing}.`, { duration: DEGRADED_TOAST_MS });
 		// Named on the URL itself, so the PDF opened in a tab shows and saves under the deck's
@@ -505,7 +609,7 @@ export function PrintOptionsPanel({
 		if (prevUrl && prevUrl !== url) { setTimeout(() => { try { URL.revokeObjectURL(prevUrl); } catch { /* noop */ } }, 60_000); }
 		if (mountedRef.current) setBuiltPdf({ render, paper, orientation, layout, file, url, blob });
 		return url;
-	}, [render, name, paper, orientation, layout, nup, handout, slideNotes, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
+	}, [render, name, paper, orientation, layout, nup, handout, builtPdf, cachedForCurrent, imgCache, pdfFilename]);
 
 	// On iOS the Download button hands download.js the bytes, which the share sheet needs
 	// (download-ios.js); every other device gets the plain download.
@@ -657,7 +761,12 @@ export function PrintOptionsPanel({
 
 			<section className="space-y-1">
 				<h3 className="text-[15px] font-semibold text-[var(--text-heading)]">Print deck</h3>
-				<p className="text-[12px] text-muted-foreground">Every slide is scaled to fit its page, centered — never cropped. The PDF is built when you print or download.</p>
+				<p className="text-[12px] text-muted-foreground">
+					{handout
+						? 'Each slide prints with its handout notes, never its speaker notes; long notes continue on the next page.'
+						: 'Every slide is scaled to fit its page, centered — never cropped.'}{' '}
+					The PDF is built when you print or download.
+				</p>
 			</section>
 
 			<OffFencesNotice source={source} onWrite={onWrite} />
@@ -692,12 +801,11 @@ export function PrintOptionsPanel({
 							const slideIdx = pageIdx * nup + k;
 							return <iframe key={`${slideIdx}:${docsGen}`} title={`Print preview slide ${slideIdx + 1}`} className="pod-frame" scrolling="no" srcDoc={doc} style={{ left: `${cr.left}%`, top: `${cr.top}%`, width: `${cr.width}%`, height: `${cr.height}%` }} />;
 						})}
-						{notesRect ? (
-							<div className="pod-notes" style={{ left: `${notesRect.left}%`, top: `${notesRect.top}%`, width: `${notesRect.width}%`, height: `${notesRect.height}%` }}>
-								{(slideNotes[pageIdx] || '').trim() || <span className="pod-notes-empty">No notes for this slide.</span>}
-							</div>
-						) : null}
-						<span className="pod-safe" style={{ inset: `${marginY}% ${marginX}%` }} />
+						{handoutPage && handoutPlan ? (
+							<HandoutPreviewPage page={handoutPage} W={handoutPlan.W} widthPx={sheetWidthPx} deckTitle={handoutPlan.deckTitle} total={handoutPlan.pages.length} />
+						) : (
+							<span className="pod-safe" style={{ inset: `${marginY}% ${marginX}%` }} />
+						)}
 					</div>
 				) : (
 					<div className="pod-prep"><div className="pod-bar"><i /></div></div>
@@ -714,14 +822,14 @@ export function PrintOptionsPanel({
 			</div>
 
 			<div className="space-y-4">
-				<Field label="Paper size" hint="Auto = least-wasteful fit">
+				<Field label="Paper size" hint={AUTO_HINT[handout ? 'handout' : 'deck'].paper}>
 					<Seg opts={[['auto', 'Auto'], ['letter', 'Letter'], ['legal', 'Legal'], ['a4', 'A4']]} value={opts.paper} onPick={(v) => seg('paper', v as Paper)()} />
 				</Field>
-				<Field label="Orientation" hint="Auto follows the deck">
+				<Field label="Orientation" hint={AUTO_HINT[handout ? 'handout' : 'deck'].orientation}>
 					<Seg opts={[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']]} value={opts.orientation} onPick={(v) => seg('orientation', v as Orient)()} />
 				</Field>
-				<Field label="Layout" hint="N-up or a notes handout">
-					<Seg opts={[['1', '1-up'], ['2', '2-up'], ['4', '4-up'], ['handout', 'Notes']]} value={opts.layout} onPick={(v) => seg('layout', v as Layout)()} />
+				<Field label="Layout" hint="N-up, or a handout with each slide's handout notes">
+					<Seg opts={[['1', '1-up'], ['2', '2-up'], ['4', '4-up'], ['handout', 'Handout']]} value={opts.layout} onPick={(v) => seg('layout', v as Layout)()} />
 				</Field>
 				<Field label="Color" hint="B&W is toner-safe">
 					<Seg opts={[['color', 'Color'], ['bw', 'Black & white']]} value={opts.color} onPick={(v) => seg('color', v as Color)()} />
@@ -791,8 +899,8 @@ const STYLE = `
 .pod-cell{position:absolute;}
 .pod-frame{position:absolute;border:0;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 5px 14px -8px rgba(20,35,56,.35);transition:left .3s,top .3s,width .3s,height .3s;}
 .pod-safe{position:absolute;border:1px dashed color-mix(in srgb,#142338 24%,transparent);border-radius:2px;pointer-events:none;}
-.pod-notes{position:absolute;overflow:hidden;border-top:1px solid color-mix(in srgb,#142338 16%,transparent);padding-top:3px;color:#28323c;font-size:6px;line-height:1.4;text-align:left;white-space:pre-wrap;word-break:break-word;transition:left .3s,top .3s,width .3s,height .3s;}
-.pod-notes-empty{color:#9aa4ae;font-style:italic;}
+.pod-handout{position:absolute;inset:0;pointer-events:none;overflow:hidden;text-align:left;--pod-ink:#544639;--pod-ink-head:#1e1a15;--pod-ink-muted:#766854;--pod-ink-rule:#8f887d;--pod-ink-accent:#7a5a10;}
+.pod-rule{position:absolute;height:0;border-top:0.5px solid var(--pod-ink-rule);}
 .pod-prep{width:70%;display:grid;place-items:center;}
 .pod-bar{width:100%;max-width:190px;height:4px;border-radius:4px;background:color-mix(in srgb,#ffffff 12%,transparent);overflow:hidden;}
 .pod-bar i{display:block;height:100%;width:30%;background:var(--accent);border-radius:4px;animation:podslide 1.1s ease-in-out infinite;}

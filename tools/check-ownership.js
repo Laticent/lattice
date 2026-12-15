@@ -11119,7 +11119,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
 // Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
 // only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs', 'tools/cabina/borderline.mjs'];
+// tools/cabina/borderline.mjs: the command center's AI reader for borderline stop words (#4211's follow-up; the owner's go,
+// 2026-12-14). Haiku 5.5 at temperature 0, one short call per borderline sentence (about USD 0.0001), opt-in, --max-usd 0.05.
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 // The print-sheet kernel is ESM (shared with the browser Print drawer); Node 22 `require`
 // loads it directly, the same way lattice.js consumes it for `--paper` export.
-const { resolvePrintSheet, fitSlideOnSheet, nUpCells, nUpGrid, handoutRegions, buildPrintCss, PRINT_SAFE_PX } = require('../../../lib/core/print-sheet.mjs');
+const { resolvePrintSheet, fitSlideOnSheet, nUpCells, nUpGrid, buildPrintCss, PRINT_SAFE_PX } = require('../../../lib/core/print-sheet.mjs');
 
 // This is the ONE source of truth for how a deck maps onto paper (HARD RULE #1). The docs
 // Print drawer has its own vitest suite over the same module; this pins the Node/CLI side.
@@ -37,12 +37,6 @@ test('nUpCells nup=1 collapses to exactly fitSlideOnSheet; 2/4 stay inside the s
 	for (const c of nUpCells(1280, 720, 1344, 816, 4, 'page')) {
 		assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1344 + 1e-3 && c.y + c.h <= 816 + 1e-3);
 	}
-});
-
-test('handoutRegions bands the slide over its notes, both inside the sheet', () => {
-	const { slide, notes } = handoutRegions(1280, 720, 816, 1056, 'page');
-	assert.ok(notes.y >= slide.y + slide.h - 1e-3); // notes below the slide
-	assert.ok(notes.y + notes.h <= 1056 - PRINT_SAFE_PX + 1e-3); // inside the safe margin
 });
 
 test('buildPrintCss emits the paper @page keyword + a fitted zoom', () => {

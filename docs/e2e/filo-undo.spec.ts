@@ -43,7 +43,7 @@ async function chord(page: Page, verb: 'undo' | 'redo' | 'redoY'): Promise<void>
 
 // One body, two tags: `@gecko` runs on desktop Chromium AND Firefox; `@webkit-tablet` on WebKit.
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: ⌘Z from any focus ${tag}`, () => {
-	test('from the page body: undo, then redo with ⌘⇧Z and with Ctrl+Y', async ({ page }) => {
+	test('from the page body: undo, then redo with ⌘⇧Z and with Ctrl+Y @journey-3', async ({ page }) => {
 		const { before, after } = await editedDeck(page);
 		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 		expect(await page.evaluate(() => document.activeElement === document.body), 'witness: focus is on the page body').toBe(true);

@@ -1231,6 +1231,15 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
+/** The PDF as a HANDOUT (the export's "Include handout notes"): each slide with its `@handout` words below, as the
+ *  Print drawer's Handout layout prints it (deck-export.js `exportHandoutPdf`). Never a speaker note. */
+export async function shareHandoutPdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string): Promise<string | undefined> {
+	const render = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
+	const ex = await exporters();
+	const { loadSettings } = await import('./studio-store');
+	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'lattice', title: getFrontMatter(source, 'title') || undefined }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
+}
+
 /** PowerPoint (image-slides, full-bleed). Each image's alt text is the slide's
  *  accessibility description (WCAG SC 1.1.1) — image-per-slide PPTX otherwise gives
  *  a screen reader nothing. `exportPptx` reads the description from the SAME rendered

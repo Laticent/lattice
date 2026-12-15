@@ -1,7 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { approvalHash, catalogFromComponents, parseLensRegistry } from '@/lib/lente';
+import { approvalHash, approvalHashV2, catalogFromComponents, openDoc, parseLensRegistry } from '@/lib/lente';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+
+/** The deck the panel reads: front matter `fm` and the slides. */
+const deckOf = (fm: string, list: string[]) => `---\n${fm}\n---\n\n${list.join('\n\n---\n\n')}\n`;
+/** The v2 hash Approve writes (Lente note §4.1). */
+const v2 = (fm: string, list: string[]) => approvalHashV2(openDoc(latticeCutAdapter, deckOf(fm, list)), 'brief');
+
 import { LensesPanel } from './LensesPanel';
 
 // The human-in-the-loop control center. These assert the loop the whole feature exists to enforce: a
@@ -27,7 +34,8 @@ function setup(fm: string, over: Partial<React.ComponentProps<typeof LensesPanel
 	const onTag = vi.fn();
 	const onPreview = vi.fn();
 	const onRemoveLens = vi.fn();
-	render(<LensesPanel slides={slides} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={onTag} onRemoveLens={onRemoveLens} {...over} />);
+	const src = over.source ?? deckOf(fm, over.slides ?? slides);
+	render(<LensesPanel source={src} slides={slides} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={onTag} onRemoveLens={onRemoveLens} {...over} />);
 	return { onWriteRegistry, onTag, onPreview, onRemoveLens };
 }
 
@@ -140,7 +148,7 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		const user = userEvent.setup();
 		const onWriteRegistry = vi.fn();
 		const onPreview = vi.fn();
-		render(<LensesPanel slides={tagged} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
+		render(<LensesPanel source={deckOf(fm, tagged)} slides={tagged} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
 		expect(screen.getByText('Draft')).toBeInTheDocument(); // short status pill (full meaning in its tooltip)
 		// Before previewing, Approve is withheld — a "Preview to approve" affordance stands in its place.
@@ -151,7 +159,8 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		expect(onPreview).toHaveBeenCalledWith('brief');
 		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
 		const [, reg] = onWriteRegistry.mock.calls[0];
-		expect(reg.lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(approvalHash(tagged, parseLensRegistry(fm), 'brief'));
+		// Approve writes v2 (Lente note §4.2), over the deck as the export reads it.
+		expect(reg.lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(v2(fm, tagged));
 	});
 
 	it('an empty view cannot be approved — no Approve, no preview-gate, an explanation instead', async () => {
@@ -175,15 +184,35 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		// Same approval against EDITED content → drift → preview-gated Re-approve writes the fresh hash.
 		const drifted = [tagged[0], '<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief} -->\n# A different number'];
 		const onWriteRegistry = vi.fn();
-		render(<LensesPanel slides={drifted} registry={parseLensRegistry(approvedFm)} catalog={catalog} activeLens="full" onPreview={() => {}} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
+		render(<LensesPanel source={deckOf(approvedFm, drifted)} slides={drifted} registry={parseLensRegistry(approvedFm)} catalog={catalog} activeLens="full" onPreview={() => {}} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		const rows = screen.getAllByRole('button', { name: /Bottom line/ });
 		await user.click(rows[rows.length - 1]);
 		expect(within(document.body).getByText(/changed since you approved/i)).toBeInTheDocument();
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
 		await user.click(screen.getByRole('button', { name: 'Re-approve' }));
 		const fresh = onWriteRegistry.mock.calls[0][1].lenses.find((l: { id: string }) => l.id === 'brief').approved;
-		expect(fresh).toBe(approvalHash(drifted, parseLensRegistry(approvedFm), 'brief'));
-		expect(fresh).not.toBe(approvalHash(tagged, parseLensRegistry(fm), 'brief')); // NOT the stale hash
+		expect(fresh).toBe(v2(approvedFm, drifted));
+		expect(fresh).not.toBe(v2(approvedFm, tagged)); // NOT the stale hash
+	});
+
+	it('a view approved under the old rule still reads approved, says so, and Approve again writes v2 (Lente note §4.2)', async () => {
+		const user = userEvent.setup();
+		const legacyFm = `lenses:\n  brief: { label: "Bottom line", base: none, approved: ${JSON.stringify(approvalHash(tagged, parseLensRegistry(fm), 'brief'))} }`;
+		const { onWriteRegistry } = setup(legacyFm, { slides: tagged });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		expect(screen.getByText(/Approved under the old rule/i)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Unapprove' })).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Approve again' }));
+		expect(onWriteRegistry.mock.calls[0][1].lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(v2(legacyFm, tagged));
+	});
+
+	it('a view approved with v2 carries no old-rule note', async () => {
+		const user = userEvent.setup();
+		const v2Fm = `lenses:\n  brief: { label: "Bottom line", base: none, approved: ${JSON.stringify(v2(fm, tagged))} }`;
+		setup(v2Fm, { slides: tagged });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		expect(screen.getByRole('button', { name: 'Unapprove' })).toBeInTheDocument();
+		expect(screen.queryByText(/Approved under the old rule/i)).not.toBeInTheDocument();
 	});
 
 	it('a hidden (staged) view reads truthfully — never "Approved — readable"', async () => {
