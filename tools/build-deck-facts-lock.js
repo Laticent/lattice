@@ -17,14 +17,35 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const LOCK = path.join(ROOT, 'lib/core/deck-facts.lock.json');
 
-/** What the catalog did to the names the lockfile holds: each one kept, or retired, with its meaning. */
-function lockedNameErrors(prev, rows) {
+/**
+ * What the catalog did to the names the lockfile holds. A name keeps its meaning and its `since` forever; a name is
+ * retired only in a new catalog version, at that version, and points at a name the catalog has (the #4141 checker: a
+ * changed `since`, a retirement at an old version, and a `use` that names nothing all passed before).
+ * @param {Record<string, { tier: string, type: string, since: number, retired?: number }>} prev
+ * @param {Map<string, any>} rows
+ * @param {{ version: number } | null} lock
+ * @param {number} version the catalog's CATALOG_VERSION
+ */
+function lockedNameErrors(prev, rows, lock, version) {
   const errors = [];
   for (const [name, was] of Object.entries(prev)) {
     const row = rows.get(name);
     if (!row) errors.push(`"${name}" is locked and the catalog no longer has it: keep the row and retire it (retired, use) instead of removing it`);
-    else if (row.retired === undefined && (row.tier !== was.tier || row.type !== was.type)) errors.push(`"${name}" changed from ${was.tier}/${was.type} to ${row.tier}/${row.type}: a change of meaning is a new name, and this row is retired`);
+    else errors.push(...rowErrors(name, row, was, lock, version, rows));
   }
+  return errors;
+}
+
+/** One locked row's breaks of the rules above. */
+function rowErrors(name, row, was, lock, version, rows) {
+  const errors = [];
+  if (row.since !== was.since) errors.push(`"${name}" changed its since from ${was.since} to ${row.since}: a name keeps the version it arrived in`);
+  if (row.retired === undefined) {
+    if (row.tier !== was.tier || row.type !== was.type) errors.push(`"${name}" changed from ${was.tier}/${was.type} to ${row.tier}/${row.type}: a change of meaning is a new name, and this row is retired`);
+    return errors;
+  }
+  if (was.retired === undefined && (row.retired !== version || !lock || version <= lock.version)) errors.push(`"${name}" is retired at ${row.retired}: retire a name in a new CATALOG_VERSION, at that version (${lock ? lock.version + 1 : 1} or later)`);
+  if (!row.use || !rows.has(row.use)) errors.push(`"${name}" is retired with use "${row.use ?? ''}", which names no row of the catalog`);
   return errors;
 }
 
@@ -42,7 +63,7 @@ function lockEntry(row, was) {
  */
 function nextLock(lock, cat) {
   const prev = lock?.names ?? {};
-  const errors = lockedNameErrors(prev, new Map(cat.CATALOG.map((r) => [r.name, r])));
+  const errors = lockedNameErrors(prev, new Map(cat.CATALOG.map((r) => [r.name, r])), lock, cat.CATALOG_VERSION);
   if (lock && cat.CATALOG_VERSION < lock.version) errors.unshift(`CATALOG_VERSION went down, from ${lock.version} to ${cat.CATALOG_VERSION}: a catalog version never goes down`);
   const added = [];
   const names = {};

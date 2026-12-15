@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url);
 const { DECK_SETTINGS } = require('../../../lib/core/deck-settings.js');
 const { PLUGIN_REGISTERS } = require('../../../lib/plugins/registers.generated.js');
 const { nextLock } = require('../../../tools/build-deck-facts-lock.js');
+const { deckClassTokensFromFrontMatter } = require('../../../lib/core/deck-class-register.js');
+const { createEngine } = require('../../../lib/engine');
 const LOCK = require('../../../lib/core/deck-facts.lock.json');
 
 describe('deck facts: the catalog and its lockfile (§3.3)', () => {
@@ -32,6 +34,14 @@ describe('deck facts: the catalog and its lockfile (§3.3)', () => {
     assert.deepEqual(r.errors, []);
     assert.deepEqual(r.lock.names['deck.lang'], { tier: 'deck', type: 'record', since: 1, retired: 2, use: 'deck.language' });
     assert.deepEqual(r.added, ['deck.language']);
+  });
+  it('FAILING ARM: a locked since never moves, a name retires only in a new version, and its use names a row (#4141 checker)', () => {
+    const moved = CATALOG.map((c) => (c.name === 'deck.lang' ? { ...c, since: 2 } : c));
+    assert.match(nextLock(LOCK, { CATALOG: moved, CATALOG_VERSION: 2 }).errors.join('\n'), /"deck\.lang" changed its since from 1 to 2/);
+    const early = [...CATALOG.map((c) => (c.name === 'deck.lang' ? { ...c, retired: 1, use: 'deck.language' } : c)), { name: 'deck.language', tier: 'deck', type: 'record', since: 1, source: 'x' }];
+    assert.match(nextLock(LOCK, { CATALOG: early, CATALOG_VERSION: 1 }).errors.join('\n'), /"deck\.lang" is retired at 1: retire a name in a new CATALOG_VERSION/);
+    const dangling = CATALOG.map((c) => (c.name === 'deck.lang' ? { ...c, retired: 2, use: 'deck.nowhere' } : c));
+    assert.match(nextLock(LOCK, { CATALOG: dangling, CATALOG_VERSION: 2 }).errors.join('\n'), /"deck\.lang" is retired with use "deck\.nowhere", which names no row/);
   });
   it('FAILING ARM: a new name must carry the current version, and the version never goes down', () => {
     const grown = [...CATALOG, { name: 'deck.pace', tier: 'deck', type: 'number', since: 1, source: 'x' }];
@@ -107,7 +117,9 @@ describe('deck facts: the named deck facts (§2.1)', () => {
     assert.deepEqual(deckFact('', 'deck.lenses'), { absent: true });
     assert.deepEqual(deckFact('', 'deck.plugins'), { absent: true });
     assert.deepEqual(deckFact('plugins: [acme, foo, acme]', 'deck.plugins'), { value: ['acme', 'foo'] });
-    assert.deepEqual(deckFact('lenses:\n  exec: { label: "Exec", base: none }\nlens-default: exec', 'deck.lenses'), { value: { declared: ['exec', 'full'], default: 'exec' } });
+    assert.deepEqual(deckFact('lenses:\n  exec: { label: "Exec", base: none }\nlens-default: exec', 'deck.lenses'), { value: { declared: ['exec'], default: 'exec' } });
+    // `full` is declared only when the deck writes it (the registry always holds it; #4141 checker).
+    assert.deepEqual(deckFact('lenses:\n  full: { label: "Everything" }\n  exec: { label: "Exec", base: none }', 'deck.lenses').value.declared, ['exec', 'full']);
   });
   it('every answer is plain data that survives structured clone and canonical JSON', () => {
     for (const { name } of CATALOG) {
@@ -131,7 +143,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../..');
 const unitsOf = (src) => openDeck(src).facts().units.map((u) => u.facts);
 
 describe('deck facts: resolved class, against the engine reader on every corpus deck', () => {
-  it('each slide resolves the class the engine reads (scanMetaSource), with the deck class: appended', () => {
+  it('each slide resolves the class the engine reads (scanMetaSource), with the deck class: as the engine stamps it', () => {
     let slides = 0;
     for (const dir of ['examples', 'test/integration/baseline-decks']) {
       for (const f of fs.readdirSync(path.join(ROOT, dir))) {
@@ -142,7 +154,8 @@ describe('deck facts: resolved class, against the engine reader on every corpus 
         const sc = scanMetaSource(src).slides;
         const off = sc.length - units.length;
         assert.ok(off >= 0 && off <= 2, `${dir}/${f}: ${sc.length} engine chunks for ${units.length} slides`);
-        const deckWords = (deckSetting(doc.frontMatter().text, 'class').value?.declared ?? '').split(/\s+/).filter(Boolean);
+        // The deck's `class:` as the engine stamps it (lib/engine/slides.js reads it through this function).
+        const deckWords = deckClassTokensFromFrontMatter(doc.frontMatter().text);
         units.forEach((u, i) => {
           slides++;
           const want = (sc[i + off].resolved.get('class')?.value ?? '').split(/\s+/).filter(Boolean);
@@ -156,6 +169,25 @@ describe('deck facts: resolved class, against the engine reader on every corpus 
       }
     }
     assert.ok(slides > 3000, `${slides} slides checked`);
+  });
+});
+
+describe('deck facts: the deck class: as the engine stamps it (#4141 checker)', () => {
+  const sectionClass = (src) => /<section[^>]*\bclass="([^"]*)"/.exec(createEngine().render(src, 'indaco').html)[1].split(/\s+/);
+  it('a component name in the deck class: is no component: the engine renders content, and so do the facts', () => {
+    const src = '---\nclass: kpi\n---\n\n# Plain\n\nText.\n';
+    assert.ok(!sectionClass(src).includes('kpi'), 'the engine stamps no kpi');
+    const f = unitsOf(src)[0];
+    assert.notEqual(f.component, 'kpi');
+    assert.ok(![...f.variant, ...f.modifiers, ...f.unrecognized].includes('kpi'));
+  });
+  it('a color word in the deck class: is no modifier, whatever color-mode: says', () => {
+    const src = '---\ncolor-mode: light\nclass: dark compact\n---\n\n# Plain\n\nText.\n';
+    assert.ok(!sectionClass(src).includes('dark'), 'the engine stamps no dark');
+    assert.ok(sectionClass(src).includes('compact'), 'failing arm: a plain word does reach the slide');
+    const f = unitsOf(src)[0];
+    assert.ok(!f.modifiers.includes('dark') && !f.unrecognized.includes('dark'));
+    assert.ok([...f.modifiers, ...f.unrecognized].includes('compact'));
   });
 });
 
@@ -188,6 +220,16 @@ describe('deck facts: a carried class reaches the slides after it (the trio repr
 });
 
 describe('deck facts: own facts read the slide text through the engine and lint readers', () => {
+  it('a fence in a comment is none, a fence in a list item is one; an image in code is none, a reference image is one (#4141 checker)', () => {
+    const [f] = unitsOf('# A\n\n<!--\n```python\nx\n```\n-->\n\n- item\n\n    ```js\n    y\n    ```\n');
+    assert.deepEqual(f.fences, ['js']);
+    const [g] = unitsOf('# B\n\nSee `![x](y.png)`, ![logo][brand], ![chart][] and ![](z.png).\n\n[brand]: logo.svg\n');
+    assert.deepEqual(g.media, [
+      { kind: 'image', src: 'logo.svg', alt: 'logo' },
+      { kind: 'image', src: '', alt: 'chart' },
+      { kind: 'image', src: 'z.png', alt: '' },
+    ]);
+  });
   const SLIDE = '<!-- @meta{kpi, carry} -->\n\n## Revenue ![Logo](a.png)\n\n- up 12% {DONE}\n\n```js\nx()\n```\n\n~~~\nplain\n~~~\n\n<img src="b.svg" alt="Chart">\n\n@video clip.mp4\n\n<!-- @note{say this in the room} -->\n<!-- @say{and this} -->\n';
   const f = slideFacts(SLIDE, { context: '', inputs: '' });
   it('title, words (the linter counter), class words as written', () => {
@@ -291,6 +333,29 @@ describe('deck facts: derived folds (§2.3)', () => {
 const { createDeckFacts, factsStats, recordsFor } = await import('../../../lib/core/deck-facts.mjs');
 
 describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
+  it('a watcher that throws stops neither the other watchers nor the revision it queued (#4141 checker)', () => {
+    const facts = createDeckFacts(openDeck('# A\n'));
+    let host = facts.doc;
+    const step = (edit) => {
+      const { doc, change } = host.type(edit(host.text));
+      host = doc;
+      return facts.advance(doc, change);
+    };
+    let threw = false;
+    const heard = [];
+    facts.watch(['slides.shown'], {}, () => {
+      if (threw) return;
+      threw = true;
+      step((t) => `${t}\n---\n\n# C\n`);
+      throw new Error('a bug in a listener');
+    });
+    facts.watch(['slides.shown'], {}, (moved) => heard.push(moved[0].after.value));
+    assert.throws(() => step((t) => `${t}\n---\n\n# B\n`), /a bug in a listener/);
+    // The deck is current at once: the revision the throwing watcher queued was delivered, not left for the next edit.
+    assert.equal(facts.doc, host);
+    assert.deepEqual(facts.get('slides.shown'), { value: 3 });
+    assert.deepEqual(heard, [2, 3], 'the second watcher heard both revisions');
+  });
   const SRC = '---\nsize: hd\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{lens=exec} -->\n\n# A\n\n---\n\n## B\n\nwords here\n';
   const step = (facts, edit) => {
     const { doc, change } = facts.doc.type(edit(facts.doc.text));
@@ -386,6 +451,17 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     assert.deepEqual(s.component, { unrecognized: true, raw: 'timeline-v2' });
     assert.deepEqual(s.title, { value: 'A' });
     assert.equal(facts.slide('s99~nope'), null);
+  });
+
+  it('a component a carry brings in is no unrecognized component, though the deck class: holds a word nothing knows (#4141 checker)', () => {
+    const src = '---\nclass: brand-x\n---\n\n<!-- @meta{divider, carry} -->\n# One\n\n---\n\n# Two\n';
+    const facts = createDeckFacts(openDeck(src));
+    const two = facts.slide(facts.doc.units[1].id);
+    assert.deepEqual(two.component, { value: 'divider' });
+    assert.deepEqual(two.unrecognized, { value: ['brand-x'] });
+    // Failing arm: a slide whose words name no component at all still reads the unknown word as unrecognized.
+    const plain = createDeckFacts(openDeck('---\nclass: brand-x\n---\n\n# Only\n'));
+    assert.equal(plain.slide(plain.doc.units[0].id).component.unrecognized, true);
   });
   it('style tokens come on request, never in the slide record (the costly scan, §4.1)', () => {
     const facts = createDeckFacts(openDeck('<!-- @meta{kpi, class=dark} -->\n\n## K\n\n- 1 $x$\n'));

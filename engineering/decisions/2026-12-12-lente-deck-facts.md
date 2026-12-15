@@ -694,11 +694,22 @@ from the table above, and why:
 - **After PR #4137 merged** (2026-12-15), in the files it held: `lattice facts` and `lattice css` are dispatched from
   `lattice.js`, and `css --lens` renders one approved lens; Lente's `commentClassReader` is gone, so
   `suggestMembership` takes its class reader as a required argument; the `.lattice` title reads the first shown slide
-  (`firstShownHeading`, one function for both titles); `divider light` opens no section in the agenda fill and in lint
-  alike; lint reads `split:` through the engine's `resolveSplitMode`. `slideClassDirectives` is not deleted: four callers
+  (`firstShownHeading`, one function for both titles); lint reads `split:` through the engine's `resolveSplitMode`. `slideClassDirectives` is not deleted: four callers
   (lint's review, scorecard and bare-row-pill, and the CLI's fit-grace) read it, and moving them onto the linter would load
   the whole linter for one mapping. Instead the two copies became one: `classDirectivesOf(scan)` in
   `lib/core/class-directive-scan.mjs`, which the linter calls with its memoized scan.
+- **The independent review** (2026-12-15, the checker the owner approved): `divider light` still counts as a section in
+  the agenda fill and its lint. Skipping it there alone made the agenda disagree with the numbered dividers, which
+  `lib/core/section-index.js` stamps counting every divider: "Two" read as item 2 in the agenda and 03 on its slide.
+  Making all of them skip it changes rendered bytes, which §8 question 8 approved this design on the premise of not
+  doing, so it waits for its own decision (`followups.d/4141-p2-divider-light-sections.md`); the facts' own fold reads
+  answer A. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
+  `class:` reaches the facts as the engine stamps it (`deckClassTokensFromFrontMatter`); `slide.component` is
+  `unrecognized` only when the resolved words name no component; the lockfile check refuses a moved `since`, a
+  retirement outside a new version and a `use` that names nothing; a watcher that throws stops no other watcher and no
+  queued revision; fences in comments, fences in list items, images in code spans and reference images read as the
+  engine reads them; `deck.lenses.declared` holds `full` only when the deck writes it; `get('uses')` with no
+  component is a usage error.
 
 ## 8. Questions for the owner, answered
 
