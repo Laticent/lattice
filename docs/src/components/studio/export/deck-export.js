@@ -581,6 +581,20 @@ function withTimeout(p, ms) {
 	return Promise.race([Promise.resolve(p), new Promise((res) => setTimeout(res, ms))]);
 }
 
+/** How long a capture frame may take to get its document written before the export fails (`createCaptureFrame`). A
+ *  phone on a cold link took 26 s end to end for a whole PDF (run 49453303551), so a minute is room, not a hang. */
+const CAPTURE_OPEN_BUDGET_MS = 60000;
+
+/** True once the capture frame holds the deck's document: written, with its slide root parsed. Before that it is the
+ *  frame's initial blank page, or the capture shell before the deck is written into it. */
+function captureWritten(frame) {
+	try {
+		return !!frame.contentDocument?.querySelector('.lattice');
+	} catch {
+		return false;
+	}
+}
+
 // DESTRUCTURED BY NAME, and every asset URL a rendered slide can need has to be
 // listed here. `createCaptureFrame(render)` is handed the whole `DeckRender`, so a
 // field this list omits is dropped SILENTLY — `buildSrcdoc` defaults each URL to
@@ -613,6 +627,17 @@ function openCaptureDocument(frame, doc, host, runtimeUrl) {
 		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
 		host.appendChild(frame);
 	});
+}
+
+/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `CAPTURE_OPEN_BUDGET_MS`,
+ *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
+async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
+	let opened = false;
+	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
+	const ready = () => opened || captureWritten(frame);
+	await withTimeout(open, 10000);
+	if (!ready()) await withTimeout(open, CAPTURE_OPEN_BUDGET_MS - 10000);
+	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
 }
 
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
@@ -679,7 +704,11 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		await withTimeout(openCaptureDocument(frame, frameDoc, host, runtimeUrl), 10000);
+		// The one exception is the OPEN itself. A document still loading its subresources at 10 s is written and safe to
+		// go on with; a frame whose document has not been WRITTEN yet (the capture shell still on the wire, as on an iPhone
+		// on a slow link) holds no slides, and going on exported "Nothing to export yet" (run 49457859984). So past the
+		// first budget, keep waiting while nothing is written, and fail with the real reason if nothing ever is.
+		await openCaptureDocumentWritten(frame, frameDoc, host, runtimeUrl);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');

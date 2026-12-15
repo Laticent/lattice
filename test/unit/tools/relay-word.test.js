@@ -52,6 +52,10 @@ describe('checkRelay: accepts the owner\'s own typed word', () => {
     assert.equal(r.eventId, EV);
   });
   test('"take over #N" names the PR', () => assert.equal(check({ line: line('take over #3427'), event: typedEvent('take over #3427') }).ok, true));
+  test('the iOS client\'s list of text blocks is typed text, with or without text_not_typed (events 7c8efec8, 9fc381fe)', () => {
+    assert.equal(check({ line: line('take over #3427'), event: typedEvent([{ type: 'text', text: 'take over #3427' }]) }).ok, true);
+    assert.equal(check({ line: line('take over #3427'), event: typedEvent([{ type: 'text', text: 'take over #3427' }], { extra: { text_not_typed: undefined } }) }).ok, true);
+  });
   test('"release #N, #M" names this PR among others', () => assert.equal(check({ line: line('release #12, #3427'), event: typedEvent('release #12, #3427') }).ok, true));
   test('a branch with no commits beyond main has no tip to protect', () => assert.equal(check({ tipAt: null, sinceAt: null }).ok, true));
   test('"release all" right after a release digest that lists the PR', () => {
@@ -193,6 +197,21 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     assert.match(problems(r), pattern);
   };
   test('a send_message relayed from another session (a tool_result, not a typed turn)', () => refuses({ event: relayedEvent('take over claude/x') }, /client_platform|tool_result/));
+  test('a block list with anything but text blocks, or none, is not typed text', () => {
+    const blocks = [
+      [{ type: 'text', text: 'take over claude/x' }, { type: 'image', source: {} }],
+      [{ type: 'tool_result', tool_use_id: 't1', content: 'take over claude/x' }],
+      [{ type: 'text', text: 'take over claude/x' }, { type: 'tool_result', tool_use_id: 't1', content: '' }],
+      [{ type: 'text', text: 5 }],
+      [null],
+      [],
+    ];
+    for (const content of blocks) refuses({ event: typedEvent(content) }, /not plain text/);
+  });
+  test('a turn the harness wrote (isMeta, isCompactSummary, isVisibleInTranscriptOnly) is not typed', () => {
+    for (const mark of ['isMeta', 'isCompactSummary', 'isVisibleInTranscriptOnly']) refuses({ event: typedEvent([{ type: 'text', text: 'take over claude/x' }], { extra: { [mark]: true } }) }, new RegExp(mark));
+  });
+  test('a text-block list keeps every other mark: a relayed one is still refused', () => refuses({ event: typedEvent([{ type: 'text', text: 'take over claude/x' }], { extra: { origin: { kind: 'peer' } } }) }, /origin/));
   test('a subagent\'s report (isSynthetic with an origin)', () => refuses({ event: typedEvent('take over claude/x', { extra: { isSynthetic: true, origin: { kind: 'peer' } } }) }, /origin|isSynthetic/));
   test('a turn with no client_platform (an unknown client or a desk brief)', () => refuses({ event: typedEvent('take over claude/x', { extra: { client_platform: undefined } }) }, /client_platform/));
   test('a session that is not the live command center', () => refuses({ line: line('take over claude/x', 'session_OLDCC') }, /live command center is session_01CC/));

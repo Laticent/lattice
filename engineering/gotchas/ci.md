@@ -668,7 +668,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
   one e2e test fails.
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
-  `unit`, `integration`, `docs-build`, `docs-test` and `player-webkit`, and `.github/workflows/ci.yml`
+  `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
+  `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
   (around lines 975-982) says `golden-diff` and `studio-smoke` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
@@ -1106,6 +1107,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Triggered by:** labeling the moment `git push` returns, on a branch whose `ci.yml` predates #3932.
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
+
+## `git commit` runs for 11 to 19 minutes on a change to `lattice.js`
+
+- **Status:** WORKS as designed. The pre-commit `affected-tests` job runs every test that reaches a
+  staged file, and nearly every export test reaches `lattice.js`: on #4137 it took 676 s and
+  1134 s for two such commits (2026-12-14).
+- **Fix:** run `git commit` in the background and wait on it (`tools/wait-for.sh`), never under a
+  short timeout: a killed commit leaves nothing committed, and the next try runs the whole job
+  again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** any commit that stages `lattice.js` or another module most tests import.
+- **Removable when:** `affected-tests` gets faster or narrower.
+- **Commits:** recorded at close of `handoffs.d/feat-lente-materialize/` (PR #4137).
 
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 

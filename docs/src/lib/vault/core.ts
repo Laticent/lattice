@@ -372,6 +372,34 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	 * so what `purgeable` reads is what is there: a tombstone another tab restored, rewrote or purged first is simply not
 	 * in it. A blob is freed only when nothing else holds it (`refs`). Returns how many it purged and the bytes it freed.
 	 */
+	/** Purge one Trash tombstone; the caller holds the exclusive lock. Returns the bytes it freed. */
+	const purgeOne = async (t: Rec): Promise<number> => {
+		let freed = 0;
+		// The bytes go BEFORE the record changes: on a full disk the index may refuse even a put that shrinks a record, and
+		// freeing the space first is what lets it land. `refs` still counts this tombstone, so 1 means nothing else holds
+		// the bytes. A crash in between leaves a tombstone in the Trash naming missing bytes, which `restore` refuses as
+		// `damaged` and the next sweep purges.
+		if ((await index.refs(t.sha256)) <= 1 && (await blobs.get(t.sha256).catch(() => null))) {
+			await blobs.delete(t.sha256);
+			freed = t.bytes;
+			intact.delete(t.sha256);
+		}
+		await index.mark([untrashed(t)]);
+		return freed;
+	};
+	/** Purge the named paths that hold a tombstone in the Trash, whatever their date (a person's "Delete now"). */
+	const purgePaths = (paths: readonly string[]) =>
+		locks.request(VAULT_LOCK, 'exclusive', async () => {
+			let purged = 0;
+			for (const p of paths) {
+				if (closed) break;
+				const t = await index.get(normalizePath(p));
+				if (!inTrash(t)) continue;
+				await purgeOne(t);
+				purged++;
+			}
+			return purged;
+		});
 	const purgeDue = (before: number, need = Number.POSITIVE_INFINITY) =>
 		locks.request(VAULT_LOCK, 'exclusive', async () => {
 			let purged = 0;
@@ -382,16 +410,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 				if (!due.length) break;
 				for (const t of due) {
 					if (closed || freed >= need) break;
-					// The bytes go BEFORE the record changes: on a full disk the index may refuse even a put that shrinks a
-					// record, and freeing the space first is what lets it land. `refs` still counts this tombstone, so 1 means
-					// nothing else holds the bytes. A crash in between leaves a tombstone in the Trash naming missing bytes,
-					// which `restore` refuses as `damaged` and the next sweep purges.
-					if ((await index.refs(t.sha256)) <= 1 && (await blobs.get(t.sha256).catch(() => null))) {
-						await blobs.delete(t.sha256);
-						freed += t.bytes;
-						intact.delete(t.sha256);
-					}
-					await index.mark([untrashed(t)]);
+					freed += await purgeOne(t);
 					purged++;
 				}
 				if (freed >= need || due.length < PURGE_BATCH) break;
@@ -571,7 +590,19 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			return entry;
 		},
 
-		purge: (options: PurgeOptions = {}) => sweepTrash(options.before),
+		purge: (options: PurgeOptions = {}) => (options.paths ? purgePaths(options.paths) : sweepTrash(options.before)),
+
+		async readDeleted(path) {
+			const p = normalizePath(path);
+			// Shared, as a read that must not race a purge: the bytes it hands back are the ones the tombstone holds.
+			return locks.request(VAULT_LOCK, 'shared', async () => {
+				const cur = await index.get(p);
+				if (!inTrash(cur)) throw new VaultError('not-found', `vault: nothing at ${p} in the Trash`);
+				const blob = await blobs.get(cur.sha256);
+				if (!blob) throw new VaultError('damaged', `vault: the bytes of ${p} are missing`);
+				return blob;
+			});
+		},
 
 		watch(fn) {
 			listeners.add(fn);

@@ -134,7 +134,7 @@ for (const [w, h] of [
 	});
 }
 
-test('rows apply one at a time in any order, each finding its slide by its text @crosswidth', async ({ page }) => {
+test('rows apply one at a time in any order, each finding its slide by its text @crosswidth @journey-11', async ({ page }) => {
 	test.setTimeout(90_000);
 	const { card } = await askForEdits(page, 1440, 900);
 	// The new slide FIRST, then slide 2: the insert must not knock the replace onto the wrong slide.

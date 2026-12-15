@@ -133,8 +133,7 @@
     "lib/plugins/video/video.styles.css|section :where(.video-embed[data-lattice-media=\"video\"]) .video-provider|color|qr-ink|?|unpromised-ink": 1
   },
   "declared": {
-    "lib/components/connect/_qr-card/qr-general.css|.qr-figure .qr-tile|color|seam: graphic the QR code's shapes take currentColor; the tile holds no words|qr-ink": 1,
-    "lib/components/connect/_qr-card/qr-general.css|:where(section.contact, section.wifi, section.gift-card) .qr-tile|color|seam: graphic the QR code's shapes take currentColor; the tile holds no words|qr-ink": 1,
+    "lib/components/connect/_qr-card/qr-general.css|:where(section.contact, section.wifi, section.gift-card, section.qr:not(.video)) .qr-tile|color|seam: graphic the QR code's shapes take currentColor; the tile holds no words|qr-ink": 1,
     "lib/components/imagery/video/video.styles.css|section.video .video-qr .qr-tile|color|seam: graphic the QR code's shapes take currentColor; the tile holds no words|qr-ink": 1,
     "lib/components/statement/split-panel/split-panel.styles.css|section.split-panel.pullquote .panel-left::before|color|seam: decorative an oversized open-quote glyph|on-bg-inverse-watermark": 1,
     "lib/components/statement/split-panel/split-panel.styles.css|section.split-panel.watermark .panel-left .watermark|color|seam: decorative a watermark numeral|on-accent-watermark": 1,

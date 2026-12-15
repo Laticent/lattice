@@ -5,7 +5,7 @@ import { keymap } from 'prosemirror-keymap';
 import { Mark, type MarkType, type Node as PMNode, type ResolvedPos, Slice } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { search } from 'prosemirror-search';
-import { type Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, TextSelection } from 'prosemirror-state';
+import { type Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { goToNextCell, isInTable, tableEditing } from 'prosemirror-tables';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import * as React from 'react';
@@ -56,6 +56,7 @@ import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
+import type { BeginPanelSession, PanelEditSession } from './panel-session';
 import { mathInlineNodeView, rawBlockNodeView } from './raw-node-view';
 import { blurToDoorbell, undoChord, undoOwner } from './studio-filo';
 import { TableControls } from './table-controls';
@@ -2943,7 +2944,7 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string }) => void; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const onChangeRef = React.useRef(onChange);
@@ -3608,6 +3609,37 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	describeDeleteRef.current = describeDelete;
 	const askBeforeDeleteRef = React.useRef(askBeforeDelete);
 	askBeforeDeleteRef.current = askBeforeDelete;
+	// A live-edit panel's session: while one is open, every change this view emits is the panel's (origin `panel`), since
+	// the panel holds the focus. The shell's session takes back exactly those on Escape (panel-session.ts).
+	const panelSessionRef = React.useRef(panelSession);
+	panelSessionRef.current = panelSession;
+	const panelOpenRef = React.useRef<{ label: string } | null>(null);
+	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
+	 *  its label and toast words), or nothing for ordinary typing. */
+	const emitMeta = (tr: Transaction): { close?: boolean; label?: string; undo?: string; origin?: string } | undefined => {
+		const open = panelOpenRef.current;
+		if (open) return { label: open.label, origin: 'panel' };
+		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
+	};
+	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
+		const s = panelSessionRef.current?.(label) ?? null;
+		if (!s) return null;
+		const mine = { label };
+		panelOpenRef.current = mine;
+		const end = () => {
+			if (panelOpenRef.current === mine) panelOpenRef.current = null;
+		};
+		return {
+			done: () => {
+				end();
+				s.done();
+			},
+			cancel: () => {
+				end();
+				return s.cancel();
+			},
+		};
+	}, []);
 	slideBlocksRef.current = slideBlocks;
 	// The per-class FENCE map — a `_class` name → the fence language its own grammar
 	// skeleton writes (`diagram` → mermaid, `code` → js). Same build-static route and
@@ -4030,7 +4062,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined);
+								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr));
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
@@ -4039,7 +4071,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 							liveHoldRef.current = null;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined);
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr));
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.
@@ -4339,12 +4371,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			    "+ Pill" door. Keyed on the open id so a tap on another object remounts it on that one. */}
 			{objEdit && viewRef.current && kernelsRef.current && (
 				<React.Suspense fallback={null}>
-					<InlineObjectEditorHost key={objEdit.id} view={viewRef.current} kernels={kernelsRef.current} open={objEdit} onClose={closeObjEdit} onOpenLibrary={onOpenLibrary ? () => onOpenLibraryRef.current?.() : undefined} />
+					<InlineObjectEditorHost key={objEdit.id} view={viewRef.current} kernels={kernelsRef.current} open={objEdit} onClose={closeObjEdit} beginSession={beginPanel} onOpenLibrary={onOpenLibrary ? () => onOpenLibraryRef.current?.() : undefined} />
 				</React.Suspense>
 			)}
 			{linkEdit && viewRef.current && (
 				<React.Suspense fallback={null}>
-					<LinkPanel key={linkEdit.id} view={viewRef.current} edit={linkEdit} onClose={closeLink} />
+					<LinkPanel key={linkEdit.id} view={viewRef.current} edit={linkEdit} onClose={closeLink} beginSession={beginPanel} />
 				</React.Suspense>
 			)}
 			{markerEdit && viewRef.current && <MarkerPicker key={markerEdit.id} view={viewRef.current} edit={markerEdit} onClose={closeMarker} />}

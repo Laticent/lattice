@@ -15,7 +15,7 @@ function paletteAttr(page: import('@playwright/test').Page): Promise<string | nu
 // The target must NOT be the default palette (cuoio since #1285), or the
 // `data-palette` half of the oracle is satisfied by the default and proves nothing
 // about the picker. Burgundy is curated and unambiguously not the default.
-test('topbar theme picker sets the active palette and persists it', async ({ page }) => {
+test('topbar theme picker sets the active palette and persists it @journey-6', async ({ page }) => {
 	await expect.poll(() => paletteAttr(page)).toBe('cuoio'); // the default we are moving OFF
 	await pickTheme(page, 'Burgundy');
 
