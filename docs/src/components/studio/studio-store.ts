@@ -552,11 +552,20 @@ function writeBootCache(id: string): void {
 	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
-	const prev = read<{ id?: string; base?: string }>(BOOT_SRC_LS);
+	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
+	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
+	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
 	const base = was != null ? fnv(was) : prev?.id === id ? prev.base : undefined;
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
 	// Too big, or refused: no cache at all, never a stale one.
-	if (raw === null || raw.length > BOOT_CACHE_MAX || writeOrError(BOOT_SRC_LS, raw) !== null) remove(BOOT_SRC_LS);
+	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (!cached) remove(BOOT_SRC_LS);
+	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
+	if (left || cached)
+		toIo((m) => {
+			if (left) m.keepIfSaving(left);
+			if (cached && text != null) m.bootCacheNames(id, text, base);
+		});
 }
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
