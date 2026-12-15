@@ -254,6 +254,8 @@ const Foundry = React.lazy(() => {
 // The Plugins tab pulls the plugin grammar and the admission kernel (lib/plugins/host-grammar.mjs);
 // lazy, so they load when the tab is shown rather than in the Studio's startup JavaScript
 // (docs/route-budget.json — eagerly it cost the studio route 7.6 KB gz).
+// The feedback popup's "Attach the error log" (#4243): lib/error-log.ts loads only when someone ticks it.
+const loadErrorLog = () => import('@/lib/error-log').then((m) => m.formatErrorLog(Date.now()));
 const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
 // Shown once on a first visit and once at the end of the welcome tour, so it rides its own chunk.
 const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ default: m.WelcomeCard })));
@@ -9823,7 +9825,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localComponents={usedLocalComponents} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}

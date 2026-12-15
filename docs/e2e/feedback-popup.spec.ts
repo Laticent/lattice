@@ -1,3 +1,4 @@
+import { RECORD_VERSION } from '../src/lib/crash-sentinel';
 import { expect, gotoStudio, openChat, test } from './studio-fixture';
 
 // Feedback for the Lattice team (studio-watch PR6, owner 2026-12-15): `/feedback` in the Studio chat opens the feedback
@@ -40,4 +41,32 @@ test('Cancel closes the popup and keeps the draft; a bare /feedback reopens it a
 	await box.fill('/feedback');
 	await box.press('Enter');
 	await expect(popup(page).getByRole('textbox', { name: 'Feedback for the Lattice team' })).toHaveValue('Dark mode is too dim on my laptop');
+});
+
+// "Attach the error log" on the real Studio (owner: "Attachable, with review"): off by default; ticked, the log the
+// Settings panel would copy shows in full, and only then rides the GitHub link. The deck the record names stays out.
+test('Attach the error log shows the log for review and only then adds it to the link @crosswidth', async ({ page }) => {
+	const started = Date.now() - 120_000;
+	const rec = { v: RECORD_VERSION, id: 'fb-attach', startedAt: started, lastBeat: started + 5_000, page: '/studio/', ua: 'e2e', nav: 'navigate', context: { Deck: 'The Seven Steps' }, crumbs: [], mem: [], errorCount: 2, errorGroups: [{ message: 'TypeError: caught for the feedback test', n: 2, firstT: 1_000, lastT: 4_000, source: 'console.error' }], stallCount: 0, longestStallMs: 0, closed: true };
+	await page.addInitScript((r) => {
+		if (!localStorage.getItem('lattice-studio-session-fb-attach')) localStorage.setItem('lattice-studio-session-fb-attach', JSON.stringify(r));
+	}, rec);
+	await gotoStudio(page);
+	await openChat(page);
+	const box = page.getByRole('textbox', { name: 'Message Mastro' });
+	await box.fill('/feedback Export drops the last slide');
+	await box.press('Enter');
+	const sheet = popup(page);
+	const link = () => sheet.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href').then((h) => decodeURIComponent((h ?? '').replace(/\+/g, ' ')));
+	const attach = sheet.getByRole('checkbox', { name: 'Attach the error log' });
+	await expect(attach).not.toBeChecked();
+	expect(await link()).not.toContain('caught for the feedback test');
+	await attach.click();
+	const shown = sheet.getByRole('textbox', { name: 'The error log that goes along' });
+	await expect(shown).toHaveValue(/×2 TypeError: caught for the feedback test/);
+	await expect.poll(link).toContain('×2 TypeError: caught for the feedback test');
+	expect(await link()).not.toContain('The Seven Steps');
+	await attach.click();
+	await expect(shown).toHaveCount(0);
+	expect(await link()).not.toContain('caught for the feedback test');
 });

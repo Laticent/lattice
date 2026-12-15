@@ -99,7 +99,7 @@ you to reconnect, and your local work carries on.
 
 ## The error log
 
-The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes.
+The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log, and it travels only in the GitHub issue you post yourself.
 
 ## Where this comes from
 

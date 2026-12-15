@@ -1,6 +1,7 @@
 import { Check, Copy, MessageSquareHeart } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
 import { buildFeedbackIssueUrl, captureFeedbackContext } from '@/lib/feedback-issue';
@@ -18,6 +19,7 @@ export function FeedbackSheet({
 	area,
 	context,
 	prefill = '',
+	errorLog,
 }: {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
@@ -27,6 +29,11 @@ export function FeedbackSheet({
 	context?: Record<string, string>;
 	/** Text to start from: the words after `/feedback`, or the chat message that offered this popup. */
 	prefill?: string;
+	/**
+	 * The Studio's error log (lib/error-log.ts), loaded only when the person asks to attach it, so the popup's own
+	 * bundle stays lean. Omitted (the docs site), the popup offers no log.
+	 */
+	errorLog?: () => Promise<string>;
 }) {
 	// ONE text box, kept simple on the owner's word (2026-12-15): what you write is the report; its first line is the
 	// issue's title. A draft survives closing the popup (Pentimento: a form you send keeps your draft); a prefill
@@ -36,9 +43,30 @@ export function FeedbackSheet({
 		if (open && prefill) setText(prefill);
 	}, [open, prefill]);
 
+	// ATTACH THE ERROR LOG (owner: "Attachable, with review"): off by default, and the person sees every word before
+	// it goes. Ticking it loads the log and shows it below; only then does it join the report. Unticked, nothing of it
+	// is read. The log is read fresh each time the box is ticked, so a later error is not missed.
+	const [attachLog, setAttachLog] = React.useState(false);
+	const [log, setLog] = React.useState<string | null>(null);
+	const [logFailed, setLogFailed] = React.useState(false);
+	React.useEffect(() => {
+		setLog(null);
+		setLogFailed(false);
+		if (!attachLog || !errorLog) return;
+		let live = true;
+		errorLog().then(
+			(t) => live && setLog(t),
+			() => live && setLogFailed(true),
+		);
+		return () => {
+			live = false;
+		};
+	}, [attachLog, errorLog]);
+
 	const trimmed = text.trim();
 	const canSubmit = trimmed.length > 0;
 	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
+	const details = attachLog && log !== null ? `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${log}\n\`\`\`\n</details>` : trimmed;
 
 	// A real <a href> — not window.open() — so the click is a genuine browser
 	// navigation a popup blocker won't intercept, keyboard/middle-click/"open in
@@ -48,10 +76,10 @@ export function FeedbackSheet({
 			buildFeedbackIssueUrl({
 				category: 'other',
 				summary,
-				details: trimmed,
+				details,
 				context: captureFeedbackContext({ Area: area ?? 'Site', ...context }),
 			}),
-		[summary, trimmed, area, context],
+		[summary, details, area, context],
 	);
 
 	// On a phone with the GitHub app installed, tapping a github.com link hands
@@ -95,15 +123,40 @@ export function FeedbackSheet({
 						placeholder="What were you doing, what happened, and what did you expect?"
 					/>
 				</section>
+				{errorLog && (
+					<section className="space-y-1.5">
+						<div className="flex items-center gap-2">
+							<Checkbox id="feedback-attach-log" checked={attachLog} onCheckedChange={(v) => setAttachLog(v === true)} />
+							<label htmlFor="feedback-attach-log" className="text-[13px] text-[var(--text-heading)]">
+								Attach the error log
+							</label>
+						</div>
+						{attachLog && (
+							<>
+								<p id="feedback-log-help" className="text-[12px] leading-snug text-[var(--text-muted)]">
+									It goes along exactly as shown. Read it first: it lists errors and your browser.
+								</p>
+								<Textarea
+									readOnly
+									aria-label="The error log that goes along"
+									aria-describedby="feedback-log-help"
+									value={logFailed ? 'The error log could not be read here, so none goes along.' : (log ?? 'Reading the error log…')}
+									rows={6}
+									className="font-mono text-[12px] leading-snug md:text-[12px]"
+								/>
+							</>
+						)}
+					</section>
+				)}
 				<p className="text-[11px] leading-relaxed text-muted-foreground">
-					Your page, screen size and browser go along so we can reproduce it. Nothing else.
+					Your page, screen size and browser go along so we can reproduce it{errorLog ? ', and the error log if you attach it' : ''}. Nothing else.
 				</p>
 				{/* Cancel and the act itself (design/editorial.md §Studio buttons that commit): posting leaves the device, so it is
 				    named for what it does, never OK. Cancel closes and keeps the draft. */}
 				<div className="flex flex-col gap-2 sm:flex-row-reverse">
 					{canSubmit ? (
 						<Button asChild className="sm:flex-1">
-							<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => { setText(''); onOpenChange(false); }}>
+							<a href={feedbackUrl} target="_blank" rel="noreferrer noopener" onClick={() => { setText(''); setAttachLog(false); onOpenChange(false); }}>
 								Open on GitHub
 							</a>
 						</Button>
