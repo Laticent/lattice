@@ -92,8 +92,8 @@ function trimGradient(source: string): string {
 // The Compose editing MODE, on ProseMirror (Option B, one true document), dressed
 // in the Quiet Page: a serif writing surface whose only chrome is a QUIET GRAMMAR
 // GUTTER on the left — Lattice's registers (H1/H2/Eyebrow/Insight/Note), faint at
-// rest (H1 and H2 are the slide's title, design/editorial.md §One title per slide, one heading per pane),
-// rest, LIT for the block the caret is in, click-to-apply. The empty margin becomes
+// rest, LIT for the block the caret is in, click-to-apply. H1 and H2 are the slide's title (design/editorial.md
+// §One title per slide, one heading per pane). The empty margin becomes
 // the toolbar; restraint stays. One document → selection/copy/undo span slides.
 
 // `fold` is the order the styles move into the More menu when the pane is too narrow for all six: the least used first,
