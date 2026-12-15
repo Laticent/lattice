@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { PaneCatalogRow } from '@/lib/compose/pane-needs';
 import { type ComposeHandle, ComposeView, titlelessComponents } from './ComposeView';
 
 // THE SLIDE'S TITLE IN COMPOSE (design/editorial.md §One title per slide, one heading per pane). A slide that draws a title
@@ -14,7 +15,7 @@ const DECK = ['## A titled slide\n\nBody.', QUOTE, PANES].join('\n\n---\n\n');
 
 // The catalog rows the field reads (the real ones come from the Studio's fetch): a component whose slot is the slide's `h2`
 // draws a title; `quote` has none.
-const CATALOG = [
+const CATALOG: PaneCatalogRow[] = [
 	{ name: 'content', slots: { heading: { selector: 'h2' } } },
 	{ name: 'columns', slots: { heading: { selector: 'h2' }, pane: { selector: 'lat-pane' } } },
 	{ name: 'image', slots: { heading: { selector: 'h1, h2' }, image: { selector: '.lattice-bg' } } },
