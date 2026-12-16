@@ -416,9 +416,16 @@ spends up to about 400. From those two ends:
 These are estimates from the design's rates, not measurements. Slice 0 measures what each call costs on a test
 project, and slice 6 counts the units an hour of editing spends.
 
+**Amended 2026-12-14 (S6c, the sync recovery point; the owner on #3581, comments 7686051132 and 7686093471: "my biggest
+fear is data loss and RPO", "no one should refresh to see the change between studio instances").** A used, visible tab
+polls every 10 s, not 60 s; idle (5 minutes) and hidden are unchanged. A hidden or closing tab sends its edits at once.
+Measured cost, one device for an hour on the fake Drive: 36,000 to 112,000 units (600 to 1,900 a minute), not the 150 to
+400 a minute below, so the per-project estimates below fall about 3 to 6 times (`docs/src/lib/drive-sync/README.md`
+§Measured).
+
 **Required in slice 6, so usage stays low before Google ever refuses** (the owner's ruling, 2026-11-22):
 
-- **Idle polling slows down.** The engine polls every 60 s only while the tab is visible and was used in the last
+- **Idle polling slows down.** The engine polls every 60 s (10 s since S6c, above) only while the tab is visible and was used in the last
   5 minutes. After that it polls every 5 minutes, and a hidden tab does not poll. Focus and a local write still
   trigger an immediate poll.
 - **Large media downloads on open.** On a second device, an image or video over 5 MB arrives as its metadata and a
@@ -503,7 +510,9 @@ Lattice/
   `pendingDs`. An update made against a base with new history (for example, `.lattice/` rebuilt from `deck.md`) sits
   pending without an error and without changing the text. When anything is left pending, the engine falls back to
   the three-way text merge, which recovered every edit in the spike.
-- **At most one update file per journal drain**, and no more than one a minute.
+- **At most one update file per journal drain**, and no more than one a minute. (Amended 2026-12-14, S6c: one per tab
+  per deck every 4 s, made 4 s after the oldest edit in it, so an edit is in Drive about 5 s after its save; compaction
+  absorbs the extra files. §6.3's amendment has the cost.)
 - **`seq` is assigned under a Web Lock**, so two tabs never write the same `<device-id>-<seq>`. A backup never includes
   the device id.
 - **`index.json` becomes per-device files** (§6.1).

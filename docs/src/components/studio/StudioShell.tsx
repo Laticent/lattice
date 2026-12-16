@@ -2619,6 +2619,35 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (report) notifySticky(`${report.done} Some items were not restored.`, { tone: 'error', description: report.notRestored });
 	}, []);
 
+	/** Whether the open deck may change under a live session (set beside `useLiveSession`, below). */
+	const liveLeaveRef = React.useRef<() => boolean>(() => true);
+	// SYNC, NO REFRESH (S6c): sync brought a deck from another device, or another device deleted one. The list shows it
+	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
+	React.useEffect(() => {
+		const onList = (e: Event) => {
+			const removed = (e as CustomEvent<{ removed?: string }>).detail?.removed;
+			if (!removed) return setDecks(loadDeckList());
+			e.preventDefault(); // this Studio takes the removal on itself
+			const open = removed === deckIdRef.current && sourceOwnerRef.current === removed;
+			// Typed here and not saved yet: the edits keep the deck. Saving them writes the whole text (a deck with no files
+			// saves as a new base, deck-vault.ts), and sync brings the deck back on every device (lib/drive-sync/README.md,
+			// Deletes). Nothing typed here is lost to a delete made elsewhere.
+			// A live session shows this deck to others: it stays, the same as typing keeps it.
+			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
+				flushNowRef.current();
+				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				return;
+			}
+			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
+			// could take a base another tab just wrote to keep the deck (S6c's review).
+			deleteDeckStore(removed, { files: false });
+			filoDropRef.current(removed);
+			afterDeckGoneRef.current(removed);
+			if (open) notify('Another device deleted this deck.', { description: 'Google Drive keeps it in its trash for 30 days.' });
+		};
+		window.addEventListener(DECK_LIST_EVENT, onList);
+		return () => window.removeEventListener(DECK_LIST_EVENT, onList);
+	}, []);
 	// A deck added, renamed or deleted in ANOTHER tab rewrites the shared deck index or the list's title mirror; this
 	// tab's list is state, re-read only after its own actions, so without this the switcher missed the other tab's new
 	// deck until a reload.
@@ -2626,16 +2655,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const heard = (e: StorageEvent) => {
 			if (isDeckListKey(e.key)) setDecks(loadDeckList());
 		};
-		// The other half: another tab's save reached this tab's copy of a deck, so its list title can be named now.
-		const reread = () => setDecks(loadDeckList());
 		window.addEventListener('storage', heard);
-		window.addEventListener(DECK_LIST_EVENT, reread);
-		return () => {
-			window.removeEventListener('storage', heard);
-			window.removeEventListener(DECK_LIST_EVENT, reread);
-		};
+		return () => window.removeEventListener('storage', heard);
 	}, []);
-
 	const decksClearedRef = React.useRef(false);
 	React.useEffect(() => {
 		const onCleared = () => { decksClearedRef.current = true; };
@@ -2853,6 +2875,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			saveSourceGuarded(deck.id, latest);
 		}
 	}, [deck.id, saveSourceGuarded, hub]);
+	const flushNowRef = React.useRef(flushActiveDeck);
+	flushNowRef.current = flushActiveDeck;
 	// The backup path (workspace-backup.packWorkspace → requestSourceFlush) asks
 	// for an immediate write-through, so a download can't race the 400ms timer
 	// above — without this, a JUST-edited built-in deck could drop out of the
@@ -3913,34 +3937,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// work in order, so this save lands before the delete's own.
 		if (id === deck.id) flushActiveDeck();
 		if (!stageDeckDelete(id)) return;
-		const list = loadDeckList();
-		setDecks(list);
-		if (id === deck.id) {
-			const next = list[0] ?? DECKS[0];
-			sourceOwnerRef.current = next.id;
-			setDeck(next);
-			const show = () => {
-				const text = deckSourceFor(next);
-				setSource(text, LOAD);
-				goToChunk(0, { after: text });
-				setMobilePane(bootPhonePane(text));
-			};
-			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
-			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
-			// deck's id, and the next keystroke saved it over that deck.
-			if (deckLoaded(next.id)) show();
-			else {
-				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
-				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
-				setSource('', LOAD);
-				void decksReady()
-					.then(() => {
-						if (deckIdRef.current === next.id) show();
-					})
-					.catch(() => {});
-			}
-		}
+		afterDeckGone(id);
 		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck.
 		const purge = window.setTimeout(() => purgeStagedDeck(id), ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
@@ -3957,6 +3954,38 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				if (d) loadDeck(d);
 			},
 		});
+	}
+	/** The deck list after a deck went (deleted here, or by sync from another device): the open deck moves to the first
+	 *  one left. */
+	function afterDeckGone(id: string) {
+		const list = loadDeckList();
+		setDecks(list);
+		if (id === deck.id) {
+			const next = list[0] ?? DECKS[0];
+			sourceOwnerRef.current = next.id;
+			setDeck(next);
+			const show = () => {
+				const text = deckSourceFor(next);
+				setSource(text, LOAD);
+				goToChunk(0, { after: text });
+				setMobilePane(bootPhonePane(text));
+			};
+			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
+			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
+			// deck's id, and the next keystroke saved it over that deck (#4209).
+			if (deckLoaded(next.id)) show();
+			else {
+				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
+				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
+				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
+				setSource('', LOAD);
+				void decksReady()
+					.then(() => {
+						if (deckIdRef.current === next.id) show();
+					})
+					.catch(() => {});
+			}
+		}
 	}
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. */
 	function purgeStagedDeck(id: string) {
@@ -3986,6 +4015,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			},
 		});
 	}
+	const afterDeckGoneRef = React.useRef(afterDeckGone);
+	afterDeckGoneRef.current = afterDeckGone;
 	function applyPalette(name: string) {
 		setPalette(name);
 		// Persist to a Studio-scoped key (not the shared docs key) so the choice
@@ -5297,6 +5328,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return d.id;
 		},
 	});
+	liveLeaveRef.current = () => !live.leaveQuestion();
 	const liveRecordsIn = live.collab?.records ?? NO_RECORDS;
 	React.useEffect(() => setSessionRecords(liveRecordsIn), [liveRecordsIn]);
 	const liveLook = live.collab?.look ?? null;

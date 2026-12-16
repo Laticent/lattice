@@ -3,9 +3,16 @@
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
 
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import type { Change } from '@/lib/vault';
 import { shelfOf } from './deck-shelf-bridge';
 import type { DeckVault } from './deck-vault';
 import { DECKS } from './decks';
+
+/** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
+ *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
+function listChanged(removed?: string): boolean {
+	return shelfOf().announceDeckList(removed);
+}
 
 let engineP: Promise<DeckVault | null> | null = null;
 /** This tab's one deck engine (null with no vault). The move uses it too, so the tab holds one Web Lock slot. */
@@ -220,7 +227,7 @@ export async function hydrate(): Promise<void> {
 	// load, #33). What the watch hears while the read runs waits in `heardEarly` and is read once the shelf is built.
 	const heardEarly = new Set<string>();
 	let live = false;
-	const onChange = (id: string) => {
+	const onChange = (id: string, op: Change['op'] = 'write') => {
 		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
@@ -230,6 +237,12 @@ export async function hydrate(): Promise<void> {
 			.then((t) => {
 				if (chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
 				if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
+				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
+				else if (t === null && op === 'remove' && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
+					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here.
+					if (!listChanged(id)) shelfOf().deleteDeck(id, { files: false });
+				}
 				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
 				// which gives it an index entry.
 				else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
@@ -238,8 +251,8 @@ export async function hydrate(): Promise<void> {
 	};
 	stopWatch?.();
 	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
-	const stop = dv.watch((id) => {
-		if (live) onChange(id);
+	const stop = dv.watch((id, c) => {
+		if (live) onChange(id, c.op);
 		else heardEarly.add(id);
 	});
 	stopWatch = stop;
@@ -277,7 +290,10 @@ export async function hydrate(): Promise<void> {
 			changed = true;
 		}
 	}
-	if (changed) shelfOf().saveIndex(index);
+	if (changed) {
+		shelfOf().saveIndex(index);
+		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
+	}
 	const cache = shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS);
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
@@ -306,7 +322,21 @@ export async function hydrate(): Promise<void> {
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
 		pagehideOn = true;
-		addEventListener('pagehide', () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
+		// With Drive on, this tab tells the tab that syncs when it is visible and used (drive-presence.ts, S6c).
+		try {
+			if (localStorage.getItem('lattice:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
+		} catch {
+			// No storage: no Drive either.
+		}
+		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
+		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
+		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});
+		addEventListener('pagehide', promote);
+		if (typeof document !== 'undefined') {
+			document.addEventListener('visibilitychange', () => {
+				if (document.visibilityState === 'hidden') promote();
+			});
+		}
 	}
 }
 

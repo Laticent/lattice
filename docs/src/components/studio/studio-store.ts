@@ -435,10 +435,10 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-function dropSource(id: string): void {
+function dropSource(id: string, files = true): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
-	dropFromShelf(id);
+	dropFromShelf(id, files);
 	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
@@ -634,14 +634,19 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
-/** A deck's text arrived from the vault in this tab (another tab's save): the deck list may name it differently now. */
+/** Fired when the deck list changed under the open Studio: a deck's text arrived from the vault (another tab's save), sync
+ *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
+ *  with no reload (S6c, deck-shelf-io.ts). */
 export const DECK_LIST_EVENT = 'lattice:deck-list';
-function announceDeckList(): void {
-	if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT));
+/** Returns true when a listener took the removal on itself (`preventDefault`). */
+function announceDeckList(removed?: string): boolean {
+	if (typeof window === 'undefined') return false;
+	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
 	announceDeckList,
+	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
@@ -676,12 +681,13 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
-function dropFromShelf(id: string): void {
+function dropFromShelf(id: string, files = true): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	if (read<{ id?: string }>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
-	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3).
-	toIo((m) => m.removeDeck(id));
+	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
+	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
+	if (files) toIo((m) => m.removeDeck(id));
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
@@ -1021,9 +1027,9 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string): void {
+export function deleteDeck(id: string, { files = true }: { files?: boolean } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
-	dropSource(id);
+	dropSource(id, files);
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
