@@ -52,6 +52,8 @@ describe('warnStorage', () => {
 		expect(causeOf(failure('TypeError', 'TypeError: x is null'))).toBe('TypeError: x is null');
 		expect(causeOf('a string')).toBe('a string');
 		expect(causeOf(failure('DataError', 'line one\n  line two'))).toBe('DataError: line one line two');
+		// Linear in a long run of whitespace (CodeQL's polynomial-regex finding): 200,000 tabs then a newline.
+		expect(causeOf(failure('DataError', `a${'\t'.repeat(200_000)}\n${'\t'.repeat(200_000)}b`))).toBe('DataError: a b');
 	});
 	it('never throws, so a catch that warns still swallows its error', () => {
 		const getter = Object.defineProperty({}, 'name', {

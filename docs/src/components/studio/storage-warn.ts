@@ -16,7 +16,12 @@ export function causeOf(err: unknown): string {
 		const name = typeof e?.name === 'string' ? e.name : '';
 		const message = typeof e?.message === 'string' ? e.message : String(err);
 		const line = name && name !== 'Error' && !message.startsWith(name) ? `${name}: ${message}` : message;
-		return line.replace(/\s*\n\s*/g, ' ');
+		// Split and trim, not one `\s*\n\s*` pattern: that pattern backtracks on a long run of whitespace (CodeQL).
+		return line
+			.split('\n')
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.join(' ');
 	} catch {
 		return 'an error that cannot be read';
 	}
