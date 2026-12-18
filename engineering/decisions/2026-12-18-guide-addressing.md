@@ -149,3 +149,35 @@ One line of work, about four PRs, behind the plan gate (`workflow/fleet.md` Â§ðŸ
 **Not decided here.** Whether the vocabulary lives in the component manifests or in a shared
 table; whether authored speech (`@say`) also records addresses (it would need the author's words
 matched to the slide once, at render, not per cue).
+
+## 6. As built in PR 1 (#4324): the contract, and the bullet's dot
+
+**The contract (S1).** The vocabulary lives in the component manifests: `guideUnits`, one row per
+unit, each with a selector (`at`) and named `parts` (`manifest.schema.json`). kpi declares a `stat`
+(value, label, note), agenda an `item` (title, page), divider an `eyebrow` (label).
+`tools/build-guide-handles.js` projects the rows into the Guide's generated catalog, beside
+`handles`, scoping each comma alternative to its section. When the Guide first looks at a slide, it
+stamps `data-guide-unit` on each unit and `data-guide-part` on each part (`declareUnits`). A ring,
+box or pill on anything inside a unit encloses the hull of the parts' painted lines (`unitInk`):
+no distance threshold and no tag list. `growToRoom` remains, as the fallback for what no component
+declares yet (S4 retires it). A marker still never grows.
+
+- *Stamped on the live slide, not emitted by the engine.* Emitting them would mean a pass in each
+  of the three render paths and new bytes in every export. Stamping at show time is the
+  `handles` precedent (`2026-09-21-manifest-handles.md`): the Guide reads a generated catalog
+  rather than learning the components by heart. S3's recorded addresses may move the stamp
+  into the projection; nothing here prevents it.
+- *Checked against the component's own render.* `test/unit/components/guide-units.test.js`
+  renders each declaring component's sample, stress slide and gallery at both orientations
+  and fails a unit or part that renders nowhere.
+
+**The bullet's dot (the owner's "Ripple, fix the dot").** The engine paints an outside `disc`,
+`circle` or `square`; the theme only colors it. A `::marker` is not a node, and no DOM
+measurement reaches its ink in every engine: an `inside` twin's marker width lands it to the pixel
+in WebKit and 8 px off in Chromium. So `markerBox` centers it at 0.78 em of the marker's font left
+of the item: the engines' own geometry, measured from the dot's pixels (0.82 em in Chromium, 0.80
+in WebKit, 0.70 in Firefox). `test/integration/export-nightly/guide-dot.test.js` holds all three
+engines to 3.5 px; the old rule, flush against the item, misses by 10.8 to 13 px in each. A list
+that blanks its marker (`::marker { content: '' }`, the legal layouts) now has no dot handle.
+Numbered outside markers, and a symbol list whose theme paints its own marker text (`.sketch`'s en dash, so `content` is not `normal`), keep the old rule and are logged
+(`followups.d/4324-p3-guide-numbered-marker.md`).

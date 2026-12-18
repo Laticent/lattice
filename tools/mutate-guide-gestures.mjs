@@ -94,7 +94,11 @@ const MUTS = [
 	// overlapping word beyond no side), so the skip is gone from the code instead.
 	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
 	['guide', '\tkeepOut = marker ? keepOut : growEnclosure(', '\tkeepOut = growEnclosure(', 'a tap on a bullet dot inks its whole line'],
-	['guide', "\tkind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;", '\tbox;', 'a ring never takes in its item\'s close words'],
+	['guide', '\treturn declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);', '\treturn declared ? union(box, declared) : box;', 'a ring never takes in its item\'s close words'],
+	// ── declared units and the painted dot (#4324)
+	['guide', '\treturn declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);', '\treturn growToRoom(box, obstacles, owners, scope, min, reach);', 'a declared unit is ignored for the distance rule'],
+	['guide', "\t\t\tunit.setAttribute('data-guide-unit', row.unit);", '', 'the Guide stamps no unit'],
+	['guide', '\tif (section) declareUnits(section);', '', 'a unit is looked up before its slide is stamped'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
 	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],
 

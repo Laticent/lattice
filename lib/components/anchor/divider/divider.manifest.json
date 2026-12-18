@@ -153,5 +153,15 @@
   },
   "gesture": {
     "archetype": "statement"
-  }
+  },
+  "guideUnits": [
+    {
+      "unit": "eyebrow",
+      "at": "p:has(> code:only-child):has(+ h1), p:has(> code:only-child):has(+ h2)",
+      "parts": {
+        "label": ":scope > code"
+      },
+      "note": "\"Part 01\" is one label. Inferred, the ring on \"01\" cut through \"Part\"."
+    }
+  ]
 }

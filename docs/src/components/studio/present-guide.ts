@@ -1,4 +1,4 @@
-import { GUIDE_ARCHETYPES, GUIDE_GESTURES, GUIDE_HANDLES, type GuideScene } from '@/components/studio/guide-handles.generated.js';
+import { GUIDE_ARCHETYPES, GUIDE_GESTURES, GUIDE_HANDLES, GUIDE_UNITS, type GuideScene } from '@/components/studio/guide-handles.generated.js';
 import { toSpokenText } from '@/lib/cadenza';
 import { keyIndex, mergeGesture, resolveUnit } from '@/lib/scene-resolve.js';
 import { type Gesture, gestureRest, handScale, type RectSource } from '@/lib/vetrina/index.js';
@@ -2086,10 +2086,75 @@ const growOf = (grown: Box, box: Box): Grow => ({
 const grownBy = (b: Box, g: Grow | undefined, k = 1): Box =>
 	g ? { left: b.left - g.left * k, top: b.top - g.top * k, width: b.width + (g.left + g.right) * k, height: b.height + (g.top + g.bottom) * k } : b;
 
-/** The box a `kind` mark draws around: grown to its item's close words for a ring, a box or a tap
- *  (`growToRoom`), the handle itself for a stroke that encloses nothing. */
-const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box =>
-	kind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;
+/** The box a `kind` mark draws around, for a ring, a box or a tap: the DECLARED unit's painted parts
+ *  when the handle sits in one (`unitOf`), else grown to its item's close words (`growToRoom`, the
+ *  fallback for what no component declares). A stroke that encloses nothing keeps the handle. */
+const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number, unit: Element | null = null): Box => {
+	if (kind !== 'circle' && kind !== 'bracket' && kind !== 'tap') return box;
+	const declared = unit ? unitInk(unit) : null;
+	return declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);
+};
+
+// ── DECLARED UNITS — what a narrator can name, said by the component, not inferred ───────────
+//
+// A component lists its units in its manifest (`guideUnits`); the generated catalog carries them
+// here. The first time the Guide looks at a slide it stamps `data-guide-unit` on each match and
+// `data-guide-part` on each part, once, and from then on a cue finds its unit with `closest`. No
+// distance threshold and no tag list decides what a kpi's stat block is: its manifest does
+// (engineering/decisions/2026-12-18-guide-addressing.md §3). The export's bytes carry no stamp; the
+// live slide does, and nothing paints from it.
+
+/** Set on a section once its units are stamped, so a slide is walked once, not once per cue. */
+const UNITS_STAMPED = 'data-guide-units';
+
+/** Stamp `section`'s declared units and their parts. Idempotent. A selector the host's engine
+ *  cannot parse (`:has` on an old WebKit) declares nothing rather than throwing: the cue then falls
+ *  back to inference, which is what it did before units existed. */
+export function declareUnits(section: Element): void {
+	if (section.hasAttribute(UNITS_STAMPED)) return;
+	section.setAttribute(UNITS_STAMPED, '');
+	for (const row of GUIDE_UNITS) {
+		let found: Element[];
+		try {
+			found = [...section.querySelectorAll(row.at)];
+		} catch {
+			continue;
+		}
+		for (const unit of found) {
+			if (unit.hasAttribute('data-guide-unit')) continue;
+			unit.setAttribute('data-guide-unit', row.unit);
+			for (const [name, sel] of Object.entries(row.parts ?? {})) {
+				try {
+					for (const part of unit.querySelectorAll(sel)) if (!part.hasAttribute('data-guide-part')) part.setAttribute('data-guide-part', name);
+				} catch {
+					// An unparsable part selector names no part; the unit's own lines stand in.
+				}
+			}
+		}
+	}
+}
+
+/** The declared unit `el` belongs to, or null when its component declares none. */
+export function guideUnitOf(el: Element | null | undefined): Element | null {
+	if (!el) return null;
+	const section = el.closest('section');
+	if (section) declareUnits(section);
+	return el.closest('[data-guide-unit]');
+}
+
+/** The unit's own parts: each `[data-guide-part]` whose nearest unit is this one, or the unit itself
+ *  when it declares none (or none rendered). */
+export function unitParts(unit: Element): Element[] {
+	const parts = [...unit.querySelectorAll('[data-guide-part]')].filter((p) => p.closest('[data-guide-unit]') === unit);
+	return parts.length ? parts : [unit];
+}
+
+/** The unit's painted extent: the hull of its parts' own line boxes, never a block's full-width box,
+ *  so a stat's ring hugs its number, label and plan line rather than the column they sit in. */
+function unitInk(unit: Element): Box | null {
+	const rects = inkRects(unitParts(unit));
+	return rects.length ? hull(rects) : null;
+}
 
 /** What counts as one item on a slide: a list item, a table cell, a figure or a quote. */
 const ITEM = 'li, td, th, figure, blockquote';
@@ -2285,7 +2350,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el));
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el), guideUnitOf(el));
 	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
 }
 
@@ -2338,7 +2403,7 @@ function paintedWords(root: Document | Element, add: (r: DOMRect, owner: Element
  * `marker` is a marker handle's box (its hand stands off on the outside), or null.
  * Shared by the text cue (`guideCueIn`) and a bound scene's ink (`sceneInkIn`).
  */
-export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
+export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null, unit: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
 	// WHERE THE GESTURE WILL LEAVE THE HAND — asked, not re-derived. Geometry alone cannot know
 	// what ELSE is near: "past the block's right edge" is the slide margin on a full-width
 	// paragraph and the second column on a two-column layout. So one candidate from the stroke,
@@ -2370,7 +2435,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// A MARKER NEVER GROWS: it is a handle, drawn as a tap because it is small, and the words beside a
 	// bullet's dot are its item's text, not part of the dot. Grown, a tap on a dot inked the whole line.
 	const original = keepOut;
-	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad);
+	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad, unit);
 	const natural =
 		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
@@ -3262,7 +3327,10 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el));
+	// A unit only when every part of the scene sits in the SAME one: a scene spanning two stats is not one stat.
+	const own = guideUnitOf(el);
+	const shared = own && els.every((e) => guideUnitOf(e) === own) ? own : null;
+	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el), shared);
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);

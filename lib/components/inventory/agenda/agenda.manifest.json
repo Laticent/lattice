@@ -263,5 +263,16 @@
   },
   "gesture": {
     "archetype": "list"
-  }
+  },
+  "guideUnits": [
+    {
+      "unit": "item",
+      "at": ".cell-stage > ol > li, .cell-stage > ul > li",
+      "parts": {
+        "title": ":scope > .agenda-title",
+        "page": ":scope > .agenda-page"
+      },
+      "note": "One stop: its title and its page. Inferred, a ring on the number reached into the title's first word."
+    }
+  ]
 }

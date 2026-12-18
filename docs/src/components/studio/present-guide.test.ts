@@ -5,6 +5,7 @@ import {
 	type Box,
 	chooseGesture,
 	cueDisplayText,
+	declareUnits,
 	findContinuedTarget,
 	findCueTarget,
 	findLabelTarget,
@@ -22,6 +23,7 @@ import {
 	guideCueIn,
 	guideCueInRoot,
 	guideStillShown,
+	guideUnitOf,
 	hasOwnBoundary,
 	headerRange,
 	isAside,
@@ -35,6 +37,7 @@ import {
 	sceneCue,
 	sentenceRange,
 	slideScale,
+	unitParts,
 	wordRangeIn,
 } from './present-guide';
 
@@ -2518,6 +2521,120 @@ describe('restFor — a marker is a handle and never grows', () => {
 			expect(restFor(root, 'tap', dot, null, frame, 14, 6, null, 1, li).grow).not.toEqual(none);
 		} finally {
 			root.remove();
+		}
+	});
+});
+
+describe('declared units — a kpi stat, an agenda stop and a divider eyebrow are named by their manifests', () => {
+	// engineering/decisions/2026-12-18-guide-addressing.md §3: the component says what one unit is,
+	// and the Guide reads it. These fail if the catalog row, the stamp or the lookup goes.
+	const kpi = () => {
+		const section = document.createElement('section');
+		section.className = 'kpi';
+		section.innerHTML =
+			'<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li>' +
+			'<li><span class="lat-label">8</span><ul><li>words per tile</li></ul></li></ol></div>';
+		document.body.append(section);
+		return section;
+	};
+	it('stamps each stat and its value, label and note, once', () => {
+		const section = kpi();
+		try {
+			declareUnits(section);
+			declareUnits(section);
+			const units = section.querySelectorAll('[data-guide-unit="stat"]');
+			expect(units.length).toBe(2);
+			expect([...units[0].querySelectorAll('[data-guide-part]')].map((p) => `${p.getAttribute('data-guide-part')}:${p.textContent}`)).toEqual(['value:0.23%', 'label:Stroke width', 'note:At every size']);
+		} finally {
+			section.remove();
+		}
+	});
+	it('resolves a word deep in the stat to the stat, and a word on an undeclared slide to nothing', () => {
+		const section = kpi();
+		const other = document.createElement('section');
+		other.className = 'bullets';
+		other.innerHTML = '<ul><li>Churn fell</li></ul>';
+		document.body.append(other);
+		try {
+			const label = section.querySelector('ul > li') as Element;
+			const stat = guideUnitOf(label);
+			expect(stat?.getAttribute('data-guide-unit')).toBe('stat');
+			expect(stat?.querySelector('.lat-label')?.textContent).toBe('0.23%');
+			expect(unitParts(stat as Element).length).toBe(3);
+			expect(guideUnitOf(other.querySelector('li'))).toBeNull();
+		} finally {
+			section.remove();
+			other.remove();
+		}
+	});
+	it('gives a unit only its own parts, never a nested unit\'s', () => {
+		const outer = document.createElement('div');
+		outer.innerHTML = '<div data-guide-unit="card"><span data-guide-part="label">A</span><div data-guide-unit="stat"><span data-guide-part="value">1</span></div></div>';
+		const unit = outer.firstElementChild as Element;
+		expect(unitParts(unit).map((p) => p.textContent)).toEqual(['A']);
+	});
+
+	it('names an agenda stop and a divider eyebrow', () => {
+		const agenda = document.createElement('section');
+		agenda.className = 'agenda';
+		agenda.innerHTML = '<div class="cell-stage"><ol><li><span class="agenda-title">Results</span><code class="agenda-page">p.2</code></li></ol></div>';
+		const divider = document.createElement('section');
+		divider.className = 'divider';
+		divider.innerHTML = '<p><code>Part 01</code></p><h2>The numbers</h2>';
+		document.body.append(agenda, divider);
+		try {
+			const stop = guideUnitOf(agenda.querySelector('.agenda-title'));
+			expect(stop?.getAttribute('data-guide-unit')).toBe('item');
+			expect(unitParts(stop as Element).map((p) => p.getAttribute('data-guide-part'))).toEqual(['title', 'page']);
+			const eyebrow = guideUnitOf(divider.querySelector('code'));
+			expect(eyebrow?.getAttribute('data-guide-unit')).toBe('eyebrow');
+			expect(guideUnitOf(divider.querySelector('h2'))).toBeNull();
+		} finally {
+			agenda.remove();
+			divider.remove();
+		}
+	});
+});
+
+describe('restFor — a ring on a declared unit encloses the unit, with no distance threshold', () => {
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	const frame = { left: 0, top: 0, width: 1280, height: 720 };
+	const none = { top: 0, right: 0, bottom: 0, left: 0 };
+	const stat = () => {
+		const section = document.createElement('section');
+		section.className = 'kpi';
+		section.innerHTML = '<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li></ol></div>';
+		document.body.append(section);
+		const [value, label, note] = [section.querySelector('.lat-label'), ...section.querySelectorAll('ul > li')] as Element[];
+		// The label sits 40px under the number: far past the 14px a distance rule takes in.
+		value.getBoundingClientRect = () => rect({ left: 100, top: 100, width: 200, height: 60 });
+		label.getBoundingClientRect = () => rect({ left: 100, top: 200, width: 150, height: 24 });
+		note.getBoundingClientRect = () => rect({ left: 100, top: 228, width: 120, height: 20 });
+		return { section, value, unit: guideUnitOf(value) };
+	};
+	it('takes in the label and the plan line, however far, for a ring, a box and a pill', () => {
+		const { section, value, unit } = stat();
+		try {
+			const box = { left: 100, top: 100, width: 200, height: 60 };
+			for (const kind of ['circle', 'bracket', 'tap'] as const) {
+				expect(restFor(section, kind, box, null, frame, 14, 6, null, 1, value, unit).grow).toEqual({ top: 0, right: 0, bottom: 88, left: 0 });
+				// The same box with no declaration is the fallback: nothing within 14px, so no growth.
+				expect(restFor(section, kind, box, null, frame, 14, 6, null, 1, value, null).grow).toEqual(none);
+			}
+		} finally {
+			section.remove();
+		}
+	});
+	it('never grows a stroke that encloses nothing, nor a marker', () => {
+		const { section, value, unit } = stat();
+		try {
+			const box = { left: 100, top: 100, width: 200, height: 60 };
+			expect(restFor(section, 'underline', box, null, frame, 14, 6, null, 1, value, unit).grow).toEqual(none);
+			const dot = { left: 80, top: 120, width: 9, height: 9 };
+			expect(restFor(section, 'tap', dot, null, frame, 14, 6, dot, 1, value, unit).grow).toEqual(none);
+		} finally {
+			section.remove();
 		}
 	});
 });
