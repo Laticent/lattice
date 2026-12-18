@@ -63,3 +63,35 @@ test('an ImageMagick error is reported over a page added or removed, with the go
   assert.equal(keepMontageError(`examples/a.pdf ${magick}`, 'montage exited 1: other', 'examples/d.pdf'), `examples/a.pdf ${magick}`, 'the first tool error stays');
   assert.equal(keepMontageError('', undefined, 'examples/e.pdf'), '');
 });
+
+// 68 PRs by 2026-12-18 posted no images because ImageMagick found no font for the title ("unable to read
+// font '(null)'") on that runner. The title now names a font FILE that ships in the repo. A stub `montage`
+// records its arguments, so this needs no ImageMagick (HARD RULE #32).
+test('a titled montage names a committed font file, so the title never depends on the runner', () => {
+  const { MONTAGE_FONT } = require('../../../tools/pixel-check.js');
+  assert.ok(fs.existsSync(MONTAGE_FONT), `${MONTAGE_FONT} is missing`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-font-'));
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  const argsFile = path.join(dir, 'args.txt');
+  // Write each argument on its own line, then create the output (the last argument), as montage would.
+  fs.writeFileSync(path.join(bin, 'montage'), `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > "${argsFile}"\nfor a in "$@"; do last="$a"; done\n: > "$last"\n`, { mode: 0o755 });
+  const savedPath = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+  try {
+    const a = path.join(dir, 'old.png');
+    const b = path.join(dir, 'new.png');
+    fs.writeFileSync(a, 'x');
+    fs.writeFileSync(b, 'x');
+    const out = path.join(dir, 'm.png');
+    assert.equal(montageTriptych({ page: 2, oldPng: a, newPng: b }, out, { title: 'big-number · light · slide 2' }), out);
+    const args = fs.readFileSync(argsFile, 'utf8').split('\n');
+    const at = args.indexOf('-font');
+    assert.ok(at >= 0, `no -font in ${args.join(' ')}`);
+    assert.equal(args[at + 1], MONTAGE_FONT);
+    assert.ok(at < args.indexOf('-title'), '-font must come before -title, or the title is set in the default font');
+  } finally {
+    process.env.PATH = savedPath;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
