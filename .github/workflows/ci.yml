@@ -124,6 +124,11 @@ permissions:
 #     ~2x an estimate of ~7 min: ~3 min of install and build (studio-smoke's measured steps) and ~4 min of tests
 #     (20 journey tests + 12 invariant runs on 2 workers, timed locally). Re-derive it from real queue runs.
 #
+#   desktop-build (added 2026-12-18): pull requests that touch desktop/ only, not in the sample above. Cap 20m is
+#     ~5x a cold debug build plus tests of the Tauri tree on a 4-vCPU container (1m35s to 2m40s with the crates
+#     already downloaded, 2026-12-18), with headroom for the crate download and the apt install on a runner.
+#     Re-derive it from real PR runs.
+#
 #   player-webkit (added 2026-09-29, PR #2494): not in the sample above. Cap 12m is
 #     ~3.4x an estimate of ~3.5 min, built from measured parts rather than a run:
 #     webkit-baselines-nightly's install steps on this runner (npm ci 22s, docs
@@ -241,6 +246,9 @@ jobs:
       # .nvmrc, .github/**)? Only `unit-node24` reads it, and it runs in the queue only, so a pull
       # request leaves it unset. Read from the group's own diff by the `mq` step.
       deps: ${{ steps.mq.outputs.deps == 'true' }}
+      # Did the pull request touch Lattice Studio Desktop (`desktop-build`)? `false` in the merge queue, where
+      # the advisory job does not run.
+      desktop: ${{ steps.filter.outputs.desktop == 'true' }}
     steps:
       # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
       # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
@@ -331,6 +339,12 @@ jobs:
               # player-webkit runs puppeteer-chrome and playwright-browsers, and the queue does not
               # force this job on, so an action-only change would otherwise never run it before merge.
               - '.github/actions/**'
+            # Lattice Studio Desktop's Rust app, built by `desktop-build`. ci.yml and the apt action are here so a
+            # change to the job itself runs it on its own PR.
+            desktop:
+              - 'desktop/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/apt-cached/**'
 
   # ── Lint — ALWAYS runs (incl. docs-only) ───────────────────────────────
   # Node-agnostic and browser-free: source lint + author-facing deck lint.
@@ -1548,6 +1562,42 @@ jobs:
           LATTICE_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
         run: node --test test/integration/export/player-no-js.test.js
 
+  # ── Desktop build — Lattice Studio Desktop on Linux (ADVISORY) ─────────
+  # A debug `cargo test --locked` of desktop/src-tauri (it builds the app, then runs its Rust tests), on a pull request that touches desktop/ (owner,
+  # 2026-12-18, command center event 09efe408: "Add a desktop CI job"). Until this job, no CI built the
+  # desktop app, so a dependency bump there had no build evidence but a session's own container. It is the
+  # 2026-09-24 plan's S5 in a smaller form: no .deb, no Windows installer, no run on main
+  # (engineering/decisions/2026-09-24-lattice-studio-desktop.md, §CI).
+  # ADVISORY: it is absent from the `ci` gate's needs, so it reports on the PR and blocks nothing. Making it
+  # block a merge is the owner's call. To do it, add it to `ci`'s needs and tiers, and add a desktop flag to
+  # the `mq` step (as `player` has), or the queue will skip it.
+  # NO CARGO CACHE, measured 2026-12-18 on a 4-vCPU container: a cold build of the Tauri 2.11 tree (355
+  # crates) took 1m35s to 2m40s, and its target/ is 4.2 GB. A PR-scoped cache helps only that PR's re-runs, and
+  # every entry counts against the repo's 10 GB cache limit, which is already full (engineering/gotchas/ci.md,
+  # "A cache saved on a PR run").
+  # macOS and Windows builds are not covered here.
+  desktop-build:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: desktop build (Linux)
+    steps:
+      - uses: actions/checkout@v4
+      # WebKitGTK 4.1 and its GTK 3, libsoup 3 and D-Bus headers, which wry, webkit2gtk-sys and tao link against.
+      # libappindicator-sys is not in the Linux build: the app has no tray.
+      - name: Install WebKitGTK, from the cache
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: libwebkit2gtk-4.1-dev
+      - name: Toolchain
+        run: rustc --version && cargo --version
+      # --locked: build exactly the committed Cargo.lock, and fail if Cargo.toml no longer matches it.
+      # `cargo test` compiles the app crate and runs its 9 Rust tests (about 5 s more than a build).
+      - name: cargo test
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
   # ── ci:run — one label, one build ──────────────────────────────────────
   # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of
   # its own because `permissions:` is per job: `pull-requests: write` sits here, in a job that runs one
@@ -1571,8 +1621,8 @@ jobs:
   # passes when lint succeeds and the test tiers either passed or were
   # skipped (docs-only) — so conditional jobs never leave a PR stuck on a
   # "pending" required check.
-  # NOTE: `golden-diff`, `studio-smoke` and `studio-smoke-phone` are intentionally ABSENT from needs/the
-  # failure loop — all three are advisory (see their job comments). They still run and
+  # NOTE: `golden-diff`, `studio-smoke`, `studio-smoke-phone` and `desktop-build` are intentionally ABSENT from needs/the
+  # failure loop — all four are advisory (see their job comments). They still run and
   # report; they just don't gate. Visual correctness gates via the semantic-invariant
   # suite in `integration`; `studio-smoke` promotes into `needs` only after a nightly
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.
