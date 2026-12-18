@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T12:59:48Z
+updated: 2026-12-18T13:36:38Z
 budget: 5 of 5 fix sessions started 12-18 (owner raised the cap by 1)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -43,6 +43,7 @@ Status at 12:25Z: merged #4283 (3c7598d), #4286 (d9e646b) and #4290 (8b3ebca), w
 - 2026-12-18, command-center event 02efc077-af2f-8a35-9e3e-bee0a4722181: "start the iOS 4K reload fix today". It raises the cap to 5/5 for that one session, session_015KSkL4upoKG32AzMUrf642.
 - 2026-12-18, command-center event 254d061b-d243-4abc-a7cf-d1cad3117125: #4296 "Run one more job (Recommended)". That is the 6th macOS job; a 7th needs the owner again.
 - 2026-12-18, command-center event f3cb7674-2f07-41c3-82d1-fa656e1d67f9, on the stray branches: "I'll delete them". The owner deletes fix/nightly-filo-live-rename and fix/compose-plugin-panel-field-first; the desk takes no action.
+- 2026-12-18, command-center event 7ff52165-8af3-42f7-b5eb-844814f4b608: #4314 "Yes, one job (Recommended)". One present-memory macOS job on #4314 after #4296 merges.
 
 ## Open questions
 None of the desk's own.
