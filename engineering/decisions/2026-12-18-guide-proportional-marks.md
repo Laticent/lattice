@@ -106,10 +106,17 @@ both tests read them, and three more mutants cover the box stroke, the hand's gl
 resting ladder. Result: 107 mutants, every one applies, and each was killed in the run after the
 last change to its code (the full battery, then a nine-mutant rerun after each fix).
 
-**Surfaces.** The exported player in Chromium: verified (the test, and before/after renders).
-Present's Stage and console preview in the Studio: same conductor and stage, unit tests only;
-not driven in a browser here, so UNVERIFIED on that surface (#23). WebKit and a real phone:
-UNVERIFIED.
+**Present, on the Studio's own surface.** `docs/e2e/present-guide-proportion.spec.ts` reads an
+agenda and a bar chart in Present's console (the iframe path, unit = frame scale × slide scale) at
+1440×900, 960×600 and 2560×1440 on the fake clock, records every ink node as it is added, and
+holds each to the 1440 mark (gesture, box, stroke as shares of the slide card) and the hand to
+`28 × max(unit, 0.6)`. Failing arm on `main`'s Guide sources: 96 misses. Green twice, and green
+with every core busy-looping.
+
+**Surfaces.** Verified: the exported player in Chromium and in real WebKit (the integration
+measurement ported to Playwright WebKit: green here, 175 misses on `main`'s bundle), and Present's
+console in Chromium. Not driven: Present's Stage window, which runs the root path the player
+shares (`guideCueInRoot`), and a real phone: UNVERIFIED (#23).
 
 ## 4a. What the independent checker found, and what changed
 
