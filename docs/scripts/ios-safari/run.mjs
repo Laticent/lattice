@@ -1209,6 +1209,39 @@ async function turnSimulatorSideways(id) {
  * Present, after the turn and after the steps, judged against PRESENT_MEMORY_CAP_MB like the upright probe. The verdict
  * is present-memory.mjs `presentChecks` plus `landscapeChecks`: states and sizes, never time (HARD RULE #32).
  */
+/**
+ * The Studio reload after a 4K photo import stalls on the FIRST arm in a fresh Safari profile: the page stays on its boot
+ * placeholder and safaridriver's navigation returns 408 after pageLoad (main 27021f0, run 50218790916). These two
+ * diagnostics name what is stuck, and are reported, never judged:
+ *   - reloadStallReport: after a failed reload, every resource the document references that has no performance entry yet
+ *     (a request still in flight never gets one), the navigation's timings, and the service worker's state.
+ *   - PRESENT_RELOAD_WITHOUT_SW=1: unregister the service worker before the reload, so the run says whether the reload
+ *     stalls without it.
+ */
+const RELOAD_WITHOUT_SW = process.env.PRESENT_RELOAD_WITHOUT_SW === '1';
+async function reloadStallReport(id) {
+	const script = `
+		const names = new Set(performance.getEntriesByType('resource').map((e) => e.name));
+		const nav = performance.getEntriesByType('navigation')[0];
+		const refs = [...document.querySelectorAll('script[src], link[href][rel~="stylesheet"], link[href][rel~="modulepreload"], link[href][rel~="preload"], img[src], iframe[src]')].map((el) => el.src || el.href);
+		const sw = navigator.serviceWorker;
+		return {
+			readyState: document.readyState,
+			controller: sw && sw.controller ? sw.controller.state : null,
+			nav: nav ? { type: nav.type, workerStart: Math.round(nav.workerStart), responseEnd: Math.round(nav.responseEnd), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) } : null,
+			resources: names.size,
+			pending: refs.filter((u) => u && !u.startsWith('blob:') && !u.startsWith('data:') && !names.has(u)).map((u) => u.replace(location.origin, '')).slice(0, 20),
+			slowest: performance.getEntriesByType('resource').sort((a, b) => b.duration - a.duration).slice(0, 6).map((e) => [e.name.replace(location.origin, ''), Math.round(e.startTime), Math.round(e.duration)]),
+			imagesLoading: [...document.images].filter((i) => !i.complete).length,
+			iframes: [...document.querySelectorAll('iframe')].map((f) => (f.src || 'srcdoc').replace(location.origin, '')).slice(0, 8),
+		};`;
+	try {
+		return await wd('POST', `/session/${id}/execute/sync`, { script, args: [] }, { timeoutMs: 30000 });
+	} catch (e) {
+		return { error: String(e.message || e).slice(0, 200) };
+	}
+}
+
 async function runPresentLandscapeProbe(id) {
 	const { buildPresentDeck, PRESENT_TITLE_LANDSCAPE, presentChecks, landscapeChecks } = await import('./present-memory.mjs');
 	const { simulatorWebContentMB, growthMB } = await import('./photo-memory.mjs');
@@ -1239,8 +1272,15 @@ async function runPresentLandscapeProbe(id) {
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
+		out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW ? 'true' : 'false'})`, 'reading the service worker').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
+		try {
+			await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+			await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
+		} catch (e) {
+			out.stall = await reloadStallReport(id);
+			shot('stall');
+			throw e;
+		}
 		await sleep(8000); // memory has no "settled" event: the upright probe reads the same way
 		const m0 = await simulatorWebContentMB();
 		const opened = await call('latticePresentOpen()', 'opening Present');
@@ -1269,6 +1309,8 @@ async function runPresentLandscapeProbe(id) {
 	} catch (e) {
 		out.error = String(e.message || e).slice(0, 300);
 	}
+	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
+	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
 	const g = out.geo || {};
 	console.log(`${LABEL}: sideways ${g.innerW}x${g.innerH} at ${g.dpr}x, slide host ${g.hostW} px (${Math.round((g.hostW || 0) * (g.dpr || 0))} device px), laid out ${g.box}; ${out.grewMB ?? '?'} MB above ${out.baseMB ?? '?'} MB`);
 	// Reported, not judged: what Present showed between the turn and the rotation hold (see latticePresentWatchTurn).
