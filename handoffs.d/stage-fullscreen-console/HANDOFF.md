@@ -11,7 +11,7 @@ tags:
   - pr:4016
 line: stage-fullscreen
 state: working
-updated: 2026-12-18T05:13:28Z
+updated: 2026-12-18T05:51:46Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
 waits_on: "#4232"
@@ -40,9 +40,11 @@ Two earlier relays (events 7d611109 and 2144545a) were question-card picks, whic
 None.
 
 ## Next steps, in order
-1. **P1 · Rerun the iOS Simulator Fill Stage suite on this head**
+1. **P1 · iOS Simulator Fill Stage suite green on this head**
    - why: the only device surface the fix can reach (#23)
-   - where: run 50229244223 (platform-suites.yml)
+   - blocked: run 50229244223 stalled at Present opening
+   - blocked by: main's iOS Present reds, with the flake desk
+   - where: platform-suites.yml, after the flake desk's fix
    - done when: the suite is green on the pushed head
    - evidence: the run URL and its stage-end screenshot
    - verify: the log's `fill stage:` line has every step ok
