@@ -11,11 +11,11 @@ tags:
   - pr:4232
 line: devices-weekly
 state: working
-updated: 2026-12-18T03:32:46Z
+updated: 2026-12-18T03:34:37Z
 budget: 0 agent runs (Opus)
 goal: PR 4232 green at VERY HIGH, or a clear hold reason on its card
-waits_on: owner — OK to dispatch the two iOS present suites on main (asked through the command center)
-unblocks: PR 4016 (the Fill Stage takeover merges main in after PR 4232 lands)
+waits_on: owner OK to dispatch two iOS suites on main
+unblocks: PR 4016 (Fill Stage)
 ---
 
 ## Where it stands
@@ -43,12 +43,12 @@ not when the deck is stored, and run.mjs reloads at once, so the reload may land
    - where: platform-suites.yml dispatch on main, once the owner says yes
    - done when: main is green or red on both suites
    - evidence: the two job logs
-   - verify: green on main → the probe race: fix the probe on its own branch from main (wait for the stored deck
-     before reloading), rerun landscape on #4232; red on main → a Studio stall, to the flake desk with the repro
+   - verify: green on main means a probe race, fixed from main
+   - next: red on main means a Studio stall, sent to the flake desk
 2. **P2 · Correct and regrade the card on #4232**
    - why: the card names the wrong step and the wrong cause
    - where: PR #4232
-   - done when: a checker grades the current head; the card says what the red is and who owns it
+   - done when: a checker grades the current head
    - evidence: the card comment
    - verify: `npm run queue:precheck` exits 0
 
