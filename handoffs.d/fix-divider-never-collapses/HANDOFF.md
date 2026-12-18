@@ -1,5 +1,5 @@
 ---
-title: "〰️ Fix: Compose holds its place when the pane width changes"
+title: 〰️ Panes collapse only on request
 owner: James Tiberius Kirk · session_015KSkL6PsJQiLb3wK6vaYj1
 branch: fix/divider-never-collapses
 pr: 4308
@@ -9,7 +9,7 @@ tags: []
 line: fix-divider-never-collapses
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:03:31Z
+updated: 2026-12-18T15:05:24Z
 budget: "5 agent runs (Opus): 2 checkers on #4305, 3 on #4308"
 goal: the editor|preview panes collapse only when someone asks (owner, events 254d061b and 7e616e56); a drag, the arrow keys, a narrower window and a restored share clamp at the minimum
 waits_on: none
@@ -30,12 +30,12 @@ None.
 ## Next steps, in order
 1. **P1 · Regrade #4308 at 874b17e and post the 🚦 card**
    - why: the merge ask needs a card graded on the head (#28)
-   - where: PR #4308; fix the body's two unsupported claims (no re-render measurement; the arm ran on the committed spec only now)
-   - done when: the card is on the PR and the command center has `card ready #4308 <sha>`
+   - where: PR #4308 and its body's two claims
+   - done when: the card is on the PR
    - evidence: the logs named above (scratchpad a4-*.log, arm-rail-9487.log)
    - verify: the same checker (it reviewed 8dd3b77 and 9487d73)
 2. **P2 · #4305: merge main into fix/compose-width-anchor**
-   - why: main's #4296 added a gotcha where #4305 added one (browser-engine.md); the PR is un-mergeable
+   - why: a gotcha conflict with main (#4296)
    - where: fix/compose-width-anchor; keep both sections
    - done when: pushed, ci:run green, the card re-posted on the new head
 
