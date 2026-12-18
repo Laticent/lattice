@@ -11,7 +11,7 @@ tags:
 line: ios-reimport-stall
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T14:09:45Z
+updated: 2026-12-18T14:20:42Z
 budget: 0 agent runs (Opus)
 goal: the 4K re-import finishes on iPhone, fixed at the root
 waits_on: "#4296 on main"
@@ -21,7 +21,8 @@ unblocks: a fully green present-memory suite
 ## Where it stands
 - present-memory arm 1 (4K re-import into a profile holding its photos) stalls on the iPhone sim only, 3/3; it
   predates #4296. Off-device repro failed twice (Linux WebKit with IndexedDB, then with OPFS).
-- #4314 adds `<html data-deck-import-stages>` so one device run names the step it stops at.
+- #4314 adds `<html data-deck-import-stages>`; the probe's import timeout prints it (a488722; checked by a forced
+  timeout in Linux WebKit). #4296 is on main (9f2fa75). The approved device job is next.
 
 ## Open questions
 None.
