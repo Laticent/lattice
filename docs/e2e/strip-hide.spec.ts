@@ -50,7 +50,7 @@ test('one Undo takes a Hide back', async ({ page }) => {
 
 // An old `<!-- hide -->` comment hides nothing: the engine renders that slide, so Present shows it and the strip does
 // not mark it (only `@meta{hide}` hides a slide; followups.d/4071-p3, retired in #4293).
-test('an old bare hide comment hides nothing in the strip or in Present', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko an old bare hide comment hides nothing in the strip or in Present', async ({ page }) => {
 	await typeDeck(page, '# Alpha\n\na\n\n---\n\n<!-- hide -->\n\n# Bravo\n\nb\n\n---\n\n# Charlie\n\nc\n');
 	await expect(railButtons(page)).toHaveCount(3);
 	await expect(railButtons(page).nth(1)).not.toHaveAccessibleName(/hidden/);
