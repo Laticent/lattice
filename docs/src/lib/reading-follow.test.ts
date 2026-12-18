@@ -46,13 +46,16 @@ const tick = () => {
 };
 const scheduler = { frame: (cb: () => void) => void frames.push(cb), idle: (cb: () => void) => void frames.push(cb) };
 
-function setup() {
+/** `navCancel: false` is the failing arm's follower: it gets no hub at setup, so it never subscribes to navigation. */
+function setup({ navCancel = true } = {}) {
 	const hub = createFocusHub({ outliner: createTextOutliner(byHeadings({ unit: 1 })), scheduler });
 	hub.update(TEXT, { by: 'sync' });
 	hub.go('boot', { unitIndex: 0 });
 	const p = pane();
 	const tops = Array.from({ length: N }, (_, i) => i * SECTION);
-	const stop = followReader(p.el, () => hub, 'markdown', () => ({ tops, level: 'unit' }));
+	let wired = navCancel;
+	const stop = followReader(p.el, () => (wired ? hub : null), 'markdown', () => ({ tops, level: 'unit' }));
+	wired = true;
 	const shown: number[] = [];
 	hub.subscribe((f) => f.unitIndex, (u) => shown.push(u + 1), { lane: 'sync' });
 	return { hub, p, stop, shown };
@@ -183,17 +186,7 @@ describe("a reader's scroll moves the focus", () => {
 
 describe('failing arms (the same scenario, the guard removed, must go red)', () => {
 	it('without the nav cancel, the reveal that follows a navigation is misread and the preview bounces', () => {
-		const hub = createFocusHub({ outliner: createTextOutliner(byHeadings({ unit: 1 })), scheduler });
-		hub.update(TEXT, { by: 'sync' });
-		hub.go('boot', { unitIndex: 0 });
-		const p = pane();
-		const tops = Array.from({ length: N }, (_, i) => i * SECTION);
-		// A follower with no hub to subscribe to for navigation: no cancel. It reads from the real hub.
-		let wired = false;
-		followReader(p.el, () => (wired ? hub : null), 'markdown', () => ({ tops, level: 'unit' }));
-		wired = true;
-		const shown: number[] = [];
-		hub.subscribe((f) => f.unitIndex, (u) => shown.push(u + 1), { lane: 'sync' });
+		const { hub, p, shown } = setup({ navCancel: false });
 		p.read(2 * SECTION);
 		tick();
 		hub.go('preview', { unitIndex: 10 });

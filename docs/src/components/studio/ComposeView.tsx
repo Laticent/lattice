@@ -3608,6 +3608,21 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// The reader scrolled the hub to a slide the caret is not on (lib/reading-follow.ts). The author's next caret move or
 	// edit reports the caret's slide again, even inside the slide `lastSlideRef` already holds: the caret wins.
 	const readAwayRef = React.useRef(false);
+	/**
+	 * Whether a transaction is NOT the author's own move, for a quiet caret-text report. The author moved the caret or
+	 * changed the text; anything else (the silent pill pass, a meta-only step) is the editor's own, and its report only
+	 * refreshes the hub's line, so a reader's scroll that took the focus elsewhere is not pulled back by a transaction
+	 * nobody made. The author's move after a read clears the edge memory, so the caret's slide is reported again even
+	 * inside the slide `lastSlideRef` holds.
+	 */
+	const settleReadAway = (tr: Transaction, restore: boolean, docChanged: boolean): boolean => {
+		const author = !restore && (tr.selectionSet || (docChanged && !isSilentPass(tr)));
+		if (author && readAwayRef.current) {
+			readAwayRef.current = false;
+			lastSlideRef.current = -1;
+		}
+		return !author;
+	};
 	const followReadingRef = React.useRef(followReading);
 	followReadingRef.current = followReading;
 	// Ref-backed so the construct-once NodeView factory always calls the CURRENT handler.
@@ -4108,18 +4123,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const { $from } = next.selection;
 					const slideIdx = $from.depth >= 1 ? next.doc.resolve($from.before(1)).index() : -1;
 					const isRestore = !!(tr.getMeta(collapseKey) as { restore?: string[] } | undefined)?.restore || tr.getMeta(flashKey) !== undefined;
-					// The author moved the caret or changed the text. Anything else (the silent pill pass, a meta-only step) is the
-					// editor's own, and its caret-text report is quiet: it refreshes the hub's line and never moves the focus, so a
-					// reader's scroll that took the focus elsewhere is not pulled back by a transaction nobody made.
-					const authorMoved = tr.selectionSet || (next.doc !== prevDoc && !isSilentPass(tr));
+					const quiet = settleReadAway(tr, isRestore, next.doc !== prevDoc);
 					const blockText = $from.parent.textContent;
 					if (!isRestore && blockText !== lastCursorTextRef.current) {
 						lastCursorTextRef.current = blockText;
-						onCursorTextRef.current?.(blockText, !authorMoved);
-					}
-					if (readAwayRef.current && !isRestore && authorMoved) {
-						readAwayRef.current = false;
-						lastSlideRef.current = -1;
+						onCursorTextRef.current?.(blockText, quiet);
 					}
 					if (slideIdx >= 0 && slideIdx !== lastSlideRef.current) {
 						lastSlideRef.current = slideIdx;

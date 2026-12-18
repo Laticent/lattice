@@ -27,32 +27,29 @@ const READ_HYSTERESIS = 16;
 
 type Pane = 'source' | 'compose';
 
-/** The slide the Studio's counter shows, or 0 when no counter is on screen (a phone showing an editor). */
-const counter = (page: Page) =>
-	page.evaluate(() => {
+/** The slide the Studio's counter shows, or 0 when no counter is on screen (a phone showing an editor). Installed in the
+ *  page before it loads (`open`), so the per-frame sampler and the spec read it the same way. */
+function installCounter(): void {
+	const w = window as unknown as { __counter: () => number };
+	w.__counter = () => {
 		for (const e of document.querySelectorAll('button, span, div')) {
 			const m = /^(?:Slide\s+)?(\d+)\s*\/\s*(\d+)$/.exec(e.textContent?.trim() ?? '');
 			if (m && (e as HTMLElement).offsetParent !== null) return Number(m[1]);
 		}
 		return 0;
-	});
+	};
+}
+const counter = (page: Page) => page.evaluate(() => (window as unknown as { __counter: () => number }).__counter());
 
 /** Record every change of the counter, once a frame, from now on. Read with `samples`. */
 async function sampleCounter(page: Page): Promise<void> {
 	await page.evaluate(() => {
-		const w = window as unknown as { __slides: number[]; __sampling?: boolean };
+		const w = window as unknown as { __slides: number[]; __sampling?: boolean; __counter: () => number };
 		w.__slides = [];
 		if (w.__sampling) return;
 		w.__sampling = true;
-		const find = () => {
-			for (const e of document.querySelectorAll('button, span, div')) {
-				const m = /^(?:Slide\s+)?(\d+)\s*\/\s*(\d+)$/.exec(e.textContent?.trim() ?? '');
-				if (m && (e as HTMLElement).offsetParent !== null) return Number(m[1]);
-			}
-			return 0;
-		};
 		const tick = () => {
-			const n = find();
+			const n = w.__counter();
 			if (n && w.__slides[w.__slides.length - 1] !== n) w.__slides.push(n);
 			requestAnimationFrame(tick);
 		};
@@ -102,6 +99,7 @@ async function previewShown(page: Page): Promise<void> {
 /** The Studio on the 14-slide deck, on slide 1, with both editors' tops on screen and nothing focused. Loading a deck puts
  *  the caret at its end, so the caret goes to the start first. */
 async function open(page: Page): Promise<void> {
+	await page.addInitScript(installCounter);
 	await gotoStudio(page);
 	await typeDeck(page, DECK);
 	if (isPhone(page)) await show(page, SOURCE);
