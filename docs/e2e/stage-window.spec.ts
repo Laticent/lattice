@@ -334,10 +334,19 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	const tapStage = () => (touch ? stage.locator('body').tap({ position: { x: 40, y: 40 } }) : stage.locator('body').click({ position: { x: 40, y: 40 } }));
 	await stage.evaluate(() => {
 		(window as unknown as { __refused: number }).__refused = 0; // the presses above were refused too; count only the tap
+		const rail = document.getElementById('latt-rail');
+		rail?.classList.remove('on');
+		// Recorded as it happens: the old `poke` showed the rail and hid it again 2.4 s later, which a late read could miss.
+		const w = window as unknown as { __railShown?: boolean | string };
+		w.__railShown = rail ? false : 'no rail';
+		if (rail) new MutationObserver(() => { if (rail.classList.contains('on')) w.__railShown = true; }).observe(rail, { attributes: true, attributeFilter: ['class'] });
 	});
 	await tapStage();
 	await expect.poll(() => stage.evaluate(() => (window as unknown as { __refused?: number }).__refused ?? 0), { message: 'the refused tap never reached the request' }).toBeGreaterThan(0);
 	await expect(ask, 'a refused tap took the hint down').toHaveCount(1);
+	// The tap made nothing appear: iOS reads a touch that reveals something as a hover and sends no click (§15.7).
+	// FALSIFIABLE: a touch's `poke` that shows the rail while the hint is up leaves it `on` here.
+	expect(await stage.evaluate(() => (window as unknown as { __railShown?: boolean | string }).__railShown)).toBe(false);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 	await stage.evaluate(() => {
 		(window as unknown as { __refuse: boolean }).__refuse = false;

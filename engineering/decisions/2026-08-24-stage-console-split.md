@@ -1165,3 +1165,15 @@ hint's 20 s. Proof: the declined-press cells check that the tap layer exists and
 pointer idle; with the root listener instead they fail ("no tap layer"). They pass 30/30 at 5 repeats, 4 workers,
 under load. Whether a tap on the layer sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on
 this change, and on a real iPad after that.
+
+### 15.7 A tap on the hint shows nothing new (2026-12-18)
+
+iOS Simulator run 50383683986 had the tap layer of §15.6 and the hint up. Three taps (held 32 to 75 ms) reached the
+Stage, and none sent a click. Every touchstart on the Stage calls `poke()`, which fades the rail in (opacity 0 to 1).
+iOS WebKit treats a tap whose touch makes content appear as a hover and sends no click; that is the likely cause,
+PLAUSIBLE: the run shows that no click came, not why. While the hint is up, `beat()` no longer shows the rail, so the
+tap changes nothing on screen. The gate covers every caller: a key or a console slide change does not show the rail
+during the hint (20 s at most) either. Proof: the declined-press cells record the rail's class across the tap and
+fail with the old `beat` (the rail turned `on`). They pass 30/30 at 5 repeats, 4 workers, under load. Whether the tap
+now sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on this change, and on a real iPad after
+that.
