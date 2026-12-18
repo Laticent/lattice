@@ -90,8 +90,10 @@ stop policing every deck individually.
 in, same PDF out. Standard Node.js runtime. Nothing to run in
 production.
 
-**InfoSec, risk, and procurement** see a tool that takes no
-credentials, reads no network, and holds no data. It's open source
+**InfoSec, risk, and procurement** see a rendering engine that takes
+no credentials, reads no network, and keeps no data on a server. The
+Studio's optional AI features call the provider you pick, with your own
+key; the [privacy page](/privacy/) lists what leaves the device. It's open source
 (AGPL-3.0), and everyday use is obligation-free: the license governs
 redistributing or serving the engine itself, not rendering decks with
 it — the files it produces are yours outright.
