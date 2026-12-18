@@ -258,13 +258,13 @@ export interface ResizableSplit {
 	 *  can't auto-collapse a pane. */
 	ready: boolean
 	/**
-	 * Whether a pane may collapse right now: pass to that pane's `collapsible`. True after mount, except while the
-	 * divider is pressed: a DRAG ONLY RESIZES (owner, 2026-12-18, "A: never collapse", event 254d061b). The library
-	 * collapses a collapsible pane dragged past half its minimum, so a flick took a pane to its rail. A pane that is
-	 * ALREADY collapsed stays collapsible through the press, so its rail can still be dragged back open. Collapse stays on
-	 * the pane headers, ⌘K and Enter on the divider.
+	 * The divider press, as a store the two panes subscribe to (render them with `ResizableSplitPanel`). While the
+	 * divider is pressed a DRAG ONLY RESIZES (owner, 2026-12-18, "A: never collapse", event 254d061b): the library
+	 * collapses a collapsible pane dragged past half its minimum, so a flick took a pane to its rail. The value is the side
+	 * that stays collapsible (the one ALREADY collapsed, so its rail can still be dragged open), "none", or null when no
+	 * press is on. Collapse stays on the pane headers, ⌘K and Enter on the divider.
 	 */
-	collapsible: (side: SplitSide) => boolean
+	press: { get: () => SplitSide | "none" | null; subscribe: (listener: () => void) => () => void }
 	/** Attach to the editor|preview `<ResizableHandle elementRef>`: the press guard finds the divider by it. */
 	handleRef: React.RefObject<HTMLDivElement | null>
 	collapse: (side: SplitSide) => void
@@ -688,7 +688,47 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	const onEditorResize = React.useCallback(() => pollCollapse("a"), [pollCollapse])
 	const onPreviewResize = React.useCallback(() => pollCollapse("b"), [pollCollapse])
 
-	const collapse = React.useCallback((side: SplitSide) => panelRefOf(side).current?.collapse(), [panelRefOf])
+	// THE PRESS GUARD. On a press within the divider's grab band, the panes stop being collapsible BEFORE the library's
+	// own pointerdown reads their constraints: it listens on the document in the capture phase, so this listens on the
+	// window, which comes first, and `flushSync` re-registers the panels in this same task. The band is the library's
+	// (react-resizable-panels `resizeTargetMinimumSize`, 10px fine and 20px coarse, centered on the 1px seam, its pointer
+	// type read once per page as the library reads it) plus 2px, so a press the library takes as a drag is always guarded.
+	//
+	// The state lives in a small store (`press`) that only the two panels subscribe to (`ResizableSplitPanel`), so a press
+	// re-renders two panels, not the whole shell: the checker measured the shell's sync render at 7ms a press, 27ms at a
+	// 4x CPU throttle. Released a task after the pointer comes up (the library finishes the drag under the constraints it
+	// began with), and on every other way a press can end without a pointerup: a context menu (the library treats it so
+	// too), the window losing focus, lost pointer capture. A key releases it at once, before the divider's own Enter
+	// handler reads `collapsible`, and so do `collapse` and `expand`, so a guard that did stick never swallows a collapse.
+	const handleRef = React.useRef<HTMLDivElement | null>(null)
+	const press = React.useMemo(() => {
+		let value: SplitSide | "none" | null = null
+		const listeners = new Set<() => void>()
+		return {
+			get: () => value,
+			set: (next: SplitSide | "none" | null) => {
+				if (next === value) return
+				value = next
+				for (const l of listeners) l()
+			},
+			subscribe: (l: () => void) => {
+				listeners.add(l)
+				return () => {
+					listeners.delete(l)
+				}
+			},
+		}
+	}, [])
+	const releasePressNow = React.useCallback(() => {
+		if (press.get() !== null) flushSync(() => press.set(null))
+	}, [press])
+	const collapse = React.useCallback(
+		(side: SplitSide) => {
+			releasePressNow()
+			panelRefOf(side).current?.collapse()
+		},
+		[panelRefOf, releasePressNow],
+	)
 	const expand = React.useCallback(
 		(side: SplitSide) => {
 			if (side === "a" && editorRef.current?.isCollapsed() && optsRef.current.onFoldedExpand) {
@@ -738,42 +778,43 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		})
 	}, [storageKey, editorRef, previewRef, groupRef])
 
-	// THE PRESS GUARD. On a press within the divider's grab band, the panes stop being collapsible BEFORE the library's
-	// own pointerdown reads their constraints: it listens on the document in the capture phase, so this listens on the
-	// window, which comes first, and `flushSync` re-registers the panels in this same task. The band is the library's
-	// (react-resizable-panels `resizeTargetMinimumSize`, 10px fine and 20px coarse, centered on the 1px seam) plus 2px,
-	// so a press the library takes as a drag is always guarded. Released a task after the pointer comes up, so the library
-	// finishes the drag under the same constraints it began with.
-	const handleRef = React.useRef<HTMLDivElement | null>(null)
-	const [pressKeeps, setPressKeeps] = React.useState<SplitSide | "none" | null>(null)
 	React.useEffect(() => {
 		if (!active) return
 		let release = 0
+		const coarse = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches
 		const down = (e: PointerEvent) => {
 			const h = handleRef.current
 			if (!h || (e.pointerType === "mouse" && e.button > 0)) return
 			const r = h.getBoundingClientRect()
-			const reach = (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 10 : 5) + 2
+			const reach = (coarse ? 10 : 5) + 2
 			if (!r.height || e.clientY < r.top || e.clientY > r.bottom || Math.abs(e.clientX - (r.left + r.width / 2)) > reach) return
 			window.clearTimeout(release)
 			const keeps = editorRef.current?.isCollapsed() ? "a" : previewRef.current?.isCollapsed() ? "b" : "none"
-			flushSync(() => setPressKeeps(keeps))
+			flushSync(() => press.set(keeps))
 		}
 		const up = () => {
+			if (press.get() === null) return
 			window.clearTimeout(release)
-			release = window.setTimeout(() => setPressKeeps(null), 0)
+			release = window.setTimeout(() => press.set(null), 0)
 		}
+		const key = () => {
+			window.clearTimeout(release)
+			releasePressNow()
+		}
+		const ends = ["pointerup", "pointercancel", "contextmenu", "lostpointercapture"] as const
 		window.addEventListener("pointerdown", down, true)
-		window.addEventListener("pointerup", up, true)
-		window.addEventListener("pointercancel", up, true)
+		for (const t of ends) window.addEventListener(t, up, true)
+		window.addEventListener("blur", up)
+		window.addEventListener("keydown", key, true)
 		return () => {
 			window.clearTimeout(release)
 			window.removeEventListener("pointerdown", down, true)
-			window.removeEventListener("pointerup", up, true)
-			window.removeEventListener("pointercancel", up, true)
+			for (const t of ends) window.removeEventListener(t, up, true)
+			window.removeEventListener("blur", up)
+			window.removeEventListener("keydown", key, true)
+			press.set(null)
 		}
-	}, [active, editorRef, previewRef])
-	const collapsible = React.useCallback((side: SplitSide) => ready && active && (pressKeeps === null || pressKeeps === side), [ready, active, pressKeeps])
+	}, [active, editorRef, previewRef, press, releasePressNow])
 
 	const onLayoutChange = React.useCallback(() => {
 		if (active) setDrag(true)
@@ -813,7 +854,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		collapsed: active ? collapsed : null,
 		dragging,
 		ready: ready && active,
-		collapsible,
+		press,
 		handleRef,
 		collapse,
 		expand,

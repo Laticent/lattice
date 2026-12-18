@@ -1,8 +1,11 @@
 "use client"
 
+import * as React from "react"
 import { Group, type GroupProps, Panel, type PanelProps, Separator, type SeparatorProps } from "react-resizable-panels"
 
 import { cn } from "@/lib/utils"
+
+import type { ResizableSplit, SplitSide } from "./use-resizable-split"
 
 // Resizable panel primitive — the shadcn "resizable" component, wired to
 // react-resizable-panels v4. This REPLACES the hand-rolled ui/split.tsx +
@@ -50,6 +53,24 @@ function ResizablePanelGroup({ className, ...props }: GroupProps) {
  */
 function ResizablePanel({ className, ...props }: PanelProps) {
 	return <Panel data-slot="resizable-panel" className={cn("flex min-h-0 min-w-0 flex-col", className)} {...props} />
+}
+
+/**
+ * One pane of an editor|preview split (`useResizableSplit`): a ResizablePanel whose `collapsible` follows the split's
+ * divider press. A drag on the divider only resizes, so while it is pressed the pane is not collapsible, unless it is
+ * already collapsed (its rail can still be dragged open). The press is a store this component alone subscribes to, so a
+ * press re-renders the two panes, never the page that holds them.
+ */
+function ResizableSplitPanel({ split, side, ...props }: Omit<PanelProps, "collapsible" | "panelRef" | "onResize"> & { split: ResizableSplit; side: SplitSide }) {
+	const keeps = React.useSyncExternalStore(split.press.subscribe, split.press.get, () => null)
+	return (
+		<ResizablePanel
+			collapsible={split.ready && (keeps === null || keeps === side)}
+			panelRef={side === "a" ? split.editorRef : split.previewRef}
+			onResize={side === "a" ? split.onEditorResize : split.onPreviewResize}
+			{...props}
+		/>
+	)
 }
 
 /**
@@ -112,4 +133,4 @@ function ResizableHandle({
 	)
 }
 
-export { ResizableHandle, ResizablePanel, ResizablePanelGroup }
+export { ResizableHandle, ResizablePanel, ResizablePanelGroup, ResizableSplitPanel }
