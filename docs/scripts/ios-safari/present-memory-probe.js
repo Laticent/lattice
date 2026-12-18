@@ -124,7 +124,8 @@ async function latticePresentImport(title, slides) {
 		const q = navigator.locks?.query ? await navigator.locks.query().catch(() => null) : null;
 		const lockList = (list) => (list || []).map((l) => `${l.name}/${l.mode}`).join(',') || 'none';
 		const locks = q ? `held ${lockList(q.held)}; waiting ${lockList(q.pending)}` : 'unreadable';
-		throw new Error(`${e.message}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('vault:')).map((m) => `${m.name}@${Math.round(m.startTime)}`).join(' ') || 'none';
+		throw new Error(`${e.message}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
