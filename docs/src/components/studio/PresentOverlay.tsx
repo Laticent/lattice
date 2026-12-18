@@ -3210,7 +3210,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						<span className="inline-flex max-w-[680px] items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] px-3.5 py-2 text-center text-[13px] font-semibold leading-[1.35] text-[var(--text-heading)] shadow-[0_8px_24px_rgba(10,22,40,.14)]"><Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" /><span className="line-clamp-2">{coach}</span></span>
 					</div>
 				)}
-				{/* First-run cue — teaches the bloom + gestures once, then never again. */}
+				{/* First-run cue — teaches the bloom + gestures until the reader swipes or closes it (use-present-hint.ts). */}
 				{showHint && (
 					// `pointer-events-auto` on the pill only — the row stays transparent to
 					// taps so a swipe over it still reaches the gesture layer. The dismiss
@@ -3224,7 +3224,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// frames, and a fade run inside them reached the screen as a cut (sampled 0, 0, 0, 1).
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
-					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-opacity duration-500 ease-in', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
+					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-[opacity,visibility] duration-500 ease-in', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
 						<span data-smoke="tip" className="pointer-events-auto animate-in fade-in-0 duration-300 ease-out [animation-delay:500ms] [animation-fill-mode:backwards] inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>

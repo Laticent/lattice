@@ -37,7 +37,7 @@ export function hintFadeClass(leaving: boolean, immersive: boolean, chromeHidden
  *
  * A timeout HIDES it and writes nothing. Only the X or a navigation (`dismissHint`) writes the seen flag, so "seen"
  * still means seen (#1301 review: the first auto-fade wrote the flag when the tip APPEARED, so a reader who looked away
- * or reloaded lost it forever). A reader who never navigates gets it again for 6 s on the next Present; the first
+ * or reloaded lost it forever). A reader who never navigates gets it again, briefly, on the next Present; the first
  * swipe retires it for good, since a swipe proves the gesture was learned.
  *
  * Off while notices are recorded (every unit test and e2e spec, lib/notify.ts `noticesRecorded`), so it never floats
