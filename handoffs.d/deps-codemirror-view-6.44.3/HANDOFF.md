@@ -6,9 +6,9 @@ pr: 4291
 role: worker
 desk: none
 tags: []
-line: deps-codemirror-view-6.44.3
+line: codemirror-view-6.44.3
 state: working
-updated: 2026-12-18T04:24:00Z
+updated: 2026-12-18T04:25:30Z
 budget: 0 agent runs (Opus)
 goal: unblock Dependabot
 waits_on: none
@@ -16,22 +16,22 @@ unblocks: "#4235"
 ---
 
 ## Where it stands
-ad28ee4 bumps @codemirror/view to 6.44.3 and deletes the 6.44.2 patch: both fixes met their retire criteria unpatched (select-all spec 45/45 on desktop, webkit-phone, gecko; setEditorContent after boot 120/120 on webkit-phone at 4 workers). docs vitest 852/852 files. PR #4291 open, CI running.
+Patch retired; PR #4291 in CI.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Drive #4291 green, then the card flow**
+1. **P1 · Drive #4291 green + card**
    - why: #4235 stays red until this merges
    - where: PR #4291
-   - done when: all checks green, `npm run queue:precheck` exits 0, the 🚦 card is posted, `card ready #4291 <sha>` sent to the command center
+   - done when: green and the 🚦 card posted
    - evidence: the CI run, the card comment
    - verify: `gh api repos/laticent/lattice/commits/<sha>/check-runs`
-2. **P2 · After merge, confirm #4235 goes green; tell the 📦 desk (session_015KSkL47VF3VUBRSeaaFEaF)**
+2. **P2 · Confirm #4235 green, tell desk**
    - why: the desk dispatched this fix
    - where: PR #4235
-   - done when: #4235's checks are green on Dependabot's rebased head
+   - done when: #4235 green after rebase
    - evidence: its check runs
    - verify: `gh api repos/laticent/lattice/pulls/4235`
 
