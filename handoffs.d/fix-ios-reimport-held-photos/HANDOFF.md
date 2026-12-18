@@ -11,7 +11,7 @@ tags:
 line: ios-reimport-stall
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T14:20:42Z
+updated: 2026-12-18T14:57:43Z
 budget: 0 agent runs (Opus)
 goal: the 4K re-import finishes on iPhone, fixed at the root
 waits_on: "#4296 on main"
@@ -19,10 +19,10 @@ unblocks: a fully green present-memory suite
 ---
 
 ## Where it stands
-- present-memory arm 1 (4K re-import into a profile holding its photos) stalls on the iPhone sim only, 3/3; it
-  predates #4296. Off-device repro failed twice (Linux WebKit with IndexedDB, then with OPFS).
-- #4314 adds `<html data-deck-import-stages>`; the probe's import timeout prints it (a488722; checked by a forced
-  timeout in Linux WebKit). #4296 is on main (9f2fa75). The approved device job is next.
+- Device run 50314598424 (owner-approved): arm 1's import stops at `library`: restoreMedia's `await listMedia()`
+  never settles (stages: start reader read photos library, then nothing for 150 s).
+- Lead (source, unproven): a vault read of arm 0's unverified photos waits on the origin-wide VAULT_LOCK.
+- The probe's timeout now also prints navigator.locks.query() (held and waiting).
 
 ## Open questions
 None.
@@ -31,18 +31,18 @@ None.
 - 2026-12-18, event 7ff52165-8af3-42f7-b5eb-844814f4b608 (relayed by the 🧪 Flake Desk): "Yes, one job (Recommended)". One present-memory macOS job on #4314, after #4296 merges. Another needs the owner again.
 
 ## Next steps, in order
-1. **P1 · Stage printout in the probe**
-   - why: the timeout must print the stages
-   - where: present-memory-probe.js, after #4296
-   - done when: one line prints the stages
-   - evidence: a forced timeout prints them
-   - verify: Linux WebKit wrong-title run
-2. **P2 · The approved device job**
-   - why: names the step arm 1 stops at
+1. **P1 · Locks at the stall, on device**
+   - why: says if a vault lock blocks the read
    - where: present-memory suite on #4314
-   - done when: the stopping stage is read
+   - done when: held and waiting locks are read
    - evidence: the suite run's log
-   - verify: the Flake Desk has the step
+   - verify: needs the owner's word first
+2. **P2 · Fix at the root**
+   - why: the import must finish on iPhone
+   - where: the vault read or lock holder
+   - done when: arm 1 green on device
+   - evidence: a device run after the fix
+   - verify: arms 0 and 2 stay green
 
 ## Gotchas met
 - Playwright's default WebKit refuses OPFS; a persistent profile gets it.
