@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Slash, Sparkles, Unlock, Upload } from 'lucide-react';
+import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Slash, Sparkles, Trash2, Unlock, Upload } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelBody, PanelDock, PanelHeader, PanelSearch, PanelSection, PanelSheet, SETTING_SCOPE } from '@/components/ui/panel';
@@ -340,6 +340,10 @@ export function LibraryShell({ docked, open, onOpenChange, children }: { docked?
 						{phone ? null : search}
 						<Button variant="outline" size="icon-sm" className="shrink-0" aria-label="Backup and restore">
 							<LifeBuoy className="size-3.5" />
+						</Button>
+						{/* The Deleted button (Library.tsx DeletedButton): the shell always mounts beside a Library given onOpenDeleted. */}
+						<Button variant="outline" size="icon-sm" className="shrink-0" aria-label="Deleted">
+							<Trash2 className="size-3.5" />
 						</Button>
 						<Button variant="outline" size="sm" className="shrink-0 gap-1.5" aria-label="Import files">
 							<Upload className="size-3.5" />
