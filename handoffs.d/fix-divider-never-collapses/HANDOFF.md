@@ -9,7 +9,7 @@ tags: []
 line: split-collapse
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:45:03Z
+updated: 2026-12-18T16:25:17Z
 budget: "5 agent runs (Opus): 2 checkers on #4305, 3 on #4308"
 goal: a pane collapses only when asked
 waits_on: none
@@ -20,7 +20,7 @@ unblocks: none
 #4308 at 5f53998. A pane is collapsible only while it is collapsed or once asked. A pane opened under a drag stays
 collapsible until the drag ends: `onLayoutChanged`, a `pointercancel` (the library ignores it), or the next press.
 The checker regraded 874b17e MEDIUM on the cancelled touch rail drag, which 5f53998 fixes (touchCancel case: red on
-874b17e x3, green now; spec 27/27). Next: repeat and load on 5f53998, then the checker's regrade and the card.
+874b17e x3, green now; spec 27/27). On 5f53998: repeat x10 269/270 (one Firefox process exit, not reproduced in 80 targeted runs; the Firefox copy no longer moves the mouse outside the viewport, 105/105 after), load x4 135/135, related 101 passed. Next: the checker's regrade and the card.
 
 ## Open questions
 None.
