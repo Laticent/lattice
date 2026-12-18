@@ -56,16 +56,16 @@ function ResizablePanel({ className, ...props }: PanelProps) {
 }
 
 /**
- * One pane of an editor|preview split (`useResizableSplit`): a ResizablePanel whose `collapsible` follows the split's
- * divider press. A drag on the divider only resizes, so while it is pressed the pane is not collapsible, unless it is
- * already collapsed (its rail can still be dragged open). The press is a store this component alone subscribes to, so a
- * press re-renders the two panes, never the page that holds them.
+ * One pane of an editor|preview split (`useResizableSplit`): a ResizablePanel that is `collapsible` only while the split
+ * says so. A pane collapses only when asked (the header button, ⌘K, Enter on the divider, a stored collapse, the split's
+ * own fold), so a drag or a narrower window clamps it at its minimum. The flags are a store this component alone
+ * subscribes to, so a change re-renders the two panes, never the page that holds them.
  */
 function ResizableSplitPanel({ split, side, ...props }: Omit<PanelProps, "collapsible" | "panelRef" | "onResize"> & { split: ResizableSplit; side: SplitSide }) {
-	const keeps = React.useSyncExternalStore(split.press.subscribe, split.press.get, () => null)
+	const allowed = React.useSyncExternalStore(split.canCollapse.subscribe, () => split.canCollapse.get()[side], () => false)
 	return (
 		<ResizablePanel
-			collapsible={split.ready && (keeps === null || keeps === side)}
+			collapsible={split.ready && allowed}
 			panelRef={side === "a" ? split.editorRef : split.previewRef}
 			onResize={side === "a" ? split.onEditorResize : split.onPreviewResize}
 			{...props}

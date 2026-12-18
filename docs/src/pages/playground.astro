@@ -27,7 +27,7 @@ import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
 import PlaygroundIsland from '../components/playground/PlaygroundIsland.tsx';
 import { buildCatalog, buildLenses } from '../lib/families.mjs';
 import { packCatalog } from '../lib/catalog-wire';
-import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_SNAP_MIDPOINT } from '../components/playground/pg-split';
+import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS } from '../components/playground/pg-split';
 // The storage keys the pre-paint seed reads, from the module that DECLARES them rather
 // than restated as literals in the inline script. `playground-controller.ts` has no
 // imports of its own, so an Astro page can pull five strings out of it without dragging
@@ -220,7 +220,6 @@ const pgData = {
 				PG_SPLIT_BUCKET,
 				PG_SPLIT_PANEL_IDS,
 				PG_SPLIT_MIN,
-				PG_SPLIT_SNAP_MIDPOINT,
 				SOURCE_KEY,
 				VIEW_KEY,
 				HANDOFF_KEY,
@@ -286,35 +285,20 @@ const pgData = {
 								// divider moving 22px in view, and the instant shell declining outright because its
 								// slide had been measured in a box that no longer existed.
 								//
-								// BUT RESTORING IS NOT A CLAMP, and a first draft of this seed got that wrong in a way
-								// that was WORSE than the defect it fixed. `react-resizable-panels` resolves an
-								// under-minimum size in two branches (`Z()` in its bundle): a collapsible pane restored
-								// below the MIDPOINT of `collapsedSize` and `minSize` snaps to the 28px rail; only above
-								// that midpoint does it clamp to the minimum. Modeling the clamp alone painted a 320px
-								// preview where the app then handed off to a 28px rail — 292px wrong, held ~1.3 seconds,
-								// on a share saved under the minimum (before 2026-12-18 a drag could leave one; a
-								// narrower window still can). The Studio's shell learned
-								// this first and wrote it down in `preview-rect.ts`; this missed it.
-								//
-								// So the clamp is scoped to the width band where the library actually clamps. The
-								// threshold is a GROUP width, and the group spans the viewport on this surface (the
-								// page column has no horizontal padding — measured 873 + 320 + a 1px separator at a
-								// 1194 viewport), so a media query expresses it exactly and — unlike reading
-								// `innerWidth` here — stays right if the window is resized before hydration.
-								//
-								// Below the threshold no rule applies and the raw share paints, which is what shipped
-								// before any of this: the pane is a little wrong for a beat rather than 292px wrong.
-								// Reproducing the rail here would need the seed to model the snap as well, and a
-								// mis-modeled snap fails in the same expensive direction — so it declines instead.
-								var pgTotal = pgA + pgB;
+								// RESTORING IS A CLAMP (since 2026-12-18). Before, the library resolved an under-minimum
+								// size in two branches: a collapsible pane under the MIDPOINT of its rail and its minimum
+								// snapped to the 28px rail, and this seed scoped the clamp to the widths where the library
+								// clamped (a seed that modeled the clamp alone painted 320px where the app showed 28). Now a
+								// pane is collapsible only when someone asks it to collapse (ui/use-resizable-split.ts,
+								// owner: "A: never collapse"), so a restored share under the minimum always clamps, and the
+								// seed applies the minimums wherever the split is on (the group spans the viewport here; the
+								// page column has no horizontal padding).
 								var pgRules = '';
 								for (var pgI = 0; pgI < 2; pgI++) {
 									var pgKey = pgI === 0 ? 'editor' : 'preview';
-									var pgShare = pgI === 0 ? pgA : pgB;
-									// The narrowest GROUP at which this pane still lands on the clamp branch. `+ 1` for the
-									// separator the group's width excludes; 821 because below the tab breakpoint the split
-									// is disabled and the panes are stacked full-width, where a pixel minimum means nothing.
-									var pgAt = Math.max(821, Math.ceil(PG_SPLIT_SNAP_MIDPOINT[pgKey] * pgTotal / pgShare) + 1);
+									// 821: below the tab breakpoint the split is disabled and the panes are stacked full-width,
+									// where a pixel minimum means nothing.
+									var pgAt = 821;
 									// The preview's minimum also goes on its STAND-IN: while the streamed document has parsed
 									// the editor but not the preview panel, the #1800 reservation (`.pg-split::after` in
 									// playground.css) holds the preview's share, and without the minimum on it the editor

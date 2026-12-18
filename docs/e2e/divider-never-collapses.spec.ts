@@ -175,6 +175,34 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 	});
 }
 
+// A NARROWER WINDOW only clamps too. The Devices Desk, real Windows Firefox: with the editor at its minimum, a window
+// 1424 → 804 shrank it 300 → 169 → 0 and it collapsed, and stayed collapsed back at 1424. The library resizes the panes
+// in percentages and collapsed a collapsible pane that fell half way to its rail; a pane now collapses only when asked.
+for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} a narrower window never collapses a pane at its minimum, and the wider one gets it back`, async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openStudio(page);
+		await drag(page, 20, 4);
+		expect((await widths(page)).editor, 'the editor starts at its minimum').toBeLessThanOrEqual(MIN + 3);
+		for (const width of [820, 1440]) {
+			await startSampling(page);
+			await page.setViewportSize({ width, height: 900 });
+			await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+			// The panes settle a frame after the window does.
+			await expect.poll(async () => (await widths(page)).editor, { message: `the editor settles at its minimum at ${width}px` }).toBeGreaterThanOrEqual(MIN - 1);
+			const frames = await stopSampling(page);
+			// No frame shows a collapsed pane. NOT "never under the minimum": for one frame after the window changes, the
+			// panes keep their old percentages until the library lays them out again (177px at 820, on main too); that
+			// frame is followups.d/4308-p1-window-resize-paints-under-minimum.md.
+			const rail = 46;
+			const editor = Math.round(Math.min(...frames.map((f) => f.editor)));
+			const preview = Math.round(Math.min(...frames.map((f) => f.preview)));
+			expect({ editor: editor > rail * 2, preview: preview > rail * 2 }, `window to ${width}px: a frame showed the editor at ${editor}px and the preview at ${preview}px, a collapsed pane`).toEqual({ editor: true, preview: true });
+			await expect(page.getByRole('button', { name: /^Expand (editor|preview)/ })).toHaveCount(0);
+		}
+	});
+}
+
 // THE PLAYGROUND shares the hook (ui/use-resizable-split.ts), so its split only resizes on a drag too.
 for (const tag of ['@gecko', '@webkit-tablet']) {
 	test(`${tag} the Playground's divider only resizes on a quick flick`, async ({ page }) => {

@@ -158,17 +158,12 @@
 	flex: var(--pg-split-b, 54) 1 0;
 }
 /* THE PANES' PIXEL MINIMUMS are NOT applied here (#1589) — the seed in playground.astro
-   appends them to <head> as a media-query-scoped stylesheet, because which of them applies
-   depends on the viewport and only the seed knows the saved share. Two reasons this is not
-   a static rule:
-   · Restoring a saved layout is not a clamp. The library resolves an under-minimum size in
-     TWO branches: below the MIDPOINT of `collapsedSize` and `minSize` it snaps a collapsible
-     pane to the 28px rail; only above it does it clamp to the minimum. A static
-     `min-width: 300px` paints 300 where the app is about to show 28 — measured 292px wrong,
-     held ~1.3s, on a share saved under the minimum (a narrower window can leave one).
-   · The rules have to name the panel ids and the a→editor / b→preview mapping, which
-     `PG_SPLIT_PANEL_IDS` and the seed own. Generating them there keeps that in one place;
-     restating them here was a silent-drift surface with no gate.
+   appends them to <head> as a media-query-scoped stylesheet (the split is on above the tab
+   breakpoint only), and the rules have to name the panel ids and the a→editor / b→preview
+   mapping, which `PG_SPLIT_PANEL_IDS` and the seed own. Generating them there keeps that in
+   one place; restating them here was a silent-drift surface with no gate. (Until 2026-12-18
+   the library also snapped a pane restored far under its minimum to the 28px rail, so the
+   seed scoped the clamp by width; a pane now collapses only when asked, and a restore clamps.)
    What stays here is only what is true at every width: nothing. See playground.astro. */
 /* The pane's real content (label + editor/preview). Kept mounted + inert while
    collapsed so CodeMirror history and the preview iframe survive the interlude;

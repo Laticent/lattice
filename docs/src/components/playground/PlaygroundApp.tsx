@@ -1283,10 +1283,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// The attribute is already on the frame by the time this runs; re-fit so the gap follows.
 		frameRef.current?.contentWindow?.__latticeFit?.();
 	}, [stage]);
-	// px collapsed-pane rail width (the always-visible restore edge). Declared in pg-split.ts
-	// because the pre-paint seed needs it too: the library snaps a restored pane to THIS rather
-	// than to `minSize` below the midpoint of the two, and a seed that models only the clamp
-	// paints 300px where the app is about to show 28.
+	// px collapsed-pane rail width (the always-visible restore edge), declared in pg-split.ts.
 	const RAIL_W = PG_SPLIT_RAIL;
 	// Preview reveal choreography (was useSplit.onExpand): a deck change deferred
 	// while collapsed needs a full fresh render; otherwise one re-fit + patch heals
