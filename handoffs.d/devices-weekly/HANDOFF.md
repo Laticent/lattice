@@ -11,10 +11,10 @@ tags:
   - pr:4232
 line: devices-weekly
 state: working
-updated: 2026-12-18T03:34:37Z
+updated: 2026-12-18T03:37:11Z
 budget: 0 agent runs (Opus)
 goal: PR 4232 green at VERY HIGH, or a clear hold reason on its card
-waits_on: owner OK to dispatch two iOS suites on main
+waits_on: run 50218491316 on main
 unblocks: PR 4016 (Fill Stage)
 ---
 
@@ -34,8 +34,8 @@ Lead: `latticePresentImport` (docs/scripts/ios-safari/present-memory-probe.js) r
 not when the deck is stored, and run.mjs reloads at once, so the reload may land while the Studio still writes the photos.
 
 ## Open questions
-- Owner (via the command center, asked 2026-12-18 ~03:26 UTC): dispatch `ios-safari-present-landscape-iphone` and
-  `ios-safari-present-memory-iphone` on main (2 macOS jobs, about 30 runner minutes)?
+None. Owner answered "Run it (Recommended)" to the two-suite dispatch on main (command center
+session_015KSkL7f7bUhYBtWr8PkWBd, event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe). Dispatched as run 50218491316 at 27021f0.
 
 ## Next steps, in order
 1. **P1 · Settle the landscape red's root on a real simulator run**
