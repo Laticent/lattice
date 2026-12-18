@@ -13,8 +13,8 @@
  * reads every definition.
  */
 
-import { type BlockTape, COL_SHIFT, KIND, STRIDE, T_AUX, T_FLAGS, T_KIND, T_L0, T_L1, T_LEVEL, TABLE_CELL_BUDGET } from './block.js';
-import { type DeckModel, type DeckModelOptions, deckModel, isCell, tokenAt } from './deck.js';
+import { type BlockTape, COL_SHIFT, KIND, STRIDE, T_AUX, T_FLAGS, T_KIND, T_L0, T_L1, T_LEVEL } from './block.js';
+import { cellBudgetOf, type DeckModel, type DeckModelOptions, deckModel, isCell, tokenAt } from './deck.js';
 import { type Detail, detailRecorder, type RefRecord } from './detail.js';
 import { type InlineParser, type InlineTape, normalizeReference } from './inline.js';
 
@@ -44,7 +44,7 @@ export function slideDetail(m: DeckModel, seg: number): SlideDetail {
 	if (hit) return hit;
 	let missing = 0;
 	for (const s of m.segs) if (!details.has(s)) missing++;
-	const cellBudget = m.options.tableCellBudget ?? TABLE_CELL_BUDGET;
+	const cellBudget = cellBudgetOf(m.options);
 	// A slide parsed alone starts with the whole table cell budget, which is its budget only while no table in the
 	// deck ran it out (`DeckModel.capped`).
 	if (m.capped || missing * 2 > m.segs.length) {

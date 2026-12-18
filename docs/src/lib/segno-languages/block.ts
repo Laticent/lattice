@@ -576,6 +576,22 @@ class State implements BlockState, RecordingState {
 	cells: number[] = [];
 	/** The first line a table ended on because `cellBudget` ran out, or -1. */
 	capAt = -1;
+
+	/**
+	 * Autocomplete a row's `missing` cells at `line` from the budget (a row wider than its header spends nothing). False:
+	 * more than is left, so the row ends its table.
+	 */
+	spendCells(line: number, missing: number): boolean {
+		if (missing > this.cellBudget) {
+			if (this.capAt < 0) this.capAt = line;
+			return false;
+		}
+		if (missing > 0) {
+			this.cellBudget -= missing;
+			this.cells.push(line, missing);
+		}
+		return true;
+	}
 	/** A detail parse's recorder (`Recorder`), or null for a lean parse. */
 	rec: Recorder | null = null;
 	/**
@@ -937,15 +953,7 @@ function table(state: State, startLine: number, endLine: number, silent: boolean
 		lineText = getLine(state, nextLine).trim();
 		if (!lineText) break;
 		if (state.sCount[nextLine] - state.blkIndent >= 4) break;
-		const missingCells = Math.max(0, columnCount - trimmedColumns(lineText));
-		if (missingCells > state.cellBudget) {
-			if (state.capAt < 0) state.capAt = nextLine;
-			break;
-		}
-		if (missingCells) {
-			state.cellBudget -= missingCells;
-			state.cells.push(nextLine, missingCells);
-		}
+		if (!state.spendCells(nextLine, columnCount - trimmedColumns(lineText))) break;
 		if (nextLine === startLine + 2) tbodyTok = state.pushK(K_TBODY_OPEN, 1, startLine + 2, 0);
 		state.setCol(state.pushK(K_TR_OPEN, 1, nextLine, nextLine + 1), nextLine);
 		for (let i = 0; i < columnCount; i++) {

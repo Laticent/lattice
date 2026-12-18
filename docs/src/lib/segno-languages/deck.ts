@@ -305,7 +305,7 @@ export class DeckModel {
 				if (g.side) for (const [k, v] of g.side) side.set(this.segTok[i] + k, v);
 				if (g.forward) for (const f of g.forward) forward.push(f + dl);
 				if (memoAt < 0 && g.memo >= 0) memoAt = g.memo + dl;
-				if (g.cells) for (let c = 0; c < g.cells.length; c += 2) cells.push(g.cells[c] + dl, g.cells[c + 1]);
+				pushShifted(cells, g.cells, dl);
 			}
 			bMarks[this.lines] = this.body.length;
 			eMarks[this.lines] = this.body.length;
@@ -547,7 +547,7 @@ export function deckModel(source: string, options: DeckModelOptions): DeckModel 
 	const src = typeof source === 'string' ? source : '';
 	const text = options.raw ? src : ingest(src);
 	const bodyStart = frontMatterEnd(text, options);
-	const flat = options.parser.parse(text.slice(bodyStart), 0, options.detail, options.tableCellBudget ?? TABLE_CELL_BUDGET);
+	const flat = options.parser.parse(text.slice(bodyStart), 0, options.detail, cellBudgetOf(options));
 	const segs = segmentsOf(flat.tape, flat.length, flat.side, flat.forward, flat.memoAt, flat.cells, flat.bMarks, flat.eMarks, 0, 0, flat.lines);
 	// What the parse from nothing read: its lines, and whether it held more than one slide (a deck, not a slide's chunk).
 	deckModelStats.fullLines += flat.lines;
@@ -632,7 +632,7 @@ export function updateDeckModel(prev: DeckModel, next: string, span?: EditSpan):
 		const i = segmentOf(prev.segLine, nSegs, old);
 		return i > e && prev.segLine[i] === old && prev.segs[i - 1].closed;
 	};
-	const cellBudget = options.tableCellBudget ?? TABLE_CELL_BUDGET;
+	const cellBudget = cellBudgetOf(options);
 	const parsed = options.parser.parseFrom(body, totalLines, restartLine, stopAt, cellBudget);
 	// Where the parse stopped: the old segment whose closing break it matched; reuse everything after it.
 	let reuseFrom = nSegs;
@@ -646,27 +646,49 @@ export function updateDeckModel(prev: DeckModel, next: string, span?: EditSpan):
 	// The re-parsed lines' index, copied out of the scratch once for all the fresh segments.
 	const bm = sc.bMarks.slice(restartLine, parsedTo + 1);
 	const em = sc.eMarks.slice(restartLine, parsedTo + 1);
-	// A forward-scanning rule's memo (math's "no closer ahead") carries a decision from one slide into the next, so the
-	// splice is exact only where none is held: not at the restart and not at the reused tail's start in the old parse
-	// (the tail was read without one), and not at the stop in this one (the tail must be read without one again). A try
-	// that held no memo read no line past the block it opened (`memoHeld`'s contract, block.ts), and such a block ends
-	// before the next top-level break, so it cannot reach the edit from above or the tail from the re-read slides.
-	for (let i = 0; i < reuseFrom && i < nSegs; i++) if (prev.segs[i].memo >= 0) return full();
-	if (parsed.memoAt >= 0 && parsed.memoAt < parsedTo) return full();
 	const fresh = segmentsOf(parsed.tape, parsed.length, parsed.side, parsed.forward, parsed.memoAt, parsed.cells, bm, em, restartLine, restartLine, parsedTo);
 	// A stopped parse ends on a break, which leaves an empty open segment after it: drop it.
 	if (parsed.stopped) fresh.pop();
 	const segs = [...prev.segs.slice(0, r), ...fresh, ...prev.segs.slice(reuseFrom)];
-	// The table cell budget is the whole deck's, so a slide's tables can end where they do because of an earlier
-	// slide's. A splice is exact only while the budget never ran out: then no row anywhere was cut short, each
-	// slide's spending is its own, and a deck that spends no more than the budget in all cuts none short either.
-	if (prev.capped || parsed.capAt >= 0) return full();
-	let spent = 0;
-	for (const g of segs) spent += g.spent;
-	if (spent > cellBudget) return full();
+	if (!spliceExact(prev, parsed, segs, reuseFrom, parsedTo, cellBudget)) return full();
 	deckModelStats.incremental++;
 	deckModelStats.reparsedLines += parsedTo - restartLine;
 	return new DeckModel(source, text, bodyStart, totalLines, segs, options);
+}
+
+/** Append (line, count) pairs to `out`, each line shifted by `dl`. */
+function pushShifted(out: number[], pairs: readonly number[] | null, dl: number): void {
+	if (pairs) for (let c = 0; c < pairs.length; c += 2) out.push(pairs[c] + dl, pairs[c + 1]);
+}
+
+/** The table cell budget a parse of this deck starts with. */
+export function cellBudgetOf(options: DeckModelOptions): number {
+	return options.tableCellBudget ?? TABLE_CELL_BUDGET;
+}
+
+/**
+ * Whether the spliced segments (the old slides above the restart, the re-parsed ones, the old tail from `reuseFrom`)
+ * are what a parse from nothing gives.
+ *
+ * A forward-scanning rule's memo (math's "no closer ahead") carries a decision from one slide into the next, so the
+ * splice is exact only where none is held: not at the restart and not at the reused tail's start in the old parse
+ * (the tail was read without one), and not at the stop in this one (the tail must be read without one again). A try
+ * that held no memo read no line past the block it opened (`memoHeld`'s contract, block.ts), and such a block ends
+ * before the next top-level break, so it cannot reach the edit from above or the tail from the re-read slides.
+ *
+ * The table cell budget is the whole deck's, so a slide's tables can end where they do because of an earlier slide's.
+ * The splice is exact only while the budget never ran out: then no row anywhere was cut short, each slide's spending
+ * is its own, and a deck that spends no more than the budget in all cuts none short either. (`parsed.capAt` is also
+ * covered by the total, since a row cut short under the whole budget stays cut under any smaller one; it is checked so
+ * that an incremental model is never capped.)
+ */
+function spliceExact(prev: DeckModel, parsed: { memoAt: number; capAt: number }, segs: readonly Segment[], reuseFrom: number, parsedTo: number, cellBudget: number): boolean {
+	for (let i = 0; i < reuseFrom && i < prev.segs.length; i++) if (prev.segs[i].memo >= 0) return false;
+	if (parsed.memoAt >= 0 && parsed.memoAt < parsedTo) return false;
+	if (prev.capped || parsed.capAt >= 0) return false;
+	let spent = 0;
+	for (const g of segs) spent += g.spent;
+	return spent <= cellBudget;
 }
 
 /** The body line holding a body offset, in `m`. */

@@ -847,16 +847,19 @@ function skipLinkSpace(src: string, pos: number, max: number): number {
 }
 
 /**
- * markdown-it 14.3.4's reference budget: a reference link or image costs its reference's href and title length, from
- * one budget for the whole document, so repeated references to a long URL cannot make the output quadratic. One that
- * costs more than is left is not a link. A silent try checks and spends nothing.
+ * The reference a label names, as an index into the deck's table, or undefined: unknown, or (markdown-it 14.3.4's
+ * reference budget) dearer than what is left. A reference link or image costs its reference's href and title length,
+ * from one budget for the whole document, so repeated references to a long URL cannot make the output quadratic. A
+ * silent try checks and spends nothing.
  */
-function spend(state: State, ref: number, silent: boolean): boolean {
-	const budget = state.budget as ReferenceBudget;
-	const cost = budget.cost[ref];
-	if (cost > budget.left) return false;
+function resolveRef(state: State, label: string, silent: boolean): number | undefined {
+	const found = (state.refs as ReadonlyMap<string, number>).get(normalizeReference(label));
+	const budget = state.budget;
+	if (found === undefined || budget === null) return found;
+	const cost = budget.cost[found];
+	if (cost > budget.left) return undefined;
 	if (!silent) budget.left -= cost;
-	return true;
+	return found;
 }
 
 function link(state: State, silent: boolean): boolean {
@@ -911,16 +914,12 @@ function link(state: State, silent: boolean): boolean {
 			pos = labelEnd + 1;
 		}
 		if (!label) label = src.slice(labelStart, labelEnd);
-		const found = state.refs.get(normalizeReference(label));
+		const found = resolveRef(state, label, silent);
 		if (found === undefined) {
 			state.pos = oldPos;
 			return false;
 		}
 		ref = found;
-		if (state.budget !== null && !spend(state, found, silent)) {
-			state.pos = oldPos;
-			return false;
-		}
 		d0 = d1 = t0 = t1 = -1;
 	}
 	if (!silent) {
@@ -990,16 +989,12 @@ function image(state: State, silent: boolean): boolean {
 			pos = labelEnd + 1;
 		}
 		if (!label) label = src.slice(labelStart, labelEnd);
-		const found = state.refs.get(normalizeReference(label));
+		const found = resolveRef(state, label, silent);
 		if (found === undefined) {
 			state.pos = oldPos;
 			return false;
 		}
 		ref = found;
-		if (state.budget !== null && !spend(state, found, silent)) {
-			state.pos = oldPos;
-			return false;
-		}
 		isRef = true;
 	}
 	if (!silent) {
