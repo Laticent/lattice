@@ -6,6 +6,25 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-18 — raise the studio lintCoreGz ceiling (194,761 → 196,297) and the getting-started engineJsGz ceiling (356,040 → 357,576) by 1,536 B each, by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule.
+
+Written by hand, as the 2026-12-11 and 2026-12-18 (PR 4338) entries were: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Both soft targets stay as they were.
+
+Why: PR 4352 lets a deck link go only to another slide, an https page, an email or a phone number.
+- The lint code grows by its two link rules, `link-text-address` and `link-refused`: about 1.36 KB gzip, measured on the file.
+- The engine grows by its link rule (`safeLinks`, raw-HTML link tags included) and the link predicate: about 1.3 KB gzip. That rule is what makes the CLI export agree with the previews.
+
+Measured on a local docs build of PR 4352 (based before PR 4343):
+- lintCoreGz: 191.4 KB, 1.2 KB over the old ceiling.
+- getting-started engineJsGz: 348.8 KB, 1.3 KB over the 355,840 ceiling it was built against. PR 4343's 200 B raise covers part of that, and this raise is the owner's 1.5 KB as given.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 196297 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 357576 |
+
 ### 2026-12-18 — raise the getting-started engineJsGz ceiling by 200 B (355,840 → 356,040), by hand, for PR 4338, at the owner's direction
 
 Owner OK 2026-12-18, relayed by the command center (event e61b3639): "Raise limit ~200 B (Rec.)", for PR 4338's reference links in panes, chosen over finding the bytes elsewhere in the engine or dropping links in pane titles. Recorded on #4063.
