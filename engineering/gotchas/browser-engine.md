@@ -483,6 +483,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   cache operation in a fetch handler is paid by every request behind it.
 - **Triggered by:** any first visit that caches many assets, then a navigation soon after: the iOS present probes'
   first arm (`docs/scripts/ios-safari/run.mjs`, present-landscape and present-memory).
+- **Diagnosing it:** never read Cache Storage before the reload you are testing. The read waits out the same
+  backlog, and the reload after it passes for the wrong reason (#4296, harness job 2). A page's resource-timing buffer
+  holds 250 entries, and a Studio load fills it, so a "requests still pending" list read from a full buffer means
+  nothing. `latticePresentReceive` raises it, but entries dropped before that stay dropped.
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
 
