@@ -13,7 +13,7 @@ for (const [w, h] of [
 	[820, 1180],
 	[390, 844],
 ] as const) {
-	test(`the bar fits the composer and every control is a Studio icon button with a hint, at ${w} @crosswidth`, async ({ page }) => {
+	test(`the bar fits the composer and every control is a Studio icon button with a hint, at ${w} @crosswidth @parity @webkit-phone @gecko`, async ({ page }) => {
 		test.setTimeout(60_000);
 		await page.setViewportSize({ width: w, height: h });
 		await connectMockModel(page);
