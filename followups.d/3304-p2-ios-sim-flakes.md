@@ -26,7 +26,7 @@ why now   — HARD RULE #33: a red test is fixed at its root by the session that
               percentile). Passed 30 of 32 dispatches since 11-20, and 6 of 6 on main.
             #3523 recorded the free `macos-26` runner (3 cores, 7 GB) at load average 300 to 770 with about 124,000
             swap-outs while the simulator ran, and `macos-26-xlarge` at 0 swap-outs.
-where     — the runner (#3523's recorders, still on its branch), and the Studio's boot cost on a phone (#3525).
+where     — the runner (the recorders, `3523-p1-ios-whole-run-recorders`), and the Studio's boot cost on a phone (#3525).
 done when — the owner's runner or boot decision (#3523, #3525) lands, and each suite passes twice in a row on a
             dispatch.
 evidence  — the two runs above; #3523's measured trial (runs 45603106340, 45603119162, 45603130701).

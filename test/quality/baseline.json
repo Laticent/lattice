@@ -148,7 +148,7 @@
     "docs/scripts/check-preview-render.mjs::main#0": 23,
     "docs/scripts/check-route-budget.mjs::evaluatePlanAllowance#0": 25,
     "docs/scripts/check-route-budget.mjs::main#0": 65,
-    "docs/scripts/csp.mjs::classify#0": 23,
+    "docs/scripts/csp.mjs::classify#0": 21,
     "docs/scripts/csp.mjs::main#0": 28,
     "docs/scripts/csp.mjs::writesInlineFrameScript#0": 19,
     "docs/scripts/diagram-flash-bench.mjs::main#0": 64,

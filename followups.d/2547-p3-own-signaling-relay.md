@@ -16,3 +16,6 @@ where     — docs/src/lib/tavola/adapters/trystero.ts takes relayUrls, but Trys
 done when — the live-session-check runs against a local relay in a CI job, and the Studio can be configured with a relay URL.
 evidence  — a green CI job that drives two browsers through the relay. Adding a CI job is the owner's call (CLAUDE.md second filter).
 verify    — tier 1 checker.
+status    — narrowed 2026-12-18 (backlog pass 4): `trystero.ts:178` passes `relayConfig.urls`. Left: a relay URL the
+            Studio can be configured with (the relays are a fixed list in `live-relays.js`), and a CI job on a local
+            relay, which is the owner's call.

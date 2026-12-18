@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { classEntries } from '../lib/core/class-entries.mjs';
 import { cssModulesEstimate, deckSetting } from '../lib/core/deck-facts.mjs';
@@ -40,7 +40,7 @@ const require = createRequire(import.meta.url);
 const { buildIndex, scanDocument, neededModules } = require('./style-needs.js');
 const { runtimeTokensFor, runtimeReadProps } = require('./style-needs-lattice.js');
 const { fingerprints, open } = await import('./style-gate-lib.mjs');
-const { chromium, webkit } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
+const { chromium, webkit } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);

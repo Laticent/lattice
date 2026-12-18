@@ -21,6 +21,8 @@ summary: The desktop app is the Studio in a Tauri window, not a second app. The 
 >    Windows, the `webview2-com` and `windows` crates) that S2 leaves out.
 > 4. **S5, `desktop.yml`**: a CI job, only on the owner's own word.
 >
+> *2026-12-18:* S5 shipped in a smaller form, as the advisory `desktop-build` job in `ci.yml` (§CI below).
+>
 > **Dropped, not ported:** find and replace (`find-panel.tsx`, `find-matches.ts`,
 > `compose-find.ts`, the `find` command). It shipped another way in #3224. The sections below
 > that describe it are history.
@@ -386,6 +388,12 @@ in an iframe, so this is Chromium printing to a system printer, on the web too. 
 - **"No Node in v1."** This still holds, and the Studio met it without trying.
 
 ## CI: a .deb build, only when the desktop app changes
+
+> *2026-12-18: what shipped.* No `desktop.yml` is on `main`. On the owner's word (command center event
+> 09efe408) CI gained the advisory `desktop-build` job in `ci.yml`: on a pull request that touches
+> `desktop/`, a Linux debug `cargo test --locked` of `desktop/src-tauri`. It builds no `.deb`, no
+> Windows installer and no docs site, does not run on `main`, and blocks no merge. The plan below is
+> the 2026-09-24 design, kept for its reasoning.
 
 The owner picked this on 2026-09-24 from three options (Rust tests only · full .deb · no CI
 yet). `.github/workflows/desktop.yml` runs on a pull request or a push to `main` that
