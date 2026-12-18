@@ -760,7 +760,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				//   (`observing` false, or a selection in a widget, whose mutations `readMutation` skips), and it is back to
 				//   the old lines when a redraw erased it. The f09d4d4 red was that: observer on, no gate set, the same view, the
 				//   old lines. Its cause was a hover's layout read measuring without a flush over a typed paragraph whose read
-				//   iOS had deferred a frame; a docs/patches fix (`latticeDOMWaiting`) held it until 6.44.3 (docs/patches/README.md).
+				//   iOS had deferred a frame, fixed in docs/patches (`latticeDOMWaiting`).
 				// - `observing`, `queued`, `flushPending`: its MutationObserver connected, records waiting, a read deferred
 				//   to the next frame (`flushSoon`, which iOS uses for an inserted block).
 				// - `iosKey`, `composing`, `readOnly`, `editable`: the other gates that hold or discard a DOM change.
@@ -1373,8 +1373,7 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
  * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
  * Passing runs pay nothing extra. A report with CodeMirror's own state (the `cm` fields) named that cause of the
  * welcome-deck red: CodeMirror's hover ran a layout read that measured without reading a typed paragraph iOS had
- * deferred, and the measure's redraw erased it. A docs/patches fix (`latticeDOMWaiting`) held it until 6.44.3, which no
- * longer loses the typing (docs/patches/README.md); the fix was never here.
+ * deferred, and the measure's redraw erased it. The fix is in docs/patches (`latticeDOMWaiting`), not here.
  */
 async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
 	try {
