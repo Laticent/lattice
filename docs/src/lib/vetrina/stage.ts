@@ -121,6 +121,29 @@ export function handScale(unit: number): number {
 	return Math.max(Number.isFinite(unit) && unit > 0 ? unit : 1, HAND_MIN);
 }
 
+/**
+ * A sizer for the hand: called with a gesture's ink unit, it sizes the cursor's box and glyph to
+ * `handScale(unit)`. The hand is sized by its BOX and its glyph, not a transform, because every
+ * cursor animation writes `transform`. The glyph scales from its own declared size, so at unit 1
+ * nothing is written and the hand is exactly what it was.
+ */
+function handSizer(cursor: HTMLElement): (unit: number) => void {
+	const glyph = cursor.querySelector('svg');
+	const gw = Number(glyph?.getAttribute('width'));
+	const gh = Number(glyph?.getAttribute('height'));
+	const scalesGlyph = !!glyph && gw > 0 && gh > 0;
+	let at = 1;
+	return (unit) => {
+		const h = handScale(unit);
+		if (h === at) return;
+		at = h;
+		cursor.style.width = cursor.style.height = `${28 * h}px`;
+		if (!scalesGlyph) return;
+		(glyph as SVGElement).style.width = `${gw * h}px`;
+		(glyph as SVGElement).style.height = `${gh * h}px`;
+	};
+}
+
 export interface DragHandle {
 	/** Release/settle the dragged item at `to` (call on `act` success). */
 	drop(signal?: AbortSignal): Promise<void>;
@@ -1102,25 +1125,7 @@ export function createStage(opts: StageOptions): Stage {
 		'position:absolute;top:0;left:0;z-index:8;width:28px;height:28px;' +
 		'transform:translate(-50%,-50%);will-change:transform,left,top;transition:opacity .25s ease;opacity:0;';
 	cursor.innerHTML = cursorInner(opts.theme?.pointer ?? 'arrow');
-	// The hand is sized by its BOX and its glyph, not a transform: every cursor animation writes
-	// `transform`. The glyph scales from its own declared size, so at unit 1 nothing is written and
-	// the hand is exactly what it was.
-	const glyph = cursor.querySelector('svg');
-	const glyphW = Number(glyph?.getAttribute('width')) || 0;
-	const glyphH = Number(glyph?.getAttribute('height')) || 0;
-	let handAt = 1;
-	/** Size the hand for a gesture's ink unit (`handScale`). */
-	const sizeHand = (unit: number) => {
-		const h = handScale(unit);
-		if (h === handAt) return;
-		handAt = h;
-		cursor.style.width = `${28 * h}px`;
-		cursor.style.height = `${28 * h}px`;
-		if (glyph && glyphW && glyphH) {
-			glyph.style.width = `${glyphW * h}px`;
-			glyph.style.height = `${glyphH * h}px`;
-		}
-	};
+	const sizeHand = handSizer(cursor);
 
 	// ── The narration DOCK — one of four curated styles (theme.caption; §redesign 2026-07-06).
 	// buildDock owns the per-style structure; the `dock` + `narration` it returns stay stable so

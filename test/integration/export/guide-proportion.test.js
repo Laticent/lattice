@@ -36,9 +36,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..');
-const { buildPlayerHtml } = require(path.join(ROOT, 'lib', 'export', 'html-player.js'));
-const DECK = path.join(ROOT, 'test', 'fixtures', 'guide-proportion.md');
+const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
+const ROOT = path.join(__dirname, '../../..');
+const DECK = path.join(ROOT, 'test/fixtures/guide-proportion.md');
 
 /** As a share of the slide's width. 0.4% is 5px on a 1280 slide: well under any visible drift, well
  *  over float noise (layout happens once at 1280; every size only scales the paint). */

@@ -84,7 +84,7 @@ const MUTS = [
 	['stage', "\t\tconst bw = (notable ? 4.5 : 3) * u;", "\t\tconst bw = notable ? 4.5 : 3;", 'the ring is fixed screen px'],
 	['stage', '\t\tconst w = (notable ? 4 : 2.5) * u;', '\t\tconst w = notable ? 4 : 2.5;', 'the box is fixed screen px'],
 	// biome-ignore lint/suspicious/noTemplateCurlyInString: a source fragment to match, not a template
-	['stage', '\t\t\tglyph.style.width = `${glyphW * h}px`;', '', 'the hand glyph does not scale with its box'],
+	['stage', '\t\t(glyph as SVGElement).style.width = `${gw * h}px`;', '', 'the hand glyph does not scale with its box'],
 	['guide', '\tfor (const gap of [5 * unit, 20 * unit, 44 * unit]) {', '\tfor (const gap of [5, 20, 44]) {', 'the resting ladder is fixed px'],
 
 	// ── round three: the handle, the redundant-boundary rule, the piecewise matcher, the hand
