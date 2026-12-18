@@ -1680,11 +1680,15 @@ async function runPresentFillStageProbe(id) {
 		if (!r.afterPress.full && r.afterPress.hint) {
 			// A touch first, as a finger taps, and as `press` does: run 49176906522's element click came first, reached the
 			// Stage's tap handler with no activation (iPadOS refused it), and the touch after it landed on a disarmed Stage.
+			// Twice, as `press` does: the slow simulator can read the first touch as a long press, and the Stage stays armed
+			// for the second (§15.3). The element click after is a last resort: on iPadOS it carries no activation.
 			let st = r.afterPress;
-			const at = await call('latticeFillStageTapAt()');
-			await touchTap(at.x, at.y);
-			st = await call('latticeFillStageState(5000)');
-			taps.push(st.full ? 'a touch filled it' : 'a touch did not');
+			for (let attempt = 1; attempt <= 2 && !st.full; attempt++) {
+				const at = await call('latticeFillStageTapAt()');
+				await touchTap(at.x, at.y);
+				st = await call('latticeFillStageState(5000)');
+				taps.push(st.full ? `touch ${attempt} filled it` : `touch ${attempt} did not`);
+			}
 			if (!st.full) {
 				try {
 					await elementClick('document.body');

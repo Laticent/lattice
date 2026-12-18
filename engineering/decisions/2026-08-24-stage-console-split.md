@@ -1107,7 +1107,9 @@ selected slide text instead (screenshot `stage-end`).
 
 A presenter can hit the same dead end: one tap that does not count (a scroll, a palm, a tap before the tab is in
 front) used up the only chance. The hint is now taken down only when full screen **starts** (`fsChanged`), not
-on the first tap, so every tap within its 20 seconds asks again. The probe also taps with a touch first, as `press`
-does. Proof: the declined-press cells in `docs/e2e/stage-window.spec.ts` now tap once while still refused and
+on the first tap, so every tap within its 20 seconds asks again. The cost: while the hint is up, every tap on the
+Stage is spent on the request (swallowed, so a swipe does not also turn the slide), for up to 20 seconds where a
+browser refuses even a real tap. The console and the keys still drive the slides meanwhile. The probe also taps with a
+touch first, twice as `press` does, and an element click only as a last resort. Proof: the declined-press cells in `docs/e2e/stage-window.spec.ts` now tap once while still refused and
 require the hint to stay (it goes without the fix), then tap again and fill. iPad Safari stays UNVERIFIED on a real
 device; the iOS Simulator suite is the ceiling here.
