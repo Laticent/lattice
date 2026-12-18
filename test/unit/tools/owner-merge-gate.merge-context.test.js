@@ -99,6 +99,20 @@ test('a bare stop while a queued merge may still be waiting is a stop, so the co
   // A bare stop that counted is itself an outright stop: it clears the arm, so the next one is the reader's.
   const after = readings([arm(1), typed('the docs look fine', 2), typed('fix the hold gate', 3), typed('looks good', 4), typed('hold on, wait', 5)]);
   assert.deepEqual([after.get('t3'), after.get('t5')], ['stop', 'reader']);
+  // Only a command that RUNS the tool queues a merge: text in a heredoc, a commit message or a cat is not
+  // one (card grader, 2026-12-18: 8 such false arms on a real record).
+  for (const command of [
+    "python3 - <<'EOF'\nnew = 'node tools/arm-batch.mjs 3810 --arm --word w'\nEOF",
+    "git commit -m 'run node tools/arm-batch.mjs 3810 --arm next'",
+    "cat > body.md <<'EOF'\nnode tools/arm-batch.mjs 3810 --arm --word w\nEOF",
+    'grep -n "gh pr merge" engineering/workflow/merging.md',
+    'echo node tools/revert.mjs 3810 --arm',
+  ]) {
+    assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'reader', command);
+  }
+  for (const command of ['cd /repo && timeout 60 node tools/arm-batch.mjs 3810 --arm --word w', 'gh pr merge 3810 --squash', 'FOO=1 node ./tools/revert.mjs 3810 --arm --word w']) {
+    assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'stop', command);
+  }
   // A plan run without --arm queues nothing.
   assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command: 'node tools/arm-batch.mjs 3810' }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'reader');
 });

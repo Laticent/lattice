@@ -144,12 +144,59 @@ function askInput(rows, id) {
   return [];
 }
 
+/** Shell wrappers that run the command after them: `timeout 60 node …`, `FOO=1 nohup nice node …`. */
+const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
+/**
+ * The commands a Bash call runs, one per segment (split on `&&`, `||`, `;`, `|` and line breaks), each as
+ * its words with env assignments and wrappers skipped: [[word…]…]. A heredoc's body is text, not a
+ * command, so it is dropped first (a script or PR body that mentions arm-batch runs nothing), unless
+ * `heredocs` keeps it (the merge gate's own reading, which predates this). PURE.
+ */
+function commandsOf(command, { heredocs = false } = {}) {
+  const raw = String(command ?? '');
+  const text = heredocs ? raw : raw.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?:\n|$)/g, '\n');
+  return text.split(/&&|\|\||[;\n|]/).map((part) => {
+    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
+    let i = 0;
+    for (;;) {
+      if (/^\w+=/.test(words[i] || '')) i++;
+      else if (WRAP.test(words[i] || '')) {
+        i++;
+        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
+      } else break;
+    }
+    return words.slice(i);
+  });
+}
+/** The repo tool a command runs with node (`arm-batch`, `revert`, `stop-merges`…) and its args, or null. PURE. */
+function nodeTool(words) {
+  if (!/(?:^|\/)node(?:js)?$/.test(words[0] || '')) return null;
+  let i = 1;
+  while (/^-/.test(words[i] || '')) i++;
+  const tool = /(?:^|\/)([\w-]+)\.mjs$/.exec(words[i] || '')?.[1];
+  return tool ? { tool, args: words.slice(i + 1).map((w) => w.replace(/[<>].*$/, '')) } : null;
+}
+const isGhMerge = (words) => words[0] === 'gh' && words[1] === 'pr' && words[2] === 'merge';
+const armsWith = (run) => Boolean(run && /^(?:arm-batch|revert)$/.test(run.tool) && run.args.includes('--arm'));
+
+/**
+ * Whether a Bash command BEGINS a segment by running arm-batch or revert.mjs with --arm, and whether it
+ * names the owner's word (`--word`): { tool, word } or null. Only such a run arms; a comment, a commit
+ * message or a file that mentions one is not (the merge gate's rule; it reads heredoc lines too). PURE.
+ */
+function armRun(command) {
+  for (const words of commandsOf(command, { heredocs: true })) {
+    const run = nodeTool(words);
+    if (armsWith(run)) return { tool: run.tool, word: run.args.includes('--word') };
+  }
+  return null;
+}
+/** A command that runs merge work: arm-batch, revert.mjs or stop-merges.mjs, with or without --arm, or `gh pr merge`. PURE. */
+const mergeRun = (command) => commandsOf(command).some((w) => isGhMerge(w) || /^(?:arm-batch|revert|stop-merges)$/.test(nodeTool(w)?.tool || ''));
+/** A command that queues a merge: arm-batch or revert.mjs with --arm, or `gh pr merge`, outside a heredoc. PURE. */
+const armingRun = (command) => commandsOf(command).some((w) => isGhMerge(w) || armsWith(nodeTool(w)));
 /** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
 const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
-/** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
-/** A command that queues a merge: arm-batch or revert.mjs with --arm, or `gh pr merge`. */
-const ARM_RUN = /\b(?:arm-batch|revert)\.mjs\b[^\n]*\s--arm\b|\bgh\s+pr\s+merge\b/;
-const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
 
 /** What one block of the session's row shows: merge work, and whether it names a PR (see activityTimes). PURE. */
 function blockActivity(c) {
@@ -158,7 +205,7 @@ function blockActivity(c) {
   if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false, arm: true };
   if (c.name === 'Bash') {
     const cmd = String(c.input?.command || '');
-    return { merge: MERGE_RUN.test(cmd), pr: false, arm: ARM_RUN.test(cmd) };
+    return { merge: mergeRun(cmd), pr: false, arm: armingRun(cmd) };
   }
   if (c.name !== 'AskUserQuestion') return { merge: false, pr: false, arm: false };
   const q = JSON.stringify(c.input?.questions || []);
@@ -1291,7 +1338,7 @@ const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, owner
 export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
-export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
+export { answerStop, armRun, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
 
 /**
  * The Bash arm check, run only for a command whose text names arm-batch.mjs or revert.mjs
@@ -1303,30 +1350,9 @@ export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals
  *     hook's input names it: `agent_id`), as the gate refused before (checker, 2026-12-07);
  *   - ROLLOUT GUARD: `--arm` with no `--word` is an old checkout's tool, which arms with no check of its
  *     own. Delete this half once no open branch predates the word check.
- * Returns { tool, word } for an arm run, or null. PURE.
+ * Returns { tool, word } for an arm run, or null. PURE. `armRun` lives in the Claude Code adapter
+ * (exported below), whose record reader uses the same parse to find the merges the session queued.
  */
-export function armRun(command) {
-  const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
-  for (const part of String(command ?? '').split(/&&|\|\||[;\n|]/)) {
-    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
-    let i = 0;
-    for (;;) {
-      if (/^\w+=/.test(words[i] || '')) i++;
-      else if (WRAP.test(words[i] || '')) {
-        i++;
-        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
-      } else break;
-    }
-    if (!/(?:^|\/)node(?:js)?$/.test(words[i] || '')) continue;
-    i++;
-    while (/^-/.test(words[i] || '')) i++;
-    const tool = /(?:^|\/)(arm-batch|revert)\.mjs$/.exec(words[i] || '')?.[1];
-    if (!tool) continue;
-    const args = words.slice(i + 1).map((w) => w.replace(/[<>].*$/, ''));
-    if (args.includes('--arm')) return { tool, word: args.includes('--word') };
-  }
-  return null;
-}
 
 /** The rollout guard alone: an arm run with no `--word`. PURE. */
 export function staleArm(command) {

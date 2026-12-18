@@ -61,7 +61,7 @@
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { bashCall, bySubagent, claudeCode, denyCall, readHookInput, readRecord } from '../adapters/claude-code.mjs';
+import { armRun, bashCall, bySubagent, claudeCode, denyCall, readHookInput, readRecord } from '../adapters/claude-code.mjs';
 import { githubNewestCard, githubPushedAt, mergeToolCall } from '../adapters/github.mjs';
 import { createApprovalCore } from '../core/approval.mjs';
 import { cardField } from '../core/card-read.mjs';
@@ -112,7 +112,7 @@ const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, owner
 export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
-export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
+export { answerStop, armRun, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
 
 /**
  * The Bash arm check, run only for a command whose text names arm-batch.mjs or revert.mjs
@@ -124,30 +124,9 @@ export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals
  *     hook's input names it: `agent_id`), as the gate refused before (checker, 2026-12-07);
  *   - ROLLOUT GUARD: `--arm` with no `--word` is an old checkout's tool, which arms with no check of its
  *     own. Delete this half once no open branch predates the word check.
- * Returns { tool, word } for an arm run, or null. PURE.
+ * Returns { tool, word } for an arm run, or null. PURE. `armRun` lives in the Claude Code adapter
+ * (exported below), whose record reader uses the same parse to find the merges the session queued.
  */
-export function armRun(command) {
-  const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
-  for (const part of String(command ?? '').split(/&&|\|\||[;\n|]/)) {
-    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
-    let i = 0;
-    for (;;) {
-      if (/^\w+=/.test(words[i] || '')) i++;
-      else if (WRAP.test(words[i] || '')) {
-        i++;
-        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
-      } else break;
-    }
-    if (!/(?:^|\/)node(?:js)?$/.test(words[i] || '')) continue;
-    i++;
-    while (/^-/.test(words[i] || '')) i++;
-    const tool = /(?:^|\/)(arm-batch|revert)\.mjs$/.exec(words[i] || '')?.[1];
-    if (!tool) continue;
-    const args = words.slice(i + 1).map((w) => w.replace(/[<>].*$/, ''));
-    if (args.includes('--arm')) return { tool, word: args.includes('--word') };
-  }
-  return null;
-}
 
 /** The rollout guard alone: an arm run with no `--word`. PURE. */
 export function staleArm(command) {
