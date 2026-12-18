@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T03:30:59Z
+updated: 2026-12-18T03:33:03Z
 budget: 4 of 4 fix sessions started 12-18
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -48,9 +48,9 @@ None of the desk's own.
    - done when: each claim has a merged root fix
    - evidence: the #34 runs in each PR body
    - verify: the next green nightly
-2. **P2 · On 12-19, start 3452-p1, and 3368-p1 with the diag notes folded in, then delete diag/first-render-repeat**
+2. **P2 · Start 3452-p1 and 3368-p1 on 12-19**
    - why: compose specs race cs-slide-active
-   - where: followups.d/3452-p1-compose-specs-wait-for-active-slide.md
+   - where: followups.d 3452-p1 and 3368-p1; fold the diag notes, then delete the branch
    - done when: one shared helper in the five specs and the note deleted
    - evidence: the #34 runs
    - verify: grep caretInto docs/e2e
