@@ -1273,10 +1273,11 @@ async function runPresentLandscapeProbe(id) {
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });
-		out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW ? 'true' : 'false'})`, 'reading the service worker').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
+		out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW ? 'true' : 'false'}, false)`, 'reading the service worker').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
 		try {
 			await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 			await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
+			out.swAfter = await call('latticeWorkerState(false, true)', 'reading the caches').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
 		} catch (e) {
 			out.stall = await reloadStallReport(id);
 			shot('stall');
@@ -1311,6 +1312,7 @@ async function runPresentLandscapeProbe(id) {
 		out.error = String(e.message || e).slice(0, 300);
 	}
 	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
+	console.log(`${LABEL}: the caches after the reload: ${JSON.stringify(out.swAfter)}`);
 	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
 	const g = out.geo || {};
 	console.log(`${LABEL}: sideways ${g.innerW}x${g.innerH} at ${g.dpr}x, slide host ${g.hostW} px (${Math.round((g.hostW || 0) * (g.dpr || 0))} device px), laid out ${g.box}; ${out.grewMB ?? '?'} MB above ${out.baseMB ?? '?'} MB`);

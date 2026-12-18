@@ -17,8 +17,9 @@
  *   latticePresentGeometry()           (the landscape probe) the viewport, the density, the slide host's width and the
  *                                      slide's own width on screen, and the width the slide is laid out at, once
  *                                      Present has settled on a canvas
- *   latticeWorkerState(unregister)     (the landscape probe) the service worker and its cache counts before the reload;
- *                                      with `unregister`, the worker is unregistered first (reported, never judged)
+ *   latticeWorkerState(unregister,     (the landscape probe) the service worker's state; with `readCaches`, its cache
+ *     readCaches)                      counts and how long reading them waited; with `unregister`, the worker is
+ *                                      unregistered first (reported, never judged)
  *   latticePresentCaptions()           (the landscape probe, on a phone) press Play: the captions show over the slide,
  *                                      inside its frame, every line whole, the highlight walking; press Pause; the
  *                                      slide's size never changed
@@ -289,14 +290,16 @@ async function latticePresentCaptions() {
  * first, for the arm that reloads without it (run.mjs, PRESENT_RELOAD_WITHOUT_SW). The cache counts say how much the
  * fresh profile's first visit has stored by the time the reload starts.
  */
-async function latticeWorkerState(unregister) {
+async function latticeWorkerState(unregister, readCaches) {
 	const sw = navigator.serviceWorker;
 	if (!sw) return { supported: false };
 	const regs = await sw.getRegistrations();
 	const reg = regs[0];
+	// Reading Cache Storage waits behind every cache operation queued before it (WebKit runs them one after another),
+	// so it is read only where that wait cannot change what the probe tests: after the reload, never before it.
 	const caches_ = {};
 	const t0 = Date.now();
-	for (const name of await caches.keys()) caches_[name] = (await (await caches.open(name)).keys()).length;
+	if (readCaches) for (const name of await caches.keys()) caches_[name] = (await (await caches.open(name)).keys()).length;
 	const out = {
 		controller: sw.controller ? sw.controller.state : null,
 		registrations: regs.length,
