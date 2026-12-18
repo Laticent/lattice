@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T11:05:37Z
+updated: 2026-12-18T12:22:45Z
 budget: 5 of 5 fix sessions started 12-18 (owner raised the cap by 1)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -34,6 +34,8 @@ The deps desk (015KSkL47VF3VUBRSeaaFEaF) was told about these claims. The lint-t
 Closed unless they recur: settings81, chat132, imgcard87, search-desk-8, guide-50, switch-118. None is red on the last 3 nightlies or in the queue.
 CodeQL rust: green on 4232; red only on 4016, a finalize fatal. That is its session's call, not a fleet blocker.
 Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-p1 is deleted after 3 green nightlies. 3452-p1 can start now (4150 merged at 56a1fe7), but it waits for 12-19 budget.
+
+Status at 12:25Z: merged #4283 (3c7598d), #4286 (d9e646b) and #4290 (8b3ebca), with claims released. Open: #4292 (HIGH, needs a real-iPad look), #4306 (VERY HIGH), #4296 (iOS sw.js put backlog, card in progress). New: iOS present-memory arm 1 (a 4K re-import stall, predates #4296), owned by session 015KSkL4upoKG32AzMUrf642 on a new branch. The 6 macOS jobs are spent.
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
