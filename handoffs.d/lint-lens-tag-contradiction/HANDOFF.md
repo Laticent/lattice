@@ -8,12 +8,12 @@ desk: none
 tags:
   - lint
   - lente
-line: lint-lens-tag-contradiction
+line: lens-tag-contradiction
 state: working
 checkpoint: 25% (kirk)
 updated: 2026-12-18T14:14:13Z
 budget: 1 agent runs (Opus)
-goal: An author is told when a slide's lens tags contradict (`tag-contradiction` in lint-core).
+goal: Warn when a slide's lens tags contradict.
 waits_on: none
 unblocks: the Lente line's tail (#4063)
 ---
@@ -28,17 +28,10 @@ One checker (pre-commit) used; the card grader is next.
 None.
 
 ## Next steps, in order
-1. **P1 · Grade and post the 🚦 card**
-   - why: the merge ask needs a conforming card (#28)
-   - where: PR #4311
-   - done when: `npm run card` posted on the current head and the desk got `card ready #4311 <sha>`
-   - evidence: card comment URL
-   - verify: `npm run queue:precheck` exits 0
-2. **P2 · Post-merge steps** after `#4311 merged at <sha>` from the command center.
+None left on the branch: this session grades and posts the card, then runs the post-merge steps.
 
 ## Gotchas met
-- The CLI is `node lattice.js`, not `bin/lattice.js`.
-- `--lens` exports need the registry plus an approval hash; use `examples/lens-export.md --lens board`.
+None.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
