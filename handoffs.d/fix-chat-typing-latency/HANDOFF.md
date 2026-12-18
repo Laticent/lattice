@@ -2,13 +2,13 @@
 title: 💬 Studio Chat Input Audit
 owner: James Tiberius Kirk · session_015KSkL8FBi3wa9xMUhmYYJt
 branch: fix/chat-typing-latency
-pr: none yet
+pr: 4287
 role: worker
 desk: none
 tags: []
 line: fix-chat-typing-latency
 state: working
-updated: 2026-12-18T03:54:36Z
+updated: 2026-12-18T03:56:57Z
 budget: 0 agent runs (Opus)
 goal: chat typing stays fast after hundreds of messages, a test guards it, and the chat icons match the Studio
 waits_on: none
