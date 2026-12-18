@@ -192,7 +192,7 @@ const STEPS = [
   // index.json as a module, and Claude Code discovers .claude/skills from the checkout.
   { label: 'skill index (design/skills)', script: 'skill-index.js' },
   // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
-  // dist/design-kit (published to dist-kits:design/). --check gates only the committed half.
+  // dist/design-kit (published to Laticent/skills as plugins/design). --check gates only the committed half.
   { label: 'design kit (design/kit/skills, dist/design-kit)', script: 'build-design-kit.mjs' },
   // The command-center kit: engineering/kit (the agentic process as a project-agnostic plugin) →
   // dist/command-center-kit. --check validates the source: no leaks of this repo, budgets, links.

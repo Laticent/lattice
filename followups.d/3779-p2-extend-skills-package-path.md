@@ -23,7 +23,7 @@ source: https://github.com/Laticent/lattice/pull/3779
                    and one theme built that way imports in the Studio Library and with
                    `lattice packages add`
        also      — the same pass fixes two things the #3779 publish review found in the lattice
-                   plugin (both already true of dist-kits:agent/): lattice-decks'
+                   plugin (both already true of Laticent/kits ai/): lattice-decks'
                    references/pick-a-layout.md cites ../authoring/rules.md, which is not inside
                    the plugin; and the deck skills name each other `deck`, `theme`, and cite
                    design/skills/*.md, where the plugin names them lattice-deck, lattice-theme
