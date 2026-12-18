@@ -11,7 +11,7 @@ tags:
 line: guide-addressing
 state: handed off
 reason: rotate
-updated: 2026-12-18T20:53:31Z
+updated: 2026-12-18T20:56:24Z
 budget: 8 agent runs (Opus) for the line, 0 spent
 goal: The Guide names its marks by declaration, not inference.
 waits_on: none
@@ -31,30 +31,25 @@ https://github.com/Laticent/lattice/pull/4303#issuecomment-7851329237.
 None. Both owner calls are answered on #4324.
 
 ## Next steps, in order
+Write the proof plan before any code (owner, via the command center, event d59832d3).
 1. **P1 · S1: the declared-unit contract**
-   - why: the Guide guesses its target; the owner asked for no janky things
-   - where: `data-guide-unit` / `data-guide-part` on kpi, agenda and divider (the three the owner flagged),
-     the manifest field, a conformance check; `docs/src/components/studio/present-guide.ts` reads them first
-   - done when: those three components declare their units and the Guide resolves through them, with
-     inference only as the fallback
-   - evidence: `test/integration/export/guide-proportion.test.js` and both Guide e2e specs green; the kpi
-     ring still holds its stat block (owner, 2026-12-18)
-   - verify: tier 1 checker, because it edits the shared kernel
-2. **P2 · The bullet dot is measured where the theme draws it (owner: "Ripple; fix dot in PR 1")**
-   - why: `markerBox` puts an outside bullet flush against its text; the theme draws it about 12 px left,
-     so the ripple crosses "Ch" (renders: https://claude.ai/artifact/8h1gVSKRKBtPGfps4gwh7k)
-   - where: `present-guide.ts` `markerBox` (the `outside` branch); the repro deck is in
-     `followups.d/4303-p3-guide-ink-room-edges.md` item 4
-   - done when: the mark is centered on the real dot at 1440 and 390, and a ring around the real dot is
-     shown to the owner as dark and light renders on a claude.ai page
-   - evidence: the renders page; a unit test with the theme's marker offset
-   - verify: tier 1 checker, because it changes exported output
-3. **P3 · S2: tests for the two ranking mutant survivors**
+   - why: the Guide guesses targets; no janky things
+   - where: kpi, agenda, divider; present-guide.ts
+   - done when: those three resolve by declaration
+   - evidence: guide-proportion test and both Guide e2e specs
+   - verify: tier 1 checker, shared kernel
+2. **P2 · Measure the bullet dot where it is drawn**
+   - why: marks sit 12 px right; ripple crosses text
+   - where: present-guide.ts markerBox, outside branch
+   - done when: owner sees a ring on the real dot
+   - evidence: dark and light renders on a claude.ai page
+   - verify: tier 1 checker, it changes exports
+3. **P3 · S2: test the two ranking survivors**
    - why: two ranking rules have no failing test
-   - where: `followups.d/4303-p3-guide-ranking-mutant-survivors.md`; delete it when done
-   - done when: `node tools/mutate-guide-gestures.mjs` reports 0 survived
+   - where: followups.d/4303-p3-guide-ranking-*.md
+   - done when: the mutation battery: 0 survived
    - evidence: the battery's summary line
-   - verify: tier 0 gates, because tests only
+   - verify: tier 0 gates, tests only
 
 ## Gotchas met
 - A worktree whose `node_modules` is a symlink to another checkout fails the agent-kit build step; run a
