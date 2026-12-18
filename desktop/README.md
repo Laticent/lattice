@@ -84,10 +84,14 @@ a local build needs no key; the release workflow turns it on.
   `<meta>` tag, written into the build by `docs/scripts/csp.mjs`
   (`engineering/decisions/2026-12-11-studio-csp.md`). That policy also allows the app's save channel
   (`ipc:` and `http://ipc.localhost`). Whether the window should set a policy as well is not decided yet.
-- **CI builds the app and runs its 9 Rust tests** (`cargo test --locked`, the `desktop build (Linux)`
-  job in `.github/workflows/ci.yml`) on a pull request that touches `desktop/`, `ci.yml` or the
-  apt-cache action. The job is advisory: it reports on the PR and blocks no merge, and it does not
-  run in the merge queue. A change elsewhere, in `docs/` for example, does not run it.
+- **CI builds the app and runs its 9 Rust tests** (`cargo test --locked`) on Linux, macOS and
+  Windows, in two jobs in `.github/workflows/ci.yml`:
+  - `desktop build (Linux)` runs on a pull request that touches `desktop/`, `ci.yml` or the
+    apt-cache action;
+  - `desktop-build-native` (macOS and Windows) runs on a pull request that touches `desktop/`.
+
+  Both are advisory: they report on the PR, block no merge and do not run in the merge queue. A
+  change elsewhere, in `docs/` for example, runs neither.
 
 ## Where things live
 
