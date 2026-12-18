@@ -23,7 +23,9 @@ export function breachLines(log) {
 		const line = raw.replace(ANSI, '');
 		const at = line.indexOf(TOKEN);
 		if (at === -1) continue;
-		const message = line.slice(at + TOKEN.length).trim();
+		// With CI set, Playwright's github reporter writes the whole failure on one `::error …::` line, newlines escaped as
+		// %0A: the message is what comes before the first one, the same text the list reporter printed.
+		const message = line.slice(at + TOKEN.length).split('%0A')[0].trim();
 		if (message) seen.add(message);
 	}
 	return [...seen];

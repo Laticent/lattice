@@ -42,6 +42,9 @@ const playwrightLog = (...messages) =>
 		]),
 		'  1 failed',
 		...messages.map((m) => `    Error: ${TOKEN} ${m}`), // the summary repeats each error
+		// With CI set (as on GitHub Actions), Playwright's github reporter adds one annotation per failure: the whole failure
+		// on one line, newlines escaped as %0A (the checker on #4313).
+		...messages.map((m) => `::error file=e2e/chat-typing-perf.spec.ts,title=a test @perf,line=85,col=2::  1) [desktop] › a test @perf ──%0A%0A    Error: ${TOKEN} ${m}%0A%0A    expect(received).toBeLessThan(expected)%0A%0A    Expected: < 3%0A    Received:   9.58`),
 	].join('\n');
 
 test('a chat typing breach is filed under a generic heading that quotes the spec\'s own message', () => {
@@ -53,6 +56,8 @@ test('a chat typing breach is filed under a generic heading that quotes the spec
 	assert.equal(r.stdout.split(CHAT).length - 1, 1, 'each breach is quoted once, though the log repeats it');
 	assert.ok(!r.stdout.includes('\u001b['), 'colour codes are stripped');
 	assert.ok(!r.stdout.includes(TOKEN), 'the token itself is not quoted');
+	assert.ok(!r.stdout.includes('%0A'), 'a GitHub annotation adds no second, escaped copy');
+	assert.match(r.stdout, /One assertion in the nightly @perf suite/);
 });
 
 test('two specs breaching in one night are both named', () => {
