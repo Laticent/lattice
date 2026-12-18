@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronRight, Cloud, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Slash, Sparkles, Unlock, Upload } from 'lucide-react';
+import { ArrowUp, ChevronRight, Cloud, Eye, FileBox, FileText, Images, LayoutGrid, LifeBuoy, Palette, PanelLeftClose, Paperclip, Plug, Presentation, Slash, Sparkles, Unlock, Upload } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelBody, PanelDock, PanelHeader, PanelSearch, PanelSection, PanelSheet, SETTING_SCOPE } from '@/components/ui/panel';
@@ -410,7 +410,23 @@ export const CHAT_COMPOSER_STACK = 'flex flex-col gap-1 rounded-xl border border
 export const CHAT_COMPOSER_TEXT =
 	'block min-h-7 w-full min-w-0 resize-none border-0 bg-transparent dark:bg-transparent px-0 py-[5px] text-[12.5px] leading-[1.45] text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground md:text-[12.5px]';
 /** The bar under the field: attach, Library, lock (and Regenerate) on the left, Send or Stop on the right. */
-export const CHAT_COMPOSER_BAR = 'flex items-center justify-between gap-2';
+export const CHAT_COMPOSER_BAR = '@container/chatbar flex items-center justify-between gap-2';
+/** The chat mode's word beside its icon, dropped when the BAR is narrow, not the window: the docked column on a wide
+ *  screen is about 270px inside, and with the word the bar needs about 300px, so Send ran past the box's edge. */
+export const CHAT_MODE_WORD = '@max-[20rem]/chatbar:sr-only';
+/** The bar's tools, spaced as the Studio's toolbars are (`--ctl-bar-gap`, `ui/toolbar.tsx`). */
+export const CHAT_BAR_TOOLS = 'flex items-center gap-(--ctl-bar-gap)';
+/** Attach and Library, a pair kept 8px apart: 28px targets 2px apart let iOS's tap adjustment hand a Library tap to the
+ *  file input beside it (chat-photos.spec.ts pins the 8px). */
+export const CHAT_ATTACH_PAIR = 'flex shrink-0 items-center gap-2';
+/** A tool's place in the loading skeleton: the same box as the real `Button`, drawn inert. */
+const SKELETON_TOOL = 'inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground';
+/** One tool on the bar: a ghost `Button` at `icon-sm`, as the Studio's icon buttons are, quiet until hovered. */
+export const CHAT_TOOL = 'text-muted-foreground hover:text-foreground';
+/** A tool's icon: the Studio's icon buttons draw 18px glyphs in a 32px box. */
+export const CHAT_ICON = 'size-[18px]';
+/** A tool that is on (a menu open, a lock set, a mode other than Review). */
+export const CHAT_TOOL_ON = 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]';
 
 /** The Chat's first-run card, shared with `MastroChat.tsx`: a deck with no chat yet opens on exactly this. */
 /** What the card promises follows the chat mode, so it never describes a review step Auto skips. */
@@ -474,22 +490,28 @@ export function ChatShell({ aiReady, deckId, children }: { aiReady: boolean; dec
 					    placeholder wraps with the field's width, so only the real element sizes the same. */}
 					<Textarea autosize maxRows={4} rows={1} readOnly tabIndex={-1} value="" data-focus-ring="container" placeholder={aiReady ? 'Ask or instruct…' : 'Connect a model to chat…'} className={CHAT_COMPOSER_TEXT} />
 					<span className={CHAT_COMPOSER_BAR}>
-						<span className="flex items-center gap-2">
-							<span className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground">
-								<Paperclip className="size-4" />
+						<span className={CHAT_BAR_TOOLS}>
+							<span className={CHAT_ATTACH_PAIR}>
+								<span className={cn(SKELETON_TOOL, 'size-8')}>
+									<Paperclip className={CHAT_ICON} />
+								</span>
+								<span className={cn(SKELETON_TOOL, 'size-8')}>
+									<FileBox className={CHAT_ICON} />
+								</span>
 							</span>
-							<span className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground">
-								<FileBox className="size-4" />
+							<span className={cn(SKELETON_TOOL, 'size-8')}>
+								<Slash className={CHAT_ICON} />
 							</span>
-							<span className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground">
-								<Slash className="size-3.5" />
+							<span className={cn(SKELETON_TOOL, 'h-8 gap-1 px-2 text-[11px] font-semibold')}>
+								<Eye className={CHAT_ICON} />
+								<span className={CHAT_MODE_WORD}>Review</span>
 							</span>
-							<span className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground">
-								<Unlock className="size-3.5" />
+							<span className={cn(SKELETON_TOOL, 'size-8')}>
+								<Unlock className={CHAT_ICON} />
 							</span>
 						</span>
-						<span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground opacity-40">
-							<ArrowUp className="size-4" />
+						<span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground opacity-(--ctl-disabled-opacity)">
+							<ArrowUp className={CHAT_ICON} />
 						</span>
 					</span>
 				</Inert>

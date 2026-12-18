@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import { slideCount as deckSlideCount } from '@/components/studio/ai/mastro-edits.js';
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { readCachingEnabled } from '@/components/studio/ai/spend.js';
+import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Tip } from '@/components/ui/tooltip';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { frontMatterBlock } from '../../lib/front-matter';
@@ -33,7 +35,7 @@ import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
-import { CHAT_COMPOSER_BAR, CHAT_COMPOSER_STACK, CHAT_COMPOSER_TEXT, ChatEmptyCard } from './panel-shells';
+import { CHAT_BAR_TOOLS, CHAT_COMPOSER_BAR, CHAT_COMPOSER_STACK, CHAT_COMPOSER_TEXT, CHAT_ICON, CHAT_MODE_WORD, CHAT_TOOL, CHAT_TOOL_ON, ChatEmptyCard } from './panel-shells';
 import { PreviewPool } from './preview-pool';
 import { cardMaxHeight, cardScrollTarget } from './proposal-pick';
 import { REF_DOC_ACCEPT } from './reference-doc';
@@ -1327,7 +1329,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 						className={CHAT_COMPOSER_TEXT}
 					/>
 					<div className={CHAT_COMPOSER_BAR}>
-					<div className="flex items-center gap-2">
+					<div className={CHAT_BAR_TOOLS}>
 					<ChatAttach
 						deckId={deckId}
 						deviceAccept={`${LIBRARY_MEDIA_ACCEPT},${REF_DOC_ACCEPT}`}
@@ -1345,30 +1347,41 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 					/>
 					{slash.button}
 					<ChatModeButton mode={mode} onChange={setMode} />
-					<button
-						type="button"
-						onClick={() => setFactsLocked((v) => !v)}
-						title={factsLocked ? 'Preserve facts: ON — asking the model to change wording only, not numbers or names. Best-effort — review the diff to confirm.' : 'Preserve facts — ask the model to improve wording without changing numbers or names (best-effort; review the diff).'}
-						aria-label="Preserve facts — ask the model not to change numbers or names"
-						aria-pressed={factsLocked}
-						className={cn('grid size-8 shrink-0 place-items-center rounded-lg', factsLocked ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-muted-foreground hover:text-foreground')}
-					>
-						{factsLocked ? <Lock className="size-3.5" /> : <Unlock className="size-3.5" />}
-					</button>
+					<Tip label={factsLocked ? 'Preserve facts is on: the model is asked to change wording only, not numbers or names. Best effort, so check the diff.' : 'Preserve facts: ask the model to improve wording without changing numbers or names. Best effort, so check the diff.'}>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							onClick={() => setFactsLocked((v) => !v)}
+							aria-label="Preserve facts — ask the model not to change numbers or names"
+							aria-pressed={factsLocked}
+							className={cn(CHAT_TOOL, factsLocked && CHAT_TOOL_ON)}
+						>
+							{factsLocked ? <Lock className={CHAT_ICON} /> : <Unlock className={CHAT_ICON} />}
+						</Button>
+					</Tip>
 					{messages.some((m) => m.role === 'assistant') && !busy && (
-						<button type="button" onClick={regenerate} aria-label="Regenerate last reply" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
-							<RotateCcw className="size-3.5" />
-						</button>
+						<Tip label="Regenerate last reply">
+							<Button variant="ghost" size="icon-sm" onClick={regenerate} aria-label="Regenerate last reply" className={CHAT_TOOL}>
+								<RotateCcw className={CHAT_ICON} />
+							</Button>
+						</Tip>
 					)}
 					</div>
 					{busy ? (
-						<button type="button" onClick={stop} aria-label="Stop" className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--fail-mark)] text-[var(--on-fail-mark)]">
-							<Square className="size-3.5" />
-						</button>
+						<Tip label="Stop">
+							<Button size="icon-sm" onClick={stop} aria-label="Stop" className="bg-[var(--fail-mark)] text-[var(--on-fail-mark)] hover:bg-[var(--fail-mark)] hover:opacity-90">
+								<Square className={CHAT_ICON} />
+							</Button>
+						</Tip>
 					) : (
-						<button type="button" onClick={send} disabled={(!input.trim() && !pendingPhotos.length && !pendingVideos.length) || addingPhotos || !ready} aria-label="Send" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40">
-							<ArrowUp className="size-4" />
-						</button>
+						<Tip label="Send (Enter)">
+							{/* A span holds the hint: a disabled button fires no pointer events, so its own hint would never show. */}
+							<span className="inline-flex shrink-0">
+								<Button size="icon-sm" onClick={send} disabled={(!input.trim() && !pendingPhotos.length && !pendingVideos.length) || addingPhotos || !ready} aria-label="Send">
+									<ArrowUp className={CHAT_ICON} />
+								</Button>
+							</span>
+						</Tip>
 					)}
 					</div>
 				</div>
@@ -1408,17 +1421,19 @@ export function ChatModeButton({ mode, onChange }: { mode: StoredChatMode; onCha
 	const meta = MODE_META[mode];
 	const next = MODE_ORDER[(MODE_ORDER.indexOf(mode) + 1) % MODE_ORDER.length];
 	return (
-		<button
-			type="button"
-			onClick={() => onChange(next)}
-			title={`${meta.hint} Press for ${MODE_META[next].label}.`}
-			aria-label={`Chat mode: ${meta.label}. Press for ${MODE_META[next].label}.`}
-			data-chat-mode={mode}
-			className={cn('flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold', mode === 'review' ? 'text-muted-foreground hover:text-foreground' : 'bg-[var(--accent-soft)] text-[var(--accent)]')}
-		>
-			<meta.Icon className="size-3.5" />
-			<span className="max-[420px]:sr-only">{meta.label}</span>
-		</button>
+		<Tip label={`${meta.hint} Press for ${MODE_META[next].label}.`}>
+			<Button
+				variant="ghost"
+				size="sm"
+				onClick={() => onChange(next)}
+				aria-label={`Chat mode: ${meta.label}. Press for ${MODE_META[next].label}.`}
+				data-chat-mode={mode}
+				className={cn(CHAT_TOOL, 'gap-1 px-2 text-[11px] font-semibold has-[>svg]:px-2', mode !== 'review' && CHAT_TOOL_ON)}
+			>
+				<meta.Icon className={CHAT_ICON} />
+				<span className={CHAT_MODE_WORD}>{meta.label}</span>
+			</Button>
+		</Tip>
 	);
 }
 

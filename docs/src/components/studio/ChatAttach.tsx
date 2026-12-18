@@ -1,11 +1,14 @@
 import { Check, FileBox, FileText, Film, Paperclip, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useAssetUrls } from './ChatPhotos';
 import { MAX_CHAT_PHOTOS, videoRefusal } from './chat-photo-parts';
 import { listMedia, type MediaRecord, visibleMedia } from './media-store';
+import { CHAT_ATTACH_PAIR, CHAT_ICON, CHAT_TOOL, CHAT_TOOL_ON } from './panel-shells';
 import { formatBytes, MAX_GROUND_DOCS } from './reference-doc';
 import type { RefDocRecord } from './reference-doc-store';
 
@@ -107,19 +110,20 @@ export function ChatAttach({
 	);
 
 	return (
-		<span className="flex shrink-0 items-center gap-2">
+		<span className={CHAT_ATTACH_PAIR}>
 			{/* FROM THIS DEVICE. The tap lands on the input itself (its own box, invisible, over the icon), so iOS shows its
 			    sheet anchored here. No `capture` attribute: on a phone the picker then offers Photo Library, Take Photo or
 			    Video and Choose Files, which is the point. The files are COPIED OUT before anything awaits: a FileList is
 			    live and WebKit empties it. */}
+			<Tip label="Attach photos, videos or files from this device">
 			<span
 				className={cn(
-					'relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-md hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] focus-within:ring-2 focus-within:ring-[var(--accent)]',
-					hasAttachments ? 'text-[var(--accent)]' : 'text-muted-foreground',
+					buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
+					'relative overflow-hidden focus-within:ring-(length:--ctl-ring-width) focus-within:ring-(color:--ctl-ring)',
+					hasAttachments ? CHAT_TOOL_ON : CHAT_TOOL,
 				)}
-				title="Attach photos, videos or files from this device"
 			>
-				<Paperclip className="size-4" aria-hidden />
+				<Paperclip className={CHAT_ICON} aria-hidden />
 				<input
 					type="file"
 					accept={deviceAccept}
@@ -134,18 +138,16 @@ export function ChatAttach({
 					}}
 				/>
 			</span>
+			</Tip>
 			{/* FROM YOUR LIBRARY. */}
 			<Popover open={open} onOpenChange={onOpenChange}>
-				<PopoverTrigger asChild>
-					<button
-						type="button"
-						aria-label="Attach from your Library"
-						title="Attach photos, videos or files from your Library"
-						className="relative z-10 grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
-					>
-						<FileBox className="size-4" aria-hidden />
-					</button>
-				</PopoverTrigger>
+				<Tip label="Attach photos, videos or files from your Library">
+					<PopoverTrigger asChild>
+						<Button variant="ghost" size="icon-sm" aria-label="Attach from your Library" className={cn('relative z-10', CHAT_TOOL, open && CHAT_TOOL_ON)}>
+							<FileBox className={CHAT_ICON} aria-hidden />
+						</Button>
+					</PopoverTrigger>
+				</Tip>
 				<PopoverContent align="end" collisionPadding={12} className="w-[min(92vw,22rem)] overflow-hidden p-0" data-testid="chat-attach">
 						<div className="flex max-h-[min(70vh,28rem)] flex-col">
 							<div className="flex items-center gap-1 border-b border-border px-3 py-2">
