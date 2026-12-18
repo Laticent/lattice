@@ -10,7 +10,8 @@ tags:
   - plan:pr-4324
 line: guide-addressing
 state: working
-updated: 2026-12-18T22:53:58Z
+checkpoint: 50% (kirk)
+updated: 2026-12-18T22:58:35Z
 budget: 8 agent runs (Opus) for the line, 1 spent (checker on P1+P2)
 goal: The Guide names its marks by declaration, not inference.
 waits_on: none
