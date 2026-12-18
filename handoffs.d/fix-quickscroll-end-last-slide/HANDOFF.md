@@ -11,9 +11,9 @@ tags:
   - claim:quick-scroll-editor-end
   - desk:jank
   - origin:desk-jank
-line: quickscroll-editor-end
+line: quickscroll-end
 state: working
-updated: 2026-12-18T05:22:57Z
+updated: 2026-12-18T05:24:53Z
 budget: 0 agent runs (Opus)
 goal: Jump to bottom lands on the last slide top, Source and Compose
 waits_on: none
