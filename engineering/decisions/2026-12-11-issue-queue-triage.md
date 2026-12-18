@@ -676,9 +676,9 @@ where it had one.
 
 | outcome | count | where it went |
 |---|---:|---|
-| done on `main` | 6 | deleted: 2219-p2 (#2161 closed with a pointer to #2219), 2321-p3 (the portrait inventory gallery renders with no CONTENT CLIPPED line), 2367-p3 (`check:modifier-effects --only=premise` matches the oracle), 2479-p3 (`normalize.ts:219` names `resolve-narration`), 2571-p3 (`live-audio.ts:251-277` routes the call through `setSinkId`), 2599-p2 (markdown-it 14.3.3 everywhere: 1 MB of `a <!--` parses in 213 ms) |
+| done on `main` | 5 | deleted: 2219-p2 (#2161 closed with a pointer to #2219), 2321-p3 (the portrait inventory gallery renders with no CONTENT CLIPPED line), 2367-p3 (`check:modifier-effects --only=premise` matches the oracle; the commit that moved it is not named, because this checkout's history is shallow), 2479-p3 (`normalize.ts:219` names `resolve-narration`), 2599-p2 (markdown-it 14.3.3 everywhere: 1 MB of `a <!--` parses in 213 ms) |
 | superseded | 1 | deleted: 2361-p2 (#2361 closed unmerged; the talk is not on `main`) |
-| partly done | 10 | narrowed with a `status` line: 4180-p2 (n-up), 2239-p2 (then deleted: see below), 2242-p3, 2417-p5, 2424-p3, 2538-p3, 2547-p3 (presence), 2547-p3 (relay), 2611-p1, 2443-p3 |
+| partly done | 11 | narrowed with a `status` line: 2571-p3 (the code is done; the fake-media run is not), 4180-p2 (n-up), 2239-p2 (then deleted: see below), 2242-p3, 2417-p5, 2424-p3, 2538-p3, 2547-p3 (presence), 2547-p3 (relay), 2611-p1, 2443-p3 |
 | flaky test | 1 | to the 🧪 flake desk (#33), not changed here: 2456-p3 (split seed clamp) |
 | needs a real device | 4 | kept: 4138-p2, 4150-p3, 2324-p2, 2620-p4 |
 | waits on an owner decision | 13 | kept; 4140-p1 is a live defect: `npx lefthook validate` fails on `pre-push-disabled` |
