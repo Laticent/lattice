@@ -16,7 +16,7 @@ why now   — the hint sweep on #4328 (items 2 and 3): "Welcome to Lattice" is a
             Studio and the Playground. After the tour, a second modal "That's the shape of it" only closes with
             "Start building", one click just to start work.
 where     — docs/src/components/studio/WelcomeCard.tsx (:48 and :81 on 2026-12-18; opened near StudioShell.tsx:4431);
-            docs/src/components/playground/guided-tour.js:109 → PlaygroundTourCard.tsx:40.
+            docs/src/playground/guided-tour.js:109 → PlaygroundTourCard.tsx:40.
 done when — the welcome is a non-modal offer that never blocks the page, and the end card is gone or leaves on its
             own.
 evidence  — 1440 and 390 shots of first arrival; a click count from arrival to the first edit.
