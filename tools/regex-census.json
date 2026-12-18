@@ -739,6 +739,7 @@
     "/<\\/|<!--|<script/i": "safe",
     "/<\\s*\\/?\\s*(?:img|image|svg|iframe|frame|object|embed|link|style|video|audio|source|picture|use|feimage|portal|meta|base)\\b/i": "polynomial",
     "/<a\\b[^>]*\\bhref=\"([^\"]*)\"/i": "polynomial",
+    "/<a\\s/g": "safe",
     "/<blockquote/": "safe",
     "/<blockquote[\\s\\S]*?<\\/blockquote>/": "polynomial",
     "/<blockquote\\b/": "safe",
