@@ -1,12 +1,11 @@
 // tools/self-check.mjs: a worker's own archive / rotate / stay verdict (engineering/workflow/fleet.md §Desks,
 // "Pinned desks, self-archiving workers"; engineering/workflow/relay.md §Session rotation).
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-
 const ROOT = path.join(__dirname, '..', '..', '..');
 const load = () => import(path.join(ROOT, 'tools', 'self-check.mjs'));
+const { readFileSync } = require('node:fs');
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const CLEAN = { items: [], errors: [] };
 
 /** A worker's get_session record, as the MCP tool returns it ({ ccr: … }). */
@@ -111,7 +110,7 @@ test('CLI: reads the MCP get_session output, prints the verdict and the next ste
 });
 
 test('the protected-session guard is the command center\'s own (no copy)', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'tools', 'self-check.mjs'), 'utf8');
+  const src = readFileSync(path.join(ROOT, 'tools', 'self-check.mjs'), 'utf8');
   assert.match(src, /import \{ breakEven, protectedReason, ROTATION \} from '\.\/cc-query-core\.mjs'/);
   assert.doesNotMatch(src, /function (breakEven|protectedReason)\b/);
 });

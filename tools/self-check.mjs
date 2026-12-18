@@ -32,52 +32,63 @@ const { parseTags, sessionRows } = require('./fleet-meta.js');
  * to its successor: it counts as done, and it can never start a second rotation.
  * Returns { verdict: 'archive' | 'rotate' | 'stay', reasons: [] }.
  */
-export function selfVerdict(session, facts = {}) {
-  const tags = Array.isArray(session?.tags) ? session.tags : null;
-  if (!tags) return { verdict: 'stay', reasons: ['the record has no tags to read'] };
-  const guard = protectedReason(session);
-  if (guard) return { verdict: 'stay', reasons: [`it is ${guard}: it never archives or rotates itself`] };
+/** What blocks both ways out: unread or unpushed work, an owner question, an unread PR state. */
+function blockers(session, t, facts) {
   const reasons = [];
-  const t = parseTags(tags);
-  const meta = session.external_metadata;
   const local = facts.local;
-  // A working session holds its own baton: the rotation releases it after this verdict (handoff rotate),
-  // so the baton blocks ARCHIVE only, never ROTATE.
-  const batonItems = (local?.items || []).filter((i) => i.startsWith('baton:'));
   if (!local) reasons.push('done-check was not read');
-  else {
-    for (const e of local.errors || []) reasons.push(`done-check could not check: ${e}`);
-    for (const i of local.items || []) if (!i.startsWith('baton:')) reasons.push(`not pushed: ${i.split('\n')[0]}`);
-  }
+  for (const e of local?.errors || []) reasons.push(`done-check could not check: ${e}`);
+  // A working session holds its own baton: the rotation releases it after this verdict (handoff rotate),
+  // so the baton blocks ARCHIVE only (archivePath below), never ROTATE.
+  for (const i of local?.items || []) if (!i.startsWith('baton:')) reasons.push(`not pushed: ${i.split('\n')[0]}`);
   if (t.needsOwner) reasons.push('it waits on the owner (needs:owner)');
-  const summary = session.post_turn_summary ?? meta?.post_turn_summary;
+  const summary = session.post_turn_summary ?? session.external_metadata?.post_turn_summary;
   if (summary?.needs_action) reasons.push(`its summary has a needs_action: ${String(summary.needs_action).slice(0, 80)}`);
-  const states = t.prs.map((n) => [n, facts.prStates?.[n]]);
-  for (const [n, s] of states) if (typeof s !== 'string') reasons.push(`PR #${n}: state not read${s?.error ? ` (${s.error})` : ''}`);
-  // A reason so far blocks both ways out.
-  if (reasons.length) return { verdict: 'stay', reasons };
-  const open = states.filter(([, s]) => s === 'open').map(([n]) => n);
-  const handed = tags.filter((x) => /^handed:\d+$/.test(x)).map((x) => `#${x.slice(7)}`);
-  if (!open.length && !t.prs.length && !handed.length && !facts.done) {
+  for (const n of t.prs) {
+    const s = facts.prStates?.[n];
+    if (typeof s !== 'string') reasons.push(`PR #${n}: state not read${s?.error ? ` (${s.error})` : ''}`);
+  }
+  return reasons;
+}
+
+/** No PR of its own is open: archive, unless the baton is held, the flag lags, or a PR-less task is unclaimed. */
+function archivePath(session, t, facts) {
+  const meta = session.external_metadata;
+  const handed = session.tags.filter((x) => /^handed:\d+$/.test(x)).map((x) => `#${x.slice(7)}`);
+  if (!t.prs.length && !handed.length && !facts.done) {
     return { verdict: 'stay', reasons: ['it holds no PR: archive only when the task is finished and every leftover is logged, then run with --done'] };
   }
-  if (!open.length) {
-    if (batonItems.length) return { verdict: 'stay', reasons: batonItems.map((i) => `not released: ${i.split('\n')[0]}`) };
-    if (meta?.unpushed_work !== false) {
-      return { verdict: 'stay', reasons: [`its own unpushed_work reads ${meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing'}: send done and end the turn; the command center archives once the flag catches up`] };
-    }
-    const why = [t.prs.length && `every PR it holds is merged or closed (${t.prs.map((n) => `#${n}`).join(' ')})`, handed.length && `it handed ${handed.join(' ')} to its successor`].filter(Boolean);
-    return { verdict: 'archive', reasons: why.length ? why : ['it holds no PR and says its task is finished'] };
+  const baton = (facts.local?.items || []).filter((i) => i.startsWith('baton:'));
+  if (baton.length) return { verdict: 'stay', reasons: baton.map((i) => `not released: ${i.split('\n')[0]}`) };
+  if (meta?.unpushed_work !== false) {
+    const flag = meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing';
+    return { verdict: 'stay', reasons: [`its own unpushed_work reads ${flag}: send done and end the turn; the command center archives once the flag catches up`] };
   }
-  const tokens = meta?.context_usage?.used_tokens;
-  const be = breakEven(tokens);
-  const left = facts.callsLeft ?? ROTATION.defaultCallsLeft;
+  const why = [t.prs.length && `every PR it holds is merged or closed (${t.prs.map((n) => `#${n}`).join(' ')})`, handed.length && `it handed ${handed.join(' ')} to its successor`].filter(Boolean);
+  return { verdict: 'archive', reasons: why.length ? why : ['it holds no PR and says its task is finished'] };
+}
+
+/** A PR is still open: rotate when a fresh session pays for itself in the calls left, else finish here. */
+function rotatePath(session, open, facts) {
+  const tokens = session.external_metadata?.context_usage?.used_tokens;
   const where = `PR ${open.map((n) => `#${n}`).join(' ')} still open`;
   if (!Number.isFinite(tokens)) return { verdict: 'stay', reasons: [`${where}; context not read, so no rotation`] };
-  if (be !== null && left >= be) {
-    return { verdict: 'rotate', reasons: [`${where}; context ${Math.round(tokens / 1000)}k: a fresh session pays for itself after ${be} calls, and ~${left} are left`] };
-  }
-  return { verdict: 'stay', reasons: [`${where}; context ${Math.round(tokens / 1000)}k: a restart pays after ${be ?? '—'} calls, ~${left} left, so finish here`] };
+  const be = breakEven(tokens);
+  const left = facts.callsLeft ?? ROTATION.defaultCallsLeft;
+  const k = Math.round(tokens / 1000);
+  if (be !== null && left >= be) return { verdict: 'rotate', reasons: [`${where}; context ${k}k: a fresh session pays for itself after ${be} calls, and ~${left} are left`] };
+  return { verdict: 'stay', reasons: [`${where}; context ${k}k: a restart pays after ${be ?? '—'} calls, ~${left} left, so finish here`] };
+}
+
+export function selfVerdict(session, facts = {}) {
+  if (!Array.isArray(session?.tags)) return { verdict: 'stay', reasons: ['the record has no tags to read'] };
+  const guard = protectedReason(session);
+  if (guard) return { verdict: 'stay', reasons: [`it is ${guard}: it never archives or rotates itself`] };
+  const t = parseTags(session.tags);
+  const reasons = blockers(session, t, facts);
+  if (reasons.length) return { verdict: 'stay', reasons };
+  const open = t.prs.filter((n) => facts.prStates[n] === 'open');
+  return open.length ? rotatePath(session, open, facts) : archivePath(session, t, facts);
 }
 
 const ghState = (n) => {
