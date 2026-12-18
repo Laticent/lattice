@@ -167,10 +167,16 @@ async function readerScroll(page: Page, scroller: Locator, dy: number): Promise<
 	await frames(page);
 }
 
-/** Scroll the pane down in reader steps until the reading line is past slide `n`'s top by more than the hysteresis. */
-async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<void> {
+/** Scroll the pane down in reader steps until the reading line is past slide `n`'s top by more than the hysteresis, and
+ *  return the slide the line is on. Usually `n`; a touch drag on a loaded machine can carry a step past a whole slide
+ *  (seen under 4 workers: 9 → 11), so the spec asserts the preview shows the slide the line REACHED, which is the
+ *  product's promise, not the harness's step size. */
+async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<number> {
 	for (let i = 0; i < 200 && (await slideAtLine(scroller, pane, READ_LINE - READ_HYSTERESIS - 1)) < n; i++) await readerScroll(page, scroller, 70);
-	expect(await slideAtLine(scroller, pane)).toBe(n);
+	const at = await slideAtLine(scroller, pane);
+	expect(at).toBeGreaterThanOrEqual(n);
+	expect(at).toBeLessThan(N);
+	return at;
 }
 
 test.afterEach(() => {
@@ -182,14 +188,14 @@ for (const pane of ['source', 'compose'] as const) {
 		await open(page);
 		const scroller = await openPane(page, pane);
 		await sampleCounter(page);
-		await readDownTo(page, scroller, pane, 9);
+		const at = await readDownTo(page, scroller, pane, 9);
 		await previewShown(page);
-		await expect.poll(() => counter(page)).toBe(9);
+		await expect.poll(() => counter(page)).toBe(at);
 		await frames(page);
 		const seen = await samples(page);
 		// On a wide box the counter is on screen the whole way: it walked 1 → 9 and never stepped back.
 		if (!isPhone(page)) {
-			expect(seen[seen.length - 1]).toBe(9);
+			expect(seen[seen.length - 1]).toBe(at);
 			expectNoBounce(seen, 1);
 		}
 		// The caret did not move: the editor's own active slide is still the first.
@@ -218,8 +224,8 @@ for (const pane of ['source', 'compose'] as const) {
 		const head2 = pane === 'source' ? scroller.locator('.cm-line', { hasText: /^# Heading 2$/ }) : scroller.locator('.ProseMirror > .cs-slide').nth(1).locator('h1');
 		await head2.click();
 		if (!isPhone(page)) await expect.poll(() => counter(page)).toBe(2);
-		await readDownTo(page, scroller, pane, 8);
-		if (!isPhone(page)) await expect.poll(() => counter(page)).toBe(8);
+		const at = await readDownTo(page, scroller, pane, 8);
+		if (!isPhone(page)) await expect.poll(() => counter(page)).toBe(at);
 		// A caret move inside the same line is the author again: the caret's slide wins.
 		await page.keyboard.press('ArrowRight');
 		await previewShown(page);
