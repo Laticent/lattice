@@ -133,7 +133,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Working on… | Read first |
 |---|---|
 | Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
-| Command center or worker, at start: its role card | `engineering/roles/` `command-center.md` · `worker.md` |
+| Command center or worker, at start: its role card, first | `engineering/roles/command-center.md` · `engineering/roles/worker.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: `roles/worker.md`) | `engineering/workflow.md` |

@@ -20,7 +20,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Work: f1f5c450; CodeQL fix 81e83da3; 7aa24ca5 merges main for 2119783f (#4326, the earlier-calls rule). The drift gate caught that change on the merge ref, and both cards now carry it. The same commit splits `combine` and dedupes a test header for `quality:check`. Local lint, `build:check`, `quality:check` and the unit suite pass. Measured: CC 57,779 → about 11.4k, worker 16,248 → about 5.8k plus pickup. The render evidence timed out at 1 h (328 suites ok, 0 failed) and is to be rerun.
+Head 4b9b7ff7 is green: CI, CodeQL, golden-diff. Render evidence: integration 429 ok and 0 failed; venue passes; regress shows 151 cross-machine drifts and 0 render inputs changed. The checker graded it HIGH, limited by Evidence (no cold session had acted from the cards). Raise round 1 ran a cold command center (correct: armed nothing, refused both stale claims; 11,643 process tokens) and a cold worker (correct plan, 9,094 tokens, but it skipped the card). Fix: `pickup` now prints READ FIRST <card> as line 2, and CLAUDE.md spells out both card paths. Next: regrade with the same checker, then close, precheck, card.
 
 ## Open questions
 None.

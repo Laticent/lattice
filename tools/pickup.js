@@ -40,6 +40,7 @@ function pickup({ branch, pr = null, api = relay.ghApi, git = null, env = proces
   const { exists, head, open, comment, parsed, verdict } = baton;
   const n = baton.pr;
   const out = [`PICKUP · ${branch}${n ? ` · PR #${n} https://github.com/${relay.REPO}/pull/${n}` : ''}`];
+  out.push('READ FIRST engineering/roles/worker.md: your role card, each step to the merge and the rule that binds it');
   out.push(`BATON ${verdict.state.toUpperCase()}: ${verdict.reason}`);
   const moved = Boolean(parsed?.head && head?.sha && !head.sha.startsWith(parsed.head));
   if (comment) {
@@ -73,7 +74,6 @@ function pickup({ branch, pr = null, api = relay.ghApi, git = null, env = proces
     out.push(`LIVING none on PR #${n}`);
   }
   out.push('', `FIRST ${firstAction({ branch, verdict, exists, open, pr: n, parsed, comment, moved })}`);
-  out.push('CARD engineering/roles/worker.md: each step to the merge and the rule that binds it');
   return out.join('\n');
 }
 
