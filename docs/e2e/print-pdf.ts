@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, SHARE_EXPORTS } from './studio-fixture';
 
@@ -38,5 +39,6 @@ export async function printToPdf(page: Page, file: string): Promise<void> {
 	}, before);
 	const bytes = Buffer.from(b64, 'base64');
 	expect(bytes.subarray(0, 5).toString('latin1'), 'Print opened a PDF').toBe('%PDF-');
+	mkdirSync(path.dirname(file), { recursive: true });
 	writeFileSync(file, bytes);
 }
