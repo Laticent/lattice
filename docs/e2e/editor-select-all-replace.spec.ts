@@ -5,8 +5,8 @@
 // the rest, and that line's tile still remembers the lines that used to follow it (`breakAfter`). 6.43 never put a
 // break after the last line it read; 6.44.2 does, so Chromium and WebKit turned "select all, type x" into "x\n"
 // (Firefox edits the DOM differently there, but gains the same stray line on a selection that starts mid-line: the
-// third test). docs/patches/@codemirror+view+6.44.2.patch restores the 6.43 rule for the end of the document only, and
-// docs/patches/README.md says when to drop it.
+// third test). A docs/patches fix restored the 6.43 rule for the end of the document only; 6.44.3 fixed it upstream and
+// the patch retired (docs/patches/README.md).
 //
 // The second test holds the other side of that rule: a selection that stops before the last line keeps the break
 // before the line that follows it.
