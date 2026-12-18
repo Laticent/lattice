@@ -177,6 +177,13 @@ describe('security spine S2: the linter warns on exactly what the renderer block
     const before = count(html);
     const after = count(sanitize(html));
     const removed = Object.fromEntries([...before].filter(([k]) => k !== 'vendored').map(([k, v]) => [k, v - (after.get(k) || 0)]).filter(([, v]) => v > 0));
+    // The renderer blocks a script link one step earlier now: the engine drops a link address that is not a slide,
+    // https, mailto or tel (`safeLinks`, content-policy.js `linkHrefKind`), so it never reaches the sanitizer. Counted
+    // from the source's own links, which the render leaves as plain text.
+    const engineDropped = [...SEEDED.matchAll(/<a\s[^>]*href="([^"]*)"/g)].filter((m) => POLICY.isScriptUrl(m[1].trim())).length;
+    assert.ok(engineDropped > 0, 'the seeded deck carries a script link');
+    assert.equal(before.get('href:script') || 0, 0, 'the engine left no script link for the sanitizer');
+    removed['href:script'] = (removed['href:script'] || 0) + engineDropped;
     const lint = {};
     for (const f of linted().filter((x) => x.rule === 'stripped-markup')) lint[f.construct] = (lint[f.construct] || 0) + 1;
     assert.deepEqual(lint, removed);
