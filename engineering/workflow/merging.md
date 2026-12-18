@@ -107,6 +107,28 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
+     **A typed stop that names no PR counts only in a merge context** (owner, 2026-12-18, event
+     `a062120f-1c6d-4772-9296-4818dddedd8b`: "A: merge context + reader"). Such a "bare" stop names no PR,
+     no group, nothing to keep and nothing about merging ("stop!", "hold on, fix the hold gate", a
+     complaint with "don't" in it); `stop the merge`, `hold #N` and `stop the queue` say what they stop and
+     are never bare (`bareStop` in tools/cabina/core/words.mjs). It counts as the owner's stop when, just
+     before it (since the owner's previous words, typed or an answer):
+     - `afk` holds; or
+     - the session asked a merge question or did merge work (arm-batch, revert.mjs, stop-merges.mjs, a
+       GitHub merge tool); or
+     - the owner's previous words approved a merge (`merge #N`, `ship them`, a "merge #N" pick); or
+     - the message opens with a stop ("stop!", "hold on", "wait, …") and the owner's previous words or
+       the session's turn talked about merging or named a PR.
+     Anywhere else it goes to the AI reader below, as a borderline stop does: it still holds, and the gate
+     and arm-batch refuse with `held: borderline stop word, ask the owner: "<sentence>"`. A time that does
+     not parse reads as a merge context. **Any bare stop, in a merge context or not, still dequeues what is
+     armed:** the gate holds only new arms, so the command center runs `tools/stop-merges.mjs` for every
+     PR that is armed or queued the same turn, then `borderline.mjs read --pr` for those PRs when the stop
+     was outside a merge context (a dequeue costs a re-arm; a missed stop merges against the owner's word).
+     On #4108's export of the 59 typed owner messages of 2026-12-12, this reads 0 as a stop (the earlier
+     rule stopped every merge on 4, none meant as one) and sends the 4 to the reader
+     (`test/fixtures/merge-gate-typed-stops-4108.json`). That export kept the session's turns only as the
+     PRs they named and whether they asked a merge question, not its tool calls.
      A stop word that is only talked about is not a stop (owner's pick A, 2026-12-14: a design note,
      "save and cancel might make sense", revoked live merge words). In a message that approves nothing,
      each sentence with a stop word reads one of three ways (`stopClass` in tools/cabina/core/words.mjs;
@@ -116,7 +138,8 @@
        ("say cancel or apply");
      - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
        `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
-       ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
+       ("save and cancel might make sense", "ok and stop would be good"), and a bare stop outside a merge
+       context (above). arm-batch and the gate refuse with
        `held: borderline stop word, ask the owner: "<sentence>"`. The command center, and only it, then
        runs `node tools/cabina/borderline.mjs read --pr <N…>` (owner, 2026-12-14: "put them in the loop
        only when it is really necessary"). A small model at temperature 0 reads each borderline sentence

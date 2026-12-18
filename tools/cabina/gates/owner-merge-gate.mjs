@@ -22,6 +22,8 @@
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  *      A stop in an answer to a question reaches only the PRs that question or answer names, and an
  *      answer that does not open with a stop stops only a PR it names (`answerStop`; owner, 2026-12-12).
+ *      A typed stop that names no PR counts only in a merge context; outside one it holds for the AI
+ *      reader, as a borderline stop does (owner, 2026-12-18, event a062120f: "A: merge context + reader").
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
  *      "the merge #N failed").

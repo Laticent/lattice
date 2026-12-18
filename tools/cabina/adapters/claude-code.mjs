@@ -13,6 +13,9 @@
  *                                                                       `answers` as [question text, answer] pairs
  *   answeredAsks(rows)         questions this session asked that came back answered: [{ at, questions }]
  *   askedBetween(rows, a, b)   whether the session asked anything between two times (ms)
+ *   activityTimes(rows)        when the session did merge work (a merge question, arm-batch, revert.mjs,
+ *                              stop-merges.mjs, gh pr merge, a merge tool) and when it named a PR:
+ *                              { merge: [ms…], pr: [ms…] }
  *   eventIds(rows)             every event id in the record, as a Set
  *
  * What counts as the person (the rule the core relies on): only a turn the harness stamps `human`, a
@@ -73,6 +76,11 @@ function askInput(rows, id) {
   return [];
 }
 
+/** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
+const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
+/** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
+const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
+
 export const claudeCode = {
   /** The person's words, oldest first (see the interface above). PURE. */
   ownerEvents(rows) {
@@ -126,6 +134,40 @@ export const claudeCode = {
       if (r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion')) return true;
       return /\?\s*$/.test(textOf(r));
     });
+  },
+
+  /**
+   * When the session did merge work and when it named a PR, from its own rows (not a subagent's), as
+   * { merge: [ms…], pr: [ms…] }; a row with no time is NaN, which the core counts in any window.
+   *   merge  it asked a question that offers or asks "merge #N", ran arm-batch, revert.mjs,
+   *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
+   *          a command center names PRs all day.
+   *   pr     its words or a question named a PR (#N).
+   * One pass over the record. PURE.
+   */
+  activityTimes(rows) {
+    const merge = [];
+    const pr = [];
+    for (const r of rows) {
+      if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+      const at = Date.parse(r.timestamp);
+      let m = false;
+      let p = false;
+      for (const c of r.message.content) {
+        if (c?.type === 'text') p ||= /#\d{3,}/.test(String(c.text));
+        if (c?.type !== 'tool_use') continue;
+        if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) m = true;
+        else if (c.name === 'Bash') m ||= MERGE_RUN.test(String(c.input?.command || ''));
+        else if (c.name === 'AskUserQuestion') {
+          const q = JSON.stringify(c.input?.questions || []);
+          m ||= MERGE_ASKED.test(q);
+          p ||= /#\d{3,}/.test(q);
+        }
+      }
+      if (m) merge.push(at);
+      if (p) pr.push(at);
+    }
+    return { merge, pr };
   },
 
   /** Every event id in the record. PURE. */

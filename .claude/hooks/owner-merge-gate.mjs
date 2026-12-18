@@ -22,6 +22,8 @@
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  *      A stop in an answer to a question reaches only the PRs that question or answer names, and an
  *      answer that does not open with a stop stops only a PR it names (`answerStop`; owner, 2026-12-12).
+ *      A typed stop that names no PR counts only in a merge context; outside one it holds for the AI
+ *      reader, as a borderline stop does (owner, 2026-12-18, event a062120f: "A: merge context + reader").
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
  *      "the merge #N failed").
@@ -80,6 +82,9 @@ import { fileURLToPath } from 'node:url';
  *                                                                       `answers` as [question text, answer] pairs
  *   answeredAsks(rows)         questions this session asked that came back answered: [{ at, questions }]
  *   askedBetween(rows, a, b)   whether the session asked anything between two times (ms)
+ *   activityTimes(rows)        when the session did merge work (a merge question, arm-batch, revert.mjs,
+ *                              stop-merges.mjs, gh pr merge, a merge tool) and when it named a PR:
+ *                              { merge: [ms…], pr: [ms…] }
  *   eventIds(rows)             every event id in the record, as a Set
  *
  * What counts as the person (the rule the core relies on): only a turn the harness stamps `human`, a
@@ -139,6 +144,11 @@ function askInput(rows, id) {
   return [];
 }
 
+/** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
+const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
+/** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
+const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
+
 const claudeCode = {
   /** The person's words, oldest first (see the interface above). PURE. */
   ownerEvents(rows) {
@@ -192,6 +202,40 @@ const claudeCode = {
       if (r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion')) return true;
       return /\?\s*$/.test(textOf(r));
     });
+  },
+
+  /**
+   * When the session did merge work and when it named a PR, from its own rows (not a subagent's), as
+   * { merge: [ms…], pr: [ms…] }; a row with no time is NaN, which the core counts in any window.
+   *   merge  it asked a question that offers or asks "merge #N", ran arm-batch, revert.mjs,
+   *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
+   *          a command center names PRs all day.
+   *   pr     its words or a question named a PR (#N).
+   * One pass over the record. PURE.
+   */
+  activityTimes(rows) {
+    const merge = [];
+    const pr = [];
+    for (const r of rows) {
+      if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+      const at = Date.parse(r.timestamp);
+      let m = false;
+      let p = false;
+      for (const c of r.message.content) {
+        if (c?.type === 'text') p ||= /#\d{3,}/.test(String(c.text));
+        if (c?.type !== 'tool_use') continue;
+        if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) m = true;
+        else if (c.name === 'Bash') m ||= MERGE_RUN.test(String(c.input?.command || ''));
+        else if (c.name === 'AskUserQuestion') {
+          const q = JSON.stringify(c.input?.questions || []);
+          m ||= MERGE_ASKED.test(q);
+          p ||= /#\d{3,}/.test(q);
+        }
+      }
+      if (m) merge.push(at);
+      if (p) pr.push(at);
+    }
+    return { merge, pr };
   },
 
   /** Every event id in the record. PURE. */
@@ -368,7 +412,8 @@ function cardField(body, name) {
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), bareStop and
+ * mergeTalk and opensWithStop (a stop that names nothing, talk about merging, a message that opens with a stop), answerStop (what an answer to a question takes back),
  * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
@@ -641,6 +686,38 @@ function keepBorderlineIfAlone(out, text) {
   if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
+/**
+ * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
+ * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N
+ * broke main"), so it is never a bare stop (owner, 2026-12-18, event a062120f).
+ */
+const MERGE_TALK = /\b(?:merg\w*|ship(?:s|ped|ping)?|land(?:s|ed|ing)?|queue[ds]?|arm(?:s|ed|ing)?|revert\w*|afk)\b|#?\d{3,}(?![\d-])/i;
+/** Whether a message opens with a stop (`OPENS_WITH_STOP`: "stop!", "hold on", "wait, …"), quoted text left out. PURE. */
+const opensWithStop = (text) => OPENS_WITH_STOP.test(unquoted(clean(text)));
+/** Whether a text talks about merging (MERGE_TALK), quoted text left out. PURE. */
+const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
+
+/**
+ * The sentences of a bare stop, or [] (owner, 2026-12-18, event a062120f-1c6d-4772-9296-4818dddedd8b:
+ * "A: merge context + reader"). A bare stop is a typed message that stops every merge (`revocations`
+ * reads `all`) while it names no PR, no group, no PR to keep and nothing about merging ("stop", "hold on,
+ * fix the hold gate", "looks good. wait."). It counts as a stop only in a merge context, which the
+ * approval core decides from the session record; outside one, these sentences go to the AI reader.
+ * A borderline message is already the reader's, so it is never bare. PURE.
+ */
+function bareStop(text) {
+  const t = unquoted(clean(text));
+  const r = revocations(text);
+  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || MERGE_TALK.test(t)) return [];
+  const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
+  const sentences = [];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const s = t.slice(ends[i] + 1, ends[i + 1]).trim();
+    if (s && (CLEAR_STOP.test(s) || OPENS_WITH_STOP.test(s) || STOP_WORD.test(s))) sentences.push(s);
+  }
+  return sentences.length ? sentences : [t.trim()];
+}
+
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
 /** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
@@ -819,7 +896,64 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
         if (reverts.length) out.push({ text: reverts.join('\n'), at: e.askedAt, msgAt: at, kind: 'revert', uuid });
       }
     }
+    readBareStops(rows, out);
     return out;
+  }
+
+  /**
+   * A typed stop that names no PR (`bareStop`) counts only in a merge context (owner, 2026-12-18, event
+   * a062120f-1c6d-4772-9296-4818dddedd8b: "A: merge context + reader"). Outside one it goes to the AI
+   * reader for borderline stop words: it holds like a borderline stop and names its sentences (`stop.borderline`), so the gate and
+   * arm-batch refuse with "ask the owner" and the command center runs `borderline.mjs read`. The gate never
+   * calls the model. Sets `stop` on each such typed text in `texts`, in place. PURE.
+   */
+  function readBareStops(rows, texts) {
+    let seen = null;
+    let afk = null;
+    texts.forEach((o, i) => {
+      if (o.typed) {
+        const bare = bareStop(o.text);
+        if (bare.length) {
+          // The session's merge work and PR talk, read once per record and only when a bare stop needs it.
+          seen ??= typeof runtime.activityTimes === 'function' ? runtime.activityTimes(rows) : null;
+          const afkOn = afk !== null && !(o.msgAt - afk >= afkHours * 3_600_000);
+          if (!inMergeContext(texts, i, seen, afkOn)) o.stop = { ...revocations(o.text), borderline: bare };
+        }
+        for (const x of sentencesOf(o.text)) {
+          if (isAfkWord(x)) afk = o.msgAt;
+          else if (isBackWord(x)) afk = null;
+        }
+      }
+    });
+  }
+
+  /**
+   * Whether the typed bare stop `texts[i]` was said in a merge context: what came just before it, since
+   * the owner's previous words (typed, queued or an answer; none: the start of the record). The shape
+   * measured on 59 real typed owner messages (0 false stops). Any one of these makes it so:
+   *   - `afk` holds (said, no `back` since, within afkHours): the session merges on its own;
+   *   - since the owner's previous words, the session asked a merge question or did merge work
+   *     (`runtime.activityTimes(rows).merge`: a question offering or asking "merge #N", arm-batch,
+   *     revert.mjs, stop-merges.mjs, `gh pr merge`, a merge tool);
+   *   - the owner's previous words approve a merge (`merge #N`, `ship them`, a "merge #N" pick);
+   *   - the message OPENS with a stop ("stop!", "hold on", "wait, …") and the owner's previous words or
+   *     the session's turn since talk about merging or name a PR (`mergeTalk`, `activityTimes(rows).pr`).
+   * A stop word further in ("fix the hold gate", a complaint with "don't" in it) needs one of the first
+   * three. A time that does not parse, or a runtime that cannot say, reads as a merge context (fail closed). PURE.
+   */
+  function inMergeContext(texts, i, seen, afkOn) {
+    const at = texts[i].msgAt;
+    const from = i > 0 ? texts[i - 1].msgAt : Number.NEGATIVE_INFINITY;
+    if (Number.isNaN(at) || Number.isNaN(from) || !seen) return true;
+    // A row with no time counts in any window (fail closed).
+    const within = (times) => times.some((t) => !(t <= from || t > at));
+    if (afkOn || within(seen.merge)) return true;
+    // The owner's previous words: every text of that one event (an answer gives a stop text and its picks).
+    const last = [];
+    for (let k = i - 1; k >= 0 && texts[k].msgAt === from; k--) last.push(texts[k]);
+    if (last.some((o) => o.picks || namedPrs(o.text).size || (o.typed && groupApprovals(o.text).length))) return true;
+    if (!opensWithStop(texts[i].text)) return false;
+    return last.some((o) => mergeTalk(o.text)) || within(seen.pr);
   }
 
   /**
@@ -954,8 +1088,9 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
 
   /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
   function notApproved(rows, pr, words, kind, withHint) {
-    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
-    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    // A stop the owner has since overridden with a new word is no hold to ask about: name the live word.
+    const held = kind === 'merge' && !approvals(rows, pr).length ? borderlineHold(rows, pr) : '';
+    if (held) return withHint(`held: borderline stop word, ask the owner: "${held}"`);
     return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
