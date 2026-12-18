@@ -11,7 +11,7 @@ tags:
 line: ios-reimport-stall
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T14:57:43Z
+updated: 2026-12-18T15:07:49Z
 budget: 0 agent runs (Opus)
 goal: the 4K re-import finishes on iPhone, fixed at the root
 waits_on: "#4296 on main"
@@ -22,7 +22,8 @@ unblocks: a fully green present-memory suite
 - Device run 50314598424 (owner-approved): arm 1's import stops at `library`: restoreMedia's `await listMedia()`
   never settles (stages: start reader read photos library, then nothing for 150 s).
 - Lead (source, unproven): a vault read of arm 0's unverified photos waits on the origin-wide VAULT_LOCK.
-- The probe's timeout now also prints navigator.locks.query() (held and waiting).
+- The probe's timeout now also prints navigator.locks.query() (held and waiting), and listMedia marks rows, vault-code,
+  vault-open and read:k. Off-device: a held VAULT_LOCK does not stall it; Linux WebKit never bfcaches the Studio.
 
 ## Open questions
 None.
