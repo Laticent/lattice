@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T03:24:52Z
+updated: 2026-12-18T03:30:59Z
 budget: 4 of 4 fix sessions started 12-18
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -27,13 +27,16 @@ Since 12-14: PRs 4168, 4181, 4147 and 4150 merged; their claims are released.
 Census 12-18. Studio E2E nightly is red 3 of 3 since 12-16 (runs 50039821874, 49835047010, 49685994891). It was green at 868d94e (12-14). Bisect window: f64dd2d..919ba51.
 Owners (each session holds its claim:test tags):
 - Read-aloud start race: journey-9 author-present:22 (ejected 3 merge-queue runs 12-15 to 12-16) and read-aloud:169. Session 015KSkL7Q8TF2bBHzJ2xTA7A. Suspect: #4269.
-- Print frame never built: function-plot:59, saved-finish-export:209, mermaid-unavailable-export:369; watch print-pdf-route:36 webkit-phone (queue, 12-15). Session 015KSkL7fadnHk2HAa4yrR3o. Suspect: #4138. Export bytes stop for the owner's sign-off.
+- Print frame never built: function-plot:59, saved-finish-export:209, mermaid-unavailable-export:369; watch print-pdf-route:36 webkit-phone (queue, 12-15). Session 015KSkL7fadnHk2HAa4yrR3o. Root found: #4138 dropped the hidden print frame on purpose (owner 12-15), so the specs move onto the printed PDF. No product or export-byte change. print-pdf-route:36 is closed: #4138 already fixed it.
 - Live edit: filo-live:309, compose-video-panel:17. Session 015KSkL4msKZDEw2pxUv9fJb.
 - UI drift: lint-title-keeps:47/54/66 (#4261), studio-descriptions:75 (#4258), panel-shells:118 (#4236), strip-keyboard:96. Session 015KSkL6cMPQbfwsjA6p2JnG.
 The deps desk (015KSkL47VF3VUBRSeaaFEaF) was told about these claims. The lint-tier queue red, run 49551697078, belongs to the deps desk if it recurs.
 Closed unless they recur: settings81, chat132, imgcard87, search-desk-8, guide-50, switch-118. None is red on the last 3 nightlies or in the queue.
 CodeQL rust: green on 4232; red only on 4016, a finalize fatal. That is its session's call, not a fleet blocker.
 Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-p1 is deleted after 3 green nightlies. 3452-p1 can start now (4150 merged at 56a1fe7), but it waits for 12-19 budget.
+
+## Owner's word
+- 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch.
 
 ## Open questions
 None of the desk's own.
@@ -45,7 +48,7 @@ None of the desk's own.
    - done when: each claim has a merged root fix
    - evidence: the #34 runs in each PR body
    - verify: the next green nightly
-2. **P2 · Start the 3452-p1 fix session on 12-19**
+2. **P2 · On 12-19, start 3452-p1, and 3368-p1 with the diag notes folded in, then delete diag/first-render-repeat**
    - why: compose specs race cs-slide-active
    - where: followups.d/3452-p1-compose-specs-wait-for-active-slide.md
    - done when: one shared helper in the five specs and the note deleted
