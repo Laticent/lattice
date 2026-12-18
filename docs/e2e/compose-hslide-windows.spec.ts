@@ -183,6 +183,24 @@ test('Compose holds its horizontal position in headed Firefox on Windows (report
 			for (const dx of [60, -60, 200, -200, 400, -400]) {
 				await step(`divider${dx > 0 ? '+' : ''}${dx}`, async () => drag([dx]), true);
 			}
+			// Fast flicks past each pane's minimum (3 pointer steps): what used to snap a pane shut. #4308: it must stop at 300px.
+			const flick = async (dx: number) => {
+				const b = await handle.boundingBox();
+				if (!b) return;
+				await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+				await page.mouse.down();
+				await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2, { steps: 3 });
+				await page.mouse.up();
+			};
+			for (const dx of [900, -900]) {
+				await step(`flick${dx > 0 ? '+' : ''}${dx}`, async () => flick(dx), true);
+				const panes = await page.evaluate(() => {
+					const ed = document.querySelector('#studio-pane-editor')?.getBoundingClientRect().width ?? 0;
+					const pv = document.querySelector('#studio-pane-preview')?.getBoundingClientRect().width ?? null;
+					return { editor: Math.round(ed), preview: pv === null ? null : Math.round(pv) };
+				});
+				report[`${w}-flick${dx}`] = panes;
+			}
 			// Across the preview iframe and back: Gecko pointer capture over an iframe is the classic runaway.
 			await step('divider-across-iframe-and-back', async () => {
 				const frame = await page.locator('#studio-pane-preview iframe, [data-studio-pane] iframe').first().boundingBox().catch(() => null);
