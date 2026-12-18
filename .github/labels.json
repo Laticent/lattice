@@ -39,5 +39,6 @@
 
   { "name": "deps:reviewed",    "color": "0e8a16", "description": "Deps desk read this minor batch's release notes: dependabot-arm.yml may merge it on green." },
   { "name": "ci:run",           "color": "0e8a16", "description": "Build this head once: CI runs on a signal, not on every push. The run removes the label." },
+  { "name": "prune:approved",   "color": "b60205", "description": "Branches to prune issue: delete the SAFE and ticked branches (a person adds it)" },
   { "name": "feedback",           "color": "d4c5f9", "description": "An end-user Studio feedback report — exempt from the intake bar until triage makes it a card" }
 ]
