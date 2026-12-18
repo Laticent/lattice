@@ -76,8 +76,9 @@ Lattice has no account of its own: "Connect" signs you in to your own OpenRouter
 
 **OpenRouter's public price lists.** The Studio fetches them so it can show what a request costs,
 with no key and no deck in the request; OpenRouter sees your IP address. The chat list is fetched
-at most once a day, after you connect any cloud provider. The voice list is fetched when the voice
-settings or a narrated export open, even if you use only the on-device voice.
+at most once a day, after you connect any cloud provider. The voice list is fetched when you use or
+set up voice (starting read-aloud, opening the voice settings, a narrated export), even if you use
+only the on-device voice.
 
 ## Your keys
 
