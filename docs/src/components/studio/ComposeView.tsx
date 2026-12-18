@@ -2945,6 +2945,19 @@ export type ComposeHandle = {
 };
 
 /** Whether a person is at this tab: on screen, with the window focused. A hidden tab keeps its focused element. */
+/**
+ * Focus the editor without moving its pane. ProseMirror focuses first and writes its selection to the page after; WebKit,
+ * on that focus, scrolls the pane to the selection the PAGE still holds, `preventScroll` or not. After a reveal that had
+ * just framed a picked slide, that old selection was the end of the deck: a rail pick of slide 41 of 60 left Compose
+ * on slides 59 and 60 (webkit-tablet, 2026-12-18; Chromium and Gecko keep the scroll). The pane's scroll is put back.
+ */
+function focusInPlace(view: EditorView): void {
+	const host = view.dom.closest('.cs-host');
+	const keep = host?.scrollTop;
+	view.focus();
+	if (host && keep !== undefined && host.scrollTop !== keep) host.scrollTop = keep;
+}
+
 function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
@@ -3486,7 +3499,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				} catch {
 					// No layout (a hidden pane): nothing to scroll.
 				}
-				if (opts.focus) v.focus();
+				if (opts.focus) focusInPlace(v);
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3518,7 +3531,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 				}
 			}
-			if (opts?.focus) v.focus();
+			if (opts?.focus) focusInPlace(v);
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -4205,7 +4218,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			}
 		}
 		// The author switched INTO Compose from Source with a keyboard to hand (focusAtMount says so): take it, caret where they were.
-		if (mountAt?.focus) view.focus();
+		if (mountAt?.focus) focusInPlace(view);
 		// Kernels that landed before the editor mounted: turn the pills into objects now.
 		const loaded = kernelsRef.current;
 		if (loaded) normalizeDeck(view, loaded, loaded.isLiteralFromSource(sourceRef.current));
