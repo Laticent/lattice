@@ -8,7 +8,8 @@ desk: none
 tags: []
 line: trust-sidebar-group
 state: working
-updated: 2026-12-18T22:14:06Z
+checkpoint: 50% (kirk)
+updated: 2026-12-18T22:16:28Z
 budget: 2 agent runs (Opus)
 goal: Ship the Trust docs pages (issue 4111, slice T1)
 waits_on: none
