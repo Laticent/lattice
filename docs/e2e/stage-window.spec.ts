@@ -265,8 +265,10 @@ test('in Chromium one press of Fill Stage fills the Stage, with no hint', async 
 
 // Three times: plain for desktop and `@gecko`; `@webkit-tablet`, WebKit at an iPad-landscape viewport (no touch
 // emulation, so its click is a mouse click); and `@parity`, a real touch tap in `tablet-touch` (Chromium, 820x1180,
-// `hasTouch`). The touch cell BLOCKS every click on the Stage first: iOS can drop the click a tap synthesizes, so
-// there only `touchend` can fill the screen, and that is the path the cell proves.
+// `hasTouch`). The touch cell stands in for iPadOS, which gives `touchend` no activation (Safari 26.5 refused a request
+// made from it, run 50331446485): any request made while a touchend is dispatching is refused, so only the click a tap
+// synthesizes can fill the screen. FALSIFIABLE: a Stage that asks on touchend, or cancels it (and with it the click),
+// never fills here.
 for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }, info) => {
 	const touch = tag === '@parity';
 	// `@parity` also reaches `desktop`, which has no touchscreen; the touch cell belongs to the touch projects.
@@ -281,21 +283,37 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 		w.__refuse = true;
 		w.__refused = 0;
 		root.requestFullscreen = function (this: Element, ...a: [FullscreenOptions?]) {
-			if (w.__refuse) {
+			if (w.__refuse || (w as unknown as { __inTouchEnd?: boolean }).__inTouchEnd) {
 				w.__refused++;
 				return Promise.reject(new TypeError('declined'));
 			}
 			return Element.prototype.requestFullscreen.apply(this, a);
 		};
 	});
-	// Registered before the ask arms its own capture listener, so it runs first and the click never reaches it.
-	if (touch) await stage.evaluate(() => window.addEventListener('click', (e) => e.stopImmediatePropagation(), true));
+	// Exactly the touchend's own dispatch: the window's capture listener runs first and its bubble listener last, so every
+	// Stage listener on the way sees the flag, and the click the tap synthesizes after it does not.
+	if (touch)
+		await stage.evaluate(() => {
+			const w = window as unknown as { __inTouchEnd?: boolean };
+			window.addEventListener('touchend', () => {
+				w.__inTouchEnd = true;
+			}, true);
+			window.addEventListener('touchend', () => {
+				w.__inTouchEnd = false;
+			});
+		});
 	await page.bringToFront();
 	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
 	const ask = stage.locator('[data-stage-ask]');
 	await expect(ask).toHaveText('Tap or click to fill the screen');
 	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	// The asking root reads as clickable even once the pointer has gone idle: iOS sends a tap's click only over something
+	// clickable, and the idle rule's `cursor:none!important` would otherwise win. FALSIFIABLE: without the exemption, `none`.
+	expect(await stage.evaluate(() => {
+		document.documentElement.classList.add('latt-idle');
+		return getComputedStyle(document.documentElement).cursor;
+	})).toBe('pointer');
 	// A second press while the hint is up keeps it up and beats `ask` again, so the console repeats its notice.
 	// FALSIFIABLE: a Stage that ignores a press while it is already asking sends nothing, and this count stays 0.
 	await page.evaluate(() => {

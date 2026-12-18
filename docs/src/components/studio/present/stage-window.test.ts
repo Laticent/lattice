@@ -144,8 +144,15 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		expect(doc).toContain('e.origin!==OR||e.source!==OP||!e.data||e.data.full!=="ask"');
 		expect(doc).toContain('data-stage-ask');
-		// A tap may reach the page only as `touchend` (iOS), so both arm it; the hint never stays: full screen or 20 s removes it.
-		expect(doc).toContain('addEventListener("touchend",go,true)');
+		// The request rides the CLICK, on the root (iPadOS gives touchend no activation, run 50331446485), and the root reads
+		// as clickable while the hint is up; the hint never stays: full screen or 20 s removes it.
+		expect(doc).toContain('root.addEventListener("click",go,true)');
+		expect(doc).toContain('root.style.cursor="pointer"');
+		// The idle rule that hides the pointer skips the asking root, or `cursor:none!important` would win over it.
+		expect(doc).toContain('root.setAttribute("data-stage-asking","")');
+		// Each property is saved and restored alone: a WebKit without unprefixed `userSelect` would otherwise get "undefined".
+		expect(doc).toContain('root.style.webkitUserSelect=ask.w;root.style.userSelect=ask.u');
+		expect(doc).not.toContain('addEventListener("touchend",go,true)');
 		expect(doc).toContain('setTimeout(unask,20000)');
 	});
 	it('drives the deck with the SHARED input kernel, not a hand-rolled twin', () => {

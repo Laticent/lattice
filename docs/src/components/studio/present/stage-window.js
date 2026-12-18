@@ -173,14 +173,15 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'#latt-chrome,#latt-chrome *{box-sizing:border-box;}' +
 		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
 		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
-		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it.
+		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it, except while
+		// the Fill Stage hint is up (`data-stage-asking`): then the root must read as clickable, so iOS sends a tap's click.
 		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
 		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
 		(standalone
 			? '#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
 				'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on,#latt-rail:focus-within{opacity:1;pointer-events:auto;}' +
 				'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
-				'html.latt-idle,html.latt-idle *{cursor:none!important;}'
+				'html.latt-idle:not([data-stage-asking]),html.latt-idle:not([data-stage-asking]) *{cursor:none!important;}'
 			: '') +
 		// The two hosts are the PORTAL TARGETS, and React renders its own root inside each —
 		// so a host that shrink-wraps hands its child a zero-width box to be `width:100%` of.

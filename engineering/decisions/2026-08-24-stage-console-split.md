@@ -1113,3 +1113,21 @@ browser refuses even a real tap. The console and the keys still drive the slides
 touch first, twice as `press` does, and an element click only as a last resort. Proof: the declined-press cells in `docs/e2e/stage-window.spec.ts` now tap once while still refused and
 require the hint to stay (it goes without the fix), then tap again and fill. iPad Safari stays UNVERIFIED on a real
 device; the iOS Simulator suite is the ceiling here.
+
+### 15.4 The tap asks on its click, not on touchend (2026-12-18)
+
+§15 assumed `touchend` carries activation by itself on iOS. It does not on iPadOS. iOS Simulator run 50331446485
+(iPad Pro 13-inch, Safari 26.5) logged on the Stage, with the hint up: a touch's `touchend` called `requestFullscreen`
+with `navigator.userActivation.isActive` false, and the request was rejected: "TypeError: Cannot request fullscreen
+without transient activation." No click reached the Stage after those touches. The likely cause is the `preventDefault()`
+on that touchend, which cancels the click a tap sends; iOS also sends no click over an element it does not read as
+clickable, and that run cannot tell the two apart. The click is what carries activation there (the console's own
+Stage button opened its window on a click).
+
+So the hint now asks on `click` only, with no `touchend` listener and no `preventDefault` on a touch. iOS sends the
+click only over something it reads as clickable, so while the hint is up the root element holds the click listener
+and `cursor: pointer` (the idle rule that hides the pointer skips it while `data-stage-asking` is set), and text
+selection is off (a slow tap selected slide text in two runs). Each is put back on its own when the hint goes. Proof: the touch cells of the declined-press test in `docs/e2e/stage-window.spec.ts` refuse any
+request made during a touchend's dispatch, as iPadOS does. They fail with the old touchend handler and pass with this
+one. Whether iOS sends the click over the root this way is UNVERIFIED until the iOS Simulator suite runs on this
+change, and a real iPad stays UNVERIFIED after that: the simulator is the closest surface CI reaches.
