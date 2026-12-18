@@ -12,10 +12,10 @@
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = await import(path.join(ROOT, 'docs', 'node_modules', 'playwright', 'index.mjs'));
+const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs', 'node_modules', 'playwright', 'index.mjs')).href);
 const arg = (k, d) => {
 	const i = process.argv.indexOf(k);
 	return i > 0 ? process.argv[i + 1] : d;
