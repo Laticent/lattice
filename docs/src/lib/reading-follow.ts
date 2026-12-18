@@ -42,9 +42,9 @@ function sectionOf(ol: Outline, f: { unitIndex: number; part: number }, level: '
  */
 export function followReader(scroller: HTMLElement, hub: () => FocusHub | null | undefined, origin: Origin, measure: (ol: Outline) => ReadingLayout | null): () => void {
 	// THE WAY THE READER IS GOING. A read may move the focus only that way: scrolling down never steps back a slide, and
-	// scrolling up never steps forward. A reveal does not always leave its slide at the reading line (a slide in the last
-	// screen of scroll, where the line ramps down; a pick that centers its element), and without this the first nudge
-	// after it read a neighbor, the wrong way, and the preview bounced (the checker's finding on this change).
+	// scrolling up never steps forward. A reveal does not always leave its slide at the reading line (a preview pick that
+	// Source centers puts the slide's top half a pane down), and without this the first nudge after it read a neighbor,
+	// the wrong way, and the preview bounced (the checker's finding on this change).
 	let lastTop = scroller.scrollTop;
 	let dir = 0;
 	const onScroll = () => {

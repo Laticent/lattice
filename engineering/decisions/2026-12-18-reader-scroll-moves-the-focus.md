@@ -55,6 +55,10 @@ report. The kernel is pure, in `docs/src/lib/fuoco/read.ts`. The glue both edito
   last slide's top sat 298 px above the pane's top in Source and 1 px above it in Compose, so the fixed line already
   reads it. Meanwhile the slide-down ran the preview a slide ahead of the slide at the top: 4 wheel steps in Source and 7
   in Compose. So it was removed (the Jank Desk asked for that run before keeping it).
+  One case has no room: Compose gives none to a deck that nearly fits the pane, so the pane scrolls only through its
+  bottom padding and its last slide never reaches the line. At the very end of such a short scroll, the reading is the last
+  slide (`readSection`). The second checker found this case. A pane with room reaches the last slide by the line before
+  its end, so the rule never fires there.
 - **Hysteresis of 16 px** (`READ_HYSTERESIS`), measured around **the slide the hub holds**, not a pane's private memory. A
   boundary sitting on the line, or a trackpad wobbling across it, changes nothing.
 - **A read moves the focus only the way the reader scrolls** (`reading-follow.ts`). A reveal does not always leave its slide

@@ -59,5 +59,13 @@ export function readingSection(tops: readonly number[], line: number, current = 
 
 /** Both at once: the section a panel scrolled to `scroll` reads as. */
 export function readSection(l: Pick<PanelLayout, 'tops' | 'viewport' | 'content'>, scroll: number, current = -1, opts: { offset?: number; hysteresis?: number } = {}): number {
-	return readingSection(l.tops, readingLine(l, scroll, opts.offset), current, opts.hysteresis);
+	const line = readingLine(l, scroll, opts.offset);
+	// THE END OF A SHORT PANEL. A panel with no give past its end (Compose gives none to a deck that nearly fits the pane)
+	// can scroll only a little, and its last section never reaches the line. At the very end of its scroll it reads its
+	// last section, so the reader can still reach it (the checker's finding when the last-screen ramp was removed). A panel
+	// with give reaches the last section by the line itself before its end, so this never changes its reading.
+	const max = Math.max(0, l.content - l.viewport);
+	const last = l.tops.length - 1;
+	if (max > 0 && last >= 0 && scroll >= max - 1 && l.tops[last] > line) return last;
+	return readingSection(l.tops, line, current, opts.hysteresis);
 }

@@ -52,6 +52,22 @@ describe('the section at the line', () => {
 	});
 });
 
+describe('a short panel with no give past its end', () => {
+	// Three sections in a 700 px pane whose content ends at 650 px: it scrolls only through its bottom padding (216 px).
+	const short = { tops: [6, 300, 550], viewport: 700, content: 916 };
+	it('reads its last section at the very end of its scroll', () => {
+		expect(readSection(short, 216)).toBe(2);
+		expect(readSection(short, 216, 0)).toBe(2);
+	});
+	it('reads by the line everywhere else', () => {
+		expect(readSection(short, 0)).toBe(0);
+		expect(readSection(short, 214)).toBe(0);
+	});
+	it('failing arm: by the line alone, the end of its scroll still reads the first section', () => {
+		expect(readingSection(short.tops, readingLine(short, 216))).toBe(0);
+	});
+});
+
 describe('no bounce', () => {
 	// The property the preview owes the reader: a pass changes the section once per boundary, in order, and a wobble on
 	// a boundary changes nothing.

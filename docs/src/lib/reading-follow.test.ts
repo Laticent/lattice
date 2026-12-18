@@ -151,7 +151,7 @@ describe("a reader's scroll moves the focus", () => {
 	it('never moves against the scroll: a nudge down after a centered reveal does not step back', () => {
 		const { hub, p, shown } = setup();
 		// The preview picks slide 7; Source centers the picked element, so slide 7's top lands half a pane down and the
-		// reading line sits in slide 6.
+		// reading line sits in slide 5.
 		hub.go('preview', { unitIndex: 6 });
 		p.reveal(6 * SECTION - VIEW / 2);
 		tick();

@@ -303,8 +303,6 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		if (!t) return
 		const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 		intent.current = performance.now()
-		// The jump is the reader's scroll for every listener on the pane, not only this control (an editor reports the slide it lands on).
-		markReaderIntent(t.el)
 		clearTimeout(pending.current?.timer)
 		flying(pending.current?.el, null)
 		onJump?.()
@@ -316,6 +314,9 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			return
 		}
 		pending.current = { to, tries: 0, el: t.el, from }
+		// The jump is the reader's scroll for every listener on the pane, not only this control (an editor reports the slide
+		// it lands on). Granted only once a scroll will follow: a grant with no scroll would let the app's next scroll pass.
+		markReaderIntent(t.el)
 		flying(t.el, to)
 		t.scrollTo(aim, !reduce)
 	}
