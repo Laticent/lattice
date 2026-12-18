@@ -120,7 +120,11 @@ async function latticePresentImport(title, slides) {
 		// Every input the probe's selector matches: the first is the one it fed, and a second one mounted earlier in the page
 		// would take the deck without opening it.
 		const inputs = [...document.querySelectorAll('input[type="file"][aria-hidden="true"][tabindex="-1"]')].map((el) => `${el === input ? '*' : ''}${el.accept || 'any'}@${el.closest('[data-slot],[aria-label],[id]')?.getAttribute('data-slot') || el.closest('[aria-label]')?.getAttribute('aria-label') || el.closest('[id]')?.id || '?'}`);
-		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		// The Web Locks held and waited on at the stall: a vault read that waits behind a lock nobody releases shows here.
+		const q = navigator.locks?.query ? await navigator.locks.query().catch(() => null) : null;
+		const lockList = (list) => (list || []).map((l) => `${l.name}/${l.mode}`).join(',') || 'none';
+		const locks = q ? `held ${lockList(q.held)}; waiting ${lockList(q.pending)}` : 'unreadable';
+		throw new Error(`${e.message}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
