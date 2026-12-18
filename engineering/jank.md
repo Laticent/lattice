@@ -52,6 +52,16 @@ editing is the worse trade). **Any new preview surface owes that gate**; the gua
 suspect a surface assembles in view: sample every animation frame and count how many
 distinct geometries a person was SHOWN, rather than asking whether the settled one is right.
 
+**Reflow in an editor pane.** The same promise holds for the Studio's editors: the place you
+are reading stays where it is when the pane changes width (a divider drag, a window resize, a
+docked panel, a tablet turning). A narrower pane re-wraps everything above that place, and a
+scroller that keeps its `scrollTop` lets it slide away; the browser's own scroll anchoring
+did not hold it in Compose (a 60-slide deck on slide 41 moved 8 → 2316px on a 200px divider
+drag). CodeMirror holds Source's place itself; any other scroller uses
+`docs/src/lib/width-anchor.ts`, which corrects the scroll inside a ResizeObserver, after
+layout and before paint, so no frame shows the jump. The guard samples every frame of the
+change: `docs/e2e/compose-width-anchor.spec.ts`.
+
 ## Why no existing tool answers it
 
 | Existing | What it measures | Why it misses jank |

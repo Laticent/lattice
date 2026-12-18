@@ -44,6 +44,7 @@ import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
+import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import stateMarks from '../../../../lib/core/checks-registry.js';
@@ -3615,6 +3616,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	onSelectionChangeRef.current = onSelectionChange;
 	const lastRefinableRef = React.useRef(false);
 	const lastSlideRef = React.useRef(-1);
+	/** Holds the slide you are on across a width change (the view's mount effect); retaken after each transaction. */
+	const anchorRef = React.useRef<WidthAnchor | null>(null);
 	// Ref-backed so the construct-once NodeView factory always calls the CURRENT handler.
 	const onOpenSlideSettingsRef = React.useRef(onOpenSlideSettings);
 	onOpenSlideSettingsRef.current = onOpenSlideSettings;
@@ -4107,6 +4110,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					// fold, and jumped it to slide 1 with one. The author did not move the
 					// caret, so nothing should be published. Seed the ref instead, so a later
 					// real crossing still edge-fires.
+					// The caret or the text moved: the place to hold through a width change is taken again, once laid out.
+					if (tr.docChanged || tr.selectionSet) anchorRef.current?.retake();
 					const { $from } = next.selection;
 					const slideIdx = $from.depth >= 1 ? next.doc.resolve($from.before(1)).index() : -1;
 					const isRestore = !!(tr.getMeta(collapseKey) as { restore?: string[] } | undefined)?.restore || tr.getMeta(flashKey) !== undefined;
@@ -4231,7 +4236,29 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			setSelBar(null);
 		};
 		host?.addEventListener('scroll', onScroll, { passive: true });
+		// THE SLIDE YOU ARE ON STAYS PUT WHEN THE PANE CHANGES WIDTH (lib/width-anchor.ts): a divider drag, a window
+		// resize, a docked panel, a rotation. A narrower pane re-wraps every slide above it, and the pane kept its scrollTop,
+		// so the slide slid away (8 → 2316px on a 60-slide deck, 2026-12-18 audit). The slide held is the one the Studio is
+		// on (the hub's, which the preview and the rail show), or, when it is off screen, what is at the pane's top.
+		const anchor = host
+			? holdAcrossWidth(host, () => view.dom, () => {
+					const doc = view.state.doc;
+					const { $from } = view.state.selection;
+					const at = focusAtMountRef.current?.(true)?.slide ?? ($from.depth >= 1 ? $from.index(0) : -1);
+					let focused: Element | null = null;
+					if (at >= 0 && at < doc.childCount) {
+						let pos = 0;
+						for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
+						focused = view.nodeDOM(pos) as Element | null;
+					}
+					const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
+					return pickAnchor(host, view.dom.children, focused, caret);
+				})
+			: null;
+		anchorRef.current = anchor;
 		return () => {
+			anchor?.stop();
+			anchorRef.current = null;
 			frameObserver?.disconnect();
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
