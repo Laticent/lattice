@@ -3492,7 +3492,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 					panelRef={split.editorRef}
 					minSize={PG_SPLIT_MIN.editor}
 					defaultSize={String(PG_SPLIT_DEFAULTS.editor)}
-					collapsible={split.ready}
+					collapsible={split.collapsible('a')}
 					collapsedSize={RAIL_W}
 					onResize={split.onEditorResize}
 				>
@@ -3505,7 +3505,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 									type="button"
 									className="pg-pane-collapse"
 									aria-label="Collapse editor"
-									title="Collapse editor — or drag the divider past its minimum"
+									title="Collapse editor"
 									onClick={() => collapseFromHeader('a')}
 								>
 									<PanelLeftClose aria-hidden="true" />
@@ -3528,14 +3528,14 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 						<span className="pg-rail-label">Markdown</span>
 					</button>
 				</ResizablePanel>
-				<ResizableHandle aria-label="Resize editor and preview" />
+				<ResizableHandle aria-label="Resize editor and preview" elementRef={split.handleRef} />
 				<ResizablePanel
 					id={PG_SPLIT_PANEL_IDS[1]}
 					className="pg-pane preview"
 					panelRef={split.previewRef}
 					minSize={PG_SPLIT_MIN.preview}
 					defaultSize={String(PG_SPLIT_DEFAULTS.preview)}
-					collapsible={split.ready}
+					collapsible={split.collapsible('b')}
 					collapsedSize={RAIL_W}
 					onResize={split.onPreviewResize}
 				>
@@ -3548,7 +3548,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 									type="button"
 									className="pg-pane-collapse"
 									aria-label="Collapse preview"
-									title="Collapse preview — or drag the divider past its minimum"
+									title="Collapse preview"
 									onClick={() => collapseFromHeader('b')}
 								>
 									<PanelRightClose aria-hidden="true" />

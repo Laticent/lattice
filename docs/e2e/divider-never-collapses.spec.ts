@@ -1,0 +1,188 @@
+import type { Page } from '@playwright/test';
+import { expect, gotoStudio, test } from './studio-fixture';
+
+// A DRAG ON THE EDITOR|PREVIEW DIVIDER ONLY RESIZES (owner, 2026-12-18, event 254d061b: "A: never collapse"). Before, a
+// quick drag past a pane's minimum collapsed it to its rail: a flick right left the editor at 1393 of 1440, a flick left
+// took it to 0, and in Chromium a slow drag past the clamp jumped 1139→1393 mid-drag. The owner met it as "Compose slides
+// all the way to the left or right" (Firefox on Windows). Collapse stays on the pane headers' buttons, ⌘K and Enter on
+// the divider; a collapsed pane's rail can still be dragged back open.
+//
+// THE ORACLE samples both panes' widths on every frame of the drag (engineering/jank.md §What "jank" means here): a pane
+// may never be SHOWN below its minimum, not only end above it.
+
+const MIN = 300; // PREVIEW_CHROME.splitEditorMin and splitPreviewMin
+const PG_MIN = 300; // PG_SPLIT_MIN.editor and .preview (playground/pg-split.ts)
+const HANDLE = '[data-slot="resizable-handle"][aria-label="Resize editor and preview"]';
+
+async function openStudio(page: Page): Promise<void> {
+	await gotoStudio(page);
+	await expect(page.locator(HANDLE)).toBeVisible();
+	await expect(page.locator('[data-pane-role="editor"]')).toBeVisible();
+}
+
+function widths(page: Page): Promise<{ editor: number; preview: number }> {
+	return page.evaluate(() => {
+		const w = (role: string) => Math.round((document.querySelector(`[data-pane-role="${role}"]`) as HTMLElement).getBoundingClientRect().width);
+		return { editor: w('editor'), preview: w('preview') };
+	});
+}
+
+/** Record both panes' widths on every frame until `stopSampling`: rAF, and a ResizeObserver for a frame that resizes. */
+function startSampling(page: Page): Promise<void> {
+	return page.evaluate(() => {
+		const w = window as unknown as { __div?: { editor: number; preview: number }[]; __divStop?: () => void };
+		const pane = (role: string) => document.querySelector(`[data-pane-role="${role}"]`) as HTMLElement;
+		const read = () => w.__div?.push({ editor: pane('editor').getBoundingClientRect().width, preview: pane('preview').getBoundingClientRect().width });
+		w.__div = [];
+		read();
+		let on = true;
+		const ro = new ResizeObserver(read);
+		ro.observe(pane('editor'));
+		ro.observe(pane('preview'));
+		const tick = () => {
+			if (!on) return;
+			read();
+			requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+		w.__divStop = () => {
+			on = false;
+			ro.disconnect();
+		};
+	});
+}
+
+async function stopSampling(page: Page): Promise<{ editor: number; preview: number }[]> {
+	return page.evaluate(async () => {
+		const w = window as unknown as { __div?: { editor: number; preview: number }[]; __divStop?: () => void };
+		await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+		w.__divStop?.();
+		return w.__div ?? [];
+	});
+}
+
+/** Drag the divider to `x` in `steps` mouse moves, then release (at `releaseAt` when given). */
+async function drag(page: Page, x: number, steps: number, via?: number): Promise<void> {
+	const box = await page.locator(HANDLE).boundingBox();
+	if (!box) throw new Error('the editor|preview divider is not on the page');
+	const x0 = box.x + box.width / 2;
+	const y = box.y + box.height / 2;
+	await page.mouse.move(x0, y);
+	await page.mouse.down();
+	const legs = via === undefined ? [x] : [via, x];
+	let from = x0;
+	for (const to of legs) {
+		for (let i = 1; i <= steps; i++) await page.mouse.move(from + ((to - from) * i) / steps, y);
+		from = to;
+	}
+	await page.mouse.up();
+}
+
+function expectNeverCollapsed(samples: { editor: number; preview: number }[], what: string): void {
+	expect(samples.length, `${what}: frames were sampled`).toBeGreaterThan(2);
+	const editor = Math.min(...samples.map((s) => s.editor));
+	const preview = Math.min(...samples.map((s) => s.preview));
+	expect(editor, `${what}: the editor was shown at ${editor.toFixed(1)}px (minimum ${MIN})`).toBeGreaterThanOrEqual(MIN - 1);
+	expect(preview, `${what}: the preview was shown at ${preview.toFixed(1)}px (minimum ${MIN})`).toBeGreaterThanOrEqual(MIN - 1);
+}
+
+async function check(page: Page, what: string, run: () => Promise<void>): Promise<void> {
+	await startSampling(page);
+	await run();
+	expectNeverCollapsed(await stopSampling(page), what);
+	await expect(page.getByRole('button', { name: /^(Expand|Show) (editor|preview)/ })).toHaveCount(0);
+}
+
+// `desktop` and `gecko` take `@gecko`; `webkit-tablet` and `tablet-touch` take their own tags only.
+for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} a quick flick past either minimum only resizes, inside the window and past its edge`, async ({ page }) => {
+		await openStudio(page);
+		const vw = page.viewportSize()?.width ?? 1440;
+		await check(page, 'flick right', () => drag(page, vw - 68, 2));
+		await check(page, 'flick left', () => drag(page, 54, 2));
+		await check(page, 'flick right past the edge', () => drag(page, vw + 40, 2));
+		await check(page, 'flick left past the edge', () => drag(page, -40, 2));
+		const { editor, preview } = await widths(page);
+		expect(Math.min(editor, preview)).toBeGreaterThanOrEqual(MIN - 1);
+	});
+
+	test(`${tag} a slow drag past either minimum stops at it, with no jump`, async ({ page }) => {
+		await openStudio(page);
+		const vw = page.viewportSize()?.width ?? 1440;
+		await check(page, 'slow drag right', () => drag(page, vw - 20, 40));
+		await check(page, 'slow drag left', () => drag(page, 20, 40));
+	});
+
+	test(`${tag} a drag across the preview frame and back only resizes`, async ({ page }) => {
+		await openStudio(page);
+		const vw = page.viewportSize()?.width ?? 1440;
+		const before = (await widths(page)).editor;
+		const home = ((await page.locator(HANDLE).boundingBox())?.x ?? 0) + 0.5;
+		await check(page, 'across the preview and back', () => drag(page, home, 10, vw - 30));
+		const after = (await widths(page)).editor;
+		expect(Math.abs(after - before), 'the drag back ends where it began').toBeLessThanOrEqual(4);
+	});
+
+	test(`${tag} a collapsed pane's rail still drags back open, and the drag stops at the other pane's minimum`, async ({ page }) => {
+		await openStudio(page);
+		await page.getByRole('button', { name: 'Collapse editor', exact: true }).first().click();
+		await expect(page.getByRole('button', { name: 'Expand editor' })).toBeVisible();
+		const vw = page.viewportSize()?.width ?? 1440;
+		await startSampling(page);
+		await drag(page, vw - 20, 30);
+		const samples = await stopSampling(page);
+		// The drag opened the editor (a restore path the spec keeps), and never pushed the preview under its minimum.
+		expect(Math.max(...samples.map((x) => x.editor)), 'the rail drag opened the editor').toBeGreaterThanOrEqual(MIN - 1);
+		expect(Math.min(...samples.map((x) => x.preview)), 'the preview never went under its minimum').toBeGreaterThanOrEqual(MIN - 1);
+		await expect(page.getByRole('button', { name: 'Expand editor' })).toHaveCount(0);
+	});
+}
+
+// THE PLAYGROUND shares the hook (ui/use-resizable-split.ts), so its split only resizes on a drag too.
+for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} the Playground's divider only resizes on a quick flick`, async ({ page }) => {
+		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
+		const handle = page.locator('#pg-split [data-slot="resizable-handle"]').first();
+		await expect(handle).toBeVisible();
+		const pane = (side: 'editor' | 'preview') => page.locator(`#pg-split .pg-pane.${side}`).first();
+		const vw = page.viewportSize()?.width ?? 1440;
+		for (const x of [vw - 20, 20]) {
+			const box = await handle.boundingBox();
+			if (!box) throw new Error('no Playground divider');
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			await page.mouse.down();
+			await page.mouse.move((box.x + x) / 2, box.y + box.height / 2);
+			await page.mouse.move(x, box.y + box.height / 2);
+			await page.mouse.up();
+			for (const side of ['editor', 'preview'] as const) {
+				await expect.poll(async () => Math.round((await pane(side).boundingBox())?.width ?? 0), { message: `the Playground ${side} after a flick to ${x}` }).toBeGreaterThanOrEqual(PG_MIN - 1);
+			}
+		}
+		await expect(page.getByRole('button', { name: /^Expand (editor|preview)/ })).toHaveCount(0);
+	});
+}
+
+// A TOUCH drag (Chromium's touch emulation: `tablet-touch` at 820x1180 and `desktop-touch`). Playwright has no touch-move
+// API, so the drag goes through the DevTools protocol's touch events, which the page sees as pointer events.
+test('@parity a quick touch flick past either minimum only resizes', async ({ page, browserName }) => {
+	test.skip(browserName !== 'chromium', 'touch events through the DevTools protocol are Chromium only');
+	await openStudio(page);
+	test.skip(!(await page.locator(HANDLE).isVisible()), 'a phone has no divider');
+	const cdp = await page.context().newCDPSession(page);
+	const flick = async (x: number) => {
+		const box = await page.locator(HANDLE).boundingBox();
+		if (!box) throw new Error('no divider');
+		const x0 = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: (x0 + x) / 2, y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	};
+	const vw = page.viewportSize()?.width ?? 820;
+	await check(page, 'touch flick right', () => flick(vw - 8));
+	await check(page, 'touch flick left', () => flick(8));
+	// The drag really moved the divider: a flick that did nothing would pass the checks above.
+	const { editor, preview } = await widths(page);
+	expect(Math.min(editor, preview), 'the last flick left the editor at its minimum').toBeLessThanOrEqual(MIN + 2);
+});

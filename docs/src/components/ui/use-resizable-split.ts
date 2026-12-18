@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 import { type Layout, type LayoutChangedMeta, useGroupRef, usePanelRef } from "react-resizable-panels"
 // The storage FORMAT lives in its own dependency-free module because the Studio's pre-paint
 // shell has to read it before React exists (#1495). This hook owns the behavior; it does not
@@ -256,6 +257,16 @@ export interface ResizableSplit {
 	/** True after mount — gate `collapsible` on this so hydration's 0-width measure
 	 *  can't auto-collapse a pane. */
 	ready: boolean
+	/**
+	 * Whether a pane may collapse right now: pass to that pane's `collapsible`. True after mount, except while the
+	 * divider is pressed: a DRAG ONLY RESIZES (owner, 2026-12-18, "A: never collapse", event 254d061b). The library
+	 * collapses a collapsible pane dragged past half its minimum, so a flick took a pane to its rail. A pane that is
+	 * ALREADY collapsed stays collapsible through the press, so its rail can still be dragged back open. Collapse stays on
+	 * the pane headers, ⌘K and Enter on the divider.
+	 */
+	collapsible: (side: SplitSide) => boolean
+	/** Attach to the editor|preview `<ResizableHandle elementRef>`: the press guard finds the divider by it. */
+	handleRef: React.RefObject<HTMLDivElement | null>
 	collapse: (side: SplitSide) => void
 	expand: (side: SplitSide) => void
 	reset: () => void
@@ -727,6 +738,43 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		})
 	}, [storageKey, editorRef, previewRef, groupRef])
 
+	// THE PRESS GUARD. On a press within the divider's grab band, the panes stop being collapsible BEFORE the library's
+	// own pointerdown reads their constraints: it listens on the document in the capture phase, so this listens on the
+	// window, which comes first, and `flushSync` re-registers the panels in this same task. The band is the library's
+	// (react-resizable-panels `resizeTargetMinimumSize`, 10px fine and 20px coarse, centered on the 1px seam) plus 2px,
+	// so a press the library takes as a drag is always guarded. Released a task after the pointer comes up, so the library
+	// finishes the drag under the same constraints it began with.
+	const handleRef = React.useRef<HTMLDivElement | null>(null)
+	const [pressKeeps, setPressKeeps] = React.useState<SplitSide | "none" | null>(null)
+	React.useEffect(() => {
+		if (!active) return
+		let release = 0
+		const down = (e: PointerEvent) => {
+			const h = handleRef.current
+			if (!h || (e.pointerType === "mouse" && e.button > 0)) return
+			const r = h.getBoundingClientRect()
+			const reach = (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 10 : 5) + 2
+			if (!r.height || e.clientY < r.top || e.clientY > r.bottom || Math.abs(e.clientX - (r.left + r.width / 2)) > reach) return
+			window.clearTimeout(release)
+			const keeps = editorRef.current?.isCollapsed() ? "a" : previewRef.current?.isCollapsed() ? "b" : "none"
+			flushSync(() => setPressKeeps(keeps))
+		}
+		const up = () => {
+			window.clearTimeout(release)
+			release = window.setTimeout(() => setPressKeeps(null), 0)
+		}
+		window.addEventListener("pointerdown", down, true)
+		window.addEventListener("pointerup", up, true)
+		window.addEventListener("pointercancel", up, true)
+		return () => {
+			window.clearTimeout(release)
+			window.removeEventListener("pointerdown", down, true)
+			window.removeEventListener("pointerup", up, true)
+			window.removeEventListener("pointercancel", up, true)
+		}
+	}, [active, editorRef, previewRef])
+	const collapsible = React.useCallback((side: SplitSide) => ready && active && (pressKeeps === null || pressKeeps === side), [ready, active, pressKeeps])
+
 	const onLayoutChange = React.useCallback(() => {
 		if (active) setDrag(true)
 	}, [active, setDrag])
@@ -765,6 +813,8 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		collapsed: active ? collapsed : null,
 		dragging,
 		ready: ready && active,
+		collapsible,
+		handleRef,
 		collapse,
 		expand,
 		reset,
