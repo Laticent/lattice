@@ -273,7 +273,7 @@ test('pre-merge: below VERY HIGH the raise loop must have run, unless the ceilin
   for (const text of ['not attempted', 'skipped, ran out of time', 'nothing', 'no rounds', 'zero rounds', 'did not run', 'round 1: HIGH']) {
     const card = load('pre-merge');
     card.raised = text;
-    const r = renderCard(card, OPTS);
+    const r = renderCard(card);
     assert.equal(r.ok, false, text);
     assert.match(r.errors.join('\n'), /start with "none" or "N rounds"/, text);
   }
@@ -283,7 +283,7 @@ test('pre-merge: below VERY HIGH the raise loop must have run, unless the ceilin
     card.raised = 'none';
     card.first_grade = card.confidence.level;
     if (who) card.ceiling = { why: 'w', takes: 't', who };
-    const r = renderCard(card, OPTS);
+    const r = renderCard(card);
     assert.equal(r.ok, false, String(who));
     assert.match(r.errors.join('\n'), /run the raise loop first/);
   }
@@ -293,47 +293,47 @@ test('pre-merge: below VERY HIGH the raise loop must have run, unless the ceilin
     card.raised = 'none';
     card.first_grade = card.confidence.level;
     card.ceiling = { why: 'touch is emulated here', takes: 'one pinch on a real iPad', who };
-    const r = renderCard(card, OPTS);
+    const r = renderCard(card);
     assert.equal(r.ok, true, `${who}: ${r.errors.join('; ')}`);
   }
   const card = load('pre-merge');
   card.confidence.level = 'very high';
   card.first_grade = 'very high';
   card.raised = 'none';
-  assert.equal(renderCard(card, OPTS).ok, true, 'VERY HIGH needs no raise round');
+  assert.equal(renderCard(card).ok, true, 'VERY HIGH needs no raise round');
 });
 
 test('pre-merge: the raise loop stops at 2 rounds, and no round means the first grade is the level', () => {
   const card = load('pre-merge');
   card.raised = '3 rounds: MEDIUM to HIGH';
-  assert.match(renderCard(card, OPTS).errors.join('\n'), /3 rounds; the raise loop stops at 2/);
+  assert.match(renderCard(card).errors.join('\n'), /3 rounds; the raise loop stops at 2/);
   const top = load('pre-merge');
   top.confidence.level = 'very high';
   top.raised = 'none';
   top.first_grade = 'high';
-  assert.match(renderCard(top, OPTS).errors.join('\n'), /first_grade: HIGH differs from the level/);
+  assert.match(renderCard(top).errors.join('\n'), /first_grade: HIGH differs from the level/);
   top.raised = '1 round: HIGH to VERY HIGH (webkit-phone)';
-  assert.equal(renderCard(top, OPTS).ok, true, 'one round explains the rise');
+  assert.equal(renderCard(top).ok, true, 'one round explains the rise');
 });
 
 test('pre-merge: first_grade and a checker code_review are required and printed', () => {
   const card = load('pre-merge');
-  const { lines, ok } = renderCard(card, OPTS);
+  const { lines, ok } = renderCard(card);
   assert.equal(ok, true);
   assert.equal(lines[lines.indexOf('  first grade') + 1], '    MEDIUM');
   assert.match(lines[lines.indexOf('  code review') + 1], /^ {4}checker agent/);
   for (const k of ['first_grade', 'code_review']) {
     const c = load('pre-merge');
     delete c[k];
-    assert.equal(renderCard(c, OPTS).ok, false, `${k} is required`);
+    assert.equal(renderCard(c).ok, false, `${k} is required`);
   }
   const self = load('pre-merge');
   self.code_review = 'me, the maker';
-  assert.match(renderCard(self, OPTS).errors.join('\n'), /code_review: name the checker/);
+  assert.match(renderCard(self).errors.join('\n'), /code_review: name the checker/);
 });
 
 test('pre-merge: the owner\'s steps print under YOUR STEPS, after the bottom line; proofs print under PROOF', () => {
-  const { lines } = renderCard(load('pre-merge'), OPTS);
+  const { lines } = renderCard(load('pre-merge'));
   const steps = lines.indexOf('YOUR STEPS — only you can prove these');
   assert.ok(steps > lines.indexOf('BOTTOM LINE') && steps < lines.indexOf('CHANGE'), 'the steps come before CHANGE');
   assert.equal(lines[steps + 1], '  claim 2');

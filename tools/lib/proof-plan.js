@@ -64,11 +64,26 @@ function cells(line) {
   return out;
 }
 
+/**
+ * The text with every HTML comment cut, scanning left to right: an unclosed `<!--` hides the rest of
+ * the body, as it does on GitHub, so no plan can hide in a comment.
+ */
+function withoutComments(text) {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', at);
+    if (open < 0) return out + text.slice(at);
+    out += text.slice(at, open);
+    const close = text.indexOf('-->', open + 4);
+    if (close < 0) return out;
+    at = close + 3;
+  }
+}
+
 /** The body as GitHub shows it: HTML comments and fenced code blocks hold no plan. */
 function visibleLines(body) {
-  const lines = String(body || '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .split(/\r?\n/);
+  const lines = withoutComments(String(body || '')).split(/\r?\n/);
   let fence = null;
   return lines.filter((l) => {
     const m = /^\s{0,3}(`{3,}|~{3,})/.exec(l);

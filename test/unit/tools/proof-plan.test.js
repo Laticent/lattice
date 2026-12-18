@@ -174,7 +174,13 @@ test('card CLI: --check with no GitHub warns that the plan was not checked; a re
   const checkRun = spawnSync(process.execPath, [CARD, '--check', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(checkRun.status, 0, checkRun.stderr);
   assert.match(checkRun.stderr, /the proof plan was not checked/);
-  const real = spawnSync(process.execPath, [CARD, '--no-growth', yml], { cwd: ROOT, env, encoding: 'utf8' });
+  const real = spawnSync(process.execPath, [CARD, '--no-growth', '--base', 'HEAD', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(real.status, 1);
   assert.match(real.stderr, /could not read PR #2778's body from GitHub \(no network\)/);
+});
+
+test('parsePlan: an unclosed or nested-looking comment hides what follows, as GitHub does', () => {
+  assert.equal(parsePlan(`<!-- note\n${BODY}`), null, 'an unclosed comment hides the whole plan');
+  assert.equal(parsePlan(`<!<!-- -->-- x -->\n${BODY}`).claims.length, 2, 'a comment opener rebuilt after a cut is plain text');
+  assert.equal(parsePlan(`<!-- a --> <!-- b -->\n${BODY}`).claims.length, 2);
 });
