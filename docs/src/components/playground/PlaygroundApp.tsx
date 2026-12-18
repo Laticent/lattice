@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Eye, GalleryVerticalEnd, Maximize2, Minimize
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
 import { PG_SPLIT_DEFAULTS, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_RAIL } from '@/components/playground/pg-split';
+import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from '@/components/studio/toast-lift';
 import { Button } from '@/components/ui/button';
 import { Frozen, useEverTrue } from '@/components/ui/keep-mounted';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
@@ -3468,7 +3469,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				</div>
 			)}
 
-			<Toaster />
+			{/* Lifted over the walk bar (WalkBar registers it, studio/toast-lift.ts): at the bottom of a phone it holds Prev
+			    and Next, and a bottom toast spans the width. */}
+			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
 
 			{/* Editor | preview split — react-resizable-panels Group (2026-07-19). Two
 			    collapsible Panels + one Separator; each pane collapses to a labeled

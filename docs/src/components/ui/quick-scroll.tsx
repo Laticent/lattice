@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
-import { createPortal } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 
 import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, OVERLAY_BAR, offTarget, PAGING_KEYS, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 
@@ -116,8 +116,31 @@ function avoidBoxes(): Box[] {
 		const r = el.getBoundingClientRect()
 		if (r.width && r.height) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
 	}
+	return out.concat(toastBoxes())
+}
+
+/**
+ * Every toast on screen, as a box to avoid: a toast must never cover the control (owner, 2026-12-18). The box is where
+ * the toast SETTLES, not where its slide-in has it now: Sonner moves each toast by `transform` (the entrance and its
+ * place in the stack), so the layout box sits `--offset` px in from its list's edge, `offsetHeight` tall.
+ */
+function toastBoxes(): Box[] {
+	const out: Box[] = []
+	for (const t of document.querySelectorAll<HTMLElement>("[data-sonner-toast]")) {
+		const list = t.parentElement
+		if (!list || t.dataset.removed === "true") continue
+		const edge = list.getBoundingClientRect()
+		const r = t.getBoundingClientRect()
+		const off = Number.parseFloat(t.style.getPropertyValue("--offset")) || 0
+		const h = t.offsetHeight
+		const top = t.dataset.yPosition === "top" ? edge.top + off : edge.bottom - off - h
+		if (h && r.width) out.push({ left: r.left, top, right: r.right, bottom: top + h })
+	}
 	return out
 }
+
+/** Sonner's live region, which holds every toast list; present whether or not a toast is up. */
+const TOASTER_REGION = 'section[aria-label^="Notifications"]'
 
 /** When someone last worked in the page: typed (a key that is not a paging key, or any key in editable text) or
  *  pressed in content (`notePress`). One capturing listener per kind for the page, shared by every control, so
@@ -260,6 +283,46 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		setView({ show: true, atTop: e.atTop, atBottom: e.atBottom, p })
 		armIdle()
 	}, [armIdle, hide, endFor, lastBlock])
+
+	// A toast that arrives while the buttons are up moves them clear of it, as one already up does at reveal. Watched
+	// only while they show, on the toaster's own small region, so typing never wakes it.
+	React.useEffect(() => {
+		if (!view.show) return
+		const region = document.querySelector(TOASTER_REGION)
+		if (!region || typeof MutationObserver === "undefined") return
+		const again = () => {
+			const t = target.current
+			if (!t?.el.isConnected) return
+			const box = t.box()
+			const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
+			const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
+			// Committed before the frame paints: observers run after layout and before paint, and a deferred update drew
+			// one frame of the arriving toast over the stack.
+			flushSync(() => {
+				if (!fits(p, box)) hide()
+				else setView((v) => (v.show ? { ...v, p } : v))
+			})
+		}
+		const soon = () => again()
+		// A toast also changes size after it arrives (its content lays out, Sonner measures it and sets `--offset`), and
+		// a box measured on arrival was a few px short: placed above it, the stack was covered once it grew (e2e
+		// toast-clearance). So each toast's size is watched too, and so are the attributes Sonner moves it by.
+		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon)
+		const watch = () => {
+			ro?.disconnect()
+			for (const t of region.querySelectorAll("[data-sonner-toast]")) ro?.observe(t)
+		}
+		const mo = new MutationObserver(() => {
+			watch()
+			soon()
+		})
+		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-mounted", "data-removed"] })
+		watch()
+		return () => {
+			mo.disconnect()
+			ro?.disconnect()
+		}
+	}, [view.show, hide])
 
 	React.useEffect(() => {
 		const host = root.current

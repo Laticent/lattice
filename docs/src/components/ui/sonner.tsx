@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { PHONE_QUERY } from "@/lib/notify"
 
 // The one toast primitive. Scaffolded from the canonical shadcn CLI
 // (`shadcn add sonner`, style new-york) and adapted to this repo's stack — only
@@ -41,18 +42,19 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 // is the canonical base untouched. `lx-ui` carries the token reset into Sonner's
 // document-root portal.
 
-// (5) PLACE — the corner where a reader expects a toast: bottom-right on desktop and tablet, top-center on a phone,
-//     where a bottom toast lands under the thumb and over the bottom bar. Sonner takes one `position`, so the width
-//     picks it (`PHONE`, Sonner's own phone breakpoint). A message whose surface needs another place still asks for
-//     it per message (`notify(…, { position })`). The Studio's toaster still rises over its slide strip
-//     (studio/toast-lift.ts, #3782 A5): measured at 1440, 1280, 1024 and 820, the corner's unlifted spot covers the
-//     strip's last pills and its New slide door, with or without a sheet open.
-const PHONE = "(max-width: 600px)"
+// (5) PLACE — the corner where a reader expects a toast: bottom-right on desktop and tablet, as VS Code puts it, and
+//     bottom-center on a phone, where the toast spans the width (Sonner's phone layout) and sits under the thumb
+//     (owner, 2026-12-18: "bottom right like vscode on desktop and tablet. on phone/mobile … bottom center or bottom
+//     left"; at full width the two are the same box, so center). Sonner takes one `position`, so the width picks it
+//     (`PHONE_QUERY`, Sonner's own phone breakpoint). A phone toast raised over a full-screen surface with its own
+//     bottom controls (Present, a sheet) goes to the top instead (lib/notify.ts `defaultPlace`), and a message whose
+//     surface needs another place still asks for it (`notify(…, { position })`). The Studio's toaster rises over
+//     what sits at the bottom (studio/toast-lift.ts): its slide strip, the New slide door and the phone's keyboard.
 function usePhone(): boolean {
-  // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts at the top, not bottom-right.
-  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches)
+  // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts bottom-center, not bottom-right.
+  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE_QUERY).matches)
   React.useEffect(() => {
-    const mq = window.matchMedia?.(PHONE)
+    const mq = window.matchMedia?.(PHONE_QUERY)
     if (!mq) return
     const read = () => setPhone(mq.matches)
     read()
@@ -75,7 +77,7 @@ function useMode(): "light" | "dark" {
   return mode
 }
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
   const mode = useMode() // (1) data-mode, not next-themes
   const phone = usePhone()
 
@@ -83,9 +85,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={mode}
       className="toaster group lx-ui"
-      position={phone ? "top-center" : "bottom-right"} // (5)
-      // A phone's toast stands below the notch or Dynamic Island in a home-screen install (`viewport-fit=cover`).
-      mobileOffset={{ top: "calc(16px + env(safe-area-inset-top, 0px))" }}
+      position={phone ? "bottom-center" : "bottom-right"} // (5)
+      // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
+      // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.
+      mobileOffset={{
+        top: "calc(16px + env(safe-area-inset-top, 0px))",
+        bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+        ...(typeof mobileOffset === "object" ? mobileOffset : {}),
+      }}
       // (6) NO TOASTER-WIDE CLOSE X. lib/notify.ts asks for one on a sticky only: a notice that leaves on its own needs
       // no X beside it (a swipe still closes it, and it expires; Sonner's Esc only collapses the stack), and a sticky's X replaces the no-op "OK" it used to carry.
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3
@@ -140,7 +147,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // The card. `!` on each, because Sonner ships its own UNLAYERED `[data-sonner-toast]` rules and an
           // unlayered rule beats a layered Tailwind utility whatever its specificity (HARD RULE #26, and #1584's
           // invisible button label): written without `!` the class lands on the element and silently loses.
-          toast: "group/toast !gap-2.5 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)]",
+          // (8) IT FADES WHERE IT STANDS. Sonner slides a toast in from a full height below its place and out the same
+          // way, and that path crossed the New slide door at 1440, 820 and 390 for 8 to 10 frames while the settled toast
+          // stood clear of it (e2e/toast-clearance.spec.ts). So `--y` is the settled place in every state: a toast fades
+          // in and out where it will stand, and still moves when the stack shifts (`--offset`) or a finger swipes it.
+          toast: "group/toast !gap-2.5 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)] ![--y:translateY(calc(var(--lift)*var(--offset)))]",
           title: "!font-medium !leading-snug",
           // Sonner paints the description a hardcoded `#3f3f3f` (`#e8e8e8` under its dark theme); the theme's muted
           // ink reads on `--bg` in every palette. `whitespace-pre-line` keeps a multi-line description's lines:

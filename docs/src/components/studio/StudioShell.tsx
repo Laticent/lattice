@@ -182,6 +182,7 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
+import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET, liftToastsOverKeyboard } from './toast-lift';
 import { lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
@@ -2285,6 +2286,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// single-pane shell, then lock that pane to PREVIEW below — a full-bleed, read-only
 	// deck with no editor and therefore no keyboard (2026-07-20 landscape-phone salvage).
 	const landscapePhone = useLandscapePhone();
+	// Toasts rise over the software keyboard while it is up (toast-lift.ts): behind it, a bottom toast is never seen.
+	React.useEffect(() => liftToastsOverKeyboard(), []);
 	// The overflow fix is the forced fit-by-height on the previewBox (see its className) — a
 	// landscape phone is always wider than a 16:9 slide, so height binds; the container was
 	// never the problem (`100dvh` already equals the visible height). The on-device geometry
@@ -10241,15 +10244,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</React.Suspense>
 			)}
 			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
-			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
-			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
-			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{/* Bottom-right (bottom-center on a phone), like every toaster (ui/sonner.tsx (5)), but lifted over what sits at
+			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, a floating door
+			    with no strip under it, and the phone's keyboard. A phone's offset clears the home indicator when nothing
+			    lifts it; a lift already does. */}
 			{driveOn && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>
 			)}
-			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
+			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
 		</div>
 		</PanelNav>
 	);
