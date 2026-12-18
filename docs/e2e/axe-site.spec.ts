@@ -72,6 +72,7 @@ const ROUTES = [
 	'/components/',
 	'/components/anchor/title/',
 	'/getting-started/',
+	'/trust/accessibility/',
 	'/guides/authoring/',
 	'/model/concepts/',
 	'/spec/lfm/',
