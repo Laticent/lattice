@@ -616,7 +616,7 @@ Repeatable output, and tests you can trust.
 
 #### <span id="nfr-rel-001">NFR-REL-001</span> The same deck exports to the same bytes
 
-Exporting the same deck twice gives byte-identical PDF and player files on the tested decks. `SOURCE_DATE_EPOCH` sets the timestamp they carry. Under heavy machine load, Chrome can number a PDF's accessibility tags differently, so a few bytes change while every page renders the same.
+Exporting the same deck twice gives byte-identical PDF and player files on the tested decks. `SOURCE_DATE_EPOCH` sets the timestamp they carry. The busier the machine, the more often Chrome numbers a PDF's accessibility tags differently, so a few bytes change while every page renders the same.
 
 - **Value:** Byte-identical
 - **Enforced:** Gated
