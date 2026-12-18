@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 25% (picard)
-updated: 2026-12-18T13:36:38Z
+checkpoint: 25% (kirk)
+updated: 2026-12-18T14:12:50Z
 budget: 5 of 5 fix sessions started 12-18 (owner raised the cap by 1)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
