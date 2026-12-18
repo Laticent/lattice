@@ -1252,6 +1252,31 @@ async function reloadStallReport(id) {
 	}
 }
 
+/**
+ * The landscape probe's reload, with what it reports around it (reported, never judged): the service worker's state
+ * before (unregistered first under PRESENT_RELOAD_WITHOUT_SW), the caches once the deck is back, and on a stall the
+ * pending requests and a screenshot. Caches are read only after the reload: a read before it waits out the backlog.
+ */
+async function reloadWithReport(id, call, shot, out, url, title) {
+	const caught = (e) => ({ error: String(e.message || e).slice(0, 200) });
+	out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW}, false)`, 'reading the service worker').catch(caught);
+	try {
+		await wd('POST', `/session/${id}/url`, { url });
+		await call(`latticePresentReady(${JSON.stringify(title)})`, 'the deck after the reload');
+		out.swAfter = await call('latticeWorkerState(false, true)', 'reading the caches').catch(caught);
+	} catch (e) {
+		out.stall = await reloadStallReport(id);
+		shot('stall');
+		throw e;
+	}
+}
+
+function logReloadReport(out) {
+	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
+	console.log(`${LABEL}: the caches after the reload: ${JSON.stringify(out.swAfter)}`);
+	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
+}
+
 async function runPresentLandscapeProbe(id) {
 	const { buildPresentDeck, PRESENT_TITLE_LANDSCAPE, presentChecks, landscapeChecks } = await import('./present-memory.mjs');
 	const { simulatorWebContentMB, growthMB } = await import('./photo-memory.mjs');
@@ -1282,16 +1307,7 @@ async function runPresentLandscapeProbe(id) {
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });
-		out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW ? 'true' : 'false'}, false)`, 'reading the service worker').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
-		try {
-			await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-			await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
-			out.swAfter = await call('latticeWorkerState(false, true)', 'reading the caches').catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
-		} catch (e) {
-			out.stall = await reloadStallReport(id);
-			shot('stall');
-			throw e;
-		}
+		await reloadWithReport(id, call, shot, out, `${BASE}/studio/`, PRESENT_TITLE_LANDSCAPE);
 		await sleep(8000); // memory has no "settled" event: the upright probe reads the same way
 		const m0 = await simulatorWebContentMB();
 		const opened = await call('latticePresentOpen()', 'opening Present');
@@ -1320,9 +1336,7 @@ async function runPresentLandscapeProbe(id) {
 	} catch (e) {
 		out.error = String(e.message || e).slice(0, 300);
 	}
-	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
-	console.log(`${LABEL}: the caches after the reload: ${JSON.stringify(out.swAfter)}`);
-	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
+	logReloadReport(out);
 	const g = out.geo || {};
 	console.log(`${LABEL}: sideways ${g.innerW}x${g.innerH} at ${g.dpr}x, slide host ${g.hostW} px (${Math.round((g.hostW || 0) * (g.dpr || 0))} device px), laid out ${g.box}; ${out.grewMB ?? '?'} MB above ${out.baseMB ?? '?'} MB`);
 	// Reported, not judged: what Present showed between the turn and the rotation hold (see latticePresentWatchTurn).

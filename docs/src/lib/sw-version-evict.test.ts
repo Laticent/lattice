@@ -108,6 +108,15 @@ function loadSw() {
 	return { asset, assetKeys, assetCache, settled };
 }
 
+/** A worker whose ASSETS cache holds an a-hash `seed.js` and 805 older entries: five over the cap. */
+async function overCap() {
+	const sw = loadSw();
+	await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
+	const cache = sw.assetCache()!;
+	for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+	return sw;
+}
+
 describe('sw.js — cross-deploy version eviction', () => {
 	let sw: ReturnType<typeof loadSw>;
 	beforeEach(() => {
@@ -182,10 +191,7 @@ describe('sw.js — one cache listing per put', () => {
 	});
 
 	it('the cap still trims from the reused listing, after the stale copies are gone', async () => {
-		const sw = loadSw();
-		await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
-		const cache = sw.assetCache()!;
-		for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+		const sw = await overCap();
 		await sw.asset('/playground/v/bbbbbbbb2222/seed.js'); // evicts the a-hash seed, then trims to the cap
 		// cacheFirst hands put() to waitUntil only after its own awaits, so `asset` cannot wait on it.
 		await vi.waitFor(() => expect(sw.assetKeys().length).toBeLessThanOrEqual(800));
@@ -214,10 +220,7 @@ describe('sw.js — one sweep per burst of puts', () => {
 	});
 
 	it('in one burst, the last hash put of an asset wins, and the cap still holds', async () => {
-		const sw = loadSw();
-		await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
-		const cache = sw.assetCache()!;
-		for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+		const sw = await overCap();
 		await Promise.all([
 			sw.asset('/playground/v/bbbbbbbb2222/lattice-runtime.js'),
 			sw.asset('/playground/v/cccccccc3333/lattice-runtime.js'),
