@@ -20,6 +20,7 @@ import {
 	guideAimFor,
 	guideCueFor,
 	guideCueIn,
+	guideCueInRoot,
 	guideStillShown,
 	hasOwnBoundary,
 	headerRange,
@@ -28,8 +29,10 @@ import {
 	POINTER_BOX,
 	planSlide,
 	pointerAnchor,
+	restFor,
 	roomAround,
 	salience,
+	sceneCue,
 	sentenceRange,
 	slideScale,
 	wordRangeIn,
@@ -1883,6 +1886,16 @@ describe('guideCueIn — the whole decision, on an item with a real marker', () 
 		expect(d?.rest?.x).toBeLessThan((d as NonNullable<typeof d>).box.left);
 		expect(d?.fellBack, 'the marker rest was occupied, so the search had to be asked').toBe(false);
 	});
+
+	it('ripples on the bullet: a marker tap hands the stage no room, so it draws no pill', () => {
+		// Checker, #4303: with room a tap draws a pill around its target, and the bullet's dot is a
+		// handle, not a label. A ring on a text target still gets its room (the control).
+		const host = slide();
+		const cue = guideCueInRoot(host, null, 'Renewal risk clustered at the segment ceiling.');
+		expect(cue?.kind).toBe('tap');
+		expect(cue?.room).toBeUndefined();
+		host.remove();
+	});
 });
 
 describe('findValueLedMark — a sentence that opens with a number and names the mark after it', () => {
@@ -2468,5 +2481,67 @@ describe('growToRoom — a ring names the block, not half a word', () => {
 		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [other], card, 6, 40)).toEqual(box);
 		expect(growToRoom(box, [{ left: 120, top: 180, width: 120, height: 24 }], [label], card, 6, 40)).toEqual(box);
 		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [label], null, 6, 40)).toEqual(box);
+	});
+	it('never takes in a nested list\'s sub-bullet: it is an item of its own', () => {
+		// Checker, #4303: "Payback slipped by two weeks" grew over both of its sub-bullets.
+		const sub = document.createElement('li');
+		const subText = document.createElement('span');
+		sub.append(subText);
+		const nested = document.createElement('ul');
+		nested.append(sub);
+		card.append(nested);
+		const subBox = { left: 140, top: 162, width: 120, height: 24 }; // 2px under: close enough to grow
+		expect(growToRoom(box, [subBox], [subText], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [subBox], [label], card, 6, 40)).not.toEqual(box); // the control: its own word grows
+		nested.remove();
+	});
+});
+
+describe('restFor — a marker is a handle and never grows', () => {
+	// Checker, #4303: a tap on a bullet's dot grew over the dot's own line, from 31x31 to 334x42.
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	it('keeps a marker tap on the dot, and grows the same box when it is not a marker', () => {
+		const root = document.createElement('div');
+		const li = document.createElement('li');
+		const words = document.createElement('span');
+		words.textContent = 'Churn fell in the mid-market';
+		li.append(words);
+		root.append(li);
+		document.body.append(root);
+		words.getBoundingClientRect = () => rect({ left: 25, top: 100, width: 260, height: 24 });
+		const dot = { left: 10, top: 107, width: 9, height: 9 }; // 6px left of its words
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const none = { top: 0, right: 0, bottom: 0, left: 0 };
+		try {
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, dot, 1, li).grow).toEqual(none);
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, null, 1, li).grow).not.toEqual(none);
+		} finally {
+			root.remove();
+		}
+	});
+});
+
+describe('sceneCue — a scene ring covers the words it paints, not only its element box', () => {
+	// The kpi's number paints past its own span (a large figure in a tight box): the ring must take in
+	// the painted line, or its edge cuts the glyphs (`paintedBox`).
+	it('widens the target to the painted line', () => {
+		const original = Range.prototype.getClientRects;
+		const root = document.createElement('section');
+		const el = document.createElement('span');
+		el.textContent = '0.23%';
+		root.append(el);
+		document.body.append(root);
+		el.getBoundingClientRect = () => ({ x: 100, y: 100, left: 100, top: 100, width: 120, height: 40, right: 220, bottom: 140, toJSON: () => ({}) }) as DOMRect;
+		Range.prototype.getClientRects = function () {
+			return (this.toString() === '0.23%' ? [{ x: 96, y: 98, left: 96, top: 98, width: 180, height: 44, right: 276, bottom: 142, toJSON: () => ({}) }] : []) as unknown as DOMRectList;
+		};
+		try {
+			const b = sceneCue(null, root, [el], 'circle', 'quiet')?.target.getBoundingClientRect();
+			expect(b && [b.left, b.top, b.right, b.bottom]).toEqual([96, 98, 276, 142]);
+		} finally {
+			Range.prototype.getClientRects = original;
+			root.remove();
+		}
 	});
 });

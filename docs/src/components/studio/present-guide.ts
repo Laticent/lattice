@@ -2031,8 +2031,8 @@ const overlapsAny = (b: Box, obstacles: readonly Box[]) => obstacles.some((o) =>
 export type InkRoom = { top: number; right: number; bottom: number; left: number };
 export function roomAround(box: Box, obstacles: readonly Box[], reach: number): InkRoom {
 	const room: InkRoom = { top: Infinity, right: Infinity, bottom: Infinity, left: Infinity };
+	// A word overlapping the box is the target's own: `sideGaps` finds it beyond no side.
 	for (const o of obstacles) {
-		if (overlaps(o, box)) continue;
 		const g = sideGaps(box, o, reach);
 		room.top = Math.min(room.top, g.top);
 		room.right = Math.min(room.right, g.right);
@@ -2068,6 +2068,11 @@ const union = (a: Box, b: Box): Box => {
 /** `room` in coordinates scaled by `k` (a frame's scale into its parent). */
 const scaleRoom = (room: InkRoom, k: number): InkRoom => ({ top: room.top * k, right: room.right * k, bottom: room.bottom * k, left: room.left * k });
 
+/** The room a cue hands the stage, scaled by `k`. None for a MARKER's tap: with room, a tap draws a
+ *  pill around its target, and a bullet's dot is a handle the hand ripples on, not a label to enclose. */
+const inkRoom = (d: { role: string; kind: Gesture; room: InkRoom }, k = 1): InkRoom | undefined =>
+	d.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);
+
 /** How far a mark's target grew past the handle on each side (`growToRoom`), in the coordinates the
  *  handle is measured in. All zero when it did not. */
 export type Grow = { top: number; right: number; bottom: number; left: number };
@@ -2081,12 +2086,27 @@ const growOf = (grown: Box, box: Box): Grow => ({
 const grownBy = (b: Box, g: Grow | undefined, k = 1): Box =>
 	g ? { left: b.left - g.left * k, top: b.top - g.top * k, width: b.width + (g.left + g.right) * k, height: b.height + (g.top + g.bottom) * k } : b;
 
+/** The box a `kind` mark draws around: grown to its item's close words for a ring, a box or a tap
+ *  (`growToRoom`), the handle itself for a stroke that encloses nothing. */
+const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box =>
+	kind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;
+
+/** What counts as one item on a slide: a list item, a table cell, a figure or a quote. */
+const ITEM = 'li, td, th, figure, blockquote';
+
 /** The box a ring or box should draw around: `box`, taking in each word of the same item (`scope`)
  *  that sits closer to it than `min` (too close to stand off from), repeatedly, so a number and
  *  the label packed under it are named as one block. A word outside `scope` is never taken in. */
 export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box {
 	if (!scope) return box;
-	const mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));
+	// The item's OWN words: a nested list's sub-bullets are items of their own, so a word whose
+	// nearest item is inside `scope` but is not `scope` stays out.
+	const own = (el: Element | undefined): boolean => {
+		if (!el || !scope.contains(el)) return false;
+		const item = el.closest(ITEM);
+		return !item || item === scope || !scope.contains(item);
+	};
+	const mine = obstacles.filter((_o, i) => own(owners[i]));
 	let b = box;
 	for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
 		grew = false;
@@ -2103,7 +2123,7 @@ export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly
 
 /** The item a mark on `el` may grow to fill: its list item or card, or the element itself (an
  *  eyebrow's "Part" beside the "01" it names), never the whole slide. */
-const itemOf = (el: Element | null | undefined): Element | null => el?.closest('li, td, th, figure, blockquote') ?? el ?? null;
+const itemOf = (el: Element | null | undefined): Element | null => el?.closest(ITEM) ?? el ?? null;
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2352,10 +2372,10 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// stand off from (a kpi number's label right under it), the mark takes that word in, and then the
 	// next, until it has room or runs out of the item: the owner's "enclose the whole stat block"
 	// (2026-12-18). Words of other items are never taken in; the room below stops short of them.
+	// A MARKER NEVER GROWS: it is a handle, drawn as a tap because it is small, and the words beside a
+	// bullet's dot are its item's text, not part of the dot. Grown, a tap on a dot inked the whole line.
 	const original = keepOut;
-	const encloses = kind === 'circle' || kind === 'bracket' || kind === 'tap';
-	const grown = encloses ? growToRoom(keepOut, obstacles, owners, scope, 14 * inner, 2 * pad) : keepOut;
-	keepOut = grown;
+	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad);
 	const natural =
 		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
@@ -2482,7 +2502,7 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 		},
 		rest: cue.rest ? innerPoint(getFrame, alive, cue.rest) : null,
 		unit,
-		room: scaleRoom(cue.room, S),
+		room: inkRoom(cue, S),
 	};
 }
 
@@ -3184,7 +3204,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 		// (the same shape `innerPoint` builds on the framed path).
 		rest: cue.rest ? { getBoundingClientRect: () => (alive() ? asRect({ left: (cue.rest as { x: number; y: number }).x - 1, top: (cue.rest as { x: number; y: number }).y - 1, width: 2, height: 2 }) : GONE) } : null,
 		unit,
-		room: cue.room,
+		room: inkRoom(cue),
 	};
 }
 

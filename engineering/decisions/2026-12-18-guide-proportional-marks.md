@@ -103,8 +103,8 @@ reordered); those are retargeted too. The checker then showed one of the new mut
 fixed ring stroke): a `border:` shorthand holding `var()` reads back an empty `borderTopWidth`, so
 neither test could see a ring's stroke. The Guide's ring, box and tap now write border longhands,
 both tests read them, and three more mutants cover the box stroke, the hand's glyph and the
-resting ladder. Result: 107 mutants, every one applies, and each was killed in the run after the
-last change to its code (the full battery, then a nine-mutant rerun after each fix).
+resting ladder. That "107 mutants, each killed" result did not hold: see §5a. The battery counted
+every mutant as killed whatever the tests did.
 
 **Present, on the Studio's own surface.** `docs/e2e/present-guide-proportion.spec.ts` reads an
 agenda and a bar chart in Present's console (the iframe path, unit = frame scale × slide scale) at
@@ -184,7 +184,31 @@ ring into its item's first word and the divider ring into the heading under "Sec
   box's edge is allowed). On the head before this change the player test reports 12 crossings
   ("ARR" under the hero, the heading under "Section 01"); after, none, in Chromium and WebKit.
 
+## 5a. What the second checker found, and what changed
+
+The owner asked for the card to be raised ("Raise it"). A second independent checker then read
+the code of §5 (`d44e705..190a969`). Two findings were real:
+
+- **A bullet's dot inked its whole line.** A marker is drawn as a `tap` because it is small, and
+  `growToRoom` ran for it too: on a `ul`, the dot sits under 14 px from its words, so it took in
+  the line, then each further line, then a nested list's sub-bullets (31x31 became 334x42 in the
+  exported player). Now a marker never grows, a word whose nearest item is a nested item inside
+  the scope is not the item's own, and a marker's tap hands the stage no room, so it keeps its
+  ripple (`inkRoom`). A substantial marker's ring keeps its room clamp.
+- **The mutation battery proved nothing.** Vitest 5 writes `--reporter=json` to a file, not to
+  stdout; the tool parsed stdout, every parse threw, and the catch counted a kill. The tool now
+  reads vitest's report file, runs every suite unmutated first, and stops when a file does not
+  load. The honest run: 116 mutations, 114 killed, 2 survived. Both survivors are older ranking
+  rules this change does not touch (`followups.d/4303-p3-guide-ranking-mutant-survivors.md`). One
+  of §5's own mutants was EQUIVALENT (`sideGaps` already finds an overlapping word beyond no
+  side), so that redundant skip is gone from `roomAround`. New mutants cover the marker growth,
+  the nested item, the marker's room, the growth wiring and `paintedBox`.
+
+The README and the changeset now say that with room a tap draws a pill.
+
 ## 6. Not changed here, logged
 
 The resolver models the hand as hanging down-right of its tip while the stage centers it
-(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note.
+(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note. Three edges of the
+ink room the second checker read from the code, not yet seen on a slide, are in
+`followups.d/4303-p3-guide-ink-room-edges.md`.
