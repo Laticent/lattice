@@ -63,7 +63,7 @@ pre-commit:
     # boundary), before anything reaches main. See
     # engineering/decisions/2026-06-17-workflow-efficiency-review.md §E1.
 
-pre-push-disabled:
+pre-push-disabled: {}
   # The per-component / bucket-gallery PDF freshness checks live here
   # rather than pre-commit because rebuilding all 58 + 18 PDFs takes
   # ~30 minutes and would block every component-CSS commit. Lefthook
