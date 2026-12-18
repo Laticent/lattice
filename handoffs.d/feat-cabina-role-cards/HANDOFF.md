@@ -12,7 +12,7 @@ tags:
   - plan:issue-4058
 line: cabina-k4
 state: working
-updated: 2026-12-18T18:43:00Z
+updated: 2026-12-18T19:36:25Z
 budget: "1 agent run (Opus): one checker, maker-checker; it grades the card too (plan option B)"
 goal: K4 role cards + drift gate
 waits_on: CI on
@@ -20,7 +20,7 @@ unblocks: none
 ---
 
 ## Where it stands
-f1f5c450 is the work; 81e83da3 fixes CodeQL's 2 high alerts (a card cell now escapes `\` as well as `|`; a test uses an anchored regex). Draft #4336 is open. Cards current, `--check` green, unit suite and `build:check` passed in the hooks. The checker's 9 findings are fixed. Measured: CC 57,779 → 11,342, worker 16,248 → 5,716 plus pickup. The render evidence (integration PR slice, venue, regress) is running locally for the card.
+Work: f1f5c450; CodeQL fix 81e83da3; 7aa24ca5 merges main for 2119783f (#4326, the earlier-calls rule). The drift gate caught that change on the merge ref, and both cards now carry it. The same commit splits `combine` and dedupes a test header for `quality:check`. Local lint, `build:check`, `quality:check` and the unit suite pass. Measured: CC 57,779 → about 11.4k, worker 16,248 → about 5.8k plus pickup. The render evidence timed out at 1 h (328 suites ok, 0 failed) and is to be rerun.
 
 ## Open questions
 None.
@@ -40,6 +40,8 @@ None.
    - verify: `gh api repos/laticent/lattice/commits/<sha>/check-runs`
 
 ## Gotchas met
+- A cited doc changing on `main` fails this PR's CI on the merge ref: merge `main` for that commit, re-read the rule, update the rows, then `npm run role-cards -- --stamp`.
+- A merge commit's subject must also be `area(scope): summary`.
 - In a plain YAML value, ` #` starts a comment and cuts the value short. The gate refuses it: quote the value.
 - The Cabina purity test read `tools/cabina/core` flat. It now walks subfolders.
 
