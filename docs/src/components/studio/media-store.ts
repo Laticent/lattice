@@ -21,6 +21,7 @@ import { deleteAsset } from '@/components/studio/library/asset-store.js';
 // A DEFAULT import: a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import limits from '../../../../lib/packages/limits.js';
 import { cleanCaption } from './agent-assets';
+import { importStage } from './import-stage';
 
 // The vault's Studio module loads on first use: the Studio's eager bundle carries none of it (check:route-budget,
 // studio eagerJsGz). A save, a read of a vault row and a refused save are the only paths that reach it.
@@ -351,11 +352,18 @@ export function readable(row: MediaRow): MediaRecord {
 /** A record as the app uses it, whichever way the bytes were stored: in the vault, a Blob or a buffer. A vault
  *  file that cannot be read comes back as an EMPTY blob, so the shelf shows the card as unreadable rather than
  *  hiding a photo the person still has a record of. */
+// For `<html data-deck-import-stages>` (import-stage.ts): the first time the lazy vault module arrives in this tab.
+let vaultCodeSeen = false;
 export async function hydrate(row: MediaRow): Promise<MediaRecord> {
 	if (!row.vault || row.blob || row.data) return readable(row);
 	const vault = row.vault;
+	const code = await mediaVault();
+	if (!vaultCodeSeen) {
+		vaultCodeSeen = true;
+		importStage('vault-code');
+	}
 	const blob =
-		(await (await mediaVault()).vaultBlob(vault, row.mime, (why) =>
+		(await code.vaultBlob(vault, row.mime, (why) =>
 			'noVault' in why
 				? // Said once for the whole shelf, not once per photo: the vault's own open failure is already in the console.
 					warnStorage('vaultBlob', 'a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out')
@@ -428,7 +436,9 @@ export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' |
 /** Every saved image and video, newest first. IndexedDB unavailable → an empty shelf. */
 export async function listMedia(): Promise<MediaRecord[]> {
 	try {
-		return await Promise.all((await listMediaRows()).map(hydrate));
+		const rows = await listMediaRows();
+		importStage(`rows:${rows.length}`);
+		return await Promise.all(rows.map(hydrate));
 	} catch (err) {
 		warnStorage('listMedia', 'the photos could not be read, so the shelf and any backup list none', err);
 		return [];

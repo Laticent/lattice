@@ -24,6 +24,7 @@
 // (check:route-budget, studio eagerJsGz).
 import { defaultLocks } from '@/lib/vault/backing';
 import { pinSharedVault, sharedVault } from '@/lib/vault/shared';
+import { importStage } from './import-stage';
 
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 
@@ -64,14 +65,23 @@ export function mediaPath(id: string, kind: 'image' | 'video', mime: string): st
  * in place (replacing a photo makes a new record), so the only way to kill one is to delete the photo, and a
  * deleted photo is not on the shelf.
  */
+// For `<html data-deck-import-stages>` (import-stage.ts): when this tab's vault first opened, and how many reads
+// finished, so an import that stalls in a Library read says whether it waits on the vault opening or on a file.
+let vaultOpenSeen = false;
+let readsDone = 0;
 export async function vaultBlob(path: string, mime: string, unreadable?: (why: { noVault: true } | { err: unknown }) => void): Promise<Blob | null> {
 	const v = await studioVault();
+	if (!vaultOpenSeen) {
+		vaultOpenSeen = true;
+		importStage('vault-open');
+	}
 	if (!v) {
 		unreadable?.({ noVault: true });
 		return null;
 	}
 	try {
 		const b = await v.read(path);
+		importStage(`read:${++readsDone}`);
 		return b.slice(0, b.size, mime);
 	} catch (err) {
 		unreadable?.({ err });
