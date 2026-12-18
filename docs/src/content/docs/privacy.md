@@ -3,7 +3,7 @@ title: Privacy
 description: What leaves your device when you use Lattice, who receives it, and when. Lattice runs no server that sees your decks.
 ---
 
-Lattice has no server that sees your decks. Your decks stay in your browser. This table lists
+Lattice has no server that sees your decks. This table lists
 everything that sends something out, and when.
 
 | Feature | What leaves your device | Who gets it |
@@ -11,7 +11,7 @@ everything that sends something out, and when.
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
 | Google Drive (not offered yet) | Files Lattice creates there | Google |
 | Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
-| Price list for cloud AI | A request with no key and no deck in it | OpenRouter, whichever provider you connected |
+| AI and voice price lists | A request with no key and no deck in it | OpenRouter, whichever provider you use |
 | On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
 | A web picture in a deck | A request for the picture | The site that hosts it |
 | A video in a deck | A request for the player | YouTube, Vimeo, Instagram or TikTok |
@@ -72,10 +72,12 @@ A request carries your message and the slides it works on. When the assistant lo
 photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
 and your key, under its own privacy terms.
 
-Once you connect any cloud provider, the Studio fetches OpenRouter's public price list, at most once
-a day, so it can show what a request costs. That request carries no key and no deck, but OpenRouter sees your IP
-address. Lattice has no account of its own: "Connect" signs
-you in to your own OpenRouter account.
+Lattice has no account of its own: "Connect" signs you in to your own OpenRouter account.
+
+**OpenRouter's public price lists.** The Studio fetches them so it can show what a request costs,
+with no key and no deck in the request; OpenRouter sees your IP address. The chat list is fetched
+at most once a day, after you connect any cloud provider. The voice list is fetched when the voice
+settings or a narrated export open, even if you use only the on-device voice.
 
 ## Your keys
 
@@ -126,9 +128,9 @@ signed in to GitHub, it is your account that posts.
 - The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
 - Every outside site the website's code can call, with the reason for each:
   `ORIGIN_DIRECTIVES` in `docs/scripts/csp.mjs`. Video players: `docs/src/playground/video-overlay.js`.
-- Pictures sent to the AI: `imageTurn` in `docs/src/components/studio/mastro-agent.ts`. The price list:
-  `docs/src/components/studio/ai/mastro-model.js`. The issue link: `docs/src/lib/feedback-issue.ts`.
+- Pictures sent to the AI: `imageTurn` in `docs/src/components/studio/mastro-agent.ts`. The price lists:
+  `docs/src/components/studio/ai/mastro-model.js` (chat) and `docs/src/playground/voice-model.js` (voice). The issue link: `docs/src/lib/feedback-issue.ts`.
+- Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
+  `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.
 - The desktop update check: `docs/src/lib/desktop-update.js` and the `updater` plugin in
   `desktop/src-tauri/tauri.conf.json`.
-  Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
-  `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.
