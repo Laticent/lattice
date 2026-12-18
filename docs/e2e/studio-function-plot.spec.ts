@@ -1,5 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { CHROME, gotoStudio, livePreview, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
+import { printToPdf, recordPrintedPdf } from './print-pdf';
+import { CHROME, gotoStudio, livePreview, setEditorContent } from './studio-fixture';
 
 // A ```functionplot fence draws in the Studio, and its non-ASCII text survives.
 //
@@ -56,31 +59,17 @@ test('a function plot draws in the Studio preview and the Read pane, with x² in
 	await expect(article.locator('svg.function-plot')).toHaveAttribute('viewBox', /^0 0 \d+(\.\d+)? \d+(\.\d+)?$/);
 });
 
-test('the vector Print draws the function plot, not its source', async ({ page }) => {
-	test.setTimeout(120_000);
-	// In the print frame, print() records the plot's settle state instead of opening the dialog.
-	await page.addInitScript(() => {
-		if (window.top === window) return;
-		window.print = () => {
-			const top = window.top as unknown as { __printLog?: unknown[] };
-			top.__printLog ??= [];
-			top.__printLog.push({
-				settle: [...document.querySelectorAll('[data-lattice-settle]')].map((e) => e.getAttribute('data-lattice-settle')),
-				curves: document.querySelectorAll('.functionplot path.line').length,
-			});
-		};
-	});
+test('the Print PDF draws the function plot, not its source', async ({ page }, testInfo) => {
+	test.setTimeout(180_000);
+	// Print builds the designed PDF through the export capture frame and opens it (#4138, 6111bb2). A drawn plot puts its
+	// axis labels on the page as text; a plot that settled as `error` leaves its JSON source, and `"fn"` lives only there.
+	await recordPrintedPdf(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
-	const dialog = page.getByRole('dialog');
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
-	await expect(dialog.getByRole('img', { name: 'Print preview slide 1' })).toBeVisible({ timeout: 60_000 });
-	await dialog.getByRole('radio', { name: '1-up', exact: true }).click();
-	await dialog.getByRole('button', { name: 'Print', exact: true }).click();
-	await expect.poll(() => page.evaluate(() => ((window as unknown as { __printLog?: unknown[] }).__printLog ?? []).length), { timeout: 60_000 }).toBeGreaterThan(0);
-	const [printed] = await page.evaluate(() => (window as unknown as { __printLog: { settle: string[]; curves: number }[] }).__printLog);
-	expect(printed.settle).toEqual(['rendered']);
-	expect(printed.curves).toBe(1);
+	const file = path.join(testInfo.outputDir, 'function-plot-print.pdf');
+	await printToPdf(page, file);
+	const slide = execFileSync('pdftotext', ['-f', '2', '-l', '2', file, '-'], { encoding: 'utf8' });
+	expect(slide, 'the plot drew its superscript label').toContain('x²');
+	expect(slide, 'no JSON source on the page').not.toContain('"fn"');
 });

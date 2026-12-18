@@ -81,7 +81,7 @@ const CATALOG = [
 			['Coach', 'A deterministic reviewer that checks and scores every slide. It works offline and spends no tokens.'],
 			['Chat', 'Drafts slides, tightens wording and turns numbers into a chart. In Review mode each change waits for your Apply.'],
 			['Source', 'The same deck as Markdown text. Compose and Source are two views of one deck.'],
-			['Nothing to install', 'Opens in a browser tab with no account. Your decks stay in that browser, on that device.'],
+			['Nothing to install', 'Opens in a browser tab with no Lattice account. Your decks stay in that browser, on that device.'],
 		],
 	},
 	{
@@ -103,7 +103,7 @@ const CATALOG = [
 		rows: [
 			[`${editorialPalettes.length} palettes, light + dark`, 'Every editorial palette pairs a dark variant. Switch the whole deck in one line.'],
 			['Palette-blind components', 'Components never name a color — they read var(--token). Restyle a deck by editing one line.'],
-			['WCAG-AA guaranteed', 'Contrast clears AA on every text-bearing surface, in every palette, light and dark.'],
+			['WCAG AA in every palette', 'Every palette’s text colors meet AA on the slide and on cards, light and dark, checked on every change. Shipped decks are held to a list of known misses that only shrinks.'],
 			[`${cbSafePalettes.length} color-blind-safe palettes`, `Beyond the ${editorialPalettes.length} editorial palettes: deuteranopia-, protanopia-, tritanopia-, and achromatopsia-safe palettes, selectable in the picker.`],
 			['12-token type scale', 'A fixed --fs-* scale. No t-shirt sizes, no per-slide drift.'],
 			['23 treatments', '12 tint and 11 mark peripheral accents (washes, geometric marks) plus a reset, composable on any component.'],
@@ -150,7 +150,7 @@ const CATALOG = [
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${componentCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes with guaranteed WCAG-AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${componentCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>
@@ -276,7 +276,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
 							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the Studio</h2>
-							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no account.</p>
+							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no Lattice account.</p>
 						</a>
 						<a
 							href={url('components/')}

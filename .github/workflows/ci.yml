@@ -1923,30 +1923,30 @@ jobs:
             const queueOnly = process.env.GITHUB_EVENT_NAME === 'pull_request' ? ['integration'] : [];
             const skipped = named('skipped').filter((n) => !queueOnly.includes(n));
             const deferred = named('skipped').filter((n) => queueOnly.includes(n));
-            // `cancelled` is NOT labelled "superseded", though supersession via
-            // `concurrency: cancel-in-progress` is how it usually arises. A MANUAL cancel
-            // from the Actions UI produces the same value with no supersession at all, so
-            // naming the cause would assert something this step cannot know. Report the
-            // state; leave the cause to the reader.
-            const cancelled = named('cancelled');
+            // NO `cancelled` BUCKET: the Verify gate never lets one through to this step. On a PR
+            // a cancelled tier either fails the gate (cancelled on the current head) or marks the
+            // run superseded; the gate's one other pass, a carried verdict, sees only skipped tiers.
+            // This step's `if:` skips all three. Real runs bear that out: of the PR runs from
+            // 2026-12-03 to 2026-12-18, 10 had a cancelled tier; the gate marked 6 superseded and
+            // failed 4, and this step was skipped in all 10 (follow-up 2242-p3).
+            // If the gate ever changes and one gets through, the fallback below names it.
             // EVERY OTHER VALUE GETS NAMED TOO, with its raw result. Without this bucket a
-            // tier whose result is none of the three above vanishes from the line, and the
+            // tier whose result is none of the two above vanishes from the line, and the
             // message reads as a complete accounting of a shorter workflow. That is
-            // unreachable today — the Verify gate above exits 1 outside
-            // success|skipped|cancelled and this step is `if: success()` — but the beacon
+            // unreachable today — for any result outside success|skipped the Verify gate above
+            // fails or marks the run superseded, and this step skips both — but the beacon
             // then depends on its buckets matching that gate's allowlist, which nothing
             // states or enforces. The snapshot code two screens down already uses a WIDER
             // allowlist (it accepts `neutral`), so the two lists are not even consistent
             // inside this one file. A fallback costs one line and makes the silent drop
             // impossible rather than merely improbable.
-            const KNOWN = new Set(['success', 'skipped', 'cancelled']);
+            const KNOWN = new Set(['success', 'skipped']);
             const other = TIERS.filter(([, r]) => !KNOWN.has(r)).map(([n, r]) => `${n} (${r || 'no result'})`);
 
             const parts = [];
             if (ran.length) parts.push(`ran: ${ran.join(' · ')}`);
             if (skipped.length) parts.push(`skipped by the path filter: ${skipped.join(' · ')}`);
             if (deferred.length) parts.push(`runs in the merge queue only: ${deferred.join(' · ')}`);
-            if (cancelled.length) parts.push(`cancelled: ${cancelled.join(' · ')}`);
             if (other.length) parts.push(`UNEXPECTED: ${other.join(' · ')}`);
             // Parenthesised, with `;` between groups, so the four tier groups sit BELOW the
             // sentence's own ` — ` separators. Flat, they produced five same-weight em-dash

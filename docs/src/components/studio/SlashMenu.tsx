@@ -185,7 +185,7 @@ function SlashButton({ open, listId, onToggle }: { open: boolean; listId: string
 			aria-label="Actions"
 			aria-expanded={open}
 			aria-controls={open ? listId : undefined}
-			title="Actions: or type / in the box"
+			title="Or type / in the box"
 			className={cn('grid size-8 shrink-0 place-items-center rounded-lg', open ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-muted-foreground hover:text-foreground')}
 		>
 			<Slash className="size-3.5" />
