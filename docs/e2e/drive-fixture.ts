@@ -197,3 +197,13 @@ export async function seedDeck(page: Page) {
 }
 
 export const indexHas = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]').some((e: { id: string; vault?: boolean }) => e.id === id && e.vault), ID);
+
+/** Device B, opened, signed in to the same Drive and holding the synced deck (the second device of a two-device spec). */
+export async function secondDevice(devices: Devices): Promise<Page> {
+	const b = await devices.b.newPage();
+	await gotoStudio(b);
+	await connect(b);
+	await closeLibrary(b);
+	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	return b;
+}

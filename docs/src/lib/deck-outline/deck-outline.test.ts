@@ -68,7 +68,7 @@ describe('DeckIndex — agrees with the derivations it replaces', () => {
 	});
 
 	// The outline equals the rail (Lente §14 row 5). The slide rail marks a slide hidden with `slideSourceHidden`; the
-	// Present rail groups the shown slides by dark divider (present-sections.ts). On every committed deck the outline's
+	// Present rail groups the shown slides by divider, light or dark (present-sections.ts, lib/core/section-boundary.mjs). On every committed deck the outline's
 	// slides, parts and hide marks are the slide rail's, and its reader sections are the Present rail's, with ONE named
 	// difference: a hidden divider opens a section, untitled for readers (Lente §16 question 2), where the Present rail
 	// folds its slides into the section before. examples/hidden-slides.md is the corpus's one such deck, pinned below.

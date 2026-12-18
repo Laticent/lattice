@@ -44,7 +44,7 @@ describe('Compose takes in an outside change inside the commit that brings it (f
 		const seen: string[] = [];
 		const ui = (src: string) => (
 			<>
-				<ComposeView source={src} onChange={() => {}} live />
+				<ComposeView source={src} onChange={() => {}} />
 				<Probe seen={seen} />
 			</>
 		);
@@ -56,10 +56,10 @@ describe('Compose takes in an outside change inside the commit that brings it (f
 	});
 
 	it('a deck switch never feeds the new deck into the old view before the old view is torn down', () => {
-		const { rerender } = render(<ComposeView source={deck('ALPHA')} resetKey="alpha" onChange={() => {}} live />);
+		const { rerender } = render(<ComposeView source={deck('ALPHA')} resetKey="alpha" onChange={() => {}} />);
 		expect(views).toHaveLength(1);
 		updates.length = 0;
-		rerender(<ComposeView source={deck('BETA')} resetKey="beta" onChange={() => {}} live />);
+		rerender(<ComposeView source={deck('BETA')} resetKey="beta" onChange={() => {}} />);
 		expect(views).toHaveLength(2);
 		expect(
 			updates.filter((u) => u.view === 0 && u.text.includes('BETA')),

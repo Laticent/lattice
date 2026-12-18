@@ -65,36 +65,10 @@ export const PG_SPLIT_MIN = { editor: 300, preview: 300 } as const;
 /**
  * A collapsed pane's width in pixels — the `<ResizablePanel collapsedSize>` rail.
  *
- * WHY THE SEED NEEDS IT, AND WHY GETTING THIS WRONG COST A ROUND: restoring a saved layout is
- * not a clamp. `react-resizable-panels` resolves an under-minimum size in TWO branches
- * (`Z()` in its dist bundle): a `collapsible` panel restored below the MIDPOINT of
- * `collapsedSize` and `minSize` snaps to `collapsedSize`, and only above that midpoint does
- * it clamp to `minSize`. A pre-paint side that models the clamp alone paints `minSize` where
- * the app is about to hand off to a 28px rail — measured 320px against 28px, a 292px error
- * held for ~1.3s, on a saved share the divider produces the moment it is dragged past its
- * minimum.
- *
- * The Studio's shell learned this first and wrote it down (`components/studio/preview-rect.ts`,
- * "clamping alone painted a 300px preview where the app handed off to a 46px rail"). It is
- * here so the Playground's seed can express the same rule instead of rediscovering it.
+ * Until 2026-12-18 the pre-paint seed needed it: both panes were always `collapsible`, and the library snapped a pane
+ * restored below the MIDPOINT of this rail and its minimum to the rail, so the seed left such a share alone. A pane now
+ * collapses only when someone asks (ui/use-resizable-split.ts, owner: "A: never collapse"), a restore always clamps, and
+ * the seed clamps everywhere the split is on (playground.astro).
  */
 export const PG_SPLIT_RAIL = 28;
 
-/**
- * The pane size, in px, at or above which the library CLAMPS to the minimum and below which
- * it snaps to the rail — the midpoint the two branches turn on.
- *
- * Derived, never restated: the seed's threshold and the panel's own constraints then cannot
- * disagree about where the behavior changes. It is width-INDEPENDENT even though the library
- * works in percentages, because both constraints convert against the same denominator —
- * confirmed empirically at two widths 870px apart.
- *
- * THIS IS THE RESTORE PATH ONLY. A drag does not reach `Z()` the same way: it goes through
- * `le()`'s trigger switch, which carries its own half-delta snap arithmetic. The seed models
- * a restore and nothing else, so that scoping is correct — but do not reach for this constant
- * to predict what a drag will do.
- */
-export const PG_SPLIT_SNAP_MIDPOINT = {
-	editor: (PG_SPLIT_RAIL + PG_SPLIT_MIN.editor) / 2,
-	preview: (PG_SPLIT_RAIL + PG_SPLIT_MIN.preview) / 2,
-} as const;

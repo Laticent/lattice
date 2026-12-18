@@ -23,7 +23,7 @@
 // lazily, once per revision, only when read (spine §4). Lens tags are read through the adapter's carrier, never the
 // module-level one (`setLensTagCarrier` stays for 1.0's pure functions).
 
-import { type ApplyOptions, type DocWriter, lensRegistryUnchanged, type Op, type OpCode, type OpReceipt, planOps, type Refusal } from './apply.js';
+import type { DocWriter, OpReceipt } from './apply.js';
 import { sha256Hex } from './hash.js';
 import { normalizeText, normalizeUnit } from './normalize.js';
 import { parseLensRegistry } from './registry.js';
@@ -660,150 +660,46 @@ class DocImpl<S> implements Doc<S> {
 	}
 }
 
-/**
- * THE EXACT TRANSITION (./apply.ts, spine §5): `ops` applied to `doc`, whole or not at all, with every id carried by
- * construction. `o.base` is the revision the ops were read at (required for a number or a fingerprint); `o.anchors` are
- * the units a host's positional marks sit on, and the result maps each to its id, or null when its unit was deleted. A
- * free function, not a method, so a host that only types never loads the planner (the Studio's startup JavaScript).
- */
-export function applyOps<S>(doc: Doc<S>, ops: readonly Op[], o: ApplyOptions<S> = {}): Applied<S> | Refusal {
-	const self = doc as DocImpl<S>;
-	if (!(self instanceof DocImpl)) throw new TypeError('applyOps takes a Doc that openDoc made.');
-	const src = self.adapter.source;
-	const w = o.writer ?? self.adapter.writer;
-	const whole = (code: OpCode, reason: string, receipts: OpReceipt[]): Refusal => ({
-		ok: false,
-		code,
-		reason,
-		revision: self.revision,
-		receipts: receipts.map((r) => ({ op: r.op, kind: r.kind, outcome: 'refused', code, reason, ...(r.target ? { target: r.target } : {}) })),
-	});
-	const plan = planOps(
-		self,
-		{
-			bodyShape: (b) => {
-				const r = src.open(b);
-				const bom = b.charCodeAt(0) === 0xfeff ? 1 : 0;
-				return { units: r.units.length, settings: (src.frontMatter?.(r.state, b) ?? '') !== '' || (src.bodyStart?.(r.state) ?? 0) > bom };
-			},
-			hidden: w?.hidden,
-			setHidden: w?.setHidden,
-		},
-		ops,
-		o,
-		() => `s${idCounter++}~${self.session}`,
-	);
-	if (!plan.ok) return plan;
-	if (!w) return whole('INVALID', 'This host has no writer: it cannot apply ops.', plan.receipts);
-	const prev = { state: self.state, text: self.text, units: self.units };
-	const ed = w.edit(prev);
-	for (const s of plan.steps) {
-		if (s.do === 'insert') ed.insert(s.at, s.body);
-		else if (s.do === 'copy') ed.copy(s.from, s.at);
-		else if (s.do === 'remove') ed.remove(s.at);
-		else if (s.do === 'move') ed.move(s.from, s.to);
-		else ed.replace(s.at, s.body);
-	}
-	const next = ed.text();
-	// The new cut, through the typing path's incremental update. A move changes the text at its two ends only, but one
-	// diff span would cover every slide between and re-read them all; fed as one deletion and one insertion, each update
-	// re-reads its own end (a move past 500 slides went from about 7 ms to under 2). The ids typing guesses are dropped:
-	// the plan gives every unit its id below.
-	let cut: DocImpl<S> = self;
-	for (const e of localEdits(self.text, next)) cut = cut.advance(e.text, e.span, true).doc;
-	const up = { state: cut.state };
-	const spans: readonly UnitSpan[] = cut.units;
-	// Settings first: an approval a changeset would mint is GATED, any other settings byte INVALID.
-	const fmA = self.frontMatter();
-	const fmB = src.frontMatter?.(up.state, next) ?? '';
-	if (fmB !== fmA.text && !lensRegistryUnchanged(fmA.registry, parseLensRegistry(fmB))) return whole('GATED', 'The changeset would add or change a lens approval, which only a person approves.', plan.receipts);
-	const headA = self.text.slice(0, src.bodyStart?.(self.state) ?? 0);
-	if (fmB !== fmA.text || !next.startsWith(headA)) return whole('INVALID', 'The changeset would change the deck settings (front matter). Slide ops never write settings.', plan.receipts);
-	// The result, checked: exactly the planned units, each with exactly its planned text.
-	if (spans.length !== plan.units.length) return whole('INVALID', `The result would hold ${spans.length} slides where the ops make ${plan.units.length}: a body or a neighbor would read differently in place.`, plan.receipts);
-	const units = new Array<DocUnit>(spans.length);
-	for (let j = 0; j < spans.length; j++) {
-		const p = plan.units[j];
-		const s = spans[j];
-		// An unwritten unit must hold its base unit's text: the same bytes (its fingerprint carries), or the same
-		// normalized text; a written one, the text the op gave it.
-		const raw = next.slice(s.from, s.end);
-		const base = p.written ? '' : self.unitText(p.src);
-		const carried = !p.written && raw === base;
-		const same = carried || (p.written ? normalizeUnit(raw) === p.text : normalizeUnit(raw) === normalizeUnit(base));
-		if (!same) return whole('INVALID', `Slide ${j + 1} would not read as the ops wrote it: a body or a neighbor would merge or split in place.`, plan.receipts);
-		const old = carried ? self.units[p.src] : undefined;
-		const u: DocUnit = old && old.from === s.from && old.end === s.end && old.start === s.start && old.parts === s.parts ? old : { id: p.id, from: s.from, start: s.start, end: s.end, parts: s.parts, opens: s.opens === true };
-		if (old && u !== old) {
-			const f = fingerprints.get(old);
-			if (f !== undefined) fingerprints.set(u, f);
-			const h = hiddenOf.get(old);
-			if (h !== undefined) hiddenOf.set(u, h);
-			const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
-			if (o !== undefined) unitOutlines.set(u, o);
-		}
-		units[j] = u;
-	}
-	const after = self.derive(next, up.state, units);
-	// The change record reads only the run the ops changed: past the units that stand where they stood at each end.
-	let lo = 0;
-	while (lo < units.length && lo < self.units.length && !plan.units[lo].written && plan.units[lo].src === lo) lo++;
-	let hiB = units.length;
-	let hiA = self.units.length;
-	while (hiB > lo && hiA > lo && !plan.units[hiB - 1].written && plan.units[hiB - 1].src === hiA - 1) {
-		hiB--;
-		hiA--;
-	}
-	const change = changeOf(self, after, slidesChanged(self, after, self.units.slice(lo, hiA), units.slice(lo, hiB), lo), true, lo);
-	const identity = (id: SlideId) => {
-		const j = after.indexOf(id);
-		return j < 0 ? undefined : { slide: id, fingerprint: after.fingerprint(j), number: j + 1 };
-	};
-	const receipts = plan.receipts.map((r) => {
-		const out: OpReceipt = { ...r };
-		const now = r.target && r.kind !== 'slide.delete' ? identity(r.target.slide) : undefined;
-		if (now) out.after = now;
-		const made = plan.made.get(r.op);
-		if (made) out.made = identity(made);
-		return out;
-	});
-	return { ok: true, doc: after, change, receipts, ...(plan.anchors ? { anchors: plan.anchors } : {}) };
+/** The Doc as `applyOps` (./apply.ts) drives it: the public `Doc`, plus the two transitions it runs and the front matter
+ *  it reads. Only `docCore.of` hands one out, so a Doc another library made never reaches the planner. */
+export interface DocCore<S> extends Doc<S> {
+	frontMatter(): { text: string; registry: LensRegistry };
+	advance(next: string, span: EditSpan | undefined, trusted: boolean): { doc: DocCore<S>; change: Change };
+	derive(text: string, state: S, units: DocUnit[]): DocCore<S>;
 }
 
-/** The change from `a` to `b` as edits the typing path updates locally: one span, or, when `b` is `a` with one block
- *  moved across the changed run, the deletion at one end and the insertion at the other (each `text` the whole text
- *  after that edit). Probes a few places the run's head reappears; anything else is one span. */
-function localEdits(a: string, b: string): { text: string; span: EditSpan }[] {
-	const d = diffSpan(a, b);
-	const A = a.slice(d.from, d.toA);
-	const B = b.slice(d.from, d.toB);
-	const PROBE = 64;
-	if (A.length > 4 * PROBE && B.length > 4 * PROBE) {
-		// Moved earlier: B is a block, then A without its tail.
-		const head = A.slice(0, PROBE);
-		for (let pos = B.indexOf(head, 1), n = 0; pos > 0 && n < 8; pos = B.indexOf(head, pos + 1), n++) {
-			const k = B.length - pos;
-			if (k < A.length && B.endsWith(A.slice(0, k)) && B.length - k === pos) {
-				return [
-					{ text: a.slice(0, d.from + k) + a.slice(d.toA), span: { from: d.from + k, toA: d.toA, toB: d.from + k } },
-					{ text: b, span: { from: d.from, toA: d.from, toB: d.from + pos } },
-				];
-			}
-		}
-		// Moved later: B is A without its head, then a block.
-		const lead = B.slice(0, PROBE);
-		for (let j = A.indexOf(lead, 1), n = 0; j > 0 && n < 8; j = A.indexOf(lead, j + 1), n++) {
-			const k = A.length - j;
-			if (k < B.length && B.startsWith(A.slice(j))) {
-				return [
-					{ text: a.slice(0, d.from) + a.slice(d.from + j), span: { from: d.from, toA: d.from + j, toB: d.from } },
-					{ text: b, span: { from: d.from + k, toA: d.from + k, toB: d.from + B.length } },
-				];
-			}
-		}
-	}
-	return [{ text: b, span: d }];
-}
+/**
+ * THE HOOKS `applyOps` RUNS ON. `applyOps` lives in ./apply.ts, which the package builds as its own entry
+ * (`@laticent/lente/apply`), so a host that only types never loads the planner, the result check or the receipts: the
+ * Studio fetches them with its first slide op. The Doc's state stays here, ONCE: the class, the id counter and the
+ * WeakMaps of fingerprints, hidden states and outline entries. The build puts this module in a chunk both entries
+ * share, so a Doc from `openDoc` is the one `applyOps` takes. Internal: index.ts does not re-export it.
+ */
+export const docCore = {
+	/** The Doc's internals, or null for a Doc that `openDoc` did not make. */
+	of<S>(doc: Doc<S>): DocCore<S> | null {
+		return doc instanceof DocImpl ? doc : null;
+	},
+	/** A new unit id in `session`, from the one counter typing mints from too. */
+	mintId(session: string): SlideId {
+		return `s${idCounter++}~${session}`;
+	},
+	/** `u` holds the same text as `old` at a new place: it carries `old`'s fingerprint, hidden state and outline entry. */
+	carry(old: DocUnit, u: DocUnit): void {
+		const f = fingerprints.get(old);
+		if (f !== undefined) fingerprints.set(u, f);
+		const h = hiddenOf.get(old);
+		if (h !== undefined) hiddenOf.set(u, h);
+		const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
+		if (o !== undefined) unitOutlines.set(u, o);
+	},
+	/** The change from `a` to `b`, reading only the run that changed (`I` old, `mid` new, both starting at `lo`). */
+	change<S>(a: DocCore<S>, b: DocCore<S>, I: readonly DocUnit[], mid: readonly DocUnit[], lo: number): Change {
+		const x = a as DocImpl<S>;
+		const y = b as DocImpl<S>;
+		return changeOf(x, y, slidesChanged(x, y, I, mid, lo), true, lo);
+	},
+};
 
 /** Added, removed, moved and edited units within the run that changed (`I` old, `mid` new, both starting at `lo`). */
 function slidesChanged<S>(a: DocImpl<S>, b: DocImpl<S>, I: readonly DocUnit[], mid: readonly DocUnit[], lo: number): Change['slides'] {

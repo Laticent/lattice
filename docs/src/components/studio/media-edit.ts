@@ -6,7 +6,7 @@
 // rule every writer must obey (a name and an old name are one pool: `namesOf`, checked in `putMedia`'s transaction); this
 // file applies it to a rename.
 import { ASSET_STORE, openDB } from '@/components/studio/library/asset-db.js';
-import { decksUsing, detachedBlob, hydrate, isMediaName, KINDS, MAX_ALIASES, MEDIA_REFUSAL_PREFIX, type MediaRecord, type MediaRow, namesOf } from './media-store';
+import { decksUsing, detachedBlob, hydrate, isMediaName, KINDS, MAX_ALIASES, MEDIA_REFUSAL_PREFIX, type MediaRecord, type MediaRow, namesOf, tellMediaChanged } from './media-store';
 
 /** `YYYY-MM-DD` that is a real calendar day. */
 export function isIsoDate(v: string): boolean {
@@ -138,7 +138,7 @@ function mutateImage(id: string, change: (row: MediaRecord, others: MediaRecord[
 				const get = store.get(id);
 				get.onsuccess = () => {
 					const row = get.result as MediaRow | undefined;
-					if (!row || row.kind !== 'image') return;
+					if (row?.kind !== 'image') return;
 					if (!withOthers) return write(row, []);
 					const found: MediaRecord[] = [];
 					const read = (i: number) => {
@@ -152,7 +152,10 @@ function mutateImage(id: string, change: (row: MediaRecord, others: MediaRecord[
 					read(0);
 				};
 			}),
-	)).then((row) => row && hydrate(row));
+	)).then((row) => {
+		if (row) tellMediaChanged();
+		return row && hydrate(row);
+	});
 }
 
 /** How many decks write `asset:<name>` for ANY name this record has had (its own or an alias). A deck that

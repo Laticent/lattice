@@ -155,9 +155,10 @@ function slideClass(slide: string): string {
 	return slideClassValue(slide).trim();
 }
 
+/** A slide's title for the model's deck outline: Lente's rule (`outlineTitle`, lib/core/slide-title.mjs), the same one
+ *  `create_deck` reads, so the two outlines the model sees agree. */
 function slideTitle(slide: string): string {
-	const m = /^#{1,3}\s+(.+)$/m.exec(slide);
-	return m ? m[1].trim().slice(0, 90) : '';
+	return outlineTitle(slide).slice(0, 90);
 }
 
 /** Split Markdown into `## ` sections: [{ heading, body }], the preamble as heading ''. */

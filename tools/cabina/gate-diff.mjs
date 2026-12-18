@@ -5,7 +5,8 @@
  * seeded random inputs, and fail on the first answer that differs. "Differs" is strict: every exported
  * decision must give the same value, messages included, with one exception: where the base lets a change
  * to tools/cabina/ or the generator through afk, the candidate may refuse it (K2 put them on AFK_NEVER), never
- * the reverse. Use it on any change to tools/cabina/ that claims to keep behavior; it reads the committed
+ * the reverse; and, since the owner's "merge context + reader" rule (2026-12-18), a refusal the candidate
+ * names as held for the AI reader where the base refuses too (`readerOnly`). Use it on any change to tools/cabina/ that claims to keep behavior; it reads the committed
  * gate, so run `npm run build` first (build:check fails on a stale one anyway).
  *
  * What it feeds both: random owner messages built from the gate's own vocabulary (verbs, PR numbers,
@@ -50,6 +51,32 @@ const PRS = [4101, 4102, 4103];
 const AFK_PATHS = ['tools/x.js', 'README.md', 'engineering/notes.md', 'lib/export/pdf.js', 'lib/cli/run.js', 'lib/fonts/a.js', '.github/workflows/ci.yml', '.claude/settings.json', 'lefthook.yml', 'tools/arm-batch-core.mjs', 'tools/merge-order.mjs', 'tools/revert.mjs', 'tools/card.js', 'tools/baton.js', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/roles/x.md', 'CLAUDE.md', 'lib/core/sanitize-html.js', 'lib/components/a/a.js', 'themes/a/a.css', 'img/a.png', 'docs/package.json', 'package-lock.json', 'tools/cabina/core/words.mjs', 'tools/build-merge-gate.mjs'];
 /** Paths K2 added to afk's never-list: the only answers allowed to differ, and only toward a refusal. */
 const NEW_NEVER = /tools\/(cabina\/|build-merge-gate\.mjs)/;
+/** The reader's hold in a refusal, and the two refusals it may stand in for (not approved; stopped since). */
+const READER_HOLD = /^held: borderline stop word, ask the owner: "[^"]*"/;
+const PLAIN_REFUSAL = /^(?:the owner's word \S+(?:, \S+)* does not approve #(?:\d+|NaN), or a later stop took it back|the owner has not said "merge #(?:\d+|NaN)" in this session, or stopped it since)/;
+/**
+ * Whether the only difference is the reader hold. In a refusal (`armDecision merge`, `decide`): the base
+ * gives the plain "not approved, or stopped since" refusal, the candidate the reader's hold in its place,
+ * and whatever follows (the hint naming live events, afk's note) is the same. In `ownerTexts`: the
+ * candidate's typed texts carry a stop that holds every merge, names sentences for the reader and names
+ * no PR, group or kept PR, and nothing else differs.
+ */
+function readerOnly(label, a, b) {
+  if (/^(?:armDecision merge|decide)$/.test(label)) {
+    if (!a.startsWith('"') || !b.startsWith('"')) return false;
+    const [x, y] = [JSON.parse(a), JSON.parse(b)];
+    return PLAIN_REFUSAL.test(x) && READER_HOLD.test(y) && x.replace(PLAIN_REFUSAL, '') === y.replace(READER_HOLD, '');
+  }
+  if (label !== 'ownerTexts') return false;
+  const [x, y] = [JSON.parse(a), JSON.parse(b)];
+  if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+  return y.every((o, i) => {
+    if (JSON.stringify(o) === JSON.stringify(x[i])) return true;
+    const { stop, ...rest } = o;
+    const none = (v) => Array.isArray(v?.set) && !v.set.length;
+    return o.typed && !x[i].stop && stop?.all === true && stop.group === false && none(stop.prs) && none(stop.keep) && stop.borderline?.length > 0 && JSON.stringify(rest) === JSON.stringify(x[i]);
+  });
+}
 const LEADS = ['', '', 'ok ', 'yes, ', 'go ahead and ', 'please ', 'maybe ', 'actually ', 'no wait, ', 'I said ', 'why did you ', 'should we ', 'the bot said '];
 const VERBS = ['merge', 'merge', 'merger', 'ship', 'land', 'revert', "don't merge", 'hold', 'stop', 'cancel', 'skip', 'not'];
 const OBJECTS = ['#4101', '4102', '#4103', '#4101, #4102', '#4101 and 4103', '#4101 # #4102', 'PR #4102', ': #4103', 'all', 'them', 'it', 'everything', 'all very high', 'the high ones', 'only high', 'all except #4102', 'all but high', '2026-12-05', 'everything except #4101'];
@@ -187,7 +214,7 @@ async function main() {
   fs.rmSync(dir, { recursive: true, force: true });
 
   const r = rng(seed);
-  const tally = { stricter: 0, checks: 0, approvals: 0, arms: 0, refusals: 0, afk: 0 };
+  const tally = { stricter: 0, reader: 0, checks: 0, approvals: 0, arms: 0, refusals: 0, afk: 0 };
   const same = (label, f, input) => {
     tally.checks++;
     const [a, b] = [run(() => f(A)), run(() => f(B))];
@@ -196,6 +223,14 @@ async function main() {
     if (a !== b && (a === '""' || a === '"null"' || a === 'null') && NEW_NEVER.test(b)) {
       tally.stricter++;
       return b;
+    }
+    // The second intended change (owner, 2026-12-18, event a062120f: "A: merge context + reader"): a typed
+    // stop that names no PR, outside a merge context, still holds but goes to the AI reader. So where the
+    // base refuses, the candidate may refuse with the reader's "held: borderline …", and a typed text may
+    // carry that hold as its `stop`; every approval, afk answer and arm stays the same.
+    if (a !== b && readerOnly(label, a, b)) {
+      tally.reader++;
+      return a;
     }
     if (a !== b) {
       console.error(`gate-diff: ${label} differs (seed ${seed})\n  input: ${canon(input)}\n  base:      ${a}\n  candidate: ${b}`);
@@ -259,7 +294,7 @@ async function main() {
     same('afkCardReason', (g) => g.afkCardReason(facts, pr), facts);
     same('staleArm', (g) => g.staleArm(input.tool_input?.command), input);
   }
-  console.log(`gate-diff: ${cases} cases, ${tally.checks} checks, base ${base} and candidate agree (seed ${seed}); ${tally.approvals} live approvals, ${tally.arms} arms allowed, ${tally.refusals} refused, ${tally.afk} with afk on; ${tally.stricter} stricter answers, each a refusal of a tools/cabina change`);
+  console.log(`gate-diff: ${cases} cases, ${tally.checks} checks, base ${base} and candidate agree (seed ${seed}); ${tally.approvals} live approvals, ${tally.arms} arms allowed, ${tally.refusals} refused, ${tally.afk} with afk on; ${tally.stricter} stricter answers, each a refusal of a tools/cabina change; ${tally.reader} refusals or stops held for the reader`);
 }
 
 main();

@@ -83,6 +83,8 @@ export type DeckVaultDeps = {
 	slot?: number | null;
 	now?: () => number;
 	timers?: DeckTimers;
+	/** Test seam: whether the page is hidden. A hidden page starts no promotion (#4314); the page's return does it. */
+	hidden?: () => boolean;
 };
 
 export type DeckWrite = {
@@ -115,6 +117,19 @@ export class DeckVault {
 		this.now = deps.now ?? Date.now;
 		this.timers = deps.timers ?? realTimers;
 		this.slotOverride = deps.slot;
+		this.hidden = deps.hidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
+	}
+
+	/** Whether the page is hidden: then no promotion starts. A promotion takes the vault's next sequence number, a
+	 *  readwrite on the vault index's `meta` store, and on iOS a page frozen or torn down right after hiding never
+	 *  finished it, which hung the next Studio page's vault open (#4314). Pending edits wait in their pending file, which
+	 *  every tab reads, and are promoted when the page is shown again (deck-shelf-io `promoteOnReturn`). */
+	private readonly hidden: () => boolean;
+
+	/** Take this tab's device id, slot and leftovers now, while the page is visible (#4314): the first save otherwise
+	 *  pays for it, and the first save can be the flush as the page hides. */
+	async warm(): Promise<void> {
+		await this.me();
 	}
 
 	/** Every deck.md in the vault: the shelf's hydration. A file that cannot be read is left out and named. */
@@ -296,6 +311,7 @@ export class DeckVault {
 		open.timer = this.timers.setTimeout(() => {
 			open.timer = null;
 			if (this.opened.get(id) !== open) return; // the deck was removed or reopened since
+			if (this.hidden()) return; // promoted when the page is shown again (above)
 			this.promoting++;
 			void this.me()
 				.then(({ device, slot, clientID }) =>
@@ -335,7 +351,7 @@ export class DeckVault {
 			try {
 				if (delta) await this.persistOwn(id, open, mine, delta);
 				await this.writeReadable(id, open.doc);
-				if (this.isDue(open)) await this.promoteLocked(id, open, device, mine);
+				if (!this.hidden() && this.isDue(open)) await this.promoteLocked(id, open, device, mine);
 			} catch (err) {
 				// The edit is in this tab's doc and in `own`, so the next write that lands carries it: mark the error so the
 				// caller diffs its next save from this one's text, not from before it.
@@ -385,8 +401,11 @@ export class DeckVault {
 		return open.own.length > 0 && open.since !== null && this.now() - open.since >= PROMOTE_MS;
 	}
 
-	/** Promote every open deck's pending edits now: when the tab is hidden or closes (S6c), and in tests. */
+	/** Promote every open deck's pending edits now: when the tab is shown again (deck-shelf-io `promoteOnReturn`, never
+	 *  as it hides since #4314), when the tab that syncs flushes (S6c), and in tests. A no-op while this page is hidden,
+	 *  even when the tab that syncs runs it on another tab's beat. */
 	async promoteAll(): Promise<void> {
+		if (this.hidden()) return; // whoever asks: a hidden page starts no promotion (#4314)
 		const { device, slot, clientID } = await this.me();
 		for (const [id, p] of this.docs) {
 			const open = await p.catch(() => null);
@@ -464,6 +483,16 @@ export class DeckVault {
 			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
 			// it, and a restored deck asks its question afresh.
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+		});
+	}
+
+	/** Send a deck's doc files to the vault's Trash and forget its doc, leaving deck.md where it is: the next save writes the
+	 *  deck's text as a new base. For an Undo whose restore stopped partway (deck-shelf-io `bringBackDeck`). deck.md stays
+	 *  live throughout, so no other tab ever reads the listed deck as deleted. */
+	dropHistory(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			this.forget(id);
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
 		});
 	}
 
@@ -611,6 +640,7 @@ export class DeckVault {
 	/** Promote every open deck whose oldest pending edit has waited PROMOTE_MS, so its edits can sync: the backstop for
 	 *  a promotion timer that did not fire (a tab the browser froze). */
 	async promoteDue(): Promise<void> {
+		if (this.hidden()) return;
 		const { device, slot, clientID } = await this.me();
 		// The tab that syncs also adopts what a closed tab left, at most once a minute (above).
 		if (this.now() - this.orphansAt >= 60_000) {

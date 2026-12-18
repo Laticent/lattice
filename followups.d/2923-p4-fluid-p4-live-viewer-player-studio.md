@@ -5,6 +5,7 @@ recorded: 2026-10-27
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-27-fluid-layout-library.md §8 P4
+deferred: blocked — parked until after 1.0 by the owner (2026-12-18, event b43a518c, "Park until after 1.0"; engineering/decisions/2026-10-27-fluid-layout-library.md §8, kill criterion)
 ---
 
 # Fluid P4: Fluid on the HTML viewer, the player (baked pages + template re-plan) and the Studio (authored size + device toggle)

@@ -170,12 +170,16 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 	// chat wrote while the dialog was open is never overwritten by a form that never held it.
 	const id = m?.id;
 	const [base, setBase] = React.useState({ name: '', caption: '', credit: '', taken: '' });
+	// The stored values this visit last took in: set on opening (above the effect that follows them, so it runs first in a
+	// commit), so an opening is never read as another tab's save.
+	const storedRef = React.useRef<string | null>(null);
 	// When the draft this visit opened with was kept: the form says "Unsaved draft from 3:42", with Discard.
 	const [draftAt, setDraftAt] = React.useState<number | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on opening and on the photo's identity on purpose
 	React.useEffect(() => {
 		if (!open) return;
 		const start = { name: m?.name ?? '', caption: m?.caption ?? '', credit: m?.credit ?? '', taken: m?.taken ?? '' };
+		storedRef.current = JSON.stringify(start);
 		setBase(start);
 		const { values: filled, t } = draftOver(id, start);
 		setDraftAt(t);
@@ -189,6 +193,21 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 		setSuggesting(false);
 		oldToggled.current = false;
 	}, [id, open]);
+	// ANOTHER TAB SAVED THIS PHOTO'S DETAILS while the form is open (#4264, "every view is live"): a field the person has not
+	// touched takes the new value, and the base moves with it, so the form stays clean. A field they changed keeps their words.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: follows the stored values; the fields are read, not watched
+	React.useEffect(() => {
+		if (!open || !m) return;
+		const now = { name: m.name ?? '', caption: m.caption ?? '', credit: m.credit ?? '', taken: m.taken ?? '' };
+		const key = JSON.stringify(now);
+		if (storedRef.current === null || key === storedRef.current) return;
+		storedRef.current = key;
+		if (name === base.name) setName(now.name);
+		if (caption === base.caption) setCaption(now.caption);
+		if (credit === base.credit) setCredit(now.credit);
+		if (taken === base.taken) setTaken(now.taken);
+		setBase(now);
+	}, [m?.name, m?.caption, m?.credit, m?.taken]);
 	// A Suggest answer belongs to the visit that asked: the counter moves every time the dialog opens, closes or shows another
 	// photo, so an answer from a cancelled visit cannot land in a reopened form, even of the same photo.
 	const visit = React.useRef(0);

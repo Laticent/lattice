@@ -1,4 +1,4 @@
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { enterPresent, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // The callout plugin's off switch on the real Present overlay (lib/plugins/callout/callout.docs.md).
 // The kernel (lib/core/legend.js `calloutsOff`) and the narrator's deck plumbing are
@@ -27,9 +27,7 @@ theme: indaco${frontMatter}
 async function present(page: import('@playwright/test').Page, source: string) {
 	await gotoStudio(page);
 	await setEditorContent(page, source);
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
+	const dialog = await enterPresent(page);
 	const cc = dialog.getByRole('button', { name: 'Captions' });
 	if ((await cc.getAttribute('aria-pressed')) !== 'true') await cc.click();
 	await page.getByRole('button', { name: 'Play the presentation' }).click();
