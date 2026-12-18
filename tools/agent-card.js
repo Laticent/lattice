@@ -1432,6 +1432,15 @@ function planWaves(slices, errors) {
   return wave;
 }
 
+/** The plan card's earlier calls (workflow/decision-card.md §Earlier calls), as BOTTOM LINE fields. */
+function planEarlierCalls(ec, page) {
+  earlierCallDateErrors(ec, 'earlier_calls', page.errors);
+  const wide = { maxLines: MAX_NESTED_LINES + 1 };
+  if (!ec.calls.length) page.field('your earlier calls', `none found; I searched ${ec.searched}`, 'earlier_calls.searched', wide);
+  for (const [j, c] of ec.calls.entries()) page.field(`you said, ${c.date}`, `"${c.said}" in ${c.where}`, `earlier_calls.calls[${j}]`, wide);
+  for (const c of ec.calls.filter((x) => x.reverses)) page.field('reverses', `your call of ${c.date}`, 'earlier_calls.reverses');
+}
+
 function renderPlan(d, page, opts = {}) {
   const errors = page.errors;
   const wave = planWaves(d.slices, errors);
@@ -1478,13 +1487,7 @@ function renderPlan(d, page, opts = {}) {
     errors.push('prior_work: name the earlier work this line builds on or replaces; run npm run oracle -- prior "<words>" to find it');
   }
   page.field('prior work', d.prior_work, 'prior_work');
-  // The owner's earlier calls on this line (workflow/decision-card.md §Earlier calls).
-  const ec = d.earlier_calls;
-  earlierCallDateErrors(ec, 'earlier_calls', errors);
-  const wide = { maxLines: MAX_NESTED_LINES + 1 };
-  if (!ec.calls.length) page.field('your earlier calls', `none found; I searched ${ec.searched}`, 'earlier_calls.searched', wide);
-  for (const [j, c] of ec.calls.entries()) page.field(`you said, ${c.date}`, `"${c.said}" in ${c.where}`, `earlier_calls.calls[${j}]`, wide);
-  for (const c of ec.calls.filter((x) => x.reverses)) page.field('reverses', `your call of ${c.date}`, 'earlier_calls.reverses');
+  planEarlierCalls(d.earlier_calls, page);
   for (const [key, label] of [['goal', 'goal'], ['waits_on', 'waits on'], ['unblocks', 'unblocks']]) {
     if (d[key]) page.field(label, d[key], key);
   }
