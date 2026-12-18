@@ -2099,14 +2099,9 @@ const ITEM = 'li, td, th, figure, blockquote';
  *  the label packed under it are named as one block. A word outside `scope` is never taken in. */
 export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box {
 	if (!scope) return box;
-	// The item's OWN words: a nested list's sub-bullets are items of their own, so a word whose
-	// nearest item is inside `scope` but is not `scope` stays out.
-	const own = (el: Element | undefined): boolean => {
-		if (!el || !scope.contains(el)) return false;
-		const item = el.closest(ITEM);
-		return !item || item === scope || !scope.contains(item);
-	};
-	const mine = obstacles.filter((_o, i) => own(owners[i]));
+	// Nested items count as the item's own: a kpi's label and plan line are `<li>`s nested in its
+	// number's, and the owner asked for the whole stat block. A bullet's dot never grows (`restFor`).
+	const mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));
 	let b = box;
 	for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
 		grew = false;

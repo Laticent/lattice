@@ -2482,17 +2482,17 @@ describe('growToRoom — a ring names the block, not half a word', () => {
 		expect(growToRoom(box, [{ left: 120, top: 180, width: 120, height: 24 }], [label], card, 6, 40)).toEqual(box);
 		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [label], null, 6, 40)).toEqual(box);
 	});
-	it('never takes in a nested list\'s sub-bullet: it is an item of its own', () => {
-		// Checker, #4303: "Payback slipped by two weeks" grew over both of its sub-bullets.
-		const sub = document.createElement('li');
-		const subText = document.createElement('span');
-		sub.append(subText);
+	it('takes in a kpi label that is a nested list item: the stat block is one block', () => {
+		// The kpi layout's real markup: the label and the plan line are `<li>`s nested in the
+		// number's. Checker, #4303: a rule that kept nested items out cut the label off the box.
+		const label = document.createElement('li');
+		const labelText = document.createElement('span');
+		label.append(labelText);
 		const nested = document.createElement('ul');
-		nested.append(sub);
+		nested.append(label);
 		card.append(nested);
-		const subBox = { left: 140, top: 162, width: 120, height: 24 }; // 2px under: close enough to grow
-		expect(growToRoom(box, [subBox], [subText], card, 6, 40)).toEqual(box);
-		expect(growToRoom(box, [subBox], [label], card, 6, 40)).not.toEqual(box); // the control: its own word grows
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		expect(growToRoom(box, [labelBox], [labelText], card, 6, 40)).toEqual({ left: 100, top: 100, width: 200, height: 86 });
 		nested.remove();
 	});
 });

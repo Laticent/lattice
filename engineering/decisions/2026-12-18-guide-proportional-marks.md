@@ -192,23 +192,29 @@ the code of §5 (`d44e705..190a969`). Two findings were real:
 - **A bullet's dot inked its whole line.** A marker is drawn as a `tap` because it is small, and
   `growToRoom` ran for it too: on a `ul`, the dot sits under 14 px from its words, so it took in
   the line, then each further line, then a nested list's sub-bullets (31x31 became 334x42 in the
-  exported player). Now a marker never grows, a word whose nearest item is a nested item inside
-  the scope is not the item's own, and a marker's tap hands the stage no room, so it keeps its
-  ripple (`inkRoom`). A substantial marker's ring keeps its room clamp.
+  exported player). Now a marker never grows, and a marker's tap hands the stage no room, so it
+  keeps its ripple (`inkRoom`). A substantial marker's ring keeps its room clamp. A first fix also
+  kept a nested item's words out of the growth; the checker's recheck showed that cut the kpi's
+  label off its box, because the kpi's label and plan line are `<li>`s nested in the number's. So
+  nested items still count as the item's own, and the marker rule alone stops the bullet case.
+- **What the guard does not cover.** A bullet dot's ripple still crosses its own words, exactly
+  as on `main`; the player fixture has no bullet tap. Changing it changes exported output the
+  owner has not seen, so it is logged for the owner's call
+  (`followups.d/4303-p3-guide-ink-room-edges.md`, item 4).
 - **The mutation battery proved nothing.** Vitest 5 writes `--reporter=json` to a file, not to
   stdout; the tool parsed stdout, every parse threw, and the catch counted a kill. The tool now
   reads vitest's report file, runs every suite unmutated first, and stops when a file does not
-  load. The honest run: 116 mutations, 114 killed, 2 survived. Both survivors are older ranking
+  load. The honest run: 115 mutations, 113 killed, 2 survived. Both survivors are older ranking
   rules this change does not touch (`followups.d/4303-p3-guide-ranking-mutant-survivors.md`). One
   of §5's own mutants was EQUIVALENT (`sideGaps` already finds an overlapping word beyond no
   side), so that redundant skip is gone from `roomAround`. New mutants cover the marker growth,
-  the nested item, the marker's room, the growth wiring and `paintedBox`.
+  the marker's room, the growth wiring and `paintedBox`.
 
 The README and the changeset now say that with room a tap draws a pill.
 
 ## 6. Not changed here, logged
 
 The resolver models the hand as hanging down-right of its tip while the stage centers it
-(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note. Three edges of the
-ink room the second checker read from the code, not yet seen on a slide, are in
+(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note. Four edges of the
+ink room the second checker found, one of them the bullet ripple, are in
 `followups.d/4303-p3-guide-ink-room-edges.md`.

@@ -92,8 +92,7 @@ const MUTS = [
 	['stage', '\tconst v = Math.min(side(room?.top), side(room?.bottom));', '\tconst v = side(room?.top);', 'a mark is not centered on what it names'],
 	// NOT dropping an `overlaps` skip in `roomAround`: that mutant was EQUIVALENT (`sideGaps` already finds an
 	// overlapping word beyond no side), so the skip is gone from the code instead.
-	['guide', '\tconst mine = obstacles.filter((_o, i) => own(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
-	['guide', '\t\treturn !item || item === scope || !scope.contains(item);', '\t\treturn true;', 'a ring takes in its nested sub-bullets'],
+	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
 	['guide', '\tkeepOut = marker ? keepOut : growEnclosure(', '\tkeepOut = growEnclosure(', 'a tap on a bullet dot inks its whole line'],
 	['guide', "\tkind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;", '\tbox;', 'a ring never takes in its item\'s close words'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
