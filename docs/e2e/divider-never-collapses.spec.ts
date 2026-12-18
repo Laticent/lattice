@@ -106,8 +106,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		await check(page, 'flick left', () => drag(page, 54, 2));
 		expect((await widths(page)).editor, 'a flick left leaves the editor at its minimum').toBeLessThanOrEqual(MIN + 3);
 		// Past the window's edge, where the library reads the delta as ±100% once the pointer leaves. Only "never
-		// collapsed" is asserted here: Playwright's Firefox does not deliver a mouse move outside the viewport, so there the
-		// drag ends at its last step inside it, short of the minimum.
+		// collapsed" is asserted here: in Playwright's Firefox a move past the edge arrives as a `pointerleave` and then a
+		// `pointermove` at clientX 0, so there the drag ends part way, short of the minimum.
 		await check(page, 'flick right past the edge', () => drag(page, vw + 40, 2));
 		await check(page, 'flick left past the edge', () => drag(page, -40, 2));
 	});
