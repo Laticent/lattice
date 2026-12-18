@@ -77,6 +77,16 @@ function loadMathModule() {
 }
 const mathModule = loadMathModule();
 
+// The font settle the export injects (lib/core/font-settle.js), found at run time for the same reason as the math
+// module: the nightly runs this file inside an older base tree. A tree without it waits on `document.fonts.ready`.
+const SETTLE_FONTS_SRC = (() => {
+  try {
+    return requireHere('../../lib/core/font-settle.js').SETTLE_FONTS_SRC;
+  } catch (_e) {
+    return '(fonts) => fonts.ready';
+  }
+})();
+
 const resetMathMemo = mathModule._resetMathMemo ?? (() => {});
 const mathMemoStats = mathModule._mathMemoStats ?? (() => ({ entries: 0, bytes: 0, typesets: null }));
 const HAS_MATH_MEMO = typeof mathModule._mathMemoStats === 'function';
@@ -1753,9 +1763,9 @@ async function inlineSpanTier(runs = 1) {
 // nightly's slower runners every cycle stalled, so one export arm took ~26 min instead of ~8, and perf-nightly's
 // engine-perf job ran past its 45 min limit (runs 50307881866 and 50318146841).
 //
-// The steps after `load` are `lattice.js`'s own, inlined because this file is copied into the nightly's base tree,
-// which may predate a shared helper. `load` covers every resource the page holds, the font pass is the
-// CLI's, and the graph flush draws the charts the runtime defers.
+// The steps after `load` are `lattice.js`'s own: `load` covers every resource the page holds, the font pass is the
+// shared `lib/core/font-settle.js` that the export injects too, and the graph flush draws the charts the runtime
+// defers. A draw that throws ends the wait early, and the warning below says so.
 // With these steps the 145 slides of the three export decks screenshot the same pixels as under `networkidle0`,
 // with one exception: the author-mode fit tabs (`.overflow-tab`, `.fixme-tab`: "Overflows", "Likely fix"). The
 // runtime's 800 ms backstop sweep stamps those later. They are review marks, not slide content.
@@ -1765,21 +1775,8 @@ async function inlineSpanTier(runs = 1) {
 async function loadInlinePage(page, html, label) {
   try {
     await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
-    await page.evaluate(async () => {
-      try {
-        await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
-        await document.fonts.ready;
-      } catch (_e) {
-        /* fonts API unavailable: go on with whatever loaded */
-      }
-      for (const draw of Object.values(document.__latticeGraphFlush || {})) {
-        try {
-          draw();
-        } catch (_e) {
-          /* that chart keeps its placeholder */
-        }
-      }
-    });
+    await page.evaluate(`(${SETTLE_FONTS_SRC})(document.fonts, 60000)`);
+    await page.evaluate(() => Object.values(document.__latticeGraphFlush || {}).forEach((draw) => { draw(); }));
   } catch (e) {
     console.error(`${label}: the page wait failed (${e.message}); screenshotting what laid out`);
   }
