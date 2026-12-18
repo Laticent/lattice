@@ -268,6 +268,7 @@ and needs the owner's export sign-off.
   `http(s)://tauri.localhost`, `about:`, `blob:`, `data:` and, in a debug build, the dev
   server load in the main window. Anything else on http(s) or `mailto:` goes to the default
   browser through `tauri-plugin-opener`, pinned to `~2.5` because 2.6 needs Tauri 2.12.
+  *(2026-12-18: the app moved to Tauri 2.12, and the opener to 2.7.)*
   The plugin is built with `open_js_links_on_click(false)`: its default build injects a page
   script that cancels `target=_blank` clicks and calls the plugin over IPC, which the page is
   not allowed to do, so links went nowhere (found on the Ubuntu run below).
@@ -458,7 +459,8 @@ app buildable for all of them. The CI that builds them is D3; the release workfl
   (`npm run build:mac`), so one `.dmg` serves Apple silicon and Intel.
 - **Windows (the old S4).** The WebView2 code parked on #2354 is in: browser shortcuts off
   (`AreBrowserAcceleratorKeysEnabled`), and the right-click menu trimmed to editing actions.
-  `webview2-com` 0.38 and `windows` 0.61 are the versions wry already links. The NSIS
+  `webview2-com` 0.38 and `windows` 0.61 are the versions wry already links
+  (0.39 and 0.62 since the move to Tauri 2.12 on 2026-12-18). The NSIS
   installer installs for the current user (no admin prompt); the MSI installs per machine,
   for IT departments. It compiles; it has never run. The menu keep-list uses WebView2's item
   names as #2354 found them, and a spelling suggestion may carry another name: the first
