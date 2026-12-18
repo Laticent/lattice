@@ -30,7 +30,7 @@ A 59-slide answer to the question "have you considered writing things down"
 
 ---
 
-<!-- @meta{layout=divider, class=light, footer="Section 1 opener, centered · divider light"} -->
+<!-- @meta{layout=divider, footer="Section 1 opener · divider"} -->
 
 
 `Section 01 · Why This Exists`

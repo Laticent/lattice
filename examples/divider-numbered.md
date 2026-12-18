@@ -66,7 +66,7 @@ meta: "numbered · the divider section mark"
 
 `divider light numbered`
 
-## The light divider continues the same count.
+## The light divider is a waypoint, so it takes no number.
 
 ---
 
@@ -147,7 +147,7 @@ A centered block grows both ways, so at four lines the heading climbed into the 
 Three counters used to run in parallel — `divider`, `divider light` and `closing` each restarting at 01. A closing that announces itself as section 01 is a number telling the room nothing.
 
 - One series
-  - `divider` and `divider light` share `lat-divider`, so mixing them never restarts the count.
+  - Only a divider that opens a section counts. `divider light` is a waypoint inside one, so it takes no number and the series skips it.
 - No bookends
   - `closing` and `title` do not take the modifier. A bookend is not a section.
 - The chrome steps aside

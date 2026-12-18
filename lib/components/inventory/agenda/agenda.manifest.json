@@ -45,7 +45,7 @@
   ],
   "searchTerms": ["outline", "contents", "schedule", "topics", "plan for today", "course", "lesson", "class"],
   "description": "Auto-numbered table of contents for the deck.",
-  "purpose": "Use as the second slide of any multi-section deck. Numbers are generated; authors just write the section titles. Leave the list out and it fills itself: one item per `divider` slide, named by its heading, and an agenda repeated inside a section marks that section with `progress-N`. Three styles, each with its own job — the default `contents` (a contents page with optional page references), `circles` (a track of stops) and `checks` (done, here, ahead) — all compose with the `progress-N` 'you are here' modifier.",
+  "purpose": "Use as the second slide of any multi-section deck. Numbers are generated; authors just write the section titles. Leave the list out and it fills itself: one item per section `divider`, named by its heading (a `divider light` is a waypoint inside a section, not an item), and an agenda repeated inside a section marks that section with `progress-N`. Three styles, each with its own job — the default `contents` (a contents page with optional page references), `circles` (a track of stops) and `checks` (done, here, ahead) — all compose with the `progress-N` 'you are here' modifier.",
   "variants": [
     "progress-1",
     "progress-2",
@@ -111,7 +111,7 @@
     },
     {
       "title": "Let the dividers write it",
-      "body": "Write the agenda as a heading with no list and it fills itself: one numbered item per `divider` slide, named by the divider's heading (its closing period dropped), each with the page its section starts on. Placed inside a section, the same empty agenda also gets that section's `progress-N`. Front-matter `agenda:` sets the deck's style and turns the page numbers off (`agenda: circles no-pages`). Any list you write wins, so a hand-written agenda is never touched. With fewer than two dividers there is nothing to fill from, and `lattice lint` warns (`agenda-empty`)."
+      "body": "Write the agenda as a heading with no list and it fills itself: one numbered item per section `divider` (not `divider light`), named by the divider's heading (its closing period dropped), each with the page its section starts on. Placed inside a section, the same empty agenda also gets that section's `progress-N`. Front-matter `agenda:` sets the deck's style and turns the page numbers off (`agenda: circles no-pages`). Any list you write wins, so a hand-written agenda is never touched. With fewer than two dividers there is nothing to fill from, and `lattice lint` warns (`agenda-empty`)."
     },
     {
       "title": "Reuse with progress variants",

@@ -793,6 +793,13 @@ describe('an ambiguous divider count falls back to the deck render', () => {
 		expect((await rendered(deck)).source).toBe(deck);
 	});
 
+	it('takes the SLICE for a deck whose only divider is light: it opens no section, and zero is an exact count', async () => {
+		const deck = REAL.replace('@meta{layout=divider}', '@meta{layout=divider, class=light}');
+		const out = await rendered(deck);
+		expect(out.source).toBe('THE SLICE');
+		expect(out.page?.deckSection).toBeUndefined();
+	});
+
 	it('still takes the SLICE for an unambiguous divider deck — the optimization survives', async () => {
 		const out = await rendered(REAL);
 		expect(out.source).toBe('THE SLICE');

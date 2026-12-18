@@ -1149,7 +1149,7 @@ proxy for line count, so wide-set text can clip without it firing).
 
 ```markdown
 <!-- @meta{divider, class=numbered} -->       → stamps "01", then "02", …
-<!-- @meta{divider, class=light numbered} --> → same series, no restart
+<!-- @meta{divider, class=light numbered} --> → no numeral: a light divider opens no section, so the series skips it
 ```
 
 The number is stamped as `data-lat-section` by `lib/core/section-index.js` and read

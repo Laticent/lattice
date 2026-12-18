@@ -110,6 +110,8 @@ function roleOf(comp, idx, total, chunk, bucketOf) {
   if (idx === 0) return 'open';
   const lastish = idx === total - 1;
   if (comp === 'closing' || /\b(thank you|questions|q&a|in summary)\b/i.test(chunk)) return 'close';
+  // A ROLE for pacing, not a section count: a `divider light` opens no section (lib/core/section-boundary.mjs), but it is
+  // still a short hinge to speak over, so it keeps this role and its dwell.
   if (comp === 'divider') return 'section';
   if (comp === 'decision') return 'decision';
   if (comp === 'big-number' || comp === 'kpi' || comp === 'stats') return 'data';

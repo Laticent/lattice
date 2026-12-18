@@ -108,7 +108,7 @@
     },
     {
       "variant": "numbered",
-      "useWhen": "The audience needs to know which section they are in — a long, multi-part deck where a running count belongs on the slide itself. `divider` and `divider light` share one series, so mixing them does not restart it."
+      "useWhen": "The audience needs to know which section they are in — a long, multi-part deck where a running count belongs on the slide itself. Only a dark divider opens a section, so only it takes a number: `divider light` is a waypoint inside a section, opens none and prints no numeral, and the series skips it."
     },
     {
       "variant": "light",

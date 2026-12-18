@@ -76,6 +76,9 @@ The first cut of PR #3056 drew the chrome rail on dividers, and the frame-identi
 - **The section number counts every divider.** `section-index.js` used to count only `divider numbered` slides, so a
   deck mixing plain and numbered dividers printed `01` on its third section while the rail lit the third mark and the
   topic eyebrow said `Section 3`. One section number now: every divider advances it, a numbered one shows it.
+  *Amended 2026-12-18:* every divider **that opens a section** advances it. A `divider light` opens none (the deck facts
+  note `2026-12-12-lente-deck-facts.md` §8 question 2), so the rail, the marker, the agenda and the number all skip it,
+  through one rule, `lib/core/section-boundary.mjs`.
 - **`progress-rail: on|off` stamps the register's own tokens** (`progress-rail-on` / `progress-rail-off`), never the
   switch's `with-progress` / `no-progress`. Sharing a token let a deck's `progress-rail-on`, arriving before a deck-wide
   `class: no-progress` in the VS Code preview, evict it as if it were the slide's own word

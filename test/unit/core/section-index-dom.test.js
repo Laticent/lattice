@@ -45,19 +45,27 @@ describe('section-index applyToDom', () => {
 });
 
 // A deck that mixes plain and numbered dividers: the numeral is the section's place in the deck,
-// the same number the section rail lights and the divider's marker prints, so EVERY divider
-// advances it. Counting only numbered ones printed `01` on the third section.
-describe('section-index — every divider advances the series', () => {
+// the same number the section rail lights and the divider's marker prints, so EVERY divider that
+// opens a section advances it. Counting only numbered ones printed `01` on the third section.
+// A `divider light` opens none (deck facts §8 q2), so it neither advances the series nor takes a number.
+describe('section-index — every divider that opens a section advances the series', () => {
   const { applyToHtml } = require('../../../lib/core/section-index');
   const sec = (c, i) => `<section class="${c}" data-lattice-slide="x">${i}</section>`;
-  const html = sec('divider', '<h2>A</h2>') + sec('content', '<h2>x</h2>') + sec('divider light', '<h2>B</h2>')
-    + sec('divider numbered', '<h2>C</h2>');
-  test('both arms number the third section 03, and stamp only the numbered divider', () => {
+  const html = sec('divider', '<h2>A</h2>') + sec('content', '<h2>x</h2>') + sec('divider', '<h2>B</h2>')
+    + sec('divider light numbered', '<h2>Zoom</h2>') + sec('divider numbered', '<h2>C</h2>');
+  test('both arms number the third section 03, skip the light one, and stamp only the numbered section', () => {
     const out = applyToHtml(html);
     assert.equal((out.match(new RegExp(SECTION_INDEX_ATTR, 'g')) || []).length, 1);
     assert.match(out, new RegExp(`<h2 ${SECTION_INDEX_ATTR}="03">C`));
     const d = new JSDOM(`<body>${html}</body>`).window.document;
     applyToDom(d);
     assert.deepEqual([...d.querySelectorAll(`[${SECTION_INDEX_ATTR}]`)].map((h) => h.getAttribute(SECTION_INDEX_ATTR)), ['03']);
+  });
+  test('a stale stamp on a light numbered divider comes off in both arms', () => {
+    const stale = html.replace('<h2>Zoom</h2>', `<h2 ${SECTION_INDEX_ATTR}="03">Zoom</h2>`);
+    assert.doesNotMatch(applyToHtml(stale), new RegExp(`${SECTION_INDEX_ATTR}="03">Zoom`));
+    const d = new JSDOM(`<body>${stale}</body>`).window.document;
+    applyToDom(d);
+    assert.deepEqual([...d.querySelectorAll(`[${SECTION_INDEX_ATTR}]`)].map((h) => h.textContent), ['C']);
   });
 });
