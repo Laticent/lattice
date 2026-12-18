@@ -11,9 +11,9 @@ tags:
 line: link-color-token
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:29:56Z
+updated: 2026-12-18T22:31:06Z
 budget: 1 agent run (Opus)
-goal: every palette carries hand-picked, on-brand --link and --link-visited, light and dark, signed off by the owner
+goal: hand-picked, on-brand link colors in every palette
 waits_on: owner sign-off on the renders page
 unblocks: "#4338 (pane reference links), harden's PDF sign-off"
 ---
@@ -32,9 +32,9 @@ None. The owner answered the tuning question with 6c19ff34: hand-pick every pale
 
 ## Next steps, in order
 1. **P1 · Hand-pick the links per palette**
-   - why: owner event 6c19ff34. The current values came out of a search, not a choice.
+   - why: owner event 6c19ff34 asks for chosen colors
    - where: themes/*/*.css (`--link`, `--link-visited`)
-   - done when: each palette's links are chosen by eye against its accent and status colors, and they pass the rule
+   - done when: every palette passes the rule, chosen by eye
    - evidence: the renders page in context
    - verify: `node --test test/unit/palette/link-ink-aa.test.js`
 2. **P1 · Gate exactly the owner's rule**
@@ -46,13 +46,13 @@ None. The owner answered the tuning question with 6c19ff34: hand-pick every pale
 3. **P1 · Renders page v4**
    - why: the owner wants to judge "on brand" by eye
    - where: the scratchpad linkstates page
-   - done when: each palette's links sit in context (body text, a list, a table cell) beside the accent and status swatches, with the hue offset, ΔE per status color and contrast listed
+   - done when: links in context beside accent and status, with numbers
    - evidence: the artifact
    - verify: look at 1440, 820 and 390 px
 4. **P2 · After sign-off**
    - why: ready to merge
    - where: #4345
-   - done when: css-gate is run, the PR is marked ready, CI is green, and the card is posted
+   - done when: css-gate, CI green, card posted
    - evidence: the card
    - verify: `npm run queue:precheck`
 
