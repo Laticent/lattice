@@ -143,7 +143,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer=split-panel pullquote} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer=split-panel pullquote, title=split-panel pullquote · the seam holds} -->
 
 
 > A split page should look like the slide it came from, one element at a time.

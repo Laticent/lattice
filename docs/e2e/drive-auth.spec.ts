@@ -1,6 +1,7 @@
 import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import { GOOGLE_CLIENT_ID } from '../src/lib/drive-auth/config';
 import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
+import { DRIVE_FILE, type Google, PHOTO_LINK, stubGoogle } from './drive-fixture';
 import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 
 // SIGN-IN TO GOOGLE DRIVE, ON THE REAL STUDIO (slice 5 of engineering/decisions/2026-11-22-local-first-drive-storage.md:
@@ -15,43 +16,7 @@ import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 // at Google and deletes what was kept. A real Google sign-in is UNVERIFIED (HARD RULE #23) until the owner runs one.
 // `webkit-phone` is Linux WebKit at a phone's size, NOT iOS. Every wait is on a signal, never a duration (#32).
 
-const DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
 const CLIENT = GOOGLE_CLIENT_ID;
-const PHOTO_LINK = 'https://lh3.googleusercontent.com/a/e2e-photo=s64';
-// A valid 2x2 PNG (checked CRCs: WebKit paints a corrupt one transparent), so the chip's <img> shows a photo.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGPYEsypJS/CAMRAFgAVhgLbF/d9zQAAAABJRU5ErkJggg==', 'base64');
-
-// The stub Google Identity Services: the token client asks this spec for a fake Drive token through a Playwright binding.
-// Not a fetch: the Studio's CSP keeps connect-src strict (#4042), and the real GIS hands its token back from its popup
-// window, never from a request the page makes, so a page fetch here would test something the product never does.
-const GIS_STUB = `window.google = { accounts: { oauth2: { initTokenClient(cfg) { return { requestAccessToken(o) {
-	window.__e2eGisToken({ prompt: (o && o.prompt) || '', hint: (o && o.login_hint) || '', client: cfg.client_id, scope: cfg.scope })
-		.then((j) => j.error_type ? cfg.error_callback && cfg.error_callback({ type: j.error_type }) : cfg.callback(j));
-} }; } } } };`;
-
-type Google = { account: string; asks: Array<{ prompt: string; hint: string; client: string; scope: string }>; issued: string[]; revoked: string[]; gisLoads: number };
-
-async function stubGoogle(ctx: BrowserContext, drive: FakeDrive, g: Google = { account: 'me', asks: [], issued: [], revoked: [], gisLoads: 0 }): Promise<Google> {
-	await ctx.route('https://accounts.google.com/gsi/client', (r) => {
-		g.gisLoads++;
-		return r.fulfill({ status: 200, contentType: 'text/javascript', body: GIS_STUB });
-	});
-	await ctx.exposeBinding('__e2eGisToken', (_source, ask: Google['asks'][number]) => {
-		g.asks.push({ prompt: ask.prompt, hint: ask.hint, client: ask.client, scope: ask.scope });
-		const token = drive.token(g.account);
-		g.issued.push(token);
-		return { access_token: token, expires_in: 3599, scope: DRIVE_FILE, token_type: 'Bearer' };
-	});
-	await ctx.route('https://oauth2.googleapis.com/revoke', (r) => {
-		const token = new URLSearchParams(r.request().postData() ?? '').get('token') ?? '';
-		g.revoked.push(token);
-		drive.revoke(token);
-		return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' });
-	});
-	await ctx.route('https://lh3.googleusercontent.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG }));
-	await drive.device('a').route(ctx);
-	return g;
-}
 
 async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 	const drive = fakeDrive();
@@ -157,15 +122,16 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		for (const t of google.issued) expect(stored).not.toContain(t);
 		await chip(page).click();
 		await expect(page.locator('[data-drive-name]')).toHaveText('Ada Lovelace');
-		await expect(page.locator('[data-drive-status]')).toHaveText('Connected to Google Drive');
+		// Connected, sync (slice 6) runs against the fake Drive, and the line says what it found (drive-sync.spec.ts).
+		await expect(page.locator('[data-drive-status]')).toHaveText('Synced to Google Drive');
 		expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain('@example.test');
 		await page.screenshot({ path: testInfo.outputPath('drive-chip-menu.png') });
 	});
 
-	test('the quiet pause: a reload starts paused, the chip’s tap renews with the login hint, and a different account asks first', async ({ page: first }, testInfo) => {
+	test('the quiet pause: a reload starts paused, and the chip’s tap renews with the login hint', async ({ page: first }, testInfo) => {
 		const { drive, google } = await setup(first);
 		await connect(first);
-		let page = await reopen(first, drive, google, testInfo);
+		const page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
 		// Opening the Library loads Google's script for the tap, and opens no window.
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
@@ -181,11 +147,18 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await chip(page).click();
 		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
 		expect(google.asks.at(-1)).toMatchObject({ prompt: '', hint: 'me@example.test' });
-		await page.keyboard.press('Escape');
+	});
 
-		// Google signs in someone else: nothing is replaced until the person picks.
-		page = await reopen(page, drive, google, testInfo);
+	// Its own test, not the tail of the quiet pause: that one booted the Studio three times in one 60 s budget, which Linux
+	// WebKit missed every time with six workers on a 4-core runner (2026-12-13; main 116ac37 failed 6 of 6). Two boots,
+	// like every other test here.
+	test('a different account asks first: nothing is replaced until the person picks (ruling 10)', async ({ page: first }, testInfo) => {
+		const { drive, google } = await setup(first);
+		await connect(first);
+		// Google signs in someone else on the next renewal: nothing is replaced until the person picks.
+		const page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
+		await expect(chip(page)).toHaveAttribute('data-drive-phase', 'paused');
 		google.account = 'other';
 		await chip(page).click();
 		const ask = page.locator('[data-drive-mismatch]');

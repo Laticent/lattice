@@ -18,7 +18,7 @@ import * as React from 'react';
 import { SlideMenuButton, type StripActions, type StripSlide, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
@@ -58,7 +58,8 @@ export interface SlideRailProps {
 	/** People on each chunk (full-deck index), for the Live presence dots. */
 	liveBySlide: ReadonlyMap<number, readonly RailPerson[]>;
 	/** `key` is true for an arrow, Home or End on the strip, which must not take keyboard focus away from it. */
-	onPick: (unitIndex: number, section: number, via?: { key: boolean }) => void;
+	/** A pick names the slide by its Lente id, never its position: an id still names the same slide after an edit. */
+	onPick: (unit: UnitId, section: number, via?: { key: boolean }) => void;
 	/** The slide menu and its doors (components/studio/strip-actions), on the full view only; absent, the strip only navigates. */
 	actions?: StripActions;
 	/** An empty deck's one tile, "+ Add your first slide", where the strip edits. */
@@ -87,7 +88,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				const title = cached(titleLabels, text, slideTitle);
 				const cls = deckClasses[flatPart(index, c, k)] ?? cached(classLabels, text, slideClass);
 				const label = readLabels ? title || `Slide ${n}` : cls;
-				// A hidden slide (`<!-- hide -->`) keeps its place in the strip, the editor's order, and says it is hidden: the
+				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).
@@ -199,7 +200,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		const p = pills[Math.max(0, Math.min(pills.length - 1, to))];
 		if (p.flat === flat) return;
 		keyNav.current = true;
-		onPick(p.unit, p.section, { key: true });
+		onPick(index.units[p.unit].id, p.section, { key: true });
 	};
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the focused slide is the trigger; the body reads the DOM.
 	React.useLayoutEffect(() => {
@@ -227,7 +228,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 					<button
 						type="button"
 						data-unit={i}
-						onClick={() => onPick(p.unit, p.section)}
+						onClick={() => onPick(index.units[p.unit].id, p.section)}
 						aria-current={on}
 						aria-label={p.aria}
 						tabIndex={p.flat === tabStop ? 0 : -1}

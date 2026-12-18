@@ -8,7 +8,7 @@ export function setSubsetWasm(bytes) {
 }
 export const promises = {
 	async readFile() {
-		if (!wasm) throw new Error('player subset: call setSubsetWasm() with hb-subset.wasm first');
+		if (!wasm) throw new Error('player subset: call setSubsetWasm() with harfbuzz-subset.wasm first');
 		return wasm;
 	},
 };

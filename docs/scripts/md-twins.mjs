@@ -43,7 +43,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
 
 // Interface, not content. Matched against the parsed page, then removed before conversion.
-const DROP = [
+export const DROP = [
 	'script',
 	'style',
 	'noscript',
@@ -260,7 +260,7 @@ export function withTwinLink(html, href) {
 	return clean.replace('</head>', `${tag}</head>`);
 }
 
-function routes(dist) {
+export function routes(dist) {
 	const out = [];
 	(function walk(dir) {
 		for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

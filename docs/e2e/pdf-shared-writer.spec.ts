@@ -51,6 +51,8 @@ test('Share → PDF writes real, tagged text and vector charts over one photo pe
 	expect(doc.getPageCount()).toBe(4);
 	// Made by the shared writer, not a photo lane that stepped in after a silent failure.
 	expect(doc.getProducer()).toContain('pdf-compose');
+	// A deck with no `author:` names nobody (the Studio wrote "Lattice Studio" here before the deck could name one).
+	expect(doc.getAuthor()).toBeUndefined();
 	// Tagged, as Chrome's printed PDF is.
 	expect(doc.catalog.lookup(PDFName.of('MarkInfo'), PDFDict).get(PDFName.of('Marked'))?.toString()).toBe('true');
 	expect(doc.catalog.get(PDFName.of('StructTreeRoot'))).toBeTruthy();
@@ -80,6 +82,15 @@ test('Share → PDF writes real, tagged text and vector charts over one photo pe
 	const svg = test.info().outputPath('shared-writer.svg');
 	execFileSync('pdftocairo', ['-svg', '-f', '4', '-l', '4', file, svg]);
 	expect((readFileSync(svg, 'utf8').match(/<path /g) || []).length).toBeGreaterThan(3);
+});
+
+// The deck's `author:` reaches the Studio's PDF as /Author, read as the CLI reads it (lib/core/deck-author.js).
+test('Share → PDF carries the deck’s author: as the PDF Author', async ({ page }) => {
+	await gotoStudio(page);
+	await setEditorContent(page, `---\nauthor: "Ada  Lovelace"\n---\n\n${DECK}`);
+	await expect(railButtons(page)).toHaveCount(4);
+	const doc = await PDFDocument.load(await exportPdf(page), { updateMetadata: false });
+	expect(doc.getAuthor()).toBe('Ada Lovelace');
 });
 
 test('Share → PDF keeps the deck’s own section box-shadow (the tone rail), as the CLI does', async ({ page }) => {

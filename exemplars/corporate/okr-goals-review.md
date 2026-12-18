@@ -85,7 +85,7 @@ Tideline set three objectives for Q2: grow the buyer base, deepen marketplace tr
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The root of the liquidity miss} -->
 <!-- tier: standard -->
 
 `The root of the liquidity miss`

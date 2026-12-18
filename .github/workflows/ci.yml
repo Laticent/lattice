@@ -115,6 +115,15 @@ permissions:
 #   studio-smoke           89   342s   364s   829s    15m     1.1x  <-- thin (cap raised to 20m on 2026-10-22, see below)
 #   ci                     99     5s     7s    11s     5m    27.3x
 #
+#   studio-smoke-phone (split from studio-smoke 2026-12-15, owner's call): not in the sample above. Cap 20m is
+#     ~2.8x a slow run's estimate of ~7 min, from studio-smoke's measured steps on the slowest runner seen (run
+#     49558982853): setup ~30 s, root npm ci 86 s, docs npm ci 15 s, Chromium 4 s, WebKit 21 s, build 149 s, search
+#     index ~5 s, 11 phone tests 92 s. Re-derive it from real PR runs.
+#
+#   studio-journeys (added 2026-12-14, studio-watch PR2): merge queue only, not in the sample above. Cap 15m is
+#     ~2x an estimate of ~7 min: ~3 min of install and build (studio-smoke's measured steps) and ~4 min of tests
+#     (20 journey tests + 12 invariant runs on 2 workers, timed locally). Re-derive it from real queue runs.
+#
 #   player-webkit (added 2026-09-29, PR #2494): not in the sample above. Cap 12m is
 #     ~3.4x an estimate of ~3.5 min, built from measured parts rather than a run:
 #     webkit-baselines-nightly's install steps on this runner (npm ci 22s, docs
@@ -305,6 +314,13 @@ jobs:
               # The exemplar decks are staged into the docs build; keep an
               # exemplars-only change re-running the docs job.
               - 'exemplars/**'
+              # The core builders write the Studio's bundled cores (docs/src/playground/*.generated.js). A
+              # builder-only change reshapes those chunks, so it re-runs docs-build, docs-test and
+              # studio-smoke (#4195 skipped all three).
+              - 'tools/build-*-core.js'
+              - 'tools/lib/share-esm.js'
+              - 'tools/lib/lastra-closure.js'
+              - 'tools/prepare.js'
               - '.github/workflows/ci.yml'
             # The exported player's no-JS controls, re-run in WebKit (`player-webkit`).
             # Keep this list in step with the `mq` step's pattern above.
@@ -355,6 +371,12 @@ jobs:
         # errors (card-style inline-title, ordered-list bold) and warnings
         # (unknown _class tokens) fail.
         run: npm run lint:deck:all
+      # The quality ratchet: duplication, complexity, import cycles, hub modules and dead code, globally and per area
+      # (lib, tools, the Studio, the docs site, tests), against test/quality/baseline.json. A number may only go down.
+      # The owner's call, 2026-12-13 (command center event 58e30cb3): a step here, not a hook, so no push skips it.
+      # engineering/quality-assessment.md has the rules and how to lower the baseline.
+      - name: Quality ratchet
+        run: npm run quality:check
       # ── Artifact freshness — ALWAYS runs, on EVERY PR ──────────────────────
       # build:check regenerates EVERY committed generated artifact (spec docs, component
       # docs, catalogs) and byte-diffs, and runs the SOURCE validators of the three
@@ -1205,7 +1227,8 @@ jobs:
   # gating tier and only break specs overnight (#780). This runs just the tiny
   # `@smoke` subset (shell paints · Inspector opens + writes front-matter · both
   # panels no-overflow) on the PR path, so that class of drift fails FAST instead
-  # of next-morning-on-main.
+  # of next-morning-on-main. The `@phone-smoke` subset on `webkit-phone` runs
+  # beside it in `studio-smoke-phone` (owner, 2026-12-15; see that job).
   #
   # ADVISORY, deliberately: this job is ABSENT from the required `ci` gate's `needs`
   # (like `golden-diff`), so a red here reports but does NOT block merge or jam the
@@ -1274,7 +1297,7 @@ jobs:
         run: npx playwright install chromium
         working-directory: docs
       # BUILD IN ITS OWN STEP, LOG VISIBLE (owner's call, 2026-12-06). playwright.config.ts's webServer used to build
-      # here with `stdout: 'ignore'`, so when run 47620208027 served an empty pagefind-entry.json nobody could tell a
+      # here with `stdout: 'ignore'`, so when run 47620208027 served an empty search index nobody could tell a
       # site that built an empty index from one that served it empty. NOT the production document: `build:e2e` skips
       # the two post-build steps that rewrite every page's head (modulepreload injection, stylesheet hoisting); see
       # that config's webServer note and #2134.
@@ -1304,6 +1327,150 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: studio-smoke-${{ github.run_id }}
+          path: |
+            docs/playwright-report/**
+            docs/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ── Studio E2E phone smoke (ADVISORY) — the @phone-smoke subset on WebKit at an iPhone's size ──
+  # Split from `studio-smoke` on the owner's call (2026-12-15, "Split into two jobs"): the phone step had grown from 5
+  # tests to 11 and the one job reached 18.3 min of its 20 on a slow runner. In its own job the phone run starts as soon
+  # as `changes` does, so it adds no wall time to a PR, and each job keeps its own margin. Setup, triggers and the
+  # advisory status are studio-smoke's; see that job's notes. The site build still needs Chromium (the bake scripts).
+  studio-smoke-phone:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04 # pinned for studio-smoke's reason
+    timeout-minutes: 20 # ~2.8x a slow run of ~7 min; the derivation is in this file's header (studio-smoke-phone)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+      - name: Install root deps (for lib/core's markdown-it import)
+        run: npm ci
+        timeout-minutes: 10
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - name: Install docs deps
+        run: npm ci
+        timeout-minutes: 10
+        working-directory: docs
+      - name: Cache the Playwright browser
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      - name: Install Playwright browser (pinned to @playwright/test)
+        run: npx playwright install chromium
+        working-directory: docs
+      # WebKit from GitHub's cache (`apt-cache-warm.yml` keeps its `webkit` row warm on main), never Ubuntu's mirror.
+      # The 3-minute bound fails this step on a cache miss instead of letting a slow mirror reach the job's cap.
+      - name: Install Playwright WebKit, from the cache
+        timeout-minutes: 3
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: Build the docs site for e2e
+        run: npm run build:e2e
+        timeout-minutes: 5
+        working-directory: docs
+      - name: Check the search index built whole
+        run: npm run check:search-index
+        working-directory: docs
+      - name: Run Studio E2E @phone-smoke subset (WebKit, phone)
+        run: npm run test:e2e:smoke:phone -- --retries=0
+        timeout-minutes: 4
+        working-directory: docs
+        env:
+          CI: 'true'
+          E2E_RECORD: 'off'
+          E2E_PREBUILT: '1'
+      - name: Upload Playwright report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-smoke-phone-${{ github.run_id }}
+          path: |
+            docs/playwright-report/**
+            docs/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ── Studio journeys + invariants (BLOCKING, merge queue only) ──
+  # The 13 core journeys (one or two tests each, tagged `@journey-<n>`, numbered as in the studio-watch journey list,
+  # docs/e2e-live/journeys.ts) and the "typed text is never lost" invariants
+  # (docs/e2e/typed-text-invariant.spec.ts), on every merge-queue group. The owner chose this (studio-watch plan,
+  # 2026-12-14): a PR that breaks a journey or loses typed text never reaches main, where #4209 once landed with CI green.
+  # Merge queue ONLY: the PR side already has `studio-smoke` (advisory), and the queue tests the exact tree that merges.
+  # BLOCKING: listed in `ci`'s needs below. An advisory job in the queue reaches no one (studio-smoke's note).
+  # Budget about 6-8 min: ~3 min of install and build, then ~4 min of tests on 2 workers (desktop Chromium for the
+  # journeys, plus WebKit at a phone's size for the invariants and the tests tagged for it). `--retries=0`, as #34 asks.
+  studio-journeys:
+    needs: changes
+    if: github.event_name == 'merge_group'
+    # Pinned to ubuntu-24.04 for the reason studio-smoke gives (Playwright 1.56.1 cannot install browsers on 26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+      # Root deps: the Studio imports lib/core, which needs ROOT node_modules, and `npm ci` builds the root dist/
+      # through `prepare` (studio-smoke's note).
+      - name: Install root deps
+        run: npm ci
+        timeout-minutes: 10
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - name: Install docs deps
+        run: npm ci
+        timeout-minutes: 10
+        working-directory: docs
+      # CHROMIUM AS studio-smoke GETS IT: restore-only, from the entry apt-cache-warm.yml keeps on main, so a queue run
+      # never saves under its throwaway queue ref (#3656); the image carries Chrome's libraries, so a miss only downloads.
+      # The playwright-browsers action saves on a miss, and its `chromium` entry missed on this PR's first run.
+      - name: Cache the Playwright browser
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      - name: Install Playwright Chromium (pinned to @playwright/test)
+        run: npx playwright install chromium
+        working-directory: docs
+      # WEBKIT from the action, as studio-smoke-phone does: its `webkit` row is warm on main (a hit here).
+      - name: Install Playwright WebKit, from the cache
+        timeout-minutes: 3
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: Build the docs site for e2e
+        run: npm run build:e2e
+        timeout-minutes: 5
+        working-directory: docs
+      - name: Run the core journeys and the invariants
+        run: npx playwright test --project=desktop --project=webkit-phone --grep @journey- --retries=0
+        timeout-minutes: 8
+        working-directory: docs
+        env:
+          CI: 'true'
+          E2E_RECORD: 'off'
+          E2E_PREBUILT: '1'
+      - name: Upload Playwright report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-journeys-${{ github.run_id }}
           path: |
             docs/playwright-report/**
             docs/test-results/**
@@ -1404,15 +1571,66 @@ jobs:
   # passes when lint succeeds and the test tiers either passed or were
   # skipped (docs-only) — so conditional jobs never leave a PR stuck on a
   # "pending" required check.
-  # NOTE: `golden-diff` and `studio-smoke` are intentionally ABSENT from needs/the
-  # failure loop — both are advisory (see their job comments). They still run and
+  # NOTE: `golden-diff`, `studio-smoke` and `studio-smoke-phone` are intentionally ABSENT from needs/the
+  # failure loop — all three are advisory (see their job comments). They still run and
   # report; they just don't gate. Visual correctness gates via the semantic-invariant
   # suite in `integration`; `studio-smoke` promotes into `needs` only after a nightly
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.
+  # `studio-journeys` IS in needs, on the owner's call (studio-watch plan, 2026-12-14): the queue's journeys and
+  # typed-text invariants block a merge. It runs in the merge queue only, so it reads `skipped` on a PR run.
+  # BLOCKING: listed in `ci`'s needs below. GitHub closes a same-repo issue OR PR that a closing keyword
+  # names, from the PR body or a squashed commit message; the merge of #4241 closed the open PR #4137 that
+  # way. pr-closing-keywords.yml warns early on the PR; this job blocks, in the queue only, because the
+  # queue is where the gate decides a merge and it reads the body as it is now, after any late edit
+  # (ci.yml does not run on `edited`). Owner, 2026-12-15, "Block merges". Logic and tests:
+  # .github/scripts/closing-keywords.js, test/unit/tools/closing-keywords.test.js.
+  closing-keywords:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read # one issues.get per bound number
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4 # for .github/scripts/*.js
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { mergeClosingRefs, openPrRefs, queuePrNumber } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/closing-keywords.js`);
+            const ref = context.payload.merge_group.head_ref;
+            const number = queuePrNumber(ref);
+            if (!number) {
+              core.setFailed(`could not read the PR number from the queue ref ${ref}, so its closing keywords are unchecked`);
+              return;
+            }
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            const commits = (await github.paginate(github.rest.pulls.listCommits, {
+              ...context.repo, pull_number: number, per_page: 100,
+            })).map((c) => c.commit.message);
+            const refs = mergeClosingRefs({ body: pr.body, title: pr.title, commits, ...context.repo, self: number });
+            const hits = await openPrRefs(refs, async (n) => {
+              try {
+                const { data } = await github.rest.issues.get({ ...context.repo, issue_number: n });
+                return { isPr: Boolean(data.pull_request), state: data.state };
+              } catch (e) {
+                if (e.status === 404 || e.status === 410) return null;
+                throw e;
+              }
+            });
+            if (hits.length) {
+              core.setFailed(`#${number}: a closing keyword names open PR(s) ${hits.map((h) => `#${h.number} (in ${h.where})`).join(', ')}; ` +
+                'merging would close them. Drop the keyword (write "see" or "after") or the # before the number, then re-queue.');
+              return;
+            }
+            core.info(`#${number}: no closing keyword names an open PR (${refs.length} bound number(s) checked).`);
+
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit]
+    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit, studio-journeys, closing-keywords]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1425,7 +1643,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }} studio-journeys=${{ needs.studio-journeys.result }} closing-keywords=${{ needs.closing-keywords.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1523,7 +1741,9 @@ jobs:
           tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
-                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
+                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}" \
+                 "studio-journeys=${{ needs.studio-journeys.result }}" \
+                 "closing-keywords=${{ needs.closing-keywords.result }}")
           # FAILURES FIRST, then cancellations. When a failing leg cancels its siblings (fail-fast, on in the
           # merge queue), a tier cut off by that cancel can read `cancelled` beside the one that failed. Checked in one fixed order, the gate would blame whichever
           # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
@@ -1539,9 +1759,10 @@ jobs:
           # place it can run at all. There, `code` is forced true and nothing may skip it: a skipped
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
           if [ "${{ github.event_name }}" = "merge_group" ]; then
-            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}"; do
+            # The journeys and invariants run in the queue only too (studio-watch, 2026-12-14): a skip there drops them.
+            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" "studio-journeys=${{ needs.studio-journeys.result }}" "closing-keywords=${{ needs.closing-keywords.result }}"; do
               if [ "${leg#*=}" = "skipped" ]; then
-                echo "::error::${leg%%=*} was skipped in the merge queue, the only place the render tier runs"
+                echo "::error::${leg%%=*} was skipped in the merge queue, the only place it runs"
                 exit 1
               fi
             done

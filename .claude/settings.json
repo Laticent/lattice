@@ -24,6 +24,9 @@
       "Bash(npm run pr:ready*)",
       "Bash(npm run baton -- take * --relay *)",
       "Bash(npm run baton -- take *)",
+      "Bash(npm run -s baton -- take *)",
+      "Bash(npm run -s pr:park*)",
+      "Bash(npm run -s pr:ready*)",
       "Bash(npm test*)",
       "Bash(npm run test:*)",
       "Bash(npm run build*)",
@@ -47,7 +50,8 @@
       "mcp__github__create_pull_request"
     ],
     "ask": [
-      "Bash(npm run baton -- take *--override*)"
+      "Bash(npm run baton -- take *--override*)",
+      "Bash(npm run -s baton -- take *--override*)"
     ]
   },
   "hooks": {
@@ -76,6 +80,16 @@
           {
             "type": "command",
             "command": "t=$(cd \"$(mktemp -d)\" && pwd -P) || exit 2; git -C \"$CLAUDE_PROJECT_DIR\" show refs/remotes/origin/main:.claude/hooks/owner-merge-gate.mjs > \"$t/g.mjs\" 2>/dev/null && [ -s \"$t/g.mjs\" ] || { rm -rf \"$t\"; echo 'owner-merge-gate: could not read the gate from origin/main, so it refuses (git fetch origin +refs/heads/main:refs/remotes/origin/main)' >&2; exit 2; }; OWNER_GATE_ROOT=\"$CLAUDE_PROJECT_DIR\" node \"$t/g.mjs\"; s=$?; rm -rf \"$t\"; [ $s -eq 0 ] || exit 2",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-code-remote__create_session|mcp__claude-code-remote__set_session_tags",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/desk-guard.mjs\"",
             "timeout": 60
           }
         ]

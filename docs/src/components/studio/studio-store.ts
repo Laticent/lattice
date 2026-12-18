@@ -1,9 +1,10 @@
-import { buildDeckIndex } from '@/lib/deck-outline';
+import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
+import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -263,11 +264,12 @@ export function newDeckSource(title = 'Untitled deck'): string {
 // build is a parse, so remember the last answers by text.
 const META_MAX = 64;
 const countMemo = new Map<string, number>();
-/** The deck's RENDERED slide count (the PDF's), remembered by text. */
+/** The deck's page count (Lente's `pages` view: heading splits in, hidden slides out), remembered by text. A version
+ *  saved before 2026-12-12 stored its count with hidden slides in; `checkpointMeta` shows the stored number as it was. */
 export function slideCount(source: string): number {
 	let n = countMemo.get(source);
 	if (n === undefined) {
-		n = buildDeckIndex(source).partBase.at(-1) ?? 0;
+		n = deckPageCount(buildDeckIndex(source));
 		if (countMemo.size >= META_MAX) countMemo.delete(countMemo.keys().next().value as string);
 		countMemo.set(source, n);
 	}
@@ -284,8 +286,7 @@ export function checkpointMeta(cp: Checkpoint): string {
 	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
 }
 
-/** "N slides", counting RENDERED slides — the PDF's count, heading splits included, so the deck
- *  chip agrees with the rail and the counter (docs/src/lib/fuoco). */
+/** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
 export function slideCountLabel(rendered: number): string {
 	// An empty deck has none, and says so: it used to read "1 slide" beside a status bar's "0 slides"
 	// (2026-11-17-compose-empty-deck.md).
@@ -348,6 +349,13 @@ function migrateWelcome(saved: IndexEntry[]): IndexEntry[] {
 	} catch {
 		return saved;
 	}
+}
+/**
+ * Whether a `storage` event's key feeds the deck list: the index (another tab added or deleted a deck) or the list's
+ * title mirror (another tab's edit renamed one; a new deck's title lands there once its heading is typed).
+ */
+export function isDeckListKey(key: string | null): boolean {
+	return key === INDEX_LS || key === LIST_TITLES_LS;
 }
 function saveIndex(index: IndexEntry[]): void {
 	// A deck saved into the vault before its index entry existed (a restore writes the text first) gets its mark now.
@@ -427,10 +435,10 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-function dropSource(id: string): void {
+function dropSource(id: string, files = true): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
-	dropFromShelf(id);
+	dropFromShelf(id, files);
 	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
@@ -474,7 +482,10 @@ export function deckDirection(): 'vault' | 'local' {
 
 /** `text`: what `loadSource` hands out. `base`: the text the open deck's editor derives from; a save from the shell
  *  merges against it, so another tab's edit the editor has not taken yet is kept, not deleted. */
-type ShelfEntry = { text: string; base: string };
+/** `fromSum`: while this tab has saves the vault has not confirmed, the hash of the text the first of them was built
+ *  on. The boot cache names it as its base, never the vault's newer text, which another tab may have saved: the next boot
+ *  replays a cut-off save only onto the text it was built on (the iPhone journey probe, #4232). */
+type ShelfEntry = { text: string; base: string; fromSum?: string };
 const shelf = new Map<string, ShelfEntry>();
 /** The text this tab last knew the vault to hold, per deck: what the boot cache says its text was based on. */
 const vaultText = new Map<string, string>();
@@ -527,10 +538,11 @@ let bootSeeded = false;
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
-	const c = read<{ id?: unknown; text?: unknown }>(BOOT_SRC_LS);
+	const c = read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS);
 	if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
 		const text = normalizeSourceText(c.text);
-		shelf.set(c.id, { text, base: text });
+		// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
+		shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
 	}
 }
 function shelfText(id: string): string | null {
@@ -544,6 +556,15 @@ export function deckLoaded(id: string): boolean {
 	seedBoot();
 	return shelf.has(id);
 }
+/** The text the cached text is built on: its first unconfirmed save's base, else the vault's text (`was`), else, before
+ *  the vault is read, the base the cache already names. Naming the vault's text for a text built on an older one would
+ *  replay it over another tab's newer save, deleting what that tab typed (the iPhone journey probe, #4232). */
+function cacheBase(id: string, was: string | undefined, prev: { id?: string; base?: string } | null): string | undefined {
+	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
+	if (fromSum != null) return fromSum;
+	if (was != null) return fnv(was);
+	return prev?.id === id ? prev.base : undefined;
+}
 /** `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
 function writeBootCache(id: string): void {
@@ -551,11 +572,20 @@ function writeBootCache(id: string): void {
 	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
-	const prev = read<{ id?: string; base?: string }>(BOOT_SRC_LS);
-	const base = was != null ? fnv(was) : prev?.id === id ? prev.base : undefined;
+	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
+	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
+	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
+	const base = cacheBase(id, was, prev);
 	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
 	// Too big, or refused: no cache at all, never a stale one.
-	if (raw === null || raw.length > BOOT_CACHE_MAX || writeOrError(BOOT_SRC_LS, raw) !== null) remove(BOOT_SRC_LS);
+	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (!cached) remove(BOOT_SRC_LS);
+	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
+	if (left || cached)
+		toIo((m) => {
+			if (left) m.keepIfSaving(left);
+			if (cached && text != null) m.bootCacheNames(id, text, base);
+		});
 }
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
@@ -604,8 +634,19 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
+/** Fired when the deck list changed under the open Studio: a deck's text arrived from the vault (another tab's save), sync
+ *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
+ *  with no reload (S6c, deck-shelf-io.ts). */
+export const DECK_LIST_EVENT = 'lattice:deck-list';
+/** Returns true when a listener took the removal on itself (`preventDefault`). */
+function announceDeckList(removed?: string): boolean {
+	if (typeof window === 'undefined') return false;
+	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
+}
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
+	announceDeckList,
+	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
@@ -614,7 +655,11 @@ export const shelfInternals = {
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
+	decksReady: () => decksReady(),
+	titleFromSource,
+	SRC_PREFIX,
 };
+bindShelf(shelfInternals);
 
 function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	seedBoot();
@@ -627,19 +672,22 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 		return false;
 	}
 	const base = entry ? (fromShell ? entry.base : entry.text) : '';
-	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base });
+	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
+	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
+	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
 	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
 	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
-function dropFromShelf(id: string): void {
+function dropFromShelf(id: string, files = true): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	if (read<{ id?: string }>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
-	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3).
-	toIo((m) => m.removeDeck(id));
+	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
+	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
+	if (files) toIo((m) => m.removeDeck(id));
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
@@ -979,14 +1027,67 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string): void {
+export function deleteDeck(id: string, { files = true }: { files?: boolean } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
-	dropSource(id);
+	dropSource(id, files);
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
 	clearComments(id);
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
+}
+
+// ── A deck delete with Undo (design/editorial.md §Studio buttons that commit) ─────────────────────
+// A delete leaves the list at once and keeps the deck's data until the Undo window ends: `stageDeckDelete`
+// takes it off the list, `restoreDeckDelete` puts it back where it was, `purgeDeckDelete` deletes the data.
+// The staged ids are stored, so a tab closed inside the window still finishes the delete at the next boot
+// (`stagedDeckDeletes`), and a deck is never left half-deleted.
+const STAGED_DELETES_LS = 'lattice-studio-staged-deletes'; // [{ entry, at, t }]
+// `at` is the deck's place in the list; `t` when it was staged, so another tab's boot leaves a live Undo window alone.
+type StagedDelete = { entry: IndexEntry; at: number; t?: number };
+function loadStaged(): StagedDelete[] {
+	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
+}
+function saveStaged(list: StagedDelete[]): void {
+	if (list.length) write(STAGED_DELETES_LS, list);
+	else remove(STAGED_DELETES_LS);
+}
+/** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
+export function stageDeckDelete(id: string): boolean {
+	const index = loadIndex();
+	const at = index.findIndex((e) => e.id === id);
+	if (at < 0) return false;
+	saveStaged([...loadStaged().filter((s) => s.entry.id !== id), { entry: index[at], at, t: Date.now() }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	clearActiveDeckIf(id);
+	return true;
+}
+/** Put a staged deck back at its old place in the list. False when it is no longer staged (already purged). */
+export function restoreDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	const s = staged.find((x) => x.entry.id === id);
+	if (!s) return false;
+	const index = loadIndex().filter((e) => e.id !== id);
+	index.splice(Math.min(s.at, index.length), 0, s.entry);
+	saveIndex(index);
+	saveStaged(staged.filter((x) => x !== s));
+	return true;
+}
+/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
+export function purgeDeckDelete(id: string): boolean {
+	const staged = loadStaged();
+	if (!staged.some((x) => x.entry.id === id)) return false;
+	saveStaged(staged.filter((x) => x.entry.id !== id));
+	deleteDeck(id);
+	return true;
+}
+/** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab.
+ *  `minAgeMs` skips one staged more recently than that: another open tab may still be showing its Undo. */
+export function stagedDeckDeletes(minAgeMs = 0): string[] {
+	const now = Date.now();
+	return loadStaged()
+		.filter((s) => !(minAgeMs && s.t && now - s.t < minAgeMs))
+		.map((s) => s.entry.id);
 }
 
 // ── Privacy & Data (Workspace → Privacy & Data tab) ─────────────────────────
@@ -1041,6 +1142,10 @@ export function clearAllDecks(): void {
 		remove(CHAT_DRAFT_PREFIX + id);
 		clearComments(id);
 	}
+	// A deck still inside its Undo window: its entry names the deck, and an Undo after the clear would bring back an
+	// empty one, so the staged list goes too (its content goes with the sweep below).
+	for (const s of loadStaged()) dropSource(s.entry.id);
+	remove(STAGED_DELETES_LS);
 	// Then sweep by KEY PREFIX for anything the index no longer knows about: a
 	// deck removed earlier via the ordinary deck-switcher delete could leave its
 	// checkpoint/chat/chat-draft/comment keys orphaned once its id fell out of
@@ -1108,8 +1213,9 @@ export function saveCheckpoint(deckId: string, source: string, label: string, ts
 	if (list[0]?.source === source) return list; // nothing changed since the last one
 	const cp: Checkpoint = { id: `cp-${ts.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ts, label, source, slides: slideCount(source) };
 	void appendCheckpoint(deckId, cp);
-	return [cp, ...list].slice(0, SNAP_CAP);
+	return [cp, ...list].slice(0, SNAP_CAP); // the list shown now; the store keeps pinned versions past the cap (`capped`)
 }
+
 
 /**
  * `saveCheckpoint`, but settles once the checkpoint is durable: true when it is stored (or
@@ -1774,7 +1880,8 @@ export type ImportSummary = {
  */
 /** A backup's versions, capped, without their stored slide counts: a backup is outside input, and a
  *  count it carries is not checked against the text, so the row counts from the text instead. */
-const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, ...c }) => c);
+// `pinned` is not taken from a file either: a backup that pinned every version would grow the history without end.
+const fromBackup = (list: Checkpoint[]): Checkpoint[] => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, pinned: _pin, ...c }) => c);
 
 export function importStudioState(data: StudioExport, ts: number): ImportSummary {
 	const summary: ImportSummary = { added: 0, restoredCopies: 0, skipped: 0, written: [], copies: {}, refused: [], refusedIds: [] };

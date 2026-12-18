@@ -1,0 +1,9 @@
+{
+  "//": "Read only by .dependency-cruiser.docs.cjs: docs/tsconfig.json's `@/` alias without its `extends`, which needs the docs install.",
+  "compilerOptions": {
+    "baseUrl": "docs",
+    "allowJs": true,
+    "jsx": "preserve",
+    "paths": { "@/*": ["src/*"] }
+  }
+}

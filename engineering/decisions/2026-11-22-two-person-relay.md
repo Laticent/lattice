@@ -503,3 +503,36 @@ fix-level defects (folded in here) and design-level questions (put to the owner 
 - The two people still share one GitHub login; signatures make the record readable, not authenticated.
 
 — John Luke Picard · workflow desk, session_01DPMMjHSgQqpuNVxFhptqgf
+
+## Event shapes
+
+What `get_event` returned, kept here as the evidence behind `relay.md` §The owner's word, check 2
+(moved from that section on 2026-12-12, cabina-core K1).
+
+On the command center, 2026-11-24:
+
+- the owner's typed turn: `{"client_platform":"ios","message":{"content":"run the checker","role":"user"}}`;
+- a `send_message` from another session: it arrived inside a `tool_result` (the notification read), with
+  `tool_use_id`, `tool_result_meta` and `"origin":"mcp_send_message"`;
+- a subagent's report: `"isSynthetic":true` with an `origin` object;
+- a `send_message` that woke the idle command center (02:35:54Z): no `user` turn for the wake at all, only a
+  `system` init event; the message again arrived only inside the notification read's `tool_result`. Busy or
+  idle, a relayed message did not take a typed turn's shape.
+
+On 2026-11-29 an owner's typed turn also carried `text_not_typed: true` (event
+`e3a7dbaf-af80-4f7b-9147-a2578e862bf2`, `merge #3661`); the check ignores that field.
+
+On 2026-12-14 the iOS client sent typed turns as a list of text blocks, not a string, and the check
+refused them until `tools/relay-word.js` read such a list as text (only text blocks; any other block is
+refused):
+- event `7c8efec8-7e68-8cef-a40c-79e88cd93f8e`, `fix #4137`:
+  `{"client_platform":"ios","message":{"content":[{"text":"fix #4137","type":"text"}],"role":"user"},"server_received_wall_ms":…,"trace_context":…}`;
+- event `9fc381fe-c01a-8b7d-8630-c8d9ceea2a32`, `take over #4150`: the same shape with `"text_not_typed":true`.
+
+A menu pick, read 2026-12-11: the answer, event `15e391ea-feaa-4d73-a84d-afc046f34ea0`
+(`{"tool_result_meta":[{"id":"toolu_…","permission_decision":{"decision":"accept","source":"user_temporary"}}],
+"tool_use_result":{"answers":{"<question>":"<picked labels, joined by \", \">"},"questions":[…]}}`), and the
+question, event `a28fb1cf-7b00-465c-8d3b-2a512d0611e9` (a `tool_use` named `AskUserQuestion`).
+
+The worktree trap in `relay.md` rule 4 ("file belongs to no part") came from the simulated handover of
+2026-11-23 (§The simulated handover).

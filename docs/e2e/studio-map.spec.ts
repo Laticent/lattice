@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { gotoStudio, railButtons, setEditorContent, typeDeck } from './studio-fixture';
+import { gotoStudio, railButtons, setEditorContent, typeDeck, waitForStudioPaint } from './studio-fixture';
 
 /**
  * The Studio's slide map: the deck's slides as thumbnails in the slide strip under the preview, in
@@ -380,6 +380,7 @@ test('after a round trip to the Article view the map is back in the strip, in pl
 		localStorage.setItem('lattice-studio-map', '1');
 	});
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 40_000 });
 	await page.getByRole('button', { name: 'Read as an article' }).click();
 	await page.getByRole('button', { name: 'Back to the deck' }).click();

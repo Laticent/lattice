@@ -217,6 +217,10 @@ export default defineConfig({
 		}),
 		starlight({
 			title: 'Lattice',
+			// No Pagefind: ⌘K searches the site's MiniSearch index, built after this by scripts/build-search-index.mjs
+			// (the search bake-off, engineering/decisions/2026-12-12-search-library-bakeoff.md §Decision). Starlight still
+			// marks each docs page `data-pagefind-body`, which that index reads as "this page belongs in site search".
+			pagefind: false,
 			// Browser-tab icon: the 1.3KB vector mark (replaced a 26KB 512² PNG).
 			// Both this and the in-page header/footer logo (an <img> →
 			// lattice-mark-min.svg) are light/dark adaptive via
@@ -279,6 +283,7 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'overview' },
 						{ label: 'What is Lattice?', slug: 'introduction' },
 						{ label: 'Principles', slug: 'principles' },
+						{ label: 'Pentimento', slug: 'pentimento' },
 						{ label: 'The story', slug: 'story' },
 					],
 				},
@@ -347,6 +352,7 @@ export default defineConfig({
 						{ label: 'Front matter', slug: 'reference/front-matter' },
 						{ label: 'CLI', slug: 'reference/cli' },
 						{ label: 'Switches', slug: 'reference/switches' },
+						{ label: 'Requirements', slug: 'reference/requirements' },
 						{ label: 'Status and labels cheat sheet', slug: 'guides/status/cheat-sheet' },
 						{ label: 'Sparks cheat sheet', slug: 'guides/inline/sparks-cheat-sheet' },
 						{ label: 'Avatars cheat sheet', slug: 'guides/inline/avatars-cheat-sheet' },

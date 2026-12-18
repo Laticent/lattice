@@ -50,13 +50,42 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   `test/quality/baseline.json` — the ratchet. This is the file a
   quality-improving PR updates, the same way `bench:bless` and `scorecard`
   work (HARD RULE #19's baseline-diff pattern).
-- **`npm run quality:check`** re-runs the assessment and fails (exit 1) if
-  any baseline metric got *worse*. **On-demand, not a blocking CI gate** —
-  these seven signals are advisory and evolve continuously; a hard gate here
-  would either rot into `--no-verify` bypasses or freeze the codebase at
-  today's (imperfect) shape. Run it yourself before a PR that touches a lot
-  of `lib/`, and re-bless deliberately when a change is expected to move a
-  number (the PR is where that's justified, exactly like a perf re-bless).
+- **`npm run quality:check`** re-runs the assessment and fails (exit 1) when any number rose, globally or in any
+  area. **It is a step in the CI `lint` job** (the owner's call, 2026-12-13, command center event 58e30cb3), so
+  every pull request and the merge queue run it, and no push can skip it. Until then it ran nowhere, and from July to
+  December the baseline said 93 clones and 64 complex functions while the code reached 470 and 943
+  (`engineering/decisions/2026-12-13-dry-damage-assessment.md`).
+- **The ratchet only goes down.** A row that **rose** fails as `REGRESSED`: remove the duplication, the complex
+  function, the cycle or the hub (the raw reports in `.scratch/quality-report/` name each one). A row that **dropped
+  by more than 5% (and at least 2)** without the baseline recording it fails as `STALE`: run `npm run quality:bless`
+  and commit `test/quality/baseline.json`, so the floor follows the code down. Smaller drops pass. Small drops add up, though:
+  two PRs that each pass can leave `main` more than 5% under the baseline, and the next pull request, even an
+  unrelated one, then fails `STALE` until it runs `npm run quality:bless` (one command; the route budget behaves the
+  same). In the merge queue a `STALE` row only warns, so that sum never ejects a PR. Raising a number by blessing is a decision the PR states
+  and defends, exactly like a perf re-bless.
+- **The area rows** (`tools/quality-areas.js`) cover what the global rows don't: JS, TS, TSX and CSS in `lib/`,
+  `tools/`, the tests, the Studio and the docs site (`docs/src`), `docs/scripts`, `docs/e2e`, `desktop/scripts`
+  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/components`, `lib/base`, `lib/authoring`,
+  `lib/export`, `lib/runtime`, `lib/engine`, `lib/other`, `cli`, `studio`, `site`, `tools`, `tests`), each with:
+  `clones` and `duplicatedLines` (jscpd, 50 tokens, 5 lines), `complexOver15` and `worstComplexity`
+  (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
+  `.dependency-cruiser.docs.cjs` for `docs/src` and `desktop/scripts`), and `hubModules` (modules that import more
+  than 20 local modules). Generated code, vendored bundles, build output and fixtures are left out: their generator
+  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large component
+  scores high (`StudioShell` was 480 on 2026-12-13): the number says the component does too much.
+- **Each complex function is held to its own score** (the owner's call, 2026-12-13). `complexFunctions` in the
+  baseline lists every function at 15 or more as `file::name#n` with its score; n counts the functions of that name in
+  that file, in source order, so an edit above it does not move it unless the edit adds or removes a function of the same
+  name. A new one fails as `NEW over 15`; one whose score rose fails as `REGRESSED`; one that left, or dropped by more
+  than 5% and at least 2, fails as `GONE` or `STALE` until the baseline records it (the merge queue only warns on
+  those two). Every score is in `.scratch/quality-report/areas.json` after a run.
+  So a change that touches a big function without making it worse passes, and `worstComplexity` is printed but not
+  compared. Renaming a complex function, moving its file, or adding a same-named function above it reads as gone plus new: the
+  check fails closed, never silently; bless it and say so in the PR.
+- **Cycles in `docs/src`.** `.dependency-cruiser.docs.cjs` reads the `@/` alias from `tsconfig.depcruise-docs.json`,
+  so the check runs without the docs install. Type-only imports don't count. A lazy half that needs its loader takes
+  it from a leaf module or as a parameter (`download-pending.js`, `deck-render.ts`, `code-packages/shared.ts`); it
+  never imports the loader back.
 - **Dead code is the exception: it is held on every push.** The `dead-code` pre-push job runs
   `node tools/quality-assessment.js --check --only dead-code`, which runs knip alone and compares seven
   rows of `test/quality/baseline.json`: unused files, unused exports, unused packages, imports of
@@ -65,7 +94,7 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   0, so a push that adds one fails, and a knip run that finds something no row counts fails too.
   **Scope: `.js` files.** `knip.jsonc`'s `project` does not yet include the 229 `.mjs` files in
   `lib/` and `tools/`; widening it is `followups.d/3334-p3`. The job checks the working tree before
-  a push, not the result of the merge queue, and no CI step runs it. Fix a real finding. For something this repo loads in a way knip cannot follow (a path
+  a push; the CI `quality:check` step also holds these rows. Fix a real finding. For something this repo loads in a way knip cannot follow (a path
   string, a build alias, a spawned process, a directory listing, a package used only in `docs/`),
   add it to `knip.jsonc` with its reason on the same line. `--bless --only dead-code` rewrites only
   those seven rows. Why it is a hook and the rest is not: knip takes about 5 s and is exact, and before
@@ -83,6 +112,9 @@ npx knip                 # reads knip.jsonc
 ```
 
 ## Reading the results
+
+**Scope.** Complexity and duplication skip `vendor/` folders (third-party bundles we ship but do
+not write, which `knip.jsonc` ignores too), as well as minified and generated files.
 
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
 derives the bucket list from `lib/components/` *at config-load time* rather
@@ -113,7 +145,9 @@ check with `git rev-parse --is-shallow-repository`) truncates it to whatever
 commits happen to be fetched, which has nothing to do with whether the code
 actually got better or worse. Read it as informational context, and re-run
 with more history (`git fetch --unshallow`) before trusting it for a real
-decision. A pair coupling with its own *generated* twin (e.g. a
+decision. The tool skips a shallow clone's boundary commits (`.git/shallow`): git shows
+each one adding the whole tree, and before 2026-12-13 its 12,966 files overflowed the pair map and
+crashed `npm run quality`. A pair coupling with its own *generated* twin (e.g. a
 `lib/theme/*.js` source file and its `docs/src/playground/theme-core.
 generated.js` bundle) is healthy, expected coupling, not a smell — read the
 list with that in mind rather than flagging every high pair as a problem.

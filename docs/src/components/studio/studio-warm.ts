@@ -83,9 +83,10 @@ export function warmable(loader: () => Promise<unknown>): Warmable {
 // The venue clip notice (#2410) renders in a Suspense with no error boundary of its own, so a
 // failed load reaches the Studio-wide boundary. It is 1.7KB gz, so it warms even under Save-Data.
 const clipNoticeWarm = warmable(() => import('./ClipNotice'));
-// Hide Slide / Show Slide's edit code (StudioShell `opHide` loads it on the click): a few hundred bytes, warmed even
-// under Save-Data so the click still works offline.
-const hideOpsWarm = warmable(() => import('./hide-ops'));
+// The strip's and the palette's slide ops (add, duplicate, delete, move, hide, show) through Lente's `applyOps`
+// (StudioShell `withDeckApply` loads them on the click): about 5 KB gzip, warmed even under Save-Data so the strip still
+// works offline.
+const deckApplyWarm = warmable(() => import('./deck-apply'));
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
@@ -221,7 +222,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	startTier();
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
-	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and hide-ops
+	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and deck-apply
 	// stay: they are small, and a first edit needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -243,7 +244,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, hideOpsWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

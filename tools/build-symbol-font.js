@@ -135,15 +135,11 @@ const hex = (n) => n.toString(16);
 const unicodeRange = (ranges) => ranges.map(([lo, hi]) => (lo === hi ? `U+${hex(lo)}` : `U+${hex(lo)}-${hex(hi)}`)).join(', ');
 
 async function codepointsOf(buf) {
-  const hb = await require('harfbuzzjs');
+  // harfbuzzjs 1.x is an ES module with a top-level await, so `require` cannot load it. Its objects free themselves.
+  const hb = await import('harfbuzzjs');
   const fontverter = require('fontverter');
   const sfnt = fontverter.detectFormat(buf) === 'sfnt' ? buf : await fontverter.convert(buf, 'sfnt');
-  const blob = hb.createBlob(sfnt);
-  const face = hb.createFace(blob, 0);
-  const set = new Set(face.collectUnicodes());
-  face.destroy();
-  blob.destroy();
-  return set;
+  return new Set(new hb.Face(new hb.Blob(sfnt), 0).collectUnicodes());
 }
 
 async function readWoff2(file) {

@@ -1,0 +1,511 @@
+{
+  "catalog": 1,
+  "catalogHash": "1aea0d4da036fd04956f9d6e9f4946efd7b7457f6342fa01b5ab9ad4fd8c0e69",
+  "deck": {
+    "deck.size": {
+      "value": {
+        "declared": "square",
+        "effective": {
+          "name": "square",
+          "width": 1080,
+          "height": 1080,
+          "family": "square"
+        }
+      }
+    },
+    "deck.colorMode": {
+      "value": {
+        "declared": "dark",
+        "effective": "dark"
+      }
+    },
+    "deck.theme": {
+      "value": {
+        "declared": "cuoio",
+        "effective": "cuoio"
+      }
+    },
+    "deck.lang": {
+      "value": {
+        "declared": "FR",
+        "effective": "fr"
+      }
+    },
+    "deck.lenses": {
+      "value": {
+        "declared": [
+          "exec"
+        ],
+        "default": "exec"
+      }
+    },
+    "deck.plugins": {
+      "value": [
+        "acme"
+      ]
+    }
+  },
+  "derived": {
+    "slides.written": {
+      "value": 5
+    },
+    "slides.shown": {
+      "value": 5
+    },
+    "pages.written": {
+      "value": 5
+    },
+    "pages.shown": {
+      "value": 5
+    },
+    "words.written": {
+      "value": 13
+    },
+    "words.shown": {
+      "value": 13
+    },
+    "components": {
+      "value": [
+        "closing",
+        "divider",
+        "kpi",
+        "title"
+      ]
+    },
+    "has.closing": {
+      "value": true
+    },
+    "has.title": {
+      "value": true
+    },
+    "has.agenda": {
+      "value": false
+    },
+    "media": {
+      "value": []
+    },
+    "fences": {
+      "value": []
+    },
+    "plugins": {
+      "value": []
+    },
+    "sections": {
+      "value": [
+        {
+          "title": null,
+          "slides": 1
+        },
+        {
+          "title": "Part one: results",
+          "slides": 1
+        },
+        {
+          "title": "Revenue grew 12%",
+          "slides": 3
+        }
+      ]
+    },
+    "talkMinutes": {
+      "value": 0.1,
+      "estimate": true
+    }
+  },
+  "slides": [
+    {
+      "n": 1,
+      "classWords": {
+        "value": [
+          "title"
+        ]
+      },
+      "title": {
+        "value": "Quarterly review"
+      },
+      "words": {
+        "value": 3
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{title, lens=exec} -->"
+        ]
+      },
+      "component": {
+        "value": "title"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": [
+          "compact"
+        ]
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": [
+          "exec"
+        ]
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "compact",
+            "title"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "code",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 2,
+      "classWords": {
+        "value": [
+          "divider"
+        ]
+      },
+      "title": {
+        "value": "Part one: results"
+      },
+      "words": {
+        "value": 0
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{divider, carry} -->"
+        ]
+      },
+      "component": {
+        "value": "divider"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": [
+          "compact"
+        ]
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "compact",
+            "divider"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 3,
+      "classWords": {
+        "value": []
+      },
+      "title": {
+        "value": "Revenue grew 12%"
+      },
+      "words": {
+        "value": 6
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {
+          "note": 5
+        }
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": []
+      },
+      "component": {
+        "value": "divider"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": [
+          "compact"
+        ]
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "compact",
+            "divider"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "strong",
+            "ul"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 4,
+      "classWords": {
+        "value": [
+          "kpi",
+          "attention"
+        ]
+      },
+      "title": {
+        "value": "The numbers"
+      },
+      "words": {
+        "value": 4
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{kpi, class=attention, lens=exec} -->"
+        ]
+      },
+      "component": {
+        "value": "kpi"
+      },
+      "variant": {
+        "value": [
+          "attention"
+        ]
+      },
+      "modifiers": {
+        "value": [
+          "compact"
+        ]
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": [
+          "exec"
+        ]
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "attention",
+            "compact",
+            "kpi"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "strong",
+            "ul"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 5,
+      "classWords": {
+        "value": [
+          "closing"
+        ]
+      },
+      "title": {
+        "value": "Thank you"
+      },
+      "words": {
+        "value": 0
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{closing, lens=exec} -->"
+        ]
+      },
+      "component": {
+        "value": "closing"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": [
+          "compact"
+        ]
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": [
+          "exec"
+        ]
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "closing",
+            "compact"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    }
+  ]
+}

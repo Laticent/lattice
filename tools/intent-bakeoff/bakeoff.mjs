@@ -72,8 +72,17 @@ const search = await import(pathToFileURL(ladderOut).href);
 const searchIndex = search.makeSearchIndex(CATALOG);
 const rankLadder = (q) => (search.rankedHitsFor(CATALOG, searchIndex, q) ?? []).map((h) => h.item.name);
 
-// ── the baseline: today's substring + Fuse core ──────────────────────────────
-const { default: Fuse } = await import(pathToFileURL(join(ROOT, 'docs/node_modules/fuse.js/dist/fuse.mjs')).href);
+// ── the baseline: the old substring + Fuse core ("before this change") ─────────
+// The site dropped Fuse for MiniSearch (2026-12-12-search-library-bakeoff.md); the baseline row keeps
+// the pinned copy in the search bake-off's own libs (npm --prefix tools/search-bakeoff/libs install).
+const FUSE = join(ROOT, 'tools/search-bakeoff/libs/node_modules/fuse.js/dist/fuse.mjs');
+let Fuse;
+try {
+	({ default: Fuse } = await import(pathToFileURL(FUSE).href));
+} catch (err) {
+	console.error('The "before this change" row needs Fuse: run `npm --prefix tools/search-bakeoff/libs install` first.');
+	throw err;
+}
 const hay = (c) => `${c.name} ${c.tags.join(' ')} ${c.bucket} ${c.function} ${c.substance} ${c.description}`.toLowerCase();
 const fuse = new Fuse(CATALOG, {
 	keys: [

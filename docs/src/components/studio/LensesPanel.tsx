@@ -3,9 +3,13 @@ import * as React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
 	approvalHash,
+	approvalHashV2,
 	type ComponentCatalog,
+	composePlan,
 	type Diagnostic,
+	type Doc,
 	FULL_LENS_ID,
+	followCompose,
 	isPristineInherited,
 	type LensBase,
 	type LensDef,
@@ -13,16 +17,24 @@ import {
 	ladderRungs,
 	lensIndices,
 	lensKind,
+	lensMembers,
+	openDoc,
+	parseCompose,
 	parseSlideTags,
+	pinCompose,
+	previewLens,
 	suggestMembership,
 	taggedLensIds,
+	usesV2Fields,
 	validateLadder,
 	type WorkspaceLensConfig,
 } from '@/lib/lente-host';
 import { cn } from '@/lib/utils';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { slideClass } from '../../lib/deck-lint';
 import { LensIcon, PreviewIcon } from './icons';
+import type { LensFile } from './LensFilePreview';
 // The reader archetypes (the "Add a reader view" menu) — the SHARED source of truth, also used by the
 // workspace default reader views (workspace-lenses.ts), so the panel and the defaults can't drift.
 import { ARCHETYPES } from './lens-archetypes';
@@ -40,17 +52,28 @@ import { ARCHETYPES } from './lens-archetypes';
 // One tag write: put slide `index` in/out of `lensId` (the shell applies it via the library's applyTag).
 export type TagChange = { index: number; lensId: string; member: boolean; base: LensBase };
 
-type LensStatus = 'empty' | 'draft' | 'approved' | 'drifted' | 'hidden';
+type LensStatus = 'empty' | 'draft' | 'approved' | 'drifted' | 'broken' | 'hidden';
 
 // The one place that decides, from the library, what a lens's state IS — so the badge, the Approve
 // button, and reader-eligibility never disagree. `hidden` is checked FIRST (it's how the reader gate
 // short-circuits, project.ts lensEligibility) so an approved-but-hidden lens never reads "readable."
-function lensStatus(slides: string[], reg: LensRegistry, lens: LensDef): { status: LensStatus; members: number } {
-	const members = lensIndices(slides, reg, lens.id).length;
-	if (lens.hidden) return { status: 'hidden', members };
-	if (members === 0) return { status: 'empty', members };
-	if (!lens.approved) return { status: 'draft', members };
-	return { status: lens.approved === approvalHash(slides, reg, lens.id) ? 'approved' : 'drifted', members };
+// Over the deck's Doc, through the adapter `--lens` uses: membership honors `select`, and an approval
+// reads approved under v2 or, on a lens with no v2 field, under the old rule (`oldRule`, Lente note §4.2).
+// A lens that composes (Lente note §3.4) is `broken` when an address names no pane or two: `broken` says which, and
+// `follow` is the record with each address rewritten to the slide the session followed by id after a retitle, if any.
+type LensFact = { status: LensStatus; members: number; oldRule: boolean; hash: string; broken?: string; follow?: string | null };
+function lensStatus(doc: Doc<unknown>, slides: string[], reg: LensRegistry, lens: LensDef, hash: string): { status: LensStatus; members: number; oldRule: boolean; broken?: string } {
+	const members = lensMembers(doc, lens.id, lens).length;
+	if (lens.hidden) return { status: 'hidden', members, oldRule: false };
+	if (members === 0) return { status: 'empty', members, oldRule: false };
+	if (lens.compose) {
+		const plan = composePlan(doc, lens);
+		if (!plan.ok) return { status: 'broken', members, oldRule: false, broken: plan.detail };
+	}
+	if (!lens.approved) return { status: 'draft', members, oldRule: false };
+	if (lens.approved === hash) return { status: 'approved', members, oldRule: false };
+	const oldRule = !usesV2Fields(lens) && lens.approved === approvalHash(slides, reg, lens.id);
+	return { status: oldRule ? 'approved' : 'drifted', members, oldRule };
 }
 
 // Badge = a SHORT word (fits the narrow Mastro column, ~200px) + a `title` tooltip carrying the full
@@ -77,6 +100,7 @@ const STATUS_COPY: Record<LensStatus, { label: string; full: string; tone: strin
 	draft: { label: 'Draft', full: 'Draft — hidden from readers until you approve it.', tone: 'text-[var(--text-heading)] border-[color-mix(in_srgb,var(--text-heading)_40%,transparent)]' },
 	approved: { label: 'Approved', full: 'Approved — readers can open this view.', tone: 'text-[var(--pass)] border-[color-mix(in_srgb,var(--pass)_40%,transparent)]' },
 	drifted: { label: 'Edited', full: 'Edited since approval — hidden from readers until you re-approve.', tone: 'text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_40%,transparent)]' },
+	broken: { label: 'Broken', full: 'A slide this view makes points at a pane that is gone or named twice — hidden from readers until you point it again.', tone: 'text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_40%,transparent)]' },
 	hidden: { label: 'Staged', full: 'Staged (hidden) — not offered to readers even once approved.', tone: 'text-muted-foreground border-border' },
 };
 
@@ -113,18 +137,22 @@ function slideTitle(slideSrc: string): string {
 const studioClassOf = (slideSrc: string): string => slideClassValue(slideSrc);
 
 export function LensesPanel({
+	source,
 	slides,
 	registry,
 	catalog,
 	activeLens,
 	workspace,
 	onPreview,
+	onPreviewFile,
 	onWriteRegistry,
 	onTag,
 	onRemoveLens,
 	adding: addingProp,
 	onAddingChange,
 }: {
+	/** The whole deck, front matter included: approval v2 binds its settings and styles (Lente note §4.1). */
+	source: string;
 	slides: string[];
 	registry: LensRegistry;
 	catalog: ComponentCatalog;
@@ -134,6 +162,9 @@ export function LensesPanel({
 	 *  not a view they built. The badge clears the moment they approve or edit it (no longer pristine). */
 	workspace?: WorkspaceLensConfig;
 	onPreview: (lensId: string) => void;
+	/** A view that composes (Lente note §3.4) holds slides the editor cannot draw: Preview also hands the shell the file a
+	 *  reader gets, to draw read-only (LensFilePreview). */
+	onPreviewFile?: (file: LensFile) => void;
 	onWriteRegistry: (label: string, reg: LensRegistry) => void;
 	onTag: (label: string, changes: TagChange[]) => void;
 	onRemoveLens: (lens: LensDef) => void;
@@ -146,6 +177,41 @@ export function LensesPanel({
 	onAddingChange?: (v: boolean) => void;
 }) {
 	const wsDefs = React.useMemo(() => new Map((workspace?.lenses ?? []).map((l) => [l.id, l])), [workspace]);
+	// The deck as the export reads it (lib/core/lente-cut.mjs), for membership and the v2 hash. ONE Doc, advanced by
+	// typing, so a slide keeps its id across an edit: that is how a composed slide's pane is followed through a retitle.
+	const docRef = React.useRef<Doc<unknown> | null>(null);
+	const doc = React.useMemo(() => {
+		const prev = docRef.current;
+		const next = !prev ? openDoc(latticeCutAdapter, source) : prev.text === source ? prev : prev.type(source).doc;
+		docRef.current = next;
+		return next;
+	}, [source]);
+	// What each composed address named, by slide id, the last time it named one pane (Lente `pinCompose`).
+	const pinsRef = React.useRef(new Map<string, ReturnType<typeof pinCompose>>());
+	// Each lens's v2 hash and state, once per edit: every row, the landing note, Preview and Approve read these, so a
+	// render of the panel hashes nothing (a hash reads the whole deck).
+	const facts = React.useMemo(() => {
+		const out = new Map<string, LensFact>();
+		for (const l of registry.lenses) {
+			if (l.id === FULL_LENS_ID) continue;
+			const hash = approvalHashV2(doc, l.id, l);
+			const fact: LensFact = { hash, ...lensStatus(doc, slides, registry, l, hash) };
+			if (l.compose) {
+				// Pins refresh only for addresses that still name one pane, so a retitled one keeps the slide it named.
+				const pins = pinCompose(doc, l, pinsRef.current.get(l.id) ?? new Map());
+				pinsRef.current.set(l.id, pins);
+				if (fact.status === 'broken') fact.follow = followCompose(doc, l, pins);
+			}
+			out.set(l.id, fact);
+		}
+		return out;
+	}, [doc, slides, registry]);
+	const factOf = (lens: LensDef): LensFact => {
+		const known = facts.get(lens.id);
+		if (known) return known;
+		const hash = approvalHashV2(doc, lens.id, lens);
+		return { hash, ...lensStatus(doc, slides, registry, lens, hash) };
+	};
 	// Ids the deck has tagged — a view that's been tagged is no longer an untouched "Starter" (it's been
 	// worked on, and it materializes into the deck), so its badge clears even while its def stays pristine.
 	const taggedIds = React.useMemo(() => taggedLensIds(slides), [slides]);
@@ -165,8 +231,12 @@ export function LensesPanel({
 	// gate automatically (the hash moves), and nothing is ever approved unseen (§9.4).
 	const [previewedHash, setPreviewedHash] = React.useState<Record<string, string>>({});
 	function preview(lens: LensDef) {
-		setPreviewedHash((p) => ({ ...p, [lens.id]: approvalHash(slides, registry, lens.id) }));
+		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
 		onPreview(lens.id);
+		if (lens.compose && onPreviewFile) {
+			const file = previewLens(doc, lens.id);
+			if (file.ok) onPreviewFile({ lensId: lens.id, label: lens.label, text: file.text });
+		}
 	}
 
 	// The suggester runs over the WHOLE registry; slice per-lens as each row asks for it. Pure + no AI.
@@ -190,11 +260,18 @@ export function LensesPanel({
 	// Approve = bind the content hash of the CURRENT membership (the design's §6.2 gate). Re-approve after
 	// a drift is the same write with the fresh hash. Un-approve strips it (back to Draft — hidden again).
 	function setApproval(lens: LensDef, approve: boolean) {
-		const approved = approve ? approvalHash(slides, registry, lens.id) : undefined;
+		// Approve always writes v2 (Lente note §4.2): it binds what readers see, settings and styles included.
+		const approved = approve ? factOf(lens).hash : undefined;
 		const next = { ...lens };
 		if (approved) next.approved = approved;
 		else delete next.approved;
 		onWriteRegistry(approve ? `Approve reader view → ${lens.label}` : `Unapprove reader view → ${lens.label}`, { ...registry, lenses: registry.lenses.map((l) => (l.id === lens.id ? next : l)) });
+	}
+
+	// After a retitle, point each composed slide at the pane the session followed (Lente note §3.4). The lens then reads
+	// as edited, so the author previews it and re-approves, as after any edit.
+	function followRetitle(lens: LensDef, compose: string) {
+		onWriteRegistry(`Follow the retitle → ${lens.label}`, { ...registry, lenses: registry.lenses.map((l) => (l.id === lens.id ? { ...l, compose } : l)) });
 	}
 
 	// The deck's depth LADDER + the containment findings, computed once and sliced per row (each is a
@@ -228,11 +305,12 @@ export function LensesPanel({
 	// is not parser-normalized.
 	const landingNote = ((): string => {
 		if (landingId === FULL_LENS_ID || !landing) return 'Present opens on the whole deck. Readers can still switch to any approved view.';
-		const { status } = lensStatus(slides, registry, landing);
+		const { status } = factOf(landing);
 		if (status === 'approved') return `Present opens on ${landing.label}. Readers can still switch to any other approved view.`;
 		if (status === 'hidden') return `${landing.label} is staged, so readers are never offered it — they land on ${fullLabel}.`;
 		if (status === 'empty') return `${landing.label} has no slides yet, so readers land on ${fullLabel} until you tag some.`;
 		if (status === 'drifted') return `${landing.label} changed since you approved it, so readers land on ${fullLabel} until you re-approve.`;
+		if (status === 'broken') return `${landing.label} makes a slide from a pane it can’t find, so readers land on ${fullLabel} until you point it again.`;
 		return `${landing.label} isn’t approved yet, so readers land on ${fullLabel} until you approve it.`;
 	})();
 	function setLanding(id: string) {
@@ -278,11 +356,12 @@ export function LensesPanel({
 			{lenses.length > 0 && (
 				<ul className="mt-2.5 list-none space-y-2 pl-0">
 					{lenses.map((lens) => {
-						const currentHash = approvalHash(slides, registry, lens.id);
+						const fact = factOf(lens);
 						return (
 							<LensRow
 								key={lens.id}
 								lens={lens}
+								fact={fact}
 								slides={slides}
 								registry={registry}
 								suggestions={suggestions.filter((s) => s.lensId === lens.id)}
@@ -291,13 +370,14 @@ export function LensesPanel({
 								ladderFindings={ladderFindings.filter((f) => f.lensId === lens.id)}
 								isStarter={isPristineInherited(lens, wsDefs.get(lens.id)) && !taggedIds.has(lens.id)}
 								isActive={activeLens === lens.id}
-								previewedOk={previewedHash[lens.id] === currentHash}
+								previewedOk={previewedHash[lens.id] === fact.hash}
 								open={expanded === lens.id}
 								onToggle={() => setExpanded((e) => (e === lens.id ? null : lens.id))}
 								onPreview={() => preview(lens)}
 								onTag={onTag}
 								onApprove={() => setApproval(lens, true)}
 								onUnapprove={() => setApproval(lens, false)}
+								onFollow={fact.follow ? () => followRetitle(lens, fact.follow as string) : undefined}
 								onRemove={() => onRemoveLens(lens)}
 							/>
 						);
@@ -332,6 +412,7 @@ export function LensesPanel({
 
 function LensRow({
 	lens,
+	fact,
 	slides,
 	registry,
 	suggestions,
@@ -347,9 +428,12 @@ function LensRow({
 	onTag,
 	onApprove,
 	onUnapprove,
+	onFollow,
 	onRemove,
 }: {
 	lens: LensDef;
+	/** The lens's state, computed once per edit by the panel. */
+	fact: LensFact;
 	slides: string[];
 	registry: LensRegistry;
 	suggestions: Array<{ index: number; lensId: string; member: boolean; reason: string }>;
@@ -367,9 +451,11 @@ function LensRow({
 	onTag: (label: string, changes: TagChange[]) => void;
 	onApprove: () => void;
 	onUnapprove: () => void;
+	/** After a retitle: rewrite the composed slides' addresses to the panes the session followed. */
+	onFollow?: () => void;
 	onRemove: () => void;
 }) {
-	const { status, members } = lensStatus(slides, registry, lens);
+	const { status, members, oldRule } = fact;
 	const copy = STATUS_COPY[status];
 	// RAW tagged set — every slide the author tagged, so a `single` lens's extra tags stay removable.
 	const tagged = React.useMemo(() => new Set(slides.map((s, i) => (isTagged(s, lens) ? i : -1)).filter((i) => i >= 0)), [slides, lens]);
@@ -454,8 +540,11 @@ function LensRow({
 					{status === 'empty' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">No slides yet. {catalogReady ? 'Suggest a starting set, or tag slides by hand below' : 'Tag slides by hand below'} — then preview and approve.</p>}
 					{status === 'hidden' && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">This view is staged (hidden) — readers aren’t offered it even once approved. It’s here for you to build and preview.</p>}
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
+					<BrokenNote show={status === 'broken'} detail={fact.broken} onFollow={onFollow} />
+					<OldRuleNote show={oldRule} onApprove={onApprove} />
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
+					<ComposedSlides compose={lens.compose} />
 
 					{/* The containment invariant, in the author's words. A rung must contain the rung below it —
 					    that is what would make a future "go deeper" additive rather than a button that swaps in
@@ -524,5 +613,58 @@ function LensRow({
 				</div>
 			)}
 		</li>
+	);
+}
+
+/** A lens approved under the old rule reads approved, but its approval skips the deck's settings and styles (Lente note
+ *  §4.2): say so, and offer the one-click way to approve it under v2. */
+/** The slides a view makes from panes (Lente note §3.4), named before anyone approves them. Nothing when it makes none. */
+function ComposedSlides({ compose }: { compose?: string }) {
+	const composed = React.useMemo(() => {
+		const r = parseCompose(compose);
+		return r.ok ? r.slides : [];
+	}, [compose]);
+	if (!composed.length) return null;
+	return (
+		<div className="mt-2">
+			<p className="text-[11px] font-semibold leading-snug text-[var(--text-heading)]">
+				Makes {composed.length} slide{composed.length === 1 ? '' : 's'} for readers, from two panes each:
+			</p>
+			<ul className="mt-1 list-none space-y-1 pl-0">
+				{composed.map((c) => (
+					<li key={c.title} className="text-[11px] leading-snug text-muted-foreground">
+						<span className="block font-semibold text-foreground">{c.title}</span>
+						<span className="block">From {c.panes.join(', and ')}</span>
+						<span className="block">{c.at === 'end' ? 'At the end' : `After ${c.at.after}`}</span>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+/** A view whose composed slide names no pane, or two: which address, and the follow after a retitle when there is one. */
+function BrokenNote({ show, detail, onFollow }: { show: boolean; detail?: string; onFollow?: () => void }) {
+	if (!show) return null;
+	return (
+		<p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">
+			A slide this view makes can’t find its pane: {detail}. Readers can’t see this view until it points at one pane again.
+			{onFollow && (
+				<>
+					{' '}
+					<button type="button" onClick={onFollow} className="font-semibold text-foreground underline underline-offset-2">Follow the retitle</button>, then preview and re-approve.
+				</>
+			)}
+		</p>
+	);
+}
+
+function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void }) {
+	if (!show) return null;
+	return (
+		<p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+			Approved under the old rule, which does not check the deck’s settings and styles.{' '}
+			<button type="button" onClick={onApprove} className="font-semibold text-foreground underline underline-offset-2">Approve again</button> to check them too.
+		</p>
 	);
 }

@@ -59,10 +59,10 @@ export function welcomeSteps(mobile: boolean, compose: boolean = inCompose()): T
 		// The OTHER mode, so the beat always introduces the one the visitor is not in.
 		compose ? { say: L.source, point: sourceToggle, settle: 700 } : { say: L.compose, point: composeToggle, settle: 700 },
 		{ say: L.fixAll, point: fixAll, settle: 700 },
-		{ say: L.theme, point: q('[data-demo="theme"]'), circle: q('[data-demo="theme"]'), settle: 700 },
-		// Light → dark is the one flourish: it shows a deck re-dressing itself. Put back on the next beat.
-		{ say: L.mode, point: q('[data-demo="mode"]'), click: true, act: (a) => a.toggleMode(), settle: 1600 },
-		{ say: L.posture, point: posture, act: (a) => a.toggleMode(), settle: 700 },
+		// Theme and light or dark live in the ☰ menu since 2026-12-12 (studio-settings-ia.md §4), so the beat points
+		// there. The light → dark flourish and its line ("one click") went with the header switch: it is two now.
+		{ say: L.theme, point: q('[data-demo="menu"]'), circle: q('[data-demo="menu"]'), settle: 700 },
+		{ say: L.posture, point: posture, settle: 700 },
 		{ say: L.search, point: q('[data-demo="search"]'), at: 'here', settle: 700 },
 		{ say: L.present, point: q('[data-demo="present"]'), at: 'Present', settle: 700 },
 		{ say: L.share, point: q('[data-demo="share"]'), at: 'Share', settle: 500 },

@@ -48,6 +48,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { slideClassValue } from '../lib/core/class-entries.mjs';
 
 const require_ = createRequire(import.meta.url);
@@ -66,7 +67,7 @@ function decks(args) {
   if (args.length) return args;
   return execSync(
     `grep -rlE '_class: word-cloud|layout=word-cloud' --include=*.md ${ROOTS.join(' ')} 2>/dev/null || true`,
-    { encoding: 'utf8', cwd: new URL('..', import.meta.url).pathname },
+    { encoding: 'utf8', cwd: fileURLToPath(new URL('..', import.meta.url)) },
   ).trim().split('\n').filter(Boolean);
 }
 

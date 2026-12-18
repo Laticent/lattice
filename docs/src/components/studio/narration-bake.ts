@@ -350,7 +350,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 			// up, Present does not go quiet — it narrates the markdown flatten, and every clip on
 			// the device is keyed on THAT text. A bake that resolved to '' instead would report a
 			// deck with nothing to say while the author could hear it playing.
-			fallback: aligned ? null : slideToSpeech(md),
+			fallback: aligned ? null : slideToSpeech(md, chartDeck),
 		}),
 	);
 	// One cue per sentence, and the cue's SPOKEN join is the cache key's text — the identity

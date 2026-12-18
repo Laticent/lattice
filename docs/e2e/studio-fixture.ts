@@ -41,10 +41,11 @@ export const CHROME = {
 	deckSettingsAt: {
 		/** 820px: the overflow menu that replaces the scope rail. */
 		tabletMenu: 'More controls',
-		/** 820px: the item inside that menu. */
-		tabletItem: 'Settings — deck & slide',
-		/** 390px: a first-class button in the bottom bar — no menu in front of it. */
-		mobileButton: 'Settings',
+		/** 820px: the item inside that menu (its Tools group). */
+		tabletItem: 'Slide & deck',
+		/** 390px: a first-class button in the bottom bar — no menu in front of it. Was "Settings" until
+		 *  2026-12-12; "Settings" is the app's Settings window now (studio-settings-ia.md §2). */
+		mobileButton: 'Slide & deck',
 	},
 	/**
 	 * The Inspector's pill-tab names, per scope. They are the LOCATION of nearly every
@@ -144,8 +145,9 @@ export const CHROME = {
 	/** The workspace launcher in the top bar — the wordmark + chevron that opens Decks /
 	 *  Foundry / Import. It used to be the brand mark too; `brandHome` is the mark now. */
 	workspaceLauncher: 'Lattice — workspace launcher',
-	/** The workspace-settings sheet trigger. */
-	workspaceSettings: 'Workspace settings',
+	/** The Settings window's Craft-rail button (and the ☰ row's name). Was "Workspace settings" until
+	 *  2026-12-12. Use `openSettings`, which finds it at every width and stop. */
+	workspaceSettings: 'Settings',
 	/** The version-history sheet trigger — DECK checkpoints. Distinct from an ASSET's
 	 *  earlier versions (`assetVersions`), which is deliberately not named "Version
 	 *  history" so this bare, substring-matched literal stays unambiguous. */
@@ -167,10 +169,8 @@ export const CHROME = {
 	/** The dialog/sheet every launcher opens — `SlidePicker`'s own title. */
 	addSlideDialog: 'New slide',
 	/**
-	 * "Send feedback" — a 1-tap header button on tablet AND desktop, at the same tail
-	 * slot in both headers (directly above Settings in the right-hand run), so it holds
-	 * position across the Read/Write/Craft dial. On MOBILE there is no header button:
-	 * it is a `role="button"` row inside the StudioDrawer, behind `moreControls`.
+	 * "Send feedback" — a row in the ☰ menu at every width since 2026-12-12 (a `menuitem` in the tablet and
+	 * desktop "More controls" menu, a `role="button"` row in the phone's StudioDrawer). No header button.
 	 */
 	feedback: 'Send feedback',
 	/**
@@ -341,6 +341,17 @@ const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
 /** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
 const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 
+/** Load `deck` into a fresh Studio and open the Share sheet on one row (a `SHARE_EXPORTS` row): the options step before any
+ *  download, for a spec that sets switches between the two clicks. */
+export async function openShareRow(page: Page, deck: string, row: RegExp): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: row }).click();
+	return dialog;
+}
+
 export function livePreview(page: Page): FrameLocator {
 	return page.frameLocator(LIVE_PREVIEW);
 }
@@ -436,6 +447,93 @@ export function railButtons(page: Page): Locator {
 }
 
 /** Read a persisted studio value from localStorage. */
+/**
+ * Settings (the Workspace sheet): open a section by its sidebar name, as a person does
+ * (engineering/decisions/2026-12-12-studio-settings-ia.md). On a phone the list and a section are two
+ * levels, so a section already open goes back to the list first.
+ */
+export async function settingsSection(page: Page, label: string): Promise<void> {
+	const sheet = page.getByRole('dialog', { name: 'Settings' });
+	const back = sheet.getByRole('button', { name: 'Back to Settings' });
+	if (await back.isVisible()) await back.click();
+	await sheet.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
+	await expect(sheet.getByRole('heading', { name: label, exact: true })).toBeVisible();
+}
+
+/**
+ * Open the Settings window at any width and stop, as a person does: the Craft rail's Settings button
+ * where the rail shows, else the ☰ menu's Settings row (the tablet and desktop "More controls" menu, or
+ * the phone's drawer). Since 2026-12-12 there is no header gear (studio-settings-ia.md §4).
+ */
+export async function openSettings(page: Page): Promise<void> {
+	// Wait for the chrome first: after a reload none of the three is drawn yet, and a count of zero then would
+	// pick the wrong route.
+	await expect(page.getByRole('button', { name: /^(Settings|Menu|More controls)$/ }).filter({ visible: true }).first()).toBeVisible();
+	const rail = page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).filter({ visible: true });
+	if (await rail.count()) return rail.first().click();
+	const phone = page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true });
+	if (await phone.count()) {
+		await phone.first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Settings/ }).click();
+		return;
+	}
+	await page.getByRole('button', { name: CHROME.searchOverflow, exact: true }).filter({ visible: true }).first().click();
+	await page.getByRole('menuitem', { name: /^Settings/ }).click();
+}
+
+/** Open the ☰ menu at any width: the phone's drawer ("Menu") or the tablet and desktop "More controls". */
+export async function openStudioMenu(page: Page): Promise<void> {
+	await page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first().click();
+}
+
+const onPhone = async (page: Page) => (await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).count()) > 0;
+
+/** Open "Show me", the guided-tour list, from the ☰ menu (a side submenu, or the phone drawer's door). Rows carry `data-tour`. */
+export async function openShowMe(page: Page): Promise<void> {
+	const phone = await onPhone(page);
+	await openStudioMenu(page);
+	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Show me/ }).click();
+	else await page.getByRole('menuitem', { name: 'Show me' }).click();
+}
+
+/**
+ * Close the Settings window, and on a phone the ☰ drawer it came from, so the Studio is in front again. Settings is a
+ * child of the phone drawer since 2026-12-12: closing it brings the drawer back (StudioShell `drawerChildOpen`), so a
+ * single Escape leaves the drawer over the header.
+ */
+export async function closeSettings(page: Page): Promise<void> {
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	// A CSS query, not a role one: the header is aria-hidden behind Settings, but the phone's ☰ is still drawn there.
+	const phone = (await page.locator(`button[aria-label="${CHROME.moreControls}"]`).filter({ visible: true }).count()) > 0;
+	await settings.press('Escape');
+	await expect(settings).toHaveCount(0);
+	if (phone) {
+		const drawer = page.getByRole('dialog', { name: CHROME.moreControls });
+		await expect(drawer).toBeVisible();
+		await drawer.press('Escape');
+	}
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** Pick a Studio theme by its label in Settings › Appearance, the theme's one home (2026-12-13). Closes Settings. */
+export async function pickTheme(page: Page, label: string): Promise<void> {
+	await openSettings(page);
+	await settingsSection(page, 'Appearance');
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: new RegExp(`^${label}`) }).first().click();
+	await closeSettings(page);
+}
+
+/** Set light or dark from the ☰ menu's footer pair (the phone drawer's pinned footer). Closes the menu after. */
+export async function setMode(page: Page, mode: 'light' | 'dark'): Promise<void> {
+	const phone = await onPhone(page);
+	await openStudioMenu(page);
+	const name = mode === 'dark' ? 'Dark' : 'Light';
+	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name, exact: true }).click();
+	else await page.getByRole('menuitemradio', { name, exact: true }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
+}
+
 export function readStorage(page: Page, key: string): Promise<string | null> {
 	return page.evaluate((k) => window.localStorage.getItem(k), key);
 }
@@ -1146,52 +1244,29 @@ async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<voi
 }
 
 /**
- * Open the current slide's Slide settings, at any width. There are three doors, and the layout picks one:
- *  - the editor bar's Slide settings button, while the bar has room for it;
- *  - the same item in the bar's ⋯ menu, once the bar has moved it out to fit its pane (StudioShell `EDIT_FIT`). At
- *    820px the editor pane is about 375px wide, so this is the tablet door;
- *  - at phone width, the bottom bar's Settings, which opens both scopes behind a Slide | Deck switch.
+ * Open the current slide's Slide settings, at any width, through ONE door that does not move: the command palette's
+ * "Slide settings" command (StudioShell `slide-settings`). It runs the same action as the editor bar's button, its ⋯ menu
+ * item and the phone's bottom-bar Settings (`setInspectorScope('slide')`, then open), so it lands in the SLIDE scope on
+ * every layout.
  *
- * Which door exists is decided after a resize by React's re-render and the bar's fit, so the helper waits for both
- * (`layoutSettled`) before it looks. A copy of this in image-card-register counted the bar button the moment it had
- * resized 390 → 820px: it saw the button while the fit had not yet run, and passed; under load the fit had run, it saw
- * 0, took the phone route, and waited for a bottom bar 820px never draws (a nightly shard, 2026-11-17).
+ * The bar's doors were the old route, and they move: the bar re-fits whenever the issue count, the selection or the fonts
+ * change (StudioShell `useRowFit`), and that moves Slide settings between the bar and the ⋯ menu between a read and a
+ * press. The old helper read the door, pressed, and retried when it had moved (F9). Those doors keep their own tests
+ * (inspector.spec, one-side-pane.spec); this helper only needs to get there.
  */
 export async function openSlideSettings(page: Page): Promise<void> {
 	await layoutSettled(page);
-	const direct = page.getByRole('button', { name: CHROME.slideSettings }).filter({ visible: true });
-	const more = page.getByRole('button', { name: CHROME.editorMore, exact: true }).filter({ visible: true });
-	// Every door must land in the SLIDE scope, not merely open the panel: the same panel holds the Deck scope. The
-	// slide's own section strip (SlideContext `Slide settings sections`) is drawn only there, whichever door opened it;
-	// the Slide | Deck switch is not on every layout (desktop's rail opens the slide scope directly).
+	// The slide's own section strip (SlideContext `Slide settings sections`) is drawn only in the SLIDE scope, whichever
+	// door opened the panel: it is the proof the right scope is open.
 	const slideScope = page.getByRole('tablist', { name: 'Slide settings sections' }).filter({ visible: true }).first();
-	// The bar can still re-fit after the settle: its fit re-runs when the issue count, the selection or the fonts change
-	// (StudioShell `useRowFit` key), and that moves Slide settings between the bar and the ⋯ menu. So the door read is
-	// not trusted on its own: the strip is the signal that the door was right. A door that moved between the read and
-	// the click fails its short attempt, and the next attempt reads the bar again. Nothing is clicked once the strip
-	// shows, so no attempt can close what an earlier one opened.
-	await expect(async () => {
-		if (await slideScope.isVisible()) return;
-		const menu = page.getByRole('menu').filter({ visible: true });
-		if (await menu.count()) await page.keyboard.press('Escape');
-		if (await direct.count()) await direct.first().click({ timeout: 2_000 });
-		else if (await more.count()) {
-			await more.first().click({ timeout: 2_000 });
-			await page.getByRole('menuitem', { name: CHROME.slideSettings }).click({ timeout: 2_000 });
-		} else {
-			// The phone door is two steps, and an attempt can end between them: the sheet is open but its Slide | Deck switch
-			// is not ready yet (a nightly, webkit-phone, 2026-11-17). Pressing Settings again then fails, because the open
-			// sheet covers the bottom bar ("sheet-title … intercepts pointer events"). So the attempt asks whether the SHEET
-			// is open, by its title, the element that intercepts the press, and presses Settings only when it is not. Asking
-			// whether the switch is on screen instead still pressed Settings in that window and spent the attempt on it
-			// (checker, #3298). The switch sets the scope rather than toggling it (StudioShell `setInspectorScope`), so
-			// pressing Slide again is harmless.
-			const sheetOpen = page.locator('[data-slot="sheet-title"]').filter({ hasText: /^Settings$/, visible: true });
-			if (!(await sheetOpen.count())) await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click({ timeout: 2_000 });
-			await page.getByRole('button', { name: 'Slide scope', exact: true }).filter({ visible: true }).first().click({ timeout: 2_000 });
-		}
-		await expect(slideScope).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 15_000 });
+	if (await slideScope.isVisible()) return;
+	if (await page.getByRole('menu').filter({ visible: true }).count()) await page.keyboard.press('Escape');
+	await page.keyboard.press('ControlOrMeta+k');
+	const search = page.getByPlaceholder('Search or run a command…');
+	await expect(search).toBeVisible();
+	await search.fill('Slide settings');
+	await page.getByRole('option', { name: /^Slide settings/ }).click();
+	await expect(slideScope).toBeVisible();
 }
 
 /** Open the current slide's Slide settings at its Look section, at any width (see `openSlideSettings`). */
@@ -1588,6 +1663,14 @@ export async function openAddSlideFromStrip(page: Page, side: 'before' | 'after'
 export async function openLenses(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.lenses }).click();
 	await expect(page.getByRole('button', { name: /Add a reader view/ })).toBeVisible();
+}
+
+/** Turn workspace reader views OFF before the app loads, so a spec starts from the deck's own views alone (the
+ *  inherited-starters behavior has its own spec, lenses-inherited.spec.ts). Call before `gotoStudio`. */
+export async function withoutWorkspaceLenses(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+	});
 }
 
 /**

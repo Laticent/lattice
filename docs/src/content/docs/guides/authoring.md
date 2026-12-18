@@ -1,11 +1,23 @@
 ---
 title: Authoring decks
-description: How a Lattice deck is structured — front matter, slide separators, components, and the authoring contract.
+description: How a Lattice deck is built — slides, layouts, slots and deck settings in Compose, then the Markdown format underneath for Source view, the CLI and agents.
 ---
 
-A Lattice deck is one Markdown file. You compose it from **named
-components**, one per slide, and the engine assembles each slide against
-the deck's palette. You never set fonts, colors, or positions by hand.
+A Lattice deck is a run of slides, and each slide uses one named
+**layout** (a *component*, in the catalog's vocabulary). In the
+[Studio](/studio/) you write in **Compose**: type a headline and its
+points, and pick the slide's layout from the layout button above it. The
+layout decides the structure, and what you write fills its **slots**: the
+title, the cards, the closing insight. **Deck settings**, in the **Deck**
+panel (palette, finish, header, footer, page numbers), apply to every slide. You never set fonts,
+colors, or positions by hand.
+
+## The Markdown underneath
+
+Every deck is stored as one plain-text Markdown file. Compose writes it for
+you and **Source** view shows it; the command line and AI agents read and
+write the same file. The rest of this page documents that format, for power
+users, Source view, the [command line](/guides/cli/) and agents.
 
 ## Anatomy of a deck
 
@@ -278,10 +290,7 @@ By default the popup opens **the moment your cursor enters a slide record
 (`<!-- @meta{…} -->`)**, before you type anything — so the component list is right there, and
 picking a component then pressing space cascades straight into its modifiers. Deck
 directives (`theme:`, `finish:`, fence languages, …) stay quiet until you type or
-press `Ctrl-Space`, so front matter doesn't pop a menu in your face. **Settings →
-Workspace → "Open suggestions automatically"** changes the reach: *Components
-only* (the default), *Everywhere* (every context opens on entry), or *Off* (the
-popup opens only on typing / `Ctrl-Space`).
+press `Ctrl-Space`, so front matter doesn't pop a menu in your face.
 
 ## Inline validation — issues underlined as you type
 
@@ -380,12 +389,11 @@ only pictures of the slides. Import says so and doesn't guess. Ask the sender fo
 
 ## Deck setup (front matter without the YAML)
 
-The [Playground](/playground/)'s **Deck setup** drawer — the sliders button
-beside the settings chip — edits the deck's front matter through plain controls,
-so you never hand-write the `---` block and the Markdown body stays
-content-only. (In the [Studio](/studio/), the same settings live in the Deck
-inspector.) It
-covers the whole-deck settings: the **deck name** (see Naming the deck above),
+In the [Studio](/studio/), the **Deck** panel holds these settings, so you
+never hand-write the `---` block. In the [Playground](/playground/), the
+**Deck setup** drawer (the sliders button beside the settings chip) edits the
+front matter through plain controls, and the Markdown body stays content-only.
+The drawer covers the whole-deck settings: the **deck name** (see Naming the deck above),
 **theme**, slide **size** (landscape HD / 4K /
 Standard, plus social/mobile Square / Portrait / Story / Mobile),
 **page numbers**, running **header** / **footer**, **inline validation** on/off,

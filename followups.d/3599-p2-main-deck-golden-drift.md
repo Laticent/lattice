@@ -16,6 +16,9 @@ why now   — `npm run regress` on a tree whose render inputs equal main@893ade7
             inline-code-contrast 9.13%; image-set-export 8.12%. The full run hit its 3,600 s bound with
             95 DRIFT lines, so more decks may drift. A 99.91% page is not anti-aliasing.
 where     — the decks above and their golden PDFs; `node tools/regression-gate.mjs --scope decks --only <deck>`.
+status    — narrowed 2026-12-13 (backlog pass 3): all four decks are re-blessed: image-pane-story (#3604),
+            inline-code-contrast (#3874), guide-storyboards and image-set-export (#4022). Left: a full
+            `npm run regress` on main that finishes green.
 done when — each deck is either re-blessed (the change was intended) or its render fixed, and a full
             `npm run regress` on main finishes green.
 evidence  — the regress log naming each deck ok.

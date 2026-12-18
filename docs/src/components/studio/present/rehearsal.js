@@ -20,14 +20,19 @@
 // Sibling-path note: docs-only (the Drawing Board). Does not touch the three
 // engine render paths.
 
-export const SPEAK_WPM = 135; // boardroom delivery pace, pauses folded in
+export { SPEAK_WPM } from '../../../../../lib/core/resolve-pace.mjs';
 
+import { pages } from '@laticent/lente';
 // The BOUNDARY KERNEL directly, not the Studio's `lint.ts` wrapper around it. This module's
 // stated contract is "Pure + Node-testable", and `test/unit/playground/rehearsal.test.js`
 // imports it under plain Node — which cannot resolve a `.ts` module at all. The `.mjs` kernel
 // is the same derivation `lint.ts` reads, so the two still cannot disagree.
 import { slideClassValue } from '../../../../../lib/core/class-entries.mjs';
-import { frontMatterBlockOf, splitSlideChunks } from '../../../../../lib/core/slide-boundaries.mjs';
+import { openDeck } from '../../../../../lib/core/lente-host.mjs';
+import proseWords from '../../../../../lib/core/prose-words.js';
+import { SPEAK_WPM } from '../../../../../lib/core/resolve-pace.mjs';
+
+const { proseWordCount } = proseWords;
 
 // The slide's class is read as the engine resolves it (lib/core/class-entries.mjs `slideClassValue`), so a slide written as a
 // record (`<!-- @meta{decision} -->`) gets the same ROLE as its `_class` comment. It reads one chunk, so a running
@@ -59,27 +64,22 @@ function hash(s) {
   return h >>> 0;
 }
 
-// Slide chunks, indexed the same way the rest of the app indexes them — by CALLING what
-// the rest of the app calls, rather than by a local copy claiming to match it. The comment
-// here used to say "the SAME way the app indexes them" over a `/^---$/m` split that missed
-// `***`, `___`, `- - -`, `----`, `--- ` and an indented `---`, and cut on a setext
-// underline the engine renders as a heading. A rehearsal timing keyed to the wrong slide is
-// the mildest thing that went wrong with those; see #1271.
+// The deck's PAGES, as the engine renders and Present shows them: Lente's `pages` view (engineering/decisions/
+// 2026-11-28-slide-spine-on-segno.md §7, slice 4), so a heading split is two pages, a hidden slide is none, and an empty
+// slide is one, as the engine renders it. The text of each page is its part of the written slide. Until 2026-12-12 this
+// cut the deck itself: it dropped empty slides (disagreement 4), kept hidden ones and missed heading splits, so the
+// fallback plan was keyed to slides the room never saw in that order.
 export function parseSlides(source) {
-  const src = String(source ?? '');
-  const body = src.slice(frontMatterBlockOf(src).length);
-  return splitSlideChunks(body).chunks.map((c) => c.trim()).filter(Boolean);
+  const doc = openDeck(String(source ?? ''));
+  return pages(doc).map((p) => {
+    const u = doc.units[doc.indexOf(p.slide)];
+    const end = p.part + 1 < u.parts.length ? u.from + u.parts[p.part + 1] : u.end;
+    return doc.text.slice(u.from + u.parts[p.part], end).trim();
+  });
 }
 
 function classOf(chunk) {
   return slideClassValue(chunk).trim().split(/\s+/)[0] || null;
-}
-function wordsOf(chunk) {
-  return chunk
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/[#*_>`~|]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean).length;
 }
 function titleOf(chunk) {
   // Repeat to a fixed point: removing one comment can splice `<!--` back together from the
@@ -182,9 +182,8 @@ function allocate(metas, totalSeconds) {
 //   • metasFromSections — AUTHORITATIVE. The engine already split the deck (it
 //     honors `---`, fenced code, and `split: headings`, which a source regex
 //     cannot), so the rendered <section> list is the truth. Practice uses this.
-//   • metasFromSource — a fallback for when the engine isn't ready. A naive
-//     `---` split; correct for plain `split: rule` decks, wrong for headings/fence
-//     decks — which is exactly the bug that made a big deck read as "1 slide".
+//   • metasFromSource — a fallback for when the engine isn't ready: the deck's pages
+//     (`parseSlides`, Lente's `pages` view), the same list the engine renders.
 function metaFromChunk(comp, words, role, title, snippet) {
   return { comp, words, role, title, snippet };
 }
@@ -195,7 +194,7 @@ export function metasFromSource(source, { bucketOf } = {}) {
   return chunks.map((c, i) => {
     const comp = classOf(c);
     const title = titleOf(c);
-    return metaFromChunk(comp, wordsOf(c), roleOf(comp, i, total, c, bucketOf), title, snippetOf(c, title));
+    return metaFromChunk(comp, proseWordCount(c), roleOf(comp, i, total, c, bucketOf), title, snippetOf(c, title));
   });
 }
 

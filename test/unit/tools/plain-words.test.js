@@ -85,7 +85,7 @@ const preMerge = (over = {}) => ({
   raise_it: 'a second reader',
   raised: 'none',
   change: { what: 'w', why: 'y', how: 'h' },
-  proof: { ran: 'unit tests', read_by: 'one checker', not_run: 'nothing', gaps: 'none' },
+  proof: { ran: 'unit tests at a3c07a9', read_by: 'one checker', not_run: 'nothing', gaps: 'none' },
   risk: { if_wrong: 'x', revert: 'one commit', left_behind: 'none' },
   ...over,
 });

@@ -177,7 +177,7 @@ The shift from equal weights to calibrated weights takes two retrospective cycle
 
 ---
 
-<!-- @meta{layout=quote, footer=Pull quote · quote} -->
+<!-- @meta{layout=quote, footer=Pull quote · quote, title="Head of Product, Pilot Team 3"} -->
 
 
 > The signal was always there. We just didn't have a system that forced us to look at it before we'd already decided.
@@ -229,7 +229,7 @@ The shift from equal weights to calibrated weights takes two retrospective cycle
 
 ---
 
-<!-- @meta{layout=big-number, footer=Hero stat · big-number} -->
+<!-- @meta{layout=big-number, footer=Hero stat · big-number, title=Calibration Result · 6-Month Pilot} -->
 
 
 `Calibration Result · 6-Month Pilot`
@@ -1609,7 +1609,7 @@ Building is settled. The remaining question is which layers deserve our engineer
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer="Split — statement · split-panel pullquote"} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer="Split — statement · split-panel pullquote", title=Head of Product · Pilot Team 3 · month five} -->
 
 
 > The framework did not make us smarter. It made us unable to pretend we had not known.

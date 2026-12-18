@@ -2,9 +2,9 @@
  *
  * Lattice · Accessibility — Achromatopsia (total color-blindness)
  * ────────────────────────────────────────────────────────────────────────
- * A first-class, mode-invariant palette: pick `theme: a11y-achromatopsia` like
+ * A first-class palette, in both light and dark: pick `theme: a11y-achromatopsia` like
  * any theme. Shared machinery (grayscale categorical ramp, texture wiring,
- * status glyphs, forced light scheme) lives in a11y-base.css.
+ * status glyphs) lives in a11y-base.css.
  *
  * Under total color-blindness hue carries NO information, so every channel is
  * luminance: the categorical ramp + textures (a11y-base) do all the categorical
@@ -16,10 +16,8 @@
 :root {
   /* Status as luminance-separated grays — on the light arm, fail darkest.
    *
-   * PAIRED even though this palette is mode-invariant. The color-scheme pin in
-   * a11y-base (declared at BOTH `:root` and `:root:root` as of #1797 — the doubled form
-   * alone was inert on every PACKED path) makes the deck-wide dark TOGGLE inert, but TWO
-   * seams reach past it:
+   * PAIRED, like every color here: the palette follows the viewer's scheme (since
+   * 2026-12-12), and two seams reach the dark arm even on a light deck:
    * a per-slide `_class: dark`, which sets color-scheme on the SECTION (#1323),
    * and the status-marker pseudo, which base.variants.css pins to
    * `color-scheme: dark` on every title / closing / non-light divider — so the
@@ -121,9 +119,9 @@
    * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
    *
    * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
-   * resolves to --bg-inverse (#000000, inherited from onyx) while this
-   * palette forces color-scheme:light — so these are built from the DARK side of
-   * its curated status pair, not the light side the rest of the palette renders.
+   * resolves to --bg-inverse (#000000, inherited from onyx) in both schemes, so
+   * these are built from the DARK side of its curated status pair, whichever side
+   * the rest of the palette renders.
    * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.
    *
    * SIX GROUPS, NOT TWELVE. A twelve-way color distinction does not survive a

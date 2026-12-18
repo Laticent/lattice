@@ -174,8 +174,104 @@ next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
 - **Typing guesses ids; a deleted unit's id is retired.** A unit retyped in place keeps its id. A unit whose whole content
   an edit deleted hands its id to no one, so its neighbor keeps its own.
 - **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
+- **Groups come from the units that open them.** The adapter marks each unit that opens a group (Lattice: a divider
+  slide, any variant but `light`, after carried classes); the run before the first opener is the lead group.
 
-Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane). The package's own tests
+```ts
+doc.outline();                    // { groups: [{ opener, title, units: [{ id, title, hidden, parts, pieces }] }] }
+doc.outline({ reader: true });    // hidden units left out; a group whose opener is hidden stays, untitled
+```
+
+The adapter's `rules.outline(unitText)` reads each unit's title, hide mark and pieces' titles. It is read once per unit
+record and carried while an edit leaves the unit alone.
+
+### Pages: `pages`
+
+`doc.units` is the **written** view: every unit, hidden ones included. `pages(doc, { lens?, pieces? })` is the **pages**
+view: each part of each unit that renders, a hidden unit (`rules.hidden`) and one the source says renders nothing
+(`source.renders`) left out, numbered 1 to N with no gap. `pieces(unitText)` says how many pages a unit's last part
+splits into at the size the caller renders (Lattice: a panes slide); absent, every unit is whole. What only a render
+knows (a measured split) is the render's.
+
+### Structural edits: `applyOps`
+
+Typing guesses ids. An op knows them, so `applyOps` carries every id by construction: a move or a replace keeps its
+unit's id, and an insert or a copy gets a new one.
+
+```ts
+import { applyOps } from '@laticent/lente';
+
+const r = applyOps(doc, [
+  { kind: 'slide.move', target: { slide: id }, after: null },          // null: first
+  { kind: 'slide.replace', target: { number: 3 }, body: '# Three' },   // a number or fingerprint needs `base`
+], { base: doc.revision, writer });
+if (r.ok) { r.doc; r.change; r.receipts; }   // one receipt per op: applied, its target and the unit as it now is
+else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GATED or INVALID; the text unchanged
+```
+
+- **Seven ops**: `slide.replace`, `slide.insert`, `slide.delete`, `slide.move`, `slide.copy`, `slide.hide`, `slide.show`.
+- **Resolved once, against the base; atomic.** Every address names a unit of the text the caller read. One refused op
+  refuses them all, and its receipt says why; the others name it in `blocked_by`.
+- **Exact or refused.** Out of range is `NOT_FOUND`; a no-op is `INVALID`; nothing is clamped or trimmed. A body must
+  cut to exactly one unit with no settings block.
+- **The result is checked, not trusted.** The written text is cut again and must hold exactly the planned units with
+  exactly their planned text; the settings bytes must be untouched, and an `approved` lens value a changeset would add
+  or change is `GATED` (`lensRegistryUnchanged`, over the parsed registries).
+- **Anchors.** A host that keeps marks by position passes their units' ids as `anchors`; the result maps each to its
+  id, or `null` when its unit was deleted, and each receipt counts the marks it moved or orphaned.
+- **The writer is the host's.** A `DocWriter` lays the units out again one primitive at a time and says how to hide a
+  unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand. `applyOps` is a free function,
+  so a host that only types loads none of it.
+
+### One lens out, withheld: `materialize`
+
+A reader lens hides; a file sent outside the room must withhold. `materialize(doc, lensId)` returns the text of a
+document holding that lens and nothing else, or the one reason it cannot:
+
+```ts
+import { materialize } from '@laticent/lente';
+
+const r = materialize(doc, 'brief');
+if (r.ok) { r.text; r.members; }   // the new document, and the ids of the units it keeps
+else { r.reason; }                 // unknown, hidden, unapproved, empty, drifted or broken (also: a compose that names no pane, or two)
+```
+
+- **Only a reader-eligible lens leaves**: approved, current, not staged, not empty. Hidden units leave first.
+- **The host writes the text** (`adapter.cut`): what earlier units pass in, definitions the kept units use, and nothing
+  of the removed units or the lens registry. Private channels (notes) are the caller's to strip with its own audited
+  strip.
+- **The result is checked, not trusted.** It is cut again and must hold exactly the lens's units, each shown, or the
+  answer is `broken`. `lensKeep(doc, lensId)` is the selection alone.
+- **`handOver(doc, ids?)`** is the deck with its lenses, for a receiver that switches lenses itself: every eligible lens
+  named (default: all, `full` first) materialized, and every other one in `left` with its reason. It hides, it does
+  not withhold: whoever holds a hand-over holds every lens in it.
+
+### Approval v2 and select: `approvalHashV2`, `docLensEligibility`
+
+Over a `Doc`, a lens can select by section (`select: { sections: [title…] }`) and carry a layout
+(`layout: { size, split }`), and Approve binds more than the member text: `approvalHashV2(doc, lensId)` hashes the
+reader-affecting record with its layout resolved, the deck's settings without the registry plus what the host adds
+(`rules.context`), and each member with what earlier units pass into it (`rules.inputs`). `docLensEligibility`
+reads both forms: a `sha256v2:` approval, or a legacy `sha256:` one while the record has none of the new fields
+(`usesV2Fields`), so adding one needs a fresh approval. `approvalHash` and `lensEligibility` are unchanged.
+
+### Compose: `composePlan`, `followCompose`
+
+A lens can hold slides the document does not: `compose: [{ title, panes: [address, address], at }]` (note §3.4). An
+address is derived from titles, never an id or a position: `[section ›] slide [› pane]`, the section only when the slide
+title alone is not unique. `composePlan(doc, lens)` resolves every address to exactly one unit and piece, or names the
+one that names none or two; that lens reads `broken` (`docLensEligibility`, `materialize`). The host's `rules.piece`
+reads a piece's source, and its `cut` writes each composed slide (`o.compose`); the re-parse counts them. The v2 hash
+binds each composed slide's title and pane sources, how many kept slides come before it and what it inherits where it
+lands (`rules.inputs` with its text), so a source edit, a carried setting or a reorder drifts the lens.
+A lens that composes is a cut (`lensKind`; `validateRegistry` says `rung-composes`). After a retitle, a host that advances one `Doc` by `type` keeps
+`pinCompose` from before the edit and calls `followCompose` to write the new addresses; `addressOf` gives the shortest
+unique address of a unit or piece. `previewLens(doc, lensId)` is the file `materialize` would write, before approval, for
+the author to look at (§4.3): the Studio draws it read-only when a view composes.
+
+Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), its cut
+`lib/core/lente-cut.mjs`, and its writer
+`docs/src/lib/lente-write.mjs`. The package's own tests
 hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
 [`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
 
@@ -184,10 +280,14 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | File | Role |
 |---|---|
 | `types.ts` | the shared type surface |
-| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints |
+| `doc.ts` | the `Doc`: `openDoc`, `type`, `applyOps`, the `Change` record, unit ids with retirement, lazy revision and fingerprints, the outline |
+| `apply.ts` | the op and receipt shapes, the address resolver and the planner `applyOps` runs, and the lens gate `lensRegistryUnchanged` |
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |
+| `approve.ts` | approval v2, `select` membership (`lensMembers`), `docLensEligibility` and the migration rule |
+| `materialize.ts` | `materialize` and `lensKeep`: one lens out as its own document, over the host's `cut` |
+| `compose.ts` | Compose: `parseCompose`, the derived-address resolver `composePlan`, `addressOf`, and `pinCompose`/`followCompose` for a retitle |
 | `builder.ts` | the fluent `lens()` front door — a pass-through over `project.ts` (read-path only) |
 | `suggest.ts` | the suggest path — the no-AI heuristic rule table (a separate module) |
 | `validate.ts` | `unknownLensTokens`, `validateRegistry`, `validateLadder`, `rebaseLensTags` |

@@ -1,3 +1,4 @@
+import { openDeckInCompose, savedDeck } from './compose-insert';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
 
@@ -30,6 +31,21 @@ test('@smoke an action notice draws its button, and a click on it runs the actio
 	await undo.click();
 	await expect.poll(() => persistedSource(page)).not.toContain('pagination:');
 	await expect(pill(page, 'Pagination off')).toHaveCount(0);
+});
+
+// design/editorial.md §Studio buttons that commit: a slide delete acts at once and its toast offers Undo, with no question first.
+test('a Compose slide delete asks nothing, and the toast’s Undo brings the slide back', async ({ page }) => {
+	const DECK = ['<!-- @meta{layout=content} -->\n\n# One\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.'].join('\n\n---\n\n');
+	await openDeckInCompose(page, DECK);
+	await expect.poll(() => savedDeck(page)).toBe(DECK);
+	await page.locator('.cs-host .cs-slide').nth(1).getByRole('button', { name: 'Delete slide' }).click();
+	await expect(page.locator('.cs-host .cs-slide'), 'one tap deleted slide Two').toHaveCount(1);
+	await expect.poll(() => savedDeck(page)).not.toContain('Body two.');
+	const undo = pill(page, 'Deleted “Two”.').getByRole('button', { name: 'Undo', exact: true });
+	await expect(undo).toBeVisible();
+	await undo.click();
+	await expect(page.locator('.cs-host .cs-slide'), 'Undo brought slide Two back').toHaveCount(2);
+	await expect.poll(() => savedDeck(page)).toBe(DECK);
 });
 
 test('@smoke a sticky notice stays until its close button is pressed', async ({ page }) => {

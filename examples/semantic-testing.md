@@ -721,7 +721,7 @@ This is a blameless review question. The goal is a better system; nobody is hunt
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=A team describing its transfer tests} -->
 
 > We run Playwright against staging to check transfers.
 

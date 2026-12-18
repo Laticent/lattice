@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { serveDist } from './serve-dist';
-import { CHROME, waitForStudioPaint } from './studio-fixture';
+import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
 // opened them. They are React.lazy, and the service worker caches a /_astro/ chunk only once it has been
@@ -164,7 +164,7 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 };
 // The reading view is a tablet-and-up stop (a phone has no Read), so its WebKit arm runs at iPad size: the surface
 // #3749's real-iPad check covered, here on every nightly.
-test('Present and the reading view open offline after a session that never opened them', presentAndReadOffline);
+test('Present and the reading view open offline after a session that never opened them @journey-13', presentAndReadOffline);
 test('Present and the reading view open offline after a session that never opened them (WebKit) @webkit-tablet', presentAndReadOffline);
 
 test('Foundry opens offline after a deploy-fresh session, for a browser that has used it', async ({ page }) => {
@@ -298,7 +298,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 
 		const opens: Array<[string, () => Promise<unknown>]> = [
 			['Share', () => page.getByRole('button', { name: 'Share', exact: true }).first().click()],
-			['Workspace settings', () => page.getByRole('button', { name: CHROME.workspaceSettings, exact: true }).first().click()],
+			['Settings', () => openSettings(page)],
 			['The Library', () => page.getByRole('button', { name: CHROME.library, exact: true }).first().click()],
 			['Chat', () => page.getByRole('button', { name: CHROME.chat, exact: true }).first().click()],
 			['Reader views', () => page.getByRole('button', { name: CHROME.lenses, exact: true }).first().click()],
@@ -350,7 +350,8 @@ test.describe('on a phone', () => {
 			await warmOnline(page, origin, ['ComposeView', 'PresentOverlay', 'MastroChat', 'SlideContext']);
 			await goOffline(page, server);
 			const tab = (name: string) => page.locator('button:visible').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first();
-			for (const name of ['Source', 'Compose', 'Preview', 'Coach', 'Chat', 'Settings', 'Share', 'Present']) {
+			// The bar's captions. 'Deck' is the Slide & deck cell, captioned "Settings" until #4130.
+			for (const name of ['Source', 'Compose', 'Preview', 'Coach', 'Chat', 'Deck', 'Share', 'Present']) {
 				await tab(name).tap();
 				if (name === 'Compose') await expect(page.locator('.ProseMirror').first(), 'Compose did not load offline').toBeVisible({ timeout: 30_000 });
 				if (name === 'Present') await expect(page.getByRole('dialog', { name: 'Present' }).getByText(/^1 \/ \d+$/)).toBeVisible({ timeout: 30_000 });

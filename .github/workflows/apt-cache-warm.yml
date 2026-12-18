@@ -28,7 +28,7 @@ name: apt cache warm
 # entry under it (deleting only the hit lets the restore key fall back to the entry that seeded it), then starts a
 # fresh run, which misses, downloads a set that fits and saves it. It goes red when a delete or that save fails, and when
 # the family's newest entry is under 24 hours old (longer than the warmer's real gap between runs): a fresh save that already misfits means the set is built wrong, so the
-# repair deletes nothing rather than loop (followups.d/3659-p1-playwright-apt-set-misfits-when-fresh.md).
+# repair deletes nothing rather than loop (engineering/gotchas/ci.md; the set-building fix was #3671, `dpkg -i --auto-deconfigure` in apt-cached.sh).
 # The 24-hour guard BOUNDS a structural misfit rather than ending it: once main's entry passes a day, the next run
 # deletes it and a fresh save misfits again, so such a family is deleted about once a day, red otherwise, until its cause
 # is fixed. A repair after a fallback or a miss is the normal way a new image gets an entry, so it passes, and the next run here

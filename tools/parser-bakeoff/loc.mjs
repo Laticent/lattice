@@ -7,10 +7,12 @@
  * comparable with a challenger's grammar (policy lives in shared.mjs and is not counted
  * for anyone). Usage:  node tools/parser-bakeoff/loc.mjs
  */
-import { readFileSync } from 'node:fs';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
-const here = (p) => new URL(p, import.meta.url).pathname;
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 export function codeLines(src) {
   // errors.mjs's `diagnose` hook is harness, not grammar, so it is not counted.

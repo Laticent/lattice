@@ -14,7 +14,8 @@
  *   npm run card -- --check card.yml  # validate only
  *   npm run card -- --table fleet.yml # fleet board as one markdown table
  *   cat card.yml | npm run card -- -  # read YAML from stdin
- *   npm run card -- --living 3427 card.yml   # create or edit PR #3427's living handoff comment
+ *   npm run card -- --living 3427 card.yml   # create or edit PR #3427's living record from a card
+ *   npm run card -- --living 3427            # the same, generated from handoffs.d/<slug>/HANDOFF.md
  *
  * Signature (engineering/decisions/2026-11-22-two-person-relay.md, D3): with LATTICE_ACTOR set to a
  * key in `.github/actors.json`, the printed card ends with `— <name> · session_<id>`, the line that
@@ -67,6 +68,17 @@ for (let i = 0; i < args.length; i++) {
     continue;
   }
   files.push(a);
+}
+// With no card file, the living record is generated from the branch's HANDOFF.md (H5: one source).
+if (livingPr && files.length === 0 && !check) process.exit(require('./handoff').run(['record', String(livingPr)]));
+// While HANDOFF.md exists it is the one source: a YAML card would overwrite the record lines restore reads.
+if (livingPr && !check) {
+  const { handoffPath } = require('./handoff');
+  let own = null;
+  try {
+    own = handoffPath(process.cwd());
+  } catch {}
+  if (own && fs.existsSync(own)) usage(`${require('node:path').relative(process.cwd(), own)} exists, so the living record is generated from it: npm run checkpoint, or npm run card -- --living ${livingPr} with no card file`);
 }
 if (files.length !== 1) usage('give exactly one card file (or - for stdin)');
 

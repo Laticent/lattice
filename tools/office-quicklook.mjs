@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 /**
  * tools/office-quicklook.mjs — render editable PowerPoint exports through macOS Quick Look, one PNG per slide.
  *
@@ -25,15 +30,11 @@
  * Usage (macOS):  node tools/office-quicklook.mjs [--baseline=main] [deck.md ...]      default: examples/inline-icons.md
  * Elsewhere it still exports and cuts the files (so the XML rewrite is testable) and skips the render, saying so.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import os from 'node:os';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const JSZip = require('jszip');
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUT = path.join(ROOT, 'platform-suite-artifacts', 'office-quicklook');
 const args = process.argv.slice(2);
 const custgeomOnly = args.includes('--custgeom-only');

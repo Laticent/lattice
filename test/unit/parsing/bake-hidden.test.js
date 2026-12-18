@@ -61,9 +61,12 @@ test('the title a hidden first slide would have supplied comes from the first sh
 
 test('every hidden: everySlideHidden says so; a deck with one shown slide does not', async () => {
   const { everySlideHidden } = await import('../../../lib/diagnostics/slice-equivalence-core.mjs');
-  assert.equal(everySlideHidden('---\ntheme: indaco\n---\n\n<!-- hide -->\n# A\n\n---\n\n<!-- _hide -->\n# B\n'), true);
-  assert.equal(everySlideHidden('<!-- hide -->\n# A\n\n---\n\n# B\n'), false);
+  assert.equal(everySlideHidden('---\ntheme: indaco\n---\n\n<!-- @meta{hide} -->\n# A\n\n---\n\n<!-- @meta{hide=true} -->\n# B\n'), true);
+  assert.equal(everySlideHidden('<!-- @meta{hide} -->\n# A\n\n---\n\n# B\n'), false);
   assert.equal(everySlideHidden(''), false);
   // An empty slide is a shown slide, as the engine renders one.
-  assert.equal(everySlideHidden('<!-- hide -->\n# A\n\n---\n\n---\n\n<!-- hide -->\n# B\n'), false);
+  assert.equal(everySlideHidden('<!-- @meta{hide} -->\n# A\n\n---\n\n---\n\n<!-- @meta{hide} -->\n# B\n'), false);
+  // An old hide comment, which the door blanks since the record cut (record note §15): the engine renders that slide, so
+  // the deck has something to export (until 2026-12-12 this read it as hidden, and the CLI refused the deck).
+  assert.equal(everySlideHidden('<!-- hide -->\n# A\n\n---\n\n<!-- _hide: true -->\n# B\n'), false);
 });

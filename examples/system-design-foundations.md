@@ -105,7 +105,7 @@ The four people did not change. Only who talked to whom changed.
 
 ---
 
-<!-- @meta{layout=quote, class=bare} -->
+<!-- @meta{layout=quote, class=bare, title="Get 482 merged before the window…"} -->
 
 > Get 482 merged before the window closes.
 

@@ -5,6 +5,7 @@
 
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cut as cutCourse, FENCE } from './course-cut.fixture.js';
 import { type Doc, type DocAdapter, type DocUnit, type EditSpan, openDoc, type UnitSpan } from './doc.js';
 import { type LensTagCarrier, setLensTagCarrier } from './tags.js';
 
@@ -13,30 +14,7 @@ import { type LensTagCarrier, setLensTagCarrier } from './tags.js';
 // after the lesson's first content line starts a new section (a part). A lesson's lens tag is a `lens: …` line. The
 // course's settings sit between `+++` fences at the top, where the `lenses:` block lives.
 
-const SEP = /^====[ \t]*(?:\n|$)/gm;
-const FENCE = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n/;
-
-function cut(text: string): UnitSpan[] {
-	const fm = FENCE.exec(text);
-	const body = fm ? fm[0].length : 0;
-	const out: UnitSpan[] = [];
-	let at = body;
-	const push = (a: number, b: number) => {
-		const s = text.slice(a, b);
-		const lead = s.length - s.trimStart().length;
-		const parts = [lead];
-		const re = /^## /gm;
-		for (let m = re.exec(s); m; m = re.exec(s)) if (m.index > lead) parts.push(m.index);
-		out.push({ from: a, start: a + lead, end: b, parts, opens: /^\s*MODULE:/.test(s) });
-	};
-	SEP.lastIndex = body;
-	for (let m = SEP.exec(text); m; m = SEP.exec(text)) {
-		push(at, m.index);
-		at = m.index + m[0].length;
-	}
-	push(at, text.length);
-	return out;
-}
+const cut = (text: string) => cutCourse(text, { modules: true, keepEmpty: true });
 
 /** A splice from a whole re-cut: the units the two cuts share at each end stand; the rest is the region. */
 function splice(prev: { text: string; units: readonly UnitSpan[] }, text: string, span: EditSpan) {
@@ -106,6 +84,64 @@ describe('openDoc on a course', () => {
 		expect(d.groups.map((g) => [g.opener, g.first, g.last])).toEqual([
 			[null, 0, 0],
 			[d.units[1].id, 1, 1],
+		]);
+	});
+
+	it('outlines modules, lessons, sections and exercises through the adapter, with no Lattice code', () => {
+		const withOutline: DocAdapter<null> = {
+			...course(),
+			rules: {
+				tags: lensLine,
+				outline: (src) => ({
+					title: /^# (.*)$/m.exec(src)?.[1] ?? null,
+					hidden: /^HIDE$/m.test(src),
+					pieces: [...src.matchAll(/^EXERCISE: (.*)$/gm)].map((m) => m[1] || null),
+				}),
+			},
+		};
+		const d = openDoc(withOutline, lessons('# Preface', 'MODULE: One\nHIDE\n# Backstage', '# A\nEXERCISE: Try it\nEXERCISE: ', 'MODULE: Two\n# Deep', 'HIDE\n# Gone'));
+		const author = d.outline();
+		expect(author.groups.map((g) => [g.opener, g.title, g.units.map((u) => [u.title, u.hidden, u.parts])])).toEqual([
+			[null, null, [['Preface', false, 1]]],
+			[d.units[1].id, 'Backstage', [['Backstage', true, 1], ['A', false, 1]]],
+			[d.units[3].id, 'Deep', [['Deep', false, 1], ['Gone', true, 1]]],
+		]);
+		expect(author.groups[1].units[1].pieces).toEqual(['Try it', null]);
+		// A reader sees no hidden lesson, and a module whose opener is hidden stays, untitled.
+		const reader = d.outline({ reader: true });
+		expect(reader.groups.map((g) => [g.opener, g.title, g.units.map((u) => u.title)])).toEqual([
+			[null, null, ['Preface']],
+			[d.units[1].id, null, ['A']],
+			[d.units[3].id, 'Deep', ['Deep']],
+		]);
+		// Memoized per revision; an edit re-reads only the lesson it touched.
+		expect(d.outline()).toBe(author);
+		let reads = 0;
+		const readOutline = withOutline.rules.outline;
+		const counted: DocAdapter<null> = {
+			...withOutline,
+			rules: {
+				...withOutline.rules,
+				outline: (src) => {
+					reads++;
+					return readOutline ? readOutline(src) : { title: null, hidden: false, pieces: [] };
+				},
+			},
+		};
+		const c = openDoc(counted, d.text);
+		c.outline();
+		expect(reads).toBe(5);
+		const i = c.text.indexOf('# Deep') + 2;
+		const { doc: e } = c.type(`${c.text.slice(0, i)}Deeper${c.text.slice(i + 4)}`);
+		expect(e.outline().groups[2].title).toBe('Deeper');
+		expect(reads).toBe(6);
+	});
+
+	it('outlines one lead group of untitled, shown units when the adapter reads no outline', () => {
+		const o = doc.outline();
+		expect(o.groups.map((g) => g.units.map((u) => [u.title, u.hidden, u.pieces]))).toEqual([
+			[[null, false, []], [null, false, []]],
+			[[null, false, []]],
 		]);
 	});
 

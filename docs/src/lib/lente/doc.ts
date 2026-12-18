@@ -7,9 +7,9 @@
 // hold a second one with no Lattice code (a course: module, lesson, section, exercise).
 //
 // TWO TRANSITIONS, ONE WRITER. `doc.type(text, span?)` is typing: the adapter re-reads the region the edit touched and
-// the Doc guesses ids for the units in it. (`doc.apply(ops, { base })`, the exact transition, is spine slice 5.) Each
-// returns the next Doc and a `Change`, so no caller diffs two outlines. A host keeps one Doc per open document and
-// advances it from one place; two Docs on one text would guess different ids.
+// the Doc guesses ids for the units in it. `applyOps(doc, ops, { base })` (./apply.ts) is the exact transition: it
+// carries every id by construction. Each returns the next Doc and a `Change`, so no caller diffs two outlines. A host
+// keeps one Doc per open document and advances it from one place; two Docs on one text would guess different ids.
 //
 // IDS ARE LENTE'S ALONE (§10.3). A unit's id is `s<n>~<nonce>`: a counter, and a nonce minted once per session (a page
 // load, a process), so an id from another session never names a unit here. Ids live in memory only (spine fork 2).
@@ -23,10 +23,14 @@
 // lazily, once per revision, only when read (spine §4). Lens tags are read through the adapter's carrier, never the
 // module-level one (`setLensTagCarrier` stays for 1.0's pure functions).
 
+import { type ApplyOptions, type DocWriter, lensRegistryUnchanged, type Op, type OpCode, type OpReceipt, planOps, type Refusal } from './apply.js';
 import { sha256Hex } from './hash.js';
+import { normalizeText, normalizeUnit } from './normalize.js';
 import { parseLensRegistry } from './registry.js';
 import { type LensTagCarrier, parseTagsWith } from './tags.js';
-import { FULL_LENS_ID, type LensDef, type LensRegistry, type SlideTags } from './types.js';
+import { FULL_LENS_ID, type LensDef, type LensLayout, type LensRegistry, type SlideTags } from './types.js';
+
+export { normalizeUnit };
 
 /** A unit's identity: `s<n>~<nonce>`, opaque to every reader. Valid for one session. */
 export type SlideId = string;
@@ -83,6 +87,12 @@ export interface DeckSource<S> {
 	stale?(state: S): boolean;
 	/** The front-matter text the `lenses:` block lives in (between its fences), or '' when there is none. */
 	frontMatter?(state: S, text: string): string;
+	/** Where the first unit may begin: past the settings block (Lattice: the front matter and a BOM). `apply` holds every
+	 *  byte before it, and reads a body whose cut starts past its own BOM as one carrying settings. Absent: 0. */
+	bodyStart?(state: S): number;
+	/** False when unit `i` renders no page although it is source an edit must keep (Lattice: a leading chunk holding only a
+	 *  link reference definition, which the engine drops). Absent: every unit renders. */
+	renders?(state: S, i: number): boolean;
 }
 
 /** The host's rules for one unit's facts. */
@@ -90,16 +100,58 @@ export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
 	tags: LensTagCarrier;
 	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
-	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. */
-	inputs?(i: number, unitText: (j: number) => string): string;
+	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. With `composed`, the text of a slide a lens
+	 *  composes at position `i` (before unit `i`; after the last when `i` is `count`): what passes into it there. */
+	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
 	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
 	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the
 	 *  answer on all three, so an edit recomputes the units whose text or inputs it changed, and a context edit all of
 	 *  them. Absent: every unit's facts are `{}`. */
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	/** What the deck's own settings are to an approval (approval v2, note §4.1): `settings` is the front matter without
+	 *  the lens registry; the host adds what else reaches every slide (Lattice: each `<style>` block). Absent: `settings`. */
+	context?(settings: string, text: string): string;
+	/** The deck's own layout, from its front matter (Lattice: `size:` and `split:`), which a lens with no `layout` of its
+	 *  own resolves to at approval. Absent: none. */
+	layout?(frontMatter: string): { size?: string; split?: string };
+	/** Whether a unit is hidden: it stays in the document, and takes no page (`pages`). Absent: no unit is. */
+	hidden?(unitText: string): boolean;
 	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
 	deckFacts?(context: string): Readonly<Record<string, unknown>>;
+	/** What the outline shows of one unit, from its text alone: its title, whether it is hidden, and each piece's title
+	 *  (§2.1). Read once per unit record, when `doc.outline()` first asks. Absent: every unit untitled, shown, no pieces. */
+	outline?(unitText: string): UnitOutline;
+	/** The source of piece `k` of a unit (Lattice: one pane, its marker record and its body), as a lens composes it
+	 *  (note §3.4) and an approval hashes it. Null when the unit has no piece `k`. Absent: no unit's pieces can be
+	 *  composed. */
+	piece?(unitText: string, k: number): string | null;
+}
+
+/** One unit as the outline reads it (Lattice: the slide's heading or record `title`, `<!-- hide -->`, each pane's). */
+export interface UnitOutline {
+	readonly title: string | null;
+	readonly hidden: boolean;
+	readonly pieces: readonly (string | null)[];
+}
+
+/** A unit in the outline: its id, what the adapter read off it, and how many parts it renders as. */
+export interface OutlineUnit extends UnitOutline {
+	readonly id: SlideId;
+	readonly parts: number;
+}
+
+/** A group in the outline: its opener (null for the lead group), its title, and its units in author order. */
+export interface OutlineGroup {
+	readonly opener: SlideId | null;
+	/** The opener's title. Null for the lead group, an untitled opener, and, for readers, an opener they do not see. */
+	readonly title: string | null;
+	readonly units: readonly OutlineUnit[];
+}
+
+/** The document as groups of units (Lattice: sections of slides, §2.1). */
+export interface Outline {
+	readonly groups: readonly OutlineGroup[];
 }
 
 /** Everything Lente needs from a host (§8.1). */
@@ -108,6 +160,29 @@ export interface DocAdapter<S = unknown> {
 	readonly kinds: { readonly group: string; readonly unit: string; readonly part: string; readonly piece: string };
 	readonly source: DeckSource<S>;
 	readonly rules: DocRules;
+	/** The text side of `apply` (./apply.ts). Absent: the host cannot apply ops (every changeset is INVALID). */
+	readonly writer?: DocWriter<S>;
+	/** The text side of `materialize` (./materialize.ts). Absent: the host cannot materialize a lens. */
+	readonly cut?: DocCut<S>;
+}
+
+/** The host's half of `materialize` (2026-12-11 note §5.2): the source of a deck holding only units `keep`, in author
+ *  order, with what the host must carry onto them (settings earlier units pass in, definitions they use) and nothing
+ *  else of the removed units, the lens registry or its tags. Lente re-parses the result and refuses it unless it holds
+ *  exactly `keep.length` shown units. Private channels (speaker notes, narration) are the caller's to strip, with the
+ *  host's own audited strip, so the cut never holds a second copy of what counts as private. */
+export interface DocCut<S> {
+	/** `o.layout`: the lens's own size and split (note §3.3), which the cut deck renders at. `o.compose`: the slides the
+	 *  lens composes from pieces (note §3.4), each written after unit `after` (an index into the document, whether kept or
+	 *  not; null: after the last), in order, as a slide of its own, never into the source. */
+	cut(doc: Doc<S>, keep: readonly number[], o?: { layout?: LensLayout; compose?: readonly CutComposed[] }): string;
+}
+
+/** One composed slide as the cut writes it: its title, the pieces it holds (unit index, piece index), and where it goes. */
+export interface CutComposed {
+	readonly title: string;
+	readonly pieces: readonly { readonly unit: number; readonly piece: number }[];
+	readonly after: number | null;
 }
 
 /** What one transition changed, so no caller diffs two outlines (§2.2). Ids are this session's. */
@@ -150,10 +225,18 @@ export interface Doc<S = unknown> {
 	fingerprint(i: number): string;
 	/** The unit's lens tags, through the adapter's carrier. */
 	tags(i: number): SlideTags;
+	/** Whether the unit is hidden (`rules.hidden`), read once per unit record. */
+	hidden(i: number): boolean;
 	/** The deck's facts (`rules.deckFacts`) and each unit's (`rules.facts`), in order, for the whole document or one
 	 *  lens's members. No fold: how facts combine waits for the facts design note. */
 	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] };
+	/** Groups, units, parts and pieces, with titles (§2.1, §9.1). `reader`: what a reader sees, so hidden units are left
+	 *  out and a group whose opener is hidden stays, untitled (2026-12-11 §16 question 2); a group left empty goes. */
+	outline(o?: { reader?: boolean }): Outline;
 }
+
+/** A changeset that landed: the next Doc, what changed, one receipt per op, and the anchors carried. */
+export type Applied<S = unknown> = { ok: true; doc: Doc<S>; change: Change; receipts: OpReceipt[]; anchors?: (SlideId | null)[] };
 
 // ── Identity ──────────────────────────────────────────────────────────────────
 
@@ -166,16 +249,6 @@ const mintNonce = (): string => {
 /** This process's (this page's) session nonce: one session, one nonce (spine §2). */
 const PROCESS_SESSION = mintNonce();
 
-/** The one normalization (spine §3): BOM dropped, line ends folded to LF. A fingerprint also drops leading and trailing
- *  blank lines; trailing whitespace on each line is kept. */
-function normalizeText(text: string): string {
-	return (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).replace(/\r\n?/g, '\n');
-}
-function normalizeUnit(text: string): string {
-	return normalizeText(text)
-		.replace(/^(?:[ \t]*\n)+/, '')
-		.replace(/(?:\n[ \t]*)+$/, '');
-}
 
 /** The span over which two texts differ: their common prefix and suffix cut away. */
 export function diffSpan(a: string, b: string): EditSpan {
@@ -337,6 +410,11 @@ interface Internals<S> {
 }
 
 const fingerprints = new WeakMap<DocUnit, string>();
+/** Each unit record's hidden state (`rules.hidden`), read once: a record is shared until an edit touches its unit. */
+const hiddenOf = new WeakMap<DocUnit, boolean>();
+/** Each unit record's outline entry, read once (`rules.outline`) and carried with the record when an edit shifts it. */
+const unitOutlines = new WeakMap<DocUnit, UnitOutline>();
+const NO_OUTLINE: UnitOutline = Object.freeze({ title: null, hidden: false, pieces: Object.freeze([]) as readonly (string | null)[] });
 /** For each `slides` record a transition made, the touched units' texts before and after it. */
 const touchedTexts = new WeakMap<Change['slides'], { before: Map<SlideId, string>; after: Map<SlideId, string> }>();
 const EMPTY: Change['slides'] = Object.freeze({ added: [], removed: [], moved: [], edited: [] }) as Change['slides'];
@@ -372,6 +450,8 @@ class DocImpl<S> implements Doc<S> {
 	#fm?: { text: string; registry: LensRegistry };
 	readonly #factsMemo: Map<string, Readonly<Record<string, unknown>>>;
 	#index?: Map<SlideId, number>;
+	#outline?: Outline;
+	#readerOutline?: Outline;
 
 	constructor(x: Internals<S>) {
 		this.adapter = x.adapter;
@@ -429,6 +509,18 @@ class DocImpl<S> implements Doc<S> {
 		return parseTagsWith(this.adapter.rules.tags, this.unitText(i));
 	}
 
+	hidden(i: number): boolean {
+		const u = this.units[i];
+		const rule = this.adapter.rules.hidden;
+		if (!u || !rule) return false;
+		let h = hiddenOf.get(u);
+		if (h === undefined) {
+			h = rule(this.unitText(i));
+			hiddenOf.set(u, h);
+		}
+		return h;
+	}
+
 	facts(lensId?: LensId): { deck: Readonly<Record<string, unknown>>; units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] } {
 		const { facts: read, deckFacts, inputs } = this.adapter.rules;
 		const memo = this.#factsMemo;
@@ -447,7 +539,7 @@ class DocImpl<S> implements Doc<S> {
 			if (lens && !memberWith(this.adapter.rules.tags, this.unitText(i), lens)) continue;
 			let facts: Readonly<Record<string, unknown>> = EMPTY_FACTS;
 			if (read) {
-				const passed = inputs ? inputs(i, textOf) : '';
+				const passed = inputs ? inputs(i, textOf, this.units.length) : '';
 				const key = `${this.fingerprint(i)}|${ctx}${passed ? `|${sha256Hex(passed).slice(0, 16)}` : ''}`;
 				let f = memo.get(key);
 				if (f === undefined) {
@@ -465,11 +557,49 @@ class DocImpl<S> implements Doc<S> {
 		return { deck, units };
 	}
 
+	outline(o?: { reader?: boolean }): Outline {
+		const reader = o?.reader === true;
+		const held = reader ? this.#readerOutline : this.#outline;
+		if (held) return held;
+		const read = this.adapter.rules.outline;
+		const entry = (i: number): UnitOutline => {
+			const u = this.units[i];
+			let e = unitOutlines.get(u);
+			if (e === undefined) {
+				e = read ? Object.freeze({ ...read(this.unitText(i)) }) : NO_OUTLINE;
+				unitOutlines.set(u, e);
+			}
+			return e;
+		};
+		const groups: OutlineGroup[] = [];
+		for (const g of this.groups) {
+			const units: OutlineUnit[] = [];
+			for (let i = g.first; i <= g.last; i++) {
+				const e = entry(i);
+				if (reader && e.hidden) continue;
+				units.push(Object.freeze({ id: this.units[i].id, title: e.title, hidden: e.hidden, parts: this.units[i].parts.length, pieces: e.pieces }));
+			}
+			if (reader && !units.length) continue;
+			const opener = g.opener === null ? null : entry(g.first);
+			const title = opener && !(reader && opener.hidden) ? opener.title : null;
+			groups.push(Object.freeze({ opener: g.opener, title, units: Object.freeze(units) }));
+		}
+		const out: Outline = Object.freeze({ groups: Object.freeze(groups) });
+		if (reader) this.#readerOutline = out;
+		else this.#outline = out;
+		return out;
+	}
+
 	type(text: string, span?: EditSpan): { doc: Doc<S>; change: Change } {
-		const next = String(text ?? '');
+		return this.advance(String(text ?? ''), span, false);
+	}
+
+	/** `type`, with `trusted` for `applyOps`, which builds each span from the two texts itself: a caller's span is checked
+	 *  (`spanHolds`, a pass over both texts), `applyOps`' is not checked twice. */
+	advance(next: string, span: EditSpan | undefined, trusted: boolean): { doc: DocImpl<S>; change: Change } {
 		const src = this.adapter.source;
 		if (next === this.text && !src.stale?.(this.state)) return { doc: this, change: changeOf(this, this, EMPTY, false, undefined) };
-		const edit = (span && spanHolds(this.text, next, span)) || diffSpan(this.text, next);
+		const edit = (span && (trusted ? span : spanHolds(this.text, next, span))) || diffSpan(this.text, next);
 		const up = src.update({ state: this.state, text: this.text, units: this.units }, next, edit);
 		const unit = (s: UnitSpan, id: SlideId | undefined): DocUnit => ({ id: id ?? `s${idCounter++}~${this.session}`, from: s.from, start: s.start, end: s.end, parts: s.parts, opens: s.opens === true });
 		let units: DocUnit[];
@@ -499,6 +629,10 @@ class DocImpl<S> implements Doc<S> {
 					const moved: DocUnit = { id: u.id, from: u.from + d, start: u.start + d, end: u.end + d, parts: u.parts, opens: u.opens };
 					const f = fingerprints.get(u); // same text, same fingerprint: carried, never re-hashed
 					if (f !== undefined) fingerprints.set(moved, f);
+					const h = hiddenOf.get(u);
+					if (h !== undefined) hiddenOf.set(moved, h);
+					const o = unitOutlines.get(u); // same text, same outline entry
+					if (o !== undefined) unitOutlines.set(moved, o);
 					units[w++] = moved;
 				}
 			}
@@ -512,8 +646,163 @@ class DocImpl<S> implements Doc<S> {
 			units = mid = up.units.map((r, i) => unit(r, ids[i]));
 		}
 		const doc = new DocImpl<S>({ adapter: this.adapter, session: this.session, text: next, state: up.state, units, fm: this.#fm, factsMemo: this.#factsMemo });
-		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo) };
+		// A splice that replaced its run one for one, with every opener the same unit as before, leaves the groups as they
+		// were: the units around it are shared or shifted with their `opens` and ids. A key in a deck of sections then
+		// derives no group list.
+		let groupsSame = up.kind === 'splice' && I.length === mid.length;
+		for (let k = 0; groupsSame && k < I.length; k++) groupsSame = I[k].opens === mid[k].opens && (!I[k].opens || I[k].id === mid[k].id);
+		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo, groupsSame) };
 	}
+
+	/** The Doc after an exact transition (`applyOps`): the same line, sharing the settings and facts memos. */
+	derive(text: string, state: S, units: DocUnit[]): DocImpl<S> {
+		return new DocImpl<S>({ adapter: this.adapter, session: this.session, text, state, units, fm: this.#fm, factsMemo: this.#factsMemo });
+	}
+}
+
+/**
+ * THE EXACT TRANSITION (./apply.ts, spine §5): `ops` applied to `doc`, whole or not at all, with every id carried by
+ * construction. `o.base` is the revision the ops were read at (required for a number or a fingerprint); `o.anchors` are
+ * the units a host's positional marks sit on, and the result maps each to its id, or null when its unit was deleted. A
+ * free function, not a method, so a host that only types never loads the planner (the Studio's startup JavaScript).
+ */
+export function applyOps<S>(doc: Doc<S>, ops: readonly Op[], o: ApplyOptions<S> = {}): Applied<S> | Refusal {
+	const self = doc as DocImpl<S>;
+	if (!(self instanceof DocImpl)) throw new TypeError('applyOps takes a Doc that openDoc made.');
+	const src = self.adapter.source;
+	const w = o.writer ?? self.adapter.writer;
+	const whole = (code: OpCode, reason: string, receipts: OpReceipt[]): Refusal => ({
+		ok: false,
+		code,
+		reason,
+		revision: self.revision,
+		receipts: receipts.map((r) => ({ op: r.op, kind: r.kind, outcome: 'refused', code, reason, ...(r.target ? { target: r.target } : {}) })),
+	});
+	const plan = planOps(
+		self,
+		{
+			bodyShape: (b) => {
+				const r = src.open(b);
+				const bom = b.charCodeAt(0) === 0xfeff ? 1 : 0;
+				return { units: r.units.length, settings: (src.frontMatter?.(r.state, b) ?? '') !== '' || (src.bodyStart?.(r.state) ?? 0) > bom };
+			},
+			hidden: w?.hidden,
+			setHidden: w?.setHidden,
+		},
+		ops,
+		o,
+		() => `s${idCounter++}~${self.session}`,
+	);
+	if (!plan.ok) return plan;
+	if (!w) return whole('INVALID', 'This host has no writer: it cannot apply ops.', plan.receipts);
+	const prev = { state: self.state, text: self.text, units: self.units };
+	const ed = w.edit(prev);
+	for (const s of plan.steps) {
+		if (s.do === 'insert') ed.insert(s.at, s.body);
+		else if (s.do === 'copy') ed.copy(s.from, s.at);
+		else if (s.do === 'remove') ed.remove(s.at);
+		else if (s.do === 'move') ed.move(s.from, s.to);
+		else ed.replace(s.at, s.body);
+	}
+	const next = ed.text();
+	// The new cut, through the typing path's incremental update. A move changes the text at its two ends only, but one
+	// diff span would cover every slide between and re-read them all; fed as one deletion and one insertion, each update
+	// re-reads its own end (a move past 500 slides went from about 7 ms to under 2). The ids typing guesses are dropped:
+	// the plan gives every unit its id below.
+	let cut: DocImpl<S> = self;
+	for (const e of localEdits(self.text, next)) cut = cut.advance(e.text, e.span, true).doc;
+	const up = { state: cut.state };
+	const spans: readonly UnitSpan[] = cut.units;
+	// Settings first: an approval a changeset would mint is GATED, any other settings byte INVALID.
+	const fmA = self.frontMatter();
+	const fmB = src.frontMatter?.(up.state, next) ?? '';
+	if (fmB !== fmA.text && !lensRegistryUnchanged(fmA.registry, parseLensRegistry(fmB))) return whole('GATED', 'The changeset would add or change a lens approval, which only a person approves.', plan.receipts);
+	const headA = self.text.slice(0, src.bodyStart?.(self.state) ?? 0);
+	if (fmB !== fmA.text || !next.startsWith(headA)) return whole('INVALID', 'The changeset would change the deck settings (front matter). Slide ops never write settings.', plan.receipts);
+	// The result, checked: exactly the planned units, each with exactly its planned text.
+	if (spans.length !== plan.units.length) return whole('INVALID', `The result would hold ${spans.length} slides where the ops make ${plan.units.length}: a body or a neighbor would read differently in place.`, plan.receipts);
+	const units = new Array<DocUnit>(spans.length);
+	for (let j = 0; j < spans.length; j++) {
+		const p = plan.units[j];
+		const s = spans[j];
+		// An unwritten unit must hold its base unit's text: the same bytes (its fingerprint carries), or the same
+		// normalized text; a written one, the text the op gave it.
+		const raw = next.slice(s.from, s.end);
+		const base = p.written ? '' : self.unitText(p.src);
+		const carried = !p.written && raw === base;
+		const same = carried || (p.written ? normalizeUnit(raw) === p.text : normalizeUnit(raw) === normalizeUnit(base));
+		if (!same) return whole('INVALID', `Slide ${j + 1} would not read as the ops wrote it: a body or a neighbor would merge or split in place.`, plan.receipts);
+		const old = carried ? self.units[p.src] : undefined;
+		const u: DocUnit = old && old.from === s.from && old.end === s.end && old.start === s.start && old.parts === s.parts ? old : { id: p.id, from: s.from, start: s.start, end: s.end, parts: s.parts, opens: s.opens === true };
+		if (old && u !== old) {
+			const f = fingerprints.get(old);
+			if (f !== undefined) fingerprints.set(u, f);
+			const h = hiddenOf.get(old);
+			if (h !== undefined) hiddenOf.set(u, h);
+			const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
+			if (o !== undefined) unitOutlines.set(u, o);
+		}
+		units[j] = u;
+	}
+	const after = self.derive(next, up.state, units);
+	// The change record reads only the run the ops changed: past the units that stand where they stood at each end.
+	let lo = 0;
+	while (lo < units.length && lo < self.units.length && !plan.units[lo].written && plan.units[lo].src === lo) lo++;
+	let hiB = units.length;
+	let hiA = self.units.length;
+	while (hiB > lo && hiA > lo && !plan.units[hiB - 1].written && plan.units[hiB - 1].src === hiA - 1) {
+		hiB--;
+		hiA--;
+	}
+	const change = changeOf(self, after, slidesChanged(self, after, self.units.slice(lo, hiA), units.slice(lo, hiB), lo), true, lo);
+	const identity = (id: SlideId) => {
+		const j = after.indexOf(id);
+		return j < 0 ? undefined : { slide: id, fingerprint: after.fingerprint(j), number: j + 1 };
+	};
+	const receipts = plan.receipts.map((r) => {
+		const out: OpReceipt = { ...r };
+		const now = r.target && r.kind !== 'slide.delete' ? identity(r.target.slide) : undefined;
+		if (now) out.after = now;
+		const made = plan.made.get(r.op);
+		if (made) out.made = identity(made);
+		return out;
+	});
+	return { ok: true, doc: after, change, receipts, ...(plan.anchors ? { anchors: plan.anchors } : {}) };
+}
+
+/** The change from `a` to `b` as edits the typing path updates locally: one span, or, when `b` is `a` with one block
+ *  moved across the changed run, the deletion at one end and the insertion at the other (each `text` the whole text
+ *  after that edit). Probes a few places the run's head reappears; anything else is one span. */
+function localEdits(a: string, b: string): { text: string; span: EditSpan }[] {
+	const d = diffSpan(a, b);
+	const A = a.slice(d.from, d.toA);
+	const B = b.slice(d.from, d.toB);
+	const PROBE = 64;
+	if (A.length > 4 * PROBE && B.length > 4 * PROBE) {
+		// Moved earlier: B is a block, then A without its tail.
+		const head = A.slice(0, PROBE);
+		for (let pos = B.indexOf(head, 1), n = 0; pos > 0 && n < 8; pos = B.indexOf(head, pos + 1), n++) {
+			const k = B.length - pos;
+			if (k < A.length && B.endsWith(A.slice(0, k)) && B.length - k === pos) {
+				return [
+					{ text: a.slice(0, d.from + k) + a.slice(d.toA), span: { from: d.from + k, toA: d.toA, toB: d.from + k } },
+					{ text: b, span: { from: d.from, toA: d.from, toB: d.from + pos } },
+				];
+			}
+		}
+		// Moved later: B is A without its head, then a block.
+		const lead = B.slice(0, PROBE);
+		for (let j = A.indexOf(lead, 1), n = 0; j > 0 && n < 8; j = A.indexOf(lead, j + 1), n++) {
+			const k = A.length - j;
+			if (k < B.length && B.startsWith(A.slice(j))) {
+				return [
+					{ text: a.slice(0, d.from) + a.slice(d.from + j), span: { from: d.from, toA: d.from + j, toB: d.from } },
+					{ text: b, span: { from: d.from + k, toA: d.from + k, toB: d.from + B.length } },
+				];
+			}
+		}
+	}
+	return [{ text: b, span: d }];
 }
 
 /** Added, removed, moved and edited units within the run that changed (`I` old, `mid` new, both starting at `lo`). */
@@ -533,7 +822,9 @@ function slidesChanged<S>(a: DocImpl<S>, b: DocImpl<S>, I: readonly DocUnit[], m
 		}
 		kept.push(i);
 		keptIds.push(u.id);
-		if (normalizeUnit(a.unitText(lo + i)) !== normalizeUnit(b.unitText(lo + j))) edited.push(u.id);
+		const ta = a.unitText(lo + i);
+		const tb = b.unitText(lo + j);
+		if (ta !== tb && normalizeUnit(ta) !== normalizeUnit(tb)) edited.push(u.id);
 	}
 	const removed = I.filter((u) => !newIds.has(u.id)).map((u) => u.id);
 	// The touched units' texts on each side, so the lens read needs no id lookup over the deck.
@@ -634,7 +925,9 @@ function lensesChanged<S>(a: DocImpl<S>, b: DocImpl<S>, s: Change['slides'], lo:
 	return { invalidated: [...invalid], deapproved: [...deapproved] };
 }
 
-function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typed: boolean, lo: number | undefined): Change {
+/** `groupsSame`: the caller knows the groups did not change (a splice that kept every opener where it was), so they are
+ *  not derived and compared. */
+function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typed: boolean, lo: number | undefined, groupsSame = false): Change {
 	const same = a === b;
 	let land: SlideId | undefined;
 	if (slides.removed.length) {
@@ -651,7 +944,7 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 			return a.revision;
 		},
 		slides,
-		sections: { changed: typed && !same && !sameGroups(a.groups, b.groups) },
+		sections: { changed: typed && !same && !groupsSame && !sameGroups(a.groups, b.groups) },
 		context: { changed: !same && (a.adapter.source.frontMatter?.(a.state, a.text) ?? '') !== (b.adapter.source.frontMatter?.(b.state, b.text) ?? '') },
 		get lenses() {
 			lenses ??= same ? { invalidated: [], deapproved: [] } : lensesChanged(a, b, slides, lo);
@@ -660,6 +953,77 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 		...(land !== undefined ? { land } : {}),
 	};
 	return change;
+}
+
+// ── Pages (the state machine note §6; spine §7) ───────────────────────────────
+
+/** One page a document makes: part `part` of unit `slide`, piece `piece` of that part (a pane the host splits off at this
+ *  size, else 0), and its 1-based place among the pages. A position in a view, never an address for an edit (spine §2). */
+export type Page = { readonly slide: SlideId; readonly part: number; readonly piece: number; readonly number: number };
+
+export interface PagesOptions {
+	/** Only this lens's members, in author order (a `single` lens: its first). Absent or `full`: every unit. */
+	lens?: LensId;
+	/** How many pieces a unit's last part splits into at the size the caller renders (Lattice: a panes slide the engine
+	 *  splits on a square, tall, story or mobile deck, or one whose panes do not fit). Absent: 1, every unit whole. The
+	 *  host passes it per call, because its rule may load on demand (the Studio's pane rule lives in the lint core). */
+	pieces?(unitText: string): number;
+}
+
+/**
+ * THE `pages` VIEW (spine §7): the pages the document renders from its source alone. Every part of every unit that
+ * renders, pieces split as `o.pieces` says; a hidden unit, and one the source says renders nothing, take none. What only
+ * a render knows (Lattice: the measured split and the structural auto-split) is not here: a render's own pages map back
+ * through `pageOf`. Its sibling, the `written` view, is `doc.units` itself.
+ */
+export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
+	const out: Page[] = [];
+	const lensId = o.lens;
+	const lens = lensId && lensId !== FULL_LENS_ID ? doc.registry.lenses.find((l) => l.id === lensId) : undefined;
+	if (lensId && lensId !== FULL_LENS_ID && !lens) return out;
+	const renders = doc.adapter.source.renders;
+	for (let i = 0; i < doc.units.length; i++) {
+		if (lens && !memberWith(doc.adapter.rules.tags, doc.unitText(i), lens)) continue;
+		const u = doc.units[i];
+		if (renders && !renders(doc.state, i)) continue;
+		if (doc.hidden(i)) {
+			if (lens?.single) break;
+			continue;
+		}
+		const k = o.pieces ? Math.max(1, Math.trunc(o.pieces(doc.unitText(i))) || 1) : 1;
+		for (let p = 0; p < u.parts.length; p++) {
+			const n = p === u.parts.length - 1 ? k : 1;
+			for (let q = 0; q < n; q++) out.push({ slide: u.id, part: p, piece: q, number: out.length + 1 });
+		}
+		if (lens?.single) break;
+	}
+	return out;
+}
+
+/** Where one page of a render comes from: part `part` of unit `slide`, piece `piece` of it (spine §7, `pageOf`). */
+export type PageRef = { readonly slide: SlideId; readonly part: number; readonly piece: number; readonly hidden: boolean };
+
+/**
+ * THE RENDER'S OWN ORDER (spine §7, option D): every page a full render makes from the source, in order, HIDDEN ones
+ * included, because a render keeps a hidden slide in its document (marked) and numbers its stamps over it. A unit the
+ * source says renders nothing is not here. A host maps a render's stamp to its index here, and `pageOf` is that lookup:
+ * the spine keeps no render map, so no render can be folded into the wrong revision. What only a render makes (Lattice:
+ * the measured and structural splits) is the host's suffix on the stamp, never a page here.
+ */
+export function rendered<S>(doc: Doc<S>, o: Pick<PagesOptions, 'pieces'> = {}): PageRef[] {
+	const out: PageRef[] = [];
+	const renders = doc.adapter.source.renders;
+	for (let i = 0; i < doc.units.length; i++) {
+		if (renders && !renders(doc.state, i)) continue;
+		const u = doc.units[i];
+		const hidden = doc.hidden(i);
+		const k = o.pieces ? Math.max(1, Math.trunc(o.pieces(doc.unitText(i))) || 1) : 1;
+		for (let p = 0; p < u.parts.length; p++) {
+			const n = p === u.parts.length - 1 ? k : 1;
+			for (let q = 0; q < n; q++) out.push({ slide: u.id, part: p, piece: q, hidden });
+		}
+	}
+	return out;
 }
 
 /** Open a Doc on `text` with this host's adapter. Every Doc in this process shares one session nonce, minted at load, and

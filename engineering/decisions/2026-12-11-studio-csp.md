@@ -212,7 +212,8 @@ picture from another site is IMPORTED once through a sealed frame.
   consent to other sites in general; the import itself refuses every redirect.
 - **Confirmed: `connect-src https:` only.** An `http:` fetch from the https site is mixed content, refused in all three
   engines; naming `http:` would only have let a deck aim the visitor's browser at their own loopback services. Only the
-  e2e build adds it (`LATTICE_E2E_HTTP_FETCH=1`), for its plain-http stand-in sites.
+  e2e build adds it (`sync:playground -- --allow-http`; `LATTICE_E2E_HTTP_FETCH=1` from a shell still works), for its
+  plain-http stand-in sites.
 
 `csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage
 slice 5 (#4035):** the Drive sign-in's Google host did not need it. The sign-in code names `accounts.google.com`, so
@@ -227,3 +228,89 @@ which the page policy does not govern. `connect-src` and `img-src` stay as this 
 - The sealed frame against a real third-party site: the e2e stands one in on a loopback origin, with and without CORS.
 - iOS Safari on a device: `webkit-phone` is Linux WebKit (UNVERIFIED on iOS, HARD RULE #23).
 - Offline: the follow-up's OFFLINE part is out of this slice's scope.
+
+## 8. Live's relays (2026-12-14, the owner's ruling)
+
+**What broke.** This policy shipped on 2026-12-12 with no `wss:` source, and Live stopped connecting anyone. Live finds
+peers through Trystero's Nostr strategy, which announces on public relays over WebSockets. Measured on lattice.style
+and on a local build of `main`: `tools/live-session-check.mjs` started a session as the host, and the guest never
+reached the lobby (`#live-lobby-name`, 60 s). In Chromium, all 5 relay sockets raised a `securitypolicyviolation`
+(`connect-src`); with the policy stripped from the same page, 4 of the 5 opened. Nothing failed in CI, for two
+reasons:
+
+- The build's origin scan read only `https://` literals. Trystero writes its relays as `"wss://" + host` and derives 5
+  of its 29 by the app id, so no scan could have named them.
+- Every Live e2e answers the page's sockets with Playwright's `routeWebSocket`, which replaces the page's `WebSocket`
+  inside the page. No real socket is constructed, so the policy is never consulted.
+
+A third defect sat under them: `trystero.ts` passed `relayUrls`, which Trystero 0.26 ignores (it reads
+`relayConfig.urls`), so no relay list we passed ever took effect.
+
+**The ruling.** Four options went to the owner: list Trystero's 5 derived relays, pin a set we choose, list all 29,
+or run our own. The owner chose to pin a set we choose (command center, 2026-12-14). Allowing all of `wss:` was ruled
+out before the question: it would let any script reach any socket server. One list,
+`docs/src/components/studio/live/live-relays.js`, now feeds both sides: the Studio passes it to Tavola, which hands it
+to Trystero as `relayConfig.urls`, and `csp.mjs` reads it into `SOCKET_ORIGINS`, which go into `connect-src` on exactly
+the pages whose code names them (today `/studio/`). The scan now reads `wss://` too, and a socket origin that is not
+on the list fails the build.
+
+**Why each entry may be there (#22).** Each relay is a Nostr relay run by a third party. It sees the encrypted offers
+that start a session (AES-GCM under the link's secret; the deck, chat and audio go browser to browser over WebRTC) and
+the IP address of each browser that announces. It cannot read a deck, join a room or learn the link. The policy does
+not let any of them serve code: they are in `connect-src` only. Trystero announces on all five and needs one to answer.
+
+| Relay | Node, 20 rounds | Browser, 20 rounds | Delivery, median (Node) | Picked |
+|---|---|---|---|---|
+| relay.primal.net | 20/20 | 20/20 | 286 ms | yes |
+| relay.snort.social | 19/20 | 20/20 | 242 ms | yes |
+| offchain.pub | 20/20 | 20/20 | 219 ms | yes |
+| relay.piazza.today | 20/20 | 20/20 | 253 ms | yes (also one of Trystero's 5) |
+| relay.hackshed.dev | 20/20 | 20/20 | 226 ms | yes (also one of Trystero's 5) |
+| nostr.mom | 6/20 | 10/20 | 252 ms | no: timed out in half the rounds or more |
+| relay.routstr.com | 15/20 | 8/20 | 489 ms (p90 4.7 s) | no: one of Trystero's 5, dropped events |
+| relay.degmods.com | 15/20 | 9/20 | 358 ms | no: one of Trystero's 5, dropped events |
+| nos.lol | 8/20 | 8/20 | 281 ms | no: timed out in most rounds |
+| relay.damus.io | 2/20 | 7/20 | 334 ms | no: HTTP 503 in most rounds |
+| relay.nostr.band | 0/20 | 0/20 | — | no: never answered |
+
+A round passes when the relay delivers one of Trystero's own ephemeral signed events (`createEvent`) from one socket to
+a subscription on a second. The rounds ran a minute apart: the browser column with `tools/live-relay-check.mjs` in a
+real Chromium, 2026-12-14 00:50–01:12 UTC; the Node column with the same steps from Node and the `ws` package, an
+earlier version of that script not kept in the tree, 00:38–01:00 UTC. The browser column is the one to trust: Live
+runs in a browser, and damus answered Node with HTTP 503 more often than it refused the browser. relay.bullishbounty.com, the fifth of Trystero's derived
+set, was dropped before the run: it never opened a socket in the policy check above.
+
+**What it costs.** We now own the list's health. A relay that closes makes Live slower to connect, not broken, while
+one of the five answers. Re-run the check before changing the list, update this table, and treat the change as a
+policy change: the e2e below, which runs on every pull request, fails if the Studio and the policy disagree.
+
+**Tests.** `docs/e2e/live-relays-policy.spec.ts` (`@smoke`, so every pull request runs it) starts a session on the built Studio with real sockets (no
+`routeWebSocket`, the context's proxy a closed port so no relay is reached) and holds two things: the page opens
+exactly the pinned relays, and the policy refuses none. Red on `main`: the page opened Trystero's own five. Red with
+the list pinned but left out of `connect-src`: 5 of 5 refused. `docs/scripts/csp.test.mjs` holds `SOCKET_ORIGINS` to
+the list, the scan to `wss://`, and an unlisted socket origin to a build failure.
+
+**The real session (#23).** `tools/live-session-check.mjs`, two headless Chromium processes over the public relays:
+
+- On this branch's deployed preview (Cloudflare Pages, the host production uses): the guest reached the lobby 6.9 s
+  after opening the link, was admitted, and both sides saw each other's edits, undo, Compose, chat, audio and roster; a
+  second guest joined.
+- On this branch's `npm run build`, served locally: the same, with the lobby at 4.2 s. A guest that reloads rejoined
+  without knocking in a debug copy of the script that let the reloaded host's guest back in by hand first (below).
+- In Playwright's WebKit 27.2 and Firefox 159 on the deployed preview, a host started a session: each engine opened a
+  socket to all five pinned relays, and the policy refused none. The same steps on lattice.style (the old policy) were
+  refused in both engines (`wss://relay.piazza.today`, `connect-src`), and the host never went live.
+
+The script had drifted (it typed into the Markdown editor, and the Studio now opens in Compose), fixed here. It then
+stops at a Live defect the outage had hidden: after the HOST reloads, a member is not let back in on their own but
+waits to be admitted, and the heir step after it never shows. The same happens on the dev server, which carries no
+policy, so it is not this change: reported to the command center. Fixed in #4179: the host sealed a new admission on
+a one-second debounce, so a reload in that second resumed from the save made at the session's start, with no rejoin
+tokens and the term from before the heir's cert.
+
+**Not checked.** The measurements come from one cloud sandbox, through its proxy, over about half an hour; damus and
+nos.lol may fail there and work elsewhere (rate limits on shared cloud addresses are common), and a relay's uptime over
+a month is not measured. Safari on a real iPhone or iPad, and a full two-person session in WebKit or Firefox, were not
+run: those engines were checked for the sockets and the policy only, and their Live e2e stands in for sockets, so it
+never consults the policy (#23).
+

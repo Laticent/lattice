@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
+const { runNodeSync, EXPORT_WATCH } = require('../../helpers/spawn-progress');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -19,7 +19,9 @@ function exportHtml(deck) {
     fs.mkdirSync(path.join(dir, 'out'));
     fs.copyFileSync(path.join(ROOT, 'lib/samples/photo-pano.jpg'), path.join(dir, 'deck/pic.jpg'));
     fs.writeFileSync(path.join(dir, 'deck/d.md'), deck);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck/d.md'), '-o', path.join(dir, 'out/x.html')], { encoding: 'utf8', env: { ...process.env, LATTICE_KEEP_HTML: '1' } });
+    // Watched for a hang, not timed (F4): an export whose process tree, Chromium included, goes idle for 10 s fails here
+    // with its stderr, where a bare spawnSync waited for the shard's 120 s kill and said nothing.
+    const r = runNodeSync(path.join(ROOT, 'lattice.js'), [path.join(dir, 'deck/d.md'), '-o', path.join(dir, 'out/x.html')], { env: { ...process.env, LATTICE_KEEP_HTML: '1' }, ...EXPORT_WATCH });
     assert.equal(r.status, 0, r.stderr);
     return { html: fs.readFileSync(path.join(dir, 'out/x.html'), 'utf8'), deckUrl: pathToFileURL(path.join(dir, 'deck') + path.sep).href };
   } finally {

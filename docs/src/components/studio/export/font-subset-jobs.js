@@ -13,8 +13,8 @@ async function wasmBytes(url, name) {
 
 export function faceSubsetter() {
 	face ||= (async () => {
-		const [{ createFontSubsetter }, { default: url }] = await Promise.all([import('../../../../../lib/core/pdf-compose/font-subset.mjs'), import('harfbuzzjs/hb-subset.wasm?url')]);
-		return createFontSubsetter(await wasmBytes(url, 'hb-subset.wasm'));
+		const [{ createFontSubsetter }, { default: url }] = await Promise.all([import('../../../../../lib/core/pdf-compose/font-subset.mjs'), import('harfbuzzjs/dist/harfbuzz-subset.wasm?url')]);
+		return createFontSubsetter(await wasmBytes(url, 'harfbuzz-subset.wasm'));
 	})();
 	face.catch(() => { face = null; });
 	return face;
@@ -22,8 +22,8 @@ export function faceSubsetter() {
 
 function playerFonts() {
 	player ||= (async () => {
-		const [mod, { default: url }] = await Promise.all([import('../../../playground/player-fonts.generated.js'), import('harfbuzzjs/hb-subset.wasm?url')]);
-		mod.setSubsetWasm(await wasmBytes(url, 'hb-subset.wasm'));
+		const [mod, { default: url }] = await Promise.all([import('@/playground/player-fonts.generated.js'), import('harfbuzzjs/dist/harfbuzz-subset.wasm?url')]);
+		mod.setSubsetWasm(await wasmBytes(url, 'harfbuzz-subset.wasm'));
 		return mod;
 	})();
 	player.catch(() => { player = null; });

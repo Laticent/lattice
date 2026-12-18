@@ -91,7 +91,7 @@ One maker carved a rib — the holdfast — out of the insole itself and stitche
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="W. Edwards Deming, Out of the Crisis, 1982"} -->
 
 > Inspection does not improve the quality, nor guarantee quality. Inspection is too late. The quality, good or bad, is already in the product.
 

@@ -632,6 +632,7 @@ export function PanelSheet({
 	dialogClassName,
 	className,
 	children,
+	onEscapeKeyDown,
 }: {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
@@ -653,6 +654,9 @@ export function PanelSheet({
 	dialogClassName?: string;
 	className?: string;
 	children: React.ReactNode;
+	/** Escape, before the sheet closes on it: a live-edit panel cancels here (panel-session.ts). Call `preventDefault`
+	 *  to keep the sheet open, or close it yourself. */
+	onEscapeKeyDown?: (e: KeyboardEvent) => void;
 }) {
 	const isPhone = useIsPhone();
 	const mobile = phone ?? isPhone;
@@ -707,6 +711,7 @@ export function PanelSheet({
 				// notably the ⋯ menu's pending re-open — is dropped here. Radix fires this
 				// BEFORE the close, so the host's own state settles in the same commit.
 				onInteractOutside={() => nav.onLeave?.()}
+				onEscapeKeyDown={onEscapeKeyDown}
 				onOpenAutoFocus={skipHeaderActions}
 				className={cn(
 					'flex w-full flex-col gap-0 p-0',
@@ -1154,7 +1159,11 @@ export function PanelSection({
 	children: React.ReactNode;
 }) {
 	return (
-		<section className={cn('space-y-2', className)}>
+		// Stack's own classes, not `space-y-2`: space-y is margin, and landing.css resets every
+		// h1-h3 to `margin: 0` outside any layer, so the head sat flush on the first row (see
+		// stack.tsx). Written inline, not as <Stack>, because this file ships in the eager chunk
+		// on every docs route and the import cost 98 gzip bytes there.
+		<section className={cn('flex min-w-0 flex-col gap-2', className)}>
 			{label ? (
 				<h3
 					className={cn(

@@ -3,8 +3,8 @@
 // Studio's budgeted startup path. Native listeners on the strip's container.
 
 import { attachStripDrag } from './drag';
-import { type StripGestureOptions, type StripSlide, sameSlide } from './index';
-import { stripShortcut } from './model';
+import type { StripGestureOptions, StripSlide } from './index';
+import { sameSlide, stripShortcut } from './model';
 
 /** Focus the strip's current slide once an action has moved it, unless focus has gone somewhere that took it on
  *  purpose. The action lands a render or two later, so it tries again briefly. */

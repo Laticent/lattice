@@ -242,7 +242,7 @@
     "pullquote": {
       "label": "pullquote",
       "summary": "Half the slide to one quotation.",
-      "sample": "<!-- @meta{split-panel, class=pullquote} -->\n\n> pullquote gives half the slide to one voice, and the other half to what it means.\n\n`split-panel pullquote · the layout, quoted`\n\n- The quote claims\n  - Display italic on the dark panel; keep it under twenty-five words.\n- The column interprets\n  - Two items that say why the words matter, not who said them again.\n"
+      "sample": "<!-- @meta{split-panel, class=pullquote, title=\"split-panel pullquote · the layout, quoted\"} -->\n\n> pullquote gives half the slide to one voice, and the other half to what it means.\n\n`split-panel pullquote · the layout, quoted`\n\n- The quote claims\n  - Display italic on the dark panel; keep it under twenty-five words.\n- The column interprets\n  - Two items that say why the words matter, not who said them again.\n"
     },
     "steps": {
       "label": "steps",

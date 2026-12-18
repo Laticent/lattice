@@ -149,14 +149,22 @@ test('done-check: clean is clean; each leftover is named', async (t) => {
 test('card: a well-formed card passes; each shortcut through it is refused', async () => {
   const { problems, render } = await load('card');
   const good = {
-    pr: 7, title: 'feat: x', confidence: 'high', limited_by: 'evidence', graded_by: 'agent a1b2c3d4',
+    pr: 7, title: 'feat: x', head: 'abc1234def', confidence: 'high', limited_by: 'evidence', graded_by: 'agent a1b2c3d4',
     raise_it: 'drive Safari', raised: '1 round: MEDIUM to HIGH (drove WebKit)', ceiling: { why: 'no device', takes: 'an iPhone', who: 'human' },
     verified: ['Chromium 390px: link'], unverified: ['Safari on iPhone: no device'],
   };
   assert.deepEqual(problems(good), []);
-  assert.match(render(good), /confidence {3}HIGH, limited by: evidence/);
+  // One card format: the approval core's parser reads what this script renders.
+  const core = await import(path.join(ROOT, 'tools', 'cabina', 'core', 'card-format.mjs'));
+  const read = core.readCard(render(good), 'abc1234def');
+  assert.deepEqual(read, { level: 'HIGH', limitedBy: 'evidence', pick: 'MERGE', gradedBy: 'agent a1b2c3d4', raiseIt: 'drive Safari', current: true });
+  assert.equal(core.cardField(render(good), 'ceiling who'), 'human');
+  assert.ok(core.isCardFor(render(good), 7));
   const bad = (patch, want) => assert.ok(problems({ ...good, ...patch }).some((p) => want.test(p)), `${JSON.stringify(patch)} not refused`);
   bad({ confidence: 'medium-high' }, /not one of/);
+  bad({ head: undefined }, /head is missing/);
+  bad({ head: 'main' }, /head is missing/);
+  bad({ title: 'feat: a much longer title for this pull request' }, /heading is \d+ columns/);
   bad({ graded_by: 'self' }, /maker never grades/);
   for (const name of ['Bob', 'checker', 'claude', 'agent-1']) bad({ graded_by: name }, /identify the checker run/);
   bad({ graded_by: 'me (author)' }, /maker never grades/);

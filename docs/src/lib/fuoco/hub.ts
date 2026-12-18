@@ -139,8 +139,10 @@ export interface FocusHub {
 	 *  `span` is the editor's own account of the change (a text diff cannot tell which of two
 	 *  equal-looking edits was made, and stable ids depend on it). `by` names who changed it.
 	 *  `duringRender`: the caller is a React render — a focus the edit moves then reaches `sync`
-	 *  subscribers on a microtask, after the render, never inside it. */
-	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean }): number;
+	 *  subscribers on a microtask, after the render, never inside it. `land`: where a reader on a unit this change
+	 *  removed should go, decided by the host's document model; it wins over the outline's own `land`, and both win
+	 *  over the hub's fallback (the unit now at the removed one's position). */
+	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean; land?: UnitId }): number;
 	/** A panel's caret or selection moved. Offsets are absolute in the text of `rev`. `quiet`: the
 	 *  move was not the reader's (a panel revealing what another asked for); inside the focused
 	 *  part it refreshes the caret without publishing, and keeps the page navigation chose. */
@@ -443,6 +445,68 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 		publish({ origin, cause: 'caret', unit: unit.id, unitIndex: u, part: k, page: null, head: null, anchor: null, line, element: null, grab: false });
 	}
 
+
+	// THE FOCUS AFTER AN EDIT, for `update`. A unit id that survived keeps its place. A deleted one goes where the host's
+	// document model says (`land`, from the call or the outline); a host with no model, or a landing id the outline does
+	// not hold, falls to the unit that now holds the old position.
+	function landing(cur: Outline, land: UnitId | undefined): { u: number; survived: boolean; landed: boolean; part: number } {
+		const u = unitIndexOf(cur, focus.unit as UnitId);
+		if (u >= 0) return { u, survived: true, landed: false, part: focus.part };
+		const want = land ?? cur.land;
+		const l = want === undefined ? -1 : unitIndexOf(cur, want);
+		return { u: l >= 0 ? l : Math.max(0, Math.min(focus.unitIndex, cur.units.length - 1)), survived: false, landed: l >= 0, part: 0 };
+	}
+
+	// Where the caret goes after an edit of span `span` (the old text `prev`, the new `text`), the focus landing on unit `u`.
+	function caretAfter(cur: Outline, prev: Outline | null, text: string, span: EditSpan | null | undefined, at: { u: number; survived: boolean; landed: boolean }): { head: number | null; anchor: number | null } {
+		const head = mapped(focus.head, span, text);
+		const anchor = mapped(focus.anchor, span, text);
+		const was = prev ? prev.units[focus.unitIndex] : undefined;
+		if (!prev || !was || was.id !== focus.unit || head === null) return { head, anchor };
+		const top = cur.units[at.u].start;
+		// A landing the model chose decides where the reader goes when the reader's own text is gone: the edit deleted the
+		// focused unit's whole content. A caret whose text survived (a unit merged into the one above) stays with that text.
+		if (at.landed && span && contentGone(prev, was, span)) return { head: top, anchor: top };
+		// A caret at the TOP of the focused unit, in its leading blank lines or at its first character, is where a panel puts
+		// it to show that unit, not a place the reader typed. When another panel, or a Live peer, adds a unit just before it,
+		// `mapOffset` keeps that caret on the near side of the insertion, inside the NEW unit, which would pull the focus
+		// there though the unit's id says where the reader is. So while the unit SURVIVED (a unit merged away leaves the caret
+		// where the merge put it), a caret that was at its top goes to its new top.
+		if (at.survived && wasAtTop(was) && partAt(cur, head)?.unit !== at.u) return { head: top, anchor: anchor === head ? top : anchor };
+		return { head, anchor };
+	}
+
+	/** An offset of the old text in the new one, past edit `span`; kept as it is without a span. */
+	const mapped = (at: number | null, span: EditSpan | null | undefined, text: string): number | null => (at === null || !span ? at : Math.min(mapOffset(at, span), text.length));
+
+	/** The focused caret sat at the top of unit `was`: in its leading blank lines or at its first character. */
+	const wasAtTop = (was: { from: number; start: number }): boolean => focus.head !== null && focus.head >= was.from && focus.head <= was.start;
+
+	/** The edit `span` deleted all of unit `was`'s content (its trailing blank lines aside). */
+	const contentGone = (prev: Outline, was: { start: number; end: number }, span: EditSpan): boolean => span.from <= was.start && span.toA >= was.start + prev.source.slice(was.start, was.end).trimEnd().length;
+
+	// Publish the focus as `update` re-expresses it, or refresh it silently when nothing a reader sees moved.
+	function refocus(cur: Outline, prev: Outline | null, text: string, o: { span?: EditSpan; land?: UnitId }, by: Origin): void {
+		const at = landing(cur, o.land);
+		if (!cur.units.length) {
+			publish({ ...draftOf(EMPTY), origin: by, cause: 'edit' });
+			return;
+		}
+		const part = Math.min(at.part, cur.units[at.u].parts.length - 1);
+		const span = prev && (o.span ?? diffSpan(prev.source, text));
+		const { head, anchor } = caretAfter(cur, prev, text, span, at);
+		const byCaret = head !== null ? partAt(cur, head) : null;
+		const uu = byCaret ? byCaret.unit : at.u;
+		const pp = byCaret ? byCaret.part : part;
+		const unit = cur.units[uu];
+		if (unit.id !== focus.unit || pp !== focus.part || uu !== focus.unitIndex || head !== focus.head) {
+			publish({ ...draftOf(focus), origin: by, cause: 'edit', unit: unit.id, unitIndex: uu, part: pp, head, anchor });
+		} else {
+			// Same place, same caret: refresh the revision and flat number silently.
+			focus = Object.freeze({ ...focus, rev: cur.rev, flat: flatPart(cur, uu, pp) });
+		}
+	}
+
 	const hub: FocusHub = {
 		get: () => focus,
 		outline: () => ol,
@@ -452,7 +516,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			if (o.duringRender) {
 				inRender = true;
 				try {
-					return hub.update(text, { span: o.span, by: o.by });
+					return hub.update(text, { span: o.span, by: o.by, land: o.land });
 				} finally {
 					inRender = false;
 				}
@@ -461,45 +525,8 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			const prev = ol;
 			ol = outliner.update(ol, text, o.span ? { span: o.span } : undefined);
 			if (ol === prev) return ol.rev;
-			// Re-express the focus against the new text. A unit id that survived keeps its place;
-			// a deleted one falls to the unit that now holds its old position.
-			if (focus.unit !== null) {
-				let u = unitIndexOf(ol, focus.unit);
-				const survived = u >= 0;
-				let part = focus.part;
-				if (u < 0) {
-					u = Math.max(0, Math.min(focus.unitIndex, ol.units.length - 1));
-					part = 0;
-				}
-				if (u >= 0 && ol.units.length) {
-					part = Math.min(part, ol.units[u].parts.length - 1);
-					const span = prev && (o.span ?? diffSpan(prev.source, text));
-					let head = focus.head === null || !span ? focus.head : Math.min(mapOffset(focus.head, span), text.length);
-					let anchor = focus.anchor === null || !span ? focus.anchor : Math.min(mapOffset(focus.anchor, span), text.length);
-					// A caret at the TOP of the focused unit, in its leading blank lines or at its first character, is where a
-					// panel puts it to show that unit, not a place the reader typed. When another panel, or a Live peer, adds a
-					// unit just before it, `mapOffset` keeps that caret on the near side of the insertion, inside the NEW
-					// unit, which would pull the focus there though the unit's id says where the reader is. So while the
-					// unit SURVIVED (a unit merged away leaves the caret where the merge put it), a caret that was at its top goes to
-					// its new top.
-					const was = prev ? prev.units[focus.unitIndex] : undefined;
-					if (head !== null && survived && was && was.id === focus.unit && focus.head !== null && focus.head >= was.from && focus.head <= was.start && partAt(ol, head)?.unit !== u) {
-						const top = ol.units[u].start;
-						if (anchor === head) anchor = top;
-						head = top;
-					}
-					const byCaret = head !== null ? partAt(ol, head) : null;
-					const uu = byCaret ? byCaret.unit : u;
-					const pp = byCaret ? byCaret.part : part;
-					const unit = ol.units[uu];
-					if (unit.id !== focus.unit || pp !== focus.part || uu !== focus.unitIndex || head !== focus.head) {
-						publish({ ...draftOf(focus), origin: by, cause: 'edit', unit: unit.id, unitIndex: uu, part: pp, head, anchor });
-					} else {
-						// Same place, same caret: refresh the revision and flat number silently.
-						focus = Object.freeze({ ...focus, rev: ol.rev, flat: flatPart(ol, uu, pp) });
-					}
-				} else if (!ol.units.length) publish({ ...draftOf(EMPTY), origin: by, cause: 'edit' });
-			}
+			// Re-express the focus against the new text (`refocus`).
+			if (focus.unit !== null) refocus(ol, prev, text, o, by);
 			if (deferred && deferred.after === text) {
 				const d = deferred;
 				deferred = null;

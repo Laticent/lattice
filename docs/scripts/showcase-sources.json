@@ -62,12 +62,12 @@
 	"divider.light": {
 		"src": "lib/components/anchor/divider/divider.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "3933cb334e91a3bf20856388c51ef61267a9c5c8eb1791bed6702c71c15f1fd2"
+		"srcSha256": "9d51372c417a59bbd80aeeb95339bdb51717e6ef3821383fedffb32c96b65692"
 	},
 	"divider.dark": {
 		"src": "lib/components/anchor/divider/divider.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "6e9ef1c0ee843a972b15bdd48ce3d17fd5c15db0d5ae1938c45ba4bd94788e2e"
+		"srcSha256": "18e67b75e7824d0a0a8404680608c066731adfecf0f3bac0c3bccdbfa2cf1cd3"
 	},
 	"funnel.light": {
 		"src": "lib/plugins/chart-family/kinds/funnel/funnel.gallery.light.pdf",

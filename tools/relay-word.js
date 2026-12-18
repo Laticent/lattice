@@ -1,7 +1,8 @@
 /**
  * The owner's word, relayed from the command center, checked at its source (HARD RULE #31).
  *
- * The owner types `take over <branch>` (or `release #N`; for a PR parked at the merge gate, `finish|raise|go #N`) once, in the command center,
+ * The owner types `take over <branch>` (or `release #N`; for a PR parked at the merge gate, `finish|raise|go #N`, or
+ * their own words naming it once as `#N` and opening with an order for it: sendsWorkOn) once, in the command center,
  * or picks a command-center menu option whose label is that command ("Take over #4016 and #4013"), and the command
  * center relays it to the session it concerns as
  *   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
@@ -35,6 +36,44 @@ const TAKE_LIST = /^take over\s+([#\w./-]+(?:(?:\s*,\s*|\s*&\s*|\s+and\s+)[#\w./
 // is a routine order to a working holder, never a takeover (inversion, #3727).
 const RELEASE_FORM = new RegExp(String.raw`^(release|finish|raise|go)\s+(${PR_LIST})$`, 'i');
 const RELEASE_ALL = /^release all$/i;
+// The owner's own words, for a PR parked at the merge gate (owner, 2026-12-13: "i need the human workload
+// to 10X faster"; "Relay once"): a typed turn that names the PR exactly once as `#N` and carries a word
+// that opens with an order for it (sendsWorkOn) frees it, so "can we fix #4084 and get it to very high?" counts and the
+// owner is not asked again in the worker's chat. An allowlist, not a denylist (checker, 2026-12-13): a
+// status question ("is #4084 done?"), a quote or an aside frees nothing, because the command center's
+// own choice to relay a remark must not turn it into a takeover. A word that holds, stops, merges or
+// approves never frees, whatever else the turn says: "don’t fix #4084", "ship #4084" (a pushed fix would
+// move the head the merge word covers). Curly apostrophes are read as straight ones (iOS types ’).
+const NAMED_PR = /#(\d+)\b/g;
+const HOLD_WORDS =
+  /\b(?:\w+n't|dont|didnt|shouldnt|wont|cant|doesnt|isnt|wouldnt|couldnt|not|no|nope|nah|never|nobody|none|nothing|neither|nor|zero|forget|nvm|nevermind|disregard|belay|wrong|meant|oops|typo|hang\s+on|one\s+sec|maybe|scratch|jk|idk|hold|stop|wait|leave|pause|park|parked|merge|merged|automerge|arm|armed|ship|land|approve|approved|lgtm|queue|revert|roll(?:\s+\w+)?\s+back|rollback|broke|close|afk|cancel|skip|later|kill|drop|abandon|undo|delete|freeze|ignore|hands\s+off)\b/i;
+const FREE_VERB = '(?:fix|raise|finish|address|continue|resume|reopen|rework|improve|redo|retry)';
+const ASK_FORM = /^(?:(?:can|could|would)\s+(?:you|we)\s+|please\s+|let'?s\s+)/i;
+
+/**
+ * Does the turn START by sending work on PR `pr`? Structure, not a word anywhere (checker, 2026-12-13:
+ * "who will fix #N?", "#N's address", a URL holding "fix" all freed under a word search). The order opens
+ * the turn, after at most "can/could/would you/we", "please" or "let's", and points at the PR: "fix #N…",
+ * "get #N [back] to…", or "#N: address…". A question frees only as "can/could/would
+ * you/we …?", with one "?" and nothing after it.
+ */
+function sendsWorkOn(said, pr) {
+  const t = said.trim();
+  const ask = ASK_FORM.exec(t);
+  const marks = (t.match(/\?/g) || []).length;
+  if (marks && (!ask || /^(?:please|let)/i.test(ask[0]) || marks > 1 || !/\?\s*$/.test(t))) return false;
+  const rest = t.slice(ask ? ask[0].length : 0);
+  // The order names the PR itself: "fix it — #N is unrelated" must not free #N (checker, 2026-12-13).
+  const target = `#${pr}`;
+  // "fix #4134 is done" opens like an order but describes the PR (checker, 2026-12-13): a verb of being
+  // or saying right after #N makes it a remark.
+  if (new RegExp(`#${pr}(?:'s|\\s+(?:is|was|were|are|said|says))\\b|\\b${FREE_VERB}\\s+(?:is|was)\\b`, 'i').test(t)) return false;
+  return (
+    new RegExp(`^${FREE_VERB}\\s+${target}\\b`, 'i').test(rest) ||
+    new RegExp(`^get\\s+${target}(?:\\s+back)?\\s+to\\b`, 'i').test(rest) ||
+    new RegExp(`^#${pr}\\s*[:,]\\s*${FREE_VERB}\\b`, 'i').test(rest)
+  );
+}
 const DIGEST_MARK = '🔓 Release digest';
 // A digest answers `release all` for 7 days; past that the command center posts a fresh one (owner,
 // 2026-12-11, command center event 092db921: "7 days is safe").
@@ -101,7 +140,8 @@ function userRecord(evidence, eventId) {
 /**
  * Is this `get_event` record a turn a person typed? Only the shape read on the command center counts
  * (2026-11-24 and 2026-11-29): a `user` event whose catch-all carries `client_platform` and a plain-text
- * `message.content`, with none of the marks a relayed message, a tool result or a subagent carries.
+ * `message.content` (a string, or the iOS client's list of text blocks), with none of the marks a
+ * relayed message, a tool result or a subagent carries.
  * @returns {{text: string, at: number}|{problem: string}}
  */
 function typedTurn(evidence, eventId) {
@@ -109,14 +149,30 @@ function typedTurn(evidence, eventId) {
   if (one.problem) return one;
   const { ev, c } = one;
   if (typeof c.client_platform !== 'string' || !c.client_platform) return { problem: 'the turn carries no client_platform, so no person typed it on a known client' };
-  for (const mark of ['origin', 'isSynthetic', 'tool_result_meta', 'tool_use_result', 'tool_use_id']) {
-    if (c[mark] !== undefined && c[mark] !== null && c[mark] !== false) return { problem: `the turn carries ${mark}: a relayed message, a tool result or a subagent, not a typed turn` };
+  // isMeta, isCompactSummary and isVisibleInTranscriptOnly mark turns the harness writes (hook context, a
+  // summary), never seen with client_platform; refused anyway, since a text-block list is now read (checker, 2026-12-14).
+  for (const mark of ['origin', 'isSynthetic', 'tool_result_meta', 'tool_use_result', 'tool_use_id', 'isMeta', 'isCompactSummary', 'isVisibleInTranscriptOnly']) {
+    if (c[mark] !== undefined && c[mark] !== null && c[mark] !== false) return { problem: `the turn carries ${mark}: a relayed message, a tool result, a subagent or the harness, not a typed turn` };
   }
   if (c.parent_tool_use_id) return { problem: 'the turn belongs to a subagent (parent_tool_use_id)' };
-  if (c.message?.role !== 'user' || typeof c.message?.content !== 'string') return { problem: 'the turn is not plain text (a tool_result or a block list)' };
+  const text = c.message?.role === 'user' ? plainText(c.message.content) : null;
+  if (text === null) return { problem: 'the turn is not plain text (a tool_result, an image or another block)' };
   const at = Date.parse(ev.created_at);
   if (!Number.isFinite(at)) return { problem: 'the event has no created_at' };
-  return { text: c.message.content.trim(), at };
+  return { text: text.trim(), at };
+}
+
+/**
+ * A typed turn's words, or null. The iOS client has sent both a string (2026-11-24, 2026-11-29) and a
+ * list of text blocks (`[{ type: 'text', text }]`, 2026-12-14; the decision record's §Event shapes),
+ * joined here by a line break. A list with any other block (a tool_result, an image) or an empty list
+ * is not typed text.
+ */
+function plainText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content) || !content.length) return null;
+  if (!content.every((b) => b && typeof b === 'object' && b.type === 'text' && typeof b.text === 'string')) return null;
+  return content.map((b) => b.text).join('\n');
 }
 
 /**
@@ -263,6 +319,14 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
     } else if (release) {
       if (!pr || !prNumbers(release[2]).includes(pr)) problems.push(`"${turn.text}" does not name ${pr ? `#${pr}` : 'this branch\'s PR (it has none)'}`);
       else if (release[1].toLowerCase() !== 'release' && !parked) problems.push(`"${turn.text}" frees only a PR parked at the merge gate, and #${pr} is not parked; elsewhere the owner types "release #${pr}"`);
+    } else if (!viaMenu && !RELEASE_ALL.test(turn.text) && [...turn.text.matchAll(NAMED_PR)].length) {
+      const said = turn.text.replace(/[\u2018\u2019\u02bc]/g, "'");
+      const named = [...said.matchAll(NAMED_PR)].map((m) => Number(m[1]));
+      if (named.length !== 1) problems.push(`"${turn.text}" names ${named.length} PRs; the owner's own words free one PR, named once`);
+      else if (!pr || named[0] !== pr) problems.push(`"${turn.text}" names #${named[0]}, not ${pr ? `#${pr}` : 'this branch\'s PR (it has none)'}`);
+      else if (!parked) problems.push(`"${turn.text}" frees only a PR parked at the merge gate, and #${pr} is not parked; elsewhere the owner types "release #${pr}"`);
+      else if (HOLD_WORDS.test(said)) problems.push(`"${turn.text}" holds, stops, merges or approves #${pr}; it frees nothing`);
+      else if (!sendsWorkOn(said, pr)) problems.push(`"${turn.text}" does not open by sending #${pr} work ("fix #${pr}", "can we raise #${pr}…?", "#${pr}: address…"); a remark or a question frees nothing`);
     } else if (!viaMenu && RELEASE_ALL.test(turn.text)) {
       // 6. `release all` answers a digest before it (the newest one), and that digest lists this PR.
       // Other turns may come between: desk reports land while the owner reads (owner, 2026-12-11,
@@ -281,7 +345,7 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
     } else if (viaMenu) {
       problems.push(`the picked option "${turn.text}" is not, as the whole label, "take over <branches or #PRs>" or "release #N" (or "finish", "raise", "go #N")`);
     } else {
-      problems.push(`"${turn.text}" is not, as the whole turn, "take over <branch>", "release #N" (or "finish", "raise", "go #N") or "release all"`);
+      problems.push(`"${turn.text}" is not, as the whole turn, "take over <branch>", "release #N" (or "finish", "raise", "go #N") or "release all", and names no parked PR as #N`);
     }
     // 5. It is newer than what it frees.
     if (tipAt !== null && tipAt !== undefined && !(turn.at > tipAt)) problems.push('the owner typed it before the branch tip was committed: an old word cannot free a newer claim');

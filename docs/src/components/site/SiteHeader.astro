@@ -33,6 +33,7 @@ import NavActions from './NavActions.tsx';
 // splitting it out of `PaletteSelectItems.tsx`, which drags radix + React behind it.
 import { paletteLabel } from '../../lib/palette-label';
 import { joinBase } from '../../lib/base-url.mjs';
+import { DOCS_INDEX_PATH } from '../../lib/docs-search.mjs';
 import { appsNav, catalogNav, contentNav, findableNav, GITHUB_URL, isCurrent } from '../../lib/nav.mjs';
 
 const { palettes = [], wide = false, standalone = true, mobileMenu = true } = Astro.props;
@@ -51,7 +52,7 @@ const links = annotate(findableNav(url)); // the ⌘K palette: the menus, plus e
 // uses: getting-started's htmlRaw ceiling is where that bill came due.
 const slim = (items) =>
 	items.map(({ label, href, desc, current, badge, searchOnly }) => ({ label, href, current, ...(desc ? { desc } : {}), ...(badge ? { badge } : {}), ...(searchOnly ? { searchOnly } : {}) }));
-const pagefindUrl = url('pagefind/pagefind.js');
+const searchIndexUrl = url(DOCS_INDEX_PATH);
 const homeHref = url('');
 
 const Wrapper = standalone ? 'header' : 'div';
@@ -173,7 +174,7 @@ const paletteLabelCss = seedablePalettes
 				apps={slim(apps)}
 				content={slim([...content, ...catalog])}
 				githubUrl={GITHUB_URL}
-				pagefindUrl={pagefindUrl}
+				searchIndexUrl={searchIndexUrl}
 				homeHref={homeHref}
 				mobileMenu={mobileMenu}
 			/>

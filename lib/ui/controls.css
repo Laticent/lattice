@@ -1,0 +1,164 @@
+/* lib/ui/controls.css — the controls, in plain CSS, drawn from lib/ui/controls.tokens.css.
+ *
+ * The exported player wears these rules (no React, no Radix in its bundle). The Studio draws the
+ * same controls with Tailwind classes over the same tokens (docs/src/components/ui/button.tsx,
+ * dropdown-menu.tsx, toolbar.tsx). docs/e2e/control-parity.spec.ts renders both, light and
+ * dark, and pixel-compares them, so the two cannot drift apart quietly.
+ *
+ * Hooks mirror what the Studio components stamp: `.lx-ctl` with `data-variant` and `data-size`
+ * (button.tsx stamps the same two attributes), `aria-pressed` for a toggle, and the Radix states
+ * `data-highlighted` / `data-disabled` on a menu row. The dark arm keys on either host's
+ * concrete dark attribute: the Studio's `data-mode` and the player's `data-lp-scheme`.
+ *
+ * Each `@chunk` is emitted separately by tools/build-controls.js, so a host embeds only what it
+ * draws: the player ships `button`, `bar` and `menu` (the --lenses View picker). */
+
+/* @chunk button */
+.lx-ctl {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ctl-gap);
+	box-sizing: border-box;
+	height: var(--ctl-h);
+	padding: 0 var(--ctl-pad-x);
+	border: 0 solid var(--ctl-line);
+	border-radius: var(--ctl-radius-md);
+	background: transparent;
+	color: inherit;
+	font-family: var(--ctl-font);
+	font-size: var(--ctl-font-size);
+	line-height: var(--ctl-line-height);
+	font-weight: var(--ctl-font-weight);
+	white-space: nowrap;
+	cursor: pointer;
+	outline: none;
+	transition: all var(--ctl-duration) var(--ctl-ease);
+	-webkit-tap-highlight-color: transparent;
+}
+.lx-ctl:has(> svg) { padding-inline: var(--ctl-pad-x-icon); }
+.lx-ctl svg { pointer-events: none; flex-shrink: 0; }
+.lx-ctl svg:not([class*='size-']) { width: var(--ctl-icon); height: var(--ctl-icon); }
+.lx-ctl:focus-visible {
+	border-color: var(--ctl-ring-edge);
+	box-shadow: 0 0 0 var(--ctl-ring-width) var(--ctl-ring);
+	outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
+	outline-offset: var(--ctl-focus-offset);
+}
+.lx-ctl:disabled { pointer-events: none; opacity: var(--ctl-disabled-opacity); }
+.lx-ctl[hidden] { display: none; }
+/* Variants first; state and lift after them, so a pressed or floating outline button keeps its fill and shadow. */
+.lx-ctl[data-variant='default'] { background: var(--ctl-fill); color: var(--ctl-on-fill); }
+.lx-ctl[data-variant='outline'] { border-width: 1px; background: var(--ctl-surface); box-shadow: var(--ctl-shadow-xs); }
+.lx-ctl[data-variant='outline']:focus-visible { box-shadow: 0 0 0 var(--ctl-ring-width) var(--ctl-ring), var(--ctl-shadow-xs); }
+
+/* Pressed (a toggle, `aria-pressed="true"`) takes the filled look on any variant; an outline keeps its edge, in the fill. */
+.lx-ctl[aria-pressed='true'] { background: var(--ctl-fill); color: var(--ctl-on-fill); }
+.lx-ctl[data-variant='outline'][aria-pressed='true'] { border-color: var(--ctl-fill); }
+
+/* Shape and lift: a round button, and one that floats over content (Studio's `rounded-full`, `shadow-lg`). */
+.lx-ctl[data-shape='round'] { border-radius: var(--ctl-radius-full); }
+.lx-ctl[data-elevation='float'] { box-shadow: var(--ctl-shadow-lg); }
+.lx-ctl[data-elevation='float']:focus-visible { box-shadow: 0 0 0 var(--ctl-ring-width) var(--ctl-ring), var(--ctl-shadow-lg); }
+
+/* Hover only where a pointer can hover (Tailwind's `hover:` is the same), so a tap never leaves a stuck hover. */
+@media (hover: hover) {
+	.lx-ctl[data-variant='default']:hover,
+	.lx-ctl[aria-pressed='true']:hover { background: var(--ctl-fill-hover); }
+	.lx-ctl[data-variant='ghost']:not([aria-pressed='true']):hover,
+	.lx-ctl[data-variant='outline']:not([aria-pressed='true']):hover { background: var(--ctl-hover); color: var(--ctl-ink-strong); }
+}
+
+.lx-ctl[data-size='sm'] { height: var(--ctl-h-sm); gap: var(--ctl-gap-sm); padding: 0 var(--ctl-pad-x-sm); }
+.lx-ctl[data-size='sm']:has(> svg) { padding-inline: var(--ctl-pad-x-icon-sm); }
+.lx-ctl[data-size='icon-sm'] { width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0; }
+.lx-ctl[data-size='icon'] { width: var(--ctl-h); height: var(--ctl-h); padding: 0; }
+.lx-ctl[data-size='icon-lg'] { width: var(--ctl-h-lg); height: var(--ctl-h-lg); padding: 0; }
+
+/* The dark arm keys on each host's CONCRETE dark attribute, which both set on <html> (an attribute, not :root, so
+ * the engine's slide packing can rescope this sheet like any other under lib/). The player's script always stamps one; its no-JS floor
+ * (no script, so no stamp) keeps the light arm's surface, which its dark tokens already darken. */
+:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='outline']:not([aria-pressed='true']) { background: var(--ctl-wash); }
+@media (hover: hover) {
+	:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='ghost']:not([aria-pressed='true']):hover { background: var(--ctl-hover-dim); }
+	:where([data-mode='dark'], [data-lp-scheme='dark']) .lx-ctl[data-variant='outline']:not([aria-pressed='true']):hover { background: var(--ctl-wash-hover); }
+}
+
+/* @chunk bar */
+.lx-ctl-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--ctl-bar-gap);
+	box-sizing: border-box;
+	padding: var(--ctl-bar-pad-y) var(--ctl-bar-pad-x);
+	border-bottom: 1px solid var(--ctl-line);
+	color: var(--ctl-ink);
+	font-family: var(--ctl-font);
+}
+
+/* A segmented group of toggles inside a bar: the player's view switch. */
+.lx-ctl-group {
+	display: flex;
+	gap: calc(var(--ctl-space) * 0.75);
+	padding: calc(var(--ctl-space) * 0.75);
+	border: 1px solid var(--ctl-line);
+	border-radius: var(--ctl-radius-lg);
+	background: var(--ctl-surface-alt);
+}
+
+/* @chunk menu */
+.lx-ctl-menu {
+	box-sizing: border-box;
+	min-width: var(--ctl-menu-min-w);
+	padding: var(--ctl-menu-pad);
+	border: 1px solid var(--ctl-line);
+	border-radius: var(--ctl-radius-md);
+	background: var(--ctl-surface);
+	color: var(--ctl-ink);
+	box-shadow: var(--ctl-shadow-md);
+	font-family: var(--ctl-font);
+	overflow: hidden;
+}
+.lx-ctl-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--ctl-gap);
+	box-sizing: border-box;
+	padding: var(--ctl-item-pad-y) var(--ctl-item-pad-x);
+	border-radius: var(--ctl-radius-sm);
+	font-size: var(--ctl-font-size);
+	line-height: var(--ctl-line-height);
+	cursor: default;
+	user-select: none;
+	outline: none;
+}
+.lx-ctl-item:focus-visible { outline: var(--ctl-focus-width) solid var(--ctl-ring-edge); outline-offset: var(--ctl-focus-offset); }
+.lx-ctl-item[data-highlighted] { background: var(--ctl-hover); color: var(--ctl-ink-strong); }
+.lx-ctl-item[data-disabled] { pointer-events: none; opacity: var(--ctl-disabled-opacity); }
+.lx-ctl-item[data-inset] { padding-left: var(--ctl-item-inset); }
+.lx-ctl-item svg { pointer-events: none; flex-shrink: 0; }
+.lx-ctl-item svg:not([class*='size-']) { width: var(--ctl-icon); height: var(--ctl-icon); }
+.lx-ctl-sep { height: 1px; background: var(--ctl-line); }
+/* A menu's header row (Studio's DropdownMenuLabel) and a radio row's indicator (DropdownMenuRadioItem's dot). */
+.lx-ctl-label {
+	box-sizing: border-box;
+	padding: var(--ctl-item-pad-y) var(--ctl-item-pad-x);
+	font-size: var(--ctl-font-size);
+	line-height: var(--ctl-line-height);
+	font-weight: var(--ctl-font-weight);
+}
+.lx-ctl-label[data-inset] { padding-left: var(--ctl-item-inset); }
+.lx-ctl-indicator {
+	position: absolute;
+	left: var(--ctl-item-pad-x);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--ctl-indicator);
+	height: var(--ctl-indicator);
+	pointer-events: none;
+}
+/* The dot sits in an inline span inside the box, as Radix's ItemIndicator wraps it: the line box sets where it lands. */
+.lx-ctl-item .lx-ctl-indicator svg { width: var(--ctl-indicator-dot); height: var(--ctl-indicator-dot); fill: currentColor; }

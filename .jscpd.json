@@ -4,6 +4,7 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/.scratch/**",
+    "**/vendor/**",
     "**/*.min.js",
     "**/*.test.js",
     "**/*.generated.js"

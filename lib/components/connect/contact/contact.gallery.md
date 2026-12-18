@@ -15,7 +15,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{contact, footer=Default · contact} -->
+<!-- @meta{contact, title=Ada Slide, footer=Default · contact} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -27,7 +27,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{contact, class=dark, footer=Composition: dark · contact dark} -->
+<!-- @meta{contact, title=Ada Slide, class=dark, footer=Composition: dark · contact dark} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`
@@ -39,7 +39,7 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ---
 
-<!-- @meta{contact, class=accent, footer=Composition: accent · contact accent} -->
+<!-- @meta{contact, title=Ada Slide, class=accent, footer=Composition: accent · contact accent} -->
 
 - Ada Slide `name`
 - One scan saves the speaker `title`

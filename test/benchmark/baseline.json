@@ -429,7 +429,7 @@
     },
     "filo · snapshot (100 steps)": {
       "steps": 90,
-      "bytes": 2209050,
+      "bytes": 2209136,
       "ms": 0.25,
       "p95": 0.28
     },
@@ -449,22 +449,22 @@
       "p95": 14.4
     },
     "filo · narrow broad steps (worker)": {
-      "bytes": 2209050,
-      "narrowedBytes": 282870,
+      "bytes": 2209136,
+      "narrowedBytes": 282956,
       "ms": 22.06,
       "p95": 23.04
     },
     "filo · compose undo + redo (an early slide)": {
       "slidesReplaced": 2,
       "scannedChars": 3743,
-      "deckChars": 136047,
+      "deckChars": 136090,
       "ms": 2.36,
       "p95": 2.83
     },
     "filo · compose undo + redo (the middle slide)": {
       "slidesReplaced": 2,
       "scannedChars": 4453,
-      "deckChars": 136047,
+      "deckChars": 136090,
       "ms": 2.29,
       "p95": 2.84
     },
@@ -479,7 +479,7 @@
       "p95": 0.11
     },
     "filo · studio commit: whole-deck replace": {
-      "storedChars": 136072,
+      "storedChars": 136115,
       "ms": 0,
       "p95": 0
     }

@@ -1,6 +1,8 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 // The chart narrators + slideToSpeech now live once in lib/core (HARD RULE #1) and
 // reach the browser via the read-along-core bundle — the SAME module Present and the
@@ -82,5 +84,14 @@ describe('read-along-core bundle exposes the shared narration kernel', () => {
 	it('narrateChart dispatches to the first matching narrator', () => {
 		expect(narrateChart('<!-- @meta{layout=funnel} -->\n\n## Stages.\n\n- A `100`\n- B `50`')).toContain('fifty percent');
 		expect(narrateChart('<!-- @meta{layout=kpi} -->\n\n## Revenue\n\nWe grew.')).toBeNull();
+	});
+
+	it("shares the page's boundary parser, so the deck's plugin admission reaches the narrators", () => {
+		// plugin-admission.ts switches ONE parser, lib/core/boundary-parser.mjs. A bundle that inlined its own copy
+		// would never see that switch (followups.d/2690 round 21 (a)). The bundle must import the page's module and
+		// carry no copy of it. This pins the wiring only; what the narrators then say under math off is not pinned here.
+		const bundle = readFileSync(fileURLToPath(new URL('../../playground/read-along-core.generated.js', import.meta.url)), 'utf8');
+		expect(bundle).toMatch(/from "\.\.\/\.\.\/\.\.\/lib\/core\/boundary-parser\.mjs"/);
+		expect(bundle).not.toMatch(/^\/\/ lib\/core\/boundary-parser\.mjs$/m);
 	});
 });

@@ -29,11 +29,20 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   empty values, `background-image: ;` or `border-top-color: ;`, when other declarations in the rule set some of the same
   longhands. Re-parsed, those are invalid and dropped. Measured on 2026-12-12: the Studio frame's engine sheet (5,763
   rules) serializes 314 empty declarations, and 29 rules change in a round trip, the slide's own section rule among them.
-- **Mitigation:** read a `<style>` by its `textContent`, never by its rules, as `lib/core/slide-camera.mjs` `pageSource`
-  does, and cut a subset from the source text, as `slideCss` does. A `<link>`ed sheet is still read through `cssText`
-  there, which is why the Studio's captures carry the lossy text (`followups.d/4067-p1-camera-linked-sheet-lossy.md`).
+- **Mitigation:** read a `<style>` by its `textContent`, never by its rules, and a `blob:` sheet by its source, as
+  `lib/core/slide-camera.mjs` `pageSource` and `readLinkedSources` do; cut a subset from the source text, as `slideCss`
+  does. The Studio's live frames link the engine sheet as a `blob:`, so their captures carry the source since 2026-12-12.
+  Before that, the slide map's posters (which shoot those frames) drew most layout-gallery slides on black, while chart
+  slides kept their color; exports were unaffected, since they shoot capture frames whose sheet is inline. The camera fetches the
+  blob with its own page's `fetch`: the Studio frame's CSP `connect-src 'self'` never matches a `blob:`, so the frame is refused even its own blob.
+  A linked sheet the camera cannot read as source (not a `blob:`, revoked, or edited so its rule count no longer matches
+  the source's) still falls back to its rules' text.
 - **Triggered by:** the slide camera's per-slide sheet (`sheet: 'slide'`), whose first cut was built from the CSSOM and
-  failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide.
+  failed `test/integration/export/slide-camera-slide-sheet.test.js` on every gallery slide. Guarded by
+  `test/integration/export/slide-camera-linked-source.test.js`: a `blob:` sheet whose `var()` shorthand only the source
+  keeps, an edited sheet, and a Studio-shaped frame that may not fetch its own blob; and by
+  `docs/e2e/studio-map-posters.spec.ts` "layout posters keep their slide's paper", in light, where a black poster moves
+  every cell (in dark it moves none, so dark has no arm).
 - **Removable when:** Chrome serializes pending-substitution shorthands losslessly.
 
 ## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
@@ -824,3 +833,26 @@ paths on Chromium, Firefox and WebKit (iPhone 15 Pro, Safari / Firefox / Chrome 
 - **Fix:** every ancestor wrapper carries `__lc-wrap`, and `ISOLATE` strips its box (margin, padding, background, shadow,
   transform, size) with `!important` while leaving what inherits. A new kind of host chrome that survives that list is the
   place to look; add the property to `ISOLATE`.
+
+## The build fails with `Expected ";" but found …` after a comment in `player-core.mjs`
+
+- **Symptom:** `npm run build` stops at the player-core bundle with esbuild's `Expected ";" but found "<word>"`, pointing
+  into the player's runtime script.
+- **Cause:** the runtime script in `lib/export/player-core.mjs` is one template literal. A backtick in a `//` comment inside
+  it (writing `` `name` `` as code) ends the literal there.
+- **Fix:** write names in those comments without backticks. `${` inside the script has the same effect.
+
+## The packed player golden differs between the CLI and the Studio host
+
+- **Symptom:** `test/integration/export/player-host-parity.test.js` gives two different byte counts, one for each host,
+  right after a change to `lib/export/player-core.mjs`.
+- **Cause:** the Studio host reads the generated player-core bundle, which only `npm run build` refreshes. A stale bundle
+  packs the old player.
+- **Fix:** run `npm run build`, then the test. Both hosts then agree, and the value to bless is that one.
+
+## The player's menu radio dot sits 1px off the Studio's in the parity check
+
+- **Symptom:** `docs/e2e/control-parity.spec.ts` shows a ring of differing pixels around a menu row's dot.
+- **Cause:** Radix's `ItemIndicator` wraps the dot's svg in an inline span, so the line box sets where the dot lands.
+  An svg placed straight in `.lx-ctl-indicator` sits 1px higher.
+- **Fix:** keep the player's dot inside an inner `<span>`, as `lensMenu` in `player-core.mjs` draws it.

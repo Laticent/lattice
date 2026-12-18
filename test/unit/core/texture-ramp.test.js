@@ -277,7 +277,12 @@ describe('texture-ramp — every shipped theme derives a usable set', () => {
   test('a scheme-flipping theme gets two ramps; a single-ramp theme gets a static set', () => {
     const byName = Object.fromEntries(derived.map((d) => [d.name, d.ramp]));
     assert.ok(byName.onyx.dark, 'onyx declares its cat fills as light-dark() pairs');
-    assert.equal(byName['a11y-base'].dark, null, 'the a11y family declares one literal ramp');
+    // The a11y family USED TO be the shipped single-ramp case. It has a dark side now
+    // (2026-12-12), so the single LIGHT ramp is pinned synthetically, as the dark one is below.
+    assert.ok(byName['a11y-base'].dark, 'the a11y family declares its cat fills as light-dark() pairs now');
+    const set = textureSetFrom({ lightFills: byName['a11y-base'].light, darkFills: null });
+    assert.equal(set.darkFills, null, 'one ramp gets one static set');
+    assert.equal(set.lightArm, 'light', 'a pale ramp takes the light arm');
   });
 
   test('carbone now declares BOTH arms — it is no longer the single-ramp case', () => {

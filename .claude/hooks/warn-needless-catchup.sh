@@ -85,9 +85,11 @@ if [ "$hit" != 1 ]; then
 fi
 
 # 0 = behind (or level) and clean on GitHub's terms → the catch-up is not needed.
+# 2 = clean too, but a handoff folder is still committed (not a conflict) → same nudge.
 # 1 = real conflict → needed, stay quiet. 3 = could not decide → stay quiet.
 verdict=$(bash tools/queue-precheck.sh --no-fetch 2>/dev/null)
-[ $? -eq 0 ] || exit 0
+rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 0
 case "$verdict" in
   *"up to date"*) exit 0 ;;   # nothing to catch up on; the command is harmless
 esac

@@ -69,9 +69,10 @@ produce the slides we expect, with the page count we expect.
 - **One engine.** Integration renders with Chromium only. WebKit and Gecko layout is not exercised.
   One exception, nightly only: `npm-plugin-export-check` (`test/integration/export-nightly/`, run by
   `test:integration:nightly`) drives WebKit and Firefox through docs' Playwright, and an engine that
-  cannot start fails it rather than skipping. A fresh sandbox has neither, so install them first:
-  `node docs/node_modules/playwright-core/cli.js install-deps webkit firefox && node docs/node_modules/playwright-core/cli.js install webkit firefox`,
-  then run it with `LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`.
+  cannot start fails it rather than skipping. Off CI it installs whichever of the two the docs copy
+  of Playwright lacks before it starts (`ensureEngines` in `docs/scripts/e2e-ensure-browsers.mjs`, the
+  e2e suite's installer), so a fresh sandbox runs it as is; on CI, where `integration-nightly.yml`
+  installs them, it only checks.
 - **Linux only.** The per-PR runners are Linux. Font fallback, file-system case rules and sandboxing
   differ on macOS and Windows.
 - **No user.** Nobody types, taps or scrolls. Interaction is out of scope here.
@@ -92,13 +93,25 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   `docs/playwright.config.ts`: Chromium at desktop, tablet and phone widths with and without touch,
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
-  `@smoke` subset on `desktop`; the full suite runs in the Studio E2E nightly.
+  `@smoke` subset on `desktop` (`studio-smoke`) and the `@phone-smoke` subset on `webkit-phone`
+  (`studio-smoke-phone`, `npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly. In the merge queue,
+  `studio-journeys` (BLOCKING) runs every test tagged `@journey-<n>` on `desktop` and `webkit-phone`: one or two
+  tests for each of the 13 core journeys in `docs/e2e-live/journeys.ts`, and the typed-text invariants.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
   header says how to undo it): no pull request or nightly runs them, and a suite never sets a card's grade.
 - **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
+
+**Invariants, not only paths.** A path test checks that one action works ("delete works"). An invariant test
+checks a promise holds whatever the person does next. `docs/e2e/typed-text-invariant.spec.ts` holds the first one,
+*typed text is never lost*: it types a sentence, waits until the vault holds it, does one risky thing (reload, delete
+another deck, delete the open deck, switch decks before the save lands, edit in a second tab, run out of storage),
+then checks the sentence is in its deck after a reload and that every other deck's file in the vault has the same
+SHA-256 as before. It runs on the shipped store (the storage vault, in a persistent profile from
+`docs/e2e/vault-profile.ts`), tagged `@smoke` and `@phone-smoke`. A new way to lose work gets a test there, not a
+new spec of its own.
 
 **What it proves.** The built product behaves on a real engine, at a real viewport, on a real OS.
 
@@ -112,7 +125,13 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
 - **CI runs Playwright with 2 workers**; #34's load evidence runs at 4, as a margin.
 - **CI load is not your laptop's.** A loaded runner reorders paints, timers and network replies.
   A race that never fails in a single-worker run can fail at 4 workers (Part 2).
-- **Per-PR coverage is the smoke subset.** A spec outside `@smoke` runs only in the nightly.
+- **Per-PR coverage is the smoke subset.** A test outside `@smoke` and `@phone-smoke` runs only in the nightly.
+  Tag a test `@smoke` when a regression there would reach users before the nightly caught it. Tag it
+  `@phone-smoke` when the phone or WebKit is where it breaks; a WebKit-only test carries `@phone-smoke` alone.
+  Each tag costs every PR that test's run time: each job (`studio-smoke` for desktop, `studio-smoke-phone`) is capped at 20 min.
+- **A core journey is tagged `@journey-<n>`**, with `n` its id in `docs/e2e-live/journeys.ts`. Tag a test that
+  proves the journey end to end, cheaply; `test/unit/tools/journey-tags.test.js` fails when a journey has none. Each
+  tag costs every merge-queue group that test's run time, and the job's budget is about 6–8 min.
 
 ## Experience tier
 
@@ -163,6 +182,22 @@ shape.
 
 ---
 
+### The live check
+
+Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
+subset against the **deployed** site, `https://lattice.style`: after each successful "Deploy docs site"
+run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
+only the deploy can break: hosting, caching, paths and a file the deploy left out.
+
+- **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
+  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
+- **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
+  names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
+- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
+  comments on it; a person closes it.
+- **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
+  Chromium binary when the preinstalled one predates the pinned Playwright.
+
 ## Part 2 — Write a test that cannot flake
 
 A test passes or fails on the code alone (HARD RULE #32). Before you write one that waits, times,
@@ -174,9 +209,10 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
 - **Assert on work done, not on milliseconds.** Count calls, nodes or bytes
   (`test/helpers/work-count.js`). Speed belongs to `npm run bench` (F1, #19).
 - **Fail a child process on a hang, not on a total.** Run a Node child through `runNode` (async) or
-  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU of the child's whole process tree,
-  Chromium included, and fails a tree that spins or sits idle, never a slow one. A `lattice.js` export takes
-  `EXPORT_WATCH` (F4).
+  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU and disk reads of the child's whole
+  process tree, Chromium included, and fails a tree that spins or sits idle, never a slow one. Disk reads count
+  because a process waiting on a slow disk uses no CPU: a cold export on a CI runner was killed as hung for that
+  (#4162). A `lattice.js` export takes `EXPORT_WATCH` (F4).
 - **Read state after it settles.** Await the state you need, then assert; compare only what the test
   is about (F3).
 - **Own your inputs.** Seed every random draw and print the seed (F5). Stub the network (F6). Give

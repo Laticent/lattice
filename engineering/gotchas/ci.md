@@ -637,10 +637,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   committed) that predates the commits your branch was cut from. Seen on #2747, after the branch
   was cut from an `origin/main` that was 56 commits ahead of the sandbox's last build.
 - **Fix:** `npm run build`, then push again. Never `--no-verify` (HARD RULE #14).
-- **Same family, other symptom:** after switching between branches, `npm run build:check` can
-  say "stale: guide-player bundle (engine export)" on a branch with no code changes, even with
-  your edits stashed. `npm run build` fixed it and changed no tracked file, so the committed
-  bundle was right and the local build output was not. Do not commit anything from that rebuild.
+- **Same family, other symptom (before 2026-12-14):** after switching between branches,
+  `npm run build:check` could say "stale: guide-player bundle (engine export)" on a branch with no
+  code changes. The four export player bundles are built, not committed, since 2026-12-14, so
+  `build:check` no longer compares them; `npm run build` rebuilds them.
 - **Also:** the cloud sandbox's local `main` can be a stale snapshot, 50 commits ahead and 56
   behind. Cut branches from `origin/main` and do not reset local `main`.
 - **Triggered by:** cutting a branch from a newer `origin/main` than the one `dist/` was built
@@ -665,11 +665,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## `studio-smoke` is red or green on its own; the `ci` gate does not count it
 
-- **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
+- **Symptom:** `studio-smoke` or `studio-smoke-phone` is red while `ci` is green, or the reverse. On a markdown-only PR
   one e2e test fails.
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
-  `unit`, `integration`, `docs-build`, `docs-test` and `player-webkit`, and `.github/workflows/ci.yml`
-  (around lines 975-982) says `golden-diff` and `studio-smoke` are "intentionally ABSENT" from
+  `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
+  `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke` and `studio-smoke-phone` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on
@@ -916,14 +917,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## A test is red in the cloud sandbox and green on CI: two different Chromes
 
 - **Symptom:** an integration test fails every time in the sandbox and passes on CI, with no flake.
-- **Cause:** CI's integration job uses puppeteer's pinned Chrome (157.0.8103.50 since puppeteer 25.17; it was
-  131.0.6778.204 under puppeteer 23), from `~/.cache/puppeteer`.
-  The sandbox exports `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` as `/usr/bin/google-chrome`, Chrome for
-  Testing 153. Two builds round and serialize differently. Measured between 131 and 153: 153 snaps outline widths
+- **Cause:** CI's integration job uses puppeteer's pinned Chrome (158.0.8127.91 since puppeteer 26.0; it was
+  157.0.8103.50 under puppeteer 25.17 and 131.0.6778.204 under puppeteer 23), from `~/.cache/puppeteer`.
+  The sandbox exports `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` as `/usr/bin/google-chrome`, a Chrome for
+  Testing build that need not match (153 when this was written; 158.0.8127.88 on 2026-12-13). Two builds round and serialize differently. Measured between 131 and 153: 153 snaps outline widths
   and offsets to whole pixels (`calco-focus-column`), and writes keyword background positions as `calc()`
   (`contrast-probe-gradient`).
 - **Fix:** a test asserts what the browser itself reports, read from the same page, never one build's rounding
-  as a constant. To run a file on CI's build: `npx puppeteer browsers install chrome@157.0.8103.50`, then set
+  as a constant. To run a file on CI's build: `npx puppeteer browsers install chrome` (it installs the build the repo's puppeteer pins), then set
   both `CHROME_PATH` and `PUPPETEER_EXECUTABLE_PATH` to the path it prints (a test may read either).
 - **Removable when:** the sandbox and CI pin the same Chrome.
 
@@ -1107,6 +1108,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
 
+## `git commit` runs for 11 to 19 minutes on a change to `lattice.js`
+
+- **Status:** WORKS as designed. The pre-commit `affected-tests` job runs every test that reaches a
+  staged file, and nearly every export test reaches `lattice.js`: on #4137 it took 676 s and
+  1134 s for two such commits (2026-12-14).
+- **Fix:** run `git commit` in the background and wait on it (`tools/wait-for.sh`), never under a
+  short timeout: a killed commit leaves nothing committed, and the next try runs the whole job
+  again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** any commit that stages `lattice.js` or another module most tests import.
+- **Removable when:** `affected-tests` gets faster or narrower.
+- **Commits:** recorded at close of `handoffs.d/feat-lente-materialize/` (PR #4137).
+
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 
 - **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
@@ -1164,12 +1177,85 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `compose-layout-button.spec.ts:85` (gecko) and the avatar tap, `compose-avatar-icon-editor.spec.ts:245`
   (mobile-touch).
 - **Mitigation:** on the next red, copy the failing run's trace, screenshot and `error-context.md` before anything
-  reruns the file (a later run overwrites `test-results/`). Two items had no cause when the note closed:
-  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): read the heading 64 px right of its
-    `top` position right after the class became `spectrum-left`. It may be a real jump on screen
-    (`engineering/jank.md`), so it wants a root cause, never a poll that waits it out. **Red again 2026-12-12** under
-    load on webkit-tablet; the flake desk gave it to the home-bake blocker session (`session_015KSkL7qNz7k9hzAnqqAiYx`),
-    which was asked to keep that run's trace.
+  reruns the file (a later run overwrites `test-results/`). Two items had no cause when the note closed; one has
+  been found since:
+  - `docs/e2e/slide-bar-studio.spec.ts:35` (webkit-tablet, full-suite load): **cause found, fixed in #4104.** The test
+    read the heading 64 px right of its `top` position after the class became `spectrum-left`. It was never a jump
+    on screen: settled, the heading sits at `{x: 64, y: 92}` under both placements. The `top` read measured any
+    visible `h2`, and under load it landed on the opening deck (failing reads `top.x = 0` or `top.y = 227`). Both
+    reads now wait for the heading's own text, then fonts and two animation frames.
   - `docs/e2e/plugin-placeholder-cells.spec.ts` (gecko, 1 red in 360 runs): "Target page, context or browser has
     been closed" inside `gotoStudio`'s first-paint wait, with no assertion and no test-timeout line.
 - **Removable when:** the flake desk tracks these claims somewhere a session can read.
+
+## `git rev-list --count --merges origin/main` says 33 (or 0), though every PR lands as a squash
+
+- **Symptom:** `git rev-list --count --merges origin/main` answers `33` in a full clone, or `0` in the
+  sandbox, and seems to contradict `merging.md` §Merging ("never a merge commit"), or makes a stored
+  `auto_merge.merge_method: "merge"` look like a pending violation.
+- **Cause:** the 33 are all pre-queue, 2026-05-12 to 2026-05-27 under the old SlideWright org, ending at
+  `440cf0ec`: 28 are `Merge pull request` commits (PRs #1–#30 less #10 and #11, which never landed as merge
+  commits) and 5 are `main` merged INTO a feature branch, back when that was how a branch caught up. Since
+  the queue went live, `git rev-list --count --merges --since=2026-06-30 origin/main` is `0`, including PR
+  #1613, whose `auto_merge.merge_method` read `"merge"` for weeks. The sandbox's shallow clone truncates
+  history, so the unscoped count reads `0` there for an unrelated reason.
+- **Mitigation:** keep the `--since=2026-06-30`; check `git rev-parse --is-shallow-repository` and run
+  `git fetch --unshallow origin main` before trusting either number. To read the field after anything
+  arms auto-merge: `curl -sS -H "Authorization: Bearer $GITHUB_TOKEN"
+  https://api.github.com/repos/Laticent/lattice/pulls/<N> | python3 -c "import json,sys;
+  print(json.load(sys.stdin)['auto_merge'])"`. Read it, but do not act on it alone (`merging.md`
+  §Merging, the `auto_merge` note).
+- **Triggered by:** auditing whether the merge queue squashes, or a PR whose `auto_merge.merge_method`
+  reads `merge`.
+- **Removable when:** never; history does not change.
+- **Commits:** moved here from `merging.md` §Merging by cabina-core K1 (PR #4112).
+
+## Pre-push `build:check` fails: "import resolves to no file … player-fonts.generated.js"
+
+- **Status:** WORKS around it. A checkout made before #4042 merged has no
+  `player-fonts.generated.js`, a file `npm run build` writes; the pre-push `build:check` then fails
+  on the import that names it (the command center's brief to cabina-core K1b, 2026-12-12).
+- **Fix:** run `npm run build`, then push again. Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** a branch cut from an old checkout, or a sandbox that never ran `npm run build`.
+- **Removable when:** the file is committed or `build:check` builds it first.
+- **Commits:** recorded at close of `handoffs.d/feat-cabina-handoffs/` (PR #4126).
+
+## A ready PR gets no CI at all: no run for a push, `ready_for_review` or `ci:run`
+
+- **Symptom:** you push, mark the PR ready, or add `ci:run`, and no `CI` run appears for the head. Only CodeQL
+  (which runs from its own trigger) shows up, and the PR's checks never update.
+- **Cause:** the PR conflicts with `main`. GitHub cannot build the test merge commit, so it starts no
+  `pull_request` workflow at all, not even a skipped one. Seen on #4158 (2026-12-13), whose pushes,
+  `ready_for_review` and label all raised nothing until `main` was merged in.
+- **How to tell:** `gh api repos/Laticent/lattice/pulls/<N> --jq .mergeable_state` reads `dirty`.
+- **Fix:** resolve the conflict (merge `main` in, or rebase, under #16: this IS a conflict), push, then add
+  `ci:run`.
+- **Removable when:** GitHub runs `pull_request` workflows on a conflicted PR.
+
+## A routine dependency bump passes CI and its narrowed e2e, then breaks a surface nobody ran
+
+- **Symptom:** a hand-landed routine group (several patch and minor bumps) is green on every PR
+  check, passes the e2e specs picked for the package that looked risky, and merges. Hours later a
+  feature that depends on a *different* package in the group is broken for every user. In #4140,
+  Radix looked risky, so the raise loop ran 15 Radix-surface specs on 9 projects: 129/131, the 2
+  failures stale from #4130 and owned by the flake desk. But
+  prosemirror-view 1.44.2 had stopped running `handleClick` on a plain click, so Compose's checklist
+  chip and link panel opened nothing (`compose-checklist.spec.ts`, `compose-links.spec.ts`; both red
+  on 1.44.2 in Chromium and Gecko, per #4196).
+- **Cause:** per-PR CI does not run the Studio e2e suite (it is nightly), and the full suite is
+  slow to run locally (2811 tests on the six Chromium projects; #4140's run managed about 120 every
+  10 minutes in the sandbox, so roughly four hours), so the raise loop narrows it. Narrowing by *suspicion* covers the
+  package someone worried about. A routine group bumps many packages at once, and any of them can
+  regress behavior without failing a unit test: a patch that changes event handling breaks no unit
+  test that mocks the DOM.
+- **Mitigation:** when narrowing e2e for a dependency bump, cover every bumped package's
+  consumers, not only the suspected one. For each package in the group:
+  1. Find what imports it: `grep -rlE "from ['\"]<pkg>" docs/src lib --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs'`.
+  2. Map those files to the surfaces they serve. For prosemirror-view that is about 40 files: `docs/src/lib/compose/` and, in `docs/src/components/studio/`, `ComposeView.tsx`, `MarkerPicker.tsx` and `LinkPanel.tsx` (the two popovers that broke), `InsertControls.tsx` and more. All of them are Compose.
+  3. Run those surfaces' specs (`ls docs/e2e | grep -i <surface>`) on the projects `npm run evidence` lists.
+  A dev-only tool (knip, lefthook, dependency-cruiser) has no e2e consumer; its gates are the check.
+- **Triggered by:** any hand-landed Dependabot routine group, or any bump of a package with UI
+  consumers.
+- **Removable when:** the Studio e2e suite runs on every PR again, or fast enough to run whole in
+  the raise loop.
+- **Commits:** #4140 (shipped the regression), #4196 (ee02562, fixed it with prosemirror-view 1.44.3).

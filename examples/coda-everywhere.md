@@ -69,7 +69,7 @@ _Source: the Q3 calibration review._
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="the quote layout, stating its own rule"} -->
 
 > A quotation earns the whole slide, or it does not belong on one.
 

@@ -1,0 +1,346 @@
+[
+ {
+  "q": "install",
+  "kind": "known",
+  "rel": {
+   "getting-started": 3,
+   "introduction": 1
+  }
+ },
+ {
+  "q": "command line export pdf",
+  "kind": "known",
+  "rel": {
+   "guides/cli": 3,
+   "reference/cli": 3
+  }
+ },
+ {
+  "q": "front matter options",
+  "kind": "known",
+  "rel": {
+   "reference/front-matter": 3,
+   "guides/deck-settings": 2
+  }
+ },
+ {
+  "q": "make a theme",
+  "kind": "known",
+  "rel": {
+   "craft/themes/first-theme": 3,
+   "guides/themes": 3,
+   "craft/themes/tokens": 2,
+   "spec/theme": 2,
+   "craft/themes/anatomy": 1
+  }
+ },
+ {
+  "q": "light and dark mode",
+  "kind": "known",
+  "rel": {
+   "craft/themes/light-dark": 3
+  }
+ },
+ {
+  "q": "contrast ratio",
+  "kind": "known",
+  "rel": {
+   "craft/themes/contrast": 3
+  }
+ },
+ {
+  "q": "categorical colors",
+  "kind": "known",
+  "rel": {
+   "craft/themes/categorical": 3
+  }
+ },
+ {
+  "q": "avatars",
+  "kind": "known",
+  "rel": {
+   "guides/inline/avatars": 3,
+   "guides/inline/avatars-cheat-sheet": 3
+  }
+ },
+ {
+  "q": "sparklines in text",
+  "kind": "known",
+  "rel": {
+   "guides/inline/sparks": 3,
+   "guides/inline/sparks-cheat-sheet": 3
+  }
+ },
+ {
+  "q": "status pills",
+  "kind": "known",
+  "rel": {
+   "guides/status/pills": 3,
+   "guides/status/component-pills": 2,
+   "guides/status/index": 2,
+   "guides/status/cheat-sheet": 2
+  }
+ },
+ {
+  "q": "typography",
+  "kind": "known",
+  "rel": {
+   "typography/index": 3,
+   "typography/concepts": 2,
+   "typography/anywhere": 2
+  }
+ },
+ {
+  "q": "privacy",
+  "kind": "known",
+  "rel": {
+   "privacy": 3
+  }
+ },
+ {
+  "q": "plugins",
+  "kind": "known",
+  "rel": {
+   "spec/plugins": 3,
+   "guides/code-packages": 1
+  }
+ },
+ {
+  "q": "build my first component",
+  "kind": "known",
+  "rel": {
+   "craft/components/first-component": 3,
+   "craft/components/anatomy": 2
+  }
+ },
+ {
+  "q": "component slots",
+  "kind": "known",
+  "rel": {
+   "craft/components/slots": 3
+  }
+ },
+ {
+  "q": "finish layers backdrop",
+  "kind": "known",
+  "rel": {
+   "craft/finishes/layers": 3,
+   "craft/finishes/anatomy": 2,
+   "craft/finishes/first-finish": 1
+  }
+ },
+ {
+  "q": "screen and print",
+  "kind": "known",
+  "rel": {
+   "craft/finishes/screen-and-print": 3
+  }
+ },
+ {
+  "q": "troubleshooting",
+  "kind": "known",
+  "rel": {
+   "craft/troubleshooting": 3,
+   "faq": 2
+  }
+ },
+ {
+  "q": "glossary",
+  "kind": "known",
+  "rel": {
+   "craft/glossary": 3,
+   "component/glossary": 2
+  }
+ },
+ {
+  "q": "diagnostics",
+  "kind": "known",
+  "rel": {
+   "spec/diagnostics": 3
+  }
+ },
+ {
+  "q": "switches",
+  "kind": "known",
+  "rel": {
+   "reference/switches": 3
+  }
+ },
+ {
+  "q": "markdown format spec",
+  "kind": "known",
+  "rel": {
+   "spec/lfm": 3,
+   "spec/understanding-lfm": 3
+  }
+ },
+ {
+  "q": "kpi",
+  "kind": "known",
+  "rel": {
+   "component/kpi": 3,
+   "component/stats": 1,
+   "component/big-number": 1
+  }
+ },
+ {
+  "q": "customer quote",
+  "kind": "known",
+  "rel": {
+   "component/quote": 3
+  }
+ },
+ {
+  "q": "pricing tiers",
+  "kind": "known",
+  "rel": {
+   "component/pricing": 3
+  }
+ },
+ {
+  "q": "agenda",
+  "kind": "known",
+  "rel": {
+   "component/agenda": 3
+  }
+ },
+ {
+  "q": "embed a video",
+  "kind": "known",
+  "rel": {
+   "component/video": 3
+  }
+ },
+ {
+  "q": "checklist",
+  "kind": "known",
+  "rel": {
+   "component/checklist": 3,
+   "craft/components/checklist": 2,
+   "craft/themes/checklist": 2,
+   "craft/finishes/checklist": 2
+  }
+ },
+ {
+  "q": "2x2 matrix",
+  "kind": "known",
+  "rel": {
+   "component/matrix-2x2": 3
+  }
+ },
+ {
+  "q": "one big number",
+  "kind": "known",
+  "rel": {
+   "component/big-number": 3,
+   "component/kpi": 1
+  }
+ },
+ {
+  "q": "code sample",
+  "kind": "known",
+  "rel": {
+   "component/code": 3,
+   "component/compare-code": 2
+  }
+ },
+ {
+  "q": "team profile",
+  "kind": "known",
+  "rel": {
+   "component/team-profile": 3,
+   "component/actors": 1
+  }
+ },
+ {
+  "q": "frontmatter",
+  "kind": "typo",
+  "rel": {
+   "reference/front-matter": 3,
+   "guides/deck-settings": 2
+  }
+ },
+ {
+  "q": "typograpy",
+  "kind": "typo",
+  "rel": {
+   "typography/index": 3,
+   "typography/concepts": 2,
+   "typography/anywhere": 2
+  }
+ },
+ {
+  "q": "trubleshooting",
+  "kind": "typo",
+  "rel": {
+   "craft/troubleshooting": 3
+  }
+ },
+ {
+  "q": "avtars",
+  "kind": "typo",
+  "rel": {
+   "guides/inline/avatars": 3,
+   "guides/inline/avatars-cheat-sheet": 3
+  }
+ },
+ {
+  "q": "contarst",
+  "kind": "typo",
+  "rel": {
+   "craft/themes/contrast": 3
+  }
+ },
+ {
+  "q": "pricng",
+  "kind": "typo",
+  "rel": {
+   "component/pricing": 3
+  }
+ },
+ {
+  "q": "typog",
+  "kind": "prefix",
+  "rel": {
+   "typography/index": 3,
+   "typography/concepts": 2,
+   "typography/anywhere": 2
+  }
+ },
+ {
+  "q": "troubl",
+  "kind": "prefix",
+  "rel": {
+   "craft/troubleshooting": 3
+  }
+ },
+ {
+  "q": "front-ma",
+  "kind": "prefix",
+  "rel": {
+   "reference/front-matter": 3
+  }
+ },
+ {
+  "q": "categ",
+  "kind": "prefix",
+  "rel": {
+   "craft/themes/categorical": 3
+  }
+ },
+ {
+  "q": "diagn",
+  "kind": "prefix",
+  "rel": {
+   "spec/diagnostics": 3
+  }
+ },
+ {
+  "q": "sparkl",
+  "kind": "prefix",
+  "rel": {
+   "guides/inline/sparks": 3,
+   "guides/inline/sparks-cheat-sheet": 3
+  }
+ }
+]

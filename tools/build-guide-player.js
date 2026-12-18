@@ -105,7 +105,7 @@ async function main() {
   if (check) {
     const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
     if (current !== out) {
-      console.error('[build-guide-player] STALE — run `npm run guide-player:build` and commit lib/export/guide-player-bundle.generated.mjs');
+      console.error('[build-guide-player] STALE — run `npm run guide-player:build` (lib/export/guide-player-bundle.generated.mjs is built, not committed)');
       process.exit(1);
     }
     if (!silent) console.log('[build-guide-player] up to date.');

@@ -5,8 +5,8 @@ import { chunkLoadMessage, isChunkLoadError } from '@/lib/chunk-load';
 import { deckColorMode } from '@/lib/deck-theme';
 import { notify } from '@/lib/notify';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
-import { splitSlides } from '../../lib/deck-lint';
-import { mergeClassTokens, stripFrontMatter } from '../../lib/front-matter';
+import { buildDeckIndex } from '../../lib/deck-outline';
+import { mergeClassTokens } from '../../lib/front-matter';
 import { deckFilename } from './decks';
 import { dismissPendingSave, lastDownloadBytes, saveReportsItself } from './download';
 import { ExportOptionsPanel } from './ExportOptionsPanel';
@@ -16,7 +16,7 @@ import { LatticeOptionsPanel } from './LatticeOptionsPanel';
 import { SHEET_EXIT_MS } from './lazy-panel';
 import { MarpOptionsPanel } from './MarpOptionsPanel';
 import { PrintOptionsPanel } from './PrintOptionsPanel';
-import { type DeckPackages, embeddableLattice, type ImageSetOptions, shareCaptions, shareHtmlPlayer, shareImageSet, shareLattice, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
+import { type DeckPackages, embeddableLattice, type ImageSetOptions, shareCaptions, shareHandoutPdf, shareHtmlPlayer, shareImageSet, shareLattice, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
 import { SHARE_HEADER, SHARE_MENU, ShareRow, type ShareRowId } from './share-menu';
 import { loadSettings, type OverflowMarker } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
@@ -205,10 +205,10 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 
 	const name = deckFilename(deckTitle).replace(/\.md$/, '');
 
-	// The deck's rendered slide count — the rail's basis (front matter stripped), so a
-	// comment's anchor can be bounded to a slide that still exists (the panel count then
-	// matches exactly what the export embeds).
-	const slideCount = React.useMemo(() => splitSlides(stripFrontMatter(source)).length, [source]);
+	// The deck's WRITTEN slides (Lente's `written` view: the Doc's units, hidden ones included), the space a comment is
+	// anchored in (slide-comments.ts, by written-slide number), so an anchor is bounded to a slide that still exists. Not
+	// the page count: a heading split or a hidden slide moves that, and a comment's number does not move with it.
+	const slideCount = React.useMemo(() => buildDeckIndex(source).units.length, [source]);
 
 	// PDF export from the options step: build the comment sticky-note payload from
 	// the chosen scope (only when the author opted in), then run the shared export.
@@ -220,6 +220,12 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 		// what is missing from it, because the progress line it was announced on is gone
 		// by then.
 		run('pdf', 'PDF', async (onStatus, onDegraded) => {
+			// A handout: each slide with its `@handout` words, as the Print drawer's Handout layout prints it.
+			if (opts.handoutNotes) {
+				const reason = await shareHandoutPdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss);
+				if (reason) onDegraded(reason);
+				return;
+			}
 			const embed = await embedPayload(opts);
 			const reason = await sharePdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss, annotations, embed?.bytes, opts.steps);
 			const both = [reason, embed?.note].filter(Boolean).join('; ');
@@ -382,7 +388,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 					) : (
 						SHARE_MENU.map((section) => (
 								<PanelSection key={section.label} label={section.label}>
-									<p className="text-xs text-muted-foreground">{section.blurb}</p>
+									<p className="m-0 text-xs text-muted-foreground">{section.blurb}</p>
 									{section.rows.map((r) => (
 										<ShareRow key={r.id} demo={`share-${r.id}`} icon={r.icon} title={r.title} desc={r.desc} dev={r.dev} busy={act[r.id].busy} status={act[r.id].progress ? progress : undefined} onClick={act[r.id].onClick} />
 									))}

@@ -223,6 +223,15 @@ closing tag, a non-builder), and both channels shown to bite independently. It f
 before the gate existed. `checkPreviewHtmlSinks` grew an injectable `sanctions` parameter so
 the "listed builder drops the call" arms are testable at all.
 
+**The layer behind the gate (2026-12-14).** The sanitizers are the first layer; since 2026-12-12 the site's content
+security policy (`docs/scripts/csp.mjs`, `2026-12-11-studio-csp.md`) is the second on the Studio. Markup that slips
+past `sanitizeSlideHtml` still runs no script there, because `script-src` holds only hashes and our own files, and the
+code that does run can reach only the origins `connect-src` names. That list is an allowlist in the sense of #22: an
+entry goes in with its justification. Live's five Nostr relays are its only `wss:` entries, read from one list
+(`docs/src/components/studio/live/live-relays.js`) that the build turns into the policy, each justified and measured in
+`2026-12-11-studio-csp.md` §8. A `wss://` origin in our code that is not on the list fails the build, the same way an
+unknown `https://` one does.
+
 ## 6. `flattenCssImports` — the other half, and the module move it forced
 
 `lib/theme/chain.mjs:106` still carried the naive `replace(/\/\*[\s\S]*?\*\//g, '')` — the
@@ -788,6 +797,19 @@ CSSOM rules (`rule.cssText` / `rule.style.cssText`, which normalize the escape) 
 does not parse markup — so it is safe by the choice of one line rather than by anything this
 change built. That is the CSSOM twin of the css-tree re-wrap, and the next person to reach for
 `insertAdjacentHTML` there makes it live.
+
+### 9.9 The policy is part of the threat model, and it can break a feature silently (2026-12-14)
+
+The export carve-out this section closed is about what a document lets in. The site policy is about what a page may
+reach, and it fails in the other direction: too strict breaks a feature without an error anyone sees. On 2026-12-12
+the Studio's policy shipped with no `wss:` source, and Live, which finds peers over public Nostr relays, stopped
+connecting anyone on lattice.style; no test failed. Two blind spots let it through, both closed in the fix: the
+build's origin scan read only `https://` (Trystero writes its relays as `"wss://" + host`), and every Live test
+answered sockets with Playwright's `routeWebSocket`, which swaps the page's WebSocket for a stand-in inside the page,
+so the policy was never consulted. Now the relays are one pinned list that the build names in `connect-src`
+(`2026-12-11-studio-csp.md` §8), the scan reads `wss://`, and `docs/e2e/live-relays-policy.spec.ts` opens real sockets
+under the real policy. The lesson for the next sink: a test that stubs the network inside the page cannot see the
+policy, so a policy change owes one test that does not stub it.
 
 ---
 

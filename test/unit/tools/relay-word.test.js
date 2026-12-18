@@ -52,6 +52,10 @@ describe('checkRelay: accepts the owner\'s own typed word', () => {
     assert.equal(r.eventId, EV);
   });
   test('"take over #N" names the PR', () => assert.equal(check({ line: line('take over #3427'), event: typedEvent('take over #3427') }).ok, true));
+  test('the iOS client\'s list of text blocks is typed text, with or without text_not_typed (events 7c8efec8, 9fc381fe)', () => {
+    assert.equal(check({ line: line('take over #3427'), event: typedEvent([{ type: 'text', text: 'take over #3427' }]) }).ok, true);
+    assert.equal(check({ line: line('take over #3427'), event: typedEvent([{ type: 'text', text: 'take over #3427' }], { extra: { text_not_typed: undefined } }) }).ok, true);
+  });
   test('"release #N, #M" names this PR among others', () => assert.equal(check({ line: line('release #12, #3427'), event: typedEvent('release #12, #3427') }).ok, true));
   test('a branch with no commits beyond main has no tip to protect', () => assert.equal(check({ tipAt: null, sinceAt: null }).ok, true));
   test('"release all" right after a release digest that lists the PR', () => {
@@ -193,6 +197,21 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     assert.match(problems(r), pattern);
   };
   test('a send_message relayed from another session (a tool_result, not a typed turn)', () => refuses({ event: relayedEvent('take over claude/x') }, /client_platform|tool_result/));
+  test('a block list with anything but text blocks, or none, is not typed text', () => {
+    const blocks = [
+      [{ type: 'text', text: 'take over claude/x' }, { type: 'image', source: {} }],
+      [{ type: 'tool_result', tool_use_id: 't1', content: 'take over claude/x' }],
+      [{ type: 'text', text: 'take over claude/x' }, { type: 'tool_result', tool_use_id: 't1', content: '' }],
+      [{ type: 'text', text: 5 }],
+      [null],
+      [],
+    ];
+    for (const content of blocks) refuses({ event: typedEvent(content) }, /not plain text/);
+  });
+  test('a turn the harness wrote (isMeta, isCompactSummary, isVisibleInTranscriptOnly) is not typed', () => {
+    for (const mark of ['isMeta', 'isCompactSummary', 'isVisibleInTranscriptOnly']) refuses({ event: typedEvent([{ type: 'text', text: 'take over claude/x' }], { extra: { [mark]: true } }) }, new RegExp(mark));
+  });
+  test('a text-block list keeps every other mark: a relayed one is still refused', () => refuses({ event: typedEvent([{ type: 'text', text: 'take over claude/x' }], { extra: { origin: { kind: 'peer' } } }) }, /origin/));
   test('a subagent\'s report (isSynthetic with an origin)', () => refuses({ event: typedEvent('take over claude/x', { extra: { isSynthetic: true, origin: { kind: 'peer' } } }) }, /origin|isSynthetic/));
   test('a turn with no client_platform (an unknown client or a desk brief)', () => refuses({ event: typedEvent('take over claude/x', { extra: { client_platform: undefined } }) }, /client_platform/));
   test('a session that is not the live command center', () => refuses({ line: line('take over claude/x', 'session_OLDCC') }, /live command center is session_01CC/));
@@ -212,7 +231,9 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     for (const w of ['finish 3427', 'raise #3427', 'go #3427']) refuses({ line: line(w), event: typedEvent(w) }, /frees only a PR parked at the merge gate/);
   });
   test('a bare go-ahead, or one naming another PR, frees nothing (#3727 P5 failing arms)', () => {
-    for (const w of ['go', 'yes', 'finish', 'finish it', 'go ahead', 'raise #12', 'finish 12', 'go on #3427 later']) refuses({ line: line(w), event: typedEvent(w) }, /not, as the whole turn|does not name #3427/);
+    for (const w of ['go', 'yes', 'finish', 'finish it', 'go ahead', 'raise #12', 'finish 12', 'go on #3427 later']) refuses({ line: line(w), event: typedEvent(w) }, /not, as the whole turn|does not name #3427|frees only a PR parked/);
+    // Parked, "later" still holds it (relay once, 2026-12-13).
+    refuses({ line: line('go on #3427 later'), event: typedEvent('go on #3427 later'), parked: true }, /holds, stops, merges or approves/);
   });
   test('a release that does not name this PR', () => refuses({ line: line('release #12'), event: typedEvent('release #12') }, /does not name #3427/));
   test('a replayed old word: typed before the tip was committed', () => refuses({ tipAt: T_TYPED + MIN }, /before the branch tip/));
@@ -380,5 +401,51 @@ describe('npm run baton -- take --relay', () => {
     assert.equal(pr.code, 64, 'not with --pr');
     assert.equal(pr.gits.filter((x) => x[0] === 'push').length, 0);
     assert.equal(go(ARGS, { files: {} }).code, 64, 'a missing file');
+  });
+});
+
+describe('checkRelay: relay once (owner, 2026-12-13: "i need the human workload to 10X faster")', () => {
+  const said = (words, over = {}) => check({ line: line(words), event: typedEvent(words), parked: true, ...over });
+
+  test('the owner\'s own words naming a parked PR once as #N, with a word that sends work on, free it', () => {
+    for (const w of [`can we fix #${PR} and get it to very high?`, `get #${PR} back to very high`, `#${PR}: address the checker's finding`, `continue #${PR}`, `raise #${PR} please`]) {
+      const r = said(w);
+      assert.equal(r.ok, true, `${w}: ${problems(r)}`);
+    }
+  });
+
+  test('the failing arms: a nickname, two PRs, another PR, a PR not parked', () => {
+    assert.match(problems(said('can we fix jr and get it to very high?')), /names no parked PR as #N/);
+    assert.match(problems(said(`fix #${PR} and #4000`)), /names 2 PRs/);
+    assert.match(problems(said(`fix #${PR} then #${PR}`)), /names 2 PRs/);
+    assert.match(problems(said('fix #4000')), /names #4000, not #3427/);
+    assert.match(problems(said(`fix #${PR}`, { parked: false })), /frees only a PR parked/);
+    assert.match(problems(check({ line: line(`fix #${PR}`), event: typedEvent(`fix #${PR} later`), parked: true })), /are not the typed words/);
+  });
+
+  test('the failing arms (checker, 2026-12-13): a negation, curly or straight, a merge or approval word, and every hold word', () => {
+    const held = [`don't touch #${PR}`, `don’t fix #${PR}`, `DON’T fix #${PR}`, `we shouldn't fix #${PR}`, `won't fix #${PR}`, `do not fix #${PR}`, `nope, fix #${PR}`,
+      `hold #${PR}`, `merge #${PR}`, `ship #${PR}`, `land #${PR}`, `approve #${PR}`, `lgtm #${PR}`, `queue #${PR}`, `revert #${PR}`, `leave #${PR} for later`,
+      `stop fixing #${PR}`, `close #${PR}`, `kill #${PR}`, `drop #${PR}`, `abandon #${PR}`, `undo #${PR}`, `rollback #${PR}`, `hands off #${PR}, fix the other one`];
+    for (const w of held) assert.match(problems(said(w)), /holds, stops, merges or approves/, w);
+  });
+
+  test('the failing arms (checker, 2026-12-13): a question, a quote or an aside sends no work on', () => {
+    for (const w of [`is #${PR} done?`, `what about #${PR}?`, `#${PR}?`, `everything is fine except #${PR}`, `> PR #${PR} failed CI`, `\`#${PR}\``, `fold #${PR} into 4000`, `#${PR} is good to go`]) {
+      assert.match(problems(said(w)), /does not open by sending|holds, stops/, w);
+    }
+  });
+
+  test('the failing arms (checker recheck, 2026-12-13): no apostrophe, a retraction, roll back, a merge word, a free word not opening an order', () => {
+    const held = [`dont fix #${PR}`, `improve #${PR}, I'd rather you didnt`, `fix #${PR}, actually forget it`, `fix #${PR}, scratch that`, `fix #${PR} nvm`, `fix #${PR} (jk)`,
+      `nobody should fix #${PR}`, `fix #${PR}, it broke things`, `fix #${PR} then roll it back`, `fix #${PR} and enable automerge`, `fix #${PR}, then arm it`, `fix #${PR}, never mind`, `fix #${PR} nevermind`, `fix #${PR} disregard`, `fix #${PR} belay that`, `fix #${PR}, wrong PR, I meant 4000`, `fix #${PR} oops`, `fix #${PR} typo`, `fix #${PR} hang on`, `fix #${PR} one sec`, `fix #${PR} but keep it parked`, `fix #${PR} maybe`];
+    for (const w of held) assert.match(problems(said(w)), /holds, stops, merges or approves/, w);
+    const remarks = [`who will fix #${PR}?`, `should we fix #${PR}?`, `did anyone fix #${PR}?`, `why did you fix #${PR}`, `#${PR}'s address is wrong`, `see https://x/fix/#${PR}`,
+      `\`fix\` in #${PR} broke`.replace('broke', 'matters'), `Fix #${PR}?`, `fix #${PR}?? ok`, `#${PR} continue? y`, `#${PR} is parked, fix it`, `please fix #${PR}?`, `can we fix #${PR}? then ship`, `fix it, #${PR} is unrelated`, `fix this first, then look at #${PR}`, `fix it\n> #${PR} failed CI`, `get it back to very high, #${PR}`, `fix #${PR} is done`, `fix #${PR} was the old plan`, `fix #${PR} is what jr said`, `#${PR}: address is in the card`, `#${PR}'s fix is in`];
+    for (const w of remarks) assert.match(problems(said(w)), /does not open by sending|holds, stops/, w);
+  });
+
+  test('the sessions file must still be a list_sessions page: one live command center (checker, 2026-12-13)', () => {
+    assert.match(problems(said(`fix #${PR}`, { sessions: sessionRow(CC, ['command-center']) })), /not a list_sessions page/);
   });
 });

@@ -14,14 +14,16 @@
  * the same modules — so its row is an upper bound, and `./label-set` (the flowchart key,
  * reached lazily, which drags two generated catalogs in) is left out.
  */
+
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
 const require = createRequire(import.meta.url);
-const ROOT = new URL('../../', import.meta.url).pathname;
-const here = (p) => new URL(p, import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const gz = (code) => gzipSync(Buffer.from(code)).length;
 
 async function bundle(contents, external = []) {

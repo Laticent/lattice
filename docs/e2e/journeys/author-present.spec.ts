@@ -19,7 +19,7 @@ const DECK = [
 	`<!-- @meta{layout=closing} -->\n\n## ${SPOKEN}\n\n\`The ask\`\n\n<!-- @note{${NOTE}} -->`,
 ].join('\n\n---\n\n');
 
-test('draft a deck, present it, and the last slide speaks its prose — never its note', async ({ page }) => {
+test('draft a deck, present it, and the last slide speaks its prose — never its note @journey-9', async ({ page }) => {
 	await gotoStudio(page);
 
 	// Author the deck (replaces the seeded source wholesale). The preview follows

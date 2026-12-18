@@ -233,18 +233,35 @@ test('CLI: a comment on its own line is fine', () => {
 });
 
 test('pre-merge: the maker cannot grade its own card', () => {
-  for (const who of ['self', 'maker', 'me, after the gates', 'this session']) {
+  // The merge tools read only a checker's grade, so anything else is refused here (gap 2, #4190, #4192).
+  for (const who of ['self', 'maker', 'me, after the gates', 'this session', 'maker-checker agent (opus)', 'red-team agent']) {
     const card = load('pre-merge');
     card.confidence.graded_by = who;
     const r = renderCard(card);
     assert.equal(r.ok, false, who);
     assert.match(r.errors.join('\n'), /graded_by: the maker cannot grade/);
   }
-  for (const ok of ['maker-checker agent (opus)', 'checker agent, against the artifacts']) {
+  for (const ok of ['checker agent (opus)', 'Checker agent, against the artifacts']) {
     const c = load('pre-merge');
     c.confidence.graded_by = ok;
     assert.equal(renderCard(c).ok, true, ok);
   }
+  const card = load('pre-merge');
+  delete card.confidence.graded_by;
+  assert.equal(renderCard(card).ok, false, 'graded_by is required');
+});
+
+test('pre-merge: a card that names no head sha is refused (gap 2)', () => {
+  const card = load('pre-merge');
+  const text = JSON.stringify(card).replace(/\b[0-9a-f]{7,40}\b/g, 'the head');
+  const r = renderCard(JSON.parse(text));
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /names no head sha/);
+  assert.equal(renderCard(JSON.parse(text.replace('the head', 'defaced 1048576'))).ok, false, 'a hex word or a number is no sha');
+  assert.equal(renderCard(load('pre-merge')).ok, true, 'the example names its head');
+});
+
+test('pre-merge: graded_by required (kept)', () => {
   const card = load('pre-merge');
   delete card.confidence.graded_by;
   assert.equal(renderCard(card).ok, false, 'graded_by is required');
@@ -875,4 +892,26 @@ test('the look pattern catches the asks the checker found, and leaves ordinary a
   }
   // raise_it is the agent's own next step, never an ask.
   assert.deepEqual(agentCard.lookErrors({ ...load('pre-merge'), raise_it: 'light and dark renders of the demo deck' }), []);
+});
+
+test('the explainer (owner, 2026-12-13): a decision may carry background and up to 3 constraints, each held to its line budget', () => {
+  const explain = (c) => Object.assign(c.decisions[0], { background: 'cards are hand-wrapped to 38 columns so they read on a phone; agents get it wrong', constraints: ['no new step for the owner', 'every existing card still renders'] }) && c;
+  const card = explain(load('decision'));
+  const out = renderCard(card);
+  assert.equal(out.ok, true, (out.errors || []).join('\n'));
+  const text = out.lines.join('\n');
+  assert.match(text, /background: cards are hand-wrapped/);
+  assert.match(text, /must: no new step for the owner/);
+  const many = explain(load('decision'));
+  many.decisions[0].constraints = ['a', 'b', 'c', 'd'];
+  assert.equal(renderCard(many).ok, false, 'four constraints is too many');
+  const long = explain(load('decision'));
+  long.decisions[0].background = 'word '.repeat(60).trim();
+  const tooLong = renderCard(long);
+  assert.equal(tooLong.ok, false, 'a background over its line budget is refused');
+  assert.match(tooLong.errors.join('\n'), /shorten it to 4 lines/, 'with a fix that exists: one background has no sibling to split into');
+  const plain = load('decision');
+  delete plain.decisions[0].background;
+  delete plain.decisions[0].constraints;
+  assert.equal(renderCard(plain).ok, true, 'both stay optional');
 });

@@ -1,0 +1,4 @@
+---
+group: Project queue
+---
+The handoff folder (`handoffs.d/<slug>/HANDOFF.md` plus `artifacts/`, on the work branch, removed before merge). `init` writes the skeleton; `<usage|gate|rotate|done|person>` checkpoints, then releases the baton with that reason (`usage` adds `--pause`, `gate` adds `--gate`; `--taker` names who picks it up); `record [PR]` posts the PR's living record generated from HANDOFF.md; `check` runs the gate's checks (secrets, size, layout, freshness); `close` lists what to keep and `git rm`s the folder; `restore --sessions <dir> [--all] [--json]` plans one `create_session` per `handed off: person` handoff on an open PR, paging `list_sessions` to the first all-archived page and asking for a `get_session` read of each named session no page showed. Exit 0 done, 1 refused or problems, 3 git or GitHub failed, 64 bad arguments (handoffs.d/README.md).

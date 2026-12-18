@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { insertEntry, insertVia, openInsertMenu } from './compose-insert';
-import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test } from './studio-fixture';
+import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test, waitForStudioPaint } from './studio-fixture';
 
 /**
  * COMPOSE — the stress tier.
@@ -442,7 +442,6 @@ test('deleting the slide you are editing lands on its neighbor, not the last sli
 
 	await caretInto(page, 1);
 	await composeSlide(page, 1).getByRole('button', { name: 'Delete slide' }).click();
-	await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 
 	await expect(railButtons(page)).toHaveCount(n - 1);
 	// The slide that slid into the deleted one's place — NOT `n - 2`, the end of the deck.
@@ -606,6 +605,7 @@ for (const release of ['while open', 'after the close'] as const) {
 			await route.continue();
 		});
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await toCompose(page);
 		const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 		const press = (l: Locator) => (fine ? l.click() : l.tap());
@@ -788,7 +788,6 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 			if (n <= 2) return;
 			await slideContent(page, i).click();
 			await composeSlide(page, i).getByRole('button', { name: 'Delete slide' }).click();
-			await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 		},
 		async rail() {
 			// The move controls are legitimately DISABLED at the ends of the deck (earlier on

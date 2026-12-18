@@ -44,8 +44,9 @@
 // 2026-11-17). A nonce cannot help a static site: it would be the same public string on every
 // load. What an injected style could do is read the page through attribute selectors and leak
 // it in a url() — and every channel for that is closed here: images, fonts and media are our
-// origin (plus data:/blob:) only, and fetches are our origin plus `ipc:`, the desktop app's save
-// channel, which no browser can fetch. Everything else is our origin only. `frame-ancestors`
+// origin (plus data:/blob:) only, and fetches are our origin plus the desktop app's save channel
+// (`ipc:`, which no browser can fetch, and Windows' `http://ipc.localhost`, a loopback address
+// only our own scripts could call, and only fetch can reach: a url() is an image or a font). Everything else is our origin only. `frame-ancestors`
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
@@ -62,6 +63,7 @@ import { CAPTURE_FRAME_FILE } from '../../lib/export/capture-frame-shell.mjs';
 import { PLAYER_FRAME_FILE } from '../../lib/export/player-frame-shell.mjs';
 import { IMAGE_FETCH_FILE } from '../../lib/packages/image-fetch-shell.mjs';
 import { SANDBOX_SHELL_FILE } from '../../lib/packages/sandbox-shell.mjs';
+import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
@@ -146,13 +148,15 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// `blob:` URL), and the editable PowerPoint export fetched each capture's `data:` URL; refused, every slide quietly
 		// fell back to one picture (measured 2026-12-11, the Studio's first run under the policy). Both are payloads
 		// already in the document; neither reaches the network.
-		// `ipc:`: the Lattice Studio desktop app (desktop/, Tauri) saves a file by sending its bytes
-		// to `ipc://localhost/save_file` with fetch (docs/src/lib/platform.js). Without it a save on a
-		// policy page fails in the app: Tauri falls back to a JSON message, which the raw-byte save
-		// refuses. A browser cannot fetch an `ipc:` address, so on the website it allows nothing.
-		// Windows' address (`http://ipc.localhost`) waits for the Windows build: on the web it would
-		// name the visitor's own machine. The owner's call, 2026-12-12: "allow saving from those pages".
-		`connect-src ${self} data: blob:${plus('connect-src')} ipc:`,
+		// `ipc:` and `http://ipc.localhost`: the Lattice Studio desktop app (desktop/, Tauri) saves a
+		// file by sending its bytes with fetch (docs/src/lib/platform.js) to `ipc://localhost/save_file`
+		// on Linux and macOS, and to `http://ipc.localhost/save_file` on Windows (WebView2). Without
+		// them a save on a policy page fails in the app: Tauri falls back to a JSON message, which the
+		// raw-byte save refuses. A browser cannot fetch an `ipc:` address. On the website the Windows
+		// address names the visitor's own machine, but only this site's own scripts run on these pages
+		// (script-src), and none of them calls it outside the app. The owner's calls, 2026-12-12: "allow
+		// saving from those pages", and for the Windows address "Keep it" (plan #4024, D1).
+		`connect-src ${self} data: blob:${plus('connect-src')} ipc: http://ipc.localhost`,
 		`worker-src ${self} blob:`,
 		"manifest-src 'self'",
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",
@@ -247,6 +251,15 @@ export const IMPORTED_RUNTIMES = Object.freeze({
 		'connect-src': [`${JSD}@huggingface/transformers@3.5.1/`, `${JSD}onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/`, ...HF],
 	}),
 });
+// SOCKET_ORIGINS: a WebSocket (`wss:`) origin the page's code really opens, in `connect-src` as `wss://<host>`. They are
+// read from ONE list, the one Live itself joins (docs/src/components/studio/live/live-relays.js), so the policy and the
+// code cannot name different relays. Each is a Nostr relay that carries only Live's encrypted session offers (the room
+// password seals them; the deck goes browser to browser over WebRTC), measured for uptime before it was picked:
+// engineering/decisions/2026-12-11-studio-csp.md §8, the justification for every entry (#22). A `wss://` origin in code
+// that is not here fails the build, as an unknown `https://` one does. Live shipped broken from 2026-12-12 because the
+// scan read only `https://`, and Trystero writes its default relays as `"wss://" + host`, which no scan can read
+// (2026-12-14): the list is what makes the relays visible to this step.
+export const SOCKET_ORIGINS = Object.freeze(LIVE_RELAYS.map((url) => new URL(url).origin));
 // OPEN_ORIGINS: an origin the page imports code from whose hosts are NOT measured yet. A page that reaches one keeps no
 // policy ('network') until they are, and its imports move to IMPORTED_RUNTIMES, pinned. Empty since the Studio's slice
 // pinned the three runtimes it imported from esm.run.
@@ -336,6 +349,8 @@ export const evaluatesCode = (code) => DIRECT_EVAL.test(TOLERATED_EVALS.reduce((
 export const INDIRECT_EVAL_CHUNKS = Object.freeze([/^font-subset\./, /^hb-subset\./]);
 
 const ORIGIN_RE = /https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g;
+// A WebSocket origin, kept whole (`wss://host`): it goes into connect-src as written.
+const SOCKET_RE = /wss:\/\/[a-z0-9.-]+\.[a-z]{2,}/g;
 
 // A module that ASSEMBLES A DOCUMENT WITH AN INLINE SCRIPT: a `<script …>` opening tag in a string,
 // with no `src`, an executable type, and a body (`<script>`+js, `<script${n}>${js}`, a literal
@@ -428,6 +443,7 @@ export function chunkTraits(file, code) {
 		evals: evaluatesCode(code) || INDIRECT_EVAL_CHUNKS.some((re) => re.test(file)),
 		shell: [SANDBOX_SHELL_FILE, PLAYER_FRAME_FILE, CAPTURE_FRAME_FILE, IMAGE_FETCH_FILE].some((f) => code.includes(f)),
 		origins: [...code.matchAll(ORIGIN_RE)].map(([, o]) => o),
+		sockets: [...code.matchAll(SOCKET_RE)].map(([o]) => o),
 		runtimes: Object.keys(IMPORTED_RUNTIMES).filter((url) => code.includes(url)),
 	};
 }
@@ -452,6 +468,7 @@ function moduleGraph(dist) {
 		let sandbox = false;
 		const origins = new Set();
 		const runtimes = new Set();
+		const sockets = new Set();
 		for (const f of seen) {
 			const t = traits(f);
 			if (t.shell) sandbox = true;
@@ -459,8 +476,9 @@ function moduleGraph(dist) {
 			if (t.evals) evals = true;
 			for (const o of t.origins) origins.add(o);
 			for (const r of t.runtimes) runtimes.add(r);
+			for (const s of t.sockets) sockets.add(s);
 		}
-		return { frame, evals, sandbox, origins, runtimes };
+		return { frame, evals, sandbox, origins, runtimes, sockets };
 	};
 	const cache = new Map();
 	const traits = (f) => {
@@ -488,9 +506,11 @@ export function classify(html, reach) {
 	let evals = loaded.evals;
 	const origins = new Set(loaded.origins);
 	const runtimes = new Set(loaded.runtimes ?? []);
+	const sockets = new Set(loaded.sockets ?? []);
 	for (const code of inlineScripts(html)) {
 		if (evaluatesCode(code)) evals = true;
 		for (const [, o] of code.matchAll(ORIGIN_RE)) origins.add(o);
+		for (const [o] of code.matchAll(SOCKET_RE)) sockets.add(o);
 		for (const url of Object.keys(IMPORTED_RUNTIMES)) if (code.includes(url)) runtimes.add(url);
 	}
 	// A page that gets no policy anyway has no allowance to compute: its origins are a decision for
@@ -498,6 +518,8 @@ export function classify(html, reach) {
 	if (frame || evals) return { exempt: frame ? 'frame' : 'eval', allow: {} };
 	const unknown = [...origins].filter((o) => !RUNTIME_ORIGINS.includes(o) && !LINK_ONLY_ORIGINS.includes(o));
 	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
+	const unknownSockets = [...sockets].filter((o) => !SOCKET_ORIGINS.includes(o));
+	if (unknownSockets.length) throw new Error(`code on this page opens ${unknownSockets.join(', ')}: a WebSocket origin is a policy decision; Live's relays live in docs/src/components/studio/live/live-relays.js (SOCKET_ORIGINS)`);
 	/** @type {Record<string, string[]>} */
 	const allow = {};
 	// The shells are same-origin FILES a frame loads: the sandbox shell, for the code-package runner and the draw host
@@ -512,6 +534,7 @@ export function classify(html, reach) {
 	};
 	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) add(d, `https://${o}`);
 	for (const url of [...runtimes].sort()) for (const [d, sources] of Object.entries(IMPORTED_RUNTIMES[url])) for (const source of sources) add(d, source);
+	for (const o of [...sockets].sort()) add('connect-src', o);
 	const exempt = [...origins].some((o) => OPEN_ORIGINS.includes(o)) ? 'network' : null;
 	return { exempt, allow };
 }

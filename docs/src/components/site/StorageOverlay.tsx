@@ -241,7 +241,7 @@ function Overlay() {
 						value={formatMs(local.scanMs)}
 						rating={scanRating}
 						what="How long it just took to READ every localStorage entry — the O(n) scan the boot path pays (like deckContentStats). The per-deck parse the boot ALSO does (splitSlides / JSON.parse in loadDeckList) costs more and isn't counted here, so treat this as a floor, not the whole boot. Near zero on an empty store; climbs as it fills."
-						rel={`over ${local.keys} key${local.keys === 1 ? '' : 's'}. Browsers coarsen this timer (Firefox private rounds it hard), so read it as a threshold, not a stopwatch. Clear decks in Workspace → Privacy & Data to reset it.`}
+						rel={`over ${local.keys} key${local.keys === 1 ? '' : 's'}. Browsers coarsen this timer (Firefox private rounds it hard), so read it as a threshold, not a stopwatch. Clear decks in Settings › Storage and backup to reset it.`}
 					/>
 
 					<p className="mb-0 mt-1.5 text-[9.5px] leading-[1.4] text-muted-foreground">

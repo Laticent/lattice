@@ -9,7 +9,7 @@ import { americanize, withinDistance } from './search-words';
 //
 //   THE PICKER RANKS. It answers "which of 69 components did you mean" with an ordered
 //   list, so a wrong guess costs a scroll — and its three-pass cascade (exact substring,
-//   then Fuse fuzzy, then BM25 intent) is tuned to always have SOMETHING at the top.
+//   then fuzzy spelling, then BM25 intent) is tuned to always have SOMETHING at the top.
 //
 //   SETTINGS FILTER. There is no order to be wrong about: a row is on screen or it is not.
 //   A ranker's tail here is not a worse answer further down, it is six unrelated rows drawn
@@ -292,6 +292,20 @@ function nearMiss(term: string, word: string): boolean {
  * Pure, and exported for its unit test: this is the whole search semantics.
  */
 export function settingsMatch(query: string, ...haystack: (string | undefined | null | false)[]): boolean {
+	return matchWith(true, query, haystack);
+}
+
+/**
+ * `settingsMatch` without test 4, the typo repair. For a caller that sees EVERY candidate at once (the Settings
+ * window's section list) and so can do what a per-row filter cannot: repair a typo only when nothing matched
+ * as typed. Without that, "speed" is one edit from "spend" and "model" one from "mode", so the real match
+ * (Narration's pace, the Models section) arrives beside a wrong one.
+ */
+export function settingsMatchExact(query: string, ...haystack: (string | undefined | null | false)[]): boolean {
+	return matchWith(false, query, haystack);
+}
+
+function matchWith(typos: boolean, query: string, haystack: (string | undefined | null | false)[]): boolean {
 	const terms = termsFor(query);
 	if (terms.length === 0) return true;
 	const hay = haystackFor(haystack.filter(Boolean).join(' '));
@@ -300,7 +314,7 @@ export function settingsMatch(query: string, ...haystack: (string | undefined | 
 			hay.text.includes(t.raw) ||
 			hay.stems.has(t.stem) ||
 			t.synonyms.some((s) => hay.text.includes(s)) ||
-			hay.words.some((w) => nearMiss(t.raw, w)),
+			(typos && hay.words.some((w) => nearMiss(t.raw, w))),
 	);
 }
 

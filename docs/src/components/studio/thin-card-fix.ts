@@ -3,6 +3,7 @@ import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { flatPart, partAt, partStart, partText, unitAt } from '@/lib/fuoco/outline';
+import { describe, SOLID, TEXT_FLOOR } from '../../../../lib/core/photo-contrast.mjs';
 import { slideRanges, splitSlides } from '../../lib/deck-lint';
 import { deckPlacingClasses } from '../../lib/deck-placing-classes';
 import { stripFrontMatter } from '../../lib/front-matter';
@@ -97,7 +98,43 @@ function measuredFor(h: Handles, slideIndex: number): PhotoVerdict | null {
  * When the photo cannot be read, a full-bleed's fix is a solid card, which always reads, with a short note saying why.
  * The row is one line from the first frame (the note truncates rather than wraps), so the tooltip opens at its final
  * size: an earlier row that started empty grew when the fix arrived, and CodeMirror then moved the tooltip.
+ * The message is sized for its final words too: when the measured verdict can still replace lint's words while the
+ * tooltip is open, the message reserves the height of the longest words either can say (`reserveMessage`).
  */
+/** The longest message a measured verdict can say, one per fix it can name (the kernel's `describe`, at its widest
+ *  numbers). Live reads only: the watch below takes a measured verdict, never an estimate. */
+const LONGEST_MEASURED: readonly string[] = (['image-card-light', 'image-card-dark', 'light', 'dark', SOLID, null] as const).map((fix) =>
+	describe({ ratio: 88.8, atMost: true, floor: TEXT_FLOOR, fix, fixRatio: 88.8 }),
+);
+
+/**
+ * Make `text` one grid cell that holds `message` and room for every message the measured verdict can swap in, so the
+ * swap never changes its height. Before this the message opened as lint's words, the verdict's shorter words replaced
+ * them, the tooltip shrank by a line and CodeMirror moved it 21 px under the reader's finger (F10, the webkit-phone
+ * flake on photo-contrast-coach.spec.ts). The cost is blank space under shorter words while this tooltip stays open;
+ * the next open is measured and sized to its words.
+ */
+function reserveMessage(text: HTMLElement, message: string): HTMLElement {
+	text.textContent = '';
+	text.style.display = 'grid';
+	const shown = document.createElement('div');
+	shown.style.gridArea = '1 / 1';
+	shown.textContent = message;
+	for (const words of [message, ...LONGEST_MEASURED]) {
+		// The words ride in an attribute and the theme draws them (lint-theme.js `.cm-ink-sizer`), so they hold room without
+		// joining the tooltip's text: a reader's copy, a screen reader and a test read only the words shown.
+		const sizer = document.createElement('div');
+		sizer.className = 'cm-ink-sizer';
+		sizer.style.gridArea = '1 / 1';
+		sizer.style.visibility = 'hidden';
+		sizer.setAttribute('aria-hidden', 'true');
+		sizer.dataset.words = words;
+		text.append(sizer);
+	}
+	text.append(shown);
+	return shown;
+}
+
 export function inkFixNode(message: string, h: Handles): HTMLElement {
 	const root = document.createElement('div');
 	const text = document.createElement('div');
@@ -142,18 +179,23 @@ export function inkFixNode(message: string, h: Handles): HTMLElement {
 		show(measured);
 		return root;
 	}
-	// Opened before the slide on screen was measured: when the measured verdict lands, this tooltip takes it, words and
-	// button, so it never goes on saying something other than the Coach while it stays open. The tooltip may grow by a
-	// line once; a tooltip that disagrees with the Coach is worse.
+	// Opened before this slide was measured: when the measured verdict lands, this tooltip takes it, words and button, so it
+	// never goes on saying something other than the Coach while it stays open. The words change in a message already sized
+	// for them (`reserveMessage`), so the tooltip neither resizes nor moves. Whether the slide is on screen NOW does not
+	// matter: a tap on another slide's warning opens the tooltip before the caret's move reaches the preview, and the
+	// preview then draws and measures this slide (the owner's iPhone, 2026-12-12: the estimate stayed on screen).
 	let settled = false;
-	if (h.onScreen()) {
-		const t0 = Date.now();
+	{
+		const words = reserveMessage(text, text.textContent ?? message);
+		// As long as the tooltip is open, however late: a phone reads the photo far slower than a desktop, and on the owner's
+		// iPhone a watch that gave up after ten seconds left lint's words on screen beside the Coach's finding (2026-12-12).
+		// It stops when the verdict lands or the tooltip closes.
 		const watch = setInterval(() => {
 			const m = measuredFor(h, slideIndex);
-			if (m || !root.isConnected || Date.now() - t0 > 10_000) clearInterval(watch);
+			if (m || !root.isConnected) clearInterval(watch);
 			if (!m || !root.isConnected) return;
 			settled = true;
-			text.textContent = m.low ? m.message : message;
+			words.textContent = m.low ? m.message : message;
 			show(m);
 		}, 200);
 	}
