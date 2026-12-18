@@ -36,7 +36,7 @@
  * A side question that asks about merging #N never goes in the same AskUserQuestion call as #N's
  * merge question: its non-merge answer holds #N at the same moment the pick approves it, and the pick is
  * lost (owner, 2026-12-18). Ask it in an earlier round when its answer could change the merge;
- * otherwise word it without "merge" (then it holds nothing, and the pick alone decides).
+ * otherwise word it without "merge" (then only a hold or a deferral in its answer holds #N).
  * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';

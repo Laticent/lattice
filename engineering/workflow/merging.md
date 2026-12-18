@@ -231,8 +231,9 @@
   2026-12-18, event `6b2db52f`). In the same round, its answer ("HIGH is enough") is a non-merge answer
   to a merge question, so it holds #N at the same moment as the "merge #N" pick, and the pick is lost
   (rule 7; seen live on #4300). When its answer could change the merge ("test it first?"), ask it in an
-  earlier round. Otherwise word it without "merge" ("Is HIGH enough for #4300?"): then it holds
-  nothing, "Test it first" included, and the merge pick alone decides.
+  earlier round. Otherwise word it without "merge" ("Is HIGH enough for #4300?"): then an answer that
+  is not a hold ("HIGH is enough", "Test it first") holds nothing and the merge pick decides, while a
+  hold or a deferral ("not yet", "let me check first") still holds #N.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Green, `queue:precheck`
   passing and the card graded, it posts its 🚦 card on the PR and sends the command center
   `card ready #N <sha>` (`communication.md` §Status). `tools/merge-question.mjs` builds the one question,
