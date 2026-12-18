@@ -12,7 +12,7 @@ tags:
   - origin:desk-jank
 line: editor-scroll-sync
 state: working
-updated: 2026-12-18T05:35:25Z
+updated: 2026-12-18T05:47:29Z
 budget: "1 agent run (Opus): checker"
 goal: an editor scroll moves the preview, no bounce
 waits_on: none
@@ -22,6 +22,7 @@ unblocks: none
 ## Where it stands
 Three commits pushed, PR #4302 open. e2e studio-scroll-sync: 52 passed on 7 projects, 520/520 at x10 under 4 workers.
 Failing arm: 6 of 7 red on the main build. The checker ran before commit, and its 5 correctness findings are fixed.
+CI lint (quality:check) went red on two test clones and on Compose's dispatchTransaction complexity (37 → 42); both fixed in 1c47f25, quality:check clean locally, e2e 52/52 again.
 Frames: artifacts/measurements/before-strip-1440.png and after-strip-1440.png (Chromium 1440x900).
 
 ## Open questions
