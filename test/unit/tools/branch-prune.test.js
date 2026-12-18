@@ -6,7 +6,7 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
+const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const YAML = require('yaml');
@@ -236,7 +236,7 @@ const commit = (dir, file, text, msg) => {
 };
 
 function fixture() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'branch-prune-test-'));
+  const tmp = fs.mkdtempSync(path.join(tmpdir(), 'branch-prune-test-'));
   const origin = path.join(tmp, 'origin.git');
   const work = path.join(tmp, 'work');
   sh(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
