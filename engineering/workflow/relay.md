@@ -209,15 +209,24 @@ reached 558,000 and cost $304, about $223 of it re-reading its context. The comm
 desks check the rule **once a day**; the command center reads each session's
 `external_metadata.context_usage.used_tokens` (`get_session`).
 
+**The worker decides, at each checkpoint** (owner, 2026-12-18: sessions "should also self-rotate once
+they are at a good stopping point"). After a push, with its PR still open, it runs `npm run self-check --
+<its own get_session output> --calls-left <its estimate>`. `tools/self-check.mjs` applies the rule above
+with the same `breakEven` as `/rotate`, and says ROTATE only when nothing is unpushed. A desk or the command
+center always reads STAY: the command center or the owner rotates those.
+
 **Steps.**
 1. **The old session pushes, writes its brief and releases** in the living record (the six sections below,
    then `baton: released`); without the release, step 2 is refused. A desk with no PR writes the brief in
    its last report.
-2. **The command center starts a fresh session from the brief**, which takes the baton on the same branch:
-   never a new branch.
+2. **The worker starts its own successor** with `create_session`: the same environment and repository, the
+   branch as `source_revision`, its own tags (`line:`, `pr:`, `origin:`), and a prompt that names the PR, the
+   living comment and the read-back. The successor takes the baton on the same branch: never a new branch.
+   It counts against the session budget (#25), and the old session does no more work on the line, so one line
+   never has two live sessions working. It sends the command center `rotated #N → <new session id>`.
 3. **First turn: read back.** Before acting, the fresh session answers the start message (a reply,
-   `communication.md` §Status, not a gate) with its read of the open items and caveats; the command center
-   compares and catches what was dropped.
+   `communication.md` §Status, not a gate) with its read of the open items and caveats, to the session that
+   started it; the old session compares and sends what was dropped.
 4. **A rotated worker releases, then archives itself** once the fresh session has read back and the old one
    has no unpushed work, no owner question waiting and a PR with a new owner. A push since step 1 re-took
    the baton, so it runs `release` again, sends `done` with `npm run done-check` (`clean` only when nothing

@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+/**
+ * A worker's own end-of-work check: archive yourself, rotate to a fresh session, or stay
+ * (engineering/workflow/fleet.md §Desks, "Pinned desks, self-archiving workers"; engineering/workflow/relay.md
+ * §Session rotation). The owner, 2026-12-18: "sessions [should] self-archive once their job is done. I
+ * shouldn't have to keep asking. They should also self-rotate once they are at a good stopping point."
+ *
+ * It reads the session's own `get_session` record (the MCP tool's output, saved to a file or piped in),
+ * the state of each PR its `pr:<N>` tags name (GitHub), and `npm run done-check` (git). It reuses the
+ * command center's own rules: the guard that keeps a desk, the command center or a pinned session
+ * (`protectedReason`) and the break-even of a restart (`breakEven`, tools/cc-query-core.mjs).
+ *
+ *   npm run self-check -- session.json [--calls-left N] [--no-fetch]
+ *
+ * Prints ARCHIVE, ROTATE or STAY with the reasons. Exit 0 ARCHIVE · 10 ROTATE · 1 STAY · 2 usage.
+ * It fails closed: anything it cannot read is a reason to STAY.
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { breakEven, protectedReason, ROTATION } from './cc-query-core.mjs';
+
+const require = createRequire(import.meta.url);
+const { parseTags, sessionRows } = require('./fleet-meta.js');
+
+/**
+ * The verdict, PURE. `session` is get_session's record; `facts` carries what was read elsewhere:
+ * `prStates` ({ [n]: 'open' | 'merged' | 'closed' | { error } }), `local` (done-check's { items, errors })
+ * and `callsLeft` (the calls the session expects to make; default ROTATION.defaultCallsLeft).
+ * Returns { verdict: 'archive' | 'rotate' | 'stay', reasons: [] }.
+ */
+export function selfVerdict(session, facts = {}) {
+  const tags = Array.isArray(session?.tags) ? session.tags : null;
+  if (!tags) return { verdict: 'stay', reasons: ['the record has no tags to read'] };
+  const guard = protectedReason(session);
+  if (guard) return { verdict: 'stay', reasons: [`it is ${guard}: it never archives or rotates itself`] };
+  const reasons = [];
+  const t = parseTags(tags);
+  const meta = session.external_metadata;
+  const local = facts.local;
+  if (!local) reasons.push('done-check was not read');
+  else {
+    for (const e of local.errors || []) reasons.push(`done-check could not check: ${e}`);
+    for (const i of local.items || []) reasons.push(`not pushed: ${i.split('\n')[0]}`);
+  }
+  if (t.needsOwner) reasons.push('it waits on the owner (needs:owner)');
+  const states = t.prs.map((n) => [n, facts.prStates?.[n]]);
+  for (const [n, s] of states) if (typeof s !== 'string') reasons.push(`PR #${n}: state not read${s?.error ? ` (${s.error})` : ''}`);
+  // A reason so far blocks both ways out.
+  if (reasons.length) return { verdict: 'stay', reasons };
+  const open = states.filter(([, s]) => s === 'open').map(([n]) => n);
+  if (!open.length) {
+    if (meta?.unpushed_work !== false) {
+      return { verdict: 'stay', reasons: [`its own unpushed_work reads ${meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing'}: send done and end the turn; the command center archives once the flag catches up`] };
+    }
+    return { verdict: 'archive', reasons: [t.prs.length ? `every PR it holds is merged or closed (${t.prs.map((n) => `#${n}`).join(' ')})` : 'it holds no PR'] };
+  }
+  const tokens = meta?.context_usage?.used_tokens;
+  const be = breakEven(tokens);
+  const left = facts.callsLeft ?? ROTATION.defaultCallsLeft;
+  const where = `PR ${open.map((n) => `#${n}`).join(' ')} still open`;
+  if (!Number.isFinite(tokens)) return { verdict: 'stay', reasons: [`${where}; context not read, so no rotation`] };
+  if (be !== null && left >= be) {
+    return { verdict: 'rotate', reasons: [`${where}; context ${Math.round(tokens / 1000)}k: a fresh session pays for itself after ${be} calls, and ~${left} are left`] };
+  }
+  return { verdict: 'stay', reasons: [`${where}; context ${Math.round(tokens / 1000)}k: a restart pays after ${be ?? '—'} calls, ~${left} left, so finish here`] };
+}
+
+const ghState = (n) => {
+  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
+  if (r.status !== 0 || !r.stdout) return { error: String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
+  const [state, merged] = r.stdout.trim().split('\t');
+  return merged === 'true' ? 'merged' : state;
+};
+
+/** The CLI. `deps` lets tests replace GitHub and git. */
+export function run(argv, { out = console.log, readFile = (f) => fs.readFileSync(f === '-' ? 0 : f, 'utf8'), prState = ghState, done = null } = {}) {
+  const file = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--calls-left');
+  if (!file) {
+    out('usage: npm run self-check -- <get_session output as a file, or - for stdin> [--calls-left N] [--no-fetch]');
+    return 2;
+  }
+  let session;
+  try {
+    session = sessionRows(readFile(file))[0];
+  } catch (err) {
+    out(`self-check: STAY\n  - the get_session record could not be read: ${err.message}`);
+    return 1;
+  }
+  const at = argv.indexOf('--calls-left');
+  const callsLeft = at >= 0 ? Number(argv[at + 1]) : undefined;
+  const prStates = Object.fromEntries(parseTags(session?.tags || []).prs.map((n) => [n, prState(n)]));
+  const local = (done || (() => require('./done-check.js').check({ fetch: !argv.includes('--no-fetch') })))();
+  const { verdict, reasons } = selfVerdict(session, { prStates, local, callsLeft: Number.isFinite(callsLeft) ? callsLeft : undefined });
+  out(`self-check: ${verdict.toUpperCase()}`);
+  for (const r of reasons) out(`  - ${r}`);
+  const next = {
+    archive: 'next: send the command center one line (done, with npm run done-check output), then archive_session on your own id',
+    rotate: 'next: write the brief in the living comment, npm run baton -- release, then start your successor (relay.md §Session rotation)',
+    stay: null,
+  }[verdict];
+  if (next) out(next);
+  return { archive: 0, rotate: 10, stay: 1 }[verdict];
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exit(run(process.argv.slice(2)));

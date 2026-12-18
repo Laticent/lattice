@@ -31,7 +31,7 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 | green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
 | green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
 | a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
-| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, on the PR, a chat line (`workflow/post-merge.md` §Post-merge standup) |
+| merge confirmed, `main` synced | **📋 standup + 🎯 brief** on the PR, then `npm run self-check` and archive or rotate yourself (`workflow/post-merge.md`) |
 | a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR, a chat line (`workflow/decision-card.md` §❓ Decision card) |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
 | going idle with work pending | **post the 🎯 brief** on the PR; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
