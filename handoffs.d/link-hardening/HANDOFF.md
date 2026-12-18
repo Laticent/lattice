@@ -31,7 +31,7 @@ Every hook is green on each commit. 5244a1d5 answers the first CI run (quality g
 
 ## Open questions
 ### Route-budget ceilings
-lintCore is 1.2KB over its ceiling and the getting-started engine 1.3KB over, from the link lint rules and the engine's link rule. Put to the owner through desk:security: (a) raise both by 1.5KB in a small PR that merges first (recommended), (b) drop the lint rules, (c) redesign.
+The owner chose to raise both by 1.5 KB (event 8b1aa7c1): #4355 does it and merges first; then merge main into #4352 (#31, no rebase).
 
 ### PDF link color
 The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), because main's deck CSS colors no link. Lente A7's link tokens fix it. After they land, merge main in, re-render the PDF half and republish the sign-off page.
@@ -42,7 +42,13 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 856a897a-c406-446d-bf78-a88423a815a6] (two iPhone screenshots of the renders page: cuoio PDF light, links in pure blue; cuoio PDF dark, links in periwinkle) "cuoio light and dark links in pdf look like this? why"
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 415adf8b-57d9-4093-8f4c-09b20e855c42] (iPhone screenshot of the renders page's "Editable PowerPoint, as LibreOffice draws it", cuoio light and dark slide 2, links in the deck's accent with underlines) "editable pptx looks right"
 
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event d13ee0a7-c8ce-4754-a6e0-4190bdc25ccd] "i opened them in google slides but they look like this. what gives?" (Google Slides iOS, light deck, slide 2: the four links as plain body-color text)
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735] #4352 route budget: "Raise both by 1.5 KB (Rec.)". Raise studio lintCoreGz and getting-started engineJsGz by 1.5 KB each, in a small separate PR that merges first, with the reason and the measured +1.2/+1.3 KB in route-budget.history.md.
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 94c0c57c-0613-4d34-bb51-788df98997ab] "PPTX looks like this. It checks out. Maybe I made a mistake and opened uneditable light mode in google slides. Let me check the editable ones" (PowerPoint for Windows: the picture files show links as body text; the editable files underline them in the theme's color)
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 3448ec35-db33-42e5-aec7-b49a2554d6fb] "editable pptx look like this in google slides" (Google Slides iPhone, editable files: links underlined in #0000EE light and #9E9EFF dark)
+
 ## Unverified
+- Verified on the owner's own devices: Google Slides (iOS) draws the editable file's links underlined in the run's color (event 3448ec35); PowerPoint for Windows draws them underlined in the theme's link color (event 94c0c57c). The earlier claim that every office app uses the theme color was wrong: PowerPoint and LibreOffice use the theme's, Google Slides the run's. One token for both comes with #4345 (link colors).
 - PowerPoint and Keynote clicking the links: the owner's six checks, with the files on claude/link-hardening-signoff-files.
 - Long-press on a real phone, and Lattice Studio Desktop (the tel: hand-off): the 📱 devices desk.
 
