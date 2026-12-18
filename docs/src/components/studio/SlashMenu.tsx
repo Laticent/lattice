@@ -43,19 +43,21 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 	const [dismissedName, setDismissedName] = React.useState<string | null>(null);
 	const dismissed = dismissedName !== null && dismissedName === name;
 	// A send named no action (`/xyz more words`): the menu says so instead of sending.
-	const [unknown, setUnknown] = React.useState<string | null>(null);
-	const [active, setActive] = React.useState(0);
+	// EVERY EDIT OF THE TEXT RESETS the highlighted row and the "no such action" note. Each is stored with the text it
+	// belongs to and reads as reset once the text differs, so the reset costs no render. It used to be an effect on
+	// `input` that set both back, which rendered the whole chat panel a second time on every keystroke.
+	const [unknownFor, setUnknownFor] = React.useState<{ input: string; name: string } | null>(null);
+	const unknown = unknownFor?.input === input ? unknownFor.name : null;
+	const setUnknown = (name: string | null) => setUnknownFor(name === null ? null : { input, name });
+	const [activeFor, setActiveFor] = React.useState({ input, i: 0 });
+	const active = activeFor.input === input ? activeFor.i : 0;
+	const setActive = (next: number | ((i: number) => number)) => setActiveFor((a) => ({ input, i: typeof next === 'function' ? next(a.input === input ? a.i : 0) : next }));
 
 	const query = slashQuery(input);
 	const open = focused && !dismissed && (query !== null || forced || unknown !== null);
 	const items = open && unknown === null ? matchSlash(getItems(), query ?? '') : [];
 	const current = items[Math.min(active, items.length - 1)];
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: every edit of the text resets the menu's transient state.
-	React.useEffect(() => {
-		setActive(0);
-		setUnknown(null);
-	}, [input]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new deck starts with the menu's dismissal cleared.
 	React.useEffect(() => setDismissedName(null), [deckId]);
 
