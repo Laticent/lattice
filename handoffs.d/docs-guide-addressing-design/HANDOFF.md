@@ -11,7 +11,7 @@ tags:
 line: guide-addressing
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T23:00:18Z
+updated: 2026-12-18T23:40:38Z
 budget: 8 agent runs (Opus) for the line, 1 spent (checker on P1+P2)
 goal: The Guide names its marks by declaration, not inference.
 waits_on: none
