@@ -9,7 +9,7 @@ tags: []
 line: undo-delete-keeps-history
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T14:17:48Z
+updated: 2026-12-18T14:44:39Z
 budget: 1 checker (4 rounds) of 1 checker + 1 grader (Opus)
 goal: Undo of a deck delete keeps the deck whole when another device's delete arrives while the Undo is up
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: none
 ---
 
 ## Where it stands
-#4318 is open at 75e11bb (one commit, a changeset, a route-budget.d entry at studio +32). Local evidence is green: 395 files and 5785 tests, 5/5 repeat, 20/20 under load, five failing arms red, tsc and quality clean. The checker's 4 rounds are all resolved. CI is running under ci:run.
+#4318: the fix (75e11bb) plus an e2e over the fake Drive (the desk asked for the real-browser surface, #23): drive-sync-undo.spec.ts. Device A holds its Undo on a paused Playwright clock while device B deletes the deck. Arm red on main's code (files left in the Trash; no notice); both tests green on desktop. The repeat, load and WebKit/Gecko runs are in progress (scratchpad e2e-ev/). CI is green on 13b086d.
 
 ## Open questions
 None.
