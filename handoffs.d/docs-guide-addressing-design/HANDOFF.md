@@ -11,7 +11,7 @@ tags:
 line: guide-addressing
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:58:35Z
+updated: 2026-12-18T23:00:18Z
 budget: 8 agent runs (Opus) for the line, 1 spent (checker on P1+P2)
 goal: The Guide names its marks by declaration, not inference.
 waits_on: none
@@ -35,9 +35,9 @@ One checker ran; all ten findings were fixed before the commits.
   a smaller ripple, the owner's call (followups.d/4303-p3-guide-ink-room-edges.md, item 4).
 
 ## Next steps, in order
-1. Take #4324 out of draft, drive CI green, run the raise loop, post the 🚦 card, send the command
-   center `card ready #4324 <sha>`.
-2. Then S3 (addresses) on a new branch and PR, per the plan.
+1. Drive #4324 CI green
+2. Raise loop, then the 🚦 card
+3. S3 on a new branch and PR
 
 ## Gotchas met
 - A killed `npm run lint`/`npm test` leaves `_lint-teeth-probe-<id>.*` files that break `npm run
