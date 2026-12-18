@@ -26,11 +26,12 @@ Everything else (writing, rendering, exporting) happens on your device and sends
 A Live session lets up to four people edit one deck together. Each browser connects straight to the
 others, with no Lattice server in between.
 
-- **Everyone in the session sees your IP address.** That starts when a guest knocks, before the host
-  lets them in. A host's address is visible to anyone who knocks with the invite link; a guest's is
-  visible to everyone already in the session.
+- **Everyone in the session sees your IP address.** That starts as soon as a guest opens the invite
+  link, before they ask to join and before the host lets them in. A host's address is visible to
+  anyone who opens the invite link; a guest's is visible to everyone already in the session.
 - **Public servers help browsers find each other.** STUN servers (Google and Cloudflare) and
-  independent relays see your IP address. The relays pass only messages encrypted with the session's
+  independent relays see your IP address. The browsers ask the STUN servers once a guest opens the
+  link; a host alone in a session asks only the relays. The relays pass only messages encrypted with the session's
   secret, so they cannot read them.
 - **Your edits, chat and deck go browser to browser.** No server sees them. If your network blocks
   direct connections, the session does not connect; it never falls back to a server that would.
