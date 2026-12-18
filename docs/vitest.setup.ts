@@ -98,12 +98,13 @@ vi.mock('@testing-library/react', async (importOriginal) => {
 	};
 });
 
-// The Studio persists decks + settings to localStorage; without a reset between
-// tests, created/renamed decks bleed across cases and break "starts on deck 0"
-// assumptions. Clear it after every test (inert outside jsdom).
+// The Studio persists decks + settings to localStorage, and each tab's open deck to sessionStorage; without a reset
+// between tests, created/renamed decks and the last test's open deck bleed across cases and break "starts on deck 0"
+// assumptions. Each test is a fresh tab: clear both after every test (inert outside jsdom).
 afterEach(() => {
 	try {
 		localStorage.clear();
+		sessionStorage.clear();
 	} catch {
 		/* no storage in this env */
 	}
