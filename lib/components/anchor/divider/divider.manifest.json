@@ -58,8 +58,8 @@
       "body": "An inline-code paragraph above the heading stamps a section number or category label. Useful for serialized decks where the audience needs to remember which section they're in."
     },
     {
-      "title": "Light variant for sub-section orientation",
-      "body": "The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight — a lighter context switch for narrowing focus within a section, between a dark divider and the content slides. (Absorbed the standalone `subtopic` component on 2026-06-07.)"
+      "title": "Light variant: the same section start on the bright canvas",
+      "body": "The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight. It changes how the divider looks, not what it does: a light divider opens a section like a dark one, and the rail, the agenda and the numbers count it. (Absorbed the standalone `subtopic` component on 2026-06-07.)"
     }
   ],
   "antiPatterns": [
@@ -69,7 +69,7 @@
     },
     {
       "title": "Section title that doesn't earn a section",
-      "body": "If the next few slides aren't one unit, use the `light` variant. Keep the dark divider for real section starts."
+      "body": "If the next few slides aren't one unit, don't use a divider at all: every divider, light or dark, opens a section that the rail, the agenda and the numbers count. Put the heading on a content slide instead."
     },
     {
       "title": "Header or footer overrides",
@@ -112,7 +112,7 @@
     },
     {
       "variant": "light",
-      "useWhen": "A narrower re-focus within a section rather than a full section start — sits between a dark divider and a run of content slides. Reserve the dark default for genuine section starts."
+      "useWhen": "The section should open on the bright canvas instead of the dark panel, with its heading centered at h2 weight. It is a full section start: `light` chooses the divider's look, never whether it opens a section."
     },
     {
       "variant": "qr",
@@ -127,8 +127,8 @@
     },
     "light": {
       "label": "light",
-      "summary": "Bright canvas, sentence-length waypoint.",
-      "sample": "<!-- @meta{divider, class=light} -->\n\n`divider light`\n\n## The light divider trades the dark canvas for a bright, full-sentence waypoint.\n"
+      "summary": "Bright canvas, sentence-length heading; still a section start.",
+      "sample": "<!-- @meta{divider, class=light} -->\n\n`divider light`\n\n## The light divider opens its section on the bright canvas.\n"
     },
     "qr": {
       "label": "qr",
