@@ -783,7 +783,7 @@ test('agent kit structure', { skip }, async (t) => {
 			[/--theme-set/, 'never shows how to hand marp-cli the stylesheets directly'],
 			[/--html/, 'never says to pass --html, without which marp-core escapes the script tags'],
 			[/--allow-local-files/, 'never passes --allow-local-files'],
-			[/dist-kits/, 'never says where to get the engine CSS, the palettes or the runtime'],
+			[/Laticent\/kits/, 'never says where to get the engine CSS, the palettes or the runtime'],
 			[/fonts/, 'never mentions the typefaces, which fall back to a system serif in silence'],
 			[/cdn\.jsdelivr\.net/, 'never gives a script URL that a browser will actually execute'],
 			[/raw\.githubusercontent\.com/, 'never warns that the raw host serves JS as text/plain'],

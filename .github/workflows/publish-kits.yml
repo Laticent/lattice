@@ -1,15 +1,6 @@
 name: Publish kits
 
-# Mirrors the two copy-and-go kits onto the orphan `dist-kits` branch, so there
-# is a stable, browsable/raw-fetchable place to grab them without cloning or
-# running `npm install`:
-#
-#   dist/marp-kit/  → dist-kits:marp/     the Marp kit (VS Code / marp-cli)
-#   dist/agent-kit/ → dist-kits:agent/    the LLM agent kit (authoring, components,
-#                                        skills, review, reference)
-#   dist/design-kit/ → dist-kits:design/  the Laticent design kit (design-system skills)
-#
-# and, through tools/build-kit-repos.mjs, these repositories:
+# Publishes the built kits, through tools/build-kit-repos.mjs, to these public repositories:
 #
 #   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit); the deck
 #                     skills join as plugins/lattice once they work outside this repo
@@ -20,62 +11,28 @@ name: Publish kits
 # These are NOT orphan branches: people clone and fork them, so each publish is one normal
 # commit on main, and an unchanged tree makes none. They push with a token from the org's GitHub
 # App (vars.KIT_REPOS_APP_ID + secrets.KIT_REPOS_APP_PRIVATE_KEY), installed on those
-# repositories only: GITHUB_TOKEN cannot push outside this repository. Until both are set, the
-# steps skip with a notice and dist-kits still publishes.
+# repositories only: GITHUB_TOKEN cannot push outside this repository. A run on main without the
+# App fails: these repositories are the only place the kits publish.
 #
-# dist-kits also gets a root README and a root .vscode/settings.json fallback, both
-# staged from tools/kit-branch/root/ so they are reviewable on `main` rather than
-# buried in a heredoc here.
+# THE dist-kits BRANCH IS RETIRED (owner, 2026-12-18: "dist-kits is duplicate now right? we are not
+# ga and we have kits repo now right"). It mirrored the same kits onto an orphan branch of this repo
+# and is no longer written. It stays, frozen at its last publish, until it is deleted: its ruleset
+# blocks deletion, so the owner lifts that first; the weekly branch prune (#4333, once merged) then lists it.
+# The contributor indexes it also carried (dist/engineering/) stay in a repo build (`npm run build`).
 #
 # WHY THIS EXISTS. dist/ is built, not committed
 # (engineering/decisions/2026-08-17-generated-bundles-uncommitted.md) — the merge
 # queue was ejecting PRs on conflicts in the committed minified bundles. npm
 # install and the GitHub Release zip still carry dist/, but browsing or grabbing
-# a single file straight from the repo tree stopped working. This restores that
-# surface without undoing the fix. Supersedes publish-marp-kit.yml, which did the
-# same for the Marp kit alone.
-#
-# ORPHAN BRANCH, NOT A PR THROUGH MAIN. `dist-kits` is unrelated history, rebuilt
-# from scratch and force-pushed as ONE commit every run:
-#   - it never enters the Main Merge Queue and never conflicts with an open PR —
-#     engineering/workflow/automation.md § Automation vs. the main ruleset names exactly this
-#     shape ("an orphan artifact branch... costs nothing at all and needs no
-#     ruleset change either");
-#   - its own history never grows either. Re-orphaning and force-pushing lets the
-#     old tip go unreachable (and eventually GC'd) instead of piling up — the same
-#     churn problem the uncommit fixed on `main`. Deliberately UNLIKE
-#     `ci-drift-images` (same idiom), which keeps one commit per PR because it
-#     wants a history of past snapshots; this branch wants only the current one.
-#
-# WHY BOTH KITS SHARE ONE BRANCH. They are the same kind of thing — a generated,
-# copy-and-go folder — and one branch means one name to remember, one ruleset to
-# maintain and one publish to reason about. The cost is that the Marp kit moved
-# from the branch ROOT into `marp/`, which silently breaks
-# `.vscode/settings.json`'s workspace-relative theme paths for anyone who opens
-# the branch root as their workspace. The root .vscode fallback above is the
-# answer: both levels now work. (marp.config.cjs uses __dirname, so the CLI path
-# was never affected.)
+# a single file straight from the repo tree stopped working. The kit repositories
+# restore that surface without undoing the fix.
 #
 # PUSH-TRIGGERED, WITH A NIGHTLY BACKSTOP. Measured over 30 days: 50 pushes to
 # `main`, of which 12 touch an input of either kit. So path-filtered on-push is
 # both FRESHER and CHEAPER than a nightly that reruns 30 times to catch 12
 # changes. The nightly stays as a backstop, because a failed push-run would
-# otherwise leave the branch stale until someone next happened to touch an input
-# — and the tree-compare skip below makes a redundant nightly run a no-op.
-#
-# GITHUB_TOKEN, NOT AUTOMATION_PAT. The main ruleset — the reason the other
-# automation workflows need the PAT — targets only `refs/heads/main`, and nothing
-# downstream needs to see this push as a triggering event, so the built-in token
-# (which raises no event other workflows can react to) is sufficient. See
-# engineering/workflow/automation.md § Automation vs. the main ruleset.
-#
-# BRANCH PROTECTION. `dist-kits` carries a ruleset that blocks deletion and
-# restricts updates, with a bypass for the GitHub Actions integration so this
-# workflow can still force-push. That bypass is why the ruleset cannot be
-# tightened further: an integration bypass is held by any workflow with
-# GITHUB_TOKEN. It is accepted here and NOT on `main` because the worst case is a
-# derived mirror that republishes on the next push, not a compromised source
-# branch. See engineering/decisions/2026-08-30-agent-kit-and-dist-kits.md § 6.
+# otherwise leave the repositories stale until someone next happened to touch an
+# input, and an unchanged tree makes a redundant nightly run a no-op.
 
 on:
   push:
@@ -131,7 +88,7 @@ on:
       # reading it when FINISH_SYSTEM was dropped, so listing it would republish for
       # a file the kit no longer contains.
       - 'design/skills/**'
-      # The design kit (dist-kits:design/): its sources, its committed assembled skills, and
+      # The design kit (Laticent/skills plugins/design): its sources, its committed assembled skills, and
       # the generator. A canonical doc a skill includes needs no entry of its own: build:check
       # fails until design/kit/skills/ is regenerated, so that change lands under design/kit/**
       # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
@@ -141,8 +98,10 @@ on:
       # its validator-builder.
       - 'engineering/kit/**'
       - 'tools/build-command-center-kit.mjs'
-      # The assembler for the kit repositories (it reads only dist/, built above).
+      # The assembler for the kit repositories (it reads dist/, built above) and the kits root
+      # .vscode fallback it copies.
       - 'tools/build-kit-repos.mjs'
+      - 'tools/kit-repos/**'
       # The kit's Apache-2.0 LICENSE is the text the @laticent libraries ship.
       - 'docs/src/lib/battuta/LICENSE'
       # The kit ships four exemplar decks VERBATIM as worked examples — it had no
@@ -153,8 +112,7 @@ on:
       # start.md and layouts.md name the engine version they describe, read from the
       # published package's manifest, so a version bump republishes the kit.
       - 'packages/lattice/package.json'
-      # The branch-root staging files, and the publisher itself.
-      - 'tools/kit-branch/**'
+      # The publisher itself.
       - '.github/workflows/publish-kits.yml'
       # A dependency bump can change a bundled third-party asset.
       - 'package-lock.json'
@@ -163,12 +121,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read # the kit repositories push with the App's token, never this one
 
 # Belt-and-suspenders against overlapping runs — a busy morning can land several
 # pushes to `main` in a row. Safe to cancel: each push is all or nothing, and the
 # next push (or the nightly) republishes. A cancel between pushes can leave
-# dist-kits and the kit repositories one publish apart until that run.
+# the kit repositories one publish apart until that run.
 concurrency:
   group: publish-kits
   cancel-in-progress: true
@@ -187,75 +145,6 @@ jobs:
       - run: npm ci
       - name: Build the kits
         run: npm run build
-      - name: Publish to the orphan dist-kits branch
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          BRANCH=dist-kits
-          SHA="${GITHUB_SHA:0:7}"
-          work="$(mktemp -d)"
-          cd "$work"
-          git init -q
-          git checkout -q --orphan "$BRANCH"
-
-          # Fail loudly on an empty kit rather than publishing a hole. A kit that
-          # is silently short is worse than one that is briefly stale.
-          for d in marp-kit agent-kit design-kit engineering; do
-            if [ -z "$(ls -A "$GITHUB_WORKSPACE/dist/$d" 2>/dev/null)" ]; then
-              echo "::error::dist/$d is missing or empty after npm run build" >&2
-              exit 1
-            fi
-          done
-
-          mkdir -p marp agent design
-          cp -r "$GITHUB_WORKSPACE"/dist/marp-kit/. marp/
-          cp -r "$GITHUB_WORKSPACE"/dist/agent-kit/. agent/
-          # The Laticent design kit: the design system's core, review loops and web adapter as
-          # a Claude Code plugin (engineering/decisions/2026-12-02-design-kit.md).
-          cp -r "$GITHUB_WORKSPACE"/dist/design-kit/. design/
-          # The contributor indexes (capabilities, codemap, decisions, gotchas) are generated,
-          # never committed to main, so this branch is where github.com shows them.
-          # Their links climb out of dist/engineering/ (`../../engineering/…` from a root
-          # index, `../../../engineering/…` from a page in its area folder); here that
-          # path does not exist, so point them at main instead. Links between a root
-          # index and its own pages stay relative. No push trigger covers their sources
-          # on purpose — a decision note should not cost a full build — so the nightly
-          # run keeps them at most a day behind.
-          # engineering/decisions/2026-10-09-generated-indexes-uncommitted.md,
-          # engineering/decisions/2026-12-11-split-agent-indexes.md.
-          mkdir -p engineering
-          for f in "$GITHUB_WORKSPACE"/dist/engineering/*.md "$GITHUB_WORKSPACE"/dist/engineering/*/*.md; do
-            rel="${f#"$GITHUB_WORKSPACE"/dist/engineering/}"
-            mkdir -p "engineering/$(dirname "$rel")"
-            sed -e "s#](\.\./\.\./\.\./#](https://github.com/${GITHUB_REPOSITORY}/blob/main/#g" \
-                -e "s#](\.\./\.\./#](https://github.com/${GITHUB_REPOSITORY}/blob/main/#g" "$f" > "engineering/$rel"
-          done
-          # Branch-root README + the .vscode fallback that makes opening the
-          # branch root (not just marp/) work in VS Code.
-          cp -r "$GITHUB_WORKSPACE"/tools/kit-branch/root/. .
-
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-
-          # The nightly backstop reruns whether or not anything upstream changed,
-          # so skip the commit + force-push entirely when the built tree matches
-          # what is already published — otherwise every run would mint a new,
-          # otherwise-identical commit.
-          NEW_TREE="$(git write-tree)"
-          if git fetch -q origin "$BRANCH" 2>/dev/null; then
-            OLD_TREE="$(git rev-parse 'FETCH_HEAD^{tree}')"
-            if [ "$NEW_TREE" = "$OLD_TREE" ]; then
-              echo "kits unchanged — nothing to publish."
-              exit 0
-            fi
-          fi
-
-          git commit -q -m "chore(kits): publish from main @ ${SHA}"
-          git push -q --force origin "HEAD:${BRANCH}"
-          echo "published $(git ls-files | wc -l) files to ${BRANCH}"
       - name: Assemble the kit repositories
         id: assemble
         # One folder per repository to publish: skills, kits, and cabina only while CABINA_PUBLISHED
@@ -273,7 +162,7 @@ jobs:
       - name: Check for the kit-repos App
         id: kit-repos-app
         # Only main: these repositories never force-push, so a dispatch from a branch would leave
-        # that branch's kits in their history for good (dist-kits heals on its next run; these do not).
+        # that branch's kits in their history for good.
         if: github.ref == 'refs/heads/main'
         env:
           APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
@@ -282,7 +171,8 @@ jobs:
           if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Kit repositories not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/decisions/2026-12-02-design-kit.md)."
+            echo "::error::Kit repositories not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/decisions/2026-12-02-design-kit.md). They are the only place the kits publish."
+            exit 1
           fi
       - name: Token for the kit repositories
         id: kit-repos-token
