@@ -163,12 +163,14 @@ export function readLinks(section: Element): Array<{ href?: string; slide?: numb
 export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResult {
 	// Where a run's link goes: `readLinks`' answer for this slide, handed in by the host as data (a function cannot
 	// cross into a page). Each run finds its `<a>` by its place among the slide's links. None: the file carries no links.
-	const linkAnchors = options?.links ? Array.prototype.slice.call(section.querySelectorAll('a')) : [];
-	const linkOf = (el: Element): Link | undefined => {
-		const a = linkAnchors.length ? el.closest('a') : null;
-		const got = a ? options?.links?.[linkAnchors.indexOf(a)] : null;
-		if (!got) return undefined;
-		return got.slide !== undefined ? { slide: got.slide } : { href: got.href };
+	let linkAnchors: Element[] | null = null;
+	const linkInto = (el: Element, style: TextStyle): void => {
+		const links = options?.links;
+		if (!links) return;
+		if (!linkAnchors) linkAnchors = Array.prototype.slice.call(section.querySelectorAll('a')) as Element[];
+		const a = el.closest('a');
+		const got = a ? links[linkAnchors.indexOf(a)] : null;
+		if (got) style.link = got.slide !== undefined ? { slide: got.slide } : { href: got.href };
 	};
 	const doc = section.ownerDocument;
 	const win = doc.defaultView as Window & typeof globalThis;
@@ -511,8 +513,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			// in a tracked heading is two letters, and the office file must not join them.
 			ligatures: cs.fontVariantLigatures !== 'none' && !(cs.letterSpacing !== 'normal' && Number.parseFloat(cs.letterSpacing) !== 0),
 		};
-		const link = linkOf(el);
-		if (link) style.link = link;
+		linkInto(el, style);
 		const caps = cs.fontVariantCaps || '';
 		if (caps === 'small-caps' || caps === 'all-small-caps' || /small-caps/.test(cs.fontVariant || '')) style.smallCaps = true;
 		// The line metrics the browser laid the run out with, when its face overrides the file's (types.ts `lineMetrics`).

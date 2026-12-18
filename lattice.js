@@ -6040,7 +6040,7 @@ async function renderBody(browser, g, closeBrowser) {
       const slideLinks = [];
       const picCam = await slideCameraFor(page);
       for (const [i, h] of handles.entries()) {
-        if (OUT_FORMAT === 'pptx') slideLinks.push(await g(() => require('./lib/export/slide-links').readLinkAreas(h), 'read slide links'));
+        slideLinks.push(await g(() => require('./lib/export/slide-links').readLinkAreas(h, OUT_FORMAT), 'read slide links'));
         const cam = picCam ? { png: () => picCam.shoot(i, { type: 'png', opaque: !OMIT_BG }), jpeg: (q) => picCam.shoot(i, { type: 'jpeg', quality: q }) } : null;
         // A `.pptx` slide picture is opaque, so a photographic one is stored as a JPEG (lib/export/slide-picture.js).
         pngBuffers.push(await g(() => (OUT_FORMAT === 'pptx' ? require('./lib/export/slide-picture').shootPicture(h, pngShot, cam) : cam ? cam.png() : h.screenshot(pngShot)), 'screenshot slide'));

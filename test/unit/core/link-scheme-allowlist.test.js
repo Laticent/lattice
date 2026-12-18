@@ -81,6 +81,16 @@ test.before(async () => {
   sani = mod.createSlideSanitizer(DOMPurify, new JSDOM('').window);
 });
 
+/** `html` as a browser parses it. */
+async function parsed(html) {
+  const { JSDOM } = await import('jsdom');
+  return new JSDOM(`<!doctype html><body>${html}`).window.document;
+}
+
+/** Every address a link in `doc` carries (`href`, or an SVG link's `xlink:href`). */
+const linkAddresses = (doc) =>
+  [...doc.querySelectorAll('a, area')].map((a) => a.getAttribute('href') ?? a.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).filter((v) => v !== null);
+
 const hrefOf = (html) => {
   const m = /\bhref="([^"]*)"/.exec(html);
   return m ? m[1] : null;
@@ -114,7 +124,7 @@ test('the slide sanitizer leaves a non-link href alone (an SVG <image> address i
   assert.match(sani('<svg><image href="http://example.com/a.png"></image></svg>'), /href="http:\/\/example.com\/a.png"/);
 });
 
-test('the engine draws a Markdown link to a refused address as its plain text, on every render path', () => {
+test('the engine draws a Markdown link to a refused address as its plain text, on every render path', async () => {
   const engine = require('../../../lib/engine');
   const md = [
     '# Links',
@@ -125,15 +135,13 @@ test('the engine draws a Markdown link to a refused address as its plain text, o
     '',
     '<http://example.com/auto>',
   ].join('\n');
-  const { html } = engine.render(md);
-  for (const href of ['https://example.com', 'mailto:a@example.com', 'tel:+15550100', '#links']) {
-    assert.match(html, new RegExp(`<a href="${href.replace(/[.+?]/g, '\\$&')}"`), href);
-  }
-  assert.doesNotMatch(html, /href="(?:http:|javascript:|file:|other\.md)/i);
-  for (const text of ['old', 'run', 'file', 'rel', 'http://example.com/auto']) assert.match(html, new RegExp(`\\b${text.replace(/[.:/]/g, '\\$&')}`), text);
+  const doc = await parsed(engine.render(md).html);
+  const hrefs = linkAddresses(doc);
+  assert.deepEqual(hrefs.sort(), ['#links', 'https://example.com', 'mailto:a@example.com', 'tel:+15550100'].sort());
+  for (const text of ['old', 'run', 'file', 'rel', 'http://example.com/auto']) assert.ok(doc.body.textContent.includes(text), text);
 });
 
-test('the engine applies the same rule to a raw-HTML link, so the CLI export (which does not sanitize) agrees', () => {
+test('the engine applies the same rule to a raw-HTML link, so the CLI export (which does not sanitize) agrees', async () => {
   const engine = require('../../../lib/engine');
   const md = [
     '# Raw',
@@ -143,14 +151,13 @@ test('the engine applies the same rule to a raw-HTML link, so the CLI export (wh
     '<div><a href="javascript:alert(1)">run</a><a href="mailto:a@example.com">mail</a><svg><a xlink:href="data:text/html,x"><text>svg</text></a><a xlink:href="https://example.com/s"><text>svgok</text></a></svg><!-- <a href="http://kept.example">comment</a> --></div>',
   ].join('\n');
   const { html } = engine.render(md);
-  const live = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b([^>]*)>/g)].map((m) => m[1]).filter((a) => /\bhref=|xlink:href=/.test(a));
-  const hrefs = live.map((a) => (/(?:xlink:)?href=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/.exec(a) || []).slice(1).find((v) => v !== undefined));
-  assert.deepEqual(hrefs.sort(), ['#1', 'https://example.com/a?x=1&amp;y=2', 'https://example.com/s', 'mailto:a@example.com'].sort());
-  const web = live.find((a) => a.includes('example.com/a?'));
-  assert.match(web, /title="https:\/\/example\.com\/a\?x=1&amp;y=2"/);
-  assert.match(web, /target="_blank"/);
-  assert.match(web, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(web, /Your bank|_self/);
+  // Parsed as a browser parses it: a link inside a comment is no link.
+  const doc = await parsed(html);
+  assert.deepEqual(linkAddresses(doc).sort(), ['#1', 'https://example.com/a?x=1&y=2', 'https://example.com/s', 'mailto:a@example.com'].sort());
+  const web = [...doc.querySelectorAll('a')].find((a) => (a.getAttribute('href') || '').includes('example.com/a?'));
+  assert.equal(web.getAttribute('title'), 'https://example.com/a?x=1&y=2');
+  assert.equal(web.getAttribute('target'), '_blank');
+  assert.equal(web.getAttribute('rel'), 'noopener noreferrer');
   for (const word of ['ftp', 'old', 'ref', 'named', 'run', 'svg']) assert.match(html, new RegExp(`>${word}<`), word);
   assert.match(html, /<!-- <a href="http:\/\/kept\.example">comment<\/a> -->/, 'a comment is left as written');
 });

@@ -2954,7 +2954,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 				} catch (e) {
 					throw captureError(e);
 				}
-				slides.push({ image: shot, frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, ...(format === 'pptx' ? { links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) } : {}) });
+				slides.push({ image: shot, frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) });
 				await new Promise((r) => setTimeout(r));
 			}
 		}

@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.54,
-    "duplicateClones": 469,
+    "duplicatedPercent": 1.53,
+    "duplicateClones": 468,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -28,8 +28,8 @@
       "hubModules": 1
     },
     "lib/authoring": {
-      "clones": 26,
-      "duplicatedLines": 403,
+      "clones": 25,
+      "duplicatedLines": 380,
       "complexOver15": 56,
       "worstComplexity": 61,
       "cycles": 0,
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2568,
-      "duplicatedLines": 45554,
+      "clones": 2567,
+      "duplicatedLines": 45547,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -821,8 +821,8 @@
     "lib/authoring/lint-core.js::findUnknownCardTag#0": 19,
     "lib/authoring/lint-core.js::findUnknownChartFinish#0": 24,
     "lib/authoring/lint-core.js::findUnknownSettingKeys#0": 18,
-    "lib/authoring/lint-core.js::findWebImages#0": 23,
-    "lib/authoring/lint-core.js::findWebMarkup#0": 33,
+    "lib/authoring/lint-core.js::findWebImages#0": 21,
+    "lib/authoring/lint-core.js::findWebMarkup#0": 31,
     "lib/authoring/lint-core.js::focusAndTrackFindings#0": 27,
     "lib/authoring/lint-core.js::heatmapDescriptionForms#0": 20,
     "lib/authoring/lint-core.js::imageCardRenameFindings#0": 30,

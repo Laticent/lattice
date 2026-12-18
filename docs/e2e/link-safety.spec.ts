@@ -117,6 +117,29 @@ async function expectSafeOpens(page: Page, context: BrowserContext, frame: Frame
 	expect(page.url()).toBe(at);
 }
 
+/** Open the Studio on the deck and present its links slide; the Present dialog. */
+async function presentLinksSlide(page: Page) {
+	await gotoStudio(page);
+	await setEditorContent(page, DECK);
+	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(2);
+	await railButtons(page).nth(1).click();
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/** No click of any kind on `link` opens a page, and `page` stays where it is. */
+async function expectNothingOpens(context: BrowserContext, page: Page, link: ReturnType<Page['locator']>) {
+	const at = page.url();
+	for (const click of CLICKS) {
+		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+		await link.click({ ...click.opts, force: true });
+		expect(await opened, `a ${click.name} click opened a page`).toBeNull();
+		expect(page.url()).toBe(at);
+	}
+}
+
 test.describe('deck links', () => {
 	let referers: string[];
 	// The Stage test opens no web page, so it routes nothing: with a context route active, the Stage window (an
@@ -146,34 +169,17 @@ test.describe('deck links', () => {
 	// no click on one opens anything or moves the console off the deck.
 	test('the Present dialog: the same safe links, and a click opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
 		test.skip(isPhone(page), 'a phone has no mouse to middle- or modifier-click with');
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(2);
-		await railButtons(page).nth(1).click();
-		await page.getByRole('button', { name: 'Present', exact: true }).click();
-		await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
+		await presentLinksSlide(page);
 		const host = page.locator('[aria-label="Presented slide"] iframe.live');
 		await expect(page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('a[href="tel:+15550100"]')).toHaveCount(1, { timeout: 30_000 });
 		const frame = (await (await host.elementHandle())?.contentFrame()) as Frame;
 		await expectSafeLinks(frame);
-		const at = page.url();
-		for (const click of CLICKS) {
-			const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
-			await frame.locator(`a[href="${WEB}"]`).click({ ...click.opts, force: true });
-			expect(await opened, `${click.name} click in Present opened a page`).toBeNull();
-			expect(page.url()).toBe(at);
-		}
+		await expectNothingOpens(context, page, frame.locator(`a[href="${WEB}"]`));
 	});
 
 	test('the Stage (the audience window): a click on a link opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
 		test.skip(isPhone(page), 'the Stage is not offered on a phone');
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(2);
-		await railButtons(page).nth(1).click();
-		await page.getByRole('button', { name: 'Present', exact: true }).click();
-		const dialog = page.getByRole('dialog', { name: 'Present' });
-		await expect(dialog).toBeVisible();
+		const dialog = await presentLinksSlide(page);
 		const launcher = dialog.getByRole('button', { name: 'Stage' });
 		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 		const popup = context.waitForEvent('page');
@@ -182,13 +188,7 @@ test.describe('deck links', () => {
 		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 		const link = stage.locator(`#latt-film a[href="${WEB}"]`).first();
 		await expect(link).toHaveCount(1);
-		const at = stage.url();
-		for (const click of CLICKS) {
-			const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
-			await link.click({ ...click.opts, force: true });
-			expect(await opened, `${click.name} click on the Stage opened a page`).toBeNull();
-			expect(stage.url()).toBe(at);
-		}
+		await expectNothingOpens(context, stage, link);
 	});
 
 	test('the exported player: safe links, every click, and a slide link moves the deck @crosswidth @webkit-tablet', async ({ page, context }, info) => {

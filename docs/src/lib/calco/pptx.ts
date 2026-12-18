@@ -429,6 +429,9 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 		return `<a:hlinkClick r:id="${slideRels.add(HLINK_REL, href, true)}"${tip}/>`;
 	};
 
+	/** A run's click action: on a run's own properties only, never a paragraph's end or a list's defaults. */
+	const runHlink = (s: TextStyle, tag: string, end: boolean): string => (tag === 'a:rPr' && !end ? hlinkXml(s.link) : '');
+
 	/** One run's properties: `a:rPr` (or `a:endParaRPr`, which takes no run-only attributes). */
 	const runProps = (s: TextStyle, tag = 'a:rPr', end = false): string => {
 		const hit = embedded.byKey.get(faceKey(s.family, s.weight, s.italic));
@@ -460,7 +463,7 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 		const highlight = !end && s.highlight ? `<a:highlight>${color(s.highlight)}</a:highlight>` : '';
 		const fam = xmlAttr(face);
 		// The click action comes last, after the faces (CT_TextCharacterProperties' order); a run property only.
-		const hlink = tag === 'a:rPr' && !end ? hlinkXml(s.link) : '';
+		const hlink = runHlink(s, tag, end);
 		return `<${tag}${a}><a:solidFill>${color(fillColor, fillAlpha)}</a:solidFill>${highlight}<a:latin typeface="${fam}"${latinAttrs(s)}/><a:ea typeface="${fam}"/><a:cs typeface="${fam}"/>${hlink}</${tag}>`;
 	};
 	const runXml = (run: TextRun) => `<a:r>${runProps(run.style)}<a:t>${xmlText(applyTransform(run.text, run.style.transform))}</a:t></a:r>`;
