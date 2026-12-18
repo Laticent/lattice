@@ -25,7 +25,7 @@ It is stages S0, S1 and S2 of the Segno deck pipeline
   read. Held to markdown-it field for field through the token adapter (`lib/core/model-tokens.mjs`): the corpus, a
   seeded fuzz over the inline rule surface in every leaf context, and the 652 spec examples. One inline rule reads
   the whole document, not one leaf: markdown-it's reference budget, which stops reference links from expanding a
-  document past 100,000 characters of hrefs and titles. A caller that parses every leaf in order passes one
+  document past 100,000 characters of hrefs and titles (or its own length, when that is more). A caller that parses every leaf in order passes one
   (`ReferenceBudget`), as the token adapter does. A lazy per-leaf reader such as the editor passes none, so on such
   a document it reads the over-budget references as links where markdown-it renders text.
 

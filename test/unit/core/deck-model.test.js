@@ -166,6 +166,73 @@ test('a slide whose tables spend the deck\'s cell budget decides a later slide\'
 	}
 });
 
+test('a seeded fuzz at a small cell budget: every update agrees with a parse from nothing and with markdown-it', async () => {
+	// At 100,000 cells the budget binds only in decks too big to fuzz, so the budget here is 20 (markdown-it takes the
+	// same start from `env.tableCellBudget`), where it binds in most decks. Tables sit at the top, in quotes and in list
+	// items; edits replace, insert and delete slides, six chained updates per deck.
+	const { deckModel: fresh, deckModelStats, updateDeckModel: update } = await import('@laticent/segno-languages/markdown');
+	const { deckParser } = require('../../../lib/core/deck-model.mjs');
+	const BUDGET = 20;
+	let seed = 4353;
+	const rnd = () => {
+		seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+		return seed / 0x7fffffff;
+	};
+	const pick = (a) => a[Math.floor(rnd() * a.length)];
+	const table = () => {
+		const c = 1 + Math.floor(rnd() * 6);
+		let s = `${'|a'.repeat(c)}|\n${'|-'.repeat(c)}|\n`;
+		for (let r = Math.floor(rnd() * 5); r > 0; r--) s += `${'|x'.repeat(Math.floor(rnd() * (c + 2)))}${rnd() < 0.2 ? '' : '|'}\n`;
+		return s;
+	};
+	const block = () => pick([table, () => 'para\n', () => `> ${table().split('\n').join('\n> ')}\n`, () => `- ${table().split('\n').join('\n  ')}\n`, () => '\n', () => '# h\n'])();
+	const slide = () => {
+		let s = '';
+		for (let i = 1 + Math.floor(rnd() * 3); i > 0; i--) s += block() + (rnd() < 0.7 ? '\n' : '');
+		return s;
+	};
+	const options = { parser: deckParser(), frontMatter: null, raw: true, tableCellBudget: BUDGET };
+	const view = (m) => `${Array.from(m.blocks.tape).join()}|${Array.from(m.boundaries).join()}`;
+	const lines = (m) => {
+		const b = m.blocks;
+		const out = [];
+		for (let i = 0; i < b.length; i++) {
+			const a = i * STRIDE;
+			out.push(`${b.kinds[b.tape[a]]}${b.tape[a + 3] >= 0 ? `${b.tape[a + 3]}-${b.tape[a + 4]}` : ''}`);
+		}
+		return out.join(' ');
+	};
+	const oracleAt = (src) => {
+		const t = [];
+		md.block.parse(src, md, { tableCellBudget: BUDGET }, t);
+		return t.map((x) => `${x.type}${x.map ? x.map.join('-') : ''}`).join(' ');
+	};
+	const before = { incremental: deckModelStats.incremental, full: deckModelStats.full };
+	let capped = 0;
+	for (let d = 0; d < 600; d++) {
+		const slides = Array.from({ length: 1 + Math.floor(rnd() * 5) }, slide);
+		let src = slides.join('---\n\n');
+		let m = fresh(src, options);
+		assert.equal(lines(m), oracleAt(src), `deck ${d}: ${JSON.stringify(src)}`);
+		for (let k = 0; k < 6; k++) {
+			const j = Math.floor(rnd() * slides.length);
+			const op = rnd();
+			if (op < 0.6) slides[j] = slide();
+			else if (op < 0.8) slides.splice(j, 0, slide());
+			else if (slides.length > 1) slides.splice(j, 1);
+			const next = slides.join('---\n\n');
+			const got = update(m, next);
+			if (got.capped) capped++;
+			assert.ok(view(got) === view(fresh(next, options)) && lines(got) === oracleAt(next), `deck ${d}, edit ${k}: ${JSON.stringify(src)} => ${JSON.stringify(next)}`);
+			src = next;
+			m = got;
+		}
+	}
+	// The failing arm: the walk took both paths, the splice and the parse from nothing, and the budget ran out often.
+	assert.ok(deckModelStats.incremental - before.incremental > 300, `${deckModelStats.incremental - before.incremental} splices`);
+	assert.ok(capped > 300, `${capped} updates on a deck whose budget ran out`);
+});
+
 test('the port is of the markdown-it it is tested against', () => {
 	// block.ts and inline.ts are markdown-it 14.3.4's rules, line for line. A bump (Dependabot merges minors on its own)
 	// is a reason to diff the rule sets by hand (lib/rules_block, lib/rules_inline, lib/rules_core, lib/common), not only

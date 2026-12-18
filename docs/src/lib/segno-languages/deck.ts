@@ -148,6 +148,8 @@ interface Segment {
 	readonly memo: number;
 	/** The table rule's spending in this slide, as `BlockTape.cells` holds it (lines as written), or null for none. */
 	readonly cells: readonly number[] | null;
+	/** The empty cells this slide's tables autocompleted: the sum of `cells`' counts. */
+	readonly spent: number;
 }
 
 /**
@@ -163,6 +165,9 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 	// segment cost a detail parse of the gallery a fifth of its time: a detail parse records many).
 	const keys = side.size ? [...side.keys()].sort((a, b) => a - b) : [];
 	let k = 0;
+	// The table spending, in line order as the parse recorded it, walked once the same way: a deck of many slides with
+	// short table rows records thousands, and scanning them all per slide made a full parse quadratic.
+	let c = 0;
 	const make = (end: number, nextLine: number, closed: boolean) => {
 		let sideHere: Map<number, Side> | null = null;
 		for (; k < keys.length && keys[k] < end; k++) {
@@ -174,8 +179,12 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 		for (const f of forward) if (f >= line && (f < nextLine || !closed)) (fwd ??= []).push(f);
 		const memo = memoAt >= line && (memoAt < nextLine || !closed) ? memoAt : -1;
 		let cellsHere: number[] | null = null;
-		for (let c = 0; c < cells.length; c += 2) if (cells[c] >= line && (cells[c] < nextLine || !closed)) (cellsHere ??= []).push(cells[c], cells[c + 1]);
-		out.push({ tape, t0: tok, length: end - tok, line0: line, lines: n, bm, em, b0: line - bmBase, off0: bm[Math.min(line, lineTo) - bmBase], closed, side: sideHere, forward: fwd, memo, cells: cellsHere });
+		let spent = 0;
+		for (; c < cells.length && (cells[c] < nextLine || !closed); c += 2) {
+			(cellsHere ??= []).push(cells[c], cells[c + 1]);
+			spent += cells[c + 1];
+		}
+		out.push({ tape, t0: tok, length: end - tok, line0: line, lines: n, bm, em, b0: line - bmBase, off0: bm[Math.min(line, lineTo) - bmBase], closed, side: sideHere, forward: fwd, memo, cells: cellsHere, spent });
 		tok = end;
 		line = nextLine;
 	};
@@ -653,7 +662,7 @@ export function updateDeckModel(prev: DeckModel, next: string, span?: EditSpan):
 	// slide's spending is its own, and a deck that spends no more than the budget in all cuts none short either.
 	if (prev.capped || parsed.capAt >= 0) return full();
 	let spent = 0;
-	for (const g of segs) if (g.cells) for (let c = 1; c < g.cells.length; c += 2) spent += g.cells[c];
+	for (const g of segs) spent += g.spent;
 	if (spent > cellBudget) return full();
 	deckModelStats.incremental++;
 	deckModelStats.reparsedLines += parsedTo - restartLine;

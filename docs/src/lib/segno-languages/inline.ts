@@ -208,6 +208,7 @@ export interface InlineParserOptions {
  * plus its title's), by its index in the `refs` table. A parse spends from it as markdown-it does. Without one a
  * reference link always resolves, which differs from markdown-it only on a document whose reference links expand to
  * more than the budget; the tape holds a reference's index, never its expansion, so it cannot grow that way itself.
+ * `cost` must hold an entry for every index the `refs` table maps to.
  */
 export interface ReferenceBudget {
 	left: number;
