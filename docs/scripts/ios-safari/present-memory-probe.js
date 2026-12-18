@@ -113,10 +113,14 @@ async function latticePresentImport(title, slides) {
 		await h.until(() => h.heading(h.preview()) === `${title}.` || /Photo \d+\./.test(h.heading(h.preview())), 150000, `the preview to show "${title}"`);
 	} catch (e) {
 		// Say what the page shows instead (reported, never judged): the preview's heading and any notice the Studio raised.
-		const notices = [...document.querySelectorAll('[role="alert"], [role="status"], [role="alertdialog"], [role="dialog"]')]
+		// A toast is `[data-sonner-toast]`, not a role, so it is read by that mark too.
+		const notices = [...document.querySelectorAll('[role="alert"], [role="status"], [role="alertdialog"], [role="dialog"], [data-sonner-toast]')]
 			.map((n) => n.textContent.trim().replace(/\s+/g, ' '))
 			.filter(Boolean);
-		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		// Every input the probe's selector matches: the first is the one it fed, and a second one mounted earlier in the page
+		// would take the deck without opening it.
+		const inputs = [...document.querySelectorAll('input[type="file"][aria-hidden="true"][tabindex="-1"]')].map((el) => `${el === input ? '*' : ''}${el.accept || 'any'}@${el.closest('[data-slot],[aria-label],[id]')?.getAttribute('data-slot') || el.closest('[aria-label]')?.getAttribute('aria-label') || el.closest('[id]')?.id || '?'}`);
+		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
