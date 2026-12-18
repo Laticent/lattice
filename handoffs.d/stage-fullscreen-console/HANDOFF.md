@@ -11,10 +11,11 @@ tags:
   - pr:4016
 line: stage-fullscreen
 state: working
-updated: 2026-12-18T12:00:28Z
+checkpoint: 25% (kirk)
+updated: 2026-12-18T14:16:20Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
-waits_on: "#4296"
+waits_on: none
 unblocks: none
 ---
 
@@ -44,8 +45,8 @@ None.
 ## Next steps, in order
 1. **P1 · iOS Simulator Fill Stage suite green on this head**
    - why: the only device surface the fix can reach (#23)
-   - blocked: run 50229244223 stalled at Present opening
-   - blocked by: #4296 (sw.js cache stall), flake desk
+   - running: deciding check run 50313350413 (after #4296)
+   - if it hangs again: run ID to the flake desk
    - where: platform-suites.yml, after the flake desk's fix
    - done when: the suite is green on the pushed head
    - evidence: the run URL and its stage-end screenshot
