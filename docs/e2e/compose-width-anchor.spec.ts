@@ -195,4 +195,21 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 			)
 			.toBeLessThan(40);
 	});
+
+	test(`${tag} a tablet turning keeps the slide you are on in its place, both ways`, async ({ page }) => {
+		// The Jank Desk audit: a rotation 820→1180 at slide 31 left it 1724px above the pane; webkit-tablet's box turned
+		// moved it +3343px. Portrait to landscape and back, each a one-frame width change.
+		await page.setViewportSize({ width: 820, height: 1180 });
+		await openDeck(page, 60);
+		const before = await pick(page, 30);
+		for (const [width, height] of [
+			[1180, 820],
+			[820, 1180],
+		]) {
+			await startSampling(page, 30);
+			await page.setViewportSize({ width, height });
+			await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+			expectHeld(await stopSampling(page), before, `turned to ${width}x${height}`);
+		}
+	});
 }
