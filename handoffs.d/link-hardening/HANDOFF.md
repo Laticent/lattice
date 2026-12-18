@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-18T22:24:35Z
+updated: 2026-12-18T22:26:52Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: owner sign-off (PDF links, PowerPoint checks)
@@ -19,7 +19,9 @@ unblocks: none
 ---
 
 ## Where it stands
-Four commits on #4352, one per item (items 1 and 3 share a kernel):
+All five items on #4352; gates green.
+
+Four commits, one per item (items 1 and 3 share a kernel):
 - 7839d65e: links go only to a slide, https, mailto or tel, and show their real address;
 - a103a0ec: lint `link-text-address` and `link-refused`;
 - 5506bbcc: one safe new-tab rule for every click;
