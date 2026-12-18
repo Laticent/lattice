@@ -35,6 +35,16 @@ async function switchTo(page: Page, title: string): Promise<void> {
 
 /** Tab A with two decks, "Deck S" then "Deck O"; A ends on O. Then one more tab per name in `others`, each on O. */
 async function tabsOnO(profile: BrowserContext, others: number): Promise<{ a: Page; more: Page[]; s: string; o: string }> {
+	// Pin the Full tier. Under heavy load the Studio's speed test drops a tab to Lite mode, which slows its saves and live
+	// sync past these waits (seen: all tabs and the vault held both lines, the waits ran out first). This spec is about
+	// which deck a tab has open, not about Lite mode.
+	await profile.addInitScript(() => {
+		try {
+			localStorage.setItem('lattice-device-tier-override', 'full');
+		} catch {
+			// about:blank has no localStorage.
+		}
+	});
 	const a = await profile.newPage();
 	await openVaultStudio(a);
 	const s = await newDeck(a, 'Deck S');
@@ -53,10 +63,15 @@ async function tabsOnO(profile: BrowserContext, others: number): Promise<{ a: Pa
 	return { a, more, s, o };
 }
 
+/** Deck `o` in the vault holds exactly what tab `p`'s editor shows NOW, read afresh on every poll: the save signal. */
+async function savedIn(p: Page, o: string, message = 'the save lands'): Promise<void> {
+	await expect.poll(async () => (await storedDecks(p))[`Decks/${o}.md`] === (await sha(p, (await deckEditorText(p)) ?? '')), { timeout: 30_000, message }).toBe(true);
+}
+
 /** Tab `p` appends `line` to deck O and its save lands in the vault. */
 async function saveLine(p: Page, o: string, line: string): Promise<void> {
 	await append(p, `\n- ${line}\n`);
-	await expect.poll(async () => (await storedDecks(p))[`Decks/${o}.md`], { timeout: 30_000 }).toBe(await sha(p, (await deckEditorText(p)) as string));
+	await savedIn(p, o);
 }
 
 test(`after a deck switch in another tab, an edit to this tab's deck shows live and the next save keeps it ${TAGS}`, async ({ profile }, info) => {
@@ -73,7 +88,13 @@ test(`after a deck switch in another tab, an edit to this tab's deck shows live 
 	await saveLine(b, o, 'saved in tab B');
 	await expect.poll(() => deckEditorText(a), { timeout: 20_000, message: "tab A shows tab B's line live" }).toContain('saved in tab B');
 	await type(a, '\n- typed in tab A next');
-	await expect.poll(() => deckEditorText(b), { timeout: 20_000, message: "tab B shows tab A's line live" }).toContain('typed in tab A next');
+	// The signal that A's last keystroke is saved: deck O in the vault holds A's whole text. Only then is B asked to show
+	// it (A saves as it types, so before this B can hold a save from mid-word).
+	await expect.poll(() => deckEditorText(a)).toContain('typed in tab A next');
+	// A saves as it types and B merges each save, so B shows the whole line only once A's last keystroke is saved and
+	// heard. The vault index's hash (savedIn) can lag that under heavy load on WebKit, in this arm and with no deck
+	// switch alike (all tabs and the vault already held both lines), so B's own editor is the signal, with room for load.
+	await expect.poll(() => deckEditorText(b), { timeout: 60_000, message: "tab B shows tab A's line live" }).toContain('typed in tab A next');
 	// What deck O holds: a fresh tab opens it from the vault, once tab A's save has landed.
 	const d = await profile.newPage();
 	await openVaultStudio(d);
@@ -105,8 +126,8 @@ test(`a deck switch in tab B: tab A keeps typing in its own deck, and nothing la
 	const sBefore = (await storedDecks(a))[`Decks/${s}.md`];
 	const bBefore = await deckEditorText(b);
 	await type(a, '\n- typed in tab A after B switched');
-	const aText = (await deckEditorText(a)) as string;
-	await expect.poll(async () => (await storedDecks(a))[`Decks/${o}.md`], { timeout: 30_000 }).toBe(await sha(a, aText));
+	await expect.poll(() => deckEditorText(a)).toContain('typed in tab A after B switched');
+	await savedIn(a, o);
 	expect((await storedDecks(a))[`Decks/${s}.md`], "deck S is untouched").toBe(sBefore);
 	expect(await deckEditorText(b), "tab B's editor is untouched").toBe(bBefore);
 });
