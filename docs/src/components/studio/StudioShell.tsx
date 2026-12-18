@@ -3977,11 +3977,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			else {
 				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
 				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
+				// A save of it meanwhile is refused by the shelf's guard. Shown only if the editor still belongs to `next`:
+				// `sourceOwnerRef` moves the moment another deck opens (an Undo of this delete, a pick), while `deckIdRef`
+				// moves only when that switch renders. A wait that settled in between put this deck's text under the deck
+				// the Undo brought back, and the next keystroke saved it over that deck (#4318).
 				setSource('', LOAD);
 				void decksReady()
 					.then(() => {
-						if (deckIdRef.current === next.id) show();
+						if (sourceOwnerRef.current === next.id && deckIdRef.current === next.id) show();
 					})
 					.catch(() => {});
 			}
