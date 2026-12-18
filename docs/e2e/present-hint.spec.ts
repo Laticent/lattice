@@ -1,11 +1,11 @@
-import { ACTION_DURATION } from '../src/lib/notify';
+import { HINT_DWELL_MS, HINT_FADE_MS } from '../src/components/studio/present/use-present-hint';
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // PRESENT'S FIRST-RUN GESTURE CUE leaves on its own and stays out of tests (owner, 2026-12-18: "this … swipe pill
 // should disappear after a few seconds and like toast we should be able to disable it during testing").
-//   · It fades after ACTION_DURATION (a toast with a button's dwell) and after the first navigation.
+//   · It fades in, stays HINT_DWELL_MS (5 s, reading time) once on screen, fades out, and leaves on the first navigation.
 //   · It obeys the toast switch (lib/notify.ts `noticesRecorded`): under the suite's storage pin it never draws.
 // The unit file (present-hint.test.tsx) pins the seen flag; this pins the real overlay in a real browser.
 // Failing arm (desktop, run 2026-12-18 against main's PresentOverlay): the dwell test fails (the cue waits for its X)
@@ -43,7 +43,7 @@ async function present(page: import('@playwright/test').Page) {
 test.describe('with notices drawn', () => {
 	test.use({ storageState: RENDER_NOTICES });
 
-	test('@crosswidth @webkit-phone @webkit-tablet @gecko the cue leaves on its own after a toast\'s dwell', async ({ page }, testInfo) => {
+	test('@crosswidth @webkit-phone @webkit-tablet @gecko the cue leaves on its own after its dwell', async ({ page }, testInfo) => {
 		await page.clock.install();
 		await gotoStudio(page);
 		if (!phone(page)) await setEditorContent(page, deck);
@@ -58,13 +58,13 @@ test.describe('with notices drawn', () => {
 		const slide = page.locator('[aria-label="Presented slide"]').first();
 		const before = await slide.boundingBox();
 		// The cue's timers started on the commit that drew it, at most `frames` frames ago.
-		await page.clock.runFor(ACTION_DURATION - 200 - frames * FRAME_MS);
+		await page.clock.runFor(HINT_DWELL_MS - 200 - frames * FRAME_MS);
 		await expect(tip(page), 'still up short of the dwell').toBeVisible();
-		// Past the dwell and its 300 ms fade. React commits the unmount on a task the fake clock does not own, so step
+		// Past the dwell and its fade. React commits the unmount on a task the fake clock does not own, so step
 		// frames until it lands, a few at most.
-		await page.clock.runFor(500);
+		await page.clock.runFor(HINT_FADE_MS + 300);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
-		expect(after, 'gone after the dwell and its 300 ms fade').toBeLessThan(30);
+		expect(after, 'gone after the dwell and its fade').toBeLessThan(30);
 		// Its band stays for the rest of the open, so the slide does not jump when it leaves (it moved 24 px at 390).
 		expect(await slide.boundingBox(), 'the slide holds still as the cue leaves').toEqual(before);
 		// A timeout hides it; it does not mark it seen (only the X or a navigation does).
@@ -136,10 +136,54 @@ test.describe('immersive, with notices drawn', () => {
 		const hid = await stepFramesUntil(page, shown, 400, 4);
 		expect(hid, 'the tip appeared once the chrome hid').toBeLessThan(400);
 		await page.screenshot({ path: test.info().outputPath('present-hint-immersive.png') });
-		await page.clock.runFor(ACTION_DURATION - 500);
+		await page.clock.runFor(HINT_DWELL_MS - 500);
 		expect(await shown(), 'still up 0.5 s short of a full dwell after it appeared').toBe(true);
 		await page.clock.runFor(1000);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
 		expect(after, 'gone after its dwell').toBeLessThan(30);
 	});
 });
+
+// THE FADES RUN (owner, 2026-12-18, on an iPhone: "it dispenses cold. No fade out?"). Read from the engine through the Web
+// Animations API, not by sampling opacity on frames: opening Present keeps the main thread busy, so a frame sampler under
+// load saw 0, 0, 0, 1 while the compositor may well have drawn the fade (#32: assert on the work, not on timing). The
+// tip must carry a real opacity fade-in when it appears and an opacity fade-out when it leaves, and keep both under
+// prefers-reduced-motion, where a dissolve is the change iOS keeps (the old class cut it to nothing there). Failing arm:
+// on e8e3f7d there is no fade-in at all, and under reduced motion no fade-out either.
+for (const reduced of [false, true]) {
+	test.describe(`fades${reduced ? ' under reduced motion' : ''}`, () => {
+		test.use({ storageState: RENDER_NOTICES, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+		test(`@webkit-phone @crosswidth the tip fades in and fades out${reduced ? ', with Reduce Motion on' : ''}`, async ({ page }) => {
+			await gotoStudio(page);
+			if (!phone(page)) await setEditorContent(page, deck);
+			// Record the opacity animations the engine runs on the tip, from before Present opens.
+			await page.evaluate(() => {
+				type Fade = { kind: string; ms: number };
+				const w = window as unknown as { __tipFades: { into: Fade[]; out: Fade[] } };
+				w.__tipFades = { into: [], out: [] };
+				const read = (el: Element): Fade[] =>
+					el.getAnimations().flatMap((a) => {
+						const keys = (a.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+						const prop = (a as CSSTransition).transitionProperty;
+						const fades = prop === 'opacity' || keys.some((k) => 'opacity' in k);
+						return fades ? [{ kind: a.constructor.name, ms: Number(a.effect?.getTiming().duration) || 0 }] : [];
+					});
+				const f = () => {
+					const span = document.querySelector('[data-smoke="tip"]');
+					const row = document.querySelector('[data-present-hint]') as HTMLElement | null;
+					if (span && !w.__tipFades.into.length) w.__tipFades.into = read(span);
+					if (row?.dataset.presentHint === 'leaving' && !w.__tipFades.out.length) w.__tipFades.out = read(row);
+					requestAnimationFrame(f);
+				};
+				requestAnimationFrame(f);
+			});
+			await presentButton(page).click();
+			await expect(tip(page)).toBeVisible();
+			// The dwell plus the fade, on the real clock: wait for the signal (unmounted), not a duration.
+			await expect(tip(page)).toHaveCount(0, { timeout: HINT_DWELL_MS + HINT_FADE_MS + 5000 });
+			const fades = await page.evaluate(() => (window as unknown as { __tipFades: unknown }).__tipFades) as { into: { kind: string; ms: number }[]; out: { kind: string; ms: number }[] };
+			expect(fades.into, 'an opacity fade-in as the tip appears').toContainEqual({ kind: 'CSSAnimation', ms: 300 });
+			expect(fades.out, 'an opacity fade-out as the tip leaves').toContainEqual({ kind: 'CSSTransition', ms: HINT_FADE_MS });
+		});
+	});
+}

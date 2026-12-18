@@ -1,10 +1,17 @@
 import * as React from 'react';
-import { ACTION_DURATION, noticesRecorded } from '@/lib/notify';
+import { noticesRecorded } from '@/lib/notify';
 
 /** The seen flag: written only when the reader dismisses the tip or navigates. */
 export const PRESENT_HINT_KEY = 'lattice-present-hint';
-/** The tip's fade out, matched to its `duration-300` class in PresentOverlay. */
-export const HINT_FADE_MS = 300;
+/**
+ * How long the tip stays once it is on screen: 5 s. Reading time, not a toast's dwell (owner, 2026-12-18: "5 seconds
+ * or whatever the science says"). Adults read about 238 words a minute (Brysbaert 2019, a meta-analysis of 190 studies);
+ * at a slower 200, the longest wording (11 words, "Swipe or use ← → to move · controls reveal as you go") takes 3.3 s,
+ * plus about 1 s to notice something new appeared: 4.3 s, rounded up to 5 s.
+ */
+export const HINT_DWELL_MS = 5000;
+/** The tip's fade out, matched to its `duration-500` class in PresentOverlay: long enough to read as leaving, not cut. */
+export const HINT_FADE_MS = 500;
 
 /**
  * The tip row's visibility: gone while it fades; in immersive, up only while the floating chrome is away (the tip
@@ -19,9 +26,9 @@ export function hintFadeClass(leaving: boolean, immersive: boolean, chromeHidden
  * Present's first-run gesture tip ("Swipe or use ← → to move · controls reveal as you go"): teach the bloom and the
  * gestures, then get out of the way.
  *
- * It leaves on its own after `ACTION_DURATION` (6 s), the dwell of a toast that carries a button: this pill is one too
- * (its X), and the owner asked for it to go "after a few seconds … like toast" (2026-12-18). It fades over
- * `HINT_FADE_MS`, then unmounts.
+ * It fades in, stays `HINT_DWELL_MS` (5 s) once it is on screen, then fades out over `HINT_FADE_MS` and unmounts (owner,
+ * 2026-12-18: "fade in so it gets noticed, fade out so it goes away quietly"). The fades are opacity only, so they stay
+ * under Reduce Motion, where a dissolve is the motion iOS keeps; cutting them there made the tip vanish cold.
  *
  * A timeout HIDES it and writes nothing. Only the X or a navigation (`dismissHint`) writes the seen flag, so "seen"
  * still means seen (#1301 review: the first auto-fade wrote the flag when the tip APPEARED, so a reader who looked away
@@ -80,7 +87,7 @@ export function usePresentHint(open: boolean): {
 	React.useEffect(() => stop, [stop]);
 	React.useEffect(() => {
 		if (!showHint || !visible || timers.current.length) return;
-		timers.current = [window.setTimeout(() => setHintLeaving(true), ACTION_DURATION), window.setTimeout(() => setShowHint(false), ACTION_DURATION + HINT_FADE_MS)];
+		timers.current = [window.setTimeout(() => setHintLeaving(true), HINT_DWELL_MS), window.setTimeout(() => setShowHint(false), HINT_DWELL_MS + HINT_FADE_MS)];
 	}, [showHint, visible]);
 	const dismissHint = React.useCallback(() => {
 		setShowHint(false);
