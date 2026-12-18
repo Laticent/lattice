@@ -160,8 +160,9 @@ test('the core and its adapters ship in Cabina as they are: no name, rule number
   const { LEAKS } = await import(path.join(ROOT, 'tools', 'build-command-center-kit.mjs'));
   const found = [];
   for (const dir of ['core', 'adapters']) {
-    for (const name of fs.readdirSync(path.join(ROOT, 'tools', 'cabina', dir))) {
+    for (const name of fs.readdirSync(path.join(ROOT, 'tools', 'cabina', dir), { recursive: true })) {
       const rel = `tools/cabina/${dir}/${name}`;
+      if (fs.statSync(path.join(ROOT, rel)).isDirectory()) continue;
       fs.readFileSync(path.join(ROOT, rel), 'utf8')
         .split('\n')
         .forEach((line, i) => {

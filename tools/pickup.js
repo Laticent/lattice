@@ -24,7 +24,7 @@ function continuationCard(body) {
 
 /** The first action, from the baton verdict and the comment. Pure. */
 function firstAction({ branch, verdict, exists, open, pr, parsed, comment, moved }) {
-  if (!exists) return `a new line of work: branch from main, push, open a draft PR (engineering/workflow/relay.md §Relay rule 6)`;
+  if (!exists) return `a new line of work: branch from main, push, open a draft PR (engineering/roles/worker.md, the checkpoint row)`;
   if (!open) return `${branch} has no open PR: open a draft before any work (§Relay rule 6)`;
   if (verdict.state === 'held') return `stop: ${verdict.holder || 'another session'} holds the baton. Read the comment above; only its release or the owner's "take over" frees it (§Relay rule 3)`;
   const take = verdict.state === 'free' ? `npm run baton -- take ${branch}, then ` : '';
@@ -73,6 +73,7 @@ function pickup({ branch, pr = null, api = relay.ghApi, git = null, env = proces
     out.push(`LIVING none on PR #${n}`);
   }
   out.push('', `FIRST ${firstAction({ branch, verdict, exists, open, pr: n, parsed, comment, moved })}`);
+  out.push('CARD engineering/roles/worker.md: each step to the merge and the rule that binds it');
   return out.join('\n');
 }
 
