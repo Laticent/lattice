@@ -210,6 +210,11 @@ const PENDING_KEY = 'lattice-live-pending';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
  *  keeps both (checker round 3, finding 4). */
 const awayKey = (m: { name: string; color: LiveColor }) => `${m.color}|${m.name}`;
+/** Host: what a reload must keep to bring everyone back: the rejoin tokens, and the succession's term and chain. */
+const reloadKey = (session: Session): string => {
+	const succ = session.succession();
+	return JSON.stringify([session.exportTokens(), succ?.top, succ?.chain.length, succ?.issued]);
+};
 /** sessionStorage: every chat-id prefix this tab has used in a room, so "mine" survives a reload. */
 const MY_SIDS_KEY = 'lattice-live-sids';
 const sidOf = (id: string) => id.split(':')[0] ?? '';
@@ -840,6 +845,8 @@ export class LiveController {
 	private chat: ChatLine[] = [];
 	/** The last sealed host blob, so an unload can write the save without waiting on WebCrypto. */
 	private lastSealed: { room: string; sealed: string } | null = null;
+	/** Host: `reloadKey` at the last save it started, so a change to it is sealed at once. */
+	private keptKey = '';
 	/** The lobby could not read the link at all (cut off, mistyped) — not a network failure. */
 	private badLink = false;
 	/** A teardown is running: stage changes it causes are not news (checker round 2, finding 2). */
@@ -1141,13 +1148,22 @@ export class LiveController {
 							this.away.delete(awayKey(m));
 						} else this.sys(`${m.name} joined${m.role === 'view' ? ' · can view' : ''}`);
 					}
-					// Someone left or was removed: the host saves now, not a second later, so a reload
-					// right after a removal cannot bring back the token it revoked (red-team round 2).
-					// If that save fails, drop the old one: a stale save would bring a revoked token back.
-					if (s.isHost && [...before.keys()].some((id) => !s.members.some((x) => x.id === id)))
-						void this.saveHost().then((ok) => {
-							if (!ok) clearHostSave();
-						});
+					// What a reload needs to keep everyone changed: the host saves now, not a second later.
+					// Someone left or was removed: a reload right after cannot bring back the token it revoked
+					// (red-team round 2); if that save fails, drop the old one, since a stale save would bring a
+					// revoked token back. Someone was admitted, or the heir's cert moved the term: a reload right
+					// after must keep their token, or they knock again, and the term, or the next heir's cert
+					// falls below one already issued and is refused. A `pagehide` writes only the last sealed save.
+					if (s.isHost) {
+						const left = [...before.keys()].some((id) => !s.members.some((x) => x.id === id));
+						const kept = reloadKey(session);
+						if (left || kept !== this.keptKey) {
+							this.keptKey = kept;
+							void this.saveHost().then((ok) => {
+								if (!ok && left) clearHostSave();
+							});
+						}
+					}
 					for (const [id, m] of before) {
 						if (s.members.some((x) => x.id === id) || id === s.selfId) continue;
 						this.typingAt.delete(id);
@@ -1318,6 +1334,7 @@ export class LiveController {
 		this.cmts.clear();
 		this.cmtQueue = [];
 		this.lastSealed = null;
+		this.keptKey = '';
 		for (const a of this.away.values()) clearTimeout(a.timer);
 		this.away.clear();
 		this.byes.clear();
@@ -1766,7 +1783,7 @@ export class LiveController {
 		const s = r?.session.getState();
 		// FIRST: leaving the bound deck ends (host) or leaves (guest). It must run before the
 		// Studio → Y push below, or the deck switched TO is pushed into everyone's document
-		// (red-team finding 6). The shell asked first (`mayLeaveDeck`).
+		// (red-team finding 6). The shell asked first (`leaveQuestion`).
 		if (r && s && this.bound && this.boundDeck !== null && this.boundDeck !== deps.deckId) {
 			this.host.notify(s.isHost ? 'You switched decks, so the live session ended.' : 'You switched decks, so you left the live session.');
 			this.prevSource = deps.source;
@@ -1945,19 +1962,25 @@ export class LiveController {
 	}
 
 	// ── what the Studio reads ───────────────────────────────────────────────
-	/** True when leaving the current deck is fine, after asking if it would end or leave a session.
-	 *  A yes ends (host) or leaves (guest) RIGHT HERE, before the caller touches the editor: a caller
-	 *  that resets the document first would otherwise push that reset into everyone's copy
-	 *  (checker round 2, finding 1). */
-	mayLeaveDeck(): boolean {
+	/** What leaving the current deck would cost, as the Studio asks it, or null when no session is live. The Studio asks in
+	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
+	 *  browser's OK box, and calls `leaveNow` on a yes. */
+	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
 		const s = this.rt?.session.getState();
-		if (!this.bound || !s || s.stage !== 'live') return true;
+		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
-		const ok = window.confirm(s.isHost ? (others > 0 ? `End the live session for ${others === 1 ? 'the other person' : `the ${others} other people`}?` : 'End the live session?') : 'Leave the live session?');
-		if (!ok) return false;
+		if (!s.isHost) return { title: 'Leave the live session?', body: 'Your copy of the deck stays as it is.', verb: 'Leave session' };
+		const who = others === 1 ? 'the other person' : `the ${others} other people`;
+		return { title: others > 0 ? `End the live session for ${who}?` : 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' };
+	}
+
+	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
+	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
+	leaveNow(): void {
+		const s = this.rt?.session.getState();
+		if (!this.bound || !s || s.stage !== 'live') return;
 		this.teardown(s.isHost ? 'end' : 'leave');
 		this.host.notify(s.isHost ? 'Live session ended. The deck stays as it is.' : 'You left the live session. Your copy of the deck stays.');
-		return true;
 	}
 
 	/** Hosting others: worth a browser prompt before the tab goes. */
@@ -2303,7 +2326,7 @@ export class LiveController {
 	private sendPointer(p: { slide: number; x: number; y: number; click?: boolean } | null) {
 		const s = this.rt?.session.getState();
 		// A pointer names its slide, so a person who hides their slide sends none (it would say where they are).
-		if (!s || s.stage !== 'live' || !this.share.pointer || !this.share.slide) return;
+		if (s?.stage !== 'live' || !this.share.pointer || !this.share.slide) return;
 		if (!p) {
 			this.pointerNext = null;
 			if (this.pointerLater) clearTimeout(this.pointerLater);

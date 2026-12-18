@@ -693,3 +693,27 @@ owe nothing here. See
 - **To check by hand:** `cd docs && node -p "require('module').createRequire(require.resolve('vitest/package.json')).resolve('jsdom/lib/generated/idl/utils.js')"`
   prints a path under the ROOT `node_modules`: the trap is still there, and only the patch keeps it shut.
 - **Found:** 2026-12-13, upgrading the docs to vitest 5.1.2.
+
+## docs-test passes every file, then fails on "EnvironmentTeardownError: Cannot load … after the environment was torn down"
+
+- **Symptom:** every docs test file passes, then the run fails on one unhandled rejection: `Cannot load
+  '<module>' imported from <importer> after the environment was torn down`, blamed on the file that was running
+  (run 49179197683: `assess-kernel.js` from `coach-core.ts`, blamed on
+  `studio.catalog-after-first-slide.test.tsx`, which ejected #4153 from the merge queue).
+- **Cause:** a lazy `import()` the test started but never waited for. At the end of a file, vitest's worker
+  (`execute` in `vitest/dist/chunks/init.*.js`) awaits the RPC calls pending at that moment (`rpcDone()`), then
+  rejects every call still pending. A module fetch sent in that gap is rejected, and vitest names it a teardown
+  error. The Studio starts many such imports once its first slide shows (`first-slide.ts`): the editors' warm-up,
+  the Coach assessment (400 ms), the Compose lint pass (1 s), the panel warm-ups. A test that opens the gate starts
+  them all. The gap is a few event-loop turns wide, so it fails rarely, and only on a loaded runner.
+- **Fix:** wait for the work you start, then drain the rest: a signal for what the test needs (the Coach stamps
+  `data-assessed-chars` on `[data-studio-root]`), then `unmount()` (it cancels the timers not yet fired), then
+  `await vi.dynamicImportSettled()`, which waits until no module is still loading. Never
+  `dangerouslyIgnoreUnhandledErrors` or an `onUnhandledError` filter.
+  Every file now does that last step itself: `docs/vitest.setup.ts` drains in an `afterAll`, so a
+  file can no longer end mid-import. A test still waits for its own signal.
+- **To check by hand:** product code's `console` output is not shown in these runs; log with
+  `process.getBuiltinModule('fs').appendFileSync(…)`. An arm that holds an import must use Node's
+  `timers.setTimeout`, because jsdom's timers stop at teardown. A fixed delay rarely hits the gap: show the leak
+  as "the test ended before the held import landed" instead.
+- **Found:** 2026-12-14, #4168; shared drain added the same day.

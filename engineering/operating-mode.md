@@ -133,16 +133,20 @@ seen the options first.)*
    (its one merge question). I approve every merge with `merge #N` (typed, or picked), and it
    covers the head it was given on: a push after it needs a fresh ask. **Squash-merge** by default.
    Full procedure: `workflow/merging.md` §Merging.
-   *Scope: work you or I authored.* Three machine-generated PR classes
+   *Scope: work you or I authored.* Four machine-generated PR classes
    auto-merge themselves through the queue — the backlog mirror
    (`sync-backlog.yml`, a generated view of issues), the release (`release.yml`,
-   where **the dispatch is the authorization**), and the
+   where **the dispatch is the authorization**), the
    **nightly golden bless** (`golden-bless.yml`, per golden; a golden that adds,
    removes or resizes a page its source's slide count does not explain is held until
    the owner dispatches `bless_held` —
-   `engineering/decisions/2026-11-16-blessing-invariants-attribution.md`).
-   None is license to auto-merge anything you wrote. **Dependabot PRs do not auto-merge**: they
-   go through the owner's merge question and arm-batch like any other PR (owner, 2026-12-04, #3810).
+   `engineering/decisions/2026-11-16-blessing-invariants-attribution.md`), and the
+   **Dependabot PRs the dependency policy names**.
+   None is license to auto-merge anything you wrote. **Dependabot PRs auto-merge only as that
+   policy says** (owner, 2026-12-14): `dependabot-arm.yml` arms security fixes and the
+   patch group on green, and the minor group once the deps desk labels it `deps:reviewed`; the
+   `reviewed` group and planned majors go through the owner's merge question like any other PR
+   (`engineering/workflow/automation.md` § Dependency updates).
 
 Rules 6–7 deliberately override the harness defaults (which hold off on PR
 creation and ask before watching). `doneMeansMerged` in `.claude/settings.json`

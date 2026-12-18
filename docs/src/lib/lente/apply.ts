@@ -24,7 +24,8 @@
 //   · ANCHORS. A host that keeps marks by position (comments by slide number) hands their units' ids in `anchors`; the
 //     receipts say how many each op moved or orphaned, and the result gives each anchor's id, or null when its unit went.
 
-import { type DocUnit, type LensId, normalizeUnit, type SlideId, type UnitSpan } from './doc.js';
+import type { DocUnit, LensId, SlideId, UnitSpan } from './doc.js';
+import { normalizeUnit } from './normalize.js';
 
 /** How an op names a unit (spine §3). A number is 1-based among the units. */
 export type Address = { slide: SlideId } | { fingerprint: string; ordinal?: number } | { number: number };

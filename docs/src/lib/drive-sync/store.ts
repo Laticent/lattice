@@ -35,10 +35,14 @@ export type SyncState = {
 	heads: Record<string, string>;
 	/** Drive-only deck tombstones (`.lattice/deleted/<id>.json`): deck id → file id. */
 	tombs: Record<string, string>;
+	/** The tombstones this device uploaded: deck id → file id. Its own come back through the changes feed and are skipped. */
+	ownTombs?: Record<string, string>;
 	/** Files over the big-media threshold that stay in Drive until opened (§6.3): path → what Drive holds. */
 	remote: Record<string, { id: string; sha: string; bytes: number }>;
 	/** Paths the journal named that are not on Drive yet. Kept, so trimming the journal loses none. */
 	dirty: string[];
+	/** The recovery point (S6c): every edit this browser saved before this time (the engine's clock) is in Drive. */
+	savedAt?: number;
 };
 
 export const emptyState = (account: string): SyncState => ({ v: 1, account, root: null, token: null, seq: 0, files: {}, folders: {}, heads: {}, tombs: {}, remote: {}, dirty: [] });

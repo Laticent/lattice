@@ -10,9 +10,10 @@
  *   tap 2  hands the PDF over (Web Share where it takes files, else a tab); this records the URL instead of leaving
  *          the page, and reads it back: a PDF with one page per slide
  *
- * Desktop Chromium keeps the print dialog (print-waits-for-measuring.spec.ts drives that route); the tags keep this spec
- * off the desktop project. Run there untagged, it fails: the print frame calls print() and no "Open PDF to print" arms.
+ * Desktop Chromium builds the same PDF and opens it in one tap (print-preview-documents.spec.ts drives that route); the
+ * tags keep this spec off the desktop project, where no "Open PDF to print" arms.
  */
+import { PDFDocument } from 'pdf-lib';
 import { expect, gotoStudio, SHARE_EXPORTS, test, typeDeck } from './studio-fixture';
 
 test.describe.configure({ timeout: 240_000 });
@@ -33,7 +34,7 @@ theme: indaco
 ## Three.
 `;
 
-test('Print builds a PDF and opens it in two taps, never calling print() @gecko @webkit-phone', async ({ page }) => {
+test('Print builds a PDF and opens it in two taps, never calling print() @gecko @webkit-phone @journey-8', async ({ page }) => {
 	await page.addInitScript(() => {
 		const top = window.top as unknown as { __printCalls?: number; __opened?: string[] };
 		// Any frame's print() is the route this test rules out: count it rather than open a dialog.
@@ -66,10 +67,14 @@ test('Print builds a PDF and opens it in two taps, never calling print() @gecko 
 	await expect.poll(() => page.evaluate(() => ((window as unknown as { __opened?: string[] }).__opened ?? []).length), { timeout: 30_000 }).toBe(1);
 	const pdf = await page.evaluate(async () => {
 		const url = (window as unknown as { __opened: string[] }).__opened[0];
-		const text = new TextDecoder('latin1').decode(new Uint8Array(await (await fetch(url)).arrayBuffer()));
-		return { url: url.split(':')[0], head: text.slice(0, 5), pages: (text.match(/\/Type\s*\/Page(?![s\w])/g) || []).length };
+		const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+		let bin = '';
+		for (const b of bytes) bin += String.fromCharCode(b);
+		return { url: url.split(':')[0], b64: btoa(bin) };
 	});
-	expect(pdf.head).toBe('%PDF-');
-	expect(pdf.pages, 'one page per slide').toBe(3);
+	// Read as a PDF, not by searching its bytes: the writer packs its page objects into compressed object streams.
+	const bytes = Buffer.from(pdf.b64, 'base64');
+	expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+	expect((await PDFDocument.load(bytes)).getPageCount(), 'one page per slide').toBe(3);
 	expect(await page.evaluate(() => (window as unknown as { __printCalls?: number }).__printCalls ?? 0), 'still no print()').toBe(0);
 });

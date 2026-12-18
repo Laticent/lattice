@@ -27,14 +27,15 @@ import { payloadFold } from './editor-payload-fold';
 import { editorTheme, studioHighlight } from './editor-theme';
 import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
+import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
 import { loadTitleWriter } from './title-writer';
 import { tourChromeMargin } from './tour-chrome';
 
-// The ink tooltip's `hideOn` (lint-tooltip-keep.ts), set when the thin-card module loads. It lives in that lazy chunk because
-// only a thin-card tooltip is ever kept, and none exists before the module has loaded; until then CodeMirror's rule applies.
-let keepInkTooltip: ((tr: Transaction, from: number, to: number) => boolean | null) | null = null;
+// The lint tooltip's `hideOn` (lint-tooltip-keep.ts): which cards survive a lint pass that changes nothing. Loaded with the
+// editor, not with the thin-card chunk: the title card (title-missing) needs it on every deck, since a pass that closed it
+// mid-typing would write half a title.
 
 
 
@@ -891,7 +892,6 @@ export const Editor = React.forwardRef<EditorHandle, {
 						const fix = await import('./thin-card-fix').catch(() => null);
 						if (stale()) return NEVER_LINT;
 						if (fix) {
-							keepInkTooltip = fix.keepTooltipOnSameDiagnostics;
 							const text = docString(view.state.doc);
 							fix.attachInkFixes(
 								thin,
@@ -913,7 +913,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					}
 					// Every card's fix fires once, however it is pressed (lib/fire-once.js).
 					return onceDiagnostics(measured.length ? diags.concat(measured).sort((x, y) => x.from - y.from || x.to - y.to) : diags);
-				}, { hideOn: (tr, from, to) => keepInkTooltip?.(tr, from, to) ?? null, needsRefresh: wantsRelint })
+				}, { hideOn: keepTooltipOnSameDiagnostics, needsRefresh: wantsRelint })
 			: makeLinter(known, reportLint);
 	};
 

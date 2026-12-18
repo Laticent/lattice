@@ -273,6 +273,83 @@ describe('hub — basics', () => {
 		expect(hub.get().unitIndex).toBe(2);
 		expect(hub.outline()!.source.slice(hub.outline()!.units[2].start).startsWith('# Four')).toBe(true);
 	});
+
+	// Lente decides where a reader lands when its slide goes (the state machine note §10.3); the hub applies it.
+	// The cut takes out one separator, so the slide that opened at it (Four, index 3) is the one removed: this outliner
+	// keeps the first id of a cut run. The span is the editor's own account, so no text diff is involved.
+	const CUT = DECK.replace('# Three\n\n---\n\n', '');
+	const cutAt = DECK.indexOf('---\n\n# Three') + 4;
+	const span = { from: cutAt, toA: cutAt + '\n# Three\n\n---\n'.length, toB: cutAt };
+	const opened = (outliner = OUTLINER) => {
+		const hub = createFocusHub({ outliner, scheduler: manualScheduler() });
+		hub.update(DECK);
+		return { hub, ids: hub.outline()!.units.map((u) => u.id) };
+	};
+	it('a deleted slide lands where the host says (`land`), not where the position falls', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell', land: ids[0] });
+		expect(hub.outline()!.units.map((u) => u.id)).not.toContain(ids[3]);
+		expect(hub.get().unit).toBe(ids[0]);
+		expect(hub.get().unitIndex).toBe(0);
+		expect(hub.get().part).toBe(0);
+	});
+	it('FAILING ARM: with no landing, the same delete falls to the slide now at the old position', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell' });
+		expect(hub.get().unit).toBe(ids[2]);
+	});
+	it('a landing the outline carries counts too, and the call\'s own wins over it', () => {
+		let carry: UnitId | undefined;
+		const outliner: typeof OUTLINER = {
+			update(prev, text, o) {
+				const next = OUTLINER.update(prev, text, o);
+				return next === prev || carry === undefined ? next : { ...next, land: carry };
+			},
+		};
+		const { hub, ids } = opened(outliner);
+		hub.go('rail', { unitIndex: 3 });
+		carry = ids[0];
+		hub.update(CUT, { span, by: 'shell' });
+		expect(hub.get().unit).toBe(ids[0]);
+		carry = undefined;
+		hub.update(DECK);
+		const back = hub.outline()!.units.map((u) => u.id);
+		hub.go('rail', { unitIndex: 3 });
+		carry = back[0];
+		hub.update(CUT, { span, by: 'shell', land: back[1] });
+		expect(hub.get().unit).toBe(back[1]);
+	});
+	it('a caret inside the deleted text moves to the landing slide\'s top', () => {
+		const { hub, ids } = opened();
+		const four = DECK.indexOf('# Four');
+		hub.report('markdown', { head: four + 3 });
+		expect(hub.get().unit).toBe(ids[3]);
+		hub.update(DECK.slice(0, four - 1), { span: { from: four - 1, toA: DECK.length, toB: four - 1 }, by: 'markdown', land: ids[1] });
+		expect(hub.get().unit).toBe(ids[1]);
+		expect(hub.get().head).toBe(hub.outline()!.units[1].start);
+	});
+	it('a caret whose text survived stays with it, whatever the landing says', () => {
+		const { hub, ids } = opened();
+		hub.report('markdown', { head: DECK.indexOf('# Four') + 3 });
+		hub.update(CUT, { span, by: 'markdown', land: ids[1] });
+		expect(hub.outline()!.units.map((u) => u.id)).not.toContain(ids[3]);
+		expect(hub.get().unit).toBe(ids[2]);
+		expect(hub.outline()!.source.slice(hub.get().head!).startsWith('our')).toBe(true);
+	});
+	it('a landing id the outline does not hold falls back to the position', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell', land: 'gone' });
+		expect(hub.get().unit).toBe(ids[2]);
+	});
+	it('a landing never moves a reader whose slide survived', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 1 });
+		hub.update(CUT, { span, by: 'shell', land: ids[0] });
+		expect(hub.get().unit).toBe(ids[1]);
+	});
 });
 
 // ── The model: an editor, a rail and a preview, driven at random ───────────────

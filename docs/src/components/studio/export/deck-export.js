@@ -67,10 +67,11 @@ import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
-import { buildSrcdoc, handoutRegions, nUpCells } from '../../../playground/deck-preview.js';
+import { buildSrcdoc, nUpCells } from '../../../playground/deck-preview.js';
 import { embedComponentsInMarkdown } from '../../../playground/layout-core.generated.js';
 import { addPageStickyNotes } from '../../../playground/pdf-sticky-notes.js';
 import { downloadBlob } from '../download.js';
+import { handoutPrintSheet } from './handout-sheet.mjs';
 import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
@@ -580,6 +581,20 @@ function withTimeout(p, ms) {
 	return Promise.race([Promise.resolve(p), new Promise((res) => setTimeout(res, ms))]);
 }
 
+/** How long a capture frame may take to get its document written before the export fails (`createCaptureFrame`). A
+ *  phone on a cold link took 26 s end to end for a whole PDF (run 49453303551), so a minute is room, not a hang. */
+const CAPTURE_OPEN_BUDGET_MS = 60000;
+
+/** True once the capture frame holds the deck's document: written, with its slide root parsed. Before that it is the
+ *  frame's initial blank page, or the capture shell before the deck is written into it. */
+function captureWritten(frame) {
+	try {
+		return !!frame.contentDocument?.querySelector('.lattice');
+	} catch {
+		return false;
+	}
+}
+
 // DESTRUCTURED BY NAME, and every asset URL a rendered slide can need has to be
 // listed here. `createCaptureFrame(render)` is handed the whole `DeckRender`, so a
 // field this list omits is dropped SILENTLY — `buildSrcdoc` defaults each URL to
@@ -612,6 +627,17 @@ function openCaptureDocument(frame, doc, host, runtimeUrl) {
 		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
 		host.appendChild(frame);
 	});
+}
+
+/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `CAPTURE_OPEN_BUDGET_MS`,
+ *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
+async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
+	let opened = false;
+	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
+	const ready = () => opened || captureWritten(frame);
+	await withTimeout(open, 10000);
+	if (!ready()) await withTimeout(open, CAPTURE_OPEN_BUDGET_MS - 10000);
+	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
 }
 
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
@@ -678,7 +704,11 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		await withTimeout(openCaptureDocument(frame, frameDoc, host, runtimeUrl), 10000);
+		// The one exception is the OPEN itself. A document still loading its subresources at 10 s is written and safe to
+		// go on with; a frame whose document has not been WRITTEN yet (the capture shell still on the wire, as on an iPhone
+		// on a slow link) holds no slides, and going on exported "Nothing to export yet" (run 49457859984). So past the
+		// first budget, keep waiting while nothing is written, and fail with the real reason if nothing ever is.
+		await openCaptureDocumentWritten(frame, frameDoc, host, runtimeUrl);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('Could not prepare the export render.');
@@ -2133,9 +2163,8 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 // sheet — the DOM-free half, so a paper/orientation change re-runs only this (no
 // re-rasterize). `opts.sheet` = { pageW, pageH, fit } in px @96dpi; `opts.pageFormat`
 // matches how `images` were encoded; `opts.nup` (1|2|4) packs multiple slides per sheet
-// in a grid (default 1 → one fit+centered slide per page); `opts.handout` (with
-// `opts.notes` — one string per slide) prints the speaker-notes handout instead (slide on
-// top, its notes below, one slide per page). Annotations (comment sticky notes) are
+// in a grid (default 1 → one fit+centered slide per page). The handout has its own writer
+// (`buildHandoutPdf`). Annotations (comment sticky notes) are
 // intentionally OUT of scope here — the Print drawer never carries them; the color-PDF/
 // legacy lanes own that path.
 export async function assembleSheetPdf(images, geom, name, meta, opts) {
@@ -2143,19 +2172,14 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 	const sheet = opts?.sheet;
 	if (!sheet) throw new Error('assembleSheetPdf needs opts.sheet ({ pageW, pageH, fit }).');
 	const onStatus = opts?.onStatus;
-	const handout = !!opts?.handout;
-	// Handout is always one slide + its notes per page; N-up (grid) is otherwise 1|2|4.
-	const nup = handout ? 1 : [1, 2, 4].includes(opts?.nup) ? opts.nup : 1;
-	const notes = Array.isArray(opts?.notes) ? opts.notes : [];
+	const nup = [1, 2, 4].includes(opts?.nup) ? opts.nup : 1;
 	const { jsPDF } = await import('jspdf');
 	const boxW = geom?.w || 1280;
 	const boxH = geom?.h || 720;
 	const { pageW, pageH } = sheet;
 	// The `nup` cell placements for one sheet (shared kernel geometry — nup=1 collapses to
 	// exactly fitSlideOnSheet). Image i lands in cell i % nup; every `nup` images = one page.
-	// In handout mode the slide sits in the top band, its notes in the band below.
 	const cells = nUpCells(boxW, boxH, pageW, pageH, nup, sheet.fit);
-	const regions = handout ? handoutRegions(boxW, boxH, pageW, pageH, sheet.fit) : null;
 	// Orientation derives from the chosen page so a portrait sheet isn't forced landscape.
 	const orientation = pageW >= pageH ? 'landscape' : 'portrait';
 	// A PHYSICALLY correct MediaBox (so iOS/print shows "US Legal", not a giant custom
@@ -2183,25 +2207,19 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 			hook.done();
 		}
 	};
-	const pages = handout ? images.length : Math.ceil(images.length / nup) || 1;
+	const pages = Math.ceil(images.length / nup) || 1;
 	for (let p = 0; p < pages; p++) {
 		if (p > 0) pdf.addPage([pageW, pageH], orientation);
 		// White page under the fit+centered slides so the letterbox bands print white, not
 		// transparent (a transparent PNG over nothing composites to black on some viewers).
 		pdf.setFillColor(255, 255, 255);
 		pdf.rect(0, 0, pageW, pageH, 'F');
-		if (handout) {
-			if (onStatus) onStatus('Placing slide ' + (p + 1) + ' of ' + images.length + '…', { current: p, total: images.length });
-			place(p, regions.slide.x, regions.slide.y, regions.slide.w, regions.slide.h);
-			drawHandoutNotes(pdf, regions.notes, notes[p]);
-		} else {
-			for (let k = 0; k < nup; k++) {
-				const idx = p * nup + k;
-				if (idx >= images.length) break;
-				if (onStatus) onStatus('Placing slide ' + (idx + 1) + ' of ' + images.length + '…', { current: idx, total: images.length });
-				const cell = cells[k];
-				place(idx, cell.x, cell.y, cell.w, cell.h);
-			}
+		for (let k = 0; k < nup; k++) {
+			const idx = p * nup + k;
+			if (idx >= images.length) break;
+			if (onStatus) onStatus('Placing slide ' + (idx + 1) + ' of ' + images.length + '…', { current: idx, total: images.length });
+			const cell = cells[k];
+			place(idx, cell.x, cell.y, cell.w, cell.h);
 		}
 		// Yield a macrotask between pages — LOAD-BEARING for the re-place path. A
 		// paper/orientation change reuses cached images, so this loop is the ENTIRE build:
@@ -2213,6 +2231,147 @@ export async function assembleSheetPdf(images, geom, name, meta, opts) {
 		await new Promise((r) => setTimeout(r));
 	}
 	return pdf.output('blob');
+}
+
+/** Each rendered slide's handout words, from the four-notes kernel: the `@handout` field and nothing else. One entry per
+ *  section, `''` where a slide has none. Exported so a test pins that a speaker note never reaches a printed page. */
+export async function handoutWords(html) {
+	return (await slideChannelRecord(html)).map((r) => r?.handout || '');
+}
+
+// ── Handout PDF — the PDF export's "Include handout notes" ─────────────────────
+// The same pages the Print drawer's Handout layout prints: each slide on top, its `@handout`
+// words below, continued on the next page when they do not fit, on portrait Letter by default
+// (`resolveHandoutSheet`). The words come from the four-notes kernel (`slideChannelRecord` →
+// notes-core `slideNoteRecord`), the handout field only: a speaker note (`@note`), `@say` and
+// `@alt` never print (owner, 2026-12-14). Resolves to a degradation reason, like exportPdf.
+/** A handout's colors: the deck's light-mode tokens (print is ink on white paper), read through a probe that asks for the
+ *  light half of every `light-dark()` whatever mode the deck shows in. */
+function handoutColors(section) {
+	const doc = section.ownerDocument;
+	const probe = doc.createElement('span');
+	probe.style.cssText = 'position:absolute;visibility:hidden;color-scheme:light';
+	section.appendChild(probe);
+	const read = (token, fallback) => {
+		probe.style.color = '';
+		probe.style.color = `var(${token}, ${fallback})`;
+		return doc.defaultView.getComputedStyle(probe).color;
+	};
+	try {
+		return { ink: read('--text-body', '#333'), head: read('--text-heading', '#111'), muted: read('--text-muted', '#666'), rule: read('--border', '#999'), accent: read('--text-label', 'var(--accent, #555)') };
+	} finally {
+		probe.remove();
+	}
+}
+
+/** The font stacks a handout sets its words in: the deck's body stack (notes, running head), its heading stack (note titles)
+ *  and its label stack (mono caps), each as families in the deck's own fallback order with the weight to draw, from the
+ *  slide's computed tokens. A color-emoji family is left out: PDF text cannot carry its color glyphs. */
+function handoutFaceStacks(section) {
+	const cs = section.ownerDocument.defaultView.getComputedStyle(section);
+	const GENERIC = /^(serif|sans-serif|monospace|system-ui|cursive|fantasy|ui-[a-z-]+)$/i;
+	const stack = (v) => String(v || '').split(',').map((f) => f.replace(/["']/g, '').trim()).filter((f) => f && !GENERIC.test(f) && !/emoji/i.test(f));
+	const body = stack(cs.fontFamily);
+	const fallback = (s) => (s.length ? s : body);
+	return {
+		note: { fams: fallback(body), wt: 400 },
+		head: { fams: fallback(body), wt: 400 },
+		title: { fams: fallback(stack(cs.getPropertyValue('--font-display'))), wt: 700 },
+		label: { fams: fallback(stack(cs.getPropertyValue('--font-label')).length ? stack(cs.getPropertyValue('--font-label')) : stack(cs.getPropertyValue('--font-mono'))), wt: 500 },
+	};
+}
+
+/** The print's shape from the drawer's options: 1, 2 or 4 slides a sheet (1 unless 2 or 4), notes on unless turned off. */
+function printShape(opts) {
+	return { nup: opts?.nup === 2 || opts?.nup === 4 ? opts.nup : 1, notes: opts?.notes !== false };
+}
+
+/**
+ * The printed handout as a Blob: the deck's own vector pages placed on the handout grid with each slide's `@handout` words as
+ * real text in the deck's faces (handout-layout.mjs, handout-pdf.mjs; engineering/decisions/2026-12-14-printed-handout.md).
+ * The words come from the four-notes kernel (`handoutWords`): a speaker note, `@say` and `@alt` never print.
+ * `opts.paper` / `opts.orientation`: the drawer's choices (`handoutPrintSheet`). `opts.nup` 1, 2 or 4 slides a sheet;
+ * `opts.notes` false prints the slides alone, each with its caption, on the same grid.
+ */
+export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
+	const words = await handoutWords(render.html);
+	const log = opts?.imageFailures || createImageFailureLog();
+	const { frame, dispose } = await createCaptureFrame(render);
+	try {
+		const read = await sectionsOf(frame, opts?.fonts);
+		const sections = [...read.sections]; // a NodeList: spread it to map over it
+		const fontEmbedCSS = read.fontEmbedCSS;
+		// The words are read from the engine's HTML, the slides from the capture frame. If they ever disagree, every page
+		// after the gap would print another slide's words, so stop rather than print.
+		if (words.length !== sections.length) {
+			throw new Error(`The handout could not match its words to its slides (${words.length} notes for ${sections.length} slides), so no PDF was made.`);
+		}
+		await recordUnreachableAssets(sections, log);
+		const { w, h } = slideGeom(sections[0]);
+		const doc = frame.contentDocument;
+		const colors = handoutColors(sections[0]);
+		const stacks = handoutFaceStacks(sections[0]);
+		const slides = sections.map((s, i) => ({
+			title: (s.querySelector('h1, h2, h3')?.textContent || '').replace(/\s+/g, ' ').trim(),
+			notes: String(words[i] || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
+		}));
+		const deckTitle = String(meta?.title || slides[0]?.title || name || '').trim();
+		const deckBlob = await buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, null, log, opts?.images, opts?.fonts);
+		const deckPdf = new Uint8Array(await deckBlob.arrayBuffer());
+		if (onStatus) onStatus('Setting the handout…');
+		const [pdfLib, { default: fontkit }, { subsetFace }, { readFontFaces }, { pickFace }, { writeHandoutPdf }] = await Promise.all([
+			import('pdf-lib'),
+			import('@pdf-lib/fontkit'),
+			import('./font-subset-pool.js'),
+			import('../../../../../lib/core/pdf-compose/read-slide.mjs'),
+			import('../../../../../lib/core/pdf-compose/compose.mjs'),
+			import('./handout-pdf.mjs'),
+		]);
+		// Every character the handout draws, so one subset per face covers it.
+		const text = [deckTitle, ...slides.flatMap((s) => [s.title, ...s.notes]), 'SLIDE 0123456789 · CONTINUED AFTER THIS PAGE OF'].join(' ');
+		const faces = readFontFaces(doc);
+		const bytesOf = new Map();
+		const bytesFor = async (url) => {
+			if (!bytesOf.has(url)) bytesOf.set(url, new Uint8Array(await (await fetch(url)).arrayBuffer()));
+			return bytesOf.get(url);
+		};
+		const embedded = {};
+		for (const [role, { fams, wt }] of Object.entries(stacks)) {
+			const roleText = role === 'label' ? text.toUpperCase() : text;
+			const chain = [];
+			for (const [k, fam] of fams.entries()) {
+				// The first family at the role's weight; a fallback family (Lattice Symbols ships in several files, each for its
+				// own characters) in every file it has, so each symbol finds the file that draws it.
+				const files = k === 0 ? [pickFace(faces, fam, wt, false)].filter(Boolean) : faces.filter((f) => f.fam.toLowerCase() === fam.toLowerCase() && f.st === 'normal');
+				for (const face of files) {
+					try {
+						chain.push(await subsetFace(await bytesFor(face.url), roleText, { wght: wt }));
+					} catch (e) {
+						console.warn(`[deck-export] handout ${role}: could not read ${fam}:`, e?.message || e);
+					}
+				}
+			}
+			// The writer ends every chain in a standard face, so a deck whose faces cannot be read still prints its words.
+			embedded[role] = chain;
+		}
+		const { nup, notes } = printShape(opts);
+		const sheet = handoutPrintSheet(w, h, { paper: opts?.paper, orientation: opts?.orientation, nup, notes });
+		const bytes = await writeHandoutPdf({
+			pdfLib, fontkit, deckPdf, slides, geom: { w, h }, faces: embedded, colors, deckTitle, nup, notes,
+			sheet: { W: sheet.pageW * 0.75, H: sheet.pageH * 0.75 },
+			meta: pdfProps(name, meta, slides.length),
+		});
+		return new Blob([bytes], { type: 'application/pdf' });
+	} finally {
+		dispose();
+	}
+}
+
+export async function exportHandoutPdf(render, name, onStatus, meta, opts) {
+	const imageFailures = createImageFailureLog();
+	const blob = await buildHandoutPdf(render, name, onStatus, meta, { ...opts, imageFailures });
+	download(blob, `${safeName(name)}.pdf`);
+	return missingImageReason(imageFailures);
 }
 
 /** A picture's name for jsPDF: a SHA-256 of all of its bytes (`assembleSheetPdf`). Without Web Crypto (an insecure page), two
@@ -2230,40 +2389,6 @@ async function pictureName(bytes) {
 		b = (Math.imul(b, 31) + bytes[i]) >>> 0;
 	}
 	return `p${bytes.length}-${a.toString(16)}-${b.toString(16)}`;
-}
-
-// Draw a slide's speaker notes into the handout's notes band: a hairline rule at the top,
-// then the note text wrapped to the band width and clipped to its height (a very long note
-// is truncated with an ellipsis rather than spilling onto the slide above or off the page).
-// px doc units (px_scaling): font size is points, so px → pt is ×0.75. Empty note → just
-// a faint "No notes for this slide." placeholder so the page still reads as a handout.
-function drawHandoutNotes(pdf, region, note) {
-	pdf.setDrawColor(210, 210, 210);
-	pdf.setLineWidth(1);
-	pdf.line(region.x, region.y, region.x + region.w, region.y);
-	const text = (note || '').trim();
-	const FONT_PX = 15;
-	const lineH = FONT_PX * 1.4;
-	pdf.setFont('helvetica', 'normal');
-	pdf.setFontSize(FONT_PX * 0.75); // px → pt
-	const padTop = Math.round(lineH * 0.9);
-	if (!text) {
-		pdf.setTextColor(170, 170, 170);
-		pdf.setFont('helvetica', 'italic');
-		pdf.text('No notes for this slide.', region.x, region.y + padTop);
-		return;
-	}
-	pdf.setTextColor(40, 40, 40);
-	const lines = pdf.splitTextToSize(text, region.w);
-	const maxLines = Math.max(1, Math.floor((region.h - padTop) / lineH) + 1);
-	let shown = lines;
-	if (lines.length > maxLines) {
-		// Re-wrap the last visible line WITH the ellipsis appended so it can't overrun the
-		// band width (a bare slice + '…' could push one glyph into the right safe margin).
-		const last = pdf.splitTextToSize(`${String(lines[maxLines - 1] || '')}…`, region.w)[0];
-		shown = [...lines.slice(0, maxLines - 1), last];
-	}
-	pdf.text(shown, region.x, region.y + padTop, { lineHeightFactor: 1.4 });
 }
 
 // The shared core of exportPdf (which downloads) and renderPdfBlob (which hands

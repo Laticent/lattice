@@ -12,7 +12,7 @@ import type { ChatProposal } from './studio-store';
 // own, at any time, and the whole-card actions sit at the deck card's bottom right.
 //
 //   row states   waiting → Apply / Discard / Preview      applied → Undo (or "you've edited it since")
-//                undone  → Apply again / Preview          discarded → Bring back
+//                undone  → Apply again / Preview          discarded → Undo (offers it again)
 //
 // Whether a row can still apply, and whether it can still be undone, is decided BEFORE the click from the deck
 // as it is now (change-card.ts finds each slide by its text), so the card never offers a button that would refuse.
@@ -76,7 +76,7 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 	// first, then slides by number, a new slide just after the slide it follows.
 	const order = edits.map((_, i) => i).sort((a, b) => place(edits[a]) - place(edits[b]) || a - b);
 
-	// FOCUS FOLLOWS THE ACTION. The pressed button goes away (Apply becomes Undo, Discard becomes Bring back), and
+	// FOCUS FOLLOWS THE ACTION. The pressed button goes away (Apply becomes Undo, Discard becomes Undo too), and
 	// focus falling to the page made a keyboard author start over. After the row re-renders, focus its next button.
 	const pending_ = React.useRef<{ row: number; kind: 'apply' | 'undo' | 'discard' | 'restore' } | null>(null);
 	// PENDING, THEN SETTLED (lib/fire-once.js, the owner 2026-12-12: no double tap on a fix button). A press swaps the
@@ -167,8 +167,8 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 					</button>
 				)}
 				{s === 'discarded' && (
-					<button type="button" className={ghost} disabled={off} aria-label={`Bring back: ${nm.lead}`} onClick={() => act(i, 'restore', () => onRestore(i))}>
-						<RotateCcw className="size-3.5" /> Bring back
+					<button type="button" className={ghost} disabled={off} aria-label={`Undo discard: ${nm.lead}`} onClick={() => act(i, 'restore', () => onRestore(i))}>
+						<RotateCcw className="size-3.5" /> Undo
 					</button>
 				)}
 			</div>
@@ -214,7 +214,7 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 		);
 	};
 
-	const sub = note ?? (pending.length ? `${pending.length} waiting for you · nothing changes until you apply` : applied ? 'Undo any slide while it still reads as the AI wrote it.' : settled ? 'Discarded. Bring back any slide to apply it.' : 'Nothing applied.');
+	const sub = note ?? (pending.length ? `${pending.length} waiting for you · nothing changes until you apply` : applied ? 'Undo any slide while it still reads as the AI wrote it.' : settled ? 'Discarded. Undo any slide to see it again.' : 'Nothing applied.');
 	return (
 		<section data-proposal-card data-change-card={id} aria-label={kind === 'auto' ? 'What Auto changed' : 'The AI’s proposed changes'}>
 			{/* Always mounted, so a refusal placed in it is announced (a region added WITH its text often is not). */}

@@ -30,7 +30,7 @@ async function waitReady(page: import('@playwright/test').Page): Promise<void> {
  */
 const TWO_PAINT_BUDGET = 120_000;
 
-test('a deck edit survives a reload', async ({ page }) => {
+test('a deck edit survives a reload @journey-2', async ({ page }) => {
 	test.setTimeout(TWO_PAINT_BUDGET);
 	await gotoStudio(page);
 	const n = await slideCount(page);

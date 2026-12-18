@@ -668,7 +668,7 @@ has a test that fails when its guard is removed, except where noted.
 | An insert whose surroundings were gone landed mid-sentence | medium | fixed: refused like a delete |
 | One malformed caret turned off everyone's remote carets | low | fixed: carets are shape-checked |
 | A failed load of the session code was silent and final; a link pasted into an open tab did nothing; a cut-off link was blamed on the network; a version mismatch timed out as "nobody answered"; a duplicated tab became a second host | medium | fixed: retry with a notice and the link kept until loaded; `hashchange`; a `bad-link` and an `outdated` lobby card; a `navigator.locks` host lock |
-| Names kept bidi overrides and zero-width characters; the waiting queue had no limit; a removal could be undone by a reload in the next second | low | fixed: stripped; 8 knocks at most; the host reseals at once on a removal and an unload writes the last sealed save synchronously |
+| Names kept bidi overrides and zero-width characters; the waiting queue had no limit; a removal could be undone by a reload in the next second | low | fixed: stripped; 8 knocks at most; the host reseals at once on a removal and an unload writes the last sealed save synchronously. 2026-12-14: an admission and a new heir cert reseal at once too; on the one-second debounce, a reload in that second brought the session back with nobody in it and a term below the heir's cert (`live-controller.ts` `reloadKey`) |
 | The invite link carried the host page's query string | low | fixed: origin + path only |
 
 **A third check** (an independent checker on the round-2 fixes) found five more, two of them

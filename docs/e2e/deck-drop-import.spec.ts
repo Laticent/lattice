@@ -190,7 +190,7 @@ test.describe('native drags (Chromium CDP)', () => {
 		expect(await allSources(page)).toContain(SCRATCH);
 	});
 
-	test('a .lattice dropped on the header opens the exact deck', async ({ page }) => {
+	test('a .lattice dropped on the header opens the exact deck @journey-7', async ({ page }) => {
 		await nativeDrag(page, page.locator('header').first(), [files.lattice]);
 		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);

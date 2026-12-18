@@ -56,11 +56,32 @@ semver, the MSI and macOS each read a pre-release part differently), or major an
 255, or patch above 65535 (the MSI's limits). `--check <tag>`
 exits 1 unless the app is already at that version. Between releases, `main` stays at 0.1.0.
 
+### Updates
+
+The app checks for a newer release once per launch, 8 seconds after the Studio opens
+(`docs/src/lib/desktop-update.js`). It reads `latest.json` from one fixed GitHub Release,
+`lattice-studio-desktop-latest`, never the repo-wide "latest", which is the npm package. The
+updater (`tauri-plugin-updater`, called from Rust only) verifies each download against the
+public key in `tauri.conf.json` before it installs anything.
+
+| Install | What the person sees |
+|---|---|
+| Windows, macOS, Linux AppImage | "Lattice Studio X.Y.Z is ready." with **Restart to update**: download, verify, install, restart |
+| Linux `.deb`, `.rpm` | "Lattice Studio X.Y.Z is out." with **Download**, which opens the release page: the updater cannot replace a system package |
+
+No release and no network show nothing. The key pair belongs to the owner: the public half
+goes in `plugins.updater.pubkey`, the private half and its password in the `desktop-release`
+environment's secrets (`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`).
+No session ever handles the private half. Until the public key arrives, `tauri.conf.json`
+carries the placeholder `OWNER_PUBLIC_KEY_PENDING`, and `npm run version:from-tag` (the first
+step of a release) refuses to start. `createUpdaterArtifacts` stays off in `tauri.conf.json`, so
+a local build needs no key; the release workflow turns it on.
+
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `sign_in`), plus the main window's navigation policy and the trim of the engine's right-click menu |
+| `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
 | `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |
@@ -82,3 +103,9 @@ build carries the same trim for WebView2, plus its browser shortcuts off (checke
 Save As opens owned by the app window, in front of it. On macOS the menu bar keeps only the app menu, Edit (WKWebView
 takes Cmd+C, Cmd+V and Cmd+Z through it) and Window. The first window opens at 1440 × 900, or
 smaller on a smaller screen, so its edges never start off-screen.
+
+Print builds the designed PDF for every layout (1-up, 2-up and 4-up, with or without handout notes, on the
+handout grid) and opens it in the system PDF viewer on every OS (`openPdf`, `open_pdf`, which opens PDFs only and
+writes to the app's own cache folder), because the app opens no browser tabs; Print lives in the viewer. The owner
+chose this on 2026-12-15 over printing an HTML page through the engine's dialog, which WebKitGTK cannot paginate
+(see `engineering/gotchas/browser-engine.md`, "The Linux desktop app prints a 16:9 deck cropped on A4").

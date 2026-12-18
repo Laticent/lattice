@@ -34,7 +34,7 @@
  * blameless end of most sessions and is indistinguishable from a crash from in
  * here, so an announcement on every boot was mostly a false alarm, and a false
  * alarm on a schedule is how a real one gets ignored. The TELLING is a place the
- * author goes (Workspace → General → Crash reports), not a thing that finds them.
+ * author goes (Settings → Advanced → Error log), not a thing that finds them.
  * And RECORDING IS OPT-IN: `startCrashSentinel` is a no-op unless the author
  * turned it on. Only two things happen above that gate, and neither records —
  * latching the once-readable boot facts, and expiring old records.

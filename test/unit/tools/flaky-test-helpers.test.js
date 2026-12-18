@@ -251,6 +251,31 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     assert.ok(state === 'gone' || state === 'Z', `grandchild ${pid} survived its tree's hang (state ${state})`);
   });
 
+  test('failing arm: a process the watch saw, which left the tree before the hang, is killed too', async () => {
+    // #4147: a Chromium the watch had counted outlived its tree's hang. Here the child starts A in a process group of
+    // its own (as puppeteer starts Chromium); A starts B, which writes its pid, then A waits 2 s (about 100 polls at
+    // 20 ms, so a walk sees B under A) and exits. Init adopts B, so the last walk before the kill no longer finds it.
+    // The stall window is 4 s, so the hang comes after A has gone. Only a kill that remembers every process it saw takes
+    // B down. The pid file is read in `finally`, so B is killed even when the assertion fails another way.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-progress-'));
+    const pidFile = path.join(dir, 'escaped.pid');
+    const b = "require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setInterval(() => {}, 1e9);";
+    const a = "const cp = require('node:child_process'); const fs = require('node:fs'); cp.spawn(process.execPath, ['-e', process.argv[1], process.argv[2]], { stdio: 'ignore' }); const ready = setInterval(() => { if (fs.existsSync(process.argv[2])) { clearInterval(ready); setTimeout(() => process.exit(0), 2000); } }, 20);";
+    const child = "require('node:child_process').spawn(process.execPath, ['-e', process.argv[1], process.argv[2], process.argv[3]], { stdio: 'ignore', detached: true }); setInterval(() => {}, 1e9);";
+    const escapedPid = () => { try { return Number(fs.readFileSync(pidFile, 'utf8')); } catch { return 0; } };
+    try {
+      await assert.rejects(runNode('-e', [child, a, b, pidFile], { stallMs: 4000, pollMs: 20, ceilingMs: 30_000 }), /used no CPU for \d+ s/);
+      const pid = escapedPid();
+      let state = 'gone';
+      try { state = fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { /* reaped */ }
+      assert.ok(state === 'gone' || state === 'Z', `process ${pid}, seen in the tree and then adopted by init, survived the hang (state ${state})`);
+    } finally {
+      const pid = escapedPid();
+      if (pid) try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('the tree count keeps a grandchild\'s work after it exits', async () => {
     // The grandchild works until it has used 400 ms of CPU (CPU, not wall time, so a starved box still gives it the
     // full 400) and exits; the child says "gone" once it has, then waits. The count is read every 20 ms until then,

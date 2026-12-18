@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 /**
  * analyze.mjs — calibrate the sparsity threshold against the measured population.
  *
@@ -12,9 +13,9 @@
  * ("a 50% asymmetry split"); a card is a DEFECT (class `trailing`) when both hold
  * and A is positive.
  */
-import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const rows = JSON.parse(fs.readFileSync(process.argv[2] || new URL('../../.scratch/card-slack/cards.json', import.meta.url).pathname, 'utf8'));
+const rows = JSON.parse(fs.readFileSync(process.argv[2] || fileURLToPath(new URL('../../.scratch/card-slack/cards.json', import.meta.url)), 'utf8'));
 const SET = process.env.SET || 'L';
 const cards = rows.filter((r) => (SET === 'L' ? r.setL : SET === 'B' ? r.setB : true))
   .map((r) => {

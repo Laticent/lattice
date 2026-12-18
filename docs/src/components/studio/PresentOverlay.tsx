@@ -10,11 +10,12 @@ import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
 import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
+import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
 import { type PaceName, slideBeatMs } from '@/lib/cadenza';
-import { FULL_LENS_ID, type LensProjection, type LensRegistry, lensEligibility, readerLenses } from '@/lib/lente-host';
+import { FULL_LENS_ID, type LensProjection, type LensRegistry } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 import { alreadyGreets, alreadyThanks, BOOKEND_GAP_MS, greetingPeriod, greetingText, resolveBookends } from '@/lib/resolve-bookends';
 import { DELIVERY_STYLES, frontMatterDelivery, resolveDelivery } from '@/lib/resolve-delivery';
@@ -208,14 +209,14 @@ export type PresentLive = {
 };
 
 /** Where Present opens for the editor's current slide `startIndex`: its place among the PRESENTED slides. A hidden
- *  slide (`<!-- hide -->`) is not presented, so opening on one lands on the next shown slide, or the last. */
+ *  slide (`@meta{hide}`) is not presented, so opening on one lands on the next shown slide, or the last. */
 export function presentedStart(slides: string[], startIndex: number): number {
 	const shown = slides.filter((s) => !slideSourceHidden(s)).length;
 	const before = slides.slice(0, Math.max(0, startIndex)).filter((s) => !slideSourceHidden(s)).length;
 	return Math.max(0, Math.min(before, shown - 1));
 }
 
-export function PresentOverlay({ open, onClose, onReady, options, slides, frontMatter: deckFrontMatter = '', registry, startIndex = 0, paletteOverride, extraTheme, modeOverride, extraCss, webOrigins, live }: { open: boolean; onClose: () => void; /** Fires once, on this component's actual first mount — StudioShell uses it to know when it's safe to keep this mounted across future close/reopen (see StudioShell.tsx's `presentEverOpened`). */ onReady?: () => void; options: SingleSlideOptions; slides: string[]; frontMatter?: string; registry?: LensRegistry; startIndex?: number; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; /** Web origins the reader allowed this deck's images to load from (trio follow-up 11). */ webOrigins?: string[]; live?: PresentLive }) {
+export function PresentOverlay({ open, onClose, onReady, options, slides, frontMatter: deckFrontMatter = '', lensFrontMatter, registry, startIndex = 0, paletteOverride, extraTheme, modeOverride, extraCss, webOrigins, live }: { open: boolean; onClose: () => void; /** Fires once, on this component's actual first mount — StudioShell uses it to know when it's safe to keep this mounted across future close/reopen (see StudioShell.tsx's `presentEverOpened`). */ onReady?: () => void; options: SingleSlideOptions; slides: string[]; frontMatter?: string; /** The front matter as written, for the reader gate (default `frontMatter`): a previewed finish class is not an edit. */ lensFrontMatter?: string; registry?: LensRegistry; startIndex?: number; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; /** Web origins the reader allowed this deck's images to load from (trio follow-up 11). */ webOrigins?: string[]; live?: PresentLive }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: fire-once-on-mount by design; onReady is a stable callback.
 	React.useEffect(() => { onReady?.(); }, []);
 	// THE VENUE SWITCH — change the room size for THIS showing without editing the deck (owner
@@ -255,10 +256,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Resolving ELIGIBILITY HERE — before the id is ever selected — is what lets the landing lever
 	// fail soft without weakening the fail-closed projection below: an ineligible id is never set as
 	// the active lens, so the projection never has to fall open to honor a default.
+	const { lensDoc, eligibilityOf } = useLensEligibility(lensFrontMatter, deckFrontMatter, slides);
 	const landingLens = React.useMemo<PresentLens>(() => {
 		if (!registry?.default || registry.default === FULL_LENS_ID) return 'full';
-		return lensEligibility(slides, registry, registry.default).status === 'ok' ? registry.default : 'full';
-	}, [registry, slides]);
+		return eligibilityOf(registry.default).status === 'ok' ? registry.default : 'full';
+	}, [registry, eligibilityOf]);
 	// Both the initial mount AND every later open transition resolve the landing view — Present is
 	// rendered with `open` already true in some hosts (and in tests), so a transition-only hook would
 	// never fire and the deck default would be silently ignored on first open.
@@ -458,11 +460,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (lens === 'full') return { status: 'ok', pairs: presentationPairs(slides, 'full', registry) };
 		if (registry) {
 			// unknown/unapproved/drifted/hidden/empty → unavailable. A slide the author hid never presents under any lens.
-			const r = lensEligibility(slides, registry, lens);
+			const r = eligibilityOf(lens);
 			return r.status === 'ok' ? { ...r, pairs: r.pairs.filter((p) => !slideSourceHidden(p.slide)) } : r;
 		}
 		return { status: 'unavailable', reason: 'unknown' };
-	}, [slides, lens, registry]);
+	}, [slides, lens, registry, eligibilityOf]);
 	// The presented slides — empty when the lens is unavailable, so the render shows the explicit
 	// "unavailable" state (below) instead of a stale or full-deck fallback.
 	const set = React.useMemo(() => (projection.status === 'ok' ? projection.pairs.map((p) => p.slide) : []), [projection]);
@@ -472,8 +474,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// non-empty, visible) — the human-in-the-loop gate at the UI. A deck with no reader views shows just
 	// "Full deck" (the picker then renders a static label — nothing to switch to).
 	const lensEntries = React.useMemo(
-		() => (registry && registry.lenses.length > 1 ? lensEntriesFrom(readerLenses(slides, registry)) : LENSES),
-		[registry, slides],
+		() => (registry && registry.lenses.length > 1 ? lensEntriesFrom(lensDoc.registry.lenses.filter((l) => l.id === FULL_LENS_ID || eligibilityOf(l.id).status === 'ok')) : LENSES),
+		[registry, lensDoc, eligibilityOf],
 	);
 	// Deck sections (from `divider` slides) — the grouping the single progress rail uses.
 	const sections = React.useMemo(() => sectionsFromSlides(set), [set]);
@@ -522,7 +524,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Following a presentation: go where the presenter is, until this person moves on their own. A lens
 	// this deck does not offer is not followed (the slide index would mean another slide).
 	const follow = live?.follow ?? null;
-	const followable = !follow || follow.lens === lens || follow.lens === 'full' || !!(registry && lensEligibility(slides, registry, follow.lens).status === 'ok');
+	const followable = !follow || follow.lens === lens || follow.lens === 'full' || !!(registry && eligibilityOf(follow.lens).status === 'ok');
 	React.useEffect(() => {
 		if (!open || !follow || detached || !followable) return;
 		const lensChanges = follow.lens !== lens;
@@ -1292,6 +1294,26 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// what makes the extra fires this key can produce (a projection landing) free.
 	const readerRef = React.useRef(reader);
 	readerRef.current = reader;
+	// The other half of the navigation gap (togglePresentation): registered after `useReadAloud`, so
+	// the reader is already rebuilt for the record it sees. A read that started on the slide it was
+	// for clears the claim; a newer record landing with the deck still meant to play, and nothing else about to start it
+	// (the autoplay hand-off, a beat), is the torn-down Play, started again on the slide now up.
+	const narrationIdxRef = React.useRef(narration.idx);
+	narrationIdxRef.current = narration.idx;
+	const playForRef = React.useRef<number | null>(null);
+	React.useEffect(() => {
+		const want = playForRef.current;
+		if (want === null) return;
+		if (!autoplayRef.current || (reader.playing && narration.idx === want && want === clamped)) {
+			playForRef.current = null;
+			return;
+		}
+		// `reader.playing` can still be the torn-down read's on the commit the new record lands
+		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
+		if (narration.idx === want || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		playForRef.current = null;
+		readerRef.current.play();
+	}, [narration, clamped, reader.playing]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
@@ -1338,6 +1360,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const leaveTimerRef = React.useRef(0);
 	const leavePendingRef = React.useRef(false);
 	const advanceFrom = React.useCallback((from: number): boolean => {
+		playForRef.current = null; // autoplay's own advance owns the next start
 		leavePendingRef.current = false;
 		if (clampedRef.current !== from) return false; // the viewer moved during the beat: they chose
 		autoAdvanceRef.current = true; // play the next slide once it mounts
@@ -1514,6 +1537,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	React.useEffect(() => {
 		// A silent slide the presenter moved to is being held by the arrival beat, which moves on itself.
 		if (!autoplay || bookend || bookendGap || silentHoldRef.current || narration.idx !== clamped || reader.track.cues.length > 0) return;
+		playForRef.current = null; // the skip owns the next start, not a Play claim on this silent slide
 		if (clamped < count - 1) {
 			selfAdvanceRef.current = true;
 			autoAdvanceRef.current = true;
@@ -2074,6 +2098,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					return;
 				}
 			}
+			// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
+			// record (and the reader rebuilt for it), and a click can even run before the move commits at
+			// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
+			// tears down without a finish: no caption, the button back on Play. So remember which record
+			// this Play was for; the effect after the reader replays it if a newer record lands first (#904).
+			playForRef.current = narrationIdxRef.current;
+			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
 	}, [advanceFrom]);

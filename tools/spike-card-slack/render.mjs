@@ -13,11 +13,12 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileP = promisify(execFile);
-const ROOT = process.env.TREE || new URL('../..', import.meta.url).pathname;
-const OUT = process.env.OUT || new URL('../../.scratch/card-slack/html', import.meta.url).pathname;
+const ROOT = process.env.TREE || fileURLToPath(new URL('../..', import.meta.url));
+const OUT = process.env.OUT || fileURLToPath(new URL('../../.scratch/card-slack/html', import.meta.url));
 const EMU = path.join(ROOT, 'lattice.js');
 
 const SIZES = [

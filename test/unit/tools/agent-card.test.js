@@ -233,18 +233,35 @@ test('CLI: a comment on its own line is fine', () => {
 });
 
 test('pre-merge: the maker cannot grade its own card', () => {
-  for (const who of ['self', 'maker', 'me, after the gates', 'this session']) {
+  // The merge tools read only a checker's grade, so anything else is refused here (gap 2, #4190, #4192).
+  for (const who of ['self', 'maker', 'me, after the gates', 'this session', 'maker-checker agent (opus)', 'red-team agent']) {
     const card = load('pre-merge');
     card.confidence.graded_by = who;
     const r = renderCard(card);
     assert.equal(r.ok, false, who);
     assert.match(r.errors.join('\n'), /graded_by: the maker cannot grade/);
   }
-  for (const ok of ['maker-checker agent (opus)', 'checker agent, against the artifacts']) {
+  for (const ok of ['checker agent (opus)', 'Checker agent, against the artifacts']) {
     const c = load('pre-merge');
     c.confidence.graded_by = ok;
     assert.equal(renderCard(c).ok, true, ok);
   }
+  const card = load('pre-merge');
+  delete card.confidence.graded_by;
+  assert.equal(renderCard(card).ok, false, 'graded_by is required');
+});
+
+test('pre-merge: a card that names no head sha is refused (gap 2)', () => {
+  const card = load('pre-merge');
+  const text = JSON.stringify(card).replace(/\b[0-9a-f]{7,40}\b/g, 'the head');
+  const r = renderCard(JSON.parse(text));
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /names no head sha/);
+  assert.equal(renderCard(JSON.parse(text.replace('the head', 'defaced 1048576'))).ok, false, 'a hex word or a number is no sha');
+  assert.equal(renderCard(load('pre-merge')).ok, true, 'the example names its head');
+});
+
+test('pre-merge: graded_by required (kept)', () => {
   const card = load('pre-merge');
   delete card.confidence.graded_by;
   assert.equal(renderCard(card).ok, false, 'graded_by is required');

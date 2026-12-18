@@ -35,7 +35,10 @@ export function waitsOn(body) {
   const block = /```\n([\s\S]*?)\n```/.exec(body);
   const line = block ? /^waits on: (.*)$/m.exec(block[1]) : null;
   if (!line) return [];
-  return [...new Set([...line[1].matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
+  // Only the leading list counts: "none (…#4173…)" waits on nothing; a parenthetical is commentary.
+  const lead = line[1].split('(')[0];
+  if (/^\s*(none|nothing|-)\b/i.test(lead)) return [];
+  return [...new Set([...lead.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
 }
 
 const CI_FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure', 'stale']);

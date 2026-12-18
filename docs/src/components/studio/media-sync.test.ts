@@ -4,26 +4,13 @@
 // and the files left in the vault, as a pull leaves them. The two-device run on real engines is docs/e2e/drive-sync.spec.ts.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { bytes, photo } from '@/test/library-media';
 import { openDB } from './library/asset-db.js';
 import { deleteAsset, listAssets } from './library/asset-store.js';
-import { LIBRARY_SCOPE, listMedia, type NewMedia, saveMedia, setMediaCaption } from './media-store';
+import { listMedia, saveMedia, setMediaCaption } from './media-store';
 import { mediaSyncHooks, parseRecord, recordPath, toRecord } from './media-sync';
 import { MEDIA_RECORD_DIR, studioVault } from './media-vault';
 
-if (typeof localStorage === 'undefined') {
-	const m = new Map<string, string>();
-	(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
-		getItem: (k) => m.get(k) ?? null,
-		setItem: (k, v) => void m.set(k, String(v)),
-		removeItem: (k) => void m.delete(k),
-	};
-}
-
-const bytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255);
-const photo = (name: string, b: Uint8Array): NewMedia => ({
-	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([b as BlobPart], { type: 'image/png' }), mime: 'image/png',
-	bytes: b.length, width: 4, height: 4, sourceName: `${name}.png`, original: true,
-});
 const vault = async () => {
 	const v = await studioVault();
 	if (!v) throw new Error('no vault');

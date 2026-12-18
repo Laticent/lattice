@@ -71,7 +71,7 @@ async function openStudio(page: Page) {
 }
 
 test.describe('@webkit-phone the back gesture never leaves the Studio (#1226)', () => {
-	test('pops one level at a time: door → index → closed → actually leaves', async ({ page }) => {
+	test('@phone-smoke pops one level at a time: door → index → closed → actually leaves', async ({ page }) => {
 		await openStudio(page);
 		await step(page, 1, tap(page.getByRole('button', { name: 'Menu' })));
 		await expect(title(page)).toHaveText(MENU);

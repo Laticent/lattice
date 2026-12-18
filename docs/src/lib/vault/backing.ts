@@ -22,6 +22,18 @@ export interface BlobStore {
 	names(): Promise<string[]>;
 }
 
+/** A record that keeps its blob: a live file, or a tombstone in the Trash (a `purgeAt`). */
+export const holds = (r: Rec): boolean => !r.deleted || r.purgeAt !== undefined;
+
+/** The Trash tombstones among `recs` due by `before`, oldest first (then by path), at most `limit`: what `purgeable`
+ *  returns on every backing. */
+export function dueInTrash(recs: readonly Rec[], before: number, limit: number): Rec[] {
+	return recs
+		.filter((r) => r.deleted && r.purgeAt !== undefined && r.purgeAt <= before)
+		.sort((a, b) => (a.purgeAt as number) - (b.purgeAt as number) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+		.slice(0, limit);
+}
+
 /** What one atomic index change does: the records to put and the journal lines to append. */
 export interface Plan<T> {
 	readonly puts: readonly Rec[];
@@ -41,8 +53,10 @@ export interface IndexStore {
 	apply<T>(paths: readonly string[], plan: (current: (Rec | undefined)[]) => Plan<T>): Promise<T>;
 	/** Overwrite records without a journal line (the startup scan marking one damaged). */
 	mark(recs: readonly Rec[]): Promise<void>;
-	/** How many live (not deleted) records name blob `sha`. */
+	/** How many records hold blob `sha`: live ones, and tombstones in the Trash (a `purgeAt`). */
 	refs(sha: string): Promise<number>;
+	/** Tombstones in the Trash whose `purgeAt` is at or before `before`, oldest first, at most `limit`. */
+	purgeable(before: number, limit: number): Promise<Rec[]>;
 	journal(afterSeq: number): Promise<JournalRecord[]>;
 	trimJournal(throughSeq: number): Promise<void>;
 	getMeta<T>(key: string): Promise<T | undefined>;

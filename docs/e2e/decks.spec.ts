@@ -1,4 +1,4 @@
-import { deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test } from './studio-fixture';
+import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test, waitForStudioPaint } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the
 // switcher title are the oracles, asserted relative to the seeded deck set.
@@ -7,7 +7,7 @@ function deckCount(page: import('@playwright/test').Page): Promise<number> {
 	return readStorage(page, 'lattice-studio-deck-index').then((v) => (v ? JSON.parse(v).length : 0));
 }
 
-test('creating a new deck adds it to the index and switches to it', async ({ page }) => {
+test('creating a new deck adds it to the index and switches to it @journey-4', async ({ page }) => {
 	await gotoStudio(page);
 
 	// Deck CRUD lives in the deck switcher (not the Workspace launcher).
@@ -20,16 +20,43 @@ test('creating a new deck adds it to the index and switches to it', async ({ pag
 	await expect.poll(() => deckCount(page)).toBeGreaterThanOrEqual(2);
 });
 
-test('renaming a deck updates the switcher title', async ({ page }) => {
+test('renaming a deck updates the switcher title @journey-4', async ({ page }) => {
 	await gotoStudio(page);
-	// Rename uses window.prompt — accept with a new title before triggering it.
-	page.once('dialog', (d) => d.accept('Renamed E2E Deck'));
 
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	// Rename is an inline field in the header: type the name, Enter keeps it.
+	await page.getByRole('textbox', { name: 'Deck name' }).fill('Renamed E2E Deck');
+	await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 
 	await expectNotice(page, 'Renamed to');
 	await expect(page.getByRole('button', { name: /Renamed E2E Deck/ })).toBeVisible();
+});
+
+// RENAME IS AN INLINE FIELD (design/editorial.md §Studio buttons that commit): a tap elsewhere keeps the name, as Enter
+// does; Escape puts the old name back and writes nothing. It was a browser prompt, whose OK named nothing.
+test('@crosswidth @webkit-tablet @gecko renaming: a tap elsewhere keeps the name, Escape puts the old one back', async ({ page }) => {
+	await gotoStudio(page);
+	page.on('dialog', (d) => {
+		throw new Error(`a browser ${d.type()} box opened: ${d.message()}`);
+	});
+	const field = page.getByRole('textbox', { name: 'Deck name' });
+	const before = (await deckSwitcher(page).innerText()).split('\n')[0].trim();
+
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	await field.fill('Escaped name');
+	await field.press('Escape');
+	await expect(field).toBeHidden();
+	await expect(deckSwitcher(page)).toContainText(before);
+	await expect(deckSwitcher(page)).toBeFocused();
+
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	await field.fill('Kept by a tap');
+	await page.locator('main').first().click({ position: { x: 20, y: 200 } });
+	await expect(field).toBeHidden();
+	await expect(deckSwitcher(page)).toContainText('Kept by a tap');
 });
 
 // The switcher counts a saved deck's slides when it OPENS (studio-store `deckMetaFor`), not when the
@@ -51,4 +78,32 @@ test('the switcher labels the active deck and a saved deck with their slide coun
 	// A new deck opens empty (#3782 A1, the owner's D1 answer), so its row reads "No slides" until the first keystroke.
 	await expect(rows.filter({ hasText: 'Untitled deck' }).first()).toContainText('No slides');
 	await expect(rows.filter({ hasText: firstTitle }).first()).toContainText(firstCount as string);
+});
+
+// Deleting the deck that is open moves the Studio to the next deck. It once kept the deleted deck's text in the editor
+// under the next deck's id (a check of the deck ref that could not pass before the switch committed), so the next
+// save wrote it over that deck (StudioShell `finishRemoveDeck`).
+test('deleting the open deck opens the next deck with its own text, and saves nothing over it @crosswidth @webkit-phone @gecko @parity', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expectNotice(page, 'New deck created');
+	await appendToEditor(page, '# Doomed deck\n\n- delete me');
+	await expect.poll(() => deckEditorText(page)).toContain('delete me');
+	await deckSwitcher(page).click();
+	// The row's trash button shows on hover, which touch has none of: the click goes to the button itself, so the switch
+	// after the delete is tested on every engine and input (the fix does not depend on how the click arrives).
+	await expect(page.getByRole('menuitem').filter({ hasText: 'Doomed deck' }).first()).toBeVisible();
+	await page.locator('button[aria-label="Delete Doomed deck"]').dispatchEvent('click');
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Doomed deck”.');
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await expect.poll(() => deckEditorText(page)).not.toContain('delete me');
+	const shown = (await deckEditorText(page)) ?? '';
+	expect(shown.length).toBeGreaterThan(0);
+	// What the next deck stores is its own text, not the deleted one's: a reload shows the same.
+	await page.reload();
+	await waitForStudioPaint(page);
+	await expect.poll(() => deckEditorText(page)).toBe(shown);
+	expect(await deckEditorText(page)).not.toContain('delete me');
 });

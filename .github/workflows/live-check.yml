@@ -1,0 +1,151 @@
+name: Live check
+
+# The live check: the short core-journey subset (docs/e2e-live/journeys.ts) run against the DEPLOYED
+# site, https://lattice.style. The merge queue tests code built on a runner; this tests what users
+# load: hosting, caching, paths and every file the deploy shipped (owner's plan, 2026-12-14).
+#
+# WHEN. After each successful "Deploy docs site" run, daily, and by hand.
+# ALERT. A failure on main opens or appends ONE rolling issue, titled below, the way the nightlies
+# do. The command center and the 📦 nightly desk read it from the issue list: no email, no page.
+# A later green run comments on the issue, so the alarm can be argued down; a person closes it.
+on:
+  workflow_run:
+    workflows: ['Deploy docs site']
+    types: [completed]
+  schedule:
+    - cron: '17 15 * * *' # daily 15:17 UTC, clear of the 04:00-06:00 nightly cluster
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to check (default https://lattice.style)
+        required: false
+        default: ''
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    # After a deploy, only a successful one: a failed deploy left the old site up, which the daily run covers.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    env:
+      LIVE_URL: ${{ inputs.url || 'https://lattice.style' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      # docs/ deps only: the live spec imports nothing from lib/ and builds nothing.
+      - name: Install docs deps
+        run: npm ci
+        working-directory: docs
+
+      - name: Install Playwright browsers (pinned to @playwright/test)
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+
+      # Pages answers 200 for the PREVIOUS build too, and its CDN caches HTML for 10 minutes. After a deploy, poll a
+      # cache-busted Studio URL until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
+      # spec loads that same URL (LIVE_QUERY). On the daily and hand runs, any 200 will do.
+      - name: Wait for the deployed build
+        env:
+          SINCE: ${{ github.event.workflow_run.created_at }}
+          BUST: ${{ github.event.workflow_run.head_sha || github.run_id }}
+        run: |
+          echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
+          since=$( [ -n "$SINCE" ] && date -d "$SINCE" +%s || echo 0 )
+          for i in $(seq 72); do
+            hdr=$(curl -sI "$LIVE_URL/studio/?livecheck=$BUST" || true)
+            code=$(printf '%s' "$hdr" | head -1 | awk '{print $2}')
+            lm=$(printf '%s' "$hdr" | grep -i '^last-modified:' | cut -d' ' -f2- | tr -d '\r')
+            mod=$( [ -n "$lm" ] && date -d "$lm" +%s || echo 0 )
+            if [ "$code" = 200 ] && [ "$mod" -ge "$since" ]; then echo "serving a build from $lm"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$LIVE_URL/studio/ did not serve the new build in 12 minutes (status ${code:-none}, Last-Modified ${lm:-none})"
+          exit 1
+
+      - name: Run the live journeys
+        id: run
+        working-directory: docs
+        # Exits 0 and reports through `failed`, so the issue steps below can tell "failed" from "never ran"
+        # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
+        run: |
+          set -o pipefail
+          if npm run -s test:live 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the trace on failure
+        if: always() && steps.run.outputs.failed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-check-trace
+          path: docs/test-results-live
+          retention-days: 14
+
+      # A hand-run against another URL or branch never files: it is a probe, not the alarm.
+      - name: Open / append the rolling issue
+        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.ref == 'refs/heads/main' && inputs.url == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE='[live-check] The live Studio fails a core journey'
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          REPORT="$GITHUB_WORKSPACE/live-report.txt"
+          [ -f "$REPORT" ] || echo '(the journeys never ran: the site did not answer, or the install failed)' > "$REPORT"
+          {
+            echo "The live check failed against \`$LIVE_URL\` (trigger: \`${{ github.event_name }}\`, main@${{ github.event.workflow_run.head_sha || github.sha }})."
+            echo ""
+            echo "Each step names its journey (J1 open, J2 text survives reload, J6 theme, J8 PDF, J13 offline)."
+            echo ""
+            echo '```'
+            { grep -E '✘|›.*J[0-9]+ |Error:|Expected|[0-9]+ (passed|failed)' "$REPORT" || tail -n 60 "$REPORT"; } | head -c 15000 || true
+            echo '```'
+            echo ""
+            echo "_Run and trace: ${RUN_URL}._"
+          } > body.md
+          # Exact-title match, bot-authored only: a search query tokenizes the brackets (see studio-e2e-nightly.yml).
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title == \"$TITLE\") | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          if [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ]; then
+            gh issue comment "$ISSUE" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --label "area:infra" --label "type:fix" \
+              --label "priority:high" --label "status:backlog" --body-file body.md
+          fi
+
+      # Green again: say so on the open issue, with the pass count, so a person can close it.
+      # Requires a real pass count, so a run that tested nothing cannot argue the alarm down.
+      - name: Report a pass on the rolling issue
+        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.ref == 'refs/heads/main' && inputs.url == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          TITLE='[live-check] The live Studio fails a core journey'
+          grep -qE '[1-9][0-9]* passed' "$GITHUB_WORKSPACE/live-report.txt" || exit 0
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title == \"$TITLE\") | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
+          gh issue comment "$ISSUE" --body "The live check passed again on main@${{ github.event.workflow_run.head_sha || github.sha }} (${{ github.event_name }}): $(grep -oE '[0-9]+ passed' "$GITHUB_WORKSPACE/live-report.txt" | tail -1). Close this if the cause is understood. _Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
+
+      - name: Fail the job when a journey failed
+        if: always() && steps.run.outputs.failed == 'true'
+        run: exit 1

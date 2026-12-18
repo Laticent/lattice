@@ -18,6 +18,7 @@ describe('Settings search: what people type finds the right section', () => {
 		['reset', ['Storage and backup']],
 		['offline', ['Other providers']],
 		['print', ['Export']],
+		['error log', ['Advanced']],
 	])('%s → %j', (q, want) => {
 		expect(found(q)).toEqual(want);
 	});

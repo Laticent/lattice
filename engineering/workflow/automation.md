@@ -118,33 +118,63 @@ dispatch the workflow.
 If even that bites, the remaining lever is to retire the mirror from `main` to an orphan artifact
 branch (the `ci-drift-images` idiom), which costs nothing and needs no ruleset change.
 
-### Dependency updates — no auto-merge
+### Dependency updates
 
-**A Dependabot PR merges on the owner's word, like any other PR** (owner, 2026-12-04, #3810). A
-green one joins the command center's merge question and arms through `tools/arm-batch.mjs`; majors
-still get a read before they are offered.
+**Routine bumps never reach the owner** (owner, 2026-12-14, via the command center, picking A on all
+four questions of the dependency-policy audit, https://claude.ai/artifact/KFBMwu1BAnBratVgPQgiqX). The
+audit measured Oct 15 to Dec 14: 65 Dependabot PRs, 10 merged; the weekly patch-and-minor group red
+37 times in 39; 17 session PRs to land bumps by hand, about 26 merge words and 7 sessions spent on it.
 
-`dependabot-auto-merge.yml` used to arm patch and minor bumps with the built-in `GITHUB_TOKEN`
-and never landed a PR: a Dependabot-triggered run reads only Dependabot secrets, so it could not use
-`AUTOMATION_PAT`, and the queue never took a PR `github-actions[bot]` armed (#3767 sat armed, `clean`
-and green on 2026-12-04 while #3762, armed by a person, queued). All 13 Dependabot PRs merged up to
-then were queued by hand. The PRs the old workflow armed stay armed until the owner says otherwise; `disarm-on-push.yml`
-leaves them alone and disarms every other Dependabot PR on a rebase.
+| Kind | When | How it lands | What reaches the owner |
+|---|---|---|---|
+| Security fix (patch or minor) | When the advisory lands: no schedule, no cooldown | Merges itself on green | A fix still red after 3 days, or one only a major carries |
+| Patch | Monthly, `patch` group, 3-day cooldown | Merges itself on green | Nothing; one line in the monthly digest |
+| Minor | Monthly, `minor` group, 7-day cooldown | Merges itself on green once the deps desk has read its release notes and added `deps:reviewed` | A minor that changes behavior: no label, listed in the digest |
+| `reviewed` group (puppeteer, puppeteer-core, harfbuzzjs, esbuild, dompurify, pdf-lib, @pdf-lib/fontkit, jspdf) | Monthly | Never armed by the bot, security fixes included: exported bytes and the sanitizer stop for the owner (CLAUDE.md quality bar, HARD RULE #22) | One sign-off with dark and light renders of a demo deck |
+| GitHub Actions (`actions` group, minor and patch) | Monthly | Never armed by the bot: an action bump changes CI, which the owner rules on | One merge question a month |
+| Major | No PR: `ignore` `"*"` `version-update:semver-major` | The deps desk writes one breaking-change brief a quarter (Jan, Apr, Jul, Oct); each major the owner picks gets one planned PR | The quarterly pick |
 
-`.github/dependabot.yml` shapes the input. Patch and minor arrive **grouped into one PR per
-ecosystem per week**; majors arrive individually and ungrouped, because a grouped major would either
-strand the group behind a review or ride through on its coattails. Grouping matters here because
-every merge is a queue entry that re-runs the full `ci` suite, and every open PR's queue run is
-tested on top of it:
-sixteen ungrouped bumps cost sixteen; one grouped PR costs one.
+**The arming.** `.github/workflows/dependabot-arm.yml` arms what
+`tools/dependabot-arm.mjs` allows. The backlog nightly (`sync-backlog.yml`, job `start-dependency-armer`) starts it once a day, because its own 4-hour schedule made no run in its first 5 slots (owner, 2026-12-15); the schedule stays in case GitHub picks it up. The armer reads each open Dependabot PR's head commit (Dependabot's
+`updated-dependencies` block names every dependency's group and update type), refuses anything the
+table keeps for a person, and arms a head only when all its check runs finished without a failure. The
+merge queue then runs the full `ci` on top of `main`. It runs apart from Dependabot's own events, with `AUTOMATION_PAT`, in the `automation` environment that holds it (a job outside it reads the secret as empty),
+because the retired `dependabot-auto-merge.yml` could not: a Dependabot-triggered run reads only
+Dependabot secrets, and the queue never took a PR armed with the built-in token (#3767 sat armed,
+`clean` and green on 2026-12-04 while #3762, armed by a person, queued). A merge it arms is recorded
+under the PAT's account; the owner chose that knowingly. It arms only the head it judged
+(`--match-head-commit`), and each head at most once, leaving a marker comment: a head it armed that has
+auto-merge off again was stopped (the owner's `stop` or `hold`) or is in the queue, and it is never
+re-armed. `disarm-on-push.yml` still disarms a Dependabot PR when its head moves; the new head is judged
+afresh. A `deps:reviewed` label counts only if it was added after the head was committed, so minors
+Dependabot adds after the desk's read wait for a new read. The PRs the old workflow armed stay armed
+until the owner says otherwise.
 
-**One update that needs code turns the whole group red, every week.** A grouped PR fails as a unit,
-so a package whose next minor breaks something (a 0.x API rewrite, a size ceiling) holds back every
-routine bump beside it. Such a package gets an `ignore` entry with
-`update-types: ["version-update:semver-minor"]` and a comment saying why: patches still arrive, a
-major still opens its own PR, and the minor waits for the change that adopts it. The entries are the
-owner's call (#3787: trystero, QuickJS, React, react-resizable-panels, mediabunny, @tabler/icons and
-Biome). The PR that adopts the new version deletes its entry.
+**Grouping.** Every merge is a queue entry that re-runs the full `ci` suite, and every open PR's queue
+run is tested on top of it: sixteen ungrouped bumps cost sixteen; one grouped PR costs one. Patch and
+minor are separate groups because a grouped PR fails as a unit: one minor that needs code held every
+patch beside it red for weeks. A package with both a minor and a patch pending goes into the `minor`
+group, so its patch waits with it. `reviewed` is listed before them because a dependency joins the
+first group it matches.
+
+**A package whose next minor needs code** gets an `ignore` entry with
+`update-types: ["version-update:semver-minor"]` and a comment saying why: patches still arrive, and the
+minor waits for the change that adopts it. The entries are the owner's call (#3787: trystero, QuickJS,
+React, react-resizable-panels, mediabunny, @tabler/icons and Biome). The PR that adopts the new version
+deletes its entry.
+
+**Cooldown** keeps version updates off releases younger than 3 days (patch) or 7 (minor): a pulled or
+compromised release is usually caught in its first days. It lowers that supply-chain risk without
+removing it, which is one reason minors wait for the desk's label. Security updates ignore cooldown.
+
+**Changelog summaries come from Dependabot's own PR body**, which carries each package's release notes,
+changelog excerpt and commits. GitHub Copilot code review was weighed and not used: GitHub's docs do not
+say it fetches release notes, some lockfiles are excluded from it, and it bills about $1.50 a review to
+the organization for a bot's PR.
+
+**One thing to watch:** whether the `"*"` major `ignore` also suppresses a security update whose only
+fix is a major. If it does, that fix still raises a Dependabot alert, and the security desk takes it
+from the alert.
 
 ### Mechanics worth knowing before you automate against this
 

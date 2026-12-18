@@ -1696,6 +1696,7 @@ describe('check-ownership', () => {
         'tools/agent-pack-eval.mjs', // nightly agent-pack eval: a model writes decks from start.md alone; opt-in, prints spend (2026-11-17-agent-pack.md §4.5)
         'tools/stop-billing-probe.mjs', // how OpenRouter bills a stopped chat request (#3533); opt-in, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's stop_probe
         'tools/design-kit-eval.mjs', // do the design kit's skills improve a model's work; opt-in, on demand, --max-usd, prints its ceiling first (2026-12-02-design-kit.md)
+        'tools/cabina/borderline.mjs', // the command center's AI reader for borderline stop words; opt-in, about USD 0.0001 a call, --max-usd 0.05 (#4211's follow-up)
       ]);
       for (const rel of SANCTIONED_OPENROUTER_SPENDERS) assert.ok(fs.existsSync(path.join(REPO, rel)), `${rel} is sanctioned but missing`);
       // A sanctioned spender must actually CARRY the opt-in guard, not merely be listed.

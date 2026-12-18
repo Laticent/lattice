@@ -1,5 +1,5 @@
 /**
- * stripClassComments (lib/authoring/prose-budgets.js) replaced a regex that backtracked in cubic
+ * stripClassComments (lib/core/prose-words.js, re-exported by lib/authoring/prose-budgets.js) replaced a regex that backtracked in cubic
  * time on an unterminated `<!-- class:` (#1890: 4000 spaces took 24 s and froze the Studio). The
  * scan must remove exactly what the old regex removed, so this file pins it to the old regex on a
  * seeded corpus and on every Markdown file the repo ships, and bounds the time on the inputs that

@@ -7,7 +7,7 @@
  *
  * No gh, no fs, no clock: the CLI reads GitHub and the command center passes the session and
  * usage data as one JSON snapshot (the shape is `Snapshot` below), so a test drives every word
- * offline. The pieces it reuses: the 🚦 card reader (`cardField`, tools/merge-eligible.mjs), the
+ * offline. The pieces it reuses: the 🚦 card reader (`cardField`, `readCard`, tools/cabina/core/card-format.mjs), the
  * living comment reader (`parseLiving`, tools/relay-core.js), the session tags and the archive
  * verdict (`parseTags`, `archiveVerdict`, tools/fleet-meta.js) and the meter bar (`meterBar`,
  * tools/agent-card.js). A word that acts never acts itself: it prints the exact calls under
@@ -36,7 +36,7 @@
  * @property {{ started: number, cap: number }} [budget] new sessions started today and the day's cap
  */
 import { createRequire } from 'node:module';
-import { cardField } from './merge-eligible.mjs';
+import { cardField, LEVELS, readCard } from './cabina/core/card-format.mjs';
 import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
@@ -100,29 +100,15 @@ export function unknownWord(input) {
 
 // ── Shared readers ─────────────────────────────────────────────────────────────────────────
 
-const LEVELS = ['VERY HIGH', 'HIGH', 'MEDIUM', 'LOW'];
+// The card reader is the approval core's (tools/cabina/core/card-format.mjs); re-exported for this tool's callers.
+export { readCard };
+
 const short = (sha) => String(sha || '').slice(0, 7);
 export const isLive = (s) => !/ARCHIVED/.test(s.session_status || '');
 export const isWorking = (s) => /RUNNING|WORKING/.test(s.session_status || '') || s.status_bucket === 'SESSION_STATUS_BUCKET_WORKING';
 const summaryOf = (s) => s.post_turn_summary ?? s.external_metadata?.post_turn_summary ?? {};
 const tagsOf = (s) => parseTags(Array.isArray(s.tags) ? s.tags : []);
 const nameOf = (s) => s.title || s.id;
-
-/** A 🚦 card read from a comment body: level, pick, graded by, raise it, limited by, and whether it names `head`. */
-export function readCard(body, head) {
-  if (!body) return null;
-  const conf = cardField(body, 'confidence');
-  const level = LEVELS.find((l) => conf.toUpperCase().startsWith(l)) || null;
-  const limited = /limited by:\s*(.+)$/i.exec(conf);
-  return {
-    level,
-    limitedBy: limited ? limited[1].trim() : '',
-    pick: cardField(body, 'pick').split(':')[0].trim().toUpperCase(),
-    gradedBy: cardField(body, 'graded by'),
-    raiseIt: cardField(body, 'raise it'),
-    current: Boolean(head) && body.includes(short(head)),
-  };
-}
 
 /** The live session holding PR #n (its `pr:<n>` tag), or null. */
 function holderOf(sessions, n) {

@@ -26,6 +26,7 @@ import skillIndex from '../../../../design/skills/index.json';
 import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
+import proseWords from '../../../../lib/core/prose-words.js';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { dispatch } from '../../../../lib/use-cases/dispatch.mjs';
@@ -36,6 +37,8 @@ import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from '
 // Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
 import type { PluginCheck } from './plugin-checks';
 import { getSlideNote } from './slide-notes';
+
+const { proseWordCount } = proseWords;
 
 type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
 type Knowledge = typeof import('@/lib/mastro-knowledge.js');
@@ -143,15 +146,9 @@ export function deckSlides(source: string): string[] {
 	return out.every((s) => !s) ? [] : out;
 }
 
-/** Words on a slide the way a reader meets them: no comments, no fences, no markup. */
-export function slideWords(slide: string): number {
-	const text = String(slide ?? '')
-		.replace(/<!--[\s\S]*?-->/g, ' ')
-		.replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g, ' ')
-		.replace(/^\s*([-*+]|\d+[.)])\s+/gm, ' ')
-		.replace(/[#>*_`|[\]()]/g, ' ');
-	return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%$€£-]*/gu) || []).length;
-}
+/** Words on a slide: the linter's own counter (lib/core/prose-words.js), so the agent judges a slide against the same
+ *  budget the linter does (the deck facts note, 2026-12-12 §7 F3). */
+export const slideWords: (slide: string) => number = proseWordCount;
 
 /** The class the engine applies to this slide, from its record (`@meta{layout=cards}`). */
 function slideClass(slide: string): string {
@@ -1136,11 +1133,23 @@ export function createToolbox(opts: {
 		chart_from_data: (a) => chartFromData(a),
 		render_slide: (a) => renderSlide(a.slide),
 	};
+	// THE KERNEL USE CASES' HOST HALF (dispatch.mjs `outcome`): what each kernel's Outcome means in the chat, and its
+	// effect here. The kernel decides nothing about the person; this is where the Studio's own checks live.
+	type Outcome = { ok: true; data: unknown; ops: unknown[] } | { ok: false; code: string; message: string };
+	const outcomes: Record<string, (o: Outcome) => string> = {
+		// Points to `/feedback`; opens nothing. Actions start with `/`, never a guess at what a message means (owner,
+		// 2026-12-15), so a wrong call costs the person nothing.
+		suggest_feedback: (o) =>
+			o.ok
+				? 'Nothing opened and nothing was sent. Tell them, in one sentence, to type /feedback in the chat (they can add their note after it) to write to the Lattice team: it opens a popup they review, and nothing leaves until they post it on GitHub.'
+				: o.message,
+	};
 	const chatHost = {
 		id: 'chat',
 		catalog: USE_CASES,
 		allowed: (id: string) => toolAllowed(mode, id),
 		handlers,
+		outcome: (id: string, o: Outcome) => (Object.hasOwn(outcomes, id) ? outcomes[id](o) : o.ok ? JSON.stringify(o.data ?? null) : String(o.message ?? '')),
 		deckEdit: {
 			begin: () => {
 				verdict = { refused: false, checked: false, errors: 0, warnings: [] };
@@ -1168,7 +1177,7 @@ export function createToolbox(opts: {
 	return {
 		run,
 		/** The tool ids this toolbox can run, for the test that holds them to the chat's manifests. */
-		handledTools: Object.keys(handlers) as readonly string[],
+		handledTools: [...Object.keys(handlers), ...Object.keys(outcomes)] as readonly string[],
 		activity,
 		get draft() {
 			return draft;

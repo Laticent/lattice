@@ -62,6 +62,11 @@ The write half is `docs/src/lib/compose/link-commands.ts` and the panel is `Link
   next parse reads back the same bytes (`é` → `%C3%A9`, `50%off` → `50%25off`), and markdown-it's `validateLink` has the last
   word. A refusal is shown under the field and nothing is written. Done on an unchanged address only closes the panel: an
   address the deck already holds is never re-judged.
+- **The panel is live** (added 2026-12-14, Pentimento §3-4 and the owner's Escape rule). The address is written as it is
+  typed, whenever it is one a slide can carry; Done, Enter or a tap outside keeps it. Escape takes back everything the panel
+  wrote as one step ("Discard link edit"), the note says "Changes discarded", and Undo brings it back. The button is Done in
+  every case. The panel's writes go through a Filo edit session (`panel-session.ts`, Filo §2.1), so a cancel never touches
+  anyone else's text.
 - **Insert → Link with nothing selected** writes the word `link`, selected in the text, and opens the panel on it with focus in
   the address field. The word is not a link until an address is given, so Escape leaves a plain word to type over or delete.
   With a selection, the selection becomes the link.

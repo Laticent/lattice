@@ -131,13 +131,30 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 		expect(author, 'no author style element').toBeGreaterThan(-1);
 		expect(frame).toBeLessThan(sheet);
 		expect(sheet).toBeLessThan(author);
-		// All three inside the head, so none of them is render-blocking the body late.
-		expect(author).toBeLessThan(doc.indexOf('</head>'));
+		// The frame box stays in <head>: it hides `.lattice` until the reveal. The sheet and the author's
+		// CSS open <body>, ahead of the font gate and the slide, so <head> holds nothing the parser waits
+		// on (Firefox forced layout on every write when it did, #4194; the builder's comment has the numbers).
+		const headEnd = doc.indexOf('</head>');
+		const bodyStart = doc.indexOf('<body>');
+		expect(frame).toBeLessThan(headEnd);
+		expect(sheet).toBeGreaterThan(bodyStart);
+		expect(author).toBeLessThan(doc.indexOf('data-agent="fontgate"'));
+		expect(author).toBeLessThan(doc.indexOf('<article'));
+	});
+
+	it('leaves nothing in <head> the parser would wait on', async () => {
+		// The failing arm of #4194: a `<link rel=stylesheet>` or a `<script src>` in <head> keeps the document
+		// there, render-blocked, while the Studio's ResizeObservers flush the whole frame tree each frame.
+		const doc = await tileDoc(uniqueSheet(), '.mine{color:red}');
+		const head = doc.slice(doc.indexOf('<head>'), doc.indexOf('</head>'));
+		expect(head).not.toMatch(/<link[^>]*rel="stylesheet"/);
+		expect(head).not.toMatch(/<script[^>]*\ssrc=/);
 	});
 
 	it("puts the author's CSS in the resident <style>, where the restyle path looks for it", async () => {
 		const doc = await tileDoc(uniqueSheet(), '.mine{color:red}');
-		const author = doc.slice(doc.indexOf('<style id="lattice-theme">'), doc.indexOf('</head>'));
+		const start = doc.indexOf('<style id="lattice-theme">');
+		const author = doc.slice(start, doc.indexOf('</style>', start));
 		expect(author).toContain('.mine{color:red}');
 	});
 

@@ -356,7 +356,7 @@ function underlineLine(page: import('@playwright/test').Page, needle: string): P
 	}, needle);
 }
 
-test('@crosswidth @webkit-phone a bad render-target value underlines its own front-matter line, not the deck top', async ({ page }, testInfo) => {
+test('@smoke @phone-smoke @crosswidth @webkit-phone a bad render-target value underlines its own front-matter line, not the deck top', async ({ page }, testInfo) => {
 	await setEditorContent(page, PLACEMENT_DECK);
 
 	// The underline carries the offending line's text, and it is painted on line 3 — the

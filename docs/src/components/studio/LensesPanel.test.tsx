@@ -1,7 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { approvalHash, catalogFromComponents, parseLensRegistry } from '@/lib/lente';
+import { approvalHash, approvalHashV2, catalogFromComponents, openDoc, parseLensRegistry } from '@/lib/lente';
+import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+
+/** The deck the panel reads: front matter `fm` and the slides. */
+const deckOf = (fm: string, list: string[]) => `---\n${fm}\n---\n\n${list.join('\n\n---\n\n')}\n`;
+/** The v2 hash Approve writes (Lente note §4.1). */
+const v2 = (fm: string, list: string[]) => approvalHashV2(openDoc(latticeCutAdapter, deckOf(fm, list)), 'brief');
+
 import { LensesPanel } from './LensesPanel';
 
 // The human-in-the-loop control center. These assert the loop the whole feature exists to enforce: a
@@ -27,7 +34,8 @@ function setup(fm: string, over: Partial<React.ComponentProps<typeof LensesPanel
 	const onTag = vi.fn();
 	const onPreview = vi.fn();
 	const onRemoveLens = vi.fn();
-	render(<LensesPanel slides={slides} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={onTag} onRemoveLens={onRemoveLens} {...over} />);
+	const src = over.source ?? deckOf(fm, over.slides ?? slides);
+	render(<LensesPanel source={src} slides={slides} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={onTag} onRemoveLens={onRemoveLens} {...over} />);
 	return { onWriteRegistry, onTag, onPreview, onRemoveLens };
 }
 
@@ -140,7 +148,7 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		const user = userEvent.setup();
 		const onWriteRegistry = vi.fn();
 		const onPreview = vi.fn();
-		render(<LensesPanel slides={tagged} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
+		render(<LensesPanel source={deckOf(fm, tagged)} slides={tagged} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={onPreview} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
 		expect(screen.getByText('Draft')).toBeInTheDocument(); // short status pill (full meaning in its tooltip)
 		// Before previewing, Approve is withheld — a "Preview to approve" affordance stands in its place.
@@ -151,7 +159,8 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		expect(onPreview).toHaveBeenCalledWith('brief');
 		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
 		const [, reg] = onWriteRegistry.mock.calls[0];
-		expect(reg.lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(approvalHash(tagged, parseLensRegistry(fm), 'brief'));
+		// Approve writes v2 (Lente note §4.2), over the deck as the export reads it.
+		expect(reg.lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(v2(fm, tagged));
 	});
 
 	it('an empty view cannot be approved — no Approve, no preview-gate, an explanation instead', async () => {
@@ -175,15 +184,35 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		// Same approval against EDITED content → drift → preview-gated Re-approve writes the fresh hash.
 		const drifted = [tagged[0], '<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief} -->\n# A different number'];
 		const onWriteRegistry = vi.fn();
-		render(<LensesPanel slides={drifted} registry={parseLensRegistry(approvedFm)} catalog={catalog} activeLens="full" onPreview={() => {}} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
+		render(<LensesPanel source={deckOf(approvedFm, drifted)} slides={drifted} registry={parseLensRegistry(approvedFm)} catalog={catalog} activeLens="full" onPreview={() => {}} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		const rows = screen.getAllByRole('button', { name: /Bottom line/ });
 		await user.click(rows[rows.length - 1]);
 		expect(within(document.body).getByText(/changed since you approved/i)).toBeInTheDocument();
 		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
 		await user.click(screen.getByRole('button', { name: 'Re-approve' }));
 		const fresh = onWriteRegistry.mock.calls[0][1].lenses.find((l: { id: string }) => l.id === 'brief').approved;
-		expect(fresh).toBe(approvalHash(drifted, parseLensRegistry(approvedFm), 'brief'));
-		expect(fresh).not.toBe(approvalHash(tagged, parseLensRegistry(fm), 'brief')); // NOT the stale hash
+		expect(fresh).toBe(v2(approvedFm, drifted));
+		expect(fresh).not.toBe(v2(approvedFm, tagged)); // NOT the stale hash
+	});
+
+	it('a view approved under the old rule still reads approved, says so, and Approve again writes v2 (Lente note §4.2)', async () => {
+		const user = userEvent.setup();
+		const legacyFm = `lenses:\n  brief: { label: "Bottom line", base: none, approved: ${JSON.stringify(approvalHash(tagged, parseLensRegistry(fm), 'brief'))} }`;
+		const { onWriteRegistry } = setup(legacyFm, { slides: tagged });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		expect(screen.getByText(/Approved under the old rule/i)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Unapprove' })).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Approve again' }));
+		expect(onWriteRegistry.mock.calls[0][1].lenses.find((l: { id: string }) => l.id === 'brief').approved).toBe(v2(legacyFm, tagged));
+	});
+
+	it('a view approved with v2 carries no old-rule note', async () => {
+		const user = userEvent.setup();
+		const v2Fm = `lenses:\n  brief: { label: "Bottom line", base: none, approved: ${JSON.stringify(v2(fm, tagged))} }`;
+		setup(v2Fm, { slides: tagged });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		expect(screen.getByRole('button', { name: 'Unapprove' })).toBeInTheDocument();
+		expect(screen.queryByText(/Approved under the old rule/i)).not.toBeInTheDocument();
 	});
 
 	it('a hidden (staged) view reads truthfully — never "Approved — readable"', async () => {
@@ -196,6 +225,67 @@ describe('LensesPanel — approval gate (the human control)', () => {
 		expect(row).not.toHaveTextContent(/readable/i);
 		await user.click(row);
 		expect(screen.getByText(/staged \(hidden\)/i)).toBeInTheDocument();
+	});
+});
+
+describe('LensesPanel — composed slides (Lente note §3.4)', () => {
+	const PANES = '<!-- @meta{columns} -->\n## Q3 revenue\n\n### Revenue by line\n- Cloud 62%\n\n### Margin\n- 41%';
+	const OTHER = '<!-- @meta{columns} -->\n## Churn\n\n### Retention\n- 94%\n\n### Cohorts\n- Q1 best';
+	const list = ['<!-- @meta{lens=brief} -->\n# Cover', PANES, OTHER];
+	const compose = '[{ title: "Where we landed", panes: ["Q3 revenue › Revenue by line", "Churn › Retention"], at: end }]';
+	const fmOf = (approved?: string) => `lenses:\n  brief: { label: "Bottom line", base: none, compose: ${compose}${approved ? `, approved: ${JSON.stringify(approved)}` : ''} }`;
+
+	it('a retitled source reads Broken with the address that failed, and Follow the retitle writes the new address', async () => {
+		const user = userEvent.setup();
+		const fm = fmOf(v2(fmOf(), list));
+		const onWriteRegistry = vi.fn();
+		const props = { slides: list, registry: parseLensRegistry(fm), catalog, activeLens: 'full', onPreview: () => {}, onWriteRegistry, onTag: () => {}, onRemoveLens: () => {} };
+		const { rerender } = render(<LensesPanel source={deckOf(fm, list)} {...props} />);
+		expect(screen.getByRole('button', { name: /Bottom line/ })).toHaveTextContent(/Approved/);
+		// The author retitles the source slide: the same panel, so the same Doc follows the slide by id.
+		const retitled = [list[0], PANES.replace('## Q3 revenue', '## Third-quarter revenue'), OTHER];
+		rerender(<LensesPanel source={deckOf(fm, retitled)} {...props} slides={retitled} />);
+		const row = screen.getByRole('button', { name: /Bottom line/ });
+		expect(row).toHaveTextContent(/Broken/);
+		await user.click(row);
+		expect(screen.getByText(/Makes 1 slide for readers/)).toBeInTheDocument();
+		expect(screen.getByText('Where we landed')).toBeInTheDocument();
+		expect(screen.getByText(/"Q3 revenue › Revenue by line" names no pane/)).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Follow the retitle' }));
+		const written = onWriteRegistry.mock.calls[0][1].lenses.find((l: { id: string }) => l.id === 'brief');
+		expect(written.compose).toContain('"Third-quarter revenue › Revenue by line"');
+		expect(written.approved).toBe(fm.match(/approved: "([^"]+)"/)?.[1]); // the approval is not rewritten: it re-approves after a preview
+	});
+
+	it('Preview on a view that composes hands the shell the reader file, composed slide included (§4.3)', async () => {
+		const user = userEvent.setup();
+		const onPreviewFile = vi.fn();
+		const fm = fmOf();
+		setup(fm, { slides: list, source: deckOf(fm, list), onPreviewFile });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
+		expect(onPreviewFile).toHaveBeenCalledTimes(1);
+		const file = onPreviewFile.mock.calls[0][0];
+		expect(file).toMatchObject({ lensId: 'brief', label: 'Bottom line' });
+		expect(file.text).toMatch(/## Where we landed\n\n### Revenue by line\n- Cloud 62%\n\n### Retention\n- 94%/);
+		// Failing arm: a view that composes nothing opens no file; the editor's own preview is enough.
+		onPreviewFile.mockClear();
+		const plainFm = 'lenses:\n  brief: { label: "Bottom line", base: none }';
+		setup(plainFm, { slides: list, source: deckOf(plainFm, list), onPreviewFile });
+		const rows = screen.getAllByRole('button', { name: /Bottom line/ });
+		await user.click(rows[rows.length - 1]);
+		await user.click(screen.getAllByRole('button', { name: /^Preview$/ }).at(-1) as HTMLElement);
+		expect(onPreviewFile).not.toHaveBeenCalled();
+	});
+
+	it('failing arm: a panel opened on the retitled deck has nothing to follow, so it offers no follow', async () => {
+		const user = userEvent.setup();
+		const fm = fmOf(v2(fmOf(), list));
+		const retitled = [list[0], PANES.replace('## Q3 revenue', '## Third-quarter revenue'), OTHER];
+		setup(fm, { slides: retitled, source: deckOf(fm, retitled) });
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		expect(screen.getByText(/names no pane/)).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Follow the retitle' })).not.toBeInTheDocument();
 	});
 });
 

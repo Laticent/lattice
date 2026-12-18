@@ -50,7 +50,7 @@ export const SETTINGS_GROUPS: readonly { label: string; sections: readonly { id:
 	},
 	{ label: 'Your data', sections: [{ id: 'storage', label: 'Storage and backup', keywords: 'backup restore delete clear reset cache decks library where decks live privacy data' }] },
 	{ label: 'Help', sections: [{ id: 'help', label: 'Tours and help', keywords: 'guided tours install app keyboard shortcuts feedback' }] },
-	{ label: 'Advanced', sections: [{ id: 'advanced', label: 'Advanced', keywords: 'diagnostics overlay performance mode full lite crash reports debug system storage viewport fidelity' }] },
+	{ label: 'Advanced', sections: [{ id: 'advanced', label: 'Advanced', keywords: 'diagnostics overlay performance mode full lite crash reports error log copy debug system storage viewport fidelity' }] },
 ];
 
 export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap((g) => g.sections);

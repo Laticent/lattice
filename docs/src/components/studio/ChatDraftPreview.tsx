@@ -1,12 +1,12 @@
-import { Check, Eye, X } from 'lucide-react';
+import { Check, Eye } from 'lucide-react';
 import * as React from 'react';
-import { createPortal } from 'react-dom';
 import { sliceSlide, slideCount } from '@/components/studio/ai/mastro-edits.js';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { frontMatterBlock } from '../../lib/front-matter';
 import DeckPreview from '../DeckPreview';
 import type { ChatDraft } from './change-card-types';
+import { PreviewFrame, type PreviewVariant, usePreviewKeys, useSheetFocus } from './preview-chrome';
 import { hasDrawnFence } from './slide-thumb';
 
 // PREVIEW FOR REAL (engineering/decisions/2026-11-19-chat-card-apply-undo.md §4). The chat's change card asks the
@@ -52,27 +52,15 @@ function DraftSlide({ source, slide, render, label }: { source: string; slide: n
 	);
 }
 
-export function ChatDraftPreview({ draft, current, render, variant, frameStyle, onClose }: { draft: ChatDraft; current: string; render: DraftRender; variant: 'pane' | 'sheet'; frameStyle?: React.CSSProperties; onClose: () => void }) {
+export function ChatDraftPreview({ draft, current, render, variant, frameStyle, onClose }: { draft: ChatDraft; current: string; render: DraftRender; variant: PreviewVariant; frameStyle?: React.CSSProperties; onClose: () => void }) {
 	const [before, setBefore] = React.useState(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new draft starts on After.
 	React.useEffect(() => setBefore(false), [draft]);
-	React.useEffect(() => {
-		// On the window, in the CAPTURE phase, so it runs before a dialog underneath hears the key: on a phone the
-		// chat is itself a modal sheet, and one Esc closing both the preview and the chat lost the author's place.
-		const onKey = (e: KeyboardEvent) => {
-			const t = e.target as HTMLElement | null;
-			if (t?.closest?.('input, textarea, [contenteditable="true"], .cm-editor')) return;
-			// A menu or popover open above the preview owns Esc.
-			if (document.querySelector('[role="menu"], [data-radix-popper-content-wrapper]')) return;
-			if (e.key === 'Escape') {
-				e.stopImmediatePropagation();
-				e.preventDefault();
-				onClose();
-			} else if (e.key === 'b' || e.key === 'B') setBefore((v) => !v);
-		};
-		window.addEventListener('keydown', onKey, true);
-		return () => window.removeEventListener('keydown', onKey, true);
-	}, [onClose]);
+	// Esc closes (the shared capture-phase handler, ./preview-chrome.tsx); B flips Before and After.
+	const flip = React.useCallback((key: string) => {
+		if (key === 'b' || key === 'B') setBefore((v) => !v);
+	}, []);
+	usePreviewKeys(onClose, flip);
 
 	// On a phone the chat is a modal sheet, whose dialog dismisses itself on any pointer-down or focus OUTSIDE it,
 	// and this preview is outside it (a portal on <body>): tapping Close here closed the chat too, and the author
@@ -91,14 +79,7 @@ export function ChatDraftPreview({ draft, current, render, variant, frameStyle, 
 
 	// The phone sheet is a dialog: it takes focus when it opens and gives it back when it closes.
 	const closeRef = React.useRef<HTMLButtonElement>(null);
-	React.useEffect(() => {
-		if (variant !== 'sheet') return;
-		const back = document.activeElement as HTMLElement | null;
-		closeRef.current?.focus();
-		return () => {
-			if (back?.isConnected) back.focus();
-		};
-	}, [variant]);
+	useSheetFocus(variant, closeRef);
 
 	const btn = 'inline-flex shrink-0 items-center justify-center gap-1 rounded-md text-[12px] font-semibold disabled:opacity-50 h-8 px-2.5 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:px-3.5';
 	const showBefore = before && draft.beforeSlide != null;
@@ -126,32 +107,7 @@ export function ChatDraftPreview({ draft, current, render, variant, frameStyle, 
 	);
 	const slide = <DraftSlide source={showBefore ? current : draft.source} slide={showBefore ? (draft.beforeSlide ?? 1) : draft.slide} render={render} label={showBefore ? 'The slide as it is now' : 'The slide with the AI’s change, not applied'} />;
 
-	if (variant === 'sheet')
-		return createPortal(
-			// `pointer-events-auto`: on a phone the chat is a modal sheet, whose dialog turns pointer events off on
-			// everything outside it, this portal included.
-			<div ref={sheetRef} role="dialog" aria-modal="true" aria-label="Preview of the AI's changes" data-chat-draft className="lx-ui pointer-events-auto fixed inset-0 z-[70] flex flex-col bg-background">
-				<div className="flex items-center justify-between px-4 pt-3 pb-2">
-					<span className="text-[13px] font-semibold">Preview</span>
-					<button ref={closeRef} type="button" onClick={onClose} aria-label="Close preview" className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground">
-						<X className="size-5" />
-					</button>
-				</div>
-				<div className="flex min-h-0 flex-1 items-center justify-center px-2">
-					<div className="relative aspect-video w-full overflow-hidden rounded-md border border-[var(--accent)]" style={frameStyle?.aspectRatio ? { aspectRatio: frameStyle.aspectRatio } : undefined}>
-						{slide}
-					</div>
-				</div>
-				{band}
-			</div>,
-			document.body,
-		);
 	return (
-		<div data-chat-draft className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-card p-4 sm:p-5">
-			<div className="absolute inset-x-3 top-3 z-10">{band}</div>
-			<div className="relative overflow-hidden rounded-[2px] outline outline-2 outline-[var(--accent)]" style={frameStyle}>
-				{slide}
-			</div>
-		</div>
+		<PreviewFrame variant={variant} label="Preview of the AI's changes" title="Preview" closeLabel="Close preview" onClose={onClose} closeRef={closeRef} sheetRef={sheetRef} frameStyle={frameStyle} band={band} slide={slide} data="data-chat-draft" />
 	);
 }

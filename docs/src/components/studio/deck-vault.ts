@@ -11,10 +11,11 @@
 //                                                   was written from (the chained base for an outside edit)
 //
 // A SAVE, under the deck's Web Lock: catch up on every file another tab wrote, merge three-way against the
-// text this tab last had (deck-doc `localSave`), write the pending file, then deck.md, then head.json. The
-// order is the crash rule: deck.md never holds text the doc files lack, so a deck.md that differs from the doc
-// with a stamp that does not match it is an edit made outside Lattice, and a deck.md that matches its stamp
-// but trails the doc is one this tab could not finish writing.
+// text this tab last had (deck-doc `localSave`), write the pending file, then head.json, then deck.md. The
+// order is the crash rule: deck.md never holds text the doc files lack, and the stamp always knows deck.md (as
+// the text it stamps, or as `prev`, the text it replaces: S6c). So a deck.md that differs from the doc with a
+// stamp that knows neither is an edit made outside Lattice, and one the stamp knows but that trails the doc is
+// one a tab could not finish writing.
 //
 // Yjs (~90 KB) loads with this module, which the store imports on first use: the Studio's eager bundle
 // carries none of it (check:route-budget).
@@ -30,8 +31,10 @@ export const DECKS_DIR = 'Decks';
 export const deckPath = (id: string) => `${DECKS_DIR}/${id}.md`;
 export const deckMetaDir = (id: string) => `.lattice/decks/${id}`;
 const headPath = (id: string) => `${deckMetaDir(id)}/head.json`;
-/** At most one update file a minute per tab (§6.4); the pending file carries the edits in between. */
-export const PROMOTE_MS = 60_000;
+/** An edit becomes an update file, which sync can send, within this long of its save, and a tab writes at most one
+ *  update file per deck this often (§6.4 as amended by S6c, the sync recovery point: was one a minute). The pending
+ *  file carries the edits in between, so a closed tab loses nothing. */
+export const PROMOTE_MS = 4_000;
 /** Web Lock slots a tab may hold; a tab past the last one gets a random client id for this session. */
 const SLOTS = 64;
 
@@ -47,7 +50,9 @@ async function bytesOf(vault: Vault, path: string): Promise<Uint8Array> {
 	return new Uint8Array(await (await vault.read(path)).arrayBuffer());
 }
 
-type Head = { sha256: string; head: string };
+/** The stamp: the sha256 of deck.md's text and the doc snapshot it was written from. `prev` is the stamp of the deck.md
+ *  this one replaces, kept until deck.md is written (S6c's crash rule, `writeReadable`). */
+type Head = { sha256: string; head: string; prev?: { sha256: string; head: string } };
 type Open = {
 	doc: DeckDoc;
 	/** Every doc file this tab has applied, by path → revision, so catching up reads only what changed. */
@@ -55,6 +60,21 @@ type Open = {
 	/** This tab's own updates since its last update file. */
 	own: Uint8Array[];
 	promotedAt: number;
+	/** When the oldest edit in `own` was saved: null when `own` is empty. */
+	since: number | null;
+	/** The armed promotion timer, or null. */
+	timer: unknown;
+};
+
+/** Timers for the promotion; injected by tests so time moves only when they say. */
+export type DeckTimers = { setTimeout(fn: () => void, ms: number): unknown; clearTimeout(handle: unknown): void };
+const realTimers: DeckTimers = {
+	setTimeout(fn, ms) {
+		const h = setTimeout(fn, ms) as unknown as { unref?: () => void };
+		h.unref?.(); // Node only: a test that ends never waits on a promotion
+		return h;
+	},
+	clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
 export type DeckVaultDeps = {
@@ -62,6 +82,7 @@ export type DeckVaultDeps = {
 	/** Test seam: the tab's slot, instead of a Web Lock. */
 	slot?: number | null;
 	now?: () => number;
+	timers?: DeckTimers;
 };
 
 export type DeckWrite = {
@@ -76,14 +97,23 @@ export type DeckWrite = {
 export class DeckVault {
 	readonly vault: DeckVaultDeps['vault'];
 	private readonly now: () => number;
+	private readonly timers: DeckTimers;
 	private readonly locks = defaultLocks();
 	private readonly docs = new Map<string, Promise<Open>>();
 	private identity: Promise<{ device: string; slot: number | null; clientID: number }> | null = null;
+	/** The identity once known, and each deck's doc once open: read synchronously by `unsaved`. */
+	private known: { device: string; slot: number | null; clientID: number } | null = null;
+	private readonly opened = new Map<string, Open>();
+	/** When this tab last looked for pending files a closed tab left (`promoteDue`). */
+	private orphansAt = Number.NEGATIVE_INFINITY;
+	/** Timer promotions in flight: tests wait for none before they move their clock (HARD RULE #32). */
+	private promoting = 0;
 	private readonly slotOverride: number | null | undefined;
 
 	constructor(deps: DeckVaultDeps) {
 		this.vault = deps.vault;
 		this.now = deps.now ?? Date.now;
+		this.timers = deps.timers ?? realTimers;
 		this.slotOverride = deps.slot;
 	}
 
@@ -120,23 +150,41 @@ export class DeckVault {
 			const slot = this.slotOverride !== undefined ? this.slotOverride : await takeSlot();
 			const clientID = slot === null ? (Math.floor(Math.random() * 0x3ffffffe) + 1) : clientIdFor(`tab:${device}:${slot}`);
 			if (slot !== null) await this.adoptLeftovers(device, slot);
-			return { device, slot, clientID };
+			this.known = { device, slot, clientID };
+			return this.known;
 		})();
 		return this.identity;
 	}
 
-	/** A slot's previous holder may have closed with edits only in its pending files: make them update files. */
-	private async adoptLeftovers(device: string, slot: number): Promise<void> {
+	/** A slot's previous holder may have closed with edits only in its pending files: make them update files. Also any
+	 *  other slot no tab holds now (S6c): a tab that closed while another lived would otherwise leave its edits here, unsent,
+	 *  until some later tab took its slot. Two tabs adopting one file write the same bytes twice, which merge as one. */
+	private async adoptLeftovers(device: string, slot: number | null): Promise<void> {
+		const free = await freeSlots();
 		const all = await this.vault.list('.lattice/decks', { recursive: true }).catch(() => []);
 		for (const e of all) {
 			const m = /^\.lattice\/decks\/(.+)\/pending\/(.+)-(\d+)\.yjsu$/.exec(e.path);
-			if (!m || m[2] !== device || Number(m[3]) !== slot) continue;
+			if (!m || m[2] !== device || (Number(m[3]) !== slot && !free?.has(Number(m[3])))) continue;
 			await this.withDeckLock(m[1], async () => {
 				const bytes = await bytesOf(this.vault, e.path).catch(() => null);
 				if (bytes?.length) await this.vault.write(`${deckMetaDir(m[1])}/updates/${device}-${seqName(await this.vault.nextSeq())}.yjsu`, bytes);
-				await this.vault.remove(e.path).catch(notFound);
+				// Bookkeeping, not a delete: its edits now live in the update file, so it never waits in the Trash.
+				await this.vault.remove(e.path, { trash: false }).catch(notFound);
 			});
 		}
+	}
+
+	/** True while a timer promotion is working, for tests that move a controlled clock. */
+	busy(): boolean {
+		return this.promoting > 0;
+	}
+
+	/** Close `id`'s doc in this tab: its promotion timer goes with it. */
+	private forget(id: string): void {
+		const open = this.opened.get(id);
+		if (open?.timer != null) this.timers.clearTimeout(open.timer);
+		this.opened.delete(id);
+		this.docs.delete(id);
 	}
 
 	private pendingPath(id: string, device: string, slot: number | null, clientID: number) {
@@ -183,7 +231,7 @@ export class DeckVault {
 		const { doc, pending } = loadDoc(clientID, base, updates);
 		for (const name of pending) seen.delete(name); // a set-aside file is tried again on the next catch-up
 		seen.delete(mine);
-		return { doc, seen, own: [], promotedAt: this.now() };
+		return { doc, seen, own: [], promotedAt: this.now(), since: null, timer: null };
 	}
 
 	/** Open `id`'s doc, reconciled with deck.md: a stale deck.md is rewritten, an outside edit is adopted. */
@@ -194,10 +242,11 @@ export class DeckVault {
 				const { device, slot, clientID } = await this.me();
 				const mine = this.pendingPath(id, device, slot, clientID);
 				const open = await this.loadOpen(id, clientID, mine);
+				this.opened.set(id, open);
 				await this.reconcile(id, open, mine);
 				return open;
 			})();
-			p.catch(() => this.docs.delete(id));
+			p.catch(() => this.forget(id));
 			this.docs.set(id, p);
 		}
 		return p;
@@ -209,28 +258,56 @@ export class DeckVault {
 		if (md === null || md === cur) return;
 		const head = await this.readHead(id);
 		const mdSha = await shaText(md);
-		if (cur !== '' && head?.sha256 === mdSha) return; // deck.md trails the doc: the next write brings it level
+		// deck.md trails the doc (Lattice wrote it, or was about to replace it): the next write brings it level.
+		if (cur !== '' && (head?.sha256 === mdSha || head?.prev?.sha256 === mdSha)) return;
 		// An edit made outside Lattice (or a deck whose doc files are new or were lost): adopt deck.md on a fork at the
 		// stamp's state, as a client named by the text, so two tabs adopting it create the same items.
 		// Keyed by the base AND the text: two devices adopting one text from different bases must not share item ids (the
 		// inversion review's finding 3).
 		const adopted = head ? adoptOutside(open.doc, unb64(head.head), md, `${id}:${await shaText(head.head)}:${mdSha}`) : null;
 		const res = adopted ?? localSave(open.doc, cur, md);
-		if (res.delta) await this.persistOwn(open, mine, res.delta);
+		if (res.delta) await this.persistOwn(id, open, mine, res.delta);
 	}
 
 	private async readHead(id: string): Promise<Head | null> {
 		try {
 			const h = JSON.parse(await (await this.vault.read(headPath(id))).text()) as Head;
-			return typeof h?.sha256 === 'string' && typeof h.head === 'string' ? h : null;
+			if (typeof h?.sha256 !== 'string' || typeof h.head !== 'string') return null;
+			const p = h.prev;
+			return { sha256: h.sha256, head: h.head, ...(p && typeof p.sha256 === 'string' && typeof p.head === 'string' ? { prev: { sha256: p.sha256, head: p.head } } : {}) };
 		} catch {
 			return null;
 		}
 	}
 
-	private async persistOwn(open: Open, mine: string, delta: Uint8Array): Promise<void> {
+	private async persistOwn(id: string, open: Open, mine: string, delta: Uint8Array): Promise<void> {
 		open.own.push(delta);
+		open.since ??= this.now();
 		await this.vault.write(mine, mergeUpdates(open.own));
+		this.armPromote(id, open);
+	}
+
+	/** Promote `id`'s pending edits PROMOTE_MS after the oldest was saved (S6c): no later save or sync cycle is needed for
+	 *  an edit to become an update file. A failed promotion leaves the edits in `own` and the pending file; the next save
+	 *  or sync cycle (`promoteDue`) tries again. */
+	private armPromote(id: string, open: Open): void {
+		if (open.timer !== null || open.since === null) return;
+		const wait = Math.max(0, open.since + PROMOTE_MS - this.now());
+		open.timer = this.timers.setTimeout(() => {
+			open.timer = null;
+			if (this.opened.get(id) !== open) return; // the deck was removed or reopened since
+			this.promoting++;
+			void this.me()
+				.then(({ device, slot, clientID }) =>
+					this.withDeckLock(id, async () => {
+						// Checked again under the lock: a remove that held it meanwhile forgot this doc, and promoting its edits
+						// now would write an update file into a deleted deck, which sync would send back as a deck with no base.
+						if (this.opened.get(id) === open && open.own.length) await this.promoteLocked(id, open, device, this.pendingPath(id, device, slot, clientID));
+					}),
+				)
+				.catch(() => {})
+				.finally(() => this.promoting--);
+		}, wait);
 	}
 
 	/**
@@ -244,8 +321,11 @@ export class DeckVault {
 			const open = await this.open(id);
 			const mine = this.pendingPath(id, device, slot, clientID);
 			await this.catchUp(id, open, mine);
-			if (base === '' && next !== '' && !open.seen.size && !open.own.length && docText(open.doc) === '') {
-				// A new deck: its first text is a content-keyed base, like a moved deck's (writeGenesis).
+			if (next !== '' && !open.seen.size && !open.own.length && docText(open.doc) === '') {
+				// A new deck: its first text is a content-keyed base, like a moved deck's (writeGenesis). So is a deck whose
+				// files are gone (another device deleted it while this tab had it open, S6c): with no history to merge against,
+				// a three-way merge from `base` would keep only the lines typed since, so the whole text the person sees is
+				// saved, and the deck comes back whole.
 				await this.writeGenesis(id, next);
 				const fresh = await this.loadOpen(id, clientID, mine);
 				open.doc = fresh.doc;
@@ -253,9 +333,9 @@ export class DeckVault {
 			}
 			const { merged, delta } = localSave(open.doc, base, next);
 			try {
-				if (delta) await this.persistOwn(open, mine, delta);
+				if (delta) await this.persistOwn(id, open, mine, delta);
 				await this.writeReadable(id, open.doc);
-				if (open.own.length && this.now() - open.promotedAt >= PROMOTE_MS) await this.promoteLocked(id, open, device, mine);
+				if (this.isDue(open)) await this.promoteLocked(id, open, device, mine);
 			} catch (err) {
 				// The edit is in this tab's doc and in `own`, so the next write that lands carries it: mark the error so the
 				// caller diffs its next save from this one's text, not from before it.
@@ -265,11 +345,26 @@ export class DeckVault {
 		});
 	}
 
+	/**
+	 * Write deck.md from the doc, and its stamp. The stamp goes FIRST, naming the deck.md it replaces as `prev`, so a tab
+	 * that stops at any point leaves a deck.md the stamp knows: the old one (`prev`) or the new one. Written the other way,
+	 * a stop between the two left a new deck.md under an old stamp, which a later open read as an edit made outside
+	 * Lattice and adopted again, doubling its last lines (S6c's close property test, seed 29).
+	 */
 	private async writeReadable(id: string, doc: DeckDoc): Promise<void> {
 		const text = docText(doc);
-		if ((await this.readDeck(id)) !== text) await this.vault.write(deckPath(id), text);
-		const head: Head = { sha256: await shaText(text), head: b64(headOf(doc)) };
+		const sha = await shaText(text);
+		const md = await this.readDeck(id);
+		let prev: Head['prev'];
+		if (md !== null && md !== text) {
+			const mdSha = await shaText(md);
+			const was = await this.readHead(id);
+			if (was?.sha256 === mdSha) prev = { sha256: was.sha256, head: was.head };
+			else if (was?.prev?.sha256 === mdSha) prev = was.prev;
+		}
+		const head: Head = { sha256: sha, head: b64(headOf(doc)), ...(prev ? { prev } : {}) };
 		await this.vault.write(headPath(id), JSON.stringify(head));
+		if (md !== text) await this.vault.write(deckPath(id), text);
 	}
 
 	/** Turn this tab's pending edits into one update file (`<device>-<seq>`, seq under the vault's lock). */
@@ -279,10 +374,18 @@ export class DeckVault {
 		open.seen.set(path, e.revision);
 		open.own = [];
 		open.promotedAt = this.now();
-		await this.vault.remove(mine).catch(notFound);
+		open.since = null;
+		if (open.timer !== null) this.timers.clearTimeout(open.timer);
+		open.timer = null;
+		await this.vault.remove(mine, { trash: false }).catch(notFound);
 	}
 
-	/** Promote every open deck's pending edits now: on page hide, and in tests. */
+	/** The oldest edit in `own` has waited PROMOTE_MS (the timer was late: a frozen tab, a busy lock). */
+	private isDue(open: Open): boolean {
+		return open.own.length > 0 && open.since !== null && this.now() - open.since >= PROMOTE_MS;
+	}
+
+	/** Promote every open deck's pending edits now: when the tab is hidden or closes (S6c), and in tests. */
 	async promoteAll(): Promise<void> {
 		const { device, slot, clientID } = await this.me();
 		for (const [id, p] of this.docs) {
@@ -304,7 +407,7 @@ export class DeckVault {
 			// would double the text (the red team's finding 5).
 			if (!files.some((e) => /\.yjsu?$/.test(e.path))) {
 				await this.writeGenesis(id, text);
-				this.docs.delete(id);
+				this.forget(id);
 				const open = await this.open(id);
 				await this.writeReadable(id, open.doc);
 			} else {
@@ -314,7 +417,7 @@ export class DeckVault {
 				const { clientID, slot } = await this.me();
 				const mine = this.pendingPath(id, device, slot, clientID);
 				const { delta } = localSave(open.doc, cur, text);
-				if (delta) await this.persistOwn(open, mine, delta);
+				if (delta) await this.persistOwn(id, open, mine, delta);
 				await this.writeReadable(id, open.doc);
 			}
 			return this.readDeck(id);
@@ -351,15 +454,40 @@ export class DeckVault {
 		});
 	}
 
-	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. */
-	remove(id: string): Promise<void> {
+	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. They go to the vault's Trash for 7
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
+	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
-			this.docs.delete(id);
-			await this.vault.remove(deckPath(id)).catch(notFound);
-			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
-			// An open review of an outside edit goes with the deck: a deck made again with this id must not inherit it.
-			await this.vault.remove(reviewPath(id)).catch(notFound);
+			this.forget(id);
+			await this.vault.remove(deckPath(id), options).catch(notFound);
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
+			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
+			// it, and a restored deck asks its question afresh.
+			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 		});
+	}
+
+	/**
+	 * Bring a deleted deck back from the vault's Trash (lib/vault/README.md §The Trash): deck.md FIRST, so a deck made
+	 * again at this id refuses the whole restore (`exists`) before any old doc file lands in its folder, then every doc
+	 * file its delete put in the Trash (bookkeeping removes erase, so nothing else under the folder has a `purgeAt`). The
+	 * shelf hears it as it hears a deck sync brought (`emitSynced`), so the deck gets its index entry back.
+	 */
+	restore(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			await this.vault.restore(deckPath(id));
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true, tombstones: true })) {
+				if (e.purgeAt !== undefined) await this.vault.restore(e.path);
+			}
+			this.docs.delete(id);
+			this.emitSynced(id, 'write');
+		});
+	}
+
+	/** Every file of a deleted deck still in the vault's Trash: what "Delete now" purges. */
+	async trashed(id: string): Promise<string[]> {
+		const all = await this.vault.list('', { recursive: true, tombstones: true });
+		return all.filter((e) => e.purgeAt !== undefined && (e.path === deckPath(id) || e.path.startsWith(`${deckMetaDir(id)}/`))).map((e) => e.path);
 	}
 
 	/** Hear deck.md changes another tab made, and those sync made in this tab (`syncRefresh`, `syncAdopt`, `syncRemove`). */
@@ -401,6 +529,7 @@ export class DeckVault {
 				// rather than read as an outside edit.
 				open = await this.loadOpen(id, clientID, mine);
 				this.docs.set(id, Promise.resolve(open));
+				this.opened.set(id, open);
 			} else await this.catchUp(id, open, mine);
 			const before = await this.readDeck(id);
 			await this.writeReadable(id, open.doc);
@@ -423,7 +552,7 @@ export class DeckVault {
 			// No stamp to fork at: a three-way merge from the doc's text to the newest revision, which keeps local edits but
 			// is not idempotent across devices (lib/drive-sync/README.md, Known gaps).
 			const res = adopted ?? localSave(open.doc, docText(open.doc), norm[norm.length - 1].text);
-			if (res.delta) await this.persistOwn(open, mine, res.delta);
+			if (res.delta) await this.persistOwn(id, open, mine, res.delta);
 			await this.writeReadable(id, open.doc);
 			await this.claimReview(id, before, docText(open.doc), norm[norm.length - 1].key, device);
 			this.emitSynced(id, 'write');
@@ -461,7 +590,7 @@ export class DeckVault {
 
 	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. */
 	async closeReview(id: string): Promise<void> {
-		await this.vault.remove(reviewPath(id)).catch(notFound);
+		await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 	}
 
 	/** Sync heard another device delete the deck. */
@@ -479,15 +608,39 @@ export class DeckVault {
 		}
 	}
 
-	/** Promote every open deck whose minute is up (§6.4: at most one update file a minute), so its edits can sync. */
+	/** Promote every open deck whose oldest pending edit has waited PROMOTE_MS, so its edits can sync: the backstop for
+	 *  a promotion timer that did not fire (a tab the browser froze). */
 	async promoteDue(): Promise<void> {
 		const { device, slot, clientID } = await this.me();
+		// The tab that syncs also adopts what a closed tab left, at most once a minute (above).
+		if (this.now() - this.orphansAt >= 60_000) {
+			this.orphansAt = this.now();
+			await this.adoptLeftovers(device, null).catch(() => {});
+		}
 		for (const [id, p] of this.docs) {
 			const open = await p.catch(() => null);
-			if (open?.own.length && this.now() - open.promotedAt >= PROMOTE_MS) {
-				await this.withDeckLock(id, () => (open.own.length ? this.promoteLocked(id, open, device, this.pendingPath(id, device, slot, clientID)) : Promise.resolve()));
+			if (open && this.isDue(open)) {
+				await this.withDeckLock(id, () => (this.opened.get(id) === open && open.own.length ? this.promoteLocked(id, open, device, this.pendingPath(id, device, slot, clientID)) : Promise.resolve()));
 			}
 		}
+	}
+
+	/**
+	 * What this tab holds that is not in an update file yet (S6c, "Saved to Drive at"): the time the oldest such edit was
+	 * saved (null when none), and this tab's own pending files. Sync takes this BEFORE it reads the journal, so every
+	 * edit saved before `since` is in an update file it is about to send. A pending file not in `paths` is another tab's,
+	 * whose age this tab cannot know.
+	 */
+	unsaved(): { since: number | null; paths: string[] } {
+		let since: number | null = null;
+		const paths: string[] = [];
+		const id = this.known;
+		for (const [deck, open] of this.opened) {
+			if (open.since === null || !id) continue;
+			since = since === null ? open.since : Math.min(since, open.since);
+			paths.push(this.pendingPath(deck, id.device, id.slot, id.clientID));
+		}
+		return { since, paths };
 	}
 
 	/**
@@ -511,7 +664,8 @@ export class DeckVault {
 			// Read back (§6.4: "An update file is deleted only after a base that contains it has been read back").
 			if ((await sha256(await bytesOf(this.vault, path))) !== sha) throw new Error(`compaction of ${id}: the base did not read back`);
 			const gone = [...absorbed, ...bases.map((e) => e.path).filter((p) => p !== path)];
-			for (const p of gone) await this.vault.remove(p).catch(notFound);
+			// Held whole in the new base: erased, never Trashed, so compaction frees what it merged (deleted text included).
+			for (const p of gone) await this.vault.remove(p, { trash: false }).catch(notFound);
 			return gone.length > 0;
 		});
 	}
@@ -529,7 +683,7 @@ export class DeckVault {
 			const others = files.filter((e) => BASE_RE.test(e.path) && e.path !== path);
 			const bases = await Promise.all(others.map((e) => bytesOf(this.vault, e.path)));
 			if (!holds(bases, await bytesOf(this.vault, path))) return false;
-			await this.vault.remove(path).catch(notFound);
+			await this.vault.remove(path, { trash: false }).catch(notFound);
 			return true;
 		});
 	}
@@ -542,6 +696,8 @@ export class DeckVault {
 			remove: (id: string) => this.syncRemove(id),
 			head: (id: string) => this.syncHead(id),
 			promoteDue: () => this.promoteDue(),
+			promoteAll: () => this.promoteAll(),
+			unsaved: () => this.unsaved(),
 			compact: (id: string) => this.syncCompact(id),
 			dropCompacted: (id: string, path: string) => this.syncDropCompacted(id, path),
 		};
@@ -562,6 +718,20 @@ function markHeld(err: unknown): unknown {
 		return err;
 	} catch {
 		return Object.assign(new Error(String(err)), { deckHeld: true });
+	}
+}
+
+/** The slots no tab holds now, by the Web Locks' own record; null where the browser cannot say (then none is adopted). */
+async function freeSlots(): Promise<Set<number> | null> {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	if (!locks?.query) return null;
+	try {
+		const held = new Set(((await locks.query()).held ?? []).map((l) => l.name));
+		const free = new Set<number>();
+		for (let n = 0; n < SLOTS; n++) if (!held.has(`lattice-deck-slot-${n}`)) free.add(n);
+		return free;
+	} catch {
+		return null;
 	}
 }
 

@@ -325,7 +325,8 @@ npm ci                       # docs is a SEPARATE package; root install misses i
 npm run build:e2e            # astro build (+ portal/playground sync) → dist/
 npm run preview:e2e &        # astro preview on :4321 (playwright reuses it locally)
 npm run test:e2e             # full suite, all three projects
-npm run test:e2e:smoke       # the @smoke chrome subset only (desktop, ~20s)
+npm run test:e2e:smoke       # the @smoke chrome subset only (desktop, 8-10 min)
+npm run test:e2e:smoke:phone # the @phone-smoke subset (webkit-phone, ~1.5 min)
 npm run test:e2e -- e2e/inspector.spec.ts --project=desktop   # one spec
 npx playwright test --project=desktop --grep @perf             # preview render-path perf
 ```
@@ -599,9 +600,14 @@ presence, or location**:
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 
-The `@smoke`-tagged subset is the chrome sanity net: 155 tests on the desktop
-project, about 8 minutes on 4 cores with 2 workers, plus the site build. **On CI
-it records no trace and no video** (`E2E_RECORD=off`, set only on that job):
+The `@smoke`-tagged subset is the chrome sanity net: 213 tests on the desktop
+project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
+PR also runs the `@phone-smoke` tests on `webkit-phone` in their own job,
+`studio-smoke-phone` (`npm run test:e2e:smoke:phone`, about 1.5 min, 11 tests on
+2026-12-15), split off so each job keeps its own margin under its cap: the ☰ menu,
+Compose click popovers, lint underlines and the typed-text invariants. The first
+three regressed recently, the ☰ menu on WebKit alone. **On CI
+it records no trace and no video** (`E2E_RECORD=off`, set only on those jobs):
 recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still
 uploads its screenshot and error context; for the trace, re-run the failed spec

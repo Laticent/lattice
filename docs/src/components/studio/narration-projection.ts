@@ -22,9 +22,9 @@ import { withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
+import { buildDeckRender, type ExtraTheme, loadDeckRenderFonts } from './deck-render';
 import { paneSplitCounts } from './pane-pages';
 import type { SceneRef } from './present-guide';
-import { buildDeckRender, type ExtraTheme, loadDeckRenderFonts } from './share-export';
 
 // The modules the projection loads on demand, named once so the idle warm-up fetches the same set
 // Present does (`warmNarrationProjection`), with `buildDeckRender`'s own (`loadDeckRenderFonts`).

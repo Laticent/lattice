@@ -1535,13 +1535,14 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	}
 
 	/**
-	 * The three style elements a preview document carries, in cascade order, as markup.
+	 * The three style elements a preview document carries, in cascade order, as markup: `head` is the frame
+	 * box, `body` the engine sheet and the author's CSS, which open <body> (the srcdoc builder says why).
 	 *
 	 * `sheetUrl` non-null → the engine sheet rides a shared `<link>` and only the small frame
 	 * and author halves are inlined. Null → everything inlines, in the same order, which is
 	 * exactly what this builder emitted before the split.
 	 */
-	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): string {
+	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): { head: string; body: string } {
 		const frame = '<style id="lattice-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
 		// The mode element sits right after the link, where the rule it carries stood in the cascade (`splitModeRule`).
 		// Inline, the sheet keeps the rule and the element is empty; the restyle path finds it by id either way.
@@ -1550,7 +1551,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			: '<style id="lattice-sheet">' + styleElementText(css) + '</style><style id="lattice-sheet-mode"></style>';
 		// Keeps the id the RESTYLE path and single-slide-render.cache-keys.test.ts already know.
 		const author = '<style id="lattice-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
-		return frame + sheet + author;
+		return { head: frame, body: sheet + author };
 	}
 
 	// Render the slide at its INTRINSIC `@size` box and scale the iframe ELEMENT
@@ -1568,6 +1569,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const tSanitize = performance.now();
 		html = sanitizeOnce(html);
 		lastSanitizeMs = performance.now() - tSanitize;
+		const styles = styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css, preparedAbsoluteCss));
 		let s =
 			// The theme <style> carries an id so the RESTYLE fast path (renderInto) can find
 			// and swap it in place on a theme/mode change — no srcdoc rewrite, no new realm.
@@ -1587,24 +1589,35 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// Remote-subresource containment, before any content (#1753). A plugin's document stylesheets sit beside the
 			// runtime (lib/plugins/plugin-assets.mjs), so their origin, if remote, joins font-src.
 			previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl), webOrigins: webAllow, blocked: webBlocked, scriptNonce: PREVIEW_SCRIPT_NONCE }) +
-			// THREE elements in cascade order — frame box, then the engine sheet (shared across
+			styles.head +
+			// The diagram library's fetch starts with the document, not after the runtime boots.
+			// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
+			// The preload carries the nonce too: under 'strict-dynamic' a script preload without it is refused.
+			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__latticeDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
+			// <HEAD> HOLDS NOTHING THAT MAKES THE PARSER WAIT: the CSP, the frame box (which hides `.lattice` until the reveal)
+			// and the preload above. The engine sheet's `<link>` and the font gate's `<script src>` open <body> instead.
+			// In <head>, Firefox counts the document as render-blocked until the parser reaches <body>, and the parser sat
+			// there waiting on the sheet and the agent's fetch. Meanwhile the Studio's ResizeObservers make every rendering
+			// step flush layout for the whole frame tree (Gecko `FlushLayoutForWholeBrowsingContextTree`), which forced this
+			// document's layout to start early and logged "Layout was forced before the page was fully loaded" on every
+			// write. Measured in Firefox 159 with a page that has one ResizeObserver and writes this document: 9 of 9
+			// writes warned with the two in <head>, 7 of 9 with only the link moved, 0 of 9 with both in <body>
+			// (#4194). Nothing is shown early: the frame box keeps the content hidden, and the end-of-body scripts
+			// still wait for the sheet, as they wait for any stylesheet the parser met first.
+			'</head><body>' +
+			// THREE elements in cascade order — frame box (in <head>, above), then the engine sheet (shared across
 			// every frame that wants the same bytes), then the author's CSS. Each carries an id so
 			// the RESTYLE fast path below can update it in place without rewriting the srcdoc.
-			styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css, preparedAbsoluteCss)) +
-			// The font gate, in <head> — and here the placement is LOAD-BEARING rather
+			styles.body +
+			// The font gate BEFORE the slide markup — and here the placement is LOAD-BEARING rather
 			// than merely consistent. This document does not reveal itself: the parent
 			// fades the iframe in from `scaleFrame`, which POLLS. `facesReady` decides
 			// "is there a gate in this document?" by whether the flag exists, and
 			// `.lattice` is parsed long before an end-of-body script runs — so with the
 			// agent at the end of <body> the poll read `undefined`, concluded "no gate",
 			// and revealed at 117ms against a settle at ~520ms. Correctly wired, and a
-			// no-op. See lib/core/preview-font-gate.mjs.
+			// no-op. At the top of <body> it is still parsed before `.lattice`. See lib/core/preview-font-gate.mjs.
 			agentTag(frameAgentsUrl(runtimeUrl), 'fontgate', {}, n) +
-			// The diagram library's fetch starts with the document, not after the runtime boots.
-			// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
-			// The preload carries the nonce too: under 'strict-dynamic' a script preload without it is refused.
-			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__latticeDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
-			'</head><body>' +
 			html;
 		// Read off the SANITIZED html above rather than taken as a caller flag the way
 		// `mermaid` is: the marker is on the element the pass draws, so a host cannot

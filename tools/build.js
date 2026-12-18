@@ -95,7 +95,7 @@ const STEPS = [
   // Segno, the grammar engine (2026-09-28-segno-unified-inline-notation.md). FIRST, and in the
   // FOREGROUND: since Segno phase 2 every inline-code directive in lib/core is read through
   // `@laticent/segno` — the stage catalog compiles the manifests' slot specs with it, and the
-  // runtime, the emulator, authoring-core and the committed guide-player bundle inline it
+  // runtime, the emulator, authoring-core and the guide-player bundle inline it
   // (chart-values.js reads every number through it). Its generated notation parser is
   // committed source, so it is a PR-owned step of its own that runs first; the dist step only
   // verifies it is fresh and writes nothing outside dist/.
@@ -222,20 +222,24 @@ const STEPS = [
   // it contains. One build could not converge when an anima source changed — and
   // nothing caught it, because dist/ is gitignored and `build:check
   // --exclude-uncommitted` skips the emulator by design.
-  { label: 'anima-player bundle (engine export)', script: 'build-anima-player.js' },
+  { label: 'anima-player bundle (engine export)', script: 'build-anima-player.js', uncommitted: true },
   // The chart reveal (Cenno + the shared chart model) for the exported player, injected only when a deck
   // carries a chart detail (engineering/decisions/2026-11-16-cenno-popover-library.md §7). Like the Anima
-  // bundle above, player-core imports the committed string, so it builds before anything that bundles it.
-  { label: 'chart-reveal player bundle (engine export)', script: 'build-chart-reveal-player.js' },
+  // bundle above, player-core imports the generated string, so it builds before anything that bundles it.
+  { label: 'chart-reveal player bundle (engine export)', script: 'build-chart-reveal-player.js', uncommitted: true },
+  // The shared control layer's player copy (lib/ui/README.md). COMMITTED, unlike the bundles around it: a short
+  // multi-line JSON module with no inlined dependencies, so it neither conflicts nor goes stale on a Dependabot
+  // bump. player-core imports it, so it builds before anything that bundles player-core.
+  { label: 'control layer (lib/ui, Studio + player)', script: 'build-controls.js' },
   // The Guide for narrated exports, ahead of the emulator for the anima bundle's reason: the
   // emulator's graph reaches lib/export/player-core.mjs, which imports this generated file. It
   // reads SOURCES, never the background library dists, so it has no join to wait on.
-  { label: 'guide-player bundle (engine export)', script: 'build-guide-player.js' },
+  { label: 'guide-player bundle (engine export)', script: 'build-guide-player.js', uncommitted: true },
   // Ahead of the emulator bundle for the same reason as the two above: the emulator
   // dynamic-imports lib/export/speech-projection-bundle.generated.mjs (the caption
   // projection it evaluates inside its own Chromium page), so esbuild inlines it at
   // bundle time and a stale file would be baked into dist/lattice.js.
-  { label: 'speech-projection bundle (engine export)', script: 'build-speech-projection-bundle.js' },
+  { label: 'speech-projection bundle (engine export)', script: 'build-speech-projection-bundle.js', uncommitted: true },
   // Trama, the graph-chart library (2026-09-27-trama-graph-chart-library.md). FOREGROUND and
   // ahead of the runtime and the emulator, which both bundle `@laticent/trama` from this
   // dist/: as a background step it would be joined only at player-core, far too late.
@@ -320,6 +324,9 @@ const STEPS = [
   // `@laticent/squadra/runtime` checks written to verified.generated.json. AFTER the Squadra dist and the
   // stage catalog: it loads both, and lint's vocabulary reads the generated pane and venue tables.
   { label: 'deck lint ruleset stamps (lib/authoring/rules/verified.generated.json)', script: 'build-squadra-stamps.js' },
+  // The deck facts lockfile (engineering/decisions/2026-12-12-lente-deck-facts.md §3.3): every fact name in
+  // lib/core/deck-facts.mjs locked with its tier and type; --check refuses a dropped or re-typed name that is not retired.
+  { label: 'deck facts lockfile (lib/core/deck-facts.lock.json)', script: 'build-deck-facts-lock.js' },
   // THE THREE INDEXES — `uncommitted` + `validates`. Each is generated from a folder of
   // one-file-per-item sources (tools/ headers + package.json scripts, the decision notes,
   // the gotcha topic files) into dist/engineering/, and none is committed: a committed index is a
@@ -517,15 +524,24 @@ async function main(argv) {
   // depend on a COMMITTED step's output being freshly generated, because the
   // bootstrap skips those. Today that holds — build-player-core.js AND
   // build-cli.js both need build-anima-player.js's
-  // lib/export/anima-player-bundle.generated.mjs, and that file is committed, so a
-  // checkout always has it. If a dependency of an uncommitted step is ever moved out
-  // of git, bootstrap it here too.
+  // lib/export/anima-player-bundle.generated.mjs, and since 2026-12-14 that step is
+  // itself uncommitted (with the chart-reveal, guide and speech-projection bundles). The bootstrap
+  // builds it, in step order, ahead of both, whenever one of GUARD_INPUTS is missing, and the four
+  // bundles are listed there for exactly that. If a dependency of an uncommitted
+  // step is ever moved out of git, bootstrap it here too.
   // Segno's dist too: the guard loads lint-core, which reads every inline-code directive
   // through `@laticent/segno/read` and `@laticent/segno/values` (Segno phase 2), so without
   // them the guard dies on a require. Every entry lib/ requires is listed, not just the
   // barrel: a tree built before an entry existed has index.mjs and lacks the new one.
   const GUARD_INPUTS = [
     'dist/lattice.css',
+    // The four export player bundles (built, not committed since 2026-12-14). A pull or checkout that untracks
+    // them deletes them from a tree whose dist/ is already built, and the guard's mark-identity census lists two
+    // of them, so without these entries the guard fails before any step could rebuild them.
+    'lib/export/anima-player-bundle.generated.mjs',
+    'lib/export/chart-reveal-player-bundle.generated.mjs',
+    'lib/export/guide-player-bundle.generated.mjs',
+    'lib/export/speech-projection-bundle.generated.mjs',
     'docs/src/playground/player-core.generated.js',
     'docs/src/lib/segno/dist/index.mjs',
     'docs/src/lib/segno/dist/read.mjs',

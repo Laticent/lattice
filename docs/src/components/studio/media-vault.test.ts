@@ -5,30 +5,17 @@
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bytes, photo } from '@/test/library-media';
 import { clearLibraryAssets } from './governance';
 import { openDB, reqAsPromise } from './library/asset-db.js';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { renameMedia } from './media-edit';
-import { LIBRARY_SCOPE, listMedia, type NewMedia, saveMedia, setMediaCaption, setMediaScope } from './media-store';
+import { LIBRARY_SCOPE, listMedia, saveMedia, setMediaCaption, setMediaScope } from './media-store';
 import { MEDIA_DIRECTION_KEY, mediaPath, studioVault } from './media-vault';
 import { ATTEMPT_RESET_KEY, BACKUP_PATH, deletePreMoveBackup, forgiveAttemptOnLeave, HUNG_MOVE_MS, MAX_DEAD_ATTEMPTS, MAX_MOVE_BYTES, MOVE_BACK_LEFT_KEY, moveMediaIntoVault, moveMediaOutOfVault, preMoveBackup, settleMediaStorage } from './media-vault-move';
 import { packMedia } from './workspace-media';
 
 // Node has no localStorage; the move's crash-loop guard keeps one mark there.
-if (typeof localStorage === 'undefined') {
-	const m = new Map<string, string>();
-	(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
-		getItem: (k) => m.get(k) ?? null,
-		setItem: (k, v) => void m.set(k, String(v)),
-		removeItem: (k) => void m.delete(k),
-	};
-}
-
-const bytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255);
-const photo = (name: string, b: Uint8Array): NewMedia => ({
-	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([b as BlobPart], { type: 'image/png' }), mime: 'image/png',
-	bytes: b.length, width: 4, height: 4, sourceName: `${name}.png`, original: true,
-});
 const raw = async (id: string) => (await reqAsPromise((await openDB()).transaction('assets').objectStore('assets').get(id))) as Record<string, unknown> | undefined;
 const put = async (row: Record<string, unknown>) => {
 	const t = (await openDB()).transaction('assets', 'readwrite');

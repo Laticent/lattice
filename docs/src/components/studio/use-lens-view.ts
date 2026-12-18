@@ -1,0 +1,37 @@
+import * as React from 'react';
+import { type Doc, type LensRegistry, lensMembers } from '@/lib/lente-host';
+import { presentationIndices } from '../../lib/deck-lint';
+import { SLIDE_SEP } from './deck-ops';
+
+/**
+ * The slides a Compose view shows, as indices into the deck. A lens that selects by section (Lente note §3.2) is read
+ * off the deck's Doc, which knows its sections; a tag lens as before. Hidden slides are never in a view either way.
+ */
+export function lensViewChunks(slides: string[], composeLens: string, lensReg: LensRegistry, doc: Doc<unknown>): number[] {
+	if (composeLens === 'full') return slides.map((_, i) => i);
+	const def = lensReg.lenses.find((l) => l.id === composeLens);
+	if (def?.select && doc.units.length === slides.length) return lensMembers(doc, composeLens, def).filter((i) => !doc.hidden(i));
+	return presentationIndices(slides, composeLens, lensReg);
+}
+
+/**
+ * UNDER A LENS, THE DECK A READER GETS (the Lente note §4.3): the same cut `--lens` exports (lib/core/lente-cut.mjs), so
+ * a carried setting from a slide outside the lens still reaches its slides, and the author approves what ships. Loaded
+ * on the first lens preview, so a session that never picks a lens never carries it. Until it loads, and in the full
+ * deck, the view's slides as they are.
+ */
+export function useLensEditorSample(composeLens: string, previewFm: string, slides: string[], viewSlides: string[], viewChunks: number[]): string {
+	const [lensCut, setLensCut] = React.useState<typeof import('../../../../lib/core/lente-cut.mjs') | null>(null);
+	React.useEffect(() => {
+		if (composeLens === 'full' || lensCut) return;
+		let live = true;
+		import('../../../../lib/core/lente-cut.mjs').then((m) => live && setLensCut(m));
+		return () => {
+			live = false;
+		};
+	}, [composeLens, lensCut]);
+	return React.useMemo(() => {
+		const cut = composeLens !== 'full' && lensCut ? lensCut.lensPreviewDeck(previewFm + slides.join(SLIDE_SEP), viewChunks, slides.length) : null;
+		return cut ?? previewFm + viewSlides.join(SLIDE_SEP);
+	}, [previewFm, viewSlides, composeLens, lensCut, slides, viewChunks]);
+}

@@ -742,3 +742,62 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		await expect.poll(() => builtPaint(guest), { timeout: 30_000 }).toEqual({ h: BUILT, at: '3', items: 'vvv' });
 	});
 });
+
+/** An init script: `window.__dropNetwork()` stands in for this browser losing its network. Every peer connection
+ *  closes, and one made after that finds no route (no ICE servers, relay only), so it fails as it would offline. */
+function networkSwitch() {
+	const Native = window.RTCPeerConnection;
+	if (!Native) return;
+	const w = window as unknown as { __pcs: RTCPeerConnection[]; __offline: boolean; __dropNetwork: () => void };
+	w.__pcs = [];
+	w.__offline = false;
+	w.__dropNetwork = () => {
+		w.__offline = true;
+		for (const pc of w.__pcs) pc.close();
+	};
+	// biome-ignore lint/complexity/useArrowFunction: it is called with `new`, which an arrow cannot be.
+	const Switched = function (...a: ConstructorParameters<typeof RTCPeerConnection>) {
+		if (w.__offline) a[0] = { ...(a[0] ?? {}), iceServers: [], iceTransportPolicy: 'relay' };
+		const pc = new Native(...a);
+		w.__pcs.push(pc);
+		return pc;
+	} as unknown as typeof RTCPeerConnection;
+	Switched.prototype = Native.prototype;
+	window.RTCPeerConnection = Switched;
+}
+
+/** Open the Live panel on `page` if it is closed (a reload closes it). */
+async function openLivePanel(page: Page): Promise<void> {
+	if (await page.locator('#live-auto-admit, input[aria-label="Invite link"], [data-live-away-note]').count()) return;
+	await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+}
+
+// A host that reloads keeps everyone it let in. The admission was saved a second late, after a debounce, and a reload
+// writes only the last save already sealed, so a reload in that second brought the session back with nobody in it:
+// the guest had to knock again ("1 waiting"), and the saved term was the one before the heir's cert, so the heir the
+// reloaded host certified next was refused (#4179). The reload here comes the moment the heir is named, inside that second.
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a host reload ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'host') await ctx.addInitScript(networkSwitch);
+		});
+		await expect(host.locator('[data-live-heir]'), 'witness: the host named the guest its heir before the reload').toBeVisible({ timeout: 30_000 });
+
+		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		const pill = host.locator('[data-live-pill] button').first();
+		await expect.poll(() => pill.getAttribute('aria-label'), { message: 'the guest is back in the reloaded session', timeout: 60_000 }).toContain('Guest');
+		expect(await pill.getAttribute('aria-label'), 'the guest walked back in, without knocking').not.toContain('waiting');
+		await expect(guest.locator('[data-live-pill]')).toBeVisible();
+
+		// The reloaded host certifies its heir again, and the cert holds: when the host's network drops, the guest hosts.
+		await openLivePanel(host);
+		await expect(host.locator('[data-live-heir]'), 'the reloaded host named its heir').toBeVisible({ timeout: 30_000 });
+		await host.evaluate(() => (window as unknown as { __dropNetwork: () => void }).__dropNetwork());
+		await openLivePanel(guest);
+		await expect(guest.locator('input[aria-label="Invite link"]'), 'the heir hosts after the grace period').toBeVisible({ timeout: 90_000 });
+	});
+});

@@ -74,11 +74,12 @@ export async function vaultBlob(path: string, mime: string): Promise<Blob | null
 	}
 }
 
-/** Remove a media file. A missing file or vault is not an error: the record is going either way. */
-export async function removeVaultFile(path: string): Promise<void> {
+/** Remove a media file. A missing file or vault is not an error: the record is going either way. It goes to the vault's
+ *  Trash for 7 days, unless `trash: false` (a file no record ever named, such as a save that failed). */
+export async function removeVaultFile(path: string, options: { trash?: boolean } = {}): Promise<void> {
 	const v = await studioVault();
 	if (!v) return;
-	await v.remove(path).catch((err) => {
+	await v.remove(path, options).catch((err) => {
 		if (codeOf(err) !== 'not-found') throw err;
 	});
 }
@@ -113,6 +114,14 @@ export async function removeMediaFiles(row: { id: string; vault: string }, rows:
 		if (others && !others.some((a) => a.vault === row.vault)) await removeVaultFile(row.vault);
 	});
 	await removeVaultFile(`${MEDIA_RECORD_DIR}/${row.id}.json`);
+}
+
+/** Empty the vault's Trash: every deleted deck and photo still held for its 7 days goes now (lib/vault/README.md, The
+ *  Trash). A Workspace clear frees storage and Delete everything keeps its privacy promise, so each ends with this. */
+export async function emptyVaultTrash(): Promise<void> {
+	const v = await studioVault();
+	if (!v) return;
+	await v.purge({ before: Number.POSITIVE_INFINITY });
 }
 
 /** Remove every file in the media folders, whether or not a row names it: Clear Library and Delete everything. */

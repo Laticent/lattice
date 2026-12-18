@@ -140,7 +140,8 @@ function userRecord(evidence, eventId) {
 /**
  * Is this `get_event` record a turn a person typed? Only the shape read on the command center counts
  * (2026-11-24 and 2026-11-29): a `user` event whose catch-all carries `client_platform` and a plain-text
- * `message.content`, with none of the marks a relayed message, a tool result or a subagent carries.
+ * `message.content` (a string, or the iOS client's list of text blocks), with none of the marks a
+ * relayed message, a tool result or a subagent carries.
  * @returns {{text: string, at: number}|{problem: string}}
  */
 function typedTurn(evidence, eventId) {
@@ -148,14 +149,30 @@ function typedTurn(evidence, eventId) {
   if (one.problem) return one;
   const { ev, c } = one;
   if (typeof c.client_platform !== 'string' || !c.client_platform) return { problem: 'the turn carries no client_platform, so no person typed it on a known client' };
-  for (const mark of ['origin', 'isSynthetic', 'tool_result_meta', 'tool_use_result', 'tool_use_id']) {
-    if (c[mark] !== undefined && c[mark] !== null && c[mark] !== false) return { problem: `the turn carries ${mark}: a relayed message, a tool result or a subagent, not a typed turn` };
+  // isMeta, isCompactSummary and isVisibleInTranscriptOnly mark turns the harness writes (hook context, a
+  // summary), never seen with client_platform; refused anyway, since a text-block list is now read (checker, 2026-12-14).
+  for (const mark of ['origin', 'isSynthetic', 'tool_result_meta', 'tool_use_result', 'tool_use_id', 'isMeta', 'isCompactSummary', 'isVisibleInTranscriptOnly']) {
+    if (c[mark] !== undefined && c[mark] !== null && c[mark] !== false) return { problem: `the turn carries ${mark}: a relayed message, a tool result, a subagent or the harness, not a typed turn` };
   }
   if (c.parent_tool_use_id) return { problem: 'the turn belongs to a subagent (parent_tool_use_id)' };
-  if (c.message?.role !== 'user' || typeof c.message?.content !== 'string') return { problem: 'the turn is not plain text (a tool_result or a block list)' };
+  const text = c.message?.role === 'user' ? plainText(c.message.content) : null;
+  if (text === null) return { problem: 'the turn is not plain text (a tool_result, an image or another block)' };
   const at = Date.parse(ev.created_at);
   if (!Number.isFinite(at)) return { problem: 'the event has no created_at' };
-  return { text: c.message.content.trim(), at };
+  return { text: text.trim(), at };
+}
+
+/**
+ * A typed turn's words, or null. The iOS client has sent both a string (2026-11-24, 2026-11-29) and a
+ * list of text blocks (`[{ type: 'text', text }]`, 2026-12-14; the decision record's §Event shapes),
+ * joined here by a line break. A list with any other block (a tool_result, an image) or an empty list
+ * is not typed text.
+ */
+function plainText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content) || !content.length) return null;
+  if (!content.every((b) => b && typeof b === 'object' && b.type === 'text' && typeof b.text === 'string')) return null;
+  return content.map((b) => b.text).join('\n');
 }
 
 /**

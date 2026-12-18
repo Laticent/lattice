@@ -25,9 +25,12 @@
 
 import { type ApplyOptions, type DocWriter, lensRegistryUnchanged, type Op, type OpCode, type OpReceipt, planOps, type Refusal } from './apply.js';
 import { sha256Hex } from './hash.js';
+import { normalizeText, normalizeUnit } from './normalize.js';
 import { parseLensRegistry } from './registry.js';
 import { type LensTagCarrier, parseTagsWith } from './tags.js';
-import { FULL_LENS_ID, type LensDef, type LensRegistry, type SlideTags } from './types.js';
+import { FULL_LENS_ID, type LensDef, type LensLayout, type LensRegistry, type SlideTags } from './types.js';
+
+export { normalizeUnit };
 
 /** A unit's identity: `s<n>~<nonce>`, opaque to every reader. Valid for one session. */
 export type SlideId = string;
@@ -97,14 +100,21 @@ export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
 	tags: LensTagCarrier;
 	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
-	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. */
-	inputs?(i: number, unitText: (j: number) => string): string;
+	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. With `composed`, the text of a slide a lens
+	 *  composes at position `i` (before unit `i`; after the last when `i` is `count`): what passes into it there. */
+	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
 	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
 	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the
 	 *  answer on all three, so an edit recomputes the units whose text or inputs it changed, and a context edit all of
 	 *  them. Absent: every unit's facts are `{}`. */
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
+	/** What the deck's own settings are to an approval (approval v2, note §4.1): `settings` is the front matter without
+	 *  the lens registry; the host adds what else reaches every slide (Lattice: each `<style>` block). Absent: `settings`. */
+	context?(settings: string, text: string): string;
+	/** The deck's own layout, from its front matter (Lattice: `size:` and `split:`), which a lens with no `layout` of its
+	 *  own resolves to at approval. Absent: none. */
+	layout?(frontMatter: string): { size?: string; split?: string };
 	/** Whether a unit is hidden: it stays in the document, and takes no page (`pages`). Absent: no unit is. */
 	hidden?(unitText: string): boolean;
 	/** The host's facts about the deck itself (size, color mode, title), from its context alone, cached on it. */
@@ -112,6 +122,10 @@ export interface DocRules {
 	/** What the outline shows of one unit, from its text alone: its title, whether it is hidden, and each piece's title
 	 *  (§2.1). Read once per unit record, when `doc.outline()` first asks. Absent: every unit untitled, shown, no pieces. */
 	outline?(unitText: string): UnitOutline;
+	/** The source of piece `k` of a unit (Lattice: one pane, its marker record and its body), as a lens composes it
+	 *  (note §3.4) and an approval hashes it. Null when the unit has no piece `k`. Absent: no unit's pieces can be
+	 *  composed. */
+	piece?(unitText: string, k: number): string | null;
 }
 
 /** One unit as the outline reads it (Lattice: the slide's heading or record `title`, `<!-- hide -->`, each pane's). */
@@ -148,6 +162,27 @@ export interface DocAdapter<S = unknown> {
 	readonly rules: DocRules;
 	/** The text side of `apply` (./apply.ts). Absent: the host cannot apply ops (every changeset is INVALID). */
 	readonly writer?: DocWriter<S>;
+	/** The text side of `materialize` (./materialize.ts). Absent: the host cannot materialize a lens. */
+	readonly cut?: DocCut<S>;
+}
+
+/** The host's half of `materialize` (2026-12-11 note §5.2): the source of a deck holding only units `keep`, in author
+ *  order, with what the host must carry onto them (settings earlier units pass in, definitions they use) and nothing
+ *  else of the removed units, the lens registry or its tags. Lente re-parses the result and refuses it unless it holds
+ *  exactly `keep.length` shown units. Private channels (speaker notes, narration) are the caller's to strip, with the
+ *  host's own audited strip, so the cut never holds a second copy of what counts as private. */
+export interface DocCut<S> {
+	/** `o.layout`: the lens's own size and split (note §3.3), which the cut deck renders at. `o.compose`: the slides the
+	 *  lens composes from pieces (note §3.4), each written after unit `after` (an index into the document, whether kept or
+	 *  not; null: after the last), in order, as a slide of its own, never into the source. */
+	cut(doc: Doc<S>, keep: readonly number[], o?: { layout?: LensLayout; compose?: readonly CutComposed[] }): string;
+}
+
+/** One composed slide as the cut writes it: its title, the pieces it holds (unit index, piece index), and where it goes. */
+export interface CutComposed {
+	readonly title: string;
+	readonly pieces: readonly { readonly unit: number; readonly piece: number }[];
+	readonly after: number | null;
 }
 
 /** What one transition changed, so no caller diffs two outlines (§2.2). Ids are this session's. */
@@ -214,36 +249,6 @@ const mintNonce = (): string => {
 /** This process's (this page's) session nonce: one session, one nonce (spine §2). */
 const PROCESS_SESSION = mintNonce();
 
-/** The one normalization (spine §3): BOM dropped, line ends folded to LF. A fingerprint also drops leading and trailing
- *  blank lines; trailing whitespace on each line is kept. */
-function normalizeText(text: string): string {
-	const t = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-	return t.includes('\r') ? t.replace(/\r\n?/g, '\n') : t;
-}
-
-
-/** The one normalization's unit form (spine §3), the same function the typing passes compare with: BOM dropped, line
- *  ends folded to LF, blank lines at either edge dropped, every other byte kept. A linear scan: the regex it replaces
- *  (`(?:\n[ \t]*)+$`) retried from every line end, and ran on every unit of a 1,000-slide deck per op. */
-export function normalizeUnit(text: string): string {
-	const t = normalizeText(text);
-	const blank = (c: number) => c === 32 || c === 9;
-	// Leading: past every whole line that holds only spaces and tabs.
-	let a = 0;
-	for (let i = 0; i < t.length; i++) {
-		const c = t.charCodeAt(i);
-		if (c === 10) a = i + 1;
-		else if (!blank(c)) break;
-	}
-	// Trailing: back to the last line end that only blank lines follow.
-	let b = t.length;
-	for (let i = t.length - 1; i >= a; i--) {
-		const c = t.charCodeAt(i);
-		if (c === 10) b = i;
-		else if (!blank(c)) break;
-	}
-	return a === 0 && b === t.length ? t : t.slice(a, b);
-}
 
 /** The span over which two texts differ: their common prefix and suffix cut away. */
 export function diffSpan(a: string, b: string): EditSpan {
@@ -534,7 +539,7 @@ class DocImpl<S> implements Doc<S> {
 			if (lens && !memberWith(this.adapter.rules.tags, this.unitText(i), lens)) continue;
 			let facts: Readonly<Record<string, unknown>> = EMPTY_FACTS;
 			if (read) {
-				const passed = inputs ? inputs(i, textOf) : '';
+				const passed = inputs ? inputs(i, textOf, this.units.length) : '';
 				const key = `${this.fingerprint(i)}|${ctx}${passed ? `|${sha256Hex(passed).slice(0, 16)}` : ''}`;
 				let f = memo.get(key);
 				if (f === undefined) {

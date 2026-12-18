@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { PENDING_FIGURES } from '../../../lib/plugins/host-browser.mjs';
 import { expect, gotoStudio, LIVE_PREVIEW, railButtons, setEditorContent, shareExport, test } from '../studio-fixture';
@@ -17,7 +18,7 @@ test.describe.configure({ timeout: 120_000 });
 // The committed capture-sensitive coverage fixture (chart SVGs, Mermaid, ribbon
 // chrome, dark bookend) — the SAME deck engineering/visual-review.md tells a
 // human to eyeball through the real Share sheet on any export-pipeline change.
-const FIXTURE = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', '..', 'test', 'fixtures', 'export-coverage-deck.md');
+const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'test', 'fixtures', 'export-coverage-deck.md');
 const DECK = fs.readFileSync(FIXTURE, 'utf8');
 const SLIDES = (DECK.match(/<!-- @meta\{layout=/g) || []).length; // every fixture slide declares its layout in a record
 // Each slide's first heading, from the source: what tells one slide in the live preview from another.

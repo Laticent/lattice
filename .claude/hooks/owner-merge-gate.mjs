@@ -314,6 +314,52 @@ function githubPushedAt(repo, pr) {
   return Math.max(first ? Date.parse(first) : Date.now(), forced);
 }
 
+// ── tools/cabina/core/card-read.mjs ──
+
+/**
+ * The 🚦 pre-merge card's one format: the reader the merge gate needs, and the base of card-format.mjs
+ * (the full reader and the layout). The merge gate inlines only this file.
+ *
+ * The format: inside a code fence, the heading line `🚦 Pre-merge — #<pr> <title>`, then `reply: merge
+ * | hold`, then sections. A section is an upper-case name. Under it, each field is its label on its
+ * own line, indented 2 spaces, with the value on the lines below, indented 4 or more spaces. The
+ * confidence value reads `<LEVEL>` or `<LEVEL> · limited by: <why>`; a ceiling below VERY HIGH is three
+ * fields, `ceiling why`, `ceiling takes` and `ceiling who`.
+ *
+ * PURE: no file, process or network access. Only the caller decides which comments to read.
+ */
+
+/** The start of a card's heading line, up to the PR number. */
+const CARD_TITLE = '🚦 Pre-merge — #';
+
+/** Whether a comment body is the 🚦 card for #pr. */
+const isCardFor = (body, pr) => new RegExp(`${CARD_TITLE}${pr}\\b`).test(body || '');
+
+/** The living relay comment's marker: a comment that STARTS with it is the session's handoff record. */
+const LIVING = '<!-- relay-handoff -->';
+
+/**
+ * The newest 🚦 card for #pr among comments in posting order, or undefined. The living relay comment
+ * quotes a 🚦 heading and is edited at every checkpoint, so it is never a card.
+ */
+function newestCardOf(comments, pr) {
+  const cards = (comments || []).filter((c) => !String(c.body || '').startsWith(LIVING) && isCardFor(c.body, pr));
+  return cards[cards.length - 1];
+}
+
+/** The value lines under a card label such as `confidence` or `graded by`, joined; '' when absent. */
+function cardField(body, name) {
+  const lines = String(body).split('\n');
+  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
+  if (i < 0) return '';
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (!/^\s{4,}\S/.test(l)) break;
+    out.push(l.trim());
+  }
+  return out.join(' ');
+}
+
 // ── tools/cabina/core/words.mjs ──
 
 /**
@@ -322,8 +368,8 @@ function githubPushedAt(repo, pr) {
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), answerStop (what an answer to a question takes back),
- * splitAnswer (an answer's picks and its typed rest), cardField (a 🚦 card's value lines), isAfkWord and
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
+ * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
 
@@ -486,13 +532,15 @@ const PR_NUMBERS = (s) => [...s.matchAll(/#?(\d{3,})(?![\d-])/g)].map((m) => Num
  * all); `prs`: the PRs it names after the stop word ("don't merge #N", "hold #N", "cancel #N", "not #N");
  * `keep`: PRs an `all` leaves approved ("except #N"). Questions count: a stop errs toward holding. PURE.
  */
+/** A group word: "them", "these", "those", "'em". */
+const GROUP = /\b(?:them|these|those|'?em)\b/i;
+
 function revocations(text) {
   const t = unquoted(clean(text));
   const out = { all: false, group: false, prs: new Set(), keep: new Set() };
   // An opening stop whose first clause names no PR ("stop merging, #M broke main") stops everything;
   // "stop #N" names what it stops.
   const firstClause = t.split(/[,;:.!?\n]/)[0];
-  const GROUP = /\b(?:them|these|those|'?em)\b/i;
   if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
     out.all = true;
     const keep = KEEP.exec(t);
@@ -533,16 +581,70 @@ function revocations(text) {
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
       } else if (strong) {
-        if (GROUP.test(sentence)) out.group = true;
-        else out.all = true;
+        wideStop(out, sentence);
       }
     }
   }
+  if (out.borderline) keepBorderlineIfAlone(out, t);
   return out;
+}
+
+/**
+ * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
+ * 2026-12-14, then "anything borderline gets put to me for clarification"). PURE and deterministic.
+ *   - talk: every stop word in it is used as a NAME: after "called", "labeled" or "word"; before
+ *     "button", "option", "label" or "key" ("the stop button"); or "say X or Y" ("say cancel or apply").
+ *   - borderline: a stop word after "and/or/say" with "might/could/would/makes/or" after it ("save and
+ *     cancel might make sense", "ok and stop would be good", "pr looks good and stop could be smart").
+ *     Talk or a real stop, the words cannot tell: it holds like a stop, and the owner is asked.
+ *   - stop: anything else. A sentence takes its strongest reading: one real stop makes it a stop.
+ */
+const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
+const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
+const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
+const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
+function stopClass(sentence) {
+  const re = new RegExp(CLEAR_STOP.source, 'gi');
+  let worst = 'talk';
+  for (const m of sentence.matchAll(re)) {
+    const before = sentence.slice(0, m.index);
+    const after = sentence.slice(m.index + m[0].length);
+    if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
+    if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
+      // "say cancel or apply" names two choices; every other listed shape may be a real stop, so ask.
+      if (/\bsays?\s+$/i.test(before) && /^\s+or\b/i.test(after)) continue;
+      worst = 'borderline';
+      continue;
+    }
+    return 'stop';
+  }
+  return worst;
+}
+
+/**
+ * The wide read's verdict on one clear-stop sentence that names no PR: talk holds nothing; a borderline
+ * stop holds like a stop (fail safe) and is named in `out.borderline` so the owner is asked.
+ */
+function wideStop(out, sentence) {
+  const how = stopClass(sentence);
+  if (how === 'talk') return;
+  if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
+  if (GROUP.test(sentence)) out.group = true;
+  else out.all = true;
+}
+
+/** A message is borderline only when nothing else in it stops: with those sentences out, it holds nothing. */
+function keepBorderlineIfAlone(out, text) {
+  let rest = text;
+  for (const b of out.borderline) rest = rest.replace(b, ' ');
+  const r = revocations(rest);
+  if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
+/** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
+const hasClearStop = (sentence) => CLEAR_STOP.test(String(sentence));
 
 /**
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
@@ -627,19 +729,6 @@ function answerStop(q, answer) {
   const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n) && !approved.has(n)));
   // "don't merge them" keeps its 2026-12-05 reading: the latest merge question's PRs too (`approvals`).
   return prs.size || kept.size || approved.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
-}
-
-/** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as the merge-eligibility tool's `cardField`. PURE. */
-function cardField(body, name) {
-  const lines = String(body).split('\n');
-  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
-  if (i < 0) return '';
-  const out = [];
-  for (const l of lines.slice(i + 1)) {
-    if (!/^\s{4,}\S/.test(l)) break;
-    out.push(l.trim());
-  }
-  return out.join(' ');
 }
 
 /** An afk sentence: "afk", "going afk", "i'm afk now". Typed as its own sentence, never picked. */
@@ -750,6 +839,12 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
    * back since, as [{ uuid, at }]: `uuid` is the event the words came in (a typed turn, a queued message, or
    * the answer to a question), `at` what the head is checked against (see approvedAt). PURE.
    */
+  /** Whether a stop `r` reaches #pr, given the merge question asked before it (or none). PURE. */
+  function stopHits(r, pr, question) {
+    const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
+    return (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
+  }
+
   function approvals(rows, pr, kind = 'merge') {
     const questions = mergeQuestions(rows);
     const texts = ownerTexts(rows);
@@ -758,11 +853,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     let stopped = Number.NEGATIVE_INFINITY;
     for (const o of texts) {
       if (!o.typed && !o.stopOnly) continue;
-      const r = o.stop || revocations(o.text);
-      const question = latestQuestion(o.msgAt);
-      const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
-      const hit = (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
-      if (!hit) continue;
+      if (!stopHits(o.stop || revocations(o.text), pr, latestQuestion(o.msgAt))) continue;
       if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
       else if (o.msgAt > stopped) stopped = o.msgAt;
     }
@@ -827,7 +918,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
         why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
       }
     } else {
-      why = withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+      why = notApproved(rows, pr, words, kind, withHint);
     }
     // A word on an old head does not block afk on a regraded new one (the regraded-head rule).
     if (afkNow && words.includes(afkNow)) {
@@ -846,10 +937,36 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     return { merge: [...new Set(approvals(rows, pr).map((a) => a.uuid).filter(Boolean))], afk: afkEvent(rows, now) };
   }
 
+  /**
+   * The sentence of the owner's latest stop on #pr when that stop was borderline (words.mjs `stopClass`),
+   * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
+   */
+  function borderlineHold(rows, pr) {
+    const questions = mergeQuestions(rows);
+    let last = null;
+    for (const o of ownerTexts(rows)) {
+      if (!o.typed && !o.stopOnly) continue;
+      const r = o.stop || revocations(o.text);
+      if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
+    }
+    return last?.borderline?.[0] || '';
+  }
+
+  /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
+  function notApproved(rows, pr, words, kind, withHint) {
+    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
+    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+  }
+
   /** Why the owner's own word does not cover #pr at its current head, or ''. */
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    if (at === null) {
+      const held = borderlineHold(rows, pr);
+      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
     let pushed;
     try {
@@ -915,8 +1032,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
   function afkCardReason(facts, pr) {
     if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
     if (facts.author !== undefined && !ownerLogins.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
-    const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
-    const card = cards[cards.length - 1];
+    const card = newestCardOf(facts.comments, pr);
     if (!card) return `#${pr} has no 🚦 card`;
     if (!ownerLogins.includes(card.author)) return `#${pr}'s newest card was not posted by the owner's account`;
     if (card.updatedAt !== card.createdAt) return `#${pr}'s newest card was edited after it was posted`;
@@ -959,7 +1075,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
     return afkCardReason(facts || { comments: [] }, pr);
   }
 
-  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
+  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
 }
 
 // ── tools/cabina/gates/owner-merge-gate.mjs ──
@@ -1006,7 +1122,7 @@ export const AFK_NEVER = [
 ];
 
 const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, ownerLogins: OWNER_LOGINS, afkNever: AFK_NEVER, afkHours: AFK_HOURS });
-export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
+export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
 export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };

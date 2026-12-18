@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { layoutSettled, motionSettled } from './barriers';
 import { insertVia, openDeckInCompose, savedDeck } from './compose-insert';
 import { expect, studioUndo, test } from './studio-fixture';
 import { witnessTap } from './tap-witness';
@@ -142,12 +143,16 @@ test.describe('compose avatar and icon editors', () => {
 					const frame = stage.closest('[data-slot="popover-content"], [data-slot="sheet-content"]') as HTMLElement;
 					return { room: scroller.scrollHeight - scroller.clientHeight, scrolled: scroller.scrollTop, gap: b.top - s.top, onTop: !!hit && stage.contains(hit), bg: getComputedStyle(stage).backgroundColor, frameBg: getComputedStyle(frame).backgroundColor };
 				});
+			// Read only a panel at rest: the phone sheet slides in for 500ms, and under load the scroll and the read landed
+			// mid-slide, the stage 2px off the top or under the controls (2026-12-15).
+			const PANEL = '[data-slot="popover-content"], [data-slot="sheet-content"]';
+			await motionSettled(page, PANEL);
 			await drawn.evaluate((d) => {
 				let el = d.parentElement as HTMLElement;
 				while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement as HTMLElement;
 				el.scrollTop = el.scrollHeight;
 			});
-			await expect.poll(async () => (await state()).onTop, 'the preview is drawn over the controls, not under them').toBe(true);
+			await layoutSettled(page);
 			const after = await state();
 			expect(after.room, 'the panel has room to scroll at this height').toBeGreaterThan(40);
 			expect(after.scrolled, 'the panel scrolled').toBeGreaterThan(40);

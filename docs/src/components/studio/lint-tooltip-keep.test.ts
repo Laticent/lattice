@@ -37,4 +37,11 @@ describe('keepTooltipOnSameDiagnostics', () => {
 		const tr = s.update(setDiagnostics(s, [{ ...thin(), message: 'A full-bleed card at 20%.' }]));
 		expect(keepTooltipOnSameDiagnostics(tr, at, end)).toBeNull();
 	});
+	it('keeps a title card through a lint pass that changes nothing, so it never closes under a half-typed title', () => {
+		const title = (): Diagnostic => ({ from: at, to: end, severity: 'warning', source: 'title-missing', message: 'This slide has no title.' });
+		const s = withDiags([title()]);
+		expect(keepTooltipOnSameDiagnostics(s.update(setDiagnostics(s, [title()])), at, end)).toBe(false);
+		// An edit closes it, and the card's keep path then writes nothing: the text it was drawn for is gone.
+		expect(keepTooltipOnSameDiagnostics(s.update({ changes: { from: 0, insert: 'x' } }), at, end)).toBe(true);
+	});
 });

@@ -13,6 +13,7 @@
 //     that undo stops there: an old patch is never applied to text it was not recorded against.
 
 import { applyPatch, composePatch, type Edit, invertPatch, type Patch, patchOf, patchSize, trimPatch } from './patch.js';
+import { SessionTracker } from './session.js';
 
 export const DEFAULT_ENTRIES = 100;
 export const MAX_ENTRIES = 500;
@@ -65,7 +66,9 @@ interface Step<M> {
 	last: Entry<M>;
 	size: number;
 	/** A group still accepting commits (a batch, a drag, typing that may coalesce). */
-	open: 'typing' | 'explicit' | null;
+	open: 'typing' | 'explicit' | 'session' | null;
+	/** The edit session that wrote this step, while that session is open. */
+	session?: number;
 }
 
 export interface Mark {
@@ -95,6 +98,21 @@ export interface CommitInput<M = unknown> {
 }
 
 export type CommitResult = { ok: true; id: number } | { ok: false; reason: 'stale' | 'noop' };
+
+/** What `cancel` did: `ok` with the discard step's id (null when the session left nothing to put back), or why not. */
+export type CancelResult = { ok: true; id: number | null } | { ok: false; reason: 'closed' | 'conflict' };
+
+/**
+ * An edit session (a live-edit panel): one origin's commits, from `begin` until `done` or `cancel`.
+ * `done` keeps them; `cancel` puts back exactly the session's own changes as one new step, and keeps every
+ * other origin's writes. When another write touched the session's text, `cancel` refuses and changes nothing.
+ */
+export interface EditSession {
+	done(): void;
+	cancel(label?: string): CancelResult;
+	/** False once `done` or `cancel` ran, or a newer `begin` replaced it. */
+	readonly open: boolean;
+}
 
 /** What an undo or redo hands the host: the one change to apply, the text it produces, and where
  *  to put the caret. `gap` says this step recorded an outside change instead of undoing one. */
@@ -212,7 +230,10 @@ export class History<M = unknown> {
 
 	commit(input: CommitInput<M>): CommitResult {
 		if (input.base !== this.head) return { ok: false, reason: 'stale' };
-		if (this.outside !== null) this.recordGap();
+		if (this.outside !== null) {
+			this.recordGap();
+			if (this.session) this.session.tracker.spoiled = true; // the text moved under the session unrecorded
+		}
 		let patch: Patch;
 		if (input.edits) patch = patchOf(this.text_, input.edits);
 		else if (input.next !== undefined) patch = trimPatch(this.text_, input.next);
@@ -234,34 +255,51 @@ export class History<M = unknown> {
 			meta: input.meta,
 		};
 		this.dropRedo(prevText);
+		this.session?.tracker.apply(patch, prevText, input.origin === this.session.origin);
 		this.text_ = nextText;
 		const last = this.done[this.done.length - 1];
-		if (last && this.joins(last, entry, prevText)) {
-			// The step's net change: from the text before the step to the text now.
-			const net = composePatch(last.net, patch, prevText, nextText);
-			if (net.length === 0) {
-				// Typed and taken back within one step: the step changes nothing, so it goes. An undo
-				// that visibly does nothing is a bug (§3.4).
-				this.done.pop();
-				this.bytes -= last.size;
-			} else {
-				const size = patchSize(net);
-				this.bytes += size - last.size;
-				last.net = net;
-				last.size = size;
-				last.last = entry;
-			}
-		} else {
-			if (last) last.open = null;
-			const grouped = this.groupLabel !== null;
-			if (grouped) this.groupOrigin = input.origin;
-			const size = patchSize(patch);
-			this.done.push({ label: grouped ? (this.groupLabel as string) : input.label, origin: input.origin, net: patch, first: entry, last: entry, size, open: grouped ? 'explicit' : 'typing' });
-			this.bytes += size;
-		}
+		if (last && this.joins(last, entry, prevText)) this.extendStep(last, entry, prevText, nextText);
+		else this.pushStep(last, entry);
 		this.enforceLimits();
 		this.emit();
 		return { ok: true, id: entry.id };
+	}
+
+	/** Fold `entry` into the open step `last`. */
+	private extendStep(last: Step<M>, entry: Entry<M>, prevText: string, nextText: string): void {
+		// The step's net change: from the text before the step to the text now.
+		const net = composePatch(last.net, entry.patch, prevText, nextText);
+		if (net.length === 0) {
+			// Typed and taken back within one step: the step changes nothing, so it goes. An undo
+			// that visibly does nothing is a bug (§3.4).
+			this.done.pop();
+			this.bytes -= last.size;
+			return;
+		}
+		const size = patchSize(net);
+		this.bytes += size - last.size;
+		last.net = net;
+		last.size = size;
+		last.last = entry;
+	}
+
+	/** Start a new step with `entry`, closing `last`. */
+	private pushStep(last: Step<M> | undefined, entry: Entry<M>): void {
+		if (last) last.open = null;
+		const size = patchSize(entry.patch);
+		this.done.push({ ...this.stepKind(entry.origin, entry.label), origin: entry.origin, net: entry.patch, first: entry, last: entry, size });
+		this.bytes += size;
+	}
+
+	/** A new step's label and how it stays open: a batch or drag, an edit session (opened, or continued after another
+	 *  origin's step), or typing. */
+	private stepKind(origin: string, label: string): Pick<Step<M>, 'label' | 'open' | 'session'> {
+		if (this.groupLabel !== null) {
+			this.groupOrigin = origin;
+			return { label: this.groupLabel, open: 'explicit' };
+		}
+		if (this.session && origin === this.session.origin) return { label: this.session.label, open: 'session', session: this.session.id };
+		return { label, open: 'typing' };
 	}
 
 	private groupLabel: string | null = null;
@@ -284,7 +322,8 @@ export class History<M = unknown> {
 		this.groupLabel = null;
 		this.groupOrigin = null;
 		const last = this.done[this.done.length - 1];
-		if (last) last.open = null;
+		// An open edit session's step stays open: only `done`, `cancel` or another origin's commit ends it.
+		if (last && !(last.open === 'session' && last.session === this.session?.id)) last.open = null;
 	}
 
 	/**
@@ -310,26 +349,85 @@ export class History<M = unknown> {
 	}
 
 	private joins(last: Step<M>, entry: Entry<M>, prevText: string): boolean {
-		const prev = last.last;
-		if (this.groupLabel !== null) {
-			// An explicit group (a batch, a drag): join while it stays open and not quiet too long.
-			if (last.open !== 'explicit') return false;
-			if (this.batchDepth === 0 && (entry.ts - prev.ts > this.groupQuietMs || entry.origin !== this.groupOrigin)) {
-				// A drag whose pointer-up never came, or another source writing: end the group here.
-				this.groupLabel = null;
-				this.groupOrigin = null;
-				return false;
-			}
-			return true;
+		if (this.groupLabel !== null) return this.joinsGroup(last, entry);
+		// An edit session: its origin's commits join its open step, however long apart (no quiet timeout).
+		if (this.session && entry.origin === this.session.origin) return last.open === 'session' && last.session === this.session.id;
+		return this.joinsTyping(last, entry, prevText);
+	}
+
+	/** An explicit group (a batch, a drag): join while it stays open and not quiet too long. */
+	private joinsGroup(last: Step<M>, entry: Entry<M>): boolean {
+		if (last.open !== 'explicit') return false;
+		if (this.batchDepth === 0 && (entry.ts - last.last.ts > this.groupQuietMs || entry.origin !== this.groupOrigin)) {
+			// A drag whose pointer-up never came, or another source writing: end the group here.
+			this.groupLabel = null;
+			this.groupOrigin = null;
+			return false;
 		}
-		// Typing: same origin and label, soon after, next to the last edit, no boundary between.
+		return true;
+	}
+
+	/** Typing: same origin and label, soon after, next to the last edit, no boundary between. */
+	private joinsTyping(last: Step<M>, entry: Entry<M>, prevText: string): boolean {
+		const prev = last.last;
 		if (last.open !== 'typing') return false;
 		if (prev.origin !== entry.origin || prev.label !== entry.label) return false;
 		if (entry.ts - prev.ts > this.coalesceMs) return false;
 		const at = entry.patch[0].from;
 		if (Math.abs(at - prev.after) > 1) return false;
-		if (this.boundary?.(Math.min(at, prev.after), Math.max(at, prev.after), prevText)) return false;
-		return true;
+		return !this.boundary?.(Math.min(at, prev.after), Math.max(at, prev.after), prevText);
+	}
+
+	// ── Edit sessions (§2.1) ───────────────────────────────────────────────────
+
+	private session: { id: number; label: string; origin: string; tracker: SessionTracker } | null = null;
+	private nextSessionId = 1;
+
+	/**
+	 * Open an edit session for `origin` (a live-edit panel). Its commits are one step labeled `label`, with no
+	 * quiet timeout; another origin's commit in between is its own step and does not end the session. A newer
+	 * `begin` ends this one as `done`.
+	 */
+	begin(label: string, origin: string): EditSession {
+		this.guardBatch('begin');
+		this.endSession();
+		const id = this.nextSessionId++;
+		this.session = { id, label, origin, tracker: new SessionTracker() };
+		const live = () => this.session?.id === id;
+		return {
+			done: () => {
+				if (live()) this.endSession();
+			},
+			cancel: (discard?: string) => {
+				if (!live()) return { ok: false, reason: 'closed' };
+				const s = this.session as NonNullable<History<M>['session']>;
+				this.endSession();
+				// Nothing the session wrote is still there: nothing to put back, whatever moved meanwhile.
+				if (s.tracker.empty) return { ok: true, id: null };
+				const next = s.tracker.revert(this.text_);
+				if (next === null) return { ok: false, reason: 'conflict' };
+				this.closeGroup();
+				const r = this.commit({ base: this.head, next, label: discard ?? `Discard ${s.label}`, origin: s.origin });
+				this.closeGroup();
+				return { ok: true, id: r.ok ? r.id : null };
+			},
+			get open() {
+				return live();
+			},
+		};
+	}
+
+	private endSession(): void {
+		if (!this.session) return;
+		const id = this.session.id;
+		this.session = null;
+		const last = this.done[this.done.length - 1];
+		if (last?.session === id) last.open = null;
+	}
+
+	/** The history moved under the session (an undo, a redo, an outside change): its cancel can no longer be exact. */
+	private spoilSession(): void {
+		if (this.session) this.session.tracker.spoiled = true;
 	}
 
 	// ── Undo / redo ───────────────────────────────────────────────────────────
@@ -346,6 +444,7 @@ export class History<M = unknown> {
 		}
 		const step = this.done.pop();
 		if (!step) return null;
+		this.spoilSession(); // the text moves under the session
 		step.open = null;
 		this.groupLabel = null;
 		this.groupOrigin = null;
@@ -363,6 +462,7 @@ export class History<M = unknown> {
 		if (this.outside !== null) return null;
 		const step = this.undone.pop();
 		if (!step) return null;
+		this.spoilSession();
 		const before = this.text_;
 		let text = before;
 		text = applyPatch(text, step.net);
@@ -386,6 +486,7 @@ export class History<M = unknown> {
 			return;
 		}
 		this.outside = text;
+		this.spoilSession();
 		this.emit();
 	}
 
@@ -420,6 +521,9 @@ export class History<M = unknown> {
 		// next keystroke (and an emptied run would leave it past the end of the thread), and an
 		// outside change not yet recorded would leave it naming text the author no longer sees.
 		this.closeGroup();
+		// An open edit session's step too: the session goes on, and its next commit starts a new step.
+		const last = this.done[this.done.length - 1];
+		if (last) last.open = null;
 		this.recordGap();
 		return this.addMark(label, false, this.done.length, null);
 	}
@@ -444,6 +548,7 @@ export class History<M = unknown> {
 		// actually shows.
 		this.recordGap();
 		this.closeGroup();
+		this.spoilSession(); // a restore is a jump in history, like an undo
 		const target = this.textOfMark(m);
 		const before = this.text_;
 		const name = label ?? `Restored "${m.label}"`;

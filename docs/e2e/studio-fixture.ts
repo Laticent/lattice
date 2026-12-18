@@ -341,6 +341,17 @@ const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
 /** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
 const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 
+/** Load `deck` into a fresh Studio and open the Share sheet on one row (a `SHARE_EXPORTS` row): the options step before any
+ *  download, for a spec that sets switches between the two clicks. */
+export async function openShareRow(page: Page, deck: string, row: RegExp): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: row }).click();
+	return dialog;
+}
+
 export function livePreview(page: Page): FrameLocator {
 	return page.frameLocator(LIVE_PREVIEW);
 }
@@ -1652,6 +1663,14 @@ export async function openAddSlideFromStrip(page: Page, side: 'before' | 'after'
 export async function openLenses(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.lenses }).click();
 	await expect(page.getByRole('button', { name: /Add a reader view/ })).toBeVisible();
+}
+
+/** Turn workspace reader views OFF before the app loads, so a spec starts from the deck's own views alone (the
+ *  inherited-starters behavior has its own spec, lenses-inherited.spec.ts). Call before `gotoStudio`. */
+export async function withoutWorkspaceLenses(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+	});
 }
 
 /**

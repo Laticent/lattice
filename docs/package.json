@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "test:live": "playwright test -c playwright.live.config.ts",
     "postinstall": "patch-package --error-on-fail",
     "sync:portal": "node scripts/sync-portal.mjs",
     "sync:playground": "node scripts/sync-playground-assets.mjs",
@@ -58,6 +59,7 @@
     "preview:e2e": "node scripts/preview-e2e.mjs",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test --project=desktop --grep @smoke",
+    "test:e2e:smoke:phone": "playwright test --project=webkit-phone --grep @phone-smoke",
     "test:e2e:bless": "playwright test --update-snapshots --grep @visual",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",

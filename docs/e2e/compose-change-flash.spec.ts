@@ -11,9 +11,11 @@ const RENAMED = DECK.replace('# Launch plan', '# Pilot plan');
 
 /** Rename the active deck from the switcher: its button is named by the deck's title, and a phone shows no slide count beside it. */
 async function rename(page: Page, from: string, to: string): Promise<void> {
-	page.once('dialog', (d) => d.accept(to));
 	await page.locator('header').getByRole('button', { name: new RegExp(`^${from}`) }).first().click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
+	// Rename is an inline field in the header: type the name, Enter keeps it.
+	await page.getByRole('textbox', { name: 'Deck name' }).fill(to);
+	await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 }
 
 test.describe('an outside change shown in Compose', () => {

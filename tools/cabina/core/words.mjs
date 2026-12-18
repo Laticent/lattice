@@ -4,8 +4,8 @@
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), answerStop (what an answer to a question takes back),
- * splitAnswer (an answer's picks and its typed rest), cardField (a 🚦 card's value lines), isAfkWord and
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
+ * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
 
@@ -168,13 +168,15 @@ export const PR_NUMBERS = (s) => [...s.matchAll(/#?(\d{3,})(?![\d-])/g)].map((m)
  * all); `prs`: the PRs it names after the stop word ("don't merge #N", "hold #N", "cancel #N", "not #N");
  * `keep`: PRs an `all` leaves approved ("except #N"). Questions count: a stop errs toward holding. PURE.
  */
+/** A group word: "them", "these", "those", "'em". */
+const GROUP = /\b(?:them|these|those|'?em)\b/i;
+
 export function revocations(text) {
   const t = unquoted(clean(text));
   const out = { all: false, group: false, prs: new Set(), keep: new Set() };
   // An opening stop whose first clause names no PR ("stop merging, #M broke main") stops everything;
   // "stop #N" names what it stops.
   const firstClause = t.split(/[,;:.!?\n]/)[0];
-  const GROUP = /\b(?:them|these|those|'?em)\b/i;
   if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
     out.all = true;
     const keep = KEEP.exec(t);
@@ -215,16 +217,70 @@ export function revocations(text) {
           for (const n of kept) out.keep.add(n);
         } else for (const n of nums) if (!kept.has(n)) out.prs.add(n);
       } else if (strong) {
-        if (GROUP.test(sentence)) out.group = true;
-        else out.all = true;
+        wideStop(out, sentence);
       }
     }
   }
+  if (out.borderline) keepBorderlineIfAlone(out, t);
   return out;
+}
+
+/**
+ * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
+ * 2026-12-14, then "anything borderline gets put to me for clarification"). PURE and deterministic.
+ *   - talk: every stop word in it is used as a NAME: after "called", "labeled" or "word"; before
+ *     "button", "option", "label" or "key" ("the stop button"); or "say X or Y" ("say cancel or apply").
+ *   - borderline: a stop word after "and/or/say" with "might/could/would/makes/or" after it ("save and
+ *     cancel might make sense", "ok and stop would be good", "pr looks good and stop could be smart").
+ *     Talk or a real stop, the words cannot tell: it holds like a stop, and the owner is asked.
+ *   - stop: anything else. A sentence takes its strongest reading: one real stop makes it a stop.
+ */
+const STOP_NAMED_BEFORE = /\b(?:called|labeled|labelled|word)\s+$/i;
+const STOP_NAMED_NOUN = /^\s+(?:buttons?|options?|labels?|keys?)\b/i;
+const STOP_LISTED_BEFORE = /\b(?:and|or|say|says)\s+$/i;
+const STOP_LISTED_AFTER = /^\s+(?:might|could|would|makes?|or)\b/i;
+export function stopClass(sentence) {
+  const re = new RegExp(CLEAR_STOP.source, 'gi');
+  let worst = 'talk';
+  for (const m of sentence.matchAll(re)) {
+    const before = sentence.slice(0, m.index);
+    const after = sentence.slice(m.index + m[0].length);
+    if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
+    if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
+      // "say cancel or apply" names two choices; every other listed shape may be a real stop, so ask.
+      if (/\bsays?\s+$/i.test(before) && /^\s+or\b/i.test(after)) continue;
+      worst = 'borderline';
+      continue;
+    }
+    return 'stop';
+  }
+  return worst;
+}
+
+/**
+ * The wide read's verdict on one clear-stop sentence that names no PR: talk holds nothing; a borderline
+ * stop holds like a stop (fail safe) and is named in `out.borderline` so the owner is asked.
+ */
+function wideStop(out, sentence) {
+  const how = stopClass(sentence);
+  if (how === 'talk') return;
+  if (how === 'borderline') out.borderline = [...(out.borderline || []), sentence.trim()];
+  if (GROUP.test(sentence)) out.group = true;
+  else out.all = true;
+}
+
+/** A message is borderline only when nothing else in it stops: with those sentences out, it holds nothing. */
+function keepBorderlineIfAlone(out, text) {
+  let rest = text;
+  for (const b of out.borderline) rest = rest.replace(b, ' ');
+  const r = revocations(rest);
+  if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
+/** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
+export const hasClearStop = (sentence) => CLEAR_STOP.test(String(sentence));
 
 /**
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
@@ -309,19 +365,6 @@ export function answerStop(q, answer) {
   const prs = new Set([...r.prs, ...[...said.matchAll(/#(\d{3,})(?![\d-])/g)].map((m) => Number(m[1]))].filter((n) => !kept.has(n) && !approved.has(n)));
   // "don't merge them" keeps its 2026-12-05 reading: the latest merge question's PRs too (`approvals`).
   return prs.size || kept.size || approved.size || r.group ? { ...none, group: r.group, prs } : { ...none, all: true };
-}
-
-/** The value lines under a card heading (`confidence`, `pick`, `graded by`); the same reading as the merge-eligibility tool's `cardField`. PURE. */
-export function cardField(body, name) {
-  const lines = String(body).split('\n');
-  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
-  if (i < 0) return '';
-  const out = [];
-  for (const l of lines.slice(i + 1)) {
-    if (!/^\s{4,}\S/.test(l)) break;
-    out.push(l.trim());
-  }
-  return out.join(' ');
 }
 
 

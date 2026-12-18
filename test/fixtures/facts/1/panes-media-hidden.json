@@ -1,0 +1,510 @@
+{
+  "catalog": 1,
+  "catalogHash": "1aea0d4da036fd04956f9d6e9f4946efd7b7457f6342fa01b5ab9ad4fd8c0e69",
+  "deck": {
+    "deck.size": {
+      "value": {
+        "declared": "square",
+        "effective": {
+          "name": "square",
+          "width": 1080,
+          "height": 1080,
+          "family": "square"
+        }
+      }
+    },
+    "deck.colorMode": {
+      "value": {
+        "declared": null,
+        "effective": null
+      }
+    },
+    "deck.theme": {
+      "value": {
+        "declared": "indaco",
+        "effective": "indaco"
+      }
+    },
+    "deck.lang": {
+      "value": {
+        "declared": null,
+        "effective": "en"
+      }
+    },
+    "deck.lenses": {
+      "absent": true
+    },
+    "deck.plugins": {
+      "absent": true
+    }
+  },
+  "derived": {
+    "slides.written": {
+      "value": 4
+    },
+    "slides.shown": {
+      "value": 3
+    },
+    "pages.written": {
+      "value": 4
+    },
+    "pages.shown": {
+      "value": 3
+    },
+    "words.written": {
+      "value": 28
+    },
+    "words.shown": {
+      "value": 23
+    },
+    "components": {
+      "value": [
+        "columns",
+        "content",
+        "kpi",
+        "list"
+      ]
+    },
+    "has.closing": {
+      "value": false
+    },
+    "has.title": {
+      "value": false
+    },
+    "has.agenda": {
+      "value": false
+    },
+    "media": {
+      "value": [
+        {
+          "kind": "image",
+          "src": "team.png",
+          "alt": "The team at work"
+        },
+        {
+          "kind": "image",
+          "src": "chart.svg",
+          "alt": "Revenue chart"
+        }
+      ]
+    },
+    "fences": {
+      "value": [
+        "js"
+      ]
+    },
+    "plugins": {
+      "value": []
+    },
+    "sections": {
+      "value": [
+        {
+          "title": null,
+          "slides": 3
+        }
+      ]
+    },
+    "talkMinutes": {
+      "value": 0.2,
+      "estimate": true
+    }
+  },
+  "slides": [
+    {
+      "n": 1,
+      "classWords": {
+        "value": [
+          "columns"
+        ]
+      },
+      "title": {
+        "value": "Two sides of the plan"
+      },
+      "words": {
+        "value": 8
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{columns} -->",
+          "<!-- @meta{pane=kpi} -->",
+          "<!-- @meta{pane=list} -->"
+        ]
+      },
+      "component": {
+        "value": "columns"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": []
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "columns"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "h3",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "strong",
+            "ul"
+          ],
+          "i": [],
+          "panes": [
+            {
+              "c": [
+                "kpi"
+              ],
+              "a": [],
+              "t": [
+                "article",
+                "div",
+                "em",
+                "h1",
+                "h2",
+                "h3",
+                "li",
+                "ol",
+                "p",
+                "section",
+                "span",
+                "strong",
+                "ul"
+              ],
+              "i": []
+            },
+            {
+              "c": [
+                "list"
+              ],
+              "a": [],
+              "t": [
+                "article",
+                "div",
+                "em",
+                "h1",
+                "h2",
+                "h3",
+                "p",
+                "section",
+                "span",
+                "strong"
+              ],
+              "i": []
+            }
+          ]
+        }
+      },
+      "panes": {
+        "value": [
+          {
+            "title": "Cost",
+            "words": 3,
+            "media": [],
+            "fences": [],
+            "records": [],
+            "classWords": [
+              "kpi"
+            ],
+            "plugins": [],
+            "component": "kpi",
+            "variant": [],
+            "modifiers": [],
+            "unrecognized": []
+          },
+          {
+            "title": "Risk",
+            "words": 5,
+            "media": [],
+            "fences": [],
+            "records": [],
+            "classWords": [
+              "list"
+            ],
+            "plugins": [],
+            "component": "list",
+            "variant": [],
+            "modifiers": [],
+            "unrecognized": []
+          }
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "classWords": {
+        "value": []
+      },
+      "title": {
+        "value": "A picture and some code"
+      },
+      "words": {
+        "value": 15
+      },
+      "media": {
+        "value": [
+          {
+            "kind": "image",
+            "src": "team.png",
+            "alt": "The team at work"
+          },
+          {
+            "kind": "image",
+            "src": "chart.svg",
+            "alt": "Revenue chart"
+          }
+        ]
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": [
+          "js"
+        ]
+      },
+      "records": {
+        "value": []
+      },
+      "component": {
+        "value": "content"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": []
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "content",
+            "language-js"
+          ],
+          "a": [],
+          "t": [
+            "a",
+            "article",
+            "code",
+            "div",
+            "em",
+            "figure",
+            "h1",
+            "h2",
+            "img",
+            "p",
+            "pre",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 3,
+      "classWords": {
+        "value": [
+          "content"
+        ]
+      },
+      "title": {
+        "value": "Draft notes"
+      },
+      "words": {
+        "value": 5
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{content, hide} -->"
+        ]
+      },
+      "component": {
+        "value": "content"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": []
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": true
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "content"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 4,
+      "classWords": {
+        "value": [
+          "timeline-v2",
+          "dark"
+        ]
+      },
+      "title": {
+        "value": "A layout from the future"
+      },
+      "words": {
+        "value": 0
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {
+          "say": 4
+        }
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": [
+          "<!-- @meta{class=\"timeline-v2 dark\"} -->"
+        ]
+      },
+      "component": {
+        "unrecognized": true,
+        "raw": "timeline-v2"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": [
+          "dark"
+        ]
+      },
+      "unrecognized": {
+        "value": [
+          "timeline-v2"
+        ]
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "content",
+            "dark",
+            "timeline-v2"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    }
+  ]
+}

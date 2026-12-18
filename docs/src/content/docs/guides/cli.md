@@ -224,6 +224,11 @@ Slides and Read Article.
 npx lattice deck.md deck.html --player
 ```
 
+The player's bar reads, left to right: the deck's title, the three views, Speaker
+notes, light or dark, and fullscreen. A thin line along the bar's bottom edge fills as
+you move through the deck. On a phone the line replaces the "1 / 7" count; tap it to
+see "3 of 7" for a moment.
+
 Send the player, not a plain `.html`. A plain `.html` (and the one written
 beside every PDF) keeps any `<script>` or `onerror=` in your deck live, so it
 runs in whoever opens it, and the CLI warns when a deck has any. The player
@@ -288,6 +293,37 @@ npx lattice deck.md deck.html --fluid
 ```
 
 If you pass both `--fluid` and `--player`, `--player` wins.
+
+### Send one reader view as its own file
+
+A reader view hides slides in the Studio and the player, but the file still holds
+them. `--lens` exports one view with the other slides left out of the file. The
+view must be approved in the Studio's Reader views panel, and unchanged since:
+
+```sh
+npx lattice deck.md board.pdf --lens brief
+```
+
+Speaker notes and say lines stay home; add `--lens-notes` for your own copy. If the
+deck's CSS picks a slide by its position (`section:nth-of-type(3)`), dropping slides
+moves that styling onto another slide, so the export refuses and names the page.
+Select the slide by a class instead. A `.lattice` is the deck itself, not an export, so
+`--lens` refuses one: export the view as a PDF, PowerPoint, HTML or images.
+
+### Send one file with every reader view
+
+`--lenses` builds one player that holds every approved view, so each reader picks
+their own from the View menu in the player's bar. Name the views, or say `all`:
+
+```sh
+npx lattice deck.md deck.html --player --lenses all
+npx lattice deck.md deck.html --player --lenses full,board
+```
+
+`all` is every approved view; the full deck goes only when you name it, as in the
+second line. A view that is not approved and unchanged is left out and named. Each view
+is its own deck, but the file holds them all: send it only to people who may read every
+view in it.
 
 ### Keep the source inside the PDF
 

@@ -21,11 +21,13 @@
 
 import type { LibraryHooks } from '@/lib/drive-sync/engine';
 import type { VaultHandle } from '@/lib/vault/types';
+import { recordPath, type SyncedRecord, toRecord } from './media-record';
 import { isMediaName, isPosterDataUrl, KINDS, LIBRARY_SCOPE, listMediaRows, MAX_MEDIA_FILE_BYTES, MEDIA_SYNCED_EVENT, type MediaKind, type MediaRow, putSyncedRow } from './media-store';
-import { MEDIA_DIRS, MEDIA_RECORD_DIR } from './media-vault';
+import { MEDIA_DIRS } from './media-vault';
 import { restoredMeta } from './workspace-media';
 
-export const recordPath = (id: string) => `${MEDIA_RECORD_DIR}/${id}.json`;
+export { recordPath, type SyncedRecord, toRecord };
+
 const RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 const SCOPE_OK = /^[A-Za-z0-9_-]{1,128}$/;
@@ -39,26 +41,6 @@ const MAX_DURATION_MS = 24 * 3600_000;
 /** The thumbnail's longest side, and the size over which a photo gets one (the engine's BIG_BYTES, 5 MB). */
 const THUMB_SIDE = 320;
 export const THUMB_OVER_BYTES = 5 * 1024 * 1024;
-
-/** The fields a record carries, in a fixed order, so the same record always writes the same bytes (no upload for
- *  nothing). The bytes themselves (`blob`, `data`) and this device's vault entry id never go. */
-export type SyncedRecord = Omit<MediaRow, 'blob' | 'data' | 'vaultId'> & { v: 1; vault: string };
-
-export function toRecord(row: MediaRow, thumb?: string): SyncedRecord | null {
-	if (!row.vault) return null; // a photo kept in its row (no vault here) has no file to sync
-	const r: SyncedRecord = { v: 1, id: row.id, kind: row.kind, name: row.name, scope: row.scope, mime: row.mime, bytes: row.bytes, width: row.width, height: row.height, sourceName: row.sourceName, original: row.original, addedAt: row.addedAt, vault: row.vault };
-	if (row.kind === 'video') {
-		r.durationMs = row.durationMs ?? 0;
-		if (row.poster) r.poster = row.poster;
-	}
-	const t = thumb ?? row.thumb;
-	if (row.kind === 'image' && t) r.thumb = t;
-	for (const k of ['caption', 'aliases', 'credit', 'taken', 'fileCaption', 'hadLocation', 'webSource'] as const) {
-		const v = row[k];
-		if (v !== undefined && !(Array.isArray(v) && !v.length)) (r as Record<string, unknown>)[k] = v;
-	}
-	return r;
-}
 
 /** A record file's text, checked field by field; null when anything is off. `id` is the file's own id. */
 export function parseRecord(text: string, id: string): MediaRow | null {
@@ -182,8 +164,9 @@ export function mediaSyncHooks(vault: VaultHandle, onArrived: () => void = annou
 	};
 }
 
-/** Photos arrived from another device: this tab and every other tab of the Studio read the shelf again. */
-function announce() {
+/** Photos arrived (from another device, or back from the Trash): this tab and every other tab of the Studio read the
+ *  shelf again. */
+export function announce() {
 	if (typeof window === 'undefined') return;
 	window.dispatchEvent(new Event(MEDIA_SYNCED_EVENT));
 	try {

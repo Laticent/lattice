@@ -136,7 +136,7 @@ test('the inline dropdown paints below the header, not clipped inside it', async
  * else would notice if it were removed: the button still renders, still has its name, and
  * the only symptom is that pressing it does nothing.
  */
-test('the open search collapses the row into one menu, and that menu can actually be opened', async ({ page }) => {
+test('@smoke the open search collapses the row into one menu, and that menu can actually be opened', async ({ page }) => {
 	// Closed: the tail is in the row, and the overflow menu closes it. The menu is
 	// PERMANENT as of the width-ladder pass — it is the row's right edge at every width,
 	// and the home for whatever the width has pushed out of the row. It used to appear

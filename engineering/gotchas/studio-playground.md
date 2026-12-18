@@ -2382,3 +2382,57 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render
   the controller was fed, not the Studio now.
 - **Removable when** — never.
+
+## The Playground editor shows a gutter mark with no underline, on the next slide, when the host leaves math off
+
+- **Symptom** — with `LatticePlayground.setPluginDefaults([])`, a finding on the slide after a `---` inside `$$` shows only a
+  gutter dot on the first line of the slide after it. `.cm-lintRange` counts 0, because CodeMirror draws a zero-width range as a
+  widget (plugin-admission.spec.ts went red on main from #4071).
+- **Cause** — the lint core (`/playground/esm/lint.js`, its own boundary parser) numbered the slide with math off, but
+  `findingsToDiagnostics` mapped the number to lines through the page bundle's copy of the slide-boundary kernel, still on
+  the default grammar. The Playground editor's `followAdmission` switched only the lint's copy.
+- **Fix** — `followAdmission` switches both copies (`setBoundaryPluginsOff`), as `plugin-admission.ts` does for the Studio (#4150).
+- **To debug one like it** — `lintSource` in `docs/src/playground/editor.js` swallows every error and returns no findings, so
+  a broken lint looks like a clean deck. Import `/playground/esm/lint.js` in a real browser and call `lintCore.lintTextWith`,
+  then read the editor's lint state, not the DOM.
+- **Triggered by** — a reader that parses slide boundaries in a bundle the host's admission does not reach.
+- **Removable when** — one boundary parser serves every bundle on the page.
+
+## The runtime says nothing in the console, and you need its diagnostic lines
+
+- **Symptom** — the Studio's console is clean on a normal session, and you are debugging the runtime: you want the
+  `[lattice-runtime] bootstrap {…}` line (which passes booted, the host URL), the Mermaid `init OK after N theme-wait
+  frame(s)` line, or the give-up line on a document whose fences were all drawn or that had none.
+- **Cause** — the runtime boots on every preview render, so a line that reports no problem used to print dozens of
+  times a session (owner report, 2026-12-14). Those lines are now quiet unless asked. A line about a real problem
+  (a diagram handed back to its source, a theme that never resolved) still prints with no flag.
+- **Fix** — run `localStorage.setItem('lattice-runtime-debug', '1')` in the Studio's console and reload. The preview
+  frames are same-origin `srcdoc` documents, so they read the page's storage and every frame turns it on. Elsewhere,
+  put `data-lattice-runtime-debug` on the document's `<html>`, or set `window.LATTICE_RUNTIME_DEBUG = true` before the
+  runtime's `<script>`. `localStorage.removeItem('lattice-runtime-debug')` turns it off. The switch is
+  `lib/runtime/runtime-debug.js`; `docs/e2e/console-quiet.spec.ts` fails if a prose deck's session logs anything.
+- **Triggered by** — any new `console.log` in code that runs on every boot or render (`lib/runtime`, `lib/plugins`):
+  gate it on `runtimeDebug()`, or make it a `console.warn` that names a real problem.
+- **Removable when** — never.
+
+## Firefox warns "Layout was forced before the page was fully loaded" from `about:srcdoc` on every preview write
+
+- **Symptom** — Firefox 159-161 show `Layout was forced before the page was fully loaded. If stylesheets are not
+  yet loaded this may cause a flash of unstyled content.` with `{file: "about:srcdoc" line: 0}`, once per preview
+  write. No script in the frame reads layout early, and a test page that writes the same document stays quiet.
+- **Cause** — the parent, not the frame. Any `ResizeObserver` on the page (the Studio has many) makes each Gecko
+  rendering step flush layout for the whole frame tree (`FlushLayoutForWholeBrowsingContextTree`). A frame still
+  parsing its `<head>` counts as render-blocked, so that flush forces its layout to start, and Gecko logs the warning.
+  The preview's `<head>` used to hold the engine sheet's `<link>` and the font gate's `<script src>`, so the parser
+  waited there long enough for a rendering step to catch it. Firefox 159, one parent `ResizeObserver`: 9 of 9 writes
+  warned; with both moved to the top of `<body>`, 0 of 9 (#4194).
+- **Fix** — keep a preview document's `<head>` free of anything the parser waits on: no `<link rel="stylesheet">`
+  and no `<script src>`. Put them at the top of `<body>`, ahead of the slide; the frame box style in `<head>` keeps the
+  content hidden until the reveal. `single-slide-render.shared-sheet.test.ts` ("leaves nothing in <head> the parser
+  would wait on") and `docs/e2e/console-quiet.spec.ts` fail if one comes back.
+- **Triggered by** — a new stylesheet, font or agent script added to a preview builder's `<head>`.
+- **Fixed upstream in Firefox 162** — its whole-tree flush skips a document whose layout has not started
+  (`FlushLayoutForSingleDocument`). On real Firefox 162 neither production nor the fixed build logs the line
+  (Marionette console capture, #4194). Firefox 159-161 and an ESR without that change still can, about one write in
+  three with the `<head>` kept clear; Playwright's Firefox is 159, so `console-quiet.spec.ts` lets that one line through.
+- **Removable when** — every Firefox the Studio supports, Playwright's included, is 162 or later.

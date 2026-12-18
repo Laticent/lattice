@@ -96,7 +96,7 @@ describe('reader views decompose into rungs and cuts', () => {
 
 	it('CUT: ask is a single slide — an altitude above it is meaningless', () => {
 		const askReg: LensRegistry = { ...registry, lenses: [...registry.lenses, { id: 'ask', label: 'The ask', base: 'none', single: true }] };
-		const ask = suggestMembership(slides, askReg, catalog).filter((s) => s.lensId === 'ask');
+		const ask = suggestMembership(slides, askReg, catalog, slideClassValue).filter((s) => s.lensId === 'ask');
 		expect(ask.length).toBeLessThanOrEqual(1); // exactly one, or none when confidence is low
 	});
 });

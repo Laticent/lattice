@@ -95,7 +95,7 @@ test('every file the gate is built from, the gate and its generator are on both 
     for (const m of text.matchAll(/^import\s+[^;]*?\s+from\s+['"](\.[^'"]+)['"];/gm)) walk(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])));
   };
   walk(build.ENTRY);
-  assert.deepEqual([...files].sort(), ['tools/cabina/adapters/claude-code.mjs', 'tools/cabina/adapters/github.mjs', 'tools/cabina/core/approval.mjs', 'tools/cabina/core/words.mjs', build.ENTRY].sort());
+  assert.deepEqual([...files].sort(), ['tools/cabina/adapters/claude-code.mjs', 'tools/cabina/adapters/github.mjs', 'tools/cabina/core/approval.mjs', 'tools/cabina/core/card-read.mjs', 'tools/cabina/core/words.mjs', build.ENTRY].sort());
   for (const f of [...files, build.OUT, 'tools/build-merge-gate.mjs', 'tools/cabina/gate-diff.mjs']) {
     assert.ok(gate.AFK_NEVER.some((re) => re.test(f)), `${f} is not on AFK_NEVER`);
     assert.notEqual(eligible.pathReason(f), '', `merge-eligible would let ${f} through`);

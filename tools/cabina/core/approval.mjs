@@ -15,7 +15,8 @@
  * option, `afk`, and `revert`; each passes the same checks (an approval with a later stop is gone; a word
  * binds to the head the person saw, and afk to the head its 🚦 card names).
  */
-import { answerStop, cardField, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, namedPrs, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
+import { cardField, newestCardOf } from './card-read.mjs';
+import { answerStop, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, namedPrs, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
 
 export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHours }) {
   /**
@@ -96,6 +97,12 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
    * back since, as [{ uuid, at }]: `uuid` is the event the words came in (a typed turn, a queued message, or
    * the answer to a question), `at` what the head is checked against (see approvedAt). PURE.
    */
+  /** Whether a stop `r` reaches #pr, given the merge question asked before it (or none). PURE. */
+  function stopHits(r, pr, question) {
+    const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
+    return (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
+  }
+
   function approvals(rows, pr, kind = 'merge') {
     const questions = mergeQuestions(rows);
     const texts = ownerTexts(rows);
@@ -104,11 +111,7 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
     let stopped = Number.NEGATIVE_INFINITY;
     for (const o of texts) {
       if (!o.typed && !o.stopOnly) continue;
-      const r = o.stop || revocations(o.text);
-      const question = latestQuestion(o.msgAt);
-      const inGroup = r.group && (question ? question.prs.some((x) => x.pr === pr) : true);
-      const hit = (r.all && !r.keep.has(pr)) || inGroup || r.prs.has(pr);
-      if (!hit) continue;
+      if (!stopHits(o.stop || revocations(o.text), pr, latestQuestion(o.msgAt))) continue;
       if (Number.isNaN(o.msgAt)) stopped = Number.POSITIVE_INFINITY;
       else if (o.msgAt > stopped) stopped = o.msgAt;
     }
@@ -173,7 +176,7 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
         why = `#${pr}'s head was pushed after the owner's word; ask once more about the new head`;
       }
     } else {
-      why = withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+      why = notApproved(rows, pr, words, kind, withHint);
     }
     // A word on an old head does not block afk on a regraded new one (the regraded-head rule).
     if (afkNow && words.includes(afkNow)) {
@@ -192,10 +195,36 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
     return { merge: [...new Set(approvals(rows, pr).map((a) => a.uuid).filter(Boolean))], afk: afkEvent(rows, now) };
   }
 
+  /**
+   * The sentence of the owner's latest stop on #pr when that stop was borderline (words.mjs `stopClass`),
+   * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
+   */
+  function borderlineHold(rows, pr) {
+    const questions = mergeQuestions(rows);
+    let last = null;
+    for (const o of ownerTexts(rows)) {
+      if (!o.typed && !o.stopOnly) continue;
+      const r = o.stop || revocations(o.text);
+      if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
+    }
+    return last?.borderline?.[0] || '';
+  }
+
+  /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
+  function notApproved(rows, pr, words, kind, withHint) {
+    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
+    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
+  }
+
   /** Why the owner's own word does not cover #pr at its current head, or ''. */
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
-    if (at === null) return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    if (at === null) {
+      const held = borderlineHold(rows, pr);
+      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
+    }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
     let pushed;
     try {
@@ -261,8 +290,7 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
   function afkCardReason(facts, pr) {
     if (facts.bot) return `#${pr} is a bot's PR, which waits for the owner's word`;
     if (facts.author !== undefined && !ownerLogins.includes(facts.author)) return `#${pr} was opened by ${facts.author}, not the owner's account`;
-    const cards = (facts.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
-    const card = cards[cards.length - 1];
+    const card = newestCardOf(facts.comments, pr);
     if (!card) return `#${pr} has no 🚦 card`;
     if (!ownerLogins.includes(card.author)) return `#${pr}'s newest card was not posted by the owner's account`;
     if (card.updatedAt !== card.createdAt) return `#${pr}'s newest card was edited after it was posted`;
@@ -305,5 +333,5 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
     return afkCardReason(facts || { comments: [] }, pr);
   }
 
-  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
+  return { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, wordRefusal, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal };
 }

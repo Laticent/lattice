@@ -290,6 +290,8 @@ anyone hands you the room.
 
 ## Where to go next
 
+- [Pentimento](/pentimento/) — how a tool should ask: every mark
+  can be taken back, so the tool acts first and asks only when it cannot.
 - [The design system](https://github.com/Laticent/lattice/blob/main/design/design-system.md) —
   the full four-layer model, in depth.
 - [Author decks](/guides/authoring/) — the component catalog and
