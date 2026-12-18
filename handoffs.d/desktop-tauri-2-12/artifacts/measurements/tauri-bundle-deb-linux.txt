@@ -1,9 +1,0 @@
-        Info Looking up installed tauri packages to check mismatched versions...
-    Finished `release` profile [optimized] target(s) in 3m 02s
-       Built application at: <repo>/desktop/src-tauri/target/release/lattice-studio
-        Info Patching <repo>/desktop/src-tauri/target/release/lattice-studio with bundle type information: deb
-    Bundling Lattice Studio_0.1.0_amd64.deb (<repo>/desktop/src-tauri/target/release/bundle/deb/Lattice Studio_0.1.0_amd64.deb)
-    Finished 1 bundle at:
-        <repo>/desktop/src-tauri/target/release/bundle/deb/Lattice Studio_0.1.0_amd64.deb (5.80 MiB)
-
-exit=0
