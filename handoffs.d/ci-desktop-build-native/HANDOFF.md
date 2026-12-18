@@ -9,9 +9,9 @@ tags:
   - config:session-created
   - desk:security
   - origin:desk-security
-line: ci-desktop-build-native
+line: desktop-native-ci
 state: working
-updated: 2026-12-18T14:29:01Z
+updated: 2026-12-18T14:30:18Z
 budget: 1 agent run (Opus)
 goal: CI builds the desktop app on macOS and Windows
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: "#4299 proven on macOS and Windows"
 ---
 
 ## Where it stands
-The advisory `desktop-build-native` job is pushed; throwaway PR #4320 runs its legs on the Tauri 2.12 tree.
+Pushed; throwaway #4320 runs the legs on Tauri 2.12.
 
 ## Owner answers
 - event 38b5ea5a-62a2-84b3-b50e-7bea1ae589c4 (via command center, relayed by desk:security): "raise 4299"
