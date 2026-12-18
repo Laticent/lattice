@@ -11,10 +11,10 @@ tags:
   - pr:4016
 line: stage-fullscreen
 state: working
-updated: 2026-12-18T05:51:46Z
+updated: 2026-12-18T12:00:28Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
-waits_on: "#4232"
+waits_on: "#4296"
 unblocks: none
 ---
 
@@ -36,6 +36,8 @@ Two earlier relays (events 7d611109 and 2144545a) were question-card picks, whic
 - **CodeQL rust** is not this PR's: the fleet-wide red from 12-13, green on main since 12-17 (flake desk). It should
   clear on the next CodeQL run on this head.
 
+- **#4232 merged; main merged in again** (fe85b85): run.mjs keeps its probes plus present-fill-stage; 36 suites.
+
 ## Open questions
 None.
 
@@ -43,18 +45,12 @@ None.
 1. **P1 · iOS Simulator Fill Stage suite green on this head**
    - why: the only device surface the fix can reach (#23)
    - blocked: run 50229244223 stalled at Present opening
-   - blocked by: main's iOS Present reds, with the flake desk
+   - blocked by: #4296 (sw.js cache stall), flake desk
    - where: platform-suites.yml, after the flake desk's fix
    - done when: the suite is green on the pushed head
    - evidence: the run URL and its stage-end screenshot
    - verify: the log's `fill stage:` line has every step ok
-2. **P2 · Merge main in again after #4232 merges**
-   - why: #4232 shares run.mjs and the suite registry
-   - where: this branch; merge, never rebase (#31)
-   - done when: no conflict with main, hooks green
-   - evidence: the merge commit
-   - verify: `npm run queue:precheck`
-3. **P3 · Fresh 🚦 card on the new head, then the merge ask through the command center**
+2. **P2 · Fresh 🚦 card on the new head, then the merge ask through the command center**
    - why: the posted card names an old head (#28)
    - where: `workflow/pre-merge-card.md` §Pre-merge card; `npm run card`
    - done when: a checker-graded card on the current head is on the PR
