@@ -451,15 +451,16 @@ function lastSlideOffset(page: Page, mode: Mode) {
 	}, [mode, LAST_HEADING] as const);
 }
 
-/** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving), press "Jump to bottom",
- *  and return where the last slide landed once the jump is over. */
-async function jumpToEnd(page: Page, mode: Mode) {
-	const from = await page.evaluate((m) => {
+/** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving: to a quarter of the way
+ *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
+ *  the pane moved. */
+async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
+	const from = await page.evaluate(([m, how]) => {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
 		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = Math.round(el.scrollHeight / 4);
+		el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
 		return el.scrollTop;
-	}, mode);
+	}, [mode, reveal] as const);
 	const down = control(page, 'bottom');
 	await shown(down);
 	await down.click();
@@ -467,6 +468,11 @@ async function jumpToEnd(page: Page, mode: Mode) {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
 		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
 	}, [mode, from] as const)).toBe(true);
+}
+
+/** Jump to bottom from a quarter of the way down, and return where the last slide landed. */
+async function jumpToEnd(page: Page, mode: Mode) {
+	await pressDown(page, mode, 'quarter');
 	const at = await lastSlideOffset(page, mode);
 	test.info().annotations.push({ type: 'landed', description: JSON.stringify({ mode, viewport: page.viewportSize(), ...at }) });
 	return at;
@@ -544,29 +550,12 @@ const TALL_DECK = DECK.replace(
 	`${Array.from({ length: 40 }, (_, i) => `- Appendix line ${i + 1} on the last slide`).join('\n')}\n\nA closing line for slide ${SLIDES}.`,
 );
 
-/** Press "Jump to bottom" again where the pane already is: a 1 px reader scroll shows the control, then the press. */
-async function pressAgain(page: Page, mode: Mode) {
-	const from = await page.evaluate((m) => {
-		const el = (window as unknown as PaneWindow).__qsPane(m);
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = el.scrollTop + 1;
-		return el.scrollTop;
-	}, mode);
-	const down = control(page, 'bottom');
-	await shown(down);
-	await down.click();
-	await expect.poll(() => page.evaluate(([m, start]) => {
-		const el = (window as unknown as PaneWindow).__qsPane(m);
-		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
-	}, [mode, from] as const)).toBe(true);
-}
-
 for (const mode of ['source', 'compose'] as const) {
 	test(`@crosswidth @webkit-tablet Studio ${mode}: a last slide taller than the pane shows its top, then its bottom, never the give`, async ({ page }) => {
 		await openEditor(page, mode, TALL_DECK);
 		const first = await jumpToEnd(page, mode);
 		expect(Math.abs(first.offset ?? Number.POSITIVE_INFINITY), 'first press: its top at the pane top').toBeLessThanOrEqual(TOLERANCE);
-		await pressAgain(page, mode);
+		await pressDown(page, mode, 'nudge');
 		const gap = await page.evaluate(([m, closing]) => {
 			const el = (window as unknown as PaneWindow).__qsPane(m);
 			const paneBottom = el.getBoundingClientRect().top + el.clientTop + el.clientHeight;
