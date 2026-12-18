@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T03:34:37Z
+updated: 2026-12-18T04:20:48Z
 budget: 4 of 4 fix sessions started 12-18
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -36,7 +36,7 @@ CodeQL rust: green on 4232; red only on 4016, a finalize fatal. That is its sess
 Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-p1 is deleted after 3 green nightlies. 3452-p1 can start now (4150 merged at 56a1fe7), but it waits for 12-19 budget.
 
 ## Owner's word
-- 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch.
+- 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
 ## Open questions
 None of the desk's own.
