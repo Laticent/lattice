@@ -43,6 +43,7 @@ import type { FindTarget } from '@/lib/find-types';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
+import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
@@ -3217,7 +3218,7 @@ function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3722,6 +3723,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		revealSlide(index: number, opts?: { focus?: boolean; keepCaret?: boolean; line?: string; col?: CarriedColumn }) {
 			const v = viewRef.current;
 			if (!v) return;
+			// Another pane navigated: the caret goes to the hub's slide, so the two agree again.
+			readAwayRef.current = false;
 			const doc = v.state.doc;
 			if (index < 0 || index >= doc.childCount) return;
 			let pos = 0;
@@ -3850,6 +3853,26 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	onSelectionChangeRef.current = onSelectionChange;
 	const lastRefinableRef = React.useRef(false);
 	const lastSlideRef = React.useRef(-1);
+	// The reader scrolled the hub to a slide the caret is not on (lib/reading-follow.ts). The author's next caret move or
+	// edit reports the caret's slide again, even inside the slide `lastSlideRef` already holds: the caret wins.
+	const readAwayRef = React.useRef(false);
+	/**
+	 * Whether a transaction is NOT the author's own move, for a quiet caret-text report. The author moved the caret or
+	 * changed the text; anything else (the silent pill pass, a meta-only step) is the editor's own, and its report only
+	 * refreshes the hub's line, so a reader's scroll that took the focus elsewhere is not pulled back by a transaction
+	 * nobody made. The author's move after a read clears the edge memory, so the caret's slide is reported again even
+	 * inside the slide `lastSlideRef` holds.
+	 */
+	const settleReadAway = (tr: Transaction, restore: boolean, docChanged: boolean): boolean => {
+		const author = !restore && (tr.selectionSet || (docChanged && !isSilentPass(tr)));
+		if (author && readAwayRef.current) {
+			readAwayRef.current = false;
+			lastSlideRef.current = -1;
+		}
+		return !author;
+	};
+	const followReadingRef = React.useRef(followReading);
+	followReadingRef.current = followReading;
 	// Ref-backed so the construct-once NodeView factory always calls the CURRENT handler.
 	const onOpenSlideSettingsRef = React.useRef(onOpenSlideSettings);
 	onOpenSlideSettingsRef.current = onOpenSlideSettings;
@@ -4134,7 +4157,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const { $from } = view.state.selection;
 		const oldSlide = $from.depth >= 1 ? $from.index(0) : -1;
 		// `peek`: where the caret belongs, without taking the keyboard or the carried column the next mount may need.
-		const hubAt = focusAtMountRef.current?.(true) ?? null;
+		// Not while the reader has scrolled the hub away from the caret (`readAwayRef`): the hub then names the slide being
+		// read, and following it put the caret there on any resync, a co-editor's keystroke in Live included, so the author's
+		// next words landed on the slide they were only reading (the checker's finding). The caret keeps its own slide.
+		const hubAt = readAwayRef.current ? null : (focusAtMountRef.current?.(true) ?? null);
 		// The caret's own slide by its text first (#4264): the hub follows a slide by identity, and loses it when another
 		// writer moves AND rewrites it; then the slide that kept most of its lines is the one.
 		const byText = oldSlide >= 0 ? slideByText(before.child(oldSlide), oldSlide, doc, $from.parent.isTextblock ? $from.parent.textContent : '') : -1;
@@ -4429,10 +4455,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const { $from } = next.selection;
 					const slideIdx = $from.depth >= 1 ? next.doc.resolve($from.before(1)).index() : -1;
 					const isRestore = !!(tr.getMeta(collapseKey) as { restore?: string[] } | undefined)?.restore || tr.getMeta(flashKey) !== undefined;
+					const quiet = settleReadAway(tr, isRestore, next.doc !== prevDoc);
 					const blockText = $from.parent.textContent;
 					if (!isRestore && blockText !== lastCursorTextRef.current) {
 						lastCursorTextRef.current = blockText;
-						onCursorTextRef.current?.(blockText);
+						onCursorTextRef.current?.(blockText, quiet);
 					}
 					if (slideIdx >= 0 && slideIdx !== lastSlideRef.current) {
 						lastSlideRef.current = slideIdx;
@@ -4552,7 +4579,30 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			setSelBar(null);
 		};
 		host?.addEventListener('scroll', onScroll, { passive: true });
+		// A READER'S SCROLL MOVES THE FOCUS: the shell reports the slide at the reading line to the hub. Each slide is a
+		// top-level node, so its box is where it starts.
+		const stopReading = host && followReadingRef.current
+			? followReadingRef.current(host, (units) => {
+					if (view.isDestroyed || !host.isConnected) return null;
+					const doc = view.state.doc;
+					// The editor must show the text the hub counts: not while an outside change waits to be applied here, and
+					// only with one slide node per slide, or a read would name an index in the other text.
+					if (pendingResyncRef.current != null || doc.childCount !== units) return null;
+					const base = host.getBoundingClientRect().top - host.scrollTop;
+					const tops: number[] = [];
+					let pos = 0;
+					for (let i = 0; i < doc.childCount; i++) {
+						const node = view.nodeDOM(pos) as HTMLElement | null;
+						if (!node?.getBoundingClientRect) return null;
+						tops.push(node.getBoundingClientRect().top - base);
+						pos += doc.child(i).nodeSize;
+					}
+					readAwayRef.current = true;
+					return { tops, level: 'unit' };
+				})
+			: null;
 		return () => {
+			stopReading?.();
 			frameObserver?.disconnect();
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
