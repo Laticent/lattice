@@ -11,15 +11,15 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-18T22:26:52Z
+updated: 2026-12-18T23:17:37Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
-waits_on: owner sign-off (PDF links, PowerPoint checks)
+waits_on: the owner (ceilings, PDF links, PowerPoint)
 unblocks: none
 ---
 
 ## Where it stands
-All five items on #4352; gates green.
+All five items on #4352; local gates green.
 
 Four commits, one per item (items 1 and 3 share a kernel):
 - 7839d65e: links go only to a slide, https, mailto or tel, and show their real address;
@@ -27,9 +27,12 @@ Four commits, one per item (items 1 and 3 share a kernel):
 - 5506bbcc: one safe new-tab rule for every click;
 - 3ae472af: PowerPoint keeps its links.
 
-Every hook is green on each commit, and `build:check` is green. The adversarial trio (red-team, inversion, checker) ran; every blocker and should-fix is fixed and regraded by the same checker. e2e `docs/e2e/link-safety.spec.ts` is 16/16 in Chromium and WebKit, each test run twice. Sign-off page: https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt.
+Every hook is green on each commit. 5244a1d5 answers the first CI run (quality gate, docs-test, CodeQL); the e2e spec reran 16/16 on it. The adversarial trio (red-team, inversion, checker) ran; every blocker and should-fix is fixed and regraded by the same checker. e2e `docs/e2e/link-safety.spec.ts` is 16/16 in Chromium and WebKit, each test run twice. Sign-off page: https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt.
 
 ## Open questions
+### Route-budget ceilings
+lintCore is 1.2KB over its ceiling and the getting-started engine 1.3KB over, from the link lint rules and the engine's link rule. Put to the owner through desk:security: (a) raise both by 1.5KB in a small PR that merges first (recommended), (b) drop the lint rules, (c) redesign.
+
 ### PDF link color
 The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), because main's deck CSS colors no link. Lente A7's link tokens fix it. After they land, merge main in, re-render the PDF half and republish the sign-off page.
 
