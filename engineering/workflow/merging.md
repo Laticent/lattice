@@ -317,8 +317,9 @@
   note what was deferred (a pointer, `superseded by the PR — see #N`, is enough). The bar: **no closed card
   describes work that didn't happen** (the issue-side of #13); nothing automates it.
 - **Post-merge teardown**, once the merge is confirmed: `git fetch origin`; `git reset --hard origin/main`
-  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic) and any
-  worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
+  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic; a session
+  cannot delete one, so a branch left behind goes to the weekly prune issue, `automation.md` §Branch
+  prune) and any worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
   mergeable"). "`main` moved under an OPEN PR" needs nothing unless it conflicts; "my PR merged, `main`
   moved" is just a sync, never a rebase trigger.
 - After a squash-merge your **local `main` has diverged** from `origin/main` (it keeps the pre-squash
