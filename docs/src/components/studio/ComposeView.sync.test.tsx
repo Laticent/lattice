@@ -638,6 +638,20 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 		expect(around(view).before).toBe('second');
 	});
 
+	// A blank line before the new item makes the list loose: the list node changes above the caret's own, untouched line.
+	it('an item added after a blank line, which loosens the list, leaves the caret on its own line', () => {
+		const LIST = '## Two\n\n- the caret line';
+		at();
+		const v = render(<ComposeView source={LIST} onChange={() => {}} />);
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, 'the caret line', 'the caret line'.length);
+		v.rerender(<ComposeView source={`${LIST}\n\n- a line from tab B`} onChange={() => {}} />);
+		expect(view.state.doc.textContent).toContain('a line from tab B');
+		expect(view.state.selection.$head.parent.textContent).toBe('the caret line');
+		expect(view.state.selection.$head.parentOffset).toBe('the caret line'.length);
+	});
+
 	it('a slide added above keeps the caret on its words', () => {
 		const { v, view } = typingIn('author types', 'author'.length);
 		v.rerender(<ComposeView source={`## New\n\na slide another tab added\n\n---\n\n${BASE}`} onChange={() => {}} />);
@@ -711,6 +725,7 @@ describe('ComposeView: an outside change, held or moved', () => {
 	for (const [name, order] of [
 		['moved to the end', [THREE[0], THREE[2], THREE[1]]],
 		['moved to the front', [THREE[1], THREE[0], THREE[2]]],
+		['moved to the front and its heading rewritten', [THREE[1].replace('## Bravo', '## Bravo, rewritten'), THREE[0], THREE[2]]],
 	] as const)
 		it(`the caret stays in its own slide when another tab moves that slide (${name})`, () => {
 			const { v, view } = mountThree();

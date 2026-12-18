@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 import { addPhoto, openLibraryImages } from './library-fixture';
 import { CHROME, deckSwitcher, expectNotice, isPhone, livePreview, railButtons, setEditorContent } from './studio-fixture';
 import { activeId, deckEditorText, newDeck, openVaultStudio, saved, showEditor, test } from './vault-profile';
@@ -93,7 +93,30 @@ async function closeSheets(page: Page): Promise<void> {
 	await expect(open).toHaveCount(0);
 }
 
-/** Where tab A's caret is: the editor still has the focus, and the text just before the caret in its line. */
+/** Tab A makes a deck titled `title` (its text set to `deck` in one edit when given, since a typed `---` would be indented
+ *  as a list line), and tab B opens the same deck. */
+async function twoTabs(profile: BrowserContext, title: string, deck?: string): Promise<{ a: Page; b: Page }> {
+	const a = await profile.newPage();
+	await openVaultStudio(a);
+	const id = await newDeck(a, title);
+	await setEditorContent(a, deck ?? `# ${title}\n\n- the first line\n\n---\n\n## Where A writes\n\n- the caret line\n`);
+	await saved(a);
+	const b = await profile.newPage();
+	await openVaultStudio(b);
+	expect(await activeId(b)).toBe(id);
+	return { a, b };
+}
+
+/** A person at tab A, typing in Compose, with the caret at the end of "the caret line". */
+async function caretAtLineEnd(a: Page): Promise<void> {
+	await personAt(a);
+	await showCompose(a);
+	await a.locator('.cs-host .ProseMirror').getByText('the caret line').click();
+	await a.keyboard.press('End');
+}
+
+/** Where tab A's caret is (read from the page's selection, which ProseMirror sets as it draws a change: a check after
+ *  another tab's change polls until it settles, and a caret that is really elsewhere never does): the editor still has the focus, and the text just before the caret in its line. */
 const caretIn = (page: Page) =>
 	page.evaluate(() => {
 		const sel = window.getSelection();
@@ -107,18 +130,10 @@ const caretIn = (page: Page) =>
 
 for (const tag of ['@gecko', '@webkit-phone']) {
 	test(`every view in tab A shows what tab B wrote, with no reload or blur ${tag}`, async ({ profile }) => {
-		const a = await profile.newPage();
-		await openVaultStudio(a);
-		const id = await newDeck(a, 'Live in every view', '- the first line\n\n---\n\n## Where A writes\n\n- the caret line');
-		const b = await profile.newPage();
-		await openVaultStudio(b);
-		expect(await activeId(b)).toBe(id);
+		const { a, b } = await twoTabs(profile, 'Live in every view');
 
 		// 1. COMPOSE, focused, caret at the end of "the caret line". Tab B's line lands at once and the caret stays.
-		await personAt(a);
-		await showCompose(a);
-		await a.locator('.cs-host .ProseMirror').getByText('the caret line').click();
-		await a.keyboard.press('End');
+		await caretAtLineEnd(a);
 		await a.evaluate(() => {
 			const w = window as unknown as { __blurs: number };
 			w.__blurs = 0;
@@ -129,12 +144,12 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await write(b, `\n- ${toCompose}`);
 		await saved(b);
 		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000, message: 'Compose held back the other tab’s edit' }).toContain(toCompose);
-		expect(await caretIn(a), 'the caret moved, or the editor lost its focus').toEqual({ focused: true, before: 'the caret line' });
+		await expect.poll(() => caretIn(a), { timeout: 10_000, message: 'the caret moved, or the editor lost its focus' }).toEqual({ focused: true, before: 'the caret line' });
 		expect(await a.evaluate(() => (window as unknown as { __blurs: number }).__blurs), 'Compose was blurred').toBe(0);
 		await a.screenshot({ path: test.info().outputPath('tab-a-compose.png') });
 
 		// 1b. A LINE ADDED ABOVE THE CARET, IN THE SAME SLIDE, while tab A types: tab A's next words land where the person
-		// meant, after "the caret line", and neither tab's words are lost.
+		// meant, after "the caret line", and neither tab's words are lost. (The list may be loose by now: a blank line apart.)
 		const above = said('above the caret');
 		await showEditor(b);
 		const now = (await deckEditorText(b)) ?? '';
@@ -142,10 +157,10 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await setEditorContent(b, now.replace('- the caret line', `- ${above}\n- the caret line`));
 		await saved(b);
 		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(above);
-		expect(await caretIn(a), 'a line added above moved the caret').toEqual({ focused: true, before: 'the caret line' });
+		await expect.poll(() => caretIn(a), { timeout: 10_000, message: 'a line added above moved the caret' }).toEqual({ focused: true, before: 'the caret line' });
 		await a.keyboard.type(' and more');
 		await expect(a.locator('.cs-host .ProseMirror')).toContainText('the caret line and more');
-		await expect.poll(() => deckEditorText(b), { timeout: 30_000, message: 'tab A’s words did not reach tab B where they were typed' }).toMatch(new RegExp(`- ${above.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n- the caret line and more\n`));
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000, message: 'tab A’s words did not reach tab B where they were typed' }).toMatch(new RegExp(`- ${above.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n\n?- the caret line and more\n`));
 		expect(await deckEditorText(b)).toContain(toCompose);
 
 		// 2. SOURCE.
@@ -233,17 +248,10 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 // Protocol (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
 test('an IME composition in tab A keeps tab B’s line, and tab A’s undo takes back only its own text @gecko', async ({ profile, browserName }) => {
 	test.skip(browserName !== 'chromium', 'IME composition is driven through the Chrome DevTools Protocol');
-	const a = await profile.newPage();
-	await openVaultStudio(a);
-	const id = await newDeck(a, 'IME across tabs', '- the first line\n\n---\n\n## Where A writes\n\n- the caret line');
-	const b = await profile.newPage();
-	await openVaultStudio(b);
-	expect(await activeId(b)).toBe(id);
-
-	await personAt(a);
-	await showCompose(a);
-	await a.locator('.cs-host .ProseMirror').getByText('the caret line').click();
-	await a.keyboard.press('End');
+	const { a, b } = await twoTabs(profile, 'IME across tabs');
+	await caretAtLineEnd(a);
+	// The preview follows the caret to its slide before the composition opens: it is the witness of the hold below.
+	await expect(livePreview(a).locator('body')).toContainText('Where A writes', { timeout: 30_000 });
 	const ime = await a.context().newCDPSession(a);
 	await ime.send('Input.imeSetComposition', { text: 'に', selectionStart: 1, selectionEnd: 1 });
 	await expect(a.locator('.cs-host .ProseMirror'), 'the composition is on the page').toContainText('the caret lineに');
@@ -273,3 +281,60 @@ test('an IME composition in tab A keeps tab B’s line, and tab A’s undo takes
 	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).not.toContain('にほん');
 	expect(await deckEditorText(b), 'tab A’s undo reverted tab B’s edit').toContain(fromB);
 });
+
+// A SLIDE ANOTHER TAB MOVES KEEPS TAB A'S CARET AND FOLDS (#4264). Tab A types in slide 3 with slide 2 folded. Tab B moves
+// slide 3 above slide 2: tab A's caret stays in its own slide, at the same place in its line, with the editor still focused,
+// and the fold stays on the slide it was on. Then tab B moves that slide to the top and rewrites its heading in one save, so
+// no slide has its old text: the caret follows the slide the hub follows. Tab A's next words land in its own slide.
+for (const tag of ['@gecko', '@webkit-phone']) {
+	test(`a slide another tab moves keeps tab A's caret, and a fold stays on its slide ${tag}`, async ({ profile }) => {
+		const { a, b } = await twoTabs(profile, 'Moves across tabs', '# Moves across tabs\n\n- the first line\n\n---\n\n## Folded\n\n- folded body\n\n---\n\n## Moving\n\n- where A is typing\n');
+
+		await personAt(a);
+		await showCompose(a);
+		const slides = a.locator('.cs-host .cs-slide');
+		await slides.nth(1).getByRole('button', { name: 'Collapse slide' }).click();
+		await expect(slides.nth(1)).toHaveClass(/cs-collapsed/);
+		await a.locator('.cs-host .ProseMirror').getByText('where A is typing').click();
+		await a.keyboard.press('End');
+		for (let i = 0; i < 'typing'.length; i++) await a.keyboard.press('ArrowLeft');
+		/** The slide tab A's caret is in, and the text before the caret in its line. */
+		const where = () =>
+			a.evaluate(() => {
+				const sel = window.getSelection();
+				const node = sel?.focusNode;
+				const el = node instanceof Element ? node : node?.parentElement;
+				const pm = document.querySelector('.cs-host .ProseMirror');
+				return {
+					focused: !!pm && !!document.activeElement && pm.contains(document.activeElement),
+					slide: (el?.closest('.cs-slide')?.textContent ?? '').includes('where A is typing') ? 'own' : 'other',
+					before: node?.nodeType === Node.TEXT_NODE ? (node.textContent ?? '').slice(0, sel?.focusOffset ?? 0) : null,
+				};
+			});
+		expect(await where()).toEqual({ focused: true, slide: 'own', before: 'where A is ' });
+
+		// Tab B moves slide 3 above slide 2.
+		await showEditor(b);
+		const [cover, folded, moving] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
+		expect(moving).toContain('## Moving');
+		await setEditorContent(b, [cover, moving, folded].join('\n\n---\n\n'));
+		await saved(b);
+		await expect(slides.nth(1), 'tab A shows the move').toContainText('Moving', { timeout: 30_000 });
+		await expect.poll(where, { timeout: 10_000, message: 'the caret left its slide, moved in its line, or the editor lost its focus' }).toEqual({ focused: true, slide: 'own', before: 'where A is ' });
+		await expect(a.locator('.cs-host .cs-slide.cs-collapsed'), 'the fold left its slide').toHaveCount(1);
+		await expect(slides.nth(2), 'the fold stays on the slide it was on').toHaveClass(/cs-collapsed/);
+		await expect(slides.nth(2)).toContainText('Folded');
+
+		// Tab B moves it to the top and rewrites its heading, in one save: no slide has its old text now.
+		const [c2, m2, f2] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
+		await setEditorContent(b, [m2.replace('## Moving', '## Moving, rewritten in tab B'), c2, f2].join('\n\n---\n\n'));
+		await saved(b);
+		await expect(slides.first(), 'tab A shows the move and the rewrite').toContainText('rewritten in tab B', { timeout: 30_000 });
+		await expect.poll(where, { timeout: 10_000, message: 'the caret did not follow its rewritten slide' }).toEqual({ focused: true, slide: 'own', before: 'where A is ' });
+
+		// Tab A's next words land in its own slide, where the person was.
+		await a.keyboard.type('still ');
+		await expect(slides.first()).toContainText('where A is still typing');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('## Moving, rewritten in tab B\n\n- where A is still typing');
+	});
+}

@@ -2,7 +2,7 @@ import { Link2 } from 'lucide-react';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { type Fragment, Mark, type MarkType, type Node as PMNode, type ResolvedPos, Slice } from 'prosemirror-model';
+import { Mark, type MarkType, type Node as PMNode, type ResolvedPos, Slice } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { search } from 'prosemirror-search';
 import { type Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Transaction } from 'prosemirror-state';
@@ -2042,10 +2042,13 @@ function shownLine(source: string, line: string | null | undefined): string | nu
 	return line && lineOffsetIn(source, 0, source.length, line) >= 0 ? line : null;
 }
 
-/** Where `offset` in `from` lands in `to`, the slide content it became: before the change it stays, after the change it
- *  moves by the change's length, and inside the change it goes to the change's end (the author's place in text another writer
- *  rewrote around it). The same answer a Yjs relative position gives, read off ProseMirror's own diff. */
-function mapThroughDiff(from: Fragment, to: Fragment, offset: number): number {
+/** Where `offset` in `fromSlide`'s content lands in `toSlide`, the slide it became: before the change it stays, after the
+ *  change it moves by the change's length, and inside the change it stays on its own line when that line is still there
+ *  unchanged, else it goes to the change's end (the author's place in text another writer rewrote around it). The same answer
+ *  a Yjs relative position gives, read off ProseMirror's own diff. */
+function mapThroughDiff(fromSlide: PMNode, toSlide: PMNode, offset: number): number {
+	const from = fromSlide.content;
+	const to = toSlide.content;
 	const start = from.findDiffStart(to);
 	if (start == null) return offset;
 	const end = from.findDiffEnd(to);
@@ -2062,7 +2065,26 @@ function mapThroughDiff(from: Fragment, to: Fragment, offset: number): number {
 	}
 	if (offset <= start) return offset;
 	if (offset >= a) return offset + (b - a);
-	return b;
+	// Inside what changed. A change to a wrapper (a list made loose by a blank line before a new item) starts the diff above
+	// the caret's own line though the line is untouched: find that line in the new slide, the copy nearest the change's end.
+	return sameLineIn(fromSlide, toSlide, offset, b) ?? b;
+}
+
+/** Where `offset` (in `from`'s content) is in `to`, by its line: the textblock in `to` with the same content as the one
+ *  `offset` sits in, nearest `near`, at the same place in it. Null when the line is not there unchanged. */
+function sameLineIn(from: PMNode, to: PMNode, offset: number, near: number): number | null {
+	const $o = from.resolve(offset);
+	const line = $o.parent;
+	if (!line.isTextblock || $o.depth === 0) return null;
+	let best: number | null = null;
+	to.descendants((n, pos) => {
+		if (n.isTextblock && n.content.eq(line.content)) {
+			const at = pos + 1 + $o.parentOffset;
+			if (best == null || Math.abs(at - near) < Math.abs(best - near)) best = at;
+		}
+		return !n.isTextblock;
+	});
+	return best;
 }
 
 /**
@@ -2093,7 +2115,7 @@ function keptSelection(before: PMNode, after: PMNode, sel: Selection, first: num
 		let slideAt = newRunStart;
 		for (let j = 0; j < k; j++) slideAt += after.child(first + j).nodeSize;
 		const next = after.child(first + k);
-		const offset = mapThroughDiff(before.child(i).content, next.content, pos - startsOld[i] - 1);
+		const offset = mapThroughDiff(before.child(i), next, pos - startsOld[i] - 1);
 		return slideAt + 1 + Math.min(offset, next.content.size);
 	};
 	if (replaced(sel.anchor) < 0 && replaced(sel.head) < 0) return null;
@@ -3043,10 +3065,43 @@ function caretAtChange(before: PMNode, r: { tr: Transaction; first: number; remo
 	r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
 }
 
+/** Where `slide` (once at `at`) is in `doc`: the copy with the same text nearest its old place, else the slide that kept most
+ *  of its lines; -1 when none did. */
+function slideByText(slide: PMNode, at: number, doc: PMNode): number {
+	const key = slideKeyOf(slide);
+	const keys: string[] = [];
+	doc.forEach((n) => {
+		keys.push(slideKeyOf(n));
+	});
+	let best = -1;
+	keys.forEach((k, j) => {
+		if (k === key && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
+	});
+	return best >= 0 ? best : mostLinesShared(key, keys, new Set());
+}
+
+/** The index in `keys` of the slide that shares the most lines with `key` (a slide moved AND rewritten keeps most of its
+ *  lines: a heading changed, its body did not), skipping `taken`; -1 when none shares a line. */
+function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>): number {
+	const lines = new Set(key.split('\n').filter((l) => l.trim()));
+	let best = -1;
+	let most = 0;
+	keys.forEach((k, j) => {
+		if (taken.has(j)) return;
+		const n = k.split('\n').filter((l) => l.trim() && lines.has(l)).length;
+		if (n > most) {
+			most = n;
+			best = j;
+		}
+	});
+	return best;
+}
+
 /**
  * Mark `r` as another writer's change and place the author's caret in it (#4264): where it was, mapped through the change
  * (`keptSelection`). A caret in a replaced slide follows THAT slide: the new slide with the same text (a move, a swap), else
- * the slide the hub follows (`hubSlide`, by identity, as `resyncFrom` reads it), else the same place in the run. Never in a
+ * the one that kept most of its lines (moved and rewritten), else the slide the hub follows (`hubSlide`), else the same place
+ * in the run. Never in a
  * folded slide's hidden text, the rule a rebuild keeps: the next key would land unseen.
  */
 function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
@@ -3058,7 +3113,9 @@ function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number;
 	const pick = (i: number): number => {
 		const known = became.get(i);
 		if (known != null) return known;
-		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === slideKeyOf(before.child(i)));
+		const key = slideKeyOf(before.child(i));
+		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === key);
+		if (k < 0) k = mostLinesShared(key, newKeys, taken);
 		if (k >= 0) taken.add(k);
 		else if (hubSlide != null && hubSlide >= r.first && hubSlide < r.first + r.added) k = hubSlide - r.first;
 		else k = Math.min(i - r.first, r.added - 1);
@@ -3944,8 +4001,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const oldSlide = $from.depth >= 1 ? $from.index(0) : -1;
 		// `peek`: where the caret belongs, without taking the keyboard or the carried column the next mount may need.
 		const hubAt = focusAtMountRef.current?.(true) ?? null;
-		const slide = Math.min(hubAt && hubAt.slide >= 0 ? hubAt.slide : oldSlide, doc.childCount - 1);
-		const sameSlide = !(hubAt && hubAt.slide !== oldSlide);
+		// The caret's own slide by its text first (#4264): the hub follows a slide by identity, and loses it when another
+		// writer moves AND rewrites it; then the slide that kept most of its lines is the one.
+		const byText = oldSlide >= 0 ? slideByText(before.child(oldSlide), oldSlide, doc) : -1;
+		const slide = Math.min(byText >= 0 ? byText : hubAt && hubAt.slide >= 0 ? hubAt.slide : oldSlide, doc.childCount - 1);
+		const sameSlide = byText >= 0 || !(hubAt && hubAt.slide !== oldSlide);
 		const caretLine = sameSlide ? $from.parent.textContent : shownLine(src, hubAt?.line);
 		const caretCol = sameSlide && $from.parent.isTextblock ? plainColumnOf($from.parent.textContent, $from.parent.textBetween(0, $from.parentOffset).length) : plainColumnOfCarried(hubAt?.col);
 		const foldedAt = new Set(restoredSlideOffsets(doc, folded));
