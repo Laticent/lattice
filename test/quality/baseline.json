@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.55,
-    "duplicateClones": 471,
+    "duplicatedPercent": 1.54,
+    "duplicateClones": 469,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -116,16 +116,16 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2572,
-      "duplicatedLines": 45615,
+      "clones": 2568,
+      "duplicatedLines": 45554,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 380,
-      "duplicatedLines": 7370,
+      "clones": 378,
+      "duplicatedLines": 7331,
       "complexOver15": 404,
       "worstComplexity": 105,
       "cycles": 0,
@@ -587,10 +587,10 @@
     "docs/src/lib/lastra/read.ts::readWebp#0": 17,
     "docs/src/lib/lastra/read.ts::tiffOrientation#0": 16,
     "docs/src/lib/lente-write.mjs::withoutHideLines#0": 22,
+    "docs/src/lib/lente/apply.ts::applyOps#0": 41,
     "docs/src/lib/lente/apply.ts::planOps#0": 49,
     "docs/src/lib/lente/apply.ts::resolve#0": 20,
     "docs/src/lib/lente/doc.ts::advance#0": 19,
-    "docs/src/lib/lente/doc.ts::applyOps#0": 44,
     "docs/src/lib/lente/doc.ts::assignIds#0": 17,
     "docs/src/lib/lente/doc.ts::facts#0": 16,
     "docs/src/lib/lente/doc.ts::lensesChanged#0": 38,

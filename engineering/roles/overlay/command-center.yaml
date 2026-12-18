@@ -14,7 +14,9 @@ who:
     rule: engineering/workflow/fleet.md §Desks
     see: '`.claude/skills/fleet/SKILL.md`'
   - id: only-asker
-    rule: engineering/workflow/communication.md §Questions to the owner
+    rule:
+      - engineering/workflow/communication.md §Questions to the owner
+      - engineering/workflow/decision-card.md §Earlier calls
   - id: plain-words
     rule: engineering/house-style.md §The four rules
 

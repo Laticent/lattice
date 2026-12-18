@@ -84,49 +84,69 @@ function parseRule(cite) {
 
 const fingerprint = (text) => crypto.createHash('sha256').update(text.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 16);
 
+const OVERLAY_ONLY = new Set(['rule', 'see', 'after']);
+
+/** The core's rows for one list, checked: no project words, no rules, ids unique. Pure. */
+function coreRows(where, list, field, rows, problems) {
+  const out = [];
+  for (const row of asList(rows)) {
+    const at = where('core', list, row);
+    for (const k of Object.keys(row)) if (!ROW_KEYS.has(k) || OVERLAY_ONLY.has(k)) problems.push(`${at}: the core takes no \`${k}\` (rules and pointers live in the overlay)`);
+    if (!row.id || out.some((r) => r.id === row.id)) problems.push(`${at}: needs a unique \`id\``);
+    if (!row[field]) problems.push(`${at}: needs \`${field}\``);
+    if (list === 'do' && !row.when) problems.push(`${at}: needs \`when\``);
+    for (const k of ['when', field]) if (row[k] && NOT_CORE.test(row[k])) problems.push(`${at}: its \`${k}\` names a command, path, product or host; move that to the overlay`);
+    out.push({ id: row.id, when: row.when, body: [row[field]], rule: [], see: [], core: true });
+  }
+  return out;
+}
+
+/** An overlay row on a core row adds words, rules and pointers, never a trigger or a place. Mutates `base`. */
+function extendCoreRow(at, field, base, row, problems) {
+  if (row.when || row.after) problems.push(`${at}: a core row's \`when\` and place are the core's; the overlay only adds \`${field}\`, \`rule\` and \`see\``);
+  if (row[field]) base.body.push(row[field]);
+  base.rule.push(...asList(row.rule));
+  base.see.push(...asList(row.see));
+}
+
+/** Add one overlay row to `rows`: words appended to its core row, or a Lattice-only row placed `after` one. Pure on its inputs. */
+function overlayRow(where, list, field, rows, row, problems) {
+  const at = where('overlay', list, row);
+  for (const k of Object.keys(row)) if (!ROW_KEYS.has(k)) problems.push(`${at}: unknown key \`${k}\``);
+  const base = rows.find((r) => r.id === row.id);
+  if (base?.core) return extendCoreRow(at, field, base, row, problems);
+  if (!row.id || base) problems.push(`${at}: needs a unique \`id\``);
+  if (base) return;
+  if (!row[field] || (list === 'do' && !row.when)) problems.push(`${at}: an overlay-only row needs ${list === 'do' ? '`when` and ' : ''}\`${field}\``);
+  const i = row.after ? rows.findIndex((r) => r.id === row.after) : rows.length - 1;
+  if (row.after && i < 0) problems.push(`${at}: \`after: ${row.after}\` names no row`);
+  rows.splice(i + 1, 0, { id: row.id, when: row.when, body: [row[field]], rule: asList(row.rule), see: asList(row.see), core: false });
+}
+
+/** Every combined row points to a rule it can name, and to no section by `see`. Pure. */
+function rowProblems(role, list, rows) {
+  const out = [];
+  for (const r of rows) {
+    const at = `card ${role} ${list}[${r.id}]`;
+    if (!r.rule.length) out.push(`${at}: cites no \`rule\`; every row points to the rule that binds it`);
+    for (const x of r.see) if (/§/.test(x)) out.push(`${at}: see "${x}" names a section; a section the row relies on is a \`rule\`, so the gate locks it`);
+    for (const c of r.rule) if (!parseRule(c)) out.push(`${at}: rule "${c}" is not \`<path> §<heading>\``);
+  }
+  return out;
+}
+
 /** Combine one role's core and overlay into card rows. Pure. @returns {{card: object, problems: string[]}} */
 function combine(role, core, overlay) {
   const problems = [];
   const where = (src, list, row) => `${src} ${role} ${list}[${row?.id ?? '?'}]`;
   if (core?.role !== role) problems.push(`core ${role}: \`role:\` must be "${role}"`);
   if (overlay?.role !== role) problems.push(`overlay ${role}: \`role:\` must be "${role}"`);
-  const card = { role, title: core?.title || role, intro: [core?.intro, overlay?.intro].filter(Boolean).join(' ') };
   if (core?.intro && NOT_CORE.test(core.intro)) problems.push(`core ${role} intro: names a command, path, product or host; move it to the overlay`);
+  const card = { role, title: core?.title || role, intro: [core?.intro, overlay?.intro].filter(Boolean).join(' ') };
   for (const [list, field] of Object.entries(LISTS)) {
-    const rows = [];
-    const ids = new Set();
-    for (const row of asList(core?.[list])) {
-      for (const k of Object.keys(row)) if (!ROW_KEYS.has(k) || ['rule', 'see', 'after'].includes(k)) problems.push(`${where('core', list, row)}: the core takes no \`${k}\` (rules and pointers live in the overlay)`);
-      if (!row.id || ids.has(row.id)) problems.push(`${where('core', list, row)}: needs a unique \`id\``);
-      if (!row[field]) problems.push(`${where('core', list, row)}: needs \`${field}\``);
-      if (list === 'do' && !row.when) problems.push(`${where('core', list, row)}: needs \`when\``);
-      for (const k of ['when', field]) if (row[k] && NOT_CORE.test(row[k])) problems.push(`${where('core', list, row)}: its \`${k}\` names a command, path, product or host; move that to the overlay`);
-      ids.add(row.id);
-      rows.push({ id: row.id, when: row.when, body: [row[field]], rule: [], see: [], core: true });
-    }
-    for (const row of asList(overlay?.[list])) {
-      for (const k of Object.keys(row)) if (!ROW_KEYS.has(k)) problems.push(`${where('overlay', list, row)}: unknown key \`${k}\``);
-      const base = rows.find((r) => r.id === row.id);
-      if (base) {
-        if (row.when || row.after) problems.push(`${where('overlay', list, row)}: a core row's \`when\` and place are the core's; the overlay only adds \`${field}\`, \`rule\` and \`see\``);
-        if (row[field]) base.body.push(row[field]);
-        base.rule.push(...asList(row.rule));
-        base.see.push(...asList(row.see));
-        continue;
-      }
-      if (!row.id || ids.has(row.id)) problems.push(`${where('overlay', list, row)}: needs a unique \`id\``);
-      if (!row[field] || (list === 'do' && !row.when)) problems.push(`${where('overlay', list, row)}: an overlay-only row needs ${list === 'do' ? '`when` and ' : ''}\`${field}\``);
-      ids.add(row.id);
-      const added = { id: row.id, when: row.when, body: [row[field]], rule: asList(row.rule), see: asList(row.see), core: false };
-      const at = row.after ? rows.findIndex((r) => r.id === row.after) : rows.length - 1;
-      if (row.after && at < 0) problems.push(`${where('overlay', list, row)}: \`after: ${row.after}\` names no row`);
-      rows.splice(at + 1, 0, added);
-    }
-    for (const r of rows) {
-      if (!r.rule.length) problems.push(`card ${role} ${list}[${r.id}]: cites no \`rule\`; every row points to the rule that binds it`);
-      for (const x of r.see) if (/§/.test(x)) problems.push(`card ${role} ${list}[${r.id}]: see "${x}" names a section; a section the row relies on is a \`rule\`, so the gate locks it`);
-      for (const c of r.rule) if (!parseRule(c)) problems.push(`card ${role} ${list}[${r.id}]: rule "${c}" is not \`<path> §<heading>\``);
-    }
+    const rows = coreRows(where, list, field, core?.[list], problems);
+    for (const row of asList(overlay?.[list])) overlayRow(where, list, field, rows, row, problems);
+    problems.push(...rowProblems(role, list, rows));
     card[list] = rows;
   }
   return { card, problems };

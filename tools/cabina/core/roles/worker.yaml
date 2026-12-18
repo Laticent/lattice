@@ -66,8 +66,10 @@ do:
   - id: decision
     when: a decision is open that is the owner's
     do: >-
-      Put it on the change request as a decision card with options, their costs and your recommendation,
-      and send the command center one line.
+      First find what the owner already decided on its subject. Put it on the change request as a decision
+      card that quotes those earlier calls with their dates and says plainly when your recommendation would
+      reverse one, then gives the options, their costs and your recommendation; send the command center one
+      line.
   - id: relayed-word
     when: the command center relays the owner's words
     do: >-

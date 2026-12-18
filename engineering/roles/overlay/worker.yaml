@@ -69,8 +69,15 @@ do:
     do: The line is the one `🧱 blocker` line with its five fields.
     rule: [engineering/workflow/communication.md §Status, engineering/workflow/fleet.md §Desks]
   - id: decision
-    do: "The ❓ decision card goes fenced on the PR; the line is `ask #N`."
-    rule: [engineering/workflow/decision-card.md §❓ Decision card, engineering/workflow/communication.md §Status]
+    do: >-
+      Search with `grep -rln -i '<subject>' engineering/decisions/ engineering/owner-profile.md` (and the
+      line's living record or plan issue); `npm run card` requires `earlier_calls` (`searched`, and each call's
+      `date`, `said` verbatim and `where`, with `reverses: true` on one the recommendation would undo). The ❓
+      decision card goes fenced on the PR; the line is `ask #N`.
+    rule:
+      - engineering/workflow/decision-card.md §❓ Decision card
+      - engineering/workflow/decision-card.md §Earlier calls
+      - engineering/workflow/communication.md §Status
   - id: relayed-word
     do: >-
       The line is `[owner, via command center <id> event <uuid>] <words>`. Save the raw `get_event` and

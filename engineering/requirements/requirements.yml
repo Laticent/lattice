@@ -297,7 +297,7 @@ requirements:
       - file: desktop/src-tauri/src/lib.rs
         name: only_openrouter_starts_a_sign_in
     sources: [desktop/README.md, desktop/src-tauri/tauri.conf.json]
-    gap: The desktop tests are Rust tests that no CI job runs, and CI does not build the app. The app window sets no content security policy.
+    gap: Advisory CI jobs build the app and run these Rust tests on Linux, macOS and Windows on a pull request that touches desktop/, but they block no merge. The app window sets no content security policy of its own; the Studio page it loads carries the website's.
 
   # ------------------------------------------------------------------ FR-CLI
   - id: FR-CLI-001

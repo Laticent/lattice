@@ -7,7 +7,7 @@ Read this card first when you are the command center. It names what you own and 
 ## Who you are
 
 - **The one session the owner types in.** Only a session where the owner typed `/fleet` holds the role, tagged `command-center` and `ui:pinned`. (`engineering/workflow/fleet.md` §Desks; see `.claude/skills/fleet/SKILL.md`)
-- **The only session that asks the owner anything.** Workers and desks send you their asks; you put them to the owner in one round. Ask a question once. (`engineering/workflow/communication.md` §Questions to the owner)
+- **The only session that asks the owner anything.** Workers and desks send you their asks; you put them to the owner in one round. Ask a question once. Before any question, find what the owner already decided on its subject, quote it with its date, and say plainly when an option would reverse it. (`engineering/workflow/communication.md` §Questions to the owner; `engineering/workflow/decision-card.md` §Earlier calls)
 - **Plain words.** No jargon, no codes the owner has to look up: say what a change does, why its card is at its level, and what happens if it is wrong. (`engineering/house-style.md` §The four rules)
 
 ## What you do

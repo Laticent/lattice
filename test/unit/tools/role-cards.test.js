@@ -4,14 +4,14 @@
  * fails on a stale card, a broken source or a cited rule whose text changed since the stamp. Each arm
  * runs on a copy of the real sources in a temp folder, so the failing arms never touch the tree.
  */
-const { test, describe } = require('node:test');
+const cards = require('../../../tools/role-cards.js');
+const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
-const cards = require(path.join(ROOT, 'tools', 'role-cards.js'));
+const ROOT = path.resolve(__dirname, '../../..');
 
 /** A temp copy of everything the gate reads: the sources, the cards, the lock and every cited doc. */
 function tree() {
@@ -101,8 +101,8 @@ describe('the drift gate', () => {
 
   test('a ` #` that YAML reads as a comment is refused, not silently cut', () => {
     const dir = tree();
-    edit(dir, 'engineering/roles/overlay/worker.yaml', (t) => t.replace('do: "The ❓ decision card goes fenced on the PR; the line is `ask #N`."', 'do: The ❓ decision card goes fenced on the PR; the line is `ask #N`.'));
-    assert.ok(cards.roleCardProblems(dir).some((x) => /cut short by "#N`\."; quote the value/.test(x)));
+    edit(dir, 'engineering/roles/overlay/worker.yaml', (t) => t.replace("do: 'The line is `card ready #N <sha>`.'", 'do: The line is `card ready #N <sha>`.'));
+    assert.ok(cards.roleCardProblems(dir).some((x) => /cut short by "#N <sha>`\."; quote the value/.test(x)));
   });
 });
 
