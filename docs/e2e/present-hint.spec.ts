@@ -10,7 +10,8 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // The unit file (present-hint.test.tsx) pins the seen flag; this pins the real overlay in a real browser.
 // Failing arm (desktop, run 2026-12-18 against main's PresentOverlay): the dwell test fails (the cue waits for its X)
 // and the switch test fails (the cue draws under the record pin). The navigation test passes on main too: it pins a
-// behavior this change must keep.
+// behavior this change must keep. Its close-and-reopen step fails (the Studio breaks on close) with the visibility
+// effect placed after Present's closed early return.
 
 const deck = `---
 marp: true
@@ -78,6 +79,16 @@ test.describe('with notices drawn', () => {
 		await expect(dialog.getByText(/^2 \/ \d+$/).first()).toBeAttached();
 		await expect(tip(page)).toHaveCount(0);
 		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBe('1');
+		// Close and open again: the tip stays retired, and Present renders the same hooks closed and open (a hook placed
+		// after its closed early return broke that, and nothing else here closes Present).
+		const errors: string[] = [];
+		page.on('pageerror', (e) => errors.push(e.message));
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await presentButton(page).click();
+		await expect(dialog).toBeVisible();
+		expect(await tip(page).count(), 'retired for good').toBe(0);
+		expect(errors, 'no render error across close and reopen').toEqual([]);
 	});
 });
 
@@ -87,4 +98,48 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko under the suite\'s notice 
 	await page.evaluate(() => new Promise<void>((done) => { let n = 30; const f = () => (--n <= 0 ? done() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
 	// Read once: a retrying `toHaveCount(0)` would pass once a drawn cue's dwell ran out.
 	expect(await tip(page).count(), 'the record pin keeps the cue off').toBe(0);
+});
+
+// IMMERSIVE: on a phone turned sideways the tip shows only while the floating chrome is away, and the chrome stays up
+// for its first 2.8 s. The dwell starts when the tip is first on screen, so it gets its full 6 s there too (the card
+// grader's finding, 2026-12-18: a clock started at open left it about 3 s). Failing arm (webkit-phone, against
+// 4f8eee5's hook, whose clock started at open): the tip was already gone before the chrome hid.
+test.describe('immersive, with notices drawn', () => {
+	test.use({ storageState: RENDER_NOTICES });
+
+	test('@webkit-phone on a phone turned sideways, the tip gets its whole dwell once the chrome hides', async ({ page }) => {
+		await page.clock.install();
+		// Sideways BEFORE Present opens, so it opens immersive with the chrome up and the tip never on screen yet. The
+		// landscape Studio is the cinema view, with no Present button: the command palette opens it.
+		await page.setViewportSize({ width: 852, height: 393 });
+		await gotoStudio(page);
+		await page.keyboard.press('ControlOrMeta+k');
+		await page.keyboard.type('Present');
+		const option = page.getByRole('option', { name: /^Present/ }).first();
+		await expect(option).toBeVisible();
+		// Stop the clock BEFORE Present opens: the chrome hides 2.8 s after open, and on a loaded runner more real time
+		// than that passed between the open and a later pause (3 runs in 10 under 4 workers).
+		await pauseFrames(page);
+		await option.click();
+		const dialog = page.getByRole('dialog', { name: 'Present' });
+		// Present opens on timers the paused clock owns, so step frames until it is up.
+		const opened = await stepFramesUntil(page, async () => (await dialog.count()) > 0, 600, 4);
+		expect(opened, 'Present opened').toBeLessThan(600);
+		const settled = await stepFramesUntil(page, async () => (await dialog.locator('[data-present-immersive]').count()) > 0 && (await dialog.getAttribute('data-settling')) == null && (await tip(page).count()) > 0, 600, 4);
+		expect(settled, 'immersive, settled, with the tip mounted').toBeLessThan(600);
+		const wrapper = page.locator('[data-present-hint]');
+		// On screen: mounted, and neither hidden behind the chrome nor fading. Read once per step, never waited on.
+		const shown = async () => (await wrapper.count()) > 0 && !/\binvisible\b|\bopacity-0\b/.test((await wrapper.getAttribute('class')) ?? 'invisible');
+		expect(await wrapper.count(), 'the tip is mounted, waiting for the chrome to hide').toBe(1);
+		expect(await shown(), 'hidden while the chrome is up').toBe(false);
+		// The chrome hides 2.8 s after the last touch; step until it has, and the tip is on screen.
+		const hid = await stepFramesUntil(page, shown, 400, 4);
+		expect(hid, 'the tip appeared once the chrome hid').toBeLessThan(400);
+		await page.screenshot({ path: test.info().outputPath('present-hint-immersive.png') });
+		await page.clock.runFor(ACTION_DURATION - 500);
+		expect(await shown(), 'still up 0.5 s short of a full dwell after it appeared').toBe(true);
+		await page.clock.runFor(1000);
+		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
+		expect(after, 'gone after its dwell').toBeLessThan(30);
+	});
 });

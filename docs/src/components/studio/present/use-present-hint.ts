@@ -35,10 +35,19 @@ export function hintFadeClass(leaving: boolean, immersive: boolean, chromeHidden
  * let the slide jump 24 px at 390 px the moment the pill left (measured 2026-12-18). The coach pill's band is keyed on
  * its session for the same reason.
  */
-export function usePresentHint(open: boolean): { showHint: boolean; hintLeaving: boolean; hintBand: boolean; dismissHint: () => void } {
+export function usePresentHint(open: boolean): {
+	showHint: boolean;
+	hintLeaving: boolean;
+	hintBand: boolean;
+	dismissHint: () => void;
+	/** Tell the hook whether the tip is on screen now (false in immersive while the chrome is up). */
+	noteVisible: (visible: boolean) => void;
+} {
 	const [showHint, setShowHint] = React.useState(false);
 	const [hintLeaving, setHintLeaving] = React.useState(false);
 	const [hintBand, setHintBand] = React.useState(false);
+	// Not seen until PresentOverlay says so: a Present that opens immersive starts with the chrome up and the tip hidden.
+	const [visible, noteVisible] = React.useState(false);
 	React.useEffect(() => {
 		setHintLeaving(false);
 		setHintBand(false);
@@ -55,18 +64,29 @@ export function usePresentHint(open: boolean): { showHint: boolean; hintLeaving:
 		if (seen) return;
 		setShowHint(true);
 		setHintBand(true);
-		const fade = window.setTimeout(() => setHintLeaving(true), ACTION_DURATION);
-		const gone = window.setTimeout(() => setShowHint(false), ACTION_DURATION + HINT_FADE_MS);
-		return () => {
-			window.clearTimeout(fade);
-			window.clearTimeout(gone);
-		};
 	}, [open]);
+	// THE DWELL STARTS WHEN THE TIP IS FIRST SEEN, not when Present opens. In immersive the tip shows only while the
+	// floating chrome is away (`hintFadeClass`), and the chrome stays up for its first 2.8 s: a clock started at open
+	// left the tip about 3 s, or none if the pointer kept the chrome up (the card grader's finding, 2026-12-18). Once
+	// started it runs to the end, even if the chrome comes back over it; a close, a dismissal or an unmount clears it.
+	const timers = React.useRef<number[]>([]);
+	const stop = React.useCallback(() => {
+		for (const t of timers.current) window.clearTimeout(t);
+		timers.current = [];
+	}, []);
+	React.useEffect(() => {
+		if (!showHint) stop();
+	}, [showHint, stop]);
+	React.useEffect(() => stop, [stop]);
+	React.useEffect(() => {
+		if (!showHint || !visible || timers.current.length) return;
+		timers.current = [window.setTimeout(() => setHintLeaving(true), ACTION_DURATION), window.setTimeout(() => setShowHint(false), ACTION_DURATION + HINT_FADE_MS)];
+	}, [showHint, visible]);
 	const dismissHint = React.useCallback(() => {
 		setShowHint(false);
 		try {
 			window.localStorage.setItem(PRESENT_HINT_KEY, '1');
 		} catch {}
 	}, []);
-	return { showHint, hintLeaving, hintBand, dismissHint };
+	return { showHint, hintLeaving, hintBand, dismissHint, noteVisible };
 }

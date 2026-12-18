@@ -438,7 +438,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const dockRef = React.useRef<HTMLDivElement>(null);
 	const [ccLift, setCcLift] = React.useState(0);
 	// The first-run gesture tip: when it shows, fades and retires (present/use-present-hint.ts).
-	const { showHint, hintLeaving, hintBand, dismissHint } = usePresentHint(open);
+	const { showHint, hintLeaving, hintBand, dismissHint, noteVisible: noteHintVisible } = usePresentHint(open);
 	// Chart mark-detail reveal on the delivery slide. Present's card is pointer-events-none (a swipe
 	// surface), so the reveal runs in PINNED mode — a parent hit-surface (pointer-events:auto) over the
 	// current chart, re-pinned after each slide render (onRender → onSlide), plus number-key reveal
@@ -881,6 +881,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
 	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
 	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	// The tip's dwell starts when it is first on screen: in immersive, once the chrome is away (use-present-hint.ts).
+	// Above the closed-Present early return, so the hook order never changes.
+	React.useEffect(() => noteHintVisible(!immersive || !revealed), [immersive, revealed, noteHintVisible]);
 	// The tip's wording follows the hand: a mouse moves to summon the controls, a finger taps. One line either way; the
 	// long two-verb sentence wrapped to two lines on a phone (owner's iPhone, 2026-12-06).
 	const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
