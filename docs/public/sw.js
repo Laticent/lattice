@@ -148,8 +148,14 @@ async function put(cacheName, request, response) {
 	if (!response?.ok) return;
 	const seq = ++putSeq;
 	putOrder.set(request.url, seq);
-	const cache = await caches.open(cacheName);
-	await cache.put(request, response);
+	try {
+		const cache = await caches.open(cacheName);
+		await cache.put(request, response);
+	} catch (e) {
+		// Nothing was stored (a quota error, say), so nothing will sweep it: drop its number here.
+		if (putOrder.get(request.url) === seq) putOrder.delete(request.url);
+		throw e;
+	}
 	return sweep(cacheName, { url: request.url, seq });
 }
 
@@ -189,6 +195,17 @@ function sweep(cacheName, entry) {
 
 /** Version eviction for every entry the burst put, in put order, then the FIFO cap: one listing. */
 async function sweepCache(cacheName, fresh) {
+	try {
+		await sweepEntries(cacheName, fresh);
+	} finally {
+		// A swept entry needs no number: anything put later is numbered higher, and an unnumbered entry
+		// counts as older. A re-put of the same URL during the sweep keeps its own, newer number. In a
+		// `finally`, so a sweep that fails (a delete rejected) does not keep its batch's numbers forever.
+		for (const { url, seq } of fresh) if (putOrder.get(url) === seq) putOrder.delete(url);
+	}
+}
+
+async function sweepEntries(cacheName, fresh) {
 	const cache = await caches.open(cacheName);
 	// VERSION EVICTION: a content-hashed asset supersedes every OTHER-hash copy of
 	// the same logical asset (same <suffix>). This bounds the versioned-asset footprint
@@ -234,12 +251,13 @@ async function sweepCache(cacheName, fresh) {
 	// passes before it deleted, which is what a second listing would return when no other put runs
 	// meanwhile. A put that lands mid-sweep is swept by the next one; the cap is coarse by design.
 	//
-	// Fresh entries are taken IN PUT ORDER and evict only what was put before them, so the last
-	// writer still wins when two hashes of one asset arrive in one burst (two tabs straddling a
-	// deploy), as it did one put at a time.
+	// Each fresh entry evicts only what was put before it, so the last writer still wins when two
+	// hashes of one asset arrive in one burst (two tabs straddling a deploy), as it did one put at a
+	// time, whatever order the sweep takes them in. An entry already evicted by a newer one is
+	// skipped: the newer one is swept by now, so it reads as older and would be evicted in turn.
 	let keys = await cache.keys();
 	const older = (key, seq) => !((putOrder.get(key.url) ?? 0) > seq);
-	for (const { url, seq } of fresh.sort((a, b) => a.seq - b.seq)) {
+	for (const { url, seq } of fresh) {
 		const cur = new URL(url).pathname.match(VERSIONED);
 		if (!cur || !keys.some((key) => key.url === url)) continue;
 		const kept = [];
@@ -250,9 +268,6 @@ async function sweepCache(cacheName, fresh) {
 		}
 		keys = kept;
 	}
-	// A swept entry needs no number: anything put later is numbered higher, and an unnumbered entry
-	// counts as older. A re-put of the same URL during the sweep keeps its own, newer number.
-	for (const { url, seq } of fresh) if (putOrder.get(url) === seq) putOrder.delete(url);
 
 	let excess = keys.length - (CAP[cacheName] || 100);
 	for (const key of keys) {

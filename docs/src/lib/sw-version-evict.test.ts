@@ -23,8 +23,11 @@ const ASSETS = 'lattice-v1-assets';
 class MockCache {
 	store = new Map<string, unknown>();
 	keysCalls = 0;
+	/** URLs whose put stores at once but resolves only when the gate opens: a write that lands before its put returns. */
+	held = new Map<string, Promise<void>>();
 	async put(req: { url: string }, res: unknown) {
 		this.store.set(req.url, res);
+		await this.held.get(req.url);
 	}
 	async keys() {
 		this.keysCalls++;
@@ -227,5 +230,22 @@ describe('sw.js — one sweep per burst of puts', () => {
 		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/seed.js`);
 		expect(keys).toHaveLength(800);
 		expect(keys).not.toContain(`${ORIGIN}/_astro/old-0.js`);
+	});
+
+	it('an entry a newer copy already evicted does not evict that newer copy when its own put returns late', async () => {
+		const sw = loadSw();
+		await sw.asset('/_astro/seed.js');
+		const cache = sw.assetCache()!;
+		const old = `${ORIGIN}/playground/v/aaaaaaaa1111/k.js`;
+		let open!: () => void;
+		cache.held.set(old, new Promise<void>((r) => (open = r)));
+		const first = sw.asset('/playground/v/aaaaaaaa1111/k.js'); // put first, returns last
+		await vi.waitFor(() => expect(sw.assetKeys()).toContain(old));
+		await sw.asset('/playground/v/bbbbbbbb2222/k.js'); // newer: its sweep lists the old copy and evicts it
+		expect(sw.assetKeys()).not.toContain(old);
+		open();
+		await first;
+		await sw.settled();
+		expect(sw.assetKeys()).toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/k.js`);
 	});
 });
