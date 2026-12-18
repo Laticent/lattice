@@ -8,14 +8,20 @@ const KEEP = 16;
 /** Start a new import's record. */
 export function importStageStart(): void {
 	started = performance.now();
-	document.documentElement.dataset.deckImportStages = '';
+	const el = root();
+	if (el) el.dataset.deckImportStages = '';
 	importStage('start');
 }
 
-/** Record that the import reached `stage`. Safe outside a browser (does nothing without a document). */
+/** The page's `<html>`, or null outside a browser and under a test's stand-in `document` that has none. */
+function root(): HTMLElement | null {
+	return typeof document === 'undefined' ? null : (document.documentElement ?? null);
+}
+
+/** Record that the import reached `stage`. Safe outside a browser (does nothing without a page's `<html>`). */
 export function importStage(stage: string): void {
-	if (typeof document === 'undefined') return;
-	const el = document.documentElement;
+	const el = root();
+	if (!el) return;
 	const ms = Math.round(performance.now() - started);
 	const list = (el.dataset.deckImportStages || '').split(' ').filter(Boolean);
 	list.push(`${stage}@${ms}`);

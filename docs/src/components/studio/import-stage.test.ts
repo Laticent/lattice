@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { importStage, importStageStart } from './import-stage';
 
 const stages = () => (document.documentElement.dataset.deckImportStages || '').split(' ').filter(Boolean).map((s) => s.split('@')[0]);
@@ -23,5 +23,17 @@ describe('import-stage', () => {
 		const s = stages();
 		expect(s).toHaveLength(16);
 		expect(s.at(-1)).toBe('compare:p29');
+	});
+
+	it('does nothing under a stand-in document with no <html> (a node test of the Studio store)', () => {
+		vi.stubGlobal('document', {});
+		try {
+			expect(() => {
+				importStageStart();
+				importStage('read');
+			}).not.toThrow();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });
