@@ -31,10 +31,11 @@ test('STAY instead of ARCHIVE: owner question, local work, a held baton, a laggi
   const { selfVerdict } = await load();
   const noPr = selfVerdict(worker({ tags: ['line:x'] }), { prStates: {}, local: CLEAN });
   assert.deepEqual([noPr.verdict, /run with --done/.test(noPr.reasons[0])], ['stay', true], 'silence is not finished');
-  const asked = selfVerdict(worker({ post_turn_summary: { status_category: 'need_input', needs_action: 'answer Q' } }), { prStates: { 10: 'merged' }, local: CLEAN });
-  assert.deepEqual([asked.verdict, /needs_action: answer Q/.test(asked.reasons.join())], ['stay', true]);
-  const asked2 = selfVerdict(worker({ tags: ['line:x'], post_turn_summary: { needs_action: 'answer Q' } }), { prStates: {}, local: CLEAN, done: true });
-  assert.equal(asked2.verdict, 'stay', '--done does not outvote an open needs_action');
+  // Its own needs_action is last turn's, stale while it acts (seen live on #4356); needs:owner is the signal.
+  const stale = selfVerdict(worker({ post_turn_summary: { status_category: 'need_input', needs_action: 'awaiting S2 go' } }), { prStates: { 10: 'merged' }, local: CLEAN });
+  assert.equal(stale.verdict, 'archive');
+  const owner2 = selfVerdict(worker({ tags: ['line:x', 'needs:owner'] }), { prStates: {}, local: CLEAN, done: true });
+  assert.equal(owner2.verdict, 'stay', '--done does not outvote needs:owner');
   const baton = selfVerdict(worker(), { prStates: { 10: 'merged' }, local: { items: ['baton: you still hold claude/x (PR #10): npm run baton -- release'], errors: [] } });
   assert.deepEqual([baton.verdict, /not released: baton: you still hold/.test(baton.reasons[0])], ['stay', true]);
   const owner = selfVerdict(worker({ tags: ['line:x', 'pr:10', 'needs:owner'] }), { prStates: { 10: 'merged' }, local: CLEAN });

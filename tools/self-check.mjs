@@ -41,9 +41,10 @@ function blockers(session, t, facts) {
   // A working session holds its own baton: the rotation releases it after this verdict (handoff rotate),
   // so the baton blocks ARCHIVE only (archivePath below), never ROTATE.
   for (const i of local?.items || []) if (!i.startsWith('baton:')) reasons.push(`not pushed: ${i.split('\n')[0]}`);
+  // The owner question is the needs:owner tag. The record's needs_action is not read: it is this session's
+  // own last turn's summary, stale by the time the session acts (seen live on #4356: "awaiting S2's go",
+  // read in the turn that acted on the go). The command center's idle backstop still reads it.
   if (t.needsOwner) reasons.push('it waits on the owner (needs:owner)');
-  const summary = session.post_turn_summary ?? session.external_metadata?.post_turn_summary;
-  if (summary?.needs_action) reasons.push(`its summary has a needs_action: ${String(summary.needs_action).slice(0, 80)}`);
   for (const n of t.prs) {
     const s = facts.prStates?.[n];
     if (typeof s !== 'string') reasons.push(`PR #${n}: state not read${s?.error ? ` (${s.error})` : ''}`);
