@@ -11,7 +11,7 @@ tags:
   - pr:4232
 line: devices-weekly
 state: working
-updated: 2026-12-18T03:29:25Z
+updated: 2026-12-18T03:32:46Z
 budget: 0 agent runs (Opus)
 goal: PR 4232 green at VERY HIGH, or a clear hold reason on its card
 waits_on: owner — OK to dispatch the two iOS present suites on main (asked through the command center)
