@@ -646,7 +646,7 @@ Each says what is missing.
 | ID | Enforced | What is missing |
 |---|---|---|
 | [FR-RND-005](#fr-rnd-005) | Nightly | Runs nightly and reports. A failure does not block a merge. |
-| [FR-STU-003](#fr-stu-003) | Documented | The desktop tests are Rust tests that no CI job runs, and CI does not build the app. The app window sets no content security policy. |
+| [FR-STU-003](#fr-stu-003) | Documented | Advisory CI jobs build the app and run these Rust tests on Linux, macOS and Windows on a pull request that touches desktop/, but they block no merge. The app window sets no content security policy of its own; the Studio page it loads carries the website's. |
 | [NFR-PERF-002](#nfr-perf-002) | Nightly | Runs nightly and reports. A slower preview does not block a merge. |
 | [NFR-PERF-003](#nfr-perf-003) | Documented | You can run `npm run bench:check` by hand. A nightly job compares `main` with `main` a day earlier, on one machine, and reports. Neither blocks a merge. |
 | [NFR-SEC-004](#nfr-sec-004) | Nightly | Runs nightly and reports. A failure does not block a merge. |
