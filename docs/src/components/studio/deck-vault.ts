@@ -467,6 +467,16 @@ export class DeckVault {
 		});
 	}
 
+	/** Send a deck's doc files to the vault's Trash and forget its doc, leaving deck.md where it is: the next save writes the
+	 *  deck's text as a new base. For an Undo whose restore stopped partway (deck-shelf-io `bringBackDeck`). deck.md stays
+	 *  live throughout, so no other tab ever reads the listed deck as deleted. */
+	dropHistory(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			this.forget(id);
+			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path).catch(notFound);
+		});
+	}
+
 	/**
 	 * Bring a deleted deck back from the vault's Trash (lib/vault/README.md §The Trash): deck.md FIRST, so a deck made
 	 * again at this id refuses the whole restore (`exists`) before any old doc file lands in its folder, then every doc
