@@ -225,3 +225,51 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		expect(await a.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded), 'tab A reloaded').toBe(true);
 	});
 }
+
+// AN IME COMPOSITION HOLDS ANOTHER TAB'S EDIT, THEN MERGES IT (#4264). Tab A composes with an input method (Japanese) in
+// Compose while tab B writes a line above it, in the same slide. Compose cannot rebuild under an open composition, so it holds tab B's
+// line; when the composition commits, tab A's composed text is merged onto it, and both tabs end with both. Then ⌘Z in tab A
+// takes back tab A's own text, never tab B's line. Chromium only: the composition is driven through the Chrome DevTools
+// Protocol (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
+test('an IME composition in tab A keeps tab B’s line, and tab A’s undo takes back only its own text @gecko', async ({ profile, browserName }) => {
+	test.skip(browserName !== 'chromium', 'IME composition is driven through the Chrome DevTools Protocol');
+	const a = await profile.newPage();
+	await openVaultStudio(a);
+	const id = await newDeck(a, 'IME across tabs', '- the first line\n\n---\n\n## Where A writes\n\n- the caret line');
+	const b = await profile.newPage();
+	await openVaultStudio(b);
+	expect(await activeId(b)).toBe(id);
+
+	await personAt(a);
+	await showCompose(a);
+	await a.locator('.cs-host .ProseMirror').getByText('the caret line').click();
+	await a.keyboard.press('End');
+	const ime = await a.context().newCDPSession(a);
+	await ime.send('Input.imeSetComposition', { text: 'に', selectionStart: 1, selectionEnd: 1 });
+	await expect(a.locator('.cs-host .ProseMirror'), 'the composition is on the page').toContainText('the caret lineに');
+
+	// Tab B writes a line above the composition, in the same slide, while it is open.
+	const fromB = said('during the composition');
+	await showEditor(b);
+	const now = (await deckEditorText(b)) ?? '';
+	await setEditorContent(b, now.replace('- the caret line', `- ${fromB}\n- the caret line`));
+	await saved(b);
+	// Tab A's preview has the line (it reads the deck text) while Compose holds it for the composition.
+	await expect(livePreview(a).locator('body')).toContainText(fromB, { timeout: 30_000 });
+	await expect(a.locator('.cs-host .ProseMirror'), 'Compose holds it while the composition is open').not.toContainText(fromB);
+
+	await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
+	await ime.send('Input.insertText', { text: 'にほん' });
+	const pm = a.locator('.cs-host .ProseMirror');
+	await expect(pm, 'tab A keeps its composed text').toContainText('the caret lineにほん', { timeout: 30_000 });
+	await expect(pm, 'tab A shows tab B’s line once the composition ends').toContainText(fromB, { timeout: 30_000 });
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000, message: 'tab B lost its line, or never got tab A’s text' }).toMatch(/the caret lineにほん/);
+	expect(await deckEditorText(b)).toContain(fromB);
+
+	// ⌘Z in tab A: its own composed text goes, tab B's line stays, in both tabs.
+	await a.keyboard.press('Control+z');
+	await expect(pm, 'the undo took back tab A’s own text').not.toContainText('にほん', { timeout: 30_000 });
+	await expect(pm, 'the undo took tab B’s line').toContainText(fromB);
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).not.toContain('にほん');
+	expect(await deckEditorText(b), 'tab A’s undo reverted tab B’s edit').toContain(fromB);
+});
