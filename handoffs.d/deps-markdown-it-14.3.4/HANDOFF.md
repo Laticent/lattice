@@ -9,9 +9,9 @@ tags: []
 line: markdown-it-14-3-4
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:42:06Z
+updated: 2026-12-18T22:43:29Z
 budget: 1 agent run (Opus)
-goal: markdown-it 14.3.4 everywhere, its four parse changes ported, so Dependabot PR 4346 can go green
+goal: markdown-it 14.3.4 everywhere, its parse changes ported
 waits_on: none
 unblocks: Dependabot PR 4346
 ---
@@ -24,7 +24,7 @@ Committed cd8c10ee: all four 14.3.4 changes ported (block.ts table budget + tag 
 
 ## Next steps, in order
 1. **P1 · Apply the checker's findings**
-   - why: segmentsOf is quadratic; live-author-html.js still uses \s
+   - why: segmentsOf is quadratic; a missed html_re copy
    - where: segno-languages deck.ts, lib/core/live-author-html.js
    - done when: cursor in segmentsOf; ws fix with a test
    - evidence: npm run bench before and after; failing arms
