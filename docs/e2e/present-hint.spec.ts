@@ -26,10 +26,14 @@ theme: indaco
 
 const tip = (page: import('@playwright/test').Page) => page.locator('[data-smoke="tip"]');
 
+/** A phone opens on Preview with no editor on screen, so it presents the sample deck; wider, the two-slide deck. */
+const phone = (page: import('@playwright/test').Page) => (page.viewportSize()?.width ?? 1440) < 600;
+const presentButton = (page: import('@playwright/test').Page) => page.locator('button:visible', { hasText: /^Present$/ }).first();
+
 async function present(page: import('@playwright/test').Page) {
 	await gotoStudio(page);
-	await setEditorContent(page, deck);
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	if (!phone(page)) await setEditorContent(page, deck);
+	await presentButton(page).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
 	return dialog;
@@ -38,14 +42,14 @@ async function present(page: import('@playwright/test').Page) {
 test.describe('with notices drawn', () => {
 	test.use({ storageState: RENDER_NOTICES });
 
-	test('the cue leaves on its own after a toast\'s dwell', async ({ page }, testInfo) => {
+	test('@crosswidth @webkit-phone @webkit-tablet @gecko the cue leaves on its own after a toast\'s dwell', async ({ page }, testInfo) => {
 		await page.clock.install();
 		await gotoStudio(page);
-		await setEditorContent(page, deck);
+		if (!phone(page)) await setEditorContent(page, deck);
 		// Stop the page clock BEFORE Present opens, so the dwell is virtual time from the cue's first frame: the same on
 		// a loaded runner as on an idle one (#32). pauseFrames re-aims a pause the runner was too slow for.
 		await pauseFrames(page);
-		await page.getByRole('button', { name: 'Present', exact: true }).click();
+		await presentButton(page).click();
 		const frames = await stepFramesUntil(page, async () => (await tip(page).count()) > 0, 600, 4);
 		expect(frames, 'the cue appeared').toBeLessThan(600);
 		await expect(tip(page)).toBeVisible();
@@ -66,18 +70,18 @@ test.describe('with notices drawn', () => {
 		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBeNull();
 	});
 
-	test('the first navigation retires the cue for good', async ({ page }) => {
+	test('@crosswidth @webkit-phone @webkit-tablet @gecko the first navigation retires the cue for good', async ({ page }) => {
 		const dialog = await present(page);
 		await expect(tip(page)).toBeVisible();
 		// The arrow key, the gesture the cue names (the on-screen arrows fold away at rest).
 		await page.keyboard.press('ArrowRight');
-		await expect(dialog.getByText('2 / 2', { exact: true }).first()).toBeAttached();
+		await expect(dialog.getByText(/^2 \/ \d+$/).first()).toBeAttached();
 		await expect(tip(page)).toHaveCount(0);
 		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBe('1');
 	});
 });
 
-test('under the suite\'s notice switch the cue never draws', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko under the suite\'s notice switch the cue never draws', async ({ page }) => {
 	await present(page);
 	// The cue's effect runs in the commit that opens the dialog; thirty frames after it, counted not timed (#32).
 	await page.evaluate(() => new Promise<void>((done) => { let n = 30; const f = () => (--n <= 0 ? done() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
