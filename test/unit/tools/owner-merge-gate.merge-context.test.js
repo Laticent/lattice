@@ -113,6 +113,15 @@ test('a bare stop while a queued merge may still be waiting is a stop, so the co
   for (const command of ['cd /repo && timeout 60 node tools/arm-batch.mjs 3810 --arm --word w', 'gh pr merge 3810 --squash', 'FOO=1 node ./tools/revert.mjs 3810 --arm --word w']) {
     assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'stop', command);
   }
+  // A run whose result shows it armed nothing queues nothing (command center replay, 2026-12-18: 6 of 15
+  // real --arm runs were refusals); one with no result yet counts, since it may still be arming.
+  const ran = (out, extra = {}) => ({ type: 'user', timestamp: at(1), uuid: 'r1', message: { content: [{ type: 'tool_result', tool_use_id: 'id1', content: out, ...extra }] } });
+  const afterArm = (result) => readings([typed('rename the toolbar', 0), arm(1), ...(result ? [result] : []), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3');
+  assert.equal(afterArm(ran('armed:\n  #3810  armed at abcdef1')), 'stop', 'it armed');
+  assert.equal(afterArm(ran('armed:\n  #3810  NOT ARMED: the owner\'s word w does not approve #3810')), 'reader', 'NOT ARMED');
+  assert.equal(afterArm(ran('owner-merge-gate: afk does not cover #3810', { is_error: true })), 'reader', 'a gate refusal');
+  assert.equal(afterArm(null), 'stop', 'no result yet');
+  assert.equal(afterArm(ran('armed:\n  #3810  armed at abcdef1\n  #3811  NOT ARMED: held\nExit code 4', { is_error: true })), 'stop', 'a partial batch exits non-zero but armed #3810');
   // A plan run without --arm queues nothing.
   assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command: 'node tools/arm-batch.mjs 3810' }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'reader');
 });

@@ -212,6 +212,34 @@ function blockActivity(c) {
   return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q), arm: false };
 }
 
+/** Each tool call's result in the session's own record, by call id: { error, text }. PURE. */
+function toolResults(rows) {
+  const out = new Map();
+  for (const r of rows) {
+    if (r?.type !== 'user' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+    for (const x of r.message.content) {
+      if (x?.type !== 'tool_result' || !x.tool_use_id) continue;
+      const text = typeof x.content === 'string' ? x.content : Array.isArray(x.content) ? x.content.map((y) => y?.text ?? '').join('\n') : '';
+      out.set(x.tool_use_id, { error: Boolean(x.is_error), text });
+    }
+  }
+  return out;
+}
+/**
+ * Whether a call that would queue a merge shows, by its result, that it queued nothing: its output names
+ * no armed PR ("armed at <sha>", "is armed;") and it failed, or it is an arm-batch or revert.mjs run
+ * (a gate refusal, a NOT ARMED line). Any armed line counts as queued, error or not. With no result yet (it may be running while the owner types) it
+ * counts as queued (fail closed; command center, 2026-12-18: 6 of 15 real --arm runs had armed nothing). PURE.
+ */
+function armedNothing(c, result) {
+  if (!result) return false;
+  // Read the output first: a batch that armed one PR and refused another prints "armed at <sha>" and
+  // still exits non-zero, which the record marks as an error (card grader, 2026-12-18).
+  if (/\barmed at [0-9a-f]{7}\b|\bis armed;/.test(result.text)) return false;
+  if (result.error) return true;
+  return c.name === 'Bash' && !commandsOf(c.input?.command).some(isGhMerge);
+}
+
 const claudeCode = {
   /** The person's words, oldest first (see the interface above). PURE. */
   ownerEvents(rows) {
@@ -274,20 +302,22 @@ const claudeCode = {
    *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
    *          a command center names PRs all day.
    *   pr     its words or a question named a PR (#N).
-   *   arm    it queued a merge: arm-batch or revert.mjs with --arm, `gh pr merge`, a GitHub merge tool.
+   *   arm    it queued a merge: arm-batch or revert.mjs with --arm, `gh pr merge`, a GitHub merge tool,
+   *          unless its result shows it queued nothing (`armedNothing`: an error, a refusal, NOT ARMED).
    * One pass over the record. PURE.
    */
   activityTimes(rows) {
     const merge = [];
     const pr = [];
     const arm = [];
+    const results = toolResults(rows);
     for (const r of rows) {
       if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
       const at = Date.parse(r.timestamp);
       const seen = r.message.content.map(blockActivity);
       if (seen.some((x) => x.merge)) merge.push(at);
       if (seen.some((x) => x.pr)) pr.push(at);
-      if (seen.some((x) => x.arm)) arm.push(at);
+      if (r.message.content.some((c, k) => seen[k].arm && !armedNothing(c, results.get(c.id)))) arm.push(at);
     }
     return { merge, pr, arm };
   },
