@@ -181,6 +181,38 @@ function lookErrors(card) {
   ];
 }
 
+/**
+ * The owner's earlier calls on a question's subject (owner, 2026-12-18, event 2a27495f;
+ * workflow/decision-card.md §Earlier calls): what the asker searched, and each call found with its date.
+ * `reverses` marks a call the recommendation or default would undo.
+ */
+const EARLIER_CALLS = {
+  type: 'object',
+  required: ['searched', 'calls'],
+  additionalProperties: false,
+  properties: {
+    searched: str,
+    calls: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['date', 'said', 'where'],
+        additionalProperties: false,
+        properties: { date: str, said: str, where: str, reverses: { type: 'boolean' } },
+      },
+    },
+  },
+};
+
+/** Each earlier call's date must be a real YYYY-MM-DD day. PURE: pushes into `errors`. */
+function earlierCallDateErrors(ec, where, errors) {
+  ec.calls.forEach((c, j) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || Number.isNaN(dayNumber(c.date))) {
+      errors.push(`${where}.calls[${j}].date: "${c.date}" is not a YYYY-MM-DD date`);
+    }
+  });
+}
+
 const SCHEMAS = {
   'pre-merge': {
     type: 'object',
@@ -348,10 +380,12 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'why', 'options', 'recommend', 'because', 'default'],
+          required: ['question', 'why', 'earlier_calls', 'options', 'recommend', 'because', 'default'],
           additionalProperties: false,
           properties: {
             question: str,
+            // The owner's earlier calls on this subject (owner, 2026-12-18, event 2a27495f).
+            earlier_calls: EARLIER_CALLS,
             // The explainer (owner, 2026-12-13): what the owner needs to know first, for a complex idea or
             // a topic not discussed for 4 hours or more, and what any answer must respect.
             background: str,
@@ -380,9 +414,9 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'default'],
+          required: ['question', 'earlier_calls', 'default'],
           additionalProperties: false,
-          properties: { question: str, default: str, change: str },
+          properties: { question: str, earlier_calls: EARLIER_CALLS, default: str, change: str },
         },
       },
       vetoes: { type: 'array', items: str },
@@ -476,10 +510,12 @@ const SCHEMAS = {
   },
   plan: {
     type: 'object',
-    required: ['card', 'line', 'what', 'prior_work', 'slices', 'budget'],
+    required: ['card', 'line', 'what', 'prior_work', 'earlier_calls', 'slices', 'budget'],
     additionalProperties: false,
     properties: {
       card: { const: 'plan' },
+      // The plan gate is an ask too (workflow/decision-card.md §Earlier calls; owner, 2026-12-18).
+      earlier_calls: EARLIER_CALLS,
       line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
       ask: str,
       what: str,
@@ -628,7 +664,12 @@ class Page {
   push(lines, where, maxLines, label) {
     if (lines.length > maxLines) {
       // A field with no sibling to split into (the explainer's one background) is shortened instead.
-      const fix = label === 'background' ? `shorten it to ${maxLines} lines` : 'split it into two fields';
+      const fix =
+        label === 'background'
+          ? `shorten it to ${maxLines} lines`
+          : label === 'earlier call'
+            ? 'quote fewer of the owner\'s words, or cut the middle with "…"; never paraphrase a quote'
+            : 'split it into two fields';
       this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); ${fix}`);
     }
     this.lines.push(...lines);
@@ -825,12 +866,31 @@ function renderDecision(d, page) {
   const line = (text, where, label, first = '    ', rest = '      ', max = MAX_NESTED_LINES) =>
     page.push(wrap(text, first, rest), where, max, label);
 
+  // The owner's earlier calls on the subject, quoted with their dates, and a plain line for each one the
+  // recommendation would reverse (workflow/decision-card.md §Earlier calls). None found still says what
+  // was searched, so a reader can tell a search that found nothing from no search at all.
+  const earlierCalls = (ec, where) => {
+    if (!ec.calls.length) {
+      line(`your earlier calls: none found; I searched ${ec.searched}`, `${where}.searched`, 'earlier calls', '    ', '      ', MAX_NESTED_LINES + 1);
+      return;
+    }
+    earlierCallDateErrors(ec, where, page.errors);
+    ec.calls.forEach((c, j) => {
+      line(`you said, ${c.date}: "${c.said}"`, `${where}.calls[${j}].said`, 'earlier call', '    ', '      ', MAX_NESTED_LINES + 1);
+      line(`in ${c.where}`, `${where}.calls[${j}].where`, 'where', '      ', '      ', MAX_NESTED_LINES);
+    });
+    for (const c of ec.calls.filter((x) => x.reverses)) {
+      line(`this reverses your call of ${c.date}`, `${where}.reverses`, 'reverses');
+    }
+  };
+
   if (decisions.length) page.section('NEED YOU — blocked until answered');
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
     line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
     if (dec.background) line(`background: ${dec.background}`, `${where}.background`, 'background', '    ', '      ', MAX_NESTED_LINES + 1);
     line(`why: ${dec.why}`, `${where}.why`, 'why');
+    earlierCalls(dec.earlier_calls, `${where}.earlier_calls`);
     for (const [j, c] of (dec.constraints || []).entries()) line(`must: ${c}`, `${where}.constraints[${j}]`, 'constraint');
     const labels = dec.options.map((o) => o.label);
     if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
@@ -851,6 +911,7 @@ function renderDecision(d, page) {
   defaults.forEach((w, i) => {
     const where = `defaults[${i}]`;
     line(w.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    earlierCalls(w.earlier_calls, `${where}.earlier_calls`);
     line(`I did: ${w.default}${w.change ? `; say "${w.change}" to change it` : ''}`, `${where}.default`, 'default');
   });
 
@@ -1371,6 +1432,15 @@ function planWaves(slices, errors) {
   return wave;
 }
 
+/** The plan card's earlier calls (workflow/decision-card.md §Earlier calls), as BOTTOM LINE fields. */
+function planEarlierCalls(ec, page) {
+  earlierCallDateErrors(ec, 'earlier_calls', page.errors);
+  const wide = { maxLines: MAX_NESTED_LINES + 1 };
+  if (!ec.calls.length) page.field('your earlier calls', `none found; I searched ${ec.searched}`, 'earlier_calls.searched', wide);
+  for (const [j, c] of ec.calls.entries()) page.field(`you said, ${c.date}`, `"${c.said}" in ${c.where}`, `earlier_calls.calls[${j}]`, wide);
+  for (const c of ec.calls.filter((x) => x.reverses)) page.field('reverses', `your call of ${c.date}`, 'earlier_calls.reverses');
+}
+
 function renderPlan(d, page, opts = {}) {
   const errors = page.errors;
   const wave = planWaves(d.slices, errors);
@@ -1417,6 +1487,7 @@ function renderPlan(d, page, opts = {}) {
     errors.push('prior_work: name the earlier work this line builds on or replaces; run npm run oracle -- prior "<words>" to find it');
   }
   page.field('prior work', d.prior_work, 'prior_work');
+  planEarlierCalls(d.earlier_calls, page);
   for (const [key, label] of [['goal', 'goal'], ['waits_on', 'waits on'], ['unblocks', 'unblocks']]) {
     if (d[key]) page.field(label, d[key], key);
   }
