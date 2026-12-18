@@ -1,6 +1,6 @@
 ---
 title: Guide addressing
-owner: James Tiberius Kirk · session_015KSkL48Pp7YcUjxYVUn3dT
+owner: James Tiberius Kirk · session_015KSkL6oqw52NPR7LyDdemd
 branch: docs/guide-addressing-design
 pr: 4324
 role: worker
@@ -9,9 +9,8 @@ tags:
   - line:guide-addressing
   - plan:pr-4324
 line: guide-addressing
-state: handed off
-reason: rotate
-updated: 2026-12-18T20:56:24Z
+state: working
+updated: 2026-12-18T22:53:58Z
 budget: 8 agent runs (Opus) for the line, 0 spent
 goal: The Guide names its marks by declaration, not inference.
 waits_on: none
