@@ -393,7 +393,8 @@ in an iframe, so this is Chromium printing to a system printer, on the web too. 
 > 09efe408) CI gained the advisory `desktop-build` job in `ci.yml`: on a pull request that touches
 > `desktop/`, a Linux debug `cargo test --locked` of `desktop/src-tauri`. It builds no `.deb`, no
 > Windows installer and no docs site, does not run on `main`, and blocks no merge. The plan below is
-> the 2026-09-24 design, kept for its reasoning.
+> the 2026-09-24 design, kept for its reasoning. *Later the same day* (event 38b5ea5a), the advisory
+> `desktop-build-native` job added the same check on macOS and Windows, on `desktop/` changes only.
 
 The owner picked this on 2026-09-24 from three options (Rust tests only · full .deb · no CI
 yet). `.github/workflows/desktop.yml` runs on a pull request or a push to `main` that

@@ -249,6 +249,9 @@ jobs:
       # Did the pull request touch Lattice Studio Desktop (`desktop-build`)? `false` in the merge queue, where
       # the advisory job does not run.
       desktop: ${{ steps.filter.outputs.desktop == 'true' }}
+      # The same app on macOS and Windows (`desktop-build-native`): desktop/ only, so a ci.yml-only change spends
+      # no macOS slot. `false` in the merge queue too.
+      desktop_native: ${{ steps.filter.outputs.desktop_native == 'true' }}
     steps:
       # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
       # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
@@ -345,6 +348,10 @@ jobs:
               - 'desktop/**'
               - '.github/workflows/ci.yml'
               - '.github/actions/apt-cached/**'
+            # The macOS and Windows legs, `desktop-build-native`. desktop/ only: ci.yml changed 23 times in the 30 days
+            # to 2026-12-18 and desktop/ 3 times, and macOS has 5 runner slots for the whole repository.
+            desktop_native:
+              - 'desktop/**'
 
   # ── Lint — ALWAYS runs (incl. docs-only) ───────────────────────────────
   # Node-agnostic and browser-free: source lint + author-facing deck lint.
@@ -1598,6 +1605,37 @@ jobs:
         working-directory: desktop/src-tauri
         run: cargo test --locked
 
+  # ── Desktop build — the same app on macOS and Windows (ADVISORY) ───────
+  # The Linux job never compiles the app's cfg(windows) and cfg(target_os = "macos") code, nor the updater's zip
+  # path, which only those two builds use. These legs do (owner, 2026-12-18, command center event 38b5ea5a:
+  # "raise 4299"). Same shape as `desktop-build`: `cargo test --locked`, absent from the `ci` gate's needs, skipped
+  # in the merge queue, no cargo cache. Each image ships Rust and its platform toolchain (Xcode, MSVC), so there is
+  # no install step. They run only when desktop/ changes (the `desktop_native` filter), so a change to this job
+  # runs it on the next desktop/ pull request, not on its own.
+  desktop-build-native:
+    needs: changes
+    if: needs.changes.outputs.desktop_native == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            label: macOS
+          - os: windows-2025
+            label: Windows
+    runs-on: ${{ matrix.os }}
+    # Estimated from the Linux job (2m29s, 1m27s of it cargo): about 5 min on macOS and 10 on Windows, where Rust
+    # compiles slowest. Re-derive both from real runs.
+    timeout-minutes: 30
+    name: desktop build (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustc --version && cargo --version
+      - name: cargo test
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
   # ── ci:run — one label, one build ──────────────────────────────────────
   # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of
   # its own because `permissions:` is per job: `pull-requests: write` sits here, in a job that runs one
@@ -1621,8 +1659,8 @@ jobs:
   # passes when lint succeeds and the test tiers either passed or were
   # skipped (docs-only) — so conditional jobs never leave a PR stuck on a
   # "pending" required check.
-  # NOTE: `golden-diff`, `studio-smoke`, `studio-smoke-phone` and `desktop-build` are intentionally ABSENT from needs/the
-  # failure loop — all four are advisory (see their job comments). They still run and
+  # NOTE: `golden-diff`, `studio-smoke`, `studio-smoke-phone`, `desktop-build` and `desktop-build-native` are intentionally
+  # ABSENT from needs/the failure loop — all five are advisory (see their job comments). They still run and
   # report; they just don't gate. Visual correctness gates via the semantic-invariant
   # suite in `integration`; `studio-smoke` promotes into `needs` only after a nightly
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.

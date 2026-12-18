@@ -670,7 +670,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
   `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
   `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
-  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke`, `studio-smoke-phone` and `desktop-build` are "intentionally ABSENT" from
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke`, `studio-smoke-phone`, `desktop-build` and `desktop-build-native` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on
