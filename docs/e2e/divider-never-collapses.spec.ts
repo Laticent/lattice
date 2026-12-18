@@ -263,3 +263,39 @@ test('@parity a quick touch flick past either minimum only resizes', async ({ pa
 	const { editor, preview } = await widths(page);
 	expect(Math.min(editor, preview), 'the last flick left the editor at its minimum').toBeLessThanOrEqual(MIN + 2);
 });
+
+// A TOUCH DRAG THAT IS CANCELLED after opening a rail (the browser takes the gesture: pointercancel). The library does not
+// listen for pointercancel and keeps its drag "active", so a pane that opened under it stayed collapsible, and the next
+// touch flick collapsed it (the checker on 874b17e: {editor 46, preview 1341}). The opened pane must stop being
+// collapsible however the drag ends.
+test('@parity a touch rail drag that is cancelled leaves the pane non-collapsible for the next flick', async ({ page, browserName }) => {
+	test.skip(browserName !== 'chromium', 'touch events through the DevTools protocol are Chromium only');
+	await openStudio(page);
+	test.skip(!(await page.locator(HANDLE).isVisible()), 'a phone has no divider');
+	await page.getByRole('button', { name: 'Collapse editor', exact: true }).first().click();
+	await expect(page.getByRole('button', { name: 'Expand editor' })).toBeVisible();
+	const cdp = await page.context().newCDPSession(page);
+	const at = async () => {
+		const box = await page.locator(HANDLE).boundingBox();
+		if (!box) throw new Error('no divider');
+		return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	};
+	// Open the rail by touch, then cancel the gesture instead of lifting the finger.
+	const a = await at();
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y }] });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 200, y: a.y }] });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 450, y: a.y }] });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+	await expect(page.getByRole('button', { name: 'Expand editor' }), 'the cancelled drag opened the editor').toHaveCount(0);
+	// The next touch flick only resizes.
+	const vw = page.viewportSize()?.width ?? 1440;
+	await check(page, 'touch flick after a cancelled rail drag', async () => {
+		const b = await at();
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: (b.x + 8) / 2, y: b.y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 8, y: b.y }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	});
+	expect((await widths(page)).editor, `the flick moved the divider (viewport ${vw})`).toBeLessThanOrEqual(MIN + 3);
+});
+

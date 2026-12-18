@@ -721,6 +721,29 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	// the callbacks + collapse persistence fire once per transition, not per frame.
 	/** Panes that opened under a drag: they stop being collapsible once it ends (`pollCollapse`). */
 	const closeAfterDragRef = React.useRef(new Set<SplitSide>())
+	/** The drag that opened them is over: they stop being collapsible (from an event or a frame, never a render). */
+	const closeOpenedPanes = React.useCallback(() => {
+		if (!closeAfterDragRef.current.size) return
+		const sides = [...closeAfterDragRef.current]
+		closeAfterDragRef.current.clear()
+		for (const side of sides) if (!panelRefOf(side).current?.isCollapsed()) setCollapsible(side, false, true)
+	}, [panelRefOf, setCollapsible])
+	// A drag can also end with no `onLayoutChanged`: the library ignores `pointercancel` (the browser taking a touch
+	// gesture) and stays "dragging" until a hover move, which a finger never makes, so the pane it opened stayed collapsible
+	// and the next touch flick collapsed it (the checker on 874b17e). A cancel closes them a frame on; any new press closes
+	// them at once, in the window's capture phase, before the library's own pointerdown reads the panes.
+	React.useEffect(() => {
+		if (!active) return
+		const cancel = () => {
+			if (closeAfterDragRef.current.size) requestAnimationFrame(closeOpenedPanes)
+		}
+		window.addEventListener("pointercancel", cancel, true)
+		window.addEventListener("pointerdown", closeOpenedPanes, true)
+		return () => {
+			window.removeEventListener("pointercancel", cancel, true)
+			window.removeEventListener("pointerdown", closeOpenedPanes, true)
+		}
+	}, [active, closeOpenedPanes])
 	const pollCollapse = React.useCallback(
 		(side: SplitSide) => {
 			const now = panelRefOf(side).current?.isCollapsed() ?? false
@@ -834,11 +857,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		(layout: Layout, meta: LayoutChangedMeta) => {
 			setDrag(false)
 			// The drag is over: a pane it opened stops being collapsible now, a frame on, once the library has finished.
-			if (closeAfterDragRef.current.size)
-				requestAnimationFrame(() => {
-					for (const side of closeAfterDragRef.current) if (!panelRefOf(side).current?.isCollapsed()) setCollapsible(side, false, true)
-					closeAfterDragRef.current.clear()
-				})
+			if (closeAfterDragRef.current.size) requestAnimationFrame(closeOpenedPanes)
 			// The group has just told us it HAS a layout — which is exactly what a pending
 			// restore was waiting to hear, and it usually arrives before the backstop frame.
 			// A user interaction while a restore is still pending abandons it instead: the
@@ -862,7 +881,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 			}
 			optsRef.current.onSettle?.()
 		},
-		[setDrag, storageKey, tryRestore, setCollapsible, panelRefOf],
+		[setDrag, storageKey, tryRestore, closeOpenedPanes],
 	)
 
 	return {
