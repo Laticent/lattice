@@ -16,6 +16,8 @@ import { vaultRecords } from './vault-index';
 // Two real devices and a real Drive are UNVERIFIED (HARD RULE #23).
 
 test.describe.configure({ timeout: 480_000 });
+// Device A, the one under test, at desktop size on every engine: the flow reaches Version history from the desktop layout.
+test.use({ helperDesktop: true });
 
 const DECK_MD = `Decks/${ID}.md`;
 /** A's paused time, spent 200 ms at a time until `done` holds. One budget for the whole hold, kept well inside the 7 s
