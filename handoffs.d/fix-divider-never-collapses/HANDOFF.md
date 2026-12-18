@@ -20,7 +20,7 @@ unblocks: none
 #4308 at 5f53998. A pane is collapsible only while it is collapsed or once asked. A pane opened under a drag stays
 collapsible until the drag ends: `onLayoutChanged`, a `pointercancel` (the library ignores it), or the next press.
 The checker regraded 874b17e MEDIUM on the cancelled touch rail drag, which 5f53998 fixes (touchCancel case: red on
-874b17e x3, green now; spec 27/27). On 5f53998: repeat x10 269/270 (one Firefox process exit, a headless SWGL compositor fault in the in-window flick, not reproduced in 80 targeted runs; sent to the flake desk; a Firefox skip was tried in 5a1c112 and reverted in dccab46 because it did not touch the crash site), load x4 135/135, related 101 passed. The checker regraded c4cf904 as HIGH (limited by Evidence, ceiling device: iPad). Next: post the card.
+874b17e x3, green now; spec 27/27). On 5f53998: repeat x10 269/270 (one Firefox process exit, a headless SWGL compositor fault in the in-window flick, not reproduced in 80 targeted runs; sent to the flake desk; a Firefox skip was tried in 5a1c112 and reverted in dccab46 because it did not touch the crash site), load x4 135/135, related 101 passed. The checker regraded c4cf904 as HIGH (limited by Evidence, ceiling device: iPad). The route budget note now declares studio +451 (bc2e050), as the CI gate measured. Firefox exit log excerpt: https://github.com/Laticent/lattice/pull/4308#issuecomment-7846947710 (Flake Desk owns it). Next: post the card once CI is green.
 
 ## Open questions
 None.
