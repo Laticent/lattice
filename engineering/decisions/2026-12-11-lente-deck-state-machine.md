@@ -551,6 +551,12 @@ that lays units out one primitive at a time (insert, copy, remove, move, replace
 `base` is required only for a number or a fingerprint; ids need none. The result is re-cut and checked: exactly the
 planned units with exactly their planned text, the settings bytes held, an approval never minted.
 
+**Its own entry (2026-12-18).** Lente's dist was one module, so a bundler kept the lazy `applyOps` in the chunk the
+Studio loads at startup (#4119 declared studio +4,034 B). `applyOps` now lives in `apply.ts` and ships as
+`@laticent/lente/apply`; it drives the Doc through hooks `doc.ts` exports (`docCore`: the class check, the id counter,
+the fingerprint carry and the change record). The library builder's `splitting` setting builds both entries in one
+esbuild call, so the Doc's class, counter and WeakMaps live once, in a chunk both entries import.
+
 **What stays.** Today's pure functions (`docs/src/lib/lente/index.ts:17-41`) keep their behavior and become thin calls
 into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lenses (#3449); none of that API breaks.
 

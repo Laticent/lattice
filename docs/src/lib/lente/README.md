@@ -199,7 +199,7 @@ Typing guesses ids. An op knows them, so `applyOps` carries every id by construc
 unit's id, and an insert or a copy gets a new one.
 
 ```ts
-import { applyOps } from '@laticent/lente';
+import { applyOps } from '@laticent/lente/apply';
 
 const r = applyOps(doc, [
   { kind: 'slide.move', target: { slide: id }, after: null },          // null: first
@@ -220,8 +220,10 @@ else { r.code; r.reason; r.receipts; }       // STALE, AMBIGUOUS, NOT_FOUND, GAT
 - **Anchors.** A host that keeps marks by position passes their units' ids as `anchors`; the result maps each to its
   id, or `null` when its unit was deleted, and each receipt counts the marks it moved or orphaned.
 - **The writer is the host's.** A `DocWriter` lays the units out again one primitive at a time and says how to hide a
-  unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand. `applyOps` is a free function,
-  so a host that only types loads none of it.
+  unit. Pass it on the adapter, or per call (`writer`) when the host loads it on demand.
+- **Its own entry.** `applyOps` comes from `@laticent/lente/apply`, not the main entry, so a host that only types loads
+  none of the planner. Both entries share one copy of the Doc's internals, so a Doc from `openDoc` is the one
+  `applyOps` takes.
 
 ### One lens out, withheld: `materialize`
 
@@ -280,10 +282,10 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | File | Role |
 |---|---|
 | `types.ts` | the shared type surface |
-| `doc.ts` | the `Doc`: `openDoc`, `type`, `applyOps`, the `Change` record, unit ids with retirement, lazy revision and fingerprints, the outline |
-| `apply.ts` | the op and receipt shapes, the address resolver and the planner `applyOps` runs, and the lens gate `lensRegistryUnchanged` |
+| `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints, the outline, and the internal hooks (`docCore`) `applyOps` runs on |
+| `apply.ts` | the `@laticent/lente/apply` entry: `applyOps`, the op and receipt shapes, the address resolver and the planner |
 | `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
-| `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer) |
+| `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer), and the lens gate `lensRegistryUnchanged` |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |
 | `approve.ts` | approval v2, `select` membership (`lensMembers`), `docLensEligibility` and the migration rule |
 | `materialize.ts` | `materialize` and `lensKeep`: one lens out as its own document, over the host's `cut` |
