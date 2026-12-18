@@ -47,7 +47,7 @@ for (const [w, h] of [
 		// The hint is the Studio's tooltip, not the browser's `title`.
 		await page.mouse.move(0, 0);
 		await page.getByRole('button', { name: 'Actions', exact: true }).hover();
-		await expect(page.getByRole('tooltip')).toContainText('Actions: or type / in the box');
+		await expect(page.getByRole('tooltip')).toContainText('Or type / in the box');
 		expect(await composer.locator('[title]').count(), 'no control falls back to a native title').toBe(0);
 	});
 }

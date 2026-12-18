@@ -20,8 +20,8 @@ Lattice handles the design: your team's colors and type and the spacing,
 and it checks each slide as you go. Every deck comes out of the same frame,
 so every deck reads like one team made it.
 
-Start in the [Studio](/studio/). It runs in your browser, with no account
-and nothing to install, and it exports PowerPoint and PDF. Underneath,
+Start in the [Studio](/studio/). It runs in your browser, with no Lattice
+account and nothing to install, and it exports PowerPoint and PDF. Underneath,
 every deck is an open plain-text file in Markdown, the format GitHub
 READMEs use. You own it, Git shows what changed, and the same file builds
 from a terminal.
@@ -44,9 +44,13 @@ themable in any palette — see the [component reference](/components/).
   deck's palette automatically — no per-diagram styling.
 - **Version control.** Underneath, a deck is text. A normal `git diff`
   shows what changed between revisions, the way it does for code.
-- **Accessibility built in.** Contrast is WCAG AA across every component.
-- **No account, no telemetry.** Lattice runs in your browser tab, on
-  your laptop or in your build system. Fully offline-capable.
+- **Accessibility built in.** Every palette's text colors meet WCAG AA,
+  checked on every change. Each night, the shipped decks that changed are
+  checked against a list of known misses that can only shrink.
+- **No Lattice account, no telemetry.** Lattice runs in your browser tab,
+  on your laptop or in your build system. The AI features use your own
+  provider account. Once you have opened the Studio online, it keeps
+  working offline.
 
 ## A native vocabulary for every field
 
@@ -86,8 +90,10 @@ stop policing every deck individually.
 in, same PDF out. Standard Node.js runtime. Nothing to run in
 production.
 
-**InfoSec, risk, and procurement** see a tool that takes no
-credentials, reads no network, and holds no data. It's open source
+**InfoSec, risk, and procurement** see a rendering engine that takes
+no credentials, reads no network, and keeps no data on a server. The
+Studio's optional AI features call the provider you pick, with your own
+key; the [privacy page](/privacy/) lists what leaves the device. It's open source
 (AGPL-3.0), and everyday use is obligation-free: the license governs
 redistributing or serving the engine itself, not rendering decks with
 it — the files it produces are yours outright.

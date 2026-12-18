@@ -299,8 +299,9 @@ export const SHARE_EXPORTS = {
 	/** Options step "Export Marp bundle" (overflow marker). → `.zip` */
 	marp: { row: /^Marp bundle/, confirm: /^Download bundle/ },
 	/** Options step "Print deck" (paper/color + sheet preview). TWO exits:
-	 *  `Print` hands off to the browser print dialog and emits NO download, so
-	 *  `Download PDF` is the only one a download-oracle spec can await. → `.pdf` */
+	 *  `Print` builds the PDF and opens it (a tab, or a download only if the pop-up is
+	 *  blocked; print-pdf.ts records it), so `Download PDF` is the one a download-oracle
+	 *  spec can await. → `.pdf` */
 	print: { row: /^Print deck/, confirm: /^Download PDF/ },
 	/** One click, and NEITHER a step nor a download: it opens a print popup and
 	 *  the sheet stays on the format menu. Nothing here to await. */

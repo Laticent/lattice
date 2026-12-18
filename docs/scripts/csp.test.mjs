@@ -153,6 +153,13 @@ describe('exemption', () => {
 	it('exempts a page whose code can evaluate a string as script', () => {
 		expect(exemption(withApp, reach({ 'app.js': { evals: true } }))).toBe('eval');
 	});
+	it('reviews the outside origins and sockets of a frame or eval page too', () => {
+		for (const kind of ['frame', 'evals']) {
+			expect(() => classify(withApp, reach({ 'app.js': { [kind]: true, origins: ['unlisted.example'] } })), kind).toThrow(/names unlisted\.example/);
+			expect(() => classify(withApp, reach({ 'app.js': { [kind]: true, sockets: ['wss://unlisted.example'] } })), kind).toThrow(/opens wss:\/\/unlisted\.example/);
+			expect(classify(withApp, reach({ 'app.js': { [kind]: true, origins: ['openrouter.ai'] } })).exempt).toBe(kind === 'frame' ? 'frame' : 'eval');
+		}
+	});
 	it('ignores the globalThis fallback that never runs in a browser, and counts real evaluation', () => {
 		expect(evaluatesCode('var g=globalThis||Function(`return this`)();')).toBe(false);
 		expect(evaluatesCode("var g=self||Function('return this')();")).toBe(false);

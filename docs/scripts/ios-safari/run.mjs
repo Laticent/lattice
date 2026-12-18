@@ -12,6 +12,7 @@
  * narration (PROBE=present-narration, present-narration.mjs and present-narration-probe.js), or chart detail cards in an
  * exported HTML player, opened and closed by real taps (PROBE=player-charts, player-charts.mjs), the Add slide gallery
  * opened and closed with its preview documents counted and the WebKit footprint read (PROBE=gallery-memory, gallery-memory.mjs),
+ * the core journeys that lose a person's work, across a second window and a reload (PROBE=journeys, journeys-probe.js),
  * the storage vault's write, reload and read on /proto/vault/ (PROBE=vault, vault-probe.js), or the Studio's own photo move
  * into the vault and its move-back, across two reloads (PROBE=media-vault, media-vault-probe.js). SIM_UDID=mac drives the
  * Mac's own Safari instead (the undo probe's desktop half: the WebKit undo command, and a real ⌘Z key).
@@ -166,7 +167,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1558,6 +1559,68 @@ async function runFontCacheProbe(id) {
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: last?.ua, width: last?.width, steps };
 }
 
+/** Run `call`, an expression that returns a probe's result promise, in the page after `source`: one execute/async. */
+function callProbe(id, source, call) {
+	return wd('POST', `/session/${id}/execute/async`, {
+		script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+		args: [],
+	});
+}
+
+/**
+ * The journeys probe (journeys-probe.js, PROBE=journeys): the core journeys that lose a person's work, on this device. The
+ * first half in a fresh Studio (decks, import, PDF, full storage); then a SECOND WebDriver window on the same Studio,
+ * which must show deck A's sentence and saves one of its own (two tabs); then the first window is reloaded for real and
+ * the last half checks nothing typed was lost (devices-weekly.yml, docs/e2e-live/journeys.ts).
+ */
+async function runJourneysProbe(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
+	const steps = [];
+	const errors = [];
+	// Each stage's steps are kept even when a later stage, or WebDriver itself, fails: a red run names how far it got.
+	const stage = async (prefix, call) => {
+		try {
+			const r = await call();
+			steps.push(...(r?.steps || []).map((s) => ({ ...s, name: prefix ? `${prefix} · ${s.name}` : s.name })));
+			if (!r?.ok) errors.push(r?.error || `${prefix || 'first tab'} failed`);
+			return r ?? { ok: false };
+		} catch (e) {
+			errors.push(`${prefix || 'first tab'}: ${e.message}`);
+			return { ok: false };
+		}
+	};
+	const done = (ua, width) => ({ ok: errors.length === 0 && steps.every((s) => s.pass), error: errors.join('; ') || steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined, ua, width, steps });
+	const run = (call) => callProbe(id, source, call);
+	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
+	const opened = await stage('', () => studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe'));
+	if (!opened.ok) return done(opened.ua, opened.width);
+	// A red stage does not stop the rest: a weekly run reports every journey, not only the first that failed.
+	await stage('', () => run('latticeJourneysPdf()'));
+	// Two tabs BEFORE full storage, so the refused-save stubs can never touch this tab's state first. Tab B stays open
+	// until tab A shows its sentence (as typed-text-invariant.spec.ts does), so it is never closed mid-save.
+	const home = await wd('GET', `/session/${id}/window`);
+	const second = await stage('second tab', async () => {
+		const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
+		if (!tab?.handle) throw new Error(`no second window (${JSON.stringify(tab)})`);
+		await wd('POST', `/session/${id}/window`, { handle: tab.handle });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		return { ...(await run(`latticeJourneysSecondTab(${JSON.stringify(opened.deck)})`)), handle: tab.handle };
+	});
+	await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	if (second.ok && second.said) await stage('', () => run(`latticeJourneysSeen(${JSON.stringify(second.said)})`));
+	if (second.handle) {
+		await wd('POST', `/session/${id}/window`, { handle: second.handle }).catch(() => {});
+		await wd('DELETE', `/session/${id}/window`).catch((e) => errors.push(`closing the second tab: ${e.message}`));
+		await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	}
+	await stage('', () => run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`));
+	await stage('after reload', async () => {
+		await wd('POST', `/session/${id}/refresh`, {});
+		return run(`latticeJourneysAfterReload(${JSON.stringify({ ...opened, second: second.said })})`);
+	});
+	return done(opened.ua, opened.width);
+}
+
 /**
  * The undo probe (undo-probe.js): the edit half in a fresh Studio, a real reload through WebDriver, then the after-reload
  * half. On the Mac it then presses a real ⌘Z (a WebDriver key action, which Safari delivers as a keydown) if the text is
@@ -1565,11 +1628,7 @@ async function runFontCacheProbe(id) {
  */
 async function runUndoProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
-	const run = (call) =>
-		wd('POST', `/session/${id}/execute/async`, {
-			script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-			args: [],
-		});
+	const run = (call) => callProbe(id, source, call);
 	const first = await studioPage(id, 'undo-probe.js', 'latticeUndoProbe');
 	if (!first.ok) return first;
 	await wd('POST', `/session/${id}/refresh`, {});

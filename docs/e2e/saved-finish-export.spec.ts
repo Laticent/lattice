@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { BrowserContext, Page, TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
-import { expect, expectNotice, gotoStudio, SHARE_EXPORTS, setEditorContent, shareExport, test } from './studio-fixture';
+import { printToPdf, recordPrintedPdf } from './print-pdf';
+import { expect, expectNotice, gotoStudio, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A finish saved in Foundry must survive the Studio's own exports (backdrop-register.md §4.9).
 // It did not: the Studio scopes the engine stylesheet under `article.lattice >`, which lifts
@@ -142,80 +143,31 @@ test('a spotlight finish saved in Foundry is painted in the Studio image export'
 	expect(share).toBeGreaterThan(0.03);
 });
 
-// Studio PRINT (desktop, 1-up) hands a vector document to `print()` in an offscreen frame, where
-// the saved finish's `@media print` rule meets the engine's print flip at the same scoped
-// specificity as the export flip. `print()` opens a dialog Playwright cannot drive, so it is
-// stubbed; the test takes the exact document the dialog would have printed, prints it with
-// Chromium's own print pipeline (`page.pdf()`, print media), rasterizes page 2 and compares it
-// with the same path on `finish: none`. That is the dialog's engine, not the dialog itself.
-async function printSlideTwo(page: Page, context: BrowserContext, testInfo: TestInfo, tag: string): Promise<string> {
-	// Count each print the frame makes: an init script runs in the srcdoc print frame too, and wraps its `print()`.
-	await page.addInitScript(() => {
-		const w = window as Window & { __printWrapped?: boolean };
-		if (w === w.top || w.__printWrapped) return;
-		w.__printWrapped = true;
-		const real = w.print.bind(w);
-		w.print = () => {
-			real();
-			const top = w.top as Window & { __prints?: number };
-			top.__prints = (top.__prints ?? 0) + 1;
-		};
-	});
-	const printsBefore = await page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0);
-	// Print writes its document into a same-origin capture shell (docs/src/lib/capture-shell-open.js), not `srcdoc`: record
-	// the one `write` the shell receives, which is the exact document `print()` prints.
-	await page.addInitScript(() => {
-		const write = Document.prototype.write;
-		Document.prototype.write = function (this: Document, ...html: string[]) {
-			if (window !== window.top) (window.top as unknown as { __latticePrintDoc?: string }).__latticePrintDoc = html.join('');
-			return write.apply(this, html);
-		};
-	});
-	await page.evaluate(() => { delete (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc; });
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
-	await dialog.getByRole('button', { name: 'Print', exact: true }).click();
-	const frame = page.locator('iframe[style*="-10000px"][style*="width: 1024px"]'); // the print frame, not the draw host's (1200px)
-	await expect(frame).toBeAttached({ timeout: 60_000 });
-	await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc))).toBe(true);
-	const srcdoc = (await page.evaluate(() => (window as unknown as { __latticePrintDoc?: string }).__latticePrintDoc)) as string;
-	expect(srcdoc, 'the offscreen print document').toBeTruthy();
-	// The print runs once the frame's fonts and measure are ready (PrintOptionsPanel `printWhenReady`, up to 3 s), and it
-	// focuses the frame to print. Wait for the print itself (the frame's `print()` has returned, counted below), then
-	// press Escape as a person would, with no click to bring focus back first: the panel must have given focus back to
-	// the sheet. Before it did, that Escape went to the hidden frame and the sheet stayed open, which the old toPass
-	// loop hid by clicking the sheet and pressing again (F9, F10). On desktop (this spec's one project) ONE Escape closes
-	// the sheet from the Print view, and its "All formats" back button goes.
-	await expect.poll(() => page.evaluate(() => (window as Window & { __prints?: number }).__prints ?? 0), { message: 'the print frame printed' }).toBeGreaterThan(printsBefore);
+// Studio PRINT builds the designed PDF through the export capture frame and opens it (#4138, 6111bb2), so a saved
+// finish must survive that writer too. The test records the PDF Print opened, rasterizes page 2 and compares it with
+// the same path on `finish: none`.
+async function printSlideTwo(page: Page, testInfo: TestInfo, tag: string): Promise<string> {
+	const pdf = path.join(testInfo.outputDir, `print-${tag}.pdf`);
+	await printToPdf(page, pdf);
+	// One Escape closes the sheet from the Print view: nothing Print did may hold the focus.
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'All formats', exact: true }), 'the Escape leaves the Print view').toHaveCount(0);
-	await expect(dialog).toBeHidden();
-
-	const printer = await context.newPage();
-	await printer.goto('/');
-	await printer.setContent(srcdoc, { waitUntil: 'load' });
-	await printer.emulateMedia({ media: 'print' });
-	await expect(printer.locator('.lattice')).toBeVisible({ timeout: 60_000 });
-	await printer.evaluate(() => document.fonts.ready);
-	const pdf = path.join(testInfo.outputDir, `print-${tag}.pdf`);
-	await printer.pdf({ path: pdf, preferCSSPageSize: true });
-	await printer.close();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	const stem = path.join(testInfo.outputDir, `print-${tag}`);
 	execFileSync('pdftoppm', ['-f', '2', '-l', '2', '-r', '96', '-png', '-singlefile', pdf, stem]);
 	return readFileSync(`${stem}.png`).toString('base64');
 }
 
-test('a finish saved in Foundry is painted in the Studio print document', async ({ page, context }, testInfo) => {
-	await page.addInitScript(() => { window.print = () => {}; });
+test('a finish saved in Foundry is painted in the Studio print PDF', async ({ page }, testInfo) => {
+	await recordPrintedPdf(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await saveGridFinish(page, 'probeprint');
 
 	await setEditorContent(page, deck('finish-probeprint'));
-	const withFinish = await printSlideTwo(page, context, testInfo, 'finish');
+	const withFinish = await printSlideTwo(page, testInfo, 'finish');
 	await setEditorContent(page, deck('none'));
-	const control = await printSlideTwo(page, context, testInfo, 'none');
+	const control = await printSlideTwo(page, testInfo, 'none');
 
 	const share = await differingShare(page, withFinish, control);
 	console.log(`print: vs none ${share.toFixed(4)}`);

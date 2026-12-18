@@ -16,14 +16,14 @@ Write a deck like a memo, and Lattice designs every slide. Decks come out boardr
 PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
 **Start in [Lattice Studio](https://lattice.style/studio/).** It runs in your browser, with no
-account and nothing to install. You write in **Compose**, like a document, and pick each slide's
+Lattice account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
 go. **Chat** uses your own AI account to draft and tighten slides; in Review mode, the default,
 nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
 native window, is built from `desktop/` in this repository and has no public release yet.
 
-Slides read as ink on paper, and every palette passes WCAG AA. Each field gets its own components.
+Slides read as ink on paper, and every palette's text colors meet WCAG AA. Each field gets its own components.
 Mathematicians and quants get KaTeX with Definition/Theorem/Proof cards and derivation chains.
 Project leads get Gantt charts, kanban boards and roadmaps, and engineers get all 25 Mermaid
 diagram types and side-by-side code diffs. Lawyers and compliance teams get statute stacks,
@@ -70,8 +70,11 @@ and what the name means — is at
   `laguna`, `magnolia`, `mustard`, and `onyx` — most with a paired dark-canvas
   variant. Authors pick one in front matter (`theme: indaco`). Each
   supplies pale fills, saturated brand borders, and dark ink; saturated
-  red is reserved for alarm states. WCAG AA verified across every
-  text-bearing surface. Four additional **color-blind-safe** palettes
+  red is reserved for alarm states. A test checks each palette's text colors
+  against WCAG AA on every change, on the slide and on cards. Each night, the
+  shipped decks that changed are checked against a list of known misses that
+  can only shrink.
+  Four additional **color-blind-safe** palettes
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the

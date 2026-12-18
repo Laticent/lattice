@@ -17,6 +17,9 @@
 // A page whose code calls a KNOWN outside origin gets the policy with that origin added to exactly
 // the directive the call needs (ORIGIN_DIRECTIVES), and a page that imports a MEASURED runtime gets
 // every host that runtime reaches (IMPORTED_RUNTIMES), rather than losing the policy.
+// Every page's outside origins are reviewed against RUNTIME_ORIGINS and LINK_ONLY_ORIGINS, and its
+// sockets against SOCKET_ORIGINS, an exempt page's too: one no list names fails the build whether or
+// not the page gets a policy.
 // Measured 2026-11-17: stage 1 covered 75 of 203 routes, stage 2 covers 199 of 204. The Studio's
 // slice (2026-12-11, engineering/decisions/2026-12-11-studio-csp.md) covers 217 of 219, with the two
 // voice demos held by name (HELD_ROUTES): MIN_POLICY_PAGES.
@@ -50,8 +53,8 @@
 // is absent because a <meta> policy cannot carry it (browsers ignore it there).
 //
 // Also run with `--check` (by the build, after writing): re-reads every page and fails when a
-// policy page lacks exactly one policy, an exempt page carries one, an outside origin is in
-// neither list, or a hash no longer matches its script. Standalone: `npm run csp` (needs a built dist/).
+// policy page lacks exactly one policy, an exempt page carries one, an outside origin or socket is
+// in no list, or a hash no longer matches its script. Standalone: `npm run csp` (needs a built dist/).
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -495,7 +498,8 @@ function moduleGraph(dist) {
  * when it gets one; `allow` maps each directive to the outside origins the page's code calls
  * (ORIGIN_DIRECTIVES), which its policy names. 'frame': a module it can load writes a same-origin
  * document with an inline script. 'eval': its code can evaluate a string as script. 'network': it
- * imports code from an OPEN origin. Throws on an origin in no list.
+ * imports code from an OPEN origin. Throws on an outside origin or socket in no list, whether or not
+ * the page is exempt.
  */
 export function classify(html, reach) {
 	const loaded = reach([...html.matchAll(/\/_astro\/([^"'\s?&]+\.js)/g)].map(([, f]) => f));
@@ -513,13 +517,14 @@ export function classify(html, reach) {
 		for (const [o] of code.matchAll(SOCKET_RE)) sockets.add(o);
 		for (const url of Object.keys(IMPORTED_RUNTIMES)) if (code.includes(url)) runtimes.add(url);
 	}
-	// A page that gets no policy anyway has no allowance to compute: its origins are a decision for
-	// the change that gives it one.
-	if (frame || evals) return { exempt: frame ? 'frame' : 'eval', allow: {} };
+	// Every outside origin and socket is reviewed on every page, exempt or not: a page that loses its
+	// policy must not also skip the review.
 	const unknown = [...origins].filter((o) => !RUNTIME_ORIGINS.includes(o) && !LINK_ONLY_ORIGINS.includes(o));
 	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
 	const unknownSockets = [...sockets].filter((o) => !SOCKET_ORIGINS.includes(o));
 	if (unknownSockets.length) throw new Error(`code on this page opens ${unknownSockets.join(', ')}: a WebSocket origin is a policy decision; Live's relays live in docs/src/components/studio/live/live-relays.js (SOCKET_ORIGINS)`);
+	// A page that gets no policy has no allowance to compute.
+	if (frame || evals) return { exempt: frame ? 'frame' : 'eval', allow: {} };
 	/** @type {Record<string, string[]>} */
 	const allow = {};
 	// The shells are same-origin FILES a frame loads: the sandbox shell, for the code-package runner and the draw host
@@ -605,13 +610,16 @@ function main() {
 		const metas = html.match(META_RE) ?? [];
 		let why;
 		let allow;
+		const key = rel.split(path.sep).join('/');
 		try {
 			({ exempt: why, allow } = classify(html, reach));
 		} catch (err) {
 			errors.push(`${rel}: ${err.message}`);
+			// The page exists, so a held page reports only the error above, not "HELD_ROUTES names a page the
+			// build did not produce" (`held` is read only for HELD_ROUTES keys).
+			held.add(key);
 			continue;
 		}
-		const key = rel.split(path.sep).join('/');
 		if (Object.hasOwn(HELD_ROUTES, key)) {
 			held.add(key);
 			if (why) errors.push(`${key}: HELD_ROUTES holds it back, but it gets no policy anyway (${why}); remove the entry`);

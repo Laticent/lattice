@@ -181,7 +181,7 @@ function fieldAria(open: boolean, listId: string, current: SlashItem | undefined
 /** The composer bar's `/` button: opens the same menu as typing `/`, at every width. */
 function SlashButton({ open, listId, onToggle }: { open: boolean; listId: string; onToggle: () => void }) {
 	return (
-		<Tip label="Actions: or type / in the box">
+		<Tip label="Or type / in the box">
 			<Button
 				variant="ghost"
 				size="icon-sm"
