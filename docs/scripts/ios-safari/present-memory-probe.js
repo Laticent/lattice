@@ -120,7 +120,7 @@ async function latticePresentImport(title, slides) {
 		// Every input the probe's selector matches: the first is the one it fed, and a second one mounted earlier in the page
 		// would take the deck without opening it.
 		const inputs = [...document.querySelectorAll('input[type="file"][aria-hidden="true"][tabindex="-1"]')].map((el) => `${el === input ? '*' : ''}${el.accept || 'any'}@${el.closest('[data-slot],[aria-label],[id]')?.getAttribute('data-slot') || el.closest('[aria-label]')?.getAttribute('aria-label') || el.closest('[id]')?.id || '?'}`);
-		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
