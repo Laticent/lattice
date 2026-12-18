@@ -27,7 +27,7 @@ import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/component
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
@@ -8512,7 +8512,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{splitUsable && (
-					<Tip label="Collapse editor — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse editor"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8679,7 +8679,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    the Read stop hides this bar, so there the strip keeps the toggle (below). */}
 				<SlideNavigator counter={<SlideCount n={viewFlat + 1} total={viewFlatTotal} />} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
 				{splitUsable && (
-					<Tip label="Collapse preview — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse preview"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8923,7 +8923,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			)}
 		</button>
 	);
-	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" className="group-data-[studio-stop=read]/split:hidden" />;
+	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" elementRef={split.handleRef} className="group-data-[studio-stop=read]/split:hidden" />;
 	const splitRailB = (
 		<button
 			type="button"
@@ -9949,18 +9949,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* Editor pane — collapsible to its rail (46px). Hidden at the Read stop so
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.editorRef} onResize={split.onEditorResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{editorPane}
 							{splitRailA}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 						{splitHandle}
 						{/* Preview pane — collapsible to its rail (46px); fills the surface at Read
 						    (the editor Panel's OUTER div is hidden by id in studio.astro's is:global
 						    block; a Tailwind class lands on the inner div and can't shrink the outer). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.previewRef} onResize={split.onPreviewResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{previewPane}
 							{splitRailB}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 
 						{/* Tablet-Craft: the Inspector docks on the RIGHT as a resizable Panel (no
 						    activity bar below desktop; the in-panel Slide/Deck segment is its scope). */}
