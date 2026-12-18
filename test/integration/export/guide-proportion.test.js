@@ -171,11 +171,31 @@ async function marks(cfg) {
 					const slack = sec.width * 0.02;
 					const meets = (r) => box.left < r.right + slack && box.left + box.width > r.left - slack && box.top < r.bottom + slack && box.top + box.height > r.top - slack;
 					const W = sec.width;
+					// NO EDGE CROSSES A WORD (owner, 2026-12-18): a ring or box may hold whole words (its
+					// target's own) but never cut one. Every painted line on the slide is checked.
+					const crossed = [];
+					if (ink.dataset.vtCue === 'circle' || ink.dataset.vtCue === 'bracket') {
+						const walker = document.createTreeWalker(secEl, NodeFilter.SHOW_TEXT);
+						for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+							if (!n.data.trim()) continue;
+							const r = document.createRange();
+							r.selectNodeContents(n);
+							for (const t of r.getClientRects()) {
+								if (!t.width || !t.height) continue;
+								// A pixel of rounding at a line box's edge (inside its leading, not its glyphs) is not a cut.
+								const e = Math.max(1.5, sec.width * 0.002);
+								const meets = t.left < box.left + box.width - e && t.right > box.left + e && t.top < box.top + box.height - e && t.bottom > box.top + e;
+								const within = t.left >= box.left - e && t.right <= box.left + box.width + e && t.top >= box.top - e && t.bottom <= box.top + box.height + e;
+								if (meets && !within) crossed.push(n.data.trim().slice(0, 24));
+							}
+						}
+					}
 					return {
 						kind: ink.dataset.vtCue,
 						box: [(box.left - sec.left) / W, (box.top - sec.top) / W, box.width / W, box.height / W],
 						stroke: stroke / W,
 						onTarget: focus.some(meets),
+						crossed: [...new Set(crossed)],
 						handOff: Math.abs(hand - handExpected),
 						stroked: stroke > 0,
 					};
@@ -208,6 +228,7 @@ test('every Guide mark keeps its gesture, its place and its proportion at any sl
 		if (!m.onTarget) misses.push(`${where}: the ${m.kind} misses what it focused`);
 		if (!m.stroked) misses.push(`${where}: the ${m.kind}'s stroke reads 0, so nothing guards it`);
 		if (m.handOff > 0.5) misses.push(`${where}: the hand is ${m.handOff.toFixed(1)}px off 28 x max(unit, 0.6)`);
+		if (m.crossed.length) misses.push(`${where}: the ${m.kind}'s edge crosses ${m.crossed.map((t) => `"${t}"`).join(', ')}`);
 	}
 	for (const { cfg, marks: got } of rest) {
 		if (got.length !== ref.marks.length) {
@@ -220,6 +241,7 @@ test('every Guide mark keeps its gesture, its place and its proportion at any sl
 			if (m.kind !== r.kind) misses.push(`${where}: ${m.kind}, ${r.kind} at 1440`);
 			if (!m.onTarget) misses.push(`${where}: the ${m.kind} misses what it focused`);
 			if (m.handOff > 0.5) misses.push(`${where}: the hand is ${m.handOff.toFixed(1)}px off 28 x max(unit, 0.6)`);
+			if (m.crossed.length) misses.push(`${where}: the ${m.kind}'s edge crosses ${m.crossed.map((t) => `"${t}"`).join(', ')}`);
 			m.box.forEach((v, j) => {
 				if (Math.abs(v - r.box[j]) > TOLERANCE) misses.push(`${where}: ${['x', 'y', 'width', 'height'][j]} is ${pct(v)} of the slide, ${pct(r.box[j])} at 1440`);
 			});

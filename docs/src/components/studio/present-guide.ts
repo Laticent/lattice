@@ -2022,6 +2022,33 @@ function lineHeightOf(el: Element): number {
 }
 
 const overlapsAny = (b: Box, obstacles: readonly Box[]) => obstacles.some((o) => overlaps(b, o));
+
+/** How far a mark drawn around a target may stand off it on each side before it meets a painted
+ *  word that is not the target's own: the distance from each edge of `box` to the nearest word
+ *  beyond it, within `reach` of the box on the other axis (a ring's corner can cut a word that is
+ *  only diagonally near). A word that touches the box is the target's own and does not count.
+ *  Infinity on a side with nothing near. In the coordinates `box` and `obstacles` share. */
+export type InkRoom = { top: number; right: number; bottom: number; left: number };
+export function roomAround(box: Box, obstacles: readonly Box[], reach: number): InkRoom {
+	const room: InkRoom = { top: Infinity, right: Infinity, bottom: Infinity, left: Infinity };
+	const right = box.left + box.width;
+	const bottom = box.top + box.height;
+	for (const o of obstacles) {
+		if (overlaps(o, box)) continue;
+		const oRight = o.left + o.width;
+		const oBottom = o.top + o.height;
+		const across = o.left < right + reach && oRight > box.left - reach;
+		const along = o.top < bottom + reach && oBottom > box.top - reach;
+		if (across && o.top >= bottom) room.bottom = Math.min(room.bottom, o.top - bottom);
+		if (across && oBottom <= box.top) room.top = Math.min(room.top, box.top - oBottom);
+		if (along && o.left >= right) room.right = Math.min(room.right, o.left - right);
+		if (along && oRight <= box.left) room.left = Math.min(room.left, box.left - oRight);
+	}
+	return room;
+}
+
+/** `room` in coordinates scaled by `k` (a frame's scale into its parent). */
+const scaleRoom = (room: InkRoom, k: number): InkRoom => ({ top: room.top * k, right: room.right * k, bottom: room.bottom * k, left: room.left * k });
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2062,6 +2089,9 @@ export type GuideCue = {
 	/** Screen px per slide px where the stage draws (`GestureOptions.unit`): the ink and the hand
 	 *  scale with the slide, so a mark keeps its proportion at any window, screen or chrome. */
 	unit: number;
+	/** How far a ring or box may stand off the target on each side, in screen px (`roomAround`,
+	 *  `GestureOptions.room`). Absent: no limit. */
+	room?: InkRoom;
 };
 
 /** The hand's keep-out (half its footprint) and the breathing room past it, in the coordinates of
@@ -2115,6 +2145,9 @@ export type GuideDecision = {
 	markerOffset: { dx: number; dy: number; width: number; height: number } | null;
 	/** Where the hand ends, in `root`'s coordinates. Null = the stroke's own ending will do. */
 	rest: { x: number; y: number } | null;
+	/** How far a ring or box may stand off the handle on each side before it would cross a word
+	 *  that is not the handle's own (`roomAround`), in `root`'s coordinates. */
+	room: InkRoom;
 	/** True when the stroke's own ending was occupied and `pointerAnchor` had to be asked. */
 	fellBack: boolean;
 };
@@ -2180,8 +2213,8 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner);
-	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, fellBack: occupied };
+	const { rest, occupied, room } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner);
+	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, fellBack: occupied };
 }
 
 /**
@@ -2190,7 +2223,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
  * `marker` is a marker handle's box (its hand stands off on the outside), or null.
  * Shared by the text cue (`guideCueIn`) and a bound scene's ink (`sceneInkIn`).
  */
-export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1): { rest: { x: number; y: number } | null; occupied: boolean } {
+export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom } {
 	// WHERE THE GESTURE WILL LEAVE THE HAND — asked, not re-derived. Geometry alone cannot know
 	// what ELSE is near: "past the block's right edge" is the slide margin on a full-width
 	// paragraph and the second column on a two-column layout. So one candidate from the stroke,
@@ -2261,7 +2294,10 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// A marker's ending is the HOST's, not the stroke's, so it is always handed back explicitly —
 	// same as `circle`, and for the same reason: the library would otherwise apply its own.
 	const rest = occupied ? pointerAnchor(keepOut, frame, obstacles, half, inner) : kind === 'circle' || marker ? natural : null;
-	return { rest, occupied };
+	// THE INK'S ROOM. A ring or box stands off its handle by the hand's clearance, and that used to
+	// cross whatever word sat next to the handle: the box on a kpi hero cut through the label under
+	// it (owner, 2026-12-18). The stage stops each side short of the nearest other word.
+	return { rest, occupied, room: roomAround(keepOut, obstacles, 2 * pad) };
 }
 
 
@@ -2365,6 +2401,7 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 		},
 		rest: cue.rest ? innerPoint(getFrame, alive, cue.rest) : null,
 		unit,
+		room: scaleRoom(cue.room, S),
 	};
 }
 
@@ -3066,6 +3103,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 		// (the same shape `innerPoint` builds on the framed path).
 		rest: cue.rest ? { getBoundingClientRect: () => (alive() ? asRect({ left: (cue.rest as { x: number; y: number }).x - 1, top: (cue.rest as { x: number; y: number }).y - 1, width: 2, height: 2 }) : GONE) } : null,
 		unit,
+		room: cue.room,
 	};
 }
 
@@ -3099,6 +3137,15 @@ function inkRects(els: readonly Element[]): DOMRect[] {
 	return out;
 }
 
+/** The parts' union widened to their own painted lines: a big display number's glyphs reach past
+ *  its element's box, and a ring drawn on the box alone (its room clamped by a label close below)
+ *  cut through the number it names (owner, 2026-12-18). */
+function paintedBox(els: readonly Element[]): Box | null {
+	const box = unionBox(els);
+	if (!box) return null;
+	return hull([asRect(box), ...inkRects(els)]);
+}
+
 /**
  * A scene's ink on `els`, as a cue the Studio's stage can draw: the parts' union (with each part's
  * line rects, so a wash covers the words), and the hand's resting place off every painted word.
@@ -3114,12 +3161,12 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const inner = slideScale(root);
 	const unit = S * inner;
 	const { half, pad } = handKeepOut(unit, inner);
-	const box = unionBox(els);
+	const box = paintedBox(els);
 	if (!box) return null;
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const { rest } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner);
+	const { rest, room } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner);
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);
@@ -3133,7 +3180,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 		target: {
 			getBoundingClientRect(): DOMRect {
 				try {
-					const b = alive() ? unionBox(els) : null;
+					const b = alive() ? paintedBox(els) : null;
 					return b ? out(b) : GONE;
 				} catch {
 					return GONE;
@@ -3149,6 +3196,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 		},
 		rest: rest ? (getFrame ? innerPoint(getFrame, alive, rest) : { getBoundingClientRect: () => (alive() ? asRect({ left: rest.x - 1, top: rest.y - 1, width: 2, height: 2 }) : GONE) }) : null,
 		unit,
+		room: scaleRoom(room, S),
 	};
 }
 

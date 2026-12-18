@@ -104,6 +104,17 @@ export interface GestureOptions {
 	 *  over a 1:1 app is byte-identical. `clearance` is NOT scaled here; the host passes it in
 	 *  screen px, already scaled (it knows its own hand). */
 	unit?: number;
+	/** How far, in screen px, a `circle` ring or a `bracket` box may stand off its target on each
+	 *  side before it would cross something the host does not want crossed (a word beside the
+	 *  target). Each side's outset is clamped to it, less a small gap, so the edge stops short.
+	 *  Absent, or Infinity on a side: no limit, as before. */
+	room?: { top: number; right: number; bottom: number; left: number };
+}
+
+/** Each side's outset, `out` clamped to the host's `room` less a `gap` (never below 0). */
+export function sideOutsets(out: number, room: GestureOptions['room'], gap: number): { top: number; right: number; bottom: number; left: number } {
+	const side = (r: number | undefined) => (r !== undefined && Number.isFinite(r) ? Math.max(0, Math.min(out, r - gap)) : out);
+	return { top: side(room?.top), right: side(room?.right), bottom: side(room?.bottom), left: side(room?.left) };
 }
 
 /** The ink's unit from a gesture's options: a positive finite `unit`, else 1. */
@@ -2017,6 +2028,8 @@ export function createStage(opts: StageOptions): Stage {
 		// the hand, held at `HAND_MIN`, is wider than this proportional ring's outset, so the orbiting
 		// hand can touch a small target. The owner asked for marks in proportion; the hand stays legible.
 		const out = clearanceOf(opts) ? INK_OUT * u + clearanceOf(opts) * (u / handScale(u)) : 0;
+		// THE HOST'S ROOM. Each side stops short of the nearest word that is not the target's own.
+		const o = sideOutsets(out, opts?.room, 2 * u);
 		const bw = (notable ? 4.5 : 3) * u;
 		const glow = doc.createElement('div');
 		glow.dataset.vtCue = 'circle';
@@ -2026,17 +2039,17 @@ export function createStage(opts: StageOptions): Stage {
 		// assume one and states its own.
 		glow.style.cssText =
 			'position:absolute;box-sizing:border-box;z-index:3;' +
-			`border-radius:${14 * u + out}px;border-style:solid;border-color:${A};border-width:${bw}px;box-shadow:0 0 0 ${1.5 * u}px var(--vt-glow-halo),0 0 ${36 * u}px ${2 * u}px ${A};opacity:0;pointer-events:none;`;
+			`border-radius:${14 * u + Math.min(o.top, o.right, o.bottom, o.left)}px;border-style:solid;border-color:${A};border-width:${bw}px;box-shadow:0 0 0 ${1.5 * u}px var(--vt-glow-halo),0 0 ${36 * u}px ${2 * u}px ${A};opacity:0;pointer-events:none;`;
 		// The ring TRACKS its target for its whole life (#1400) — placed now, corrected every
 		// frame. This is what makes the cue honest when the host is still settling: whatever the
 		// ring is drawn around, it is the target's CURRENT box, never a snapshot of an older one.
 		let box = r0;
 		const paint = (r: DOMRect) => {
 			box = r;
-			glow.style.left = `${r.left - out}px`;
-			glow.style.top = `${r.top - out}px`;
-			glow.style.width = `${r.width + out * 2}px`;
-			glow.style.height = `${r.height + out * 2}px`;
+			glow.style.left = `${r.left - o.left}px`;
+			glow.style.top = `${r.top - o.top}px`;
+			glow.style.width = `${r.width + o.left + o.right}px`;
+			glow.style.height = `${r.height + o.top + o.bottom}px`;
 		};
 		paint(r0);
 		layer.appendChild(glow);
@@ -2087,11 +2100,11 @@ export function createStage(opts: StageOptions): Stage {
 				if (signal?.aborted) return; // the abort listener rejects; do not settle twice
 				const t = Math.min(1, (now - start) / dur);
 				const a = a0 + easeInOut(t) * Math.PI * 2 * 1.25;
-				const mx = box.left + box.width / 2;
-				const my = box.top + box.height / 2;
+				const mx = box.left + (box.width + o.right - o.left) / 2;
+				const my = box.top + (box.height + o.bottom - o.top) / 2;
 				// The orbit radius carries `out` too, so a ring drawn with clearance is ORBITED with
 				// clearance — otherwise the ink would clear a small target while the cursor sat on it.
-				place(mx + (Math.min(box.width * 0.42, 260 * u) + out) * Math.cos(a), my + (Math.min(box.height * 0.42, 180 * u) + out) * Math.sin(a));
+				place(mx + (Math.min(box.width * 0.42, 260 * u) + (o.left + o.right) / 2) * Math.cos(a), my + (Math.min(box.height * 0.42, 180 * u) + (o.top + o.bottom) / 2) * Math.sin(a));
 				if (t < 1) requestAnimationFrame(tick);
 				else {
 					signal?.removeEventListener('abort', onAbort);
@@ -2537,16 +2550,17 @@ export function createStage(opts: StageOptions): Stage {
 		const { notable, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const w = (notable ? 4 : 2.5) * u;
+		const o = sideOutsets(INK_OUT * u, opts?.room, 2 * u);
 		const life = hold + 900;
 		const { el, stop } = inkNode(
 			'bracket',
 			src,
 			`z-index:3;border-radius:${16 * u}px;border-style:solid;border-color:${A};border-width:${w}px;box-shadow:0 0 0 ${1.5 * u}px var(--vt-glow-halo),0 0 ${30 * u}px ${2 * u}px ${A};opacity:0;`,
 			(node, r) => {
-				node.style.left = `${r.left - INK_OUT * u}px`;
-				node.style.top = `${r.top - INK_OUT * u}px`;
-				node.style.width = `${r.width + INK_OUT * 2 * u}px`;
-				node.style.height = `${r.height + INK_OUT * 2 * u}px`;
+				node.style.left = `${r.left - o.left}px`;
+				node.style.top = `${r.top - o.top}px`;
+				node.style.width = `${r.width + o.left + o.right}px`;
+				node.style.height = `${r.height + o.top + o.bottom}px`;
 			},
 			life,
 		);

@@ -27,6 +27,7 @@ import {
 	POINTER_BOX,
 	planSlide,
 	pointerAnchor,
+	roomAround,
 	salience,
 	sentenceRange,
 	slideScale,
@@ -2429,5 +2430,21 @@ describe('the chart tiers — the limits an independent checker asked for', () =
 	it('does not guess between two charts — the whole-figure tier needs exactly one', () => {
 		const d = doc(`<div class="chart-body"><svg></svg></div><div class="chart-body"><svg></svg></div>`);
 		expect(findCueTarget(d, "Each bar's length is its value, measured from zero.")).toBeNull();
+	});
+});
+
+describe('roomAround — a ring or box stops short of the next word', () => {
+	// The owner, 2026-12-18: the box on a kpi hero cut through the label under it.
+	const box = { left: 100, top: 100, width: 200, height: 50 };
+	it('measures each side to the nearest word that is not the target\'s own', () => {
+		const label = { left: 110, top: 158, width: 60, height: 20 }; // 8px below
+		const side = { left: 330, top: 110, width: 80, height: 20 }; // 30px right
+		const own = { left: 120, top: 110, width: 150, height: 30 }; // inside the box: the target's words
+		expect(roomAround(box, [label, side, own], 20)).toEqual({ top: Infinity, right: 30, bottom: 8, left: Infinity });
+	});
+	it('counts a word only diagonally near, within reach, and ignores one beyond it', () => {
+		const corner = { left: 305, top: 160, width: 40, height: 20 }; // past the right edge AND below
+		expect(roomAround(box, [corner], 20)).toMatchObject({ bottom: 10, right: 5 });
+		expect(roomAround(box, [corner], 2)).toEqual({ top: Infinity, right: Infinity, bottom: Infinity, left: Infinity });
 	});
 });

@@ -135,8 +135,30 @@ shares (`guideCueInRoot`), and a real phone: UNVERIFIED (#23).
 - A stated trade-off: below a slide scale of about 0.34 the floored hand is wider than the
   proportional ring's outset, so the orbiting hand can touch a small target.
 
-## 5. Not changed here, logged
+## 5. No edge crosses a word (the owner, 2026-12-18)
 
-The marks are now the same at every size, so what remains is design, the same everywhere: the
-ring on a numbered item reaches the item's first word, and the box on a KPI hero crosses the label
-under it. Both come from the ring's clearance for the hand, not from scale.
+On the sign-off renders the owner saw the box on a kpi hero ("0.23%") cut through the label under
+it, at every size, and asked that a box's edge never cross text in its target (command center
+event of 2026-12-18, "Fix the box first"). The cause was the ring's outset: it stood off its
+handle by the hand's clearance with no regard for what was beside it, which also put the agenda
+ring into its item's first word and the divider ring into the heading under "Section 01".
+
+- **The room.** `roomAround` (present-guide.ts) measures, from the same painted-word obstacles
+  the hand's rest uses, how far each side of the handle may go before it meets a word that is not
+  the handle's own. `restFor` returns it; each `GuideCue` carries it in screen px (scaled by the
+  frame on the iframe path); the conductor passes it as `GestureOptions.room`.
+- **The clamp.** Vetrina's `circle` and `bracket` clamp each side's outset to the room less a 2-unit
+  gap (`sideOutsets`), so an edge stops short of the next word; the ring's orbit follows the
+  clamped ring. Absent, nothing changes.
+- **A target holds its own words.** A bound scene's target was the union of its elements' boxes; a
+  display number's glyphs reach past its element, so a ring clamped close to it cut the number.
+  The target is now that union widened to the parts' own painted lines (`paintedBox`).
+- **The guard.** Both proportion tests now fail any ring or box whose edge crosses a painted line
+  (a line wholly inside is the target's own; 1.5px or 0.2% of the slide of rounding at a line
+  box's edge is allowed). On the head before this change the player test reports 12 crossings
+  ("ARR" under the hero, the heading under "Section 01"); after, none, in Chromium and WebKit.
+
+## 6. Not changed here, logged
+
+The resolver models the hand as hanging down-right of its tip while the stage centers it
+(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note.

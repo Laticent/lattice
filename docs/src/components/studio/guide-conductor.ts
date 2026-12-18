@@ -69,7 +69,7 @@ export type GuideDelivery = {
 
 /** The part of a Vetrina stage the conductor drives. */
 export type GuideStage = {
-	gesture(kind: Gesture, target: RectSource, signal: AbortSignal, opts: { strength: 'quiet' | 'notable'; clearance: number; rest: RectSource | null; unit: number }): Promise<unknown>;
+	gesture(kind: Gesture, target: RectSource, signal: AbortSignal, opts: { strength: 'quiet' | 'notable'; clearance: number; rest: RectSource | null; unit: number; room?: { top: number; right: number; bottom: number; left: number } }): Promise<unknown>;
 	setCursorVisible(on: boolean): void;
 };
 
@@ -335,7 +335,7 @@ export function createGuideConductor(host: GuideHost): GuideConductor {
 		const ctl = new AbortController();
 		point = ctl;
 		setAiming(true);
-		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength: cue.strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit });
+		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength: cue.strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit, room: cue.room });
 		if (hand) {
 			run.catch(() => {}); // an abort here is a retarget, not an error
 			return true;
@@ -482,7 +482,7 @@ export function createGuideConductor(host: GuideHost): GuideConductor {
 		const strength: 'quiet' | 'notable' = cue.strength === 'notable' || (top && delivery.strength === 'notable') ? 'notable' : 'quiet';
 		// THE SLIDE'S UNIT rides every gesture: the ink, the hand and the hand's keep-out scale with the
 		// slide as the cue measured it, so a mark keeps its proportion at any window, screen or chrome.
-		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit });
+		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit, room: cue.room });
 		if (hand) {
 			run.catch(() => {}); // an abort here is a retarget, not an error
 			return;

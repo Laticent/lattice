@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStage, gestureRest, HAND_MIN, handScale, type RectSource, type Stage, unitOf } from './stage';
+import { createStage, gestureRest, HAND_MIN, handScale, type RectSource, type Stage, sideOutsets, unitOf } from './stage';
 import { resolveTheme } from './theme';
 
 // THE DEICTIC GESTURES — naming a piece of the host's content (underline / wash / bracket / tap),
@@ -623,5 +623,21 @@ describe('unit — every mark in proportion to the content it names', () => {
 		expect(unitOf({ unit: Number.NaN })).toBe(1);
 		expect(handScale(2)).toBe(2);
 		expect(handScale(0.25)).toBe(HAND_MIN);
+	});
+});
+
+describe('room — a ring stops short of a word beside its target', () => {
+	it('clamps each side of the ring to the host\'s room, less a gap, and leaves the rest', () => {
+		const stage = mount();
+		const t = target({ left: 100, top: 100, width: 200, height: 50 });
+		stage.gesture('circle', t.src, undefined, { clearance: 19, room: { top: Infinity, right: Infinity, bottom: 8, left: Infinity } }).catch(() => {});
+		const [ring] = ink('circle');
+		// out = INK_OUT 6 + clearance 19 = 25 on three sides; the bottom stops at 8 - 2 = 6.
+		expect(px(ring, 'top')).toBe(75);
+		expect(px(ring, 'height')).toBe(50 + 25 + 6);
+		expect(px(ring, 'width')).toBe(200 + 50);
+	});
+	it('never goes inside the target, however little room there is', () => {
+		expect(sideOutsets(25, { top: -4, right: 1, bottom: Infinity, left: 30 }, 2)).toEqual({ top: 0, right: 0, bottom: 25, left: 25 });
 	});
 });

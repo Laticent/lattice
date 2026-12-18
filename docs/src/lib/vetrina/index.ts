@@ -28,7 +28,7 @@ export { run } from './runner.js';
 export type { SceneBuilder } from './scene.js';
 export { scene } from './scene.js';
 export type { DragHandle, Gesture, GestureOptions, RectLike, RectSource, Stage, StageOptions, Target } from './stage.js';
-export { asElement, createStage, gestureRest, HAND_MIN, handOffset, handScale, isAbortError, placeBubble, unitOf, wait } from './stage.js';
+export { asElement, createStage, gestureRest, HAND_MIN, handOffset, handScale, isAbortError, placeBubble, sideOutsets, unitOf, wait } from './stage.js';
 export type { Step } from './storyboard.js';
 export { readMs, storyboard } from './storyboard.js';
 export type { Color, ResolvedTheme, Theme, VtToken } from './theme.js';

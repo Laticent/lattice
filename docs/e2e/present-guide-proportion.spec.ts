@@ -46,7 +46,7 @@ const DECK = [
 /** As a share of the slide card's width: 0.4% is 5px on a 1280 slide. */
 const TOLERANCE = 0.004;
 
-type Mark = { kind: string; box: number[]; stroke: number; handOff: number };
+type Mark = { kind: string; box: number[]; stroke: number; handOff: number; crossed: string[] };
 
 async function marksAt(page: import('@playwright/test').Page, width: number, height: number): Promise<Mark[]> {
 	await page.setViewportSize({ width, height });
@@ -80,11 +80,34 @@ async function marksAt(page: import('@playwright/test').Page, width: number, hei
 					const top = px(el.style.top) - (tap ? px(el.style.height) / 2 : 0);
 					const stroke = kind === 'underline' ? px(el.style.height) : px(el.style.borderTopWidth);
 					const hand = px((document.querySelector('.vetrina-cursor') as HTMLElement | null)?.style.width ?? '') || 28;
+					// NO EDGE CROSSES A WORD: a ring or box may hold whole words but never cut one. The
+					// slide's lines are mapped out of the frame by its scale.
+					const crossed: string[] = [];
+					const doc = card.contentDocument;
+					if (doc && (kind === 'circle' || kind === 'bracket')) {
+						const S = card.offsetWidth ? fr.width / card.offsetWidth : 1;
+						const bx = { l: left, t: top, r: left + px(el.style.width), b: top + px(el.style.height) };
+						const e = Math.max(1.5, W * 0.002);
+						const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+						for (let tn = walker.nextNode(); tn; tn = walker.nextNode()) {
+							if (!(tn.textContent ?? '').trim()) continue;
+							const rg = doc.createRange();
+							rg.selectNodeContents(tn);
+							for (const q of Array.from(rg.getClientRects())) {
+								if (!q.width || !q.height) continue;
+								const t = { l: fr.left + q.left * S, t: fr.top + q.top * S, r: fr.left + q.right * S, b: fr.top + q.bottom * S };
+								const meets = t.l < bx.r - e && t.r > bx.l + e && t.t < bx.b - e && t.b > bx.t + e;
+								const within = t.l >= bx.l - e && t.r <= bx.r + e && t.t >= bx.t - e && t.b <= bx.b + e;
+								if (meets && !within) crossed.push((tn.textContent ?? '').trim().slice(0, 24));
+							}
+						}
+					}
 					w.__marks.push({
 						kind,
 						box: [(left - fr.left) / W, (top - fr.top) / W, px(el.style.width) / W, px(el.style.height) / W],
 						stroke: stroke / W,
 						handOff: Math.abs(hand - 28 * Math.max(unit, 0.6)),
+						crossed: [...new Set(crossed)],
 					});
 				}
 			}
@@ -114,6 +137,7 @@ test('Present: every Guide mark keeps its gesture, place, stroke and hand at any
 	expect(new Set(ref.marks.map((m) => m.kind)).size, `one kind of mark only: ${ref.marks.map((m) => m.kind)}`).toBeGreaterThanOrEqual(2);
 	const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 	const misses: string[] = [];
+	for (const { size, marks } of runs) for (const m of marks) if (m.crossed.length) misses.push(`${size} (${m.kind}): the edge crosses ${m.crossed.map((t) => `"${t}"`).join(', ')}`);
 	for (const m of ref.marks) if (m.handOff > 0.5) misses.push(`${ref.size}: the hand is ${m.handOff.toFixed(1)}px off`);
 	for (const { size, marks } of rest) {
 		if (marks.length !== ref.marks.length) {
