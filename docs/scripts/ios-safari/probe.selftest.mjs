@@ -524,10 +524,12 @@ if (process.env.PROBE === 'present-fill-stage') {
 				await stage.evaluate(() => {
 					window.__refuse = false;
 				});
+				await call(stage, 'latticeFillStageWatch()');
 				await stage.bringToFront();
 				await stage.locator('body').click({ position: { x: 40, y: 40 } });
 				const st = await call(stage, 'latticeFillStageState(5000)');
 				taps.push(st.full ? 'a click filled it' : 'a click did not');
+				r.stageTapLog = await call(stage, 'latticeFillStageLog()');
 			}
 			r.taps = taps.join(', then ');
 			r.end = await call(stage, 'latticeFillStageState(2000)');
@@ -538,6 +540,8 @@ if (process.env.PROBE === 'present-fill-stage') {
 		const steps = await page.evaluate(`${FILL}\nlatticeFillChecks(${JSON.stringify(r)})`);
 		if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
 		if (arm === 'refused') steps.push({ name: 'the refused arm took the hint path', pass: !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
+		// The Stage watcher (run.mjs's evidence on the iPad) must see the tap, the request and its answer, or its silence there means nothing.
+		if (arm === 'refused') steps.push({ name: 'the Stage watcher sees the tap, the request and its answer', pass: /click~/.test(r.stageTapLog || '') && /RequestFullscreen\(active=/i.test(r.stageTapLog || '') && /resolved~|rejected:/.test(r.stageTapLog || ''), detail: r.stageTapLog || 'nothing' });
 		report(`iPad-Safari-width ${arm}`, 'present-fill-stage-probe.js', { ok: steps.every((x) => x.pass), error: steps.filter((x) => !x.pass).map((x) => x.name).join('; '), width: r.present?.width, steps });
 		await context.close();
 	}

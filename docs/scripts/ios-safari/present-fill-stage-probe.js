@@ -15,6 +15,7 @@
  *   latticeFillStageReady(ms)      the Stage's own script has run (`data-stage-ready`); what its browser says it can do
  *   latticeFillStageState(ms)      waits up to `ms` for full screen; reports full screen and whether the hint is up
  *   latticeFillStageTapAt()        where to tap: the middle of the Stage, away from the hint
+ *   latticeFillStageWatch() / latticeFillStageLog()  what the Stage receives of each tap, and each request's answer
  * latticeFillChecks(r)             the verdict, run in Node on the collected record (it touches no DOM)
  *
  * Every wait is for a state, with a bound (HARD RULE #32); no step judges a duration. Plain browser JS on purpose:
@@ -121,6 +122,48 @@ async function latticeFillStageState(ms = 0) {
 	return { full: !!h.fsEl(), hint: hint ? (hint.textContent || '').trim() || '(empty)' : '', visible: document.visibilityState };
 }
 
+/**
+ * What the Stage receives of the driver's taps, and what each full-screen request answers. Run 50313350413 tapped the
+ * Stage twice after the hint and never filled it, and its screenshot shows a text selection: iOS read the touches as long
+ * presses. This records, on the Stage, every touch, click and long-press callout with its time, and wraps the request so
+ * each call logs whether the page had user activation and how it ended (resolved, or the rejection's name and message).
+ */
+function latticeFillStageWatch() {
+	if (window.__fillWatch) return true;
+	const w = (window.__fillWatch = { t0: performance.now(), events: [] });
+	const at = () => Math.round(performance.now() - w.t0);
+	const push = (x) => w.events.length < 60 && w.events.push(`${x}~${at()}`);
+	for (const type of ['touchstart', 'touchend', 'touchcancel', 'click', 'contextmenu', 'fullscreenchange', 'webkitfullscreenchange', 'fullscreenerror', 'webkitfullscreenerror']) {
+		(type.includes('fullscreen') ? document : window).addEventListener(type, () => push(type), true);
+	}
+	document.addEventListener('selectionchange', () => {
+		const t = String(getSelection() || '').trim();
+		if (t) push(`select:${t.slice(0, 12)}`);
+	});
+	const root = document.documentElement;
+	for (const name of ['requestFullscreen', 'webkitRequestFullscreen']) {
+		const real = root[name];
+		if (typeof real !== 'function') continue;
+		root[name] = function (...a) {
+			push(`${name}(active=${navigator.userActivation ? navigator.userActivation.isActive : '?'})`);
+			let p;
+			try {
+				p = real.apply(this, a);
+			} catch (e) {
+				push(`threw:${e && e.name}`);
+				throw e;
+			}
+			if (p && p.then) p.then(() => push('resolved'), (e) => push(`rejected:${e && e.name}:${String((e && e.message) || '').slice(0, 60)}`));
+			return p;
+		};
+	}
+	return true;
+}
+
+function latticeFillStageLog() {
+	return (window.__fillWatch?.events || []).join(' ');
+}
+
 function latticeFillStageTapAt() {
 	return { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 3) };
 }
@@ -139,10 +182,10 @@ function latticeFillChecks(r) {
 		s('the Stage says its browser can fill the screen', r.stage?.can, r.stage ? `fullscreenEnabled ${r.stage.can}, unprefixed ${r.stage.unprefixed}` : ''),
 		s('the console offers Fill Stage', r.button?.state === 'can' && !r.button?.disabled, r.button ? `data-stage-fill=${r.button.state}` : ''),
 		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint || oneFromConsole || askFromConsole, `path: ${path}${oneFromConsole || askFromConsole ? ' (read from the console: the Stage was not reachable)' : ''}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}`),
-		s('the Stage ends full screen', r.end?.full, r.taps ? `taps: ${r.taps}` : 'no tap needed'),
+		s('the Stage ends full screen', r.end?.full, r.taps ? `taps: ${r.taps}${r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}` : 'no tap needed'),
 		s('the hint is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
 		s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : ''),
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillChecks });

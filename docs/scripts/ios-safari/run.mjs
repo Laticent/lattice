@@ -1752,6 +1752,7 @@ async function runPresentFillStageProbe(id) {
 			// Twice, as `press` does: the slow simulator can read the first touch as a long press, and the Stage stays armed
 			// for the second (§15.3). The element click after is a last resort: on iPadOS it carries no activation.
 			let st = r.afterPress;
+			await call('latticeFillStageWatch()');
 			for (let attempt = 1; attempt <= 2 && !st.full; attempt++) {
 				const at = await call('latticeFillStageTapAt()');
 				await touchTap(at.x, at.y);
@@ -1769,6 +1770,7 @@ async function runPresentFillStageProbe(id) {
 			}
 		}
 		r.taps = taps.join(', then ');
+		if (taps.length) r.stageTapLog = (await call('latticeFillStageLog()').catch(() => '')) || '';
 		r.end = await call('latticeFillStageState(2000)');
 		shot('stage-end');
 		await switchTo(consoleHandle);
