@@ -8,10 +8,12 @@ import { expect, gotoStudio, openChatAtWidth, setEditorContent, test } from './s
  * change card re-checked its rows against the deck, so the cost grew with every card in the thread.
  *
  * WHAT THIS MEASURES. The main thread's script time per keystroke (`Performance.getMetrics` ScriptDuration over 25
- * keys, CPU slowed 4x), on an empty chat and again after 30 turns that each carry a three-row change card: the store keeps 60
- * messages (`CHAT_CAP`), so 30 turns is the longest thread there is. The guard is the RATIO of the two, measured in one
- * run on one machine, so a slow runner moves both sides and the ratio stays put. Healthy: about 1x. With the defect
- * (main before #4287, measured): 5.9x and 9.5x in two runs, about 140 ms against 15 to 24 ms. The ceiling, 2x, sits clear of both.
+ * keys, CPU slowed 4x), on an empty chat and again after 30 turns that each carry a three-row change card. Each side is
+ * the MEDIAN of three passes, after one warm-up pass that is thrown away: the first pass on a fresh page runs cold code
+ * and read 1.2 to 2x high, which padded the ratio (the checker on #4313). The guard is the RATIO of the two, measured in
+ * one run on one machine, so a slow runner moves both sides and the ratio stays put. Measured warm (#4313): healthy
+ * 1.10 to 1.29x (1.12 to 1.15x with 4 cores busy); the defect (main before #4287) 9.6x and 9.7x, about 100 ms
+ * against 10 ms. The ceiling, 3x, sits clear of both.
  *
  * The model is MOCKED, not spent (HARD RULE #24). The count-based twin that runs on every PR is
  * `src/components/studio/studio.chat-typing-cost.test.tsx`; this is the real-surface check, in the nightly perf job.
@@ -21,7 +23,7 @@ import { expect, gotoStudio, openChatAtWidth, setEditorContent, test } from './s
  */
 
 const BREACH_TOKEN = `::perf-${'ceiling'}-breach::`;
-const CEILING = 2;
+const CEILING = 3;
 const TURNS = 30;
 const KEYS = 'the quick brown fox jumps';
 
@@ -60,7 +62,13 @@ test('a keystroke costs the same after 30 turns with change cards as on an empty
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send('Performance.enable');
 
-	const empty = await scriptPerKey(page, cdp);
+	/** The median of three passes: one slow pass (a garbage collection, a timer) does not move it. */
+	const median = async () => {
+		const xs = [await scriptPerKey(page, cdp), await scriptPerKey(page, cdp), await scriptPerKey(page, cdp)].sort((a, b) => a - b);
+		return xs[1];
+	};
+	await scriptPerKey(page, cdp); // warm-up: the first pass runs cold code
+	const empty = await median();
 	const box = page.getByRole('textbox', { name: 'Message Mastro' });
 	for (let turn = 0; turn < TURNS; turn++) {
 		await box.fill(`Message ${turn}: tighten slide two`);
@@ -68,9 +76,10 @@ test('a keystroke costs the same after 30 turns with change cards as on an empty
 		await expect(page.getByText(`Message ${turn}: tighten slide two`, { exact: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0, { timeout: 30_000 });
 	}
-	// The thread really carries the cards this is about.
-	expect(await page.getByRole('button', { name: /^Apply/ }).count()).toBeGreaterThanOrEqual(TURNS / 2);
-	const long = await scriptPerKey(page, cdp);
+	// The thread really carries the cards this is about: one card per turn, every one on screen (the thread on screen is
+	// not capped; `CHAT_CAP` caps only what is saved). A lighter thread would make the long side cheap and the guard green.
+	await expect(page.getByRole('button', { name: 'Apply all', exact: true })).toHaveCount(TURNS);
+	const long = await median();
 	const ratio = long / empty;
 	console.log(`chat typing: ${empty.toFixed(1)} ms/key empty, ${long.toFixed(1)} ms/key after ${TURNS} card turns, ${ratio.toFixed(2)}x`);
 	expect(ratio, `${BREACH_TOKEN} chat typing: a keystroke after ${TURNS} card turns costs ${ratio.toFixed(2)}x an empty chat's (${long.toFixed(1)} vs ${empty.toFixed(1)} ms of script), past the ${CEILING}x ceiling — earlier replies re-render on every key again`).toBeLessThan(CEILING);
