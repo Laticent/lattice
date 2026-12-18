@@ -210,6 +210,16 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     assert.deepEqual(unit.pieces, ['Pipeline by region', 'Bookings']);
   });
 
+  it('cuts heading parts as the engine does when the deck opens with a byte-order mark (#4071, P3)', () => {
+    const require = createRequire(import.meta.url);
+    const { createEngine } = require('../../../lib/engine/index.js');
+    for (const pre of ['', '\uFEFF', '\uFEFF\uFEFF']) {
+      const text = `${pre}---\nsplit: rule\n---\n\n# A\n\n## B\n`;
+      const engine = (createEngine().render(text, 'lattice').html.match(/<section\b/g) || []).length;
+      assert.equal(openDeck(text).units.reduce((n, u) => n + u.parts.length, 0), engine, JSON.stringify(pre));
+    }
+  });
+
   it('reads settings as the engine does: a bare <!-- hide --> hides nothing, and two records on one line apply nothing', () => {
     const bare = openDeck('# A\n\n---\n\n<!-- hide -->\n\n# B\n').outline();
     assert.deepEqual(

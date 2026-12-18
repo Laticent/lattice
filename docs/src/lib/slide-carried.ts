@@ -11,7 +11,7 @@
 
 import { boundaryParser } from '../../../lib/core/boundary-parser.mjs';
 import { headingPartStarts } from '../../../lib/core/placed-picture.mjs';
-import { resolveSplitMode } from '../../../lib/core/resolve-split.mjs';
+import { resolveSourceSplitMode } from '../../../lib/core/resolve-split.mjs';
 import { slidesCarried } from '../../../lib/core/slide-carried.mjs';
 import { slideRanges } from './deck-lint';
 import { deckPlacingClasses } from './deck-placing-classes';
@@ -24,7 +24,7 @@ export type SlidePlacing = { classes: string[]; backgroundImage: boolean; parts?
 
 /** Where each heading part of one unit starts, in the unit's text: `[0]` when the deck splits on `---` alone. */
 export function unitPartStarts(source: string, unit: string): number[] {
-	return resolveSplitMode(String(source ?? '')) === 'headings' ? headingPartStarts(unit, boundaryParser) : [0];
+	return resolveSourceSplitMode(String(source ?? '')) === 'headings' ? headingPartStarts(unit, boundaryParser) : [0];
 }
 
 /**
