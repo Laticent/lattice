@@ -5,7 +5,7 @@ recorded: 2026-12-18
 area: infra
 severity: low
 swimlane: engineering/workflow/merging.md §Merging
-deferred: blocked — waits on the owner's choice, asked on #4108 on 2026-12-12 and not yet answered
+deferred: off-path — the owner chose on 2026-12-18 (event a062120f-1c6d-4772-9296-4818dddedd8b, "A: merge context + reader"); a build session owns it
 source: https://github.com/Laticent/lattice/pull/4108
 ---
 
@@ -19,7 +19,11 @@ why now   — Rule 7 in `merging.md`: a typed message that opens with a stop and
             stops since, but neither covers a clear stop word in a message about something else.
 where     — `tools/cabina/core/approval.mjs` (`revocations`) and `tools/cabina/core/words.mjs`, rebuilt into
             `.claude/hooks/owner-merge-gate.mjs`; rule 7 of `engineering/workflow/merging.md`.
-done when — the owner picks a rule, and the gate, rule 7 and the gate's tests follow it; or the owner keeps
-            today's rule and this note is deleted.
+decision  — owner, 2026-12-18, via the command center (event a062120f-1c6d-4772-9296-4818dddedd8b): "A: merge
+            context + reader". A typed stop that names no PR counts only in a merge context. A bare stop typed
+            anywhere else goes to the #4237 reader: STOP at any confidence holds every merge, TALK at 0.9 or
+            more holds nothing, and anything else asks the owner.
+done when — the gate, rule 7 and the gate's tests follow that rule. The tests prove the 59-message false-stop
+            count and that a bare "stop!" still holds, with the reader stubbed (no paid model call, #24).
 evidence  — the 59-message count re-run on the owner's recent messages, before and after.
 verify    — one `checker`, because the change is in the merge gate.
