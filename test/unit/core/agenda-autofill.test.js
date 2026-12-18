@@ -176,22 +176,16 @@ test('the lint plan and the kernel agree on every empty agenda and the section c
   }
 });
 
-test('a `divider light` opens no section in the fill, the lint, the numbered dividers and Present alike (deck facts §8 q2)', async () => {
-  // One answer in every reader (lib/core/section-boundary.mjs). Before it, Present skipped a light divider while the
-  // agenda, its lint and the stamps counted it: "Two" was item 3 of the agenda and section 03 on its slide, but the
-  // second group of Present's rail. Moving the agenda alone made it worse (the #4141 checker), so all four move together.
-  const slides = [slide('agenda', '## Agenda.'), slide('divider numbered', '# One'), '## Body one', slide('divider light numbered', '# A closer look'), '## Body two', slide('divider numbered', '# Two'), '## Body three'];
-  const src = deck(...slides);
+test('a `divider light` counts as a section in the fill, the lint and the numbered dividers alike (the #4141 checker)', () => {
+  // The agenda's items must agree with the section numbers the numbered dividers stamp (lib/core/section-index.js), and
+  // both count a light divider. Skipping it in the fill alone made "Two" item 2 of the agenda but section 03 on its slide.
+  const src = deck(slide('agenda', '## Agenda.'), slide('divider numbered', '# One'), slide('divider light numbered', '# A pause'), slide('divider numbered', '# Two'));
   const plan = autoAgendaPlan(src);
   assert.equal(plan.length, 1);
-  assert.deepEqual(plan[0].items, ['One', 'Two'], 'the agenda lists the two sections, not the light waypoint');
-  assert.equal(agendaLintPlan(src)[0].sections, 2, 'the lint counts what the fill counts');
+  assert.deepEqual(plan[0].items, ['One', 'A pause', 'Two']);
+  assert.equal(agendaLintPlan(src)[0].sections, 3);
   const { html } = createEngine().render(src, 'indaco');
-  const stamps = [...html.matchAll(/<h1[^>]*data-lat-section="(\d+)"[^>]*>([^<]*)/g)].map((m) => [m[2], m[1]]);
-  assert.deepEqual(stamps, [['One', '01'], ['Two', '02']], 'the light divider takes no number and does not advance the series');
-  const { sectionsFromSlides } = await import('../../../docs/src/components/studio/present-sections.ts');
-  const present = sectionsFromSlides(slides).map((s) => [s.name, s.count]);
-  assert.deepEqual(present, [['', 1], ['One', 4], ['Two', 2]], "Present's rail: a cover run, then the same two sections");
+  assert.deepEqual([...html.matchAll(/data-lat-section="(\d+)"/g)].map((m) => m[1]), ['01', '02', '03']);
 });
 
 // ── The deck `agenda:` register (lib/core/resolve-agenda.js) ─────────────────────────────────────

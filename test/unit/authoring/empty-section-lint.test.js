@@ -16,16 +16,11 @@ const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')
 const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 test('a divider straight after a divider warns, on the second one', () => {
-  const f = findEmptySections(deck('<!-- @meta{layout=divider, class=numbered} -->\n## One', '<!-- @meta{layout=divider} -->\n## Two', '## A slide\n\nBody.'));
+  const f = findEmptySections(deck('<!-- @meta{layout=divider, class=numbered} -->\n## One', '<!-- @meta{layout=divider, class=light} -->\n## Two', '## A slide\n\nBody.'));
   assert.equal(f.length, 1);
   assert.equal(f[0].slide, 2);
   assert.equal(f[0].rule, 'empty-section');
   assert.equal(f[0].severity, 'warning');
-});
-
-test('a `divider light` after a divider is that section\'s first slide, not an empty section (deck facts §8 q2)', () => {
-  assert.equal(findEmptySections(deck('<!-- @meta{layout=divider} -->\n## One', '<!-- @meta{layout=divider, class=light} -->\n## Zoom', '## A slide\n\nBody.')).length, 0);
-  assert.equal(findEmptySections(deck('<!-- @meta{layout=divider, class=light} -->\n## Zoom', '<!-- @meta{layout=divider} -->\n## One', '## A slide\n\nBody.')).length, 0);
 });
 
 test('a slide between the two dividers clears it', () => {

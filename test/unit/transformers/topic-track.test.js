@@ -51,12 +51,12 @@ test('a divider resets the section, so a track never leaks across one', () => {
   assert.ok(!t[2].some((i) => i.name === 'Alpha'), 'section two must not list section one');
 });
 
-test('`divider light` does not reset — it opens no section, as the progress rail counts (deck facts §8 q2)', () => {
+test('`divider light` resets too — matching how the progress rail counts sections', () => {
   const deck = S('divider', '<h2>One</h2>') + topic('Alpha') + topic('Beta') +
                S('divider light', '<h2>Sub</h2>') + topic('Gamma') + topic('Delta');
   const t = tracks(tt.applyToHtml(deck));
-  const all = ['Alpha', 'Beta', 'Gamma', 'Delta'];
-  assert.deepEqual(t.map((x) => x.map((i) => i.name)), [all, all, all, all]);
+  assert.deepEqual(t.map((x) => x.map((i) => i.name)),
+    [['Alpha', 'Beta'], ['Alpha', 'Beta'], ['Gamma', 'Delta'], ['Gamma', 'Delta']]);
 });
 
 test('idempotent — a second pass appends no second track', () => {
@@ -539,10 +539,8 @@ test('and both arms read every one of those shapes the same way', () => {
 test('topic-track: a topic with no eyebrow names its section; an authored eyebrow is kept', () => {
   const { JSDOM } = require('jsdom');
   const sec = (c, i) => `<section class="${c}" data-lattice-slide="x">${i}</section>`;
-  // The light divider opens no section: it neither advances the number nor renames it.
   const html = sec('divider', '<h2>Market</h2>') + sec('content', '<h2>x</h2>')
-    + sec('divider', '<h2>Unit economics</h2>')
-    + sec('divider light', '<h2>A closer look</h2>')
+    + sec('divider light', '<h2>Unit economics</h2>')
     + sec('topic', '<h2>Cost to win</h2><p>Claim</p>')
     + sec('topic', '<p><code>Mine</code></p><h2>LTV</h2>')
     + sec('topic fact', '<h2>Payback</h2>');

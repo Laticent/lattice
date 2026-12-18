@@ -702,9 +702,8 @@ from the table above, and why:
   the agenda fill and its lint. Skipping it there alone made the agenda disagree with the numbered dividers, which
   `lib/core/section-index.js` stamps counting every divider: "Two" read as item 2 in the agenda and 03 on its slide.
   Making all of them skip it changes rendered bytes, which §8 question 8 approved this design on the premise of not
-  doing, so it waited for its own decision (the follow-up `4141-p2-divider-light-sections`); the facts' own fold reads
-  answer A. The owner took it on 2026-12-18 (#4063, event 217c03d1): every section reader now asks one rule,
-  `lib/core/section-boundary.mjs`, and a light divider opens no section in any of them. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
+  doing, so it waits for its own decision (`followups.d/4141-p2-divider-light-sections.md`); the facts' own fold reads
+  answer A. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
   `class:` reaches the facts as the engine stamps it (`deckClassTokensFromFrontMatter`); `slide.component` is
   `unrecognized` only when the resolved words name no component; the lockfile check refuses a moved `since`, a
   retirement outside a new version and a `use` that names nothing; a watcher that throws stops no other watcher and no

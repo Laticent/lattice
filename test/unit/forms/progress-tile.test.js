@@ -166,17 +166,14 @@ describe('progress Tile — applyToHtml (HTML-string path)', () => {
   test('a divider composes its own MARKER, lit on the section it opens — never the chrome rail', () => {
     // A divider is a sovereign Frame and hosts no chrome Cell (frame-identity-agrees.test.js); its
     // marker is frame content that teaches the footer rail, the count in figures and the same marks.
-    // A `divider light` opens no section (deck facts §8 q2): it counts toward no total and carries no marker.
     const html = deckHtml([
       sec(`divider ${ON}`, '<h2>One</h2>'), sec(`content form ${ON}`),
-      sec(`divider ${ON}`, '<h2>Two</h2>'), sec(`content form ${ON}`),
-      sec(`divider light ${ON}`, '<h2>A closer look</h2>'), sec(`content form ${ON}`),
+      sec(`divider light ${ON}`, '<h2>Two</h2>'), sec(`content form ${ON}`),
       sec(`divider numbered ${ON}`, '<h2>Three</h2>'),
     ]);
     for (const [arm, root] of [['string', doc(progress.applyToHtml(html))], ['DOM', (() => { const d = doc(html); progress.applyToDom(d); return d; })()]]) {
       assert.equal(root.querySelector('section.divider .tile-progress'), null, `${arm} arm: no chrome rail on a divider`);
-      assert.equal(root.querySelector('section.divider.light .divider-marker'), null, `${arm} arm: no marker on a light divider`);
-      const markers = [...root.querySelectorAll('section.divider:not(.light)')].map((s) => s.firstElementChild);
+      const markers = [...root.querySelectorAll('section.divider')].map((s) => s.firstElementChild);
       assert.deepEqual(markers.map((m) => m.className), ['divider-marker', 'divider-marker', 'divider-marker'], `${arm} arm: the marker leads each divider`);
       assert.deepEqual(markers.map((m) => m.querySelector('.divider-marker-count').textContent), ['1/3', '2/3', '3/3']);
       assert.deepEqual(markers.map((m) => [...m.querySelectorAll('.dot')].findIndex((x) => x.classList.contains('on'))), [0, 1, 2]);

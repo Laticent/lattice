@@ -1697,7 +1697,7 @@ follow-up.
 ## The section rail — `progress-track:`
 
 The section rail is the small row of marks that says which section of the deck a slide is in:
-one mark per section (each `divider` but `divider light`, a waypoint inside one), the current one lit. `progress-track:` places and styles it on ONE line, up
+one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
 to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
 by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress Track**).
 
@@ -1740,9 +1740,8 @@ the same tone cue the topic track uses for its current topic, so the two scales 
 `--accent` is not used because it merges into `--border` on onyx, concrete, a11y-base and
 a11y-achromatopsia (`topic.styles.css` § the lit item).
 
-**One section number.** Every divider that opens a section counts, and a `divider numbered` prints the
-same number the rail lights. A `divider light` opens none: it is a waypoint inside the section before
-it, so the rail, the agenda, the numbers and Present all skip it. `lattice lint` warns `empty-section` when a divider follows a
+**One section number.** Every divider counts, `light` included, and a `divider numbered` prints the
+same number the rail lights. `lattice lint` warns `empty-section` when a divider follows a
 divider directly, because the first section then holds no slide, its mark never lights, and the first
 rail a reader sees says `2/4`.
 

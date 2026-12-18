@@ -42,9 +42,9 @@ import { deckContextKey, SWAP_IN_PLACE, swapKindForSlide } from '../../../lib/co
 import {
 	alignmentFailure,
 	classifyDivergence,
+	deckSectionFor,
 	normalizeSection,
 	RESIDUAL_NEUTRALIZERS,
-	sectionCountAmbiguous,
 	sectionOpenCount,
 	sectionSpansOf,
 	sectionsOf,
@@ -751,7 +751,7 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 		fact: 'ambiguous divider count',
 		why: 'a `_class: divider` inside code makes the raw and code-stripped counts disagree, so a supplied section could paint the wrong rail',
 		probes: [],
-		test: (deck) => (recordHasWord(deck, 'divider') || /<!--[^>]*\b_?class\s*:[^>]*\bdivider\b/.test(deck)) && sectionCountAmbiguous(deck),
+		test: (deck) => (recordHasWord(deck, 'divider') || /<!--[^>]*\b_?class\s*:[^>]*\bdivider\b/.test(deck)) && deckSectionFor(deck, 0) === undefined,
 	},
 	{
 		// An agenda with a heading and no list fills itself from EVERY divider in the deck, and a

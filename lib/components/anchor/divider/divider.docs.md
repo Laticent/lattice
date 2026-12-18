@@ -22,7 +22,7 @@ Marks the start of a major section. Use sparingly — every divider is a context
 ### Variant decision rule
 
 - **default (no modifier).** A standard mid-deck section start — dark canvas, one heading, no extra chrome.
-- **`numbered`.** The audience needs to know which section they are in — a long, multi-part deck where a running count belongs on the slide itself. Only a dark divider opens a section, so only it takes a number: `divider light` is a waypoint inside a section, opens none and prints no numeral, and the series skips it.
+- **`numbered`.** The audience needs to know which section they are in — a long, multi-part deck where a running count belongs on the slide itself. `divider` and `divider light` share one series, so mixing them does not restart it.
 - **`light`.** A narrower re-focus within a section rather than a full section start — sits between a dark divider and a run of content slides. Reserve the dark default for genuine section starts.
 - **`qr`.** The divider itself should carry a scannable link — a resource specific to the section it's opening.
 
