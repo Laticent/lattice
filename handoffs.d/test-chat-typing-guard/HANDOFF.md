@@ -9,7 +9,7 @@ tags: []
 line: studio-chat-input
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T16:05:07Z
+updated: 2026-12-18T16:06:42Z
 budget: 0 agent runs (Opus)
 goal: chat typing slowdown guarded nightly
 waits_on: none
