@@ -1238,6 +1238,7 @@ async function reloadStallReport(id) {
 			readyState: document.readyState,
 			controller: sw && sw.controller ? sw.controller.state : null,
 			nav: nav ? { type: nav.type, workerStart: Math.round(nav.workerStart), responseEnd: Math.round(nav.responseEnd), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) } : null,
+			// At 250 (the default buffer, full) "pending" is not proof: a request finished after the buffer filled has no entry.
 			resources: names.size,
 			pending: refs.filter((u) => u && !u.startsWith('blob:') && !u.startsWith('data:') && !names.has(u)).map((u) => u.replace(location.origin, '')).slice(0, 20),
 			slowest: performance.getEntriesByType('resource').sort((a, b) => b.duration - a.duration).slice(0, 6).map((e) => [e.name.replace(location.origin, ''), Math.round(e.startTime), Math.round(e.duration)]),

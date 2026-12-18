@@ -85,7 +85,12 @@ function latticePresentReceive(b64, i, n) {
 	const bin = atob(b64);
 	const part = new Uint8Array(bin.length);
 	for (let k = 0; k < bin.length; k++) part[k] = bin.charCodeAt(k);
-	if (i === 0) window.__latticePresentParts = [];
+	if (i === 0) {
+		window.__latticePresentParts = [];
+		// The page's resource-timing buffer holds 250 entries by default, and a Studio load fills it; a request finished after
+		// that gets no entry, so run.mjs's stall report would list it as pending. Room for the import and the reload's own.
+		performance.setResourceTimingBufferSize?.(5000);
+	}
 	window.__latticePresentParts[i] = part;
 	return { got: window.__latticePresentParts.filter(Boolean).length, of: n };
 }
