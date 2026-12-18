@@ -150,6 +150,14 @@ ring into its item's first word and the divider ring into the heading under "Sec
 - **The clamp.** Vetrina's `circle` and `bracket` clamp each side's outset to the room less a 2-unit
   gap (`sideOutsets`), so an edge stops short of the next word; the ring's orbit follows the
   clamped ring. Absent, nothing changes.
+- **A block, not half a word.** Clamping alone left the hero's box pressed against "Stroke
+  width" and its "3" touching the edge: a number and its label packed that tight leave no room
+  for a ring between them. So before the room is measured, `growToRoom` takes into a ring's or
+  box's target every word of the same item (its list item, cell, figure or quote; never another
+  item's) that sits closer than 14 slide px, repeatedly: the kpi box now encloses the number, its
+  label and its subtitle, the owner's "enclose the whole stat block". The agenda number, 25 px
+  from its item's words, keeps its own ring and stops short of them. The live target carries the
+  growth (`Grow`) on every path.
 - **A target holds its own words.** A bound scene's target was the union of its elements' boxes; a
   display number's glyphs reach past its element, so a ring clamped close to it cut the number.
   The target is now that union widened to the parts' own painted lines (`paintedBox`).

@@ -87,7 +87,8 @@ const MUTS = [
 	['stage', '\t\t(glyph as SVGElement).style.width = `${gw * h}px`;', '', 'the hand glyph does not scale with its box'],
 	['guide', '\tfor (const gap of [5 * unit, 20 * unit, 44 * unit]) {', '\tfor (const gap of [5, 20, 44]) {', 'the resting ladder is fixed px'],
 	['stage', '\tconst side = (r: number | undefined) => (r !== undefined && Number.isFinite(r) ? Math.max(0, Math.min(out, r - gap)) : out);', '\tconst side = (_r: number | undefined) => out;', 'a ring ignores the room the host gave it'],
-	['guide', '\t\tif (overlaps(o, box)) continue;\n\t\tconst oRight', '\t\tconst oRight', 'the ink room counts the target as its own neighbor'],
+	['guide', '\t\tif (overlaps(o, box)) continue;\n\t\tconst g = sideGaps(box, o, reach);', '\t\tconst g = sideGaps(box, o, reach);', 'the ink room counts the target as its own neighbor'],
+	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
 
 	// ── round three: the handle, the redundant-boundary rule, the piecewise matcher, the hand
 	['guide', "\tif (role === 'marker') return Math.min(box.width, box.height) >= MARKER_RING * slideW ? 'circle' : 'tap';", "\tif (role === 'marker') return 'tap';", 'every marker taps, however substantial'],

@@ -16,6 +16,7 @@ import {
 	focusContent,
 	focusUnit,
 	type GuideShape,
+	growToRoom,
 	guideAimFor,
 	guideCueFor,
 	guideCueIn,
@@ -2446,5 +2447,26 @@ describe('roomAround — a ring or box stops short of the next word', () => {
 		const corner = { left: 305, top: 160, width: 40, height: 20 }; // past the right edge AND below
 		expect(roomAround(box, [corner], 20)).toMatchObject({ bottom: 10, right: 5 });
 		expect(roomAround(box, [corner], 2)).toEqual({ top: Infinity, right: Infinity, bottom: Infinity, left: Infinity });
+	});
+});
+
+describe('growToRoom — a ring names the block, not half a word', () => {
+	// The owner, 2026-12-18: "make the box enclose the whole stat block, label included".
+	const card = document.createElement('li');
+	const num = document.createElement('span');
+	const label = document.createElement('span');
+	card.append(num, label);
+	const other = document.createElement('p');
+	const box = { left: 100, top: 100, width: 200, height: 60 };
+	it('takes in a word of the same item that is too close to stand off from, then the next', () => {
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		const subBox = { left: 140, top: 189, width: 80, height: 14 }; // 3px under the label
+		const grown = growToRoom(box, [labelBox, subBox], [label, label], card, 6, 40);
+		expect(grown).toEqual({ left: 100, top: 100, width: 200, height: 103 });
+	});
+	it('never takes in another item\'s words, and leaves a word with room alone', () => {
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [other], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 180, width: 120, height: 24 }], [label], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [label], null, 6, 40)).toEqual(box);
 	});
 });

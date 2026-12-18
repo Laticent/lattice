@@ -2031,24 +2031,78 @@ const overlapsAny = (b: Box, obstacles: readonly Box[]) => obstacles.some((o) =>
 export type InkRoom = { top: number; right: number; bottom: number; left: number };
 export function roomAround(box: Box, obstacles: readonly Box[], reach: number): InkRoom {
 	const room: InkRoom = { top: Infinity, right: Infinity, bottom: Infinity, left: Infinity };
-	const right = box.left + box.width;
-	const bottom = box.top + box.height;
 	for (const o of obstacles) {
 		if (overlaps(o, box)) continue;
-		const oRight = o.left + o.width;
-		const oBottom = o.top + o.height;
-		const across = o.left < right + reach && oRight > box.left - reach;
-		const along = o.top < bottom + reach && oBottom > box.top - reach;
-		if (across && o.top >= bottom) room.bottom = Math.min(room.bottom, o.top - bottom);
-		if (across && oBottom <= box.top) room.top = Math.min(room.top, box.top - oBottom);
-		if (along && o.left >= right) room.right = Math.min(room.right, o.left - right);
-		if (along && oRight <= box.left) room.left = Math.min(room.left, box.left - oRight);
+		const g = sideGaps(box, o, reach);
+		room.top = Math.min(room.top, g.top);
+		room.right = Math.min(room.right, g.right);
+		room.bottom = Math.min(room.bottom, g.bottom);
+		room.left = Math.min(room.left, g.left);
 	}
 	return room;
 }
 
+/** How far `o` lies beyond each side of `box`: Infinity on a side it is not beyond, or not within
+ *  `reach` of the box along that side. */
+function sideGaps(box: Box, o: Box, reach: number): InkRoom {
+	const right = box.left + box.width;
+	const bottom = box.top + box.height;
+	const oRight = o.left + o.width;
+	const oBottom = o.top + o.height;
+	const across = o.left < right + reach && oRight > box.left - reach;
+	const along = o.top < bottom + reach && oBottom > box.top - reach;
+	return {
+		top: across && oBottom <= box.top ? box.top - oBottom : Infinity,
+		right: along && o.left >= right ? o.left - right : Infinity,
+		bottom: across && o.top >= bottom ? o.top - bottom : Infinity,
+		left: along && oRight <= box.left ? box.left - oRight : Infinity,
+	};
+}
+
+const union = (a: Box, b: Box): Box => {
+	const l = Math.min(a.left, b.left);
+	const t = Math.min(a.top, b.top);
+	return { left: l, top: t, width: Math.max(a.left + a.width, b.left + b.width) - l, height: Math.max(a.top + a.height, b.top + b.height) - t };
+};
+
 /** `room` in coordinates scaled by `k` (a frame's scale into its parent). */
 const scaleRoom = (room: InkRoom, k: number): InkRoom => ({ top: room.top * k, right: room.right * k, bottom: room.bottom * k, left: room.left * k });
+
+/** How far a mark's target grew past the handle on each side (`growToRoom`), in the coordinates the
+ *  handle is measured in. All zero when it did not. */
+export type Grow = { top: number; right: number; bottom: number; left: number };
+const growOf = (grown: Box, box: Box): Grow => ({
+	top: box.top - grown.top,
+	right: grown.left + grown.width - (box.left + box.width),
+	bottom: grown.top + grown.height - (box.top + box.height),
+	left: box.left - grown.left,
+});
+/** `b` widened by `g`, scaled by `k`. */
+const grownBy = (b: Box, g: Grow | undefined, k = 1): Box =>
+	g ? { left: b.left - g.left * k, top: b.top - g.top * k, width: b.width + (g.left + g.right) * k, height: b.height + (g.top + g.bottom) * k } : b;
+
+/** The box a ring or box should draw around: `box`, taking in each word of the same item (`scope`)
+ *  that sits closer to it than `min` (too close to stand off from), repeatedly, so a number and
+ *  the label packed under it are named as one block. A word outside `scope` is never taken in. */
+export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box {
+	if (!scope) return box;
+	const mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));
+	let b = box;
+	for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
+		grew = false;
+		for (const o of mine) {
+			if (overlaps(o, b)) continue;
+			const g = sideGaps(b, o, reach);
+			if (Math.min(g.top, g.right, g.bottom, g.left) >= min) continue;
+			b = union(b, o);
+			grew = true;
+		}
+	}
+	return b;
+}
+
+/** The item a mark on `el` may grow to fill: its list item or card, never the whole slide. */
+const itemOf = (el: Element | null | undefined): Element | null => el?.closest('li, td, th, figure, blockquote') ?? null;
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2148,6 +2202,8 @@ export type GuideDecision = {
 	/** How far a ring or box may stand off the handle on each side before it would cross a word
 	 *  that is not the handle's own (`roomAround`), in `root`'s coordinates. */
 	room: InkRoom;
+	/** How far a ring or box's target grew past the handle to take in its item's close words. */
+	grow: Grow;
 	/** True when the stroke's own ending was occupied and `pointerAnchor` had to be asked. */
 	fellBack: boolean;
 };
@@ -2213,8 +2269,51 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied, room } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner);
-	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, fellBack: occupied };
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el));
+	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
+}
+
+/** Every painted word on the slide as line boxes, and every picture without words, with the
+ *  element that painted each one (`owners`, for `growToRoom`'s same-item test). */
+function paintedObstacles(root: Document | Element): { obstacles: Box[]; owners: Element[] } {
+	const obstacles: Box[] = [];
+	/** The element that painted each obstacle, for `growToRoom`'s same-item test. */
+	const owners: Element[] = [];
+	const add = (r: DOMRect | Box, owner: Element) => {
+		if (!(r.width > 0 && r.height > 0)) return;
+		obstacles.push(boxOf(r));
+		owners.push(owner);
+	};
+	paintedWords(root, add);
+	// A picture with no words is painted too: an image, or an SVG that carries no text (a logo
+	// mark, an icon). The block scan used to cover them through its element boxes; the word walk
+	// alone would let the hand rest on a logo (checker). A chart's SVG has text, so its words, not
+	// its whole frame, stay the obstacles.
+	for (const pic of root.querySelectorAll('img, svg')) {
+		if (pic.closest(UNPAINTED) || (pic.tagName.toLowerCase() === 'svg' && (pic.querySelector('text') || pic.parentElement?.closest('svg')))) continue;
+		add(pic.getBoundingClientRect(), pic);
+	}
+	return { obstacles, owners };
+}
+
+/** Every painted word's line boxes under `root`, each handed to `add` with the element that
+ *  painted it. A host that reports no line boxes (a layout-free DOM) falls back to the element's
+ *  own box, once per element, as the block scan did. */
+function paintedWords(root: Document | Element, add: (r: DOMRect, owner: Element) => void): void {
+	const doc = root.ownerDocument ?? (root as Document);
+	const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	const boxed = new Set<Element>();
+	for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+		const host = n.parentElement;
+		if (!n.data.trim() || !host || host.closest(UNPAINTED)) continue;
+		const range = doc.createRange();
+		range.selectNodeContents(n);
+		const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+		for (const r of lines) add(r, host);
+		if (lines.length || boxed.has(host)) continue;
+		boxed.add(host);
+		add(host.getBoundingClientRect(), host);
+	}
 }
 
 /**
@@ -2223,7 +2322,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
  * `marker` is a marker handle's box (its hand stands off on the outside), or null.
  * Shared by the text cue (`guideCueIn`) and a bound scene's ink (`sceneInkIn`).
  */
-export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom } {
+export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
 	// WHERE THE GESTURE WILL LEAVE THE HAND — asked, not re-derived. Geometry alone cannot know
 	// what ELSE is near: "past the block's right edge" is the slide margin on a full-width
 	// paragraph and the second column on a two-column layout. So one candidate from the stroke,
@@ -2238,34 +2337,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// `<div>`s that no block selector names, and the hand came to rest on "$1.8M" and "12,000":
 	// measured at a phone's 393px, 17 of 64 resting hands on the Guide test deck covered a chart
 	// label. One range per text node, so a label split across inline markup is still all its lines.
-	const obstacles: Box[] = [];
-	const doc = root.ownerDocument ?? (root as Document);
-	const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-	// A host that reports no line boxes (a layout-free DOM) falls back to the element's own box,
-	// once per element, as the block scan did.
-	const boxed = new Set<Element>();
-	for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
-		const host = n.parentElement;
-		if (!n.data.trim() || !host || host.closest(UNPAINTED)) continue;
-		const range = doc.createRange();
-		range.selectNodeContents(n);
-		const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-		if (lines.length) for (const r of lines) obstacles.push(boxOf(r));
-		else if (!boxed.has(host)) {
-			boxed.add(host);
-			const r = host.getBoundingClientRect();
-			if (r.width > 0 && r.height > 0) obstacles.push(boxOf(r));
-		}
-	}
-	// A picture with no words is painted too: an image, or an SVG that carries no text (a logo
-	// mark, an icon). The block scan used to cover them through its element boxes; the word walk
-	// alone would let the hand rest on a logo (checker). A chart's SVG has text, so its words, not
-	// its whole frame, stay the obstacles.
-	for (const pic of root.querySelectorAll('img, svg')) {
-		if (pic.closest(UNPAINTED) || (pic.tagName.toLowerCase() === 'svg' && (pic.querySelector('text') || pic.parentElement?.closest('svg')))) continue;
-		const r = pic.getBoundingClientRect();
-		if (r.width > 0 && r.height > 0) obstacles.push(boxOf(r));
-	}
+	const { obstacles, owners } = paintedObstacles(root);
 	// The full rect list, and the library picks the line its own stroke will use — it reads the
 	// FIRST for `underline` and the LAST for `wash`. This used to be sliced here to compensate for
 	// a library that read the last for both; the compensation lived on the wrong side of the
@@ -2275,6 +2347,14 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// lies that way: the bullet's own line, or the label under its rail disc. So the hand stands off
 	// on the far side, further into the margin the marker already lives in, which is where a
 	// presenter's hand goes and what keeps the cue and the cursor inside one fixation.
+	// A RING OR BOX NAMES A BLOCK, NOT HALF A WORD. Where a word of the same item sits too close to
+	// stand off from (a kpi number's label right under it), the mark takes that word in, and then the
+	// next, until it has room or runs out of the item: the owner's "enclose the whole stat block"
+	// (2026-12-18). Words of other items are never taken in; the room below stops short of them.
+	const original = keepOut;
+	const encloses = kind === 'circle' || kind === 'bracket';
+	const grown = encloses ? growToRoom(keepOut, obstacles, owners, scope, 14 * inner, 2 * pad) : keepOut;
+	keepOut = grown;
 	const natural =
 		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
@@ -2297,7 +2377,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// THE INK'S ROOM. A ring or box stands off its handle by the hand's clearance, and that used to
 	// cross whatever word sat next to the handle: the box on a kpi hero cut through the label under
 	// it (owner, 2026-12-18). The stage stops each side short of the nearest other word.
-	return { rest, occupied, room: roomAround(keepOut, obstacles, 2 * pad) };
+	return { rest, occupied, room: roomAround(keepOut, obstacles, 2 * pad), grow: growOf(keepOut, original) };
 }
 
 
@@ -2379,7 +2459,7 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 				try {
 					const geom = frameGeom(getFrame());
 					const b = geom && alive() ? innerBox() : null;
-					return b ? (asRect(innerRectToParent(b, geom as NonNullable<typeof geom>)) as DOMRect) : GONE;
+					return b ? (asRect(innerRectToParent(grownBy(b, cue.grow), geom as NonNullable<typeof geom>)) as DOMRect) : GONE;
 				} catch {
 					return GONE;
 				}
@@ -3084,7 +3164,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 			getBoundingClientRect(): DOMRect {
 				try {
 					const b = alive() ? liveBox() : null;
-					return b ? asRect(b) : GONE;
+					return b ? asRect(grownBy(b, cue.grow)) : GONE;
 				} catch {
 					return GONE;
 				}
@@ -3166,7 +3246,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const { rest, room } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner);
+	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el));
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);
@@ -3181,7 +3261,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 			getBoundingClientRect(): DOMRect {
 				try {
 					const b = alive() ? paintedBox(els) : null;
-					return b ? out(b) : GONE;
+					return b ? out(grownBy(b, grow)) : GONE;
 				} catch {
 					return GONE;
 				}
