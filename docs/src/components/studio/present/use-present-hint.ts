@@ -12,6 +12,11 @@ export const PRESENT_HINT_KEY = 'lattice-present-hint';
 export const HINT_DWELL_MS = 5000;
 /** The tip's fade out, matched to its `duration-500` class in PresentOverlay: long enough to read as leaving, not cut. */
 export const HINT_FADE_MS = 500;
+/** The fade-in's wait and length, matched to the tip's `[animation-delay:500ms]` and `duration-300` classes. */
+export const HINT_FADE_IN_MS = 500 + 300;
+/** When the tip starts to leave, from its mount: the fade-in, then the full 5 s fully visible (the card grader's
+ *  finding: counted from the mount, the fade-in ate 0.8 s of the reading time). */
+export const HINT_LEAVE_AT_MS = HINT_FADE_IN_MS + HINT_DWELL_MS;
 
 /**
  * The tip row's visibility: gone while it fades; in immersive, up only while the floating chrome is away (the tip
@@ -26,7 +31,7 @@ export function hintFadeClass(leaving: boolean, immersive: boolean, chromeHidden
  * Present's first-run gesture tip ("Swipe or use ← → to move · controls reveal as you go"): teach the bloom and the
  * gestures, then get out of the way.
  *
- * It fades in, stays `HINT_DWELL_MS` (5 s) once it is on screen, then fades out over `HINT_FADE_MS` and unmounts (owner,
+ * It fades in, stays fully visible for `HINT_DWELL_MS` (5 s), then fades out over `HINT_FADE_MS` and unmounts (owner,
  * 2026-12-18: "fade in so it gets noticed, fade out so it goes away quietly"). The fades are opacity only, so they stay
  * under Reduce Motion, where a dissolve is the motion iOS keeps; cutting them there made the tip vanish cold.
  *
@@ -87,7 +92,7 @@ export function usePresentHint(open: boolean): {
 	React.useEffect(() => stop, [stop]);
 	React.useEffect(() => {
 		if (!showHint || !visible || timers.current.length) return;
-		timers.current = [window.setTimeout(() => setHintLeaving(true), HINT_DWELL_MS), window.setTimeout(() => setShowHint(false), HINT_DWELL_MS + HINT_FADE_MS)];
+		timers.current = [window.setTimeout(() => setHintLeaving(true), HINT_LEAVE_AT_MS), window.setTimeout(() => setShowHint(false), HINT_LEAVE_AT_MS + HINT_FADE_MS)];
 	}, [showHint, visible]);
 	const dismissHint = React.useCallback(() => {
 		setShowHint(false);

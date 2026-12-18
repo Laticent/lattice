@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderNotices } from '@/test/notices';
 import { PresentOverlay } from './PresentOverlay';
-import { HINT_DWELL_MS, HINT_FADE_MS } from './present/use-present-hint';
+import { HINT_FADE_MS, HINT_LEAVE_AT_MS } from './present/use-present-hint';
 
 // The first-run gesture cue leaves on its own after a toast's dwell (owner, 2026-12-18),
 // but only the USER retires it for good (#1301 review): the X or a navigation writes the
@@ -36,10 +36,10 @@ describe('Present — the first-run gesture cue', () => {
 		expect(localStorage.getItem(KEY)).toBeNull();
 	});
 
-	it('fades out after its 5 s dwell, without marking itself seen', () => {
+	it('fades out after its fade-in and a full 5 s, without marking itself seen', () => {
 		vi.useFakeTimers();
 		open();
-		act(() => vi.advanceTimersByTime(HINT_DWELL_MS - 1));
+		act(() => vi.advanceTimersByTime(HINT_LEAVE_AT_MS - 1));
 		expect(cue()).toBeInTheDocument();
 		act(() => vi.advanceTimersByTime(1));
 		// Fading: still in the tree for the fade, marked as leaving.

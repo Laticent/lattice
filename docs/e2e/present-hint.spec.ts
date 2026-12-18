@@ -1,11 +1,11 @@
-import { HINT_DWELL_MS, HINT_FADE_MS } from '../src/components/studio/present/use-present-hint';
+import { HINT_FADE_MS, HINT_LEAVE_AT_MS } from '../src/components/studio/present/use-present-hint';
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // PRESENT'S FIRST-RUN GESTURE CUE leaves on its own and stays out of tests (owner, 2026-12-18: "this … swipe pill
 // should disappear after a few seconds and like toast we should be able to disable it during testing").
-//   · It fades in, stays HINT_DWELL_MS (5 s, reading time) once on screen, fades out, and leaves on the first navigation.
+//   · It fades in, stays 5 s fully visible (reading time; HINT_LEAVE_AT_MS counts the fade-in too), fades out, and leaves on the first navigation.
 //   · It obeys the toast switch (lib/notify.ts `noticesRecorded`): under the suite's storage pin it never draws.
 // The unit file (present-hint.test.tsx) pins the seen flag; this pins the real overlay in a real browser.
 // Failing arm (desktop, run 2026-12-18 against main's PresentOverlay): the dwell test fails (the cue waits for its X)
@@ -58,7 +58,7 @@ test.describe('with notices drawn', () => {
 		const slide = page.locator('[aria-label="Presented slide"]').first();
 		const before = await slide.boundingBox();
 		// The cue's timers started on the commit that drew it, at most `frames` frames ago.
-		await page.clock.runFor(HINT_DWELL_MS - 200 - frames * FRAME_MS);
+		await page.clock.runFor(HINT_LEAVE_AT_MS - 200 - frames * FRAME_MS);
 		await expect(tip(page), 'still up short of the dwell').toBeVisible();
 		// Past the dwell and its fade. React commits the unmount on a task the fake clock does not own, so step
 		// frames until it lands, a few at most.
@@ -136,7 +136,7 @@ test.describe('immersive, with notices drawn', () => {
 		const hid = await stepFramesUntil(page, shown, 400, 4);
 		expect(hid, 'the tip appeared once the chrome hid').toBeLessThan(400);
 		await page.screenshot({ path: test.info().outputPath('present-hint-immersive.png') });
-		await page.clock.runFor(HINT_DWELL_MS - 500);
+		await page.clock.runFor(HINT_LEAVE_AT_MS - 500);
 		expect(await shown(), 'still up 0.5 s short of a full dwell after it appeared').toBe(true);
 		await page.clock.runFor(1000);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
@@ -180,7 +180,7 @@ for (const reduced of [false, true]) {
 			await presentButton(page).click();
 			await expect(tip(page)).toBeVisible();
 			// The dwell plus the fade, on the real clock: wait for the signal (unmounted), not a duration.
-			await expect(tip(page)).toHaveCount(0, { timeout: HINT_DWELL_MS + HINT_FADE_MS + 5000 });
+			await expect(tip(page)).toHaveCount(0, { timeout: HINT_LEAVE_AT_MS + HINT_FADE_MS + 5000 });
 			const fades = await page.evaluate(() => (window as unknown as { __tipFades: unknown }).__tipFades) as { into: { kind: string; ms: number }[]; out: { kind: string; ms: number }[] };
 			expect(fades.into, 'an opacity fade-in as the tip appears').toContainEqual({ kind: 'CSSAnimation', ms: 300 });
 			expect(fades.out, 'an opacity fade-out as the tip leaves').toContainEqual({ kind: 'CSSTransition', ms: HINT_FADE_MS });
