@@ -2670,9 +2670,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	//
 	// Off while notices are recorded (every unit test and e2e spec, lib/notify.ts `noticesRecorded`), so it never
 	// floats over a test's next click; a test about the cue opts back in the way a toast test does.
+	//
+	// The band it stands in (`bandCls`) is held for the rest of the open, not just while the pill is up: released, it
+	// let the slide jump 24 px at 390 px the moment the pill left (measured 2026-12-18). The coach pill's band is keyed
+	// on its session for the same reason.
 	const [hintLeaving, setHintLeaving] = React.useState(false);
+	const [hintBand, setHintBand] = React.useState(false);
 	React.useEffect(() => {
 		setHintLeaving(false);
+		setHintBand(false);
 		if (!open) { setShowHint(false); return; }
 		if (noticesRecorded()) return;
 		// Default to "seen" so a broken/blocked localStorage never nags (the init IS the
@@ -2681,6 +2687,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		try { seen = !!window.localStorage.getItem('lattice-present-hint'); } catch {}
 		if (seen) return;
 		setShowHint(true);
+		setHintBand(true);
 		const fade = window.setTimeout(() => setHintLeaving(true), ACTION_DURATION);
 		const gone = window.setTimeout(() => setShowHint(false), ACTION_DURATION + HINT_FADE_MS);
 		return () => { window.clearTimeout(fade); window.clearTimeout(gone); };
@@ -2897,7 +2904,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// 76px pills against a 48px clearance) — the one thing this layout promises never
 	// happens. The coach pill is clamped to two lines to make its ceiling knowable;
 	// `--present-band` and that clamp are set together, so neither can drift alone.
-	const bandCls = coachPillUp ? 'pb-[4.75rem]' : showHint ? 'pb-14' : 'pb-4 sm:pb-5';
+	const bandCls = coachPillUp ? 'pb-[4.75rem]' : hintBand ? 'pb-14' : 'pb-4 sm:pb-5';
 	// ── THE SPEAKER NOTES, BUILT ONCE, PLACED TWICE ─────────────────────────────
 	//
 	// A note is the presenter's and reaches no other surface (narration-resolve.ts), so the

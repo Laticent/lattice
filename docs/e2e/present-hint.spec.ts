@@ -50,6 +50,8 @@ test.describe('with notices drawn', () => {
 		expect(frames, 'the cue appeared').toBeLessThan(600);
 		await expect(tip(page)).toBeVisible();
 		await page.screenshot({ path: testInfo.outputPath('present-hint-shown.png') });
+		const slide = page.locator('[aria-label="Presented slide"]').first();
+		const before = await slide.boundingBox();
 		// The cue's timers started on the commit that drew it, at most `frames` frames ago.
 		await page.clock.runFor(ACTION_DURATION - 200 - frames * FRAME_MS);
 		await expect(tip(page), 'still up short of the dwell').toBeVisible();
@@ -58,6 +60,8 @@ test.describe('with notices drawn', () => {
 		await page.clock.runFor(500);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
 		expect(after, 'gone after the dwell and its 300 ms fade').toBeLessThan(30);
+		// Its band stays for the rest of the open, so the slide does not jump when it leaves (it moved 24 px at 390).
+		expect(await slide.boundingBox(), 'the slide holds still as the cue leaves').toEqual(before);
 		// A timeout hides it; it does not mark it seen (only the X or a navigation does).
 		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBeNull();
 	});
