@@ -1,5 +1,5 @@
 import { FRAME_MS, pauseFrames, stepFrame } from './frame-clock';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, openPresentWithGuide, test } from './studio-fixture';
 
 // THE GUIDE'S MARKS IN PROPORTION, on the Studio's own Present (owner, 2026-12-18: "Size of the
 // slide and the resolution of the screen should not matter";
@@ -51,13 +51,7 @@ type Mark = { kind: string; box: number[]; stroke: number; handOff: number };
 async function marksAt(page: import('@playwright/test').Page, width: number, height: number): Promise<Mark[]> {
 	await page.setViewportSize({ width, height });
 	await page.clock.install();
-	await gotoStudio(page);
-	await setEditorContent(page, DECK);
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
-	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
+	const dialog = await openPresentWithGuide(page, DECK);
 	// Present opens where the editor is, which `setEditorContent` leaves on the LAST slide.
 	await dialog.getByRole('button', { name: 'Go to slide 1' }).click();
 	await expect(dialog.getByText('1 / 2')).toBeVisible();
