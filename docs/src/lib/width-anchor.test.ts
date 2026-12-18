@@ -23,6 +23,7 @@ class FakePane {
 		Object.defineProperty(this.scroller, 'clientHeight', { get: () => this.height });
 		Object.defineProperty(this.scroller, 'clientTop', { get: () => 0 });
 		Object.defineProperty(this.scroller, 'scrollTop', {
+			configurable: true,
 			get: () => this.scrollTop,
 			set: (v: number) => {
 				this.scrollTop = Math.max(0, v);
@@ -150,6 +151,48 @@ describe('holdAcrossWidth', () => {
 		p.width = 600;
 		resized();
 		expect(p.scrollTop).toBe(elsewhere);
+		hold.stop();
+	});
+	it('keeps a reveal the app made, when a width change lands in the same frame', () => {
+		const p = new FakePane(30);
+		p.scrollTop = p.unitTop(5);
+		let focused = 5;
+		const hold = holdAcrossWidth(p.scroller, () => p.content, () => pickAnchor(p.scroller, p.units, p.units[focused], null));
+		// Reveal first, then a panel docks (the order Slide settings takes): the reveal is taken at once.
+		focused = 12;
+		p.scrollTop = p.unitTop(12) - 8;
+		hold.moved();
+		p.width = 500;
+		resized();
+		expect(p.top(p.units[12])).toBeCloseTo(8, 0);
+		// The panel docks first, then the reveal, both before the observer: the observer takes the reveal.
+		focused = 20;
+		p.width = 420;
+		p.scrollTop = p.unitTop(20) - 8;
+		hold.moved();
+		resized();
+		expect(p.top(p.units[20])).toBeCloseTo(8, 0);
+		hold.stop();
+	});
+	it('tries a hold the pane could not reach again when the content grows at the same width', () => {
+		const p = new FakePane(4);
+		p.height = 600;
+		p.scrollTop = p.unitTop(4) - 600; // the end: unit 3 at 300
+		const hold = holdAcrossWidth(p.scroller, () => p.content, () => pickAnchor(p.scroller, p.units, p.units[3], null));
+		const max = { v: 600 };
+		Object.defineProperty(p.scroller, 'scrollTop', {
+			get: () => p.scrollTop,
+			set: (v: number) => {
+				p.scrollTop = Math.min(Math.max(0, v), max.v);
+			},
+		});
+		p.width = 900; // units shrink to 200: unit 3 would need scrollTop 300, past the end (800 - 600)
+		max.v = 200;
+		resized();
+		expect(p.top(p.units[3])).toBeCloseTo(400, 0);
+		max.v = 1000; // the end room grows a frame later, at the same width
+		resized();
+		expect(p.top(p.units[3])).toBeCloseTo(300, 0);
 		hold.stop();
 	});
 });

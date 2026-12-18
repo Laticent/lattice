@@ -467,6 +467,20 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
 
+## WebKit scrolls a ProseMirror pane to the page's old selection on `view.focus()`
+
+- **Symptom:** on WebKit only, picking slide 41 of 60 on the Studio's rail left Compose on slides 59 and 60; the
+  preview and the rail said 41. The reveal had framed slide 41, then the pane jumped to the end of the deck.
+- **Cause:** ProseMirror's `view.focus()` focuses the editor first and writes its own selection to the page after.
+  WebKit, on that focus, scrolls the scroller to the selection the page still holds (here the deck's end), even with
+  `preventScroll: true`. Chromium and Gecko leave the scroll alone. Measured with a `scrollTop` setter trace on
+  webkit-tablet, 2026-12-18: the reveal set 15113, the focus moved it to 22102.
+- **Fix:** `focusInPlace` in `ComposeView.tsx` puts the pane's `scrollTop` back after the focus, on every path that
+  frames a slide and then focuses (the reveal, the mount). Guard: `docs/e2e/compose-width-anchor.spec.ts` on
+  `webkit-tablet` picks slide 41 first.
+- **Removable when:** WebKit honors `preventScroll` on a contenteditable whose page selection is elsewhere, or
+  ProseMirror writes the selection before it focuses.
+
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
@@ -487,17 +501,3 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
-
-## WebKit scrolls a ProseMirror pane to the page's old selection on `view.focus()`
-
-- **Symptom:** on WebKit only, picking slide 41 of 60 on the Studio's rail left Compose on slides 59 and 60; the
-  preview and the rail said 41. The reveal had framed slide 41, then the pane jumped to the end of the deck.
-- **Cause:** ProseMirror's `view.focus()` focuses the editor first and writes its own selection to the page after.
-  WebKit, on that focus, scrolls the scroller to the selection the page still holds (here the deck's end), even with
-  `preventScroll: true`. Chromium and Gecko leave the scroll alone. Measured with a `scrollTop` setter trace on
-  webkit-tablet, 2026-12-18: the reveal set 15113, the focus moved it to 22102.
-- **Fix:** `focusInPlace` in `ComposeView.tsx` puts the pane's `scrollTop` back after the focus, on every path that
-  frames a slide and then focuses (the reveal, the mount). Guard: `docs/e2e/compose-width-anchor.spec.ts` on
-  `webkit-tablet` picks slide 41 first.
-- **Removable when:** WebKit honors `preventScroll` on a contenteditable whose page selection is elsewhere, or
-  ProseMirror writes the selection before it focuses.

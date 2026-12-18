@@ -168,4 +168,31 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		await dragDivider(page, 200);
 		expectHeld(await stopSampling(page), before, 'tablet divider drag');
 	});
+
+	test(`${tag} a reveal that lands with a width change keeps the revealed slide, not the old place`, async ({ page }) => {
+		// A slide's Slide settings button frames that slide AND docks the Inspector, which narrows the pane, in one go. The
+		// anchor taken before the reveal must not pull the pane back to where it was (maker-checker on this change: slide 12
+		// went to 8px, then back to 254px).
+		await openDeck(page, 60);
+		await pick(page, 9);
+		const slide = page.locator('#studio-pane-editor .cs-host .ProseMirror > .cs-slide').nth(11);
+		await slide.locator('p').first().click();
+		await expect(slide).toHaveClass(/cs-slide-active/);
+		const width = await page.evaluate(() => (document.querySelector('#studio-pane-editor .cs-host') as HTMLElement).clientWidth);
+		expect(await slideTop(page, 11), 'slide 12 starts lower in the pane').toBeGreaterThan(60);
+		await slide.getByRole('button', { name: 'Slide settings' }).first().click();
+		await expect.poll(() => page.evaluate(() => (document.querySelector('#studio-pane-editor .cs-host') as HTMLElement).clientWidth), { message: 'the docked panel narrows the pane' }).toBeLessThan(width);
+		let last = Number.NaN;
+		await expect
+			.poll(
+				async () => {
+					const now = Math.round(await slideTop(page, 11));
+					const still = now === last;
+					last = now;
+					return still && now >= 0 ? now : Number.NaN;
+				},
+				{ message: 'slide 12 settles framed at the pane top' },
+			)
+			.toBeLessThan(40);
+	});
 }
