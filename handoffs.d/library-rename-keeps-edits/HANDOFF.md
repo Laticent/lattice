@@ -9,7 +9,7 @@ tags: []
 line: library-rename-keeps-edits
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T14:11:49Z
+updated: 2026-12-18T15:23:51Z
 budget: 1 checker + 1 card grader (Opus)
 goal: Use new name in decks keeps edits made during its checkpoint wait
 waits_on: none (reports to 🗄️ Storage Desk, session_015KSkL6hnZ7mxGrfVp9WgXg)
