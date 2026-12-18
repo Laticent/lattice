@@ -443,6 +443,17 @@ export function historyTally(histories, scope = 'open and merged in 2 days') {
 const historyText = (h) =>
   h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'}` : ''}` : '';
 
+/**
+ * The tally under an unasked /confidence (none when PRs are named): the open PRs' histories, and the merged PRs' when they were
+ * read (snap.mergedHistory is null when they could not be, so the line says it covers open PRs only).
+ */
+function confidenceTally(snap, open, want) {
+  if (want.length) return []; // a named PR gets its row, not the tally
+  const merged = snap.mergedHistory || [];
+  const tally = historyTally([...open.map((r) => r.pr.history), ...merged], snap.mergedHistory ? 'open and merged in 2 days' : 'open only');
+  return tally ? [tally] : [];
+}
+
 export function confidence(snap, args = []) {
   const want = prArgs(args);
   const open = cardsOf(snap).filter((r) => r.pr.state === 'open' && (!want.length || want.includes(r.n)));
@@ -468,12 +479,7 @@ export function confidence(snap, args = []) {
   const rest = open.filter((r) => !rows.includes(r)).map((r) => `#${r.n}`);
   if (rest.length) out.push(`${rest.length} more open PR(s) have no readable card: ${rest.join(' ')}`);
   if (!out.length) out.push('No open PR.');
-  if (!want.length) {
-    // snap.mergedHistory: null when the merged PRs could not be read, so the tally says it covers open PRs only.
-    const merged = snap.mergedHistory || [];
-    const tally = historyTally([...open.map((r) => r.pr.history), ...merged], snap.mergedHistory ? 'open and merged in 2 days' : 'open only');
-    if (tally) out.push(tally);
-  }
+  out.push(...confidenceTally(snap, open, want));
   return { text: out.join('\n'), calls: [] };
 }
 

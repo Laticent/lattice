@@ -1,13 +1,15 @@
 // tools/lib/proof-plan.js and its use in `npm run card`: the proof plan a PR body carries, written
 // before the code (engineering/workflow/pre-merge-card.md §Proof plan first).
-const test = require('node:test');
+const { parsePlan, planErrors, planExpects, planRequired, readPrBody, PLAN_REQUIRED_FROM } = require('../../../tools/lib/proof-plan');
+const { renderCard } = require('../../../tools/agent-card');
+const { loadPlainWords } = require('../../../tools/fleet-meta');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { mkdtempSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 const YAML = require('yaml');
-const { parsePlan, planErrors, planRequired, readPrBody, PLAN_REQUIRED_FROM } = require('../../../tools/lib/proof-plan');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CARD = path.join(ROOT, 'tools', 'card.js');
@@ -94,15 +96,15 @@ test('planRequired: PRs opened before the rule are warned, not refused', () => {
 });
 
 test('card CLI: --body holds the card to the plan, refuses a skipped claim, and passes a full answer', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-plan-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'proof-plan-'));
   const body = path.join(dir, 'body.md');
-  fs.writeFileSync(body, BODY);
+  writeFileSync(body, BODY);
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
-    fs.writeFileSync(yml, YAML.stringify(card));
+    writeFileSync(yml, YAML.stringify(card));
     return spawnSync(process.execPath, [CARD, '--check', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
-  const card = YAML.parse(fs.readFileSync(EXAMPLE, 'utf8'));
+  const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);
   assert.equal(good.status, 0, good.stderr);
   const skipped = run({ ...card, plan: card.plan.slice(0, 1) });
@@ -111,7 +113,7 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const typed = run({ ...card, proof_plan: null });
   assert.equal(typed.status, 1);
   assert.match(typed.stderr, /proof_plan: is read from the PR body/);
-  fs.writeFileSync(body, 'no plan here');
+  writeFileSync(body, 'no plan here');
   const none = run(card);
   assert.equal(none.status, 1);
   assert.match(none.stderr, /no "## Proof plan"/);
@@ -137,7 +139,6 @@ test('parsePlan: escaped and backticked pipes stay in their cell; emphasis on th
 });
 
 test('planExpects: below VERY HIGH with no round, the plan must have foreseen the stop', () => {
-  const { planExpects } = require('../../../tools/lib/proof-plan');
   const sessionOnly = parsePlan('## Proof plan\n| 1 | x | unit | VERY HIGH |\nPlan reviewed by: checker');
   assert.equal(planExpects(sessionOnly, 'high'), false);
   assert.equal(planExpects(parsePlan(BODY), 'high'), true, 'an iPhone claim foresees a device stop');
@@ -145,9 +146,7 @@ test('planExpects: below VERY HIGH with no round, the plan must have foreseen th
 });
 
 test('card: an unplanned stop, or a ceiling that only looks like the owner\'s, still owes a raise round', () => {
-  const { renderCard } = require('../../../tools/agent-card');
-  const { loadPlainWords } = require('../../../tools/fleet-meta');
-  const base = () => ({ ...YAML.parse(fs.readFileSync(EXAMPLE, 'utf8')), raised: 'none', first_grade: 'medium', confidence: { level: 'medium', limited_by: 'evidence', graded_by: 'checker agent' } });
+  const base = () => ({ ...YAML.parse(readFileSync(EXAMPLE, 'utf8')), raised: 'none', first_grade: 'medium', confidence: { level: 'medium', limited_by: 'evidence', graded_by: 'checker agent' } });
   const opts = { plainWords: loadPlainWords() };
   for (const who of ['owner-approved emulation', 'device: emulated iPhone', 'a session']) {
     const c = { ...base(), ceiling: { why: 'w', takes: 't', who } };
@@ -164,13 +163,13 @@ test('card: an unplanned stop, or a ceiling that only looks like the owner\'s, s
 });
 
 test('card CLI: --check with no GitHub warns that the plan was not checked; a real run refuses', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-plan-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'proof-plan-'));
   const yml = path.join(dir, 'card.yml');
-  fs.writeFileSync(yml, fs.readFileSync(EXAMPLE, 'utf8'));
+  writeFileSync(yml, readFileSync(EXAMPLE, 'utf8'));
   // gh that always fails, first on PATH.
   const bin = path.join(dir, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "no network" >&2\nexit 1\n', { mode: 0o755 });
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "no network" >&2\nexit 1\n', { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   const checkRun = spawnSync(process.execPath, [CARD, '--check', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(checkRun.status, 0, checkRun.stderr);

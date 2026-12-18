@@ -80,6 +80,24 @@ function visibleLines(body) {
   });
 }
 
+/** One claim row's { n, claim, surfaces, ceiling }, with its problems pushed onto `errors`; null for a non-row. */
+function claimRow(c, errors) {
+  if (!c || c.length < 4 || !/^\d+$/.test(c[0])) return null;
+  const n = Number(c[0]);
+  const surfaces = c[2]
+    .toLowerCase()
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const ceiling = c[3].toLowerCase().replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
+  for (const s of surfaces) {
+    if (!SURFACES.includes(s)) errors.push(`proof plan, claim ${n}: surface "${s}" is not one of: ${SURFACES.join(', ')}`);
+  }
+  if (!surfaces.length) errors.push(`proof plan, claim ${n}: name the surface that must prove it`);
+  if (!LEVELS.includes(ceiling)) errors.push(`proof plan, claim ${n}: ceiling "${c[3]}" is not one of: ${LEVELS.join(', ')}`);
+  return { n, claim: c[1], surfaces, ceiling };
+}
+
 /**
  * The plan in a PR body: { claims: [{ n, claim, surfaces, ceiling }], reviewedBy, errors }, or null when
  * the body has no `## Proof plan` heading. A claim may name more than one surface, comma-separated.
@@ -93,22 +111,10 @@ function parsePlan(body) {
   const errors = [];
   const claims = [];
   for (const line of block) {
-    const c = cells(line);
-    if (!c || c.length < 4 || !/^\d+$/.test(c[0])) continue;
-    const n = Number(c[0]);
-    const surfaces = c[2]
-      .toLowerCase()
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const ceiling = c[3].toLowerCase().replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
-    for (const s of surfaces) {
-      if (!SURFACES.includes(s)) errors.push(`proof plan, claim ${n}: surface "${s}" is not one of: ${SURFACES.join(', ')}`);
-    }
-    if (!surfaces.length) errors.push(`proof plan, claim ${n}: name the surface that must prove it`);
-    if (!LEVELS.includes(ceiling)) errors.push(`proof plan, claim ${n}: ceiling "${c[3]}" is not one of: ${LEVELS.join(', ')}`);
-    if (claims.some((x) => x.n === n)) errors.push(`proof plan: claim ${n} appears twice`);
-    claims.push({ n, claim: c[1], surfaces, ceiling });
+    const claim = claimRow(cells(line), errors);
+    if (!claim) continue;
+    if (claims.some((x) => x.n === claim.n)) errors.push(`proof plan: claim ${claim.n} appears twice`);
+    claims.push(claim);
   }
   if (!claims.length) errors.push('proof plan: the table has no claim rows (| # | Claim | Surface | Ceiling |)');
   const reviewed = block.map((l) => /^\s*plan reviewed by:\s*(.*)$/i.exec(l)).find(Boolean);

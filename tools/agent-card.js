@@ -735,6 +735,34 @@ function raisedErrors(d) {
   return errors;
 }
 
+/**
+ * The proof-first checks (workflow/pre-merge-card.md §Proof plan first): the raise rounds, one code
+ * review by a checker before the first grade, and every claim of the PR body's proof plan answered.
+ */
+function proofFirstErrors(d) {
+  const errors = raisedErrors(d);
+  if (!/^checker\b/i.test(String(d.code_review).trim())) {
+    errors.push('code_review: name the checker that reviewed the code before the first grade; the maker cannot review its own change');
+  }
+  // npm run card reads the plan from the PR body (tools/lib/proof-plan.js); a card rendered without it
+  // (a test, a preview) skips this check.
+  if (Object.hasOwn(d, 'proof_plan')) errors.push(...planErrors(d.proof_plan, d.plan));
+  return errors;
+}
+
+/** The owner's steps for the claims only they can prove, right after the bottom line. */
+function planSteps(plan, page) {
+  const steps = (plan || []).filter((r) => r.steps && !r.proof);
+  if (!steps.length) return;
+  page.section('YOUR STEPS — only you can prove these');
+  for (const r of steps) page.field(`claim ${r.claim}`, r.steps, 'plan.steps', { maxLines: 6 });
+}
+
+/** One line per claim the session proved, under PROOF. */
+function planProofs(plan, page) {
+  for (const r of (plan || []).filter((x) => x.proof)) page.field(`claim ${r.claim}`, r.proof, 'plan.proof', { maxLines: 3 });
+}
+
 function renderPreMerge(d, page) {
   header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
@@ -766,15 +794,7 @@ function renderPreMerge(d, page) {
     page.field('ceiling takes', d.ceiling.takes, 'ceiling.takes');
     page.field('ceiling who', d.ceiling.who, 'ceiling.who');
   }
-  page.errors.push(...raisedErrors(d));
-  // One code review runs before the first grade, so the first card is usually the last
-  // (workflow/pre-merge-card.md §Proof plan first).
-  if (!/^checker\b/i.test(String(d.code_review).trim())) {
-    page.errors.push('code_review: name the checker that reviewed the code before the first grade; the maker cannot review its own change');
-  }
-  // The proof plan (tools/lib/proof-plan.js): npm run card reads it from the PR body and every claim
-  // gets its proof, or the owner's steps when only a device, a person or the post-merge run can prove it.
-  if (Object.hasOwn(d, 'proof_plan')) page.errors.push(...planErrors(d.proof_plan, d.plan));
+  page.errors.push(...proofFirstErrors(d));
   // The fence (engineering/decisions/2026-11-16-blessing-invariants-attribution.md §7): an edited record or
   // measuring tool is the owner's call, so the card refuses to ask for a merge without naming it.
   if (d.fence?.paths.length && !d.fence_ask) {
@@ -782,11 +802,7 @@ function renderPreMerge(d, page) {
   }
   if (d.fence_ask && d.fence && !d.fence.paths.length) page.errors.push('fence_ask: this branch edits nothing fenced; remove it');
 
-  const steps = (d.plan || []).filter((r) => r.steps && !r.proof);
-  if (steps.length) {
-    page.section('YOUR STEPS — only you can prove these');
-    for (const r of steps) page.field(`claim ${r.claim}`, r.steps, 'plan.steps', { maxLines: 6 });
-  }
+  planSteps(d.plan, page);
   page.section('CHANGE');
   page.field('what', d.change.what, 'change.what');
   page.field('why', d.change.why, 'change.why');
@@ -796,7 +812,7 @@ function renderPreMerge(d, page) {
   page.field('read by', d.proof.read_by, 'proof.read_by');
   page.field('not run', d.proof.not_run, 'proof.not_run');
   page.field('gaps', d.proof.gaps, 'proof.gaps');
-  for (const r of (d.plan || []).filter((x) => x.proof)) page.field(`claim ${r.claim}`, r.proof, 'plan.proof', { maxLines: 3 });
+  planProofs(d.plan, page);
   page.section('RISK');
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
   page.field('revert', d.risk.revert, 'risk.revert');

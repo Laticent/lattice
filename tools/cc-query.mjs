@@ -198,6 +198,13 @@ function withAsked(snap, o) {
   }
 }
 
+/** The GitHub reads only one word needs: /oracle's overlap and merged files, /confidence's merged history. */
+async function withWordFacts(snap, o, reader) {
+  const word = resolveWord(o.words.join(' ').split(/\s+/)[0] || '');
+  if (word === 'oracle') await withOracle(snap, o, reader);
+  if (word === 'confidence') await withMergedHistory(snap, o, reader);
+}
+
 /**
  * /confidence's tally reaches past the open PRs: the card history of each PR merged in the last two
  * days (workflow/pre-merge-card.md §Proof plan first). One comments read per merged PR; unread, the
@@ -323,8 +330,7 @@ async function main() {
   }
   withAsked(snap, o);
   withSamples(snap, o);
-  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
-  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'confidence' && o.github) await withMergedHistory(snap, o, reader);
+  if (o.github) await withWordFacts(snap, o, reader);
   // cc:boot's ROLE line: which live session holds the command-center tag, and whether it is this one.
   if (o.boot && !snap.me) snap.me = sessionId(process.env);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
