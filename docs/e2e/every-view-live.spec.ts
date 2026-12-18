@@ -115,8 +115,24 @@ async function caretAtLineEnd(a: Page): Promise<void> {
 	await a.keyboard.press('End');
 }
 
-/** Where tab A's caret is (read from the page's selection, which ProseMirror sets as it draws a change: a check after
- *  another tab's change polls until it settles, and a caret that is really elsewhere never does): the editor still has the focus, and the text just before the caret in its line. */
+/** THE EDITOR'S OWN CARET, from Compose's probe (`__latticeComposeProbe`): the slide, its line's text and the offset in it,
+ *  as the editor's state holds them. The page's selection can trail the state while a change is drawn; this cannot. */
+type EditorCaret = { slide: number; line: string; offset: number };
+const editorCaret = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { selection: EditorCaret | null } }).__latticeComposeProbe().selection);
+/** How many outside changes tab A's Compose has taken in: the named signal that one has been applied. */
+const applied = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { outsideApplied: number } }).__latticeComposeProbe().outsideApplied);
+/** Wait for the signal: tab A's Compose has applied an outside change since `before` (the count read before tab B wrote). */
+async function landed(a: Page, before: number): Promise<void> {
+	await expect.poll(() => applied(a), { timeout: 30_000, message: 'tab A’s Compose never applied tab B’s change' }).toBeGreaterThan(before);
+}
+/** Whether tab A's editor still has the focus. */
+const focused = (page: Page) => page.evaluate(() => {
+	const pm = document.querySelector('.cs-host .ProseMirror');
+	return !!pm && !!document.activeElement && pm.contains(document.activeElement);
+});
+
+/** Where tab A's caret is on the page (before any outside change: the person's own click and keys): the editor has the
+ *  focus, and the text just before the caret in its line. */
 const caretIn = (page: Page) =>
 	page.evaluate(() => {
 		const sel = window.getSelection();
@@ -141,10 +157,13 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		});
 		expect(await caretIn(a)).toEqual({ focused: true, before: 'the caret line' });
 		const toCompose = said('Compose');
+		let n = await applied(a);
 		await write(b, `\n- ${toCompose}`);
 		await saved(b);
-		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000, message: 'Compose held back the other tab’s edit' }).toContain(toCompose);
-		await expect.poll(() => caretIn(a), { timeout: 10_000, message: 'the caret moved, or the editor lost its focus' }).toEqual({ focused: true, before: 'the caret line' });
+		await landed(a, n);
+		await expect(a.locator('.cs-host'), 'Compose held back the other tab’s edit').toContainText(toCompose);
+		expect(await editorCaret(a), 'the caret moved').toMatchObject({ line: 'the caret line', offset: 'the caret line'.length });
+		expect(await focused(a), 'the editor lost its focus').toBe(true);
 		expect(await a.evaluate(() => (window as unknown as { __blurs: number }).__blurs), 'Compose was blurred').toBe(0);
 		await a.screenshot({ path: test.info().outputPath('tab-a-compose.png') });
 
@@ -154,11 +173,14 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await showEditor(b);
 		const now = (await deckEditorText(b)) ?? '';
 		expect(now).toContain('- the caret line');
+		n = await applied(a);
 		await setEditorContent(b, now.replace('- the caret line', `- ${above}\n- the caret line`));
 		await saved(b);
-		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(above);
-		await expect.poll(() => caretIn(a), { timeout: 10_000, message: 'a line added above moved the caret' }).toEqual({ focused: true, before: 'the caret line' });
+		await landed(a, n);
+		expect(await editorCaret(a), 'a line added above moved the caret').toMatchObject({ line: 'the caret line', offset: 'the caret line'.length });
+		// Typed at once, with no wait for the page to settle: the words must land where the editor's caret is.
 		await a.keyboard.type(' and more');
+		await expect(a.locator('.cs-host'), 'tab B’s line above').toContainText(above);
 		await expect(a.locator('.cs-host .ProseMirror')).toContainText('the caret line and more');
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000, message: 'tab A’s words did not reach tab B where they were typed' }).toMatch(new RegExp(`- ${above.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n\n?- the caret line and more\n`));
 		expect(await deckEditorText(b)).toContain(toCompose);
@@ -317,23 +339,28 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await showEditor(b);
 		const [cover, folded, moving] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
 		expect(moving).toContain('## Moving');
+		let n = await applied(a);
 		await setEditorContent(b, [cover, moving, folded].join('\n\n---\n\n'));
 		await saved(b);
-		await expect(slides.nth(1), 'tab A shows the move').toContainText('Moving', { timeout: 30_000 });
-		await expect.poll(where, { timeout: 10_000, message: 'the caret left its slide, moved in its line, or the editor lost its focus' }).toEqual({ focused: true, slide: 'own', before: 'where A is ' });
+		await landed(a, n);
+		await expect(slides.nth(1), 'tab A shows the move').toContainText('Moving');
+		expect(await editorCaret(a), 'the caret left its slide or moved in its line').toMatchObject({ slide: 1, line: 'where A is typing', offset: 'where A is '.length });
+		expect(await focused(a), 'the editor lost its focus').toBe(true);
 		await expect(a.locator('.cs-host .cs-slide.cs-collapsed'), 'the fold left its slide').toHaveCount(1);
 		await expect(slides.nth(2), 'the fold stays on the slide it was on').toHaveClass(/cs-collapsed/);
 		await expect(slides.nth(2)).toContainText('Folded');
 
 		// Tab B moves it to the top and rewrites its heading, in one save: no slide has its old text now.
 		const [c2, m2, f2] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
+		n = await applied(a);
 		await setEditorContent(b, [m2.replace('## Moving', '## Moving, rewritten in tab B'), c2, f2].join('\n\n---\n\n'));
 		await saved(b);
-		await expect(slides.first(), 'tab A shows the move and the rewrite').toContainText('rewritten in tab B', { timeout: 30_000 });
-		await expect.poll(where, { timeout: 10_000, message: 'the caret did not follow its rewritten slide' }).toEqual({ focused: true, slide: 'own', before: 'where A is ' });
+		await landed(a, n);
+		expect(await editorCaret(a), 'the caret did not follow its rewritten slide').toMatchObject({ slide: 0, line: 'where A is typing', offset: 'where A is '.length });
 
-		// Tab A's next words land in its own slide, where the person was.
+		// Tab A's next words, typed at once with no wait for the page to settle, land in its own slide, where the person was.
 		await a.keyboard.type('still ');
+		await expect(slides.first(), 'tab A shows the move and the rewrite').toContainText('rewritten in tab B');
 		await expect(slides.first()).toContainText('where A is still typing');
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('## Moving, rewritten in tab B\n\n- where A is still typing');
 	});

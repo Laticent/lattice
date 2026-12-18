@@ -3026,6 +3026,37 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
+/**
+ * THE COMPOSE PROBE, for the cross-tab e2e (#4264; owner's raise on #4300): how many outside changes the editor has taken in,
+ * the editor's OWN selection (not the page's, which lags while a change is drawn), and, when a test turns it on with
+ * `window.__latticeComposeTrace = []`, every selection the editor's state passed through, with the kind of step that set
+ * it. Nothing in the app reads it.
+ */
+const composeProbe = { outsideApplied: 0, view: null as EditorView | null };
+type ProbeWindow = { __latticeComposeTrace?: unknown[]; __latticeComposeProbe?: () => unknown };
+/** The kind of step a transaction is, for the trace: another writer's change, the pill pass, an undo, an edit, a move. */
+function stepKind(tr: Transaction, changed: boolean): string {
+	if (tr.getMeta(OUTSIDE)) return 'outside';
+	if (isSilentPass(tr)) return 'silent';
+	if (isFiloHistory(tr)) return 'history';
+	return changed ? 'edit' : 'select';
+}
+function traceSelection(sel: Selection, step: Transaction | string, changed = false): void {
+	const trace = typeof window === 'undefined' ? undefined : (window as unknown as ProbeWindow).__latticeComposeTrace;
+	if (!trace) return;
+	const kind = typeof step === 'string' ? step : stepKind(step, changed);
+	const { $head } = sel;
+	trace.push({ t: performance.now(), kind, from: sel.from, to: sel.to, line: $head.parent.textContent, offset: $head.parentOffset });
+}
+if (typeof window !== 'undefined')
+	(window as unknown as ProbeWindow).__latticeComposeProbe = () => {
+		const v = composeProbe.view;
+		if (!v || v.isDestroyed) return { outsideApplied: composeProbe.outsideApplied, selection: null };
+		const { $head, from, to } = v.state.selection;
+		const slide = $head.depth >= 1 ? $head.index(0) : -1;
+		return { outsideApplied: composeProbe.outsideApplied, selection: { from, to, slide, line: $head.parent.textContent, offset: $head.parentOffset } };
+	};
+
 /** Meta on the transaction that applies another writer's change in place (`applyInPlace`, caret kept). */
 const OUTSIDE = 'csOutside';
 
@@ -4046,6 +4077,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
+		traceSelection(view.state.selection, 'rebuild');
 		// BASELINE FIRST, DISPATCH SECOND. Both callers wrap this in a try/catch that only
 		// logs, so a throw from the restore below would leave `updateState` already landed on
 		// the NEW doc while `baselineRef` still held the OLD doc's node identities — every
@@ -4127,6 +4159,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
 	applyInPlaceRef.current = (v: EditorView, text: string, caret: 'change' | 'keep') => {
 		const history = caret === 'change';
+		// The e2e's named signal that an outside change is in the editor, whichever path placed it (`__latticeComposeProbe`).
+		if (!history) queueMicrotask(() => composeProbe.outsideApplied++);
 		// A click ProseMirror has not taken in yet is where the author is: read it before the change maps the caret.
 		if (!history) takePendingSelection(v);
 		let done: ScopedApply | null = null;
@@ -4228,6 +4262,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
+					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					const refinable = refinableRange(next) !== null;
 					if (refinable !== lastRefinableRef.current) {
 						lastRefinableRef.current = refinable;
@@ -4390,6 +4425,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return;
 		}
 		viewRef.current = view;
+		composeProbe.view = view;
 		viewKeyRef.current = resetKey;
 		measureEmptyRef.current?.();
 		onViewRef.current?.();
