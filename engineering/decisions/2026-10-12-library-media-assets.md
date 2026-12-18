@@ -605,8 +605,12 @@ time: the open deck through an updater that the shell runs on its latest source 
 stored deck by reading it again just before the write, in the same turn. A deck deleted during the wait stays deleted. The
 rename works per reference, so running it again on newer text loses nothing. The Version history entry still holds the text
 from before the wait. The loop asks again after the wait which deck is open: a deck the author switched to is rewritten in
-the shell, one they left is rewritten in storage. `asset-refs.test.ts` holds the race: four cases are red on the old loop,
-and a fifth (a deck switch during the wait) is red when the open deck is decided only once. Not covered: a vault write that
+the shell, one they left is rewritten in storage. `asset-refs.test.ts` holds the race: five of its cases are red on the old loop,
+the deck switch among them, and the deck switch is red too when only the open deck's check is left as it was.
+`docs/e2e/library-rename-race.spec.ts` drives the same race in the built Studio: it holds the page's own write of the
+rename's entry open, and meanwhile another tab edits the open deck (on the vault) or saves the stored one (on the
+localStorage store). Both arms are red on the old loop. A tab cannot type into the open deck itself during the wait: the
+photo's dialog is modal. Not covered: a vault write that
 fails after it is queued is not reported as "no room", the same as before.
 
 ### Hostile input, and what an independent check found
