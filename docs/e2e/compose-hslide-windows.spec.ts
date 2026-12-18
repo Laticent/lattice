@@ -26,6 +26,16 @@ Get-Process firefox -ErrorAction SilentlyContinue | Where-Object { $_.MainWindow
 	execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore', timeout: 30000 });
 }
 
+/** Best effort: set the runner's screen to 1920x1080 so a 1440x900 window fits (a stock runner is 1024x768). */
+function raiseScreen(): string {
+	if (process.platform !== 'win32') return 'not windows';
+	try {
+		return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; "Set-DisplayResolution ok" } catch { "Set-DisplayResolution failed: " + $_ }'], { encoding: 'utf8', timeout: 60000 }).trim();
+	} catch (e) {
+		return `powershell failed: ${(e as Error).message.slice(0, 200)}`;
+	}
+}
+
 async function measure(page: Page) {
 	return page.evaluate(() => {
 		const box = (sel: string) => {
@@ -41,6 +51,7 @@ async function measure(page: Page) {
 		const host = document.querySelector('.cs-host') as HTMLElement | null;
 		return {
 			win: `${innerWidth}x${innerHeight}`,
+			screen: `${screen.width}x${screen.height}`,
 			docScrollLeft: document.scrollingElement?.scrollLeft ?? null,
 			scrolled,
 			pane: box('#studio-pane-editor'),
@@ -102,7 +113,7 @@ test('Compose holds its horizontal position in headed Firefox on Windows (report
 	test.skip(process.platform === 'linux' && !process.env.DISPLAY, 'headed Firefox needs a display');
 	test.setTimeout(600_000);
 	fs.mkdirSync(OUT, { recursive: true });
-	const report: Record<string, unknown> = { platform: process.platform };
+	const report: Record<string, unknown> = { platform: process.platform, screenSet: raiseScreen() };
 	const browser = await firefox.launch({
 		headless: false,
 		firefoxUserPrefs: { 'widget.windows.overlay-scrollbars.enabled': false, 'widget.gtk.overlay-scrollbars.enabled': false, 'ui.useOverlayScrollbars': 0 },
@@ -110,7 +121,7 @@ test('Compose holds its horizontal position in headed Firefox on Windows (report
 	try {
 		for (const [w, h] of [
 			[1440, 900],
-			[820, 1000],
+			[820, 900],
 		] as const) {
 			const page = await browser.newPage({ viewport: null });
 			sizeWindow(w, h);
@@ -156,19 +167,32 @@ test('Compose holds its horizontal position in headed Firefox on Windows (report
 				await page.mouse.move(b.x - 120, b.y + 60, { steps: 12 });
 				await page.mouse.up();
 			}, true);
-			const handle = page.getByRole('separator', { name: 'Resize panel' }).first();
-			for (const dx of [60, -60, 400, -400]) {
-				await step(`divider${dx > 0 ? '+' : ''}${dx}`, async () => {
-					const b = await handle.boundingBox().catch(() => null);
-					if (!b) return;
-					await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-					await page.mouse.down();
-					await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2, { steps: 10 });
-					await page.mouse.up();
-				}, true);
+			// The editor/preview handle (jank desk, 12-18): dragged by real pointer moves, 20 steps each.
+			const handle = page.locator('[data-slot="resizable-handle"][aria-label="Resize editor and preview"]').first();
+			report[`${w}-handle-found`] = (await handle.count()) > 0;
+			const drag = async (path: number[]) => {
+				const b = await handle.boundingBox();
+				if (!b) return;
+				const x0 = b.x + b.width / 2;
+				const y0 = b.y + b.height / 2;
+				await page.mouse.move(x0, y0);
+				await page.mouse.down();
+				for (const dx of path) await page.mouse.move(x0 + dx, y0, { steps: 20 });
+				await page.mouse.up();
+			};
+			for (const dx of [60, -60, 200, -200, 400, -400]) {
+				await step(`divider${dx > 0 ? '+' : ''}${dx}`, async () => drag([dx]), true);
 			}
+			// Across the preview iframe and back: Gecko pointer capture over an iframe is the classic runaway.
+			await step('divider-across-iframe-and-back', async () => {
+				const frame = await page.locator('#studio-pane-preview iframe, [data-studio-pane] iframe').first().boundingBox().catch(() => null);
+				const b = await handle.boundingBox();
+				if (!b) return;
+				const into = frame ? frame.x + frame.width / 2 - (b.x + b.width / 2) : 300;
+				await drag([into, into + 80, 0]);
+			}, true);
 			if (w === 1440) {
-				await step('resize-to-820', async () => sizeWindow(820, 1000), true);
+				await step('resize-to-820', async () => sizeWindow(820, 900), true);
 				await step('resize-back-to-1440', async () => sizeWindow(1440, 900), true);
 			}
 			report[`${w}`] = steps;
