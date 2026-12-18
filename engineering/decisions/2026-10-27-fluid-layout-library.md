@@ -426,7 +426,7 @@ the plan cannot stall into a third splitter.
 **2026-12-18, the owner's decision on the kill criterion: keep, parked.** The owner kept the P0/P1
 core as it is and parked P2 to P7 until after 1.0; nothing starts, and there is no phone view before
 1.0 (command center event `b43a518c-e981-4837-b89e-dacd32193e99`, "Park until after 1.0"). The
-follow-ups `2923-p2` to `2923-p7` and `4011-p10` carry it in their `deferred` field.
+follow-ups `2923-p2` to `2923-p7` carry it in their `deferred` field.
 
 ## 9. Owner decisions (2026-10-27)
 

@@ -5,7 +5,7 @@ recorded: 2026-12-11
 area: imagery
 severity: medium
 swimlane: lib/transformers/picture-callouts-place.js
-deferred: blocked — parked until after 1.0 by the owner (2026-12-18, event b43a518c, "Park until after 1.0"; engineering/decisions/2026-10-27-fluid-layout-library.md §8, kill criterion)
+deferred: off-path — the fluid viewer's own layout; found by #4011's P4 checker, not caused by the grid
 source: https://github.com/Laticent/lattice/pull/4011
 ---
 
