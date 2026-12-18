@@ -9,11 +9,11 @@ tags: []
 line: markdown-it-14-3-4
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:40:40Z
+updated: 2026-12-18T22:42:06Z
 budget: 1 agent run (Opus)
-goal: move markdown-it to 14.3.4 everywhere and port its four parse changes so Dependabot
+goal: markdown-it 14.3.4 everywhere, its four parse changes ported, so Dependabot PR 4346 can go green
 waits_on: none
-unblocks: Dependabot
+unblocks: Dependabot PR 4346
 ---
 
 ## Where it stands
@@ -24,18 +24,23 @@ Committed cd8c10ee: all four 14.3.4 changes ported (block.ts table budget + tag 
 
 ## Next steps, in order
 1. **P1 · Apply the checker's findings**
-   - why: segmentsOf is quadratic in slides x table entries; live-author-html.js still uses \s; README/changeset wording
-   - where: docs/src/lib/segno-languages/deck.ts, lib/core/live-author-html.js, README, changeset, inline.ts ReferenceBudget doc
-   - done when: cursor in segmentsOf, ws fix + test, small-budget splice fuzz committed
-   - evidence: npm run bench before/after; failing arms
-   - verify: node --test test/unit/core/deck-model.test.js test/unit/core/live-author-html.test.js
-2. **P1 · Bundle allowance**
-   - why: docs-build fails on studio/playground eagerJsGz growth
+   - why: segmentsOf is quadratic; live-author-html.js still uses \s
+   - where: segno-languages deck.ts, lib/core/live-author-html.js
+   - done when: cursor in segmentsOf; ws fix with a test
+   - evidence: npm run bench before and after; failing arms
+   - verify: node --test test/unit/core/deck-model.test.js
+2. **P1 · Declare the bundle growth**
+   - why: docs-build fails on studio and playground eagerJsGz
    - where: docs/route-budget.d/4353-markdown-it-14-3-4.md
-   - done when: CI docs-build green
+   - done when: CI docs-build is green
    - evidence: measure-route-base.sh numbers
-   - verify: CI check
-3. **P2 · Card flow, then tell the deps desk (session_015KSkL47VF3VUBRSeaaFEaF) #4346 needs a fresh head**
+   - verify: the CI check
+3. **P2 · Card flow, then tell the deps desk**
+   - why: PR 4346 needs a fresh head after merge
+   - where: PR 4353
+   - done when: card posted, desk told
+   - evidence: the card comment
+   - verify: npm run card exits 0
 
 ## Gotchas met
 - npm 10.9.9 rewrites unrelated libc fields in package-lock.json: edit the root lock surgically.
