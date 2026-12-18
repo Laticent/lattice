@@ -1725,14 +1725,17 @@ async function runPresentFillStageProbe(id) {
 		if (!stageHandle) throw new Error(`no Stage window opened (${r.windows} windows)`);
 		await switchTo(stageHandle);
 		r.stage = await call('latticeFillStageReady(90000)');
+		// Watched from before the press: run 50353021868 drew no hint, and only the Stage can say whether the console's
+		// message arrived and what its own request answered.
+		await call('latticeFillStageWatch()');
 		await switchTo(consoleHandle);
 		r.button = await call('latticeFillButton(30000)');
 		// Pressed until the console shows it took: its notice (the hint path) or aria-pressed (filled). The console waits up
-		// to 1.5 s for the Stage's answer before its notice, so each check allows 2.5 s.
+		// to 2.5 s for the Stage's answer before its notice, so each check allows 3.5 s.
 		// What the console showed when the press took is kept at once: run 49173675993 saw it take, and then the simulator
 		// stopped answering (a screenshot timed out, WebDriver dropped) before anything was recorded.
 		const fillPress = await press('Fill Stage', async () => {
-			await sleep(2500);
+			await sleep(3500);
 			const n = await call('latticeFillNotice()');
 			const b = await call('latticeFillButton(1000)');
 			r.fillTook = { notice: n.text, pressed: b.pressed };
@@ -1753,7 +1756,6 @@ async function runPresentFillStageProbe(id) {
 			// Twice, as `press` does: the slow simulator can read the first touch as a long press, and the Stage stays armed
 			// for the second (§15.3). The element click after is a last resort: on iPadOS it carries no activation.
 			let st = r.afterPress;
-			await call('latticeFillStageWatch()');
 			for (let attempt = 1; attempt <= 2 && !st.full; attempt++) {
 				const at = await call('latticeFillStageTapAt()');
 				await touchTap(at.x, at.y);
@@ -1771,7 +1773,7 @@ async function runPresentFillStageProbe(id) {
 			}
 		}
 		r.taps = taps.join(', then ');
-		if (taps.length) r.stageTapLog = (await call('latticeFillStageLog()').catch(() => '')) || '';
+		r.stageTapLog = (await call('latticeFillStageLog()').catch(() => '')) || '';
 		r.end = await call('latticeFillStageState(2000)');
 		shot('stage-end');
 		await switchTo(consoleHandle);

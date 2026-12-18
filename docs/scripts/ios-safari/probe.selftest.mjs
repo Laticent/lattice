@@ -516,7 +516,7 @@ if (process.env.PROBE === 'present-fill-stage') {
 			await page.bringToFront();
 			r.button = await call(page, 'latticeFillButton(30000)');
 			await page.getByRole('button', { name: 'Fill Stage' }).click();
-			await page.waitForTimeout(2500); // the console's 1.5 s answer window, as run.mjs waits
+			await page.waitForTimeout(3500); // the console's 2.5 s answer window, as run.mjs waits
 			r.notice = await call(page, 'latticeFillNotice()');
 			r.afterPress = await call(stage, 'latticeFillStageState(3000)');
 			const taps = [];

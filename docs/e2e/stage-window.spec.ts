@@ -348,6 +348,21 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+// A full-screen request can stay PENDING, neither resolving nor rejecting (iOS Simulator run 50353021868: the Stage tab
+// sat behind the console, and Fill Stage drew nothing at all). Both waits are bounded: the console counts its own request
+// declined after 1 s and asks the Stage, and the Stage draws its hint 1 s into a request of its own that has not answered.
+// FALSIFIABLE: with either wait unbounded, no hint and no notice ever appear.
+test('a full-screen request that never answers still draws the hint, and the console says so', async ({ page, context }) => {
+	const { stage, dialog } = await openStage(page, context);
+	await stage.evaluate(() => {
+		document.documentElement.requestFullscreen = () => new Promise<void>(() => {});
+	});
+	await page.bringToFront();
+	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
+	await expect(stage.locator('[data-stage-ask]')).toHaveText('Tap or click to fill the screen');
+	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
+});
+
 // A WebKit before 16.4 offers ONLY the `webkit`-prefixed Fullscreen API, and a Stage that read the unprefixed names
 // alone would report "no full screen" there (defensive; not the confirmed cause of the owner's 2026-12-09 iPad
 // report, decision note §15). This cell takes the

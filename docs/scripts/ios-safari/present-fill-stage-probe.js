@@ -133,6 +133,7 @@ function latticeFillStageWatch() {
 	const w = (window.__fillWatch = { t0: performance.now(), events: [] });
 	const at = () => Math.round(performance.now() - w.t0);
 	const push = (x) => w.events.length < 60 && w.events.push(`${x}~${at()}`);
+	window.addEventListener('message', (e) => e.data && e.data.full && push(`message:full=${e.data.full}`), true);
 	for (const type of ['touchstart', 'touchend', 'touchcancel', 'click', 'contextmenu', 'fullscreenchange', 'webkitfullscreenchange', 'fullscreenerror', 'webkitfullscreenerror']) {
 		// A touchstart also says whether the hint is up: with it gone, the Stage has no tap listener left to ask (run 50323192446).
 		const hint = type === 'touchstart' ? () => `(hint=${!!document.querySelector('[data-stage-ask]')})` : () => '';
@@ -183,7 +184,7 @@ function latticeFillChecks(r) {
 		s('the Stage window opens and its script runs', r.stage?.ready, `${r.windows || '?'} windows, opened by ${r.stageBy || 'nothing'}${r.stageLog ? `; the page saw: ${r.stageLog}` : ''}`),
 		s('the Stage says its browser can fill the screen', r.stage?.can, r.stage ? `fullscreenEnabled ${r.stage.can}, unprefixed ${r.stage.unprefixed}` : ''),
 		s('the console offers Fill Stage', r.button?.state === 'can' && !r.button?.disabled, r.button ? `data-stage-fill=${r.button.state}` : ''),
-		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint || oneFromConsole || askFromConsole, `path: ${path}${oneFromConsole || askFromConsole ? ' (read from the console: the Stage was not reachable)' : ''}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}`),
+		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint || oneFromConsole || askFromConsole, `path: ${path}${oneFromConsole || askFromConsole ? ' (read from the console: the Stage was not reachable)' : ''}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}${path === 'neither' && r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}`),
 		s('the Stage ends full screen', r.end?.full, r.taps ? `taps: ${r.taps}${r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}` : 'no tap needed'),
 		s('the hint is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
 		s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : ''),

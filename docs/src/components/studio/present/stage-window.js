@@ -311,7 +311,10 @@ async function fillExternalScreen(win) {
 		const req = root.requestFullscreen || root.webkitRequestFullscreen;
 		if (!req) return false;
 		const p = req.call(root);
-		if (p && typeof p.then === 'function') await p;
+		// BOUNDED: a request can stay pending with no answer (iOS Simulator run 50353021868, the Stage tab behind the
+		// console), and an unbounded wait would never ask the Stage. Past 1 s it counts as declined; a late success still
+		// beats `full` from the Stage's own `fullscreenchange`.
+		if (p && typeof p.then === 'function') await Promise.race([p, new Promise((done) => setTimeout(done, 1000))]);
 		else await new Promise((done) => {
 			const t = win.setTimeout(done, 600);
 			const settle = () => { win.clearTimeout(t); done(); };
@@ -995,7 +998,8 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		/** @type {(r: 'full'|'asked'|'none') => void} */
 		let finish = () => {};
 		const answer = new Promise((done) => {
-			const t = setTimeout(() => finish('none'), 1500);
+			// 2.5 s: the Stage may answer only after its own 1 s bound on a request that hangs (§15.5), plus the message trip.
+			const t = setTimeout(() => finish('none'), 2500);
 			finish = (r) => {
 				clearTimeout(t);
 				window.removeEventListener('message', hear);

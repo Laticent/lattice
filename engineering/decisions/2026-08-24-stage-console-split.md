@@ -1131,3 +1131,19 @@ selection is off (a slow tap selected slide text in two runs). Each is put back 
 request made during a touchend's dispatch, as iPadOS does. They fail with the old touchend handler and pass with this
 one. Whether iOS sends the click over the root this way is UNVERIFIED until the iOS Simulator suite runs on this
 change, and a real iPad stays UNVERIFIED after that: the simulator is the closest surface CI reaches.
+
+### 15.5 A request that never answers still draws the hint (2026-12-18)
+
+In iOS Simulator run 50353021868, Fill Stage drew nothing: the Stage showed no hint, and the console no notice. The
+three runs before it reached the hint at the same step. Both waits on a full-screen request were unbounded: the
+console's own request on the Stage document (`fillExternalScreen`), and the Stage's own request on `{full:"ask"}`. A
+request that stays pending blocks both. That run did not record which request hung, or why; the Stage tab sat behind
+the console. The probe now watches the Stage from before the press, so the next run will show it.
+
+Both waits are now bounded at 1 s. The console counts its own request declined after 1 s and asks the Stage, and the
+Stage draws its hint 1 s into an unanswered request of its own, unless the request has settled by then. The console
+now waits 2.5 s, not 1.5 s, for the Stage's answer, since that answer can come only after the Stage's own 1 s. By
+the code, a late success beats `full` and takes the hint down (`fsChanged`); no test covers that path. Proof: "a full-screen request that never answers still draws the hint" in `docs/e2e/stage-window.spec.ts`.
+It fails with the unbounded waits, and passes 30/30 with them bounded (5 repeats, 4 workers, under load, alongside the
+declined-press cells). Whether this is what hung on the iPad is UNVERIFIED until the iOS Simulator suite runs on
+this change, and a real iPad stays UNVERIFIED after that.
