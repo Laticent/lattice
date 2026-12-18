@@ -1,5 +1,5 @@
 studio: +648
-playground: +978
+playground: +996
 home: +1
 components: +1
 getting-started: +1
@@ -10,4 +10,4 @@ Toasts move to the bottom on a phone and must clear every control under them (ow
 - QuickScroll's settled-toast boxes, and its re-place when a toast arrives;
 - the lift registry, which takes the tallest source.
 
-The keyboard reading itself moved from `ui/panel.tsx` to `ui/keyboard-inset.ts` and is shared, not added. Measured by CI's check-route-budget on 895b5c6: `lazy-panel` +885, StudioIsland −254, PlaygroundIsland +75, notify +17. The +1 on the other routes is the panel re-export.
+The keyboard reading itself moved from `ui/panel.tsx` to `ui/keyboard-inset.ts` and is shared, not added. Measured by CI's check-route-budget on 895b5c6 (studio) and d03f7e1 (playground: `lazy-panel` +896, PlaygroundIsland +82, notify +17). The +1 on the other routes is the panel re-export.

@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
+import { revealComposeStack } from './quick-scroll-reveal';
 import { RENDER_NOTICES } from './storage-pin';
 import { gotoStudio, test } from './studio-fixture';
 
@@ -123,14 +124,7 @@ test('@crosswidth @webkit-phone @gecko phone (390px): on the edit pane the toast
 
 test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
-	await page.getByRole('button', { name: /^Compose/ }).first().click();
-	const host = page.locator('.cs-host');
-	await expect(host.locator('.ProseMirror')).toBeVisible();
-	// A touch-drag as the control hears it (quick-scroll.spec.ts): the reader's touch, then the pane moving.
-	await host.evaluate((el) => {
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = el.scrollHeight / 3;
-	});
+	await revealComposeStack(page);
 	await expect(page.locator('[data-slot=quick-scroll][data-dir=bottom]')).toHaveAttribute('data-state', 'shown');
 	const frames = await film(page, 'Slide deleted');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-quick-scroll.png') });
