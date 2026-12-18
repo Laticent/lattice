@@ -10,7 +10,8 @@ tags:
   - area:studio
 line: ios-reimport-stall
 state: working
-updated: 2026-12-18T13:39:59Z
+checkpoint: 25% (kirk)
+updated: 2026-12-18T14:09:45Z
 budget: 0 agent runs (Opus)
 goal: the 4K re-import finishes on iPhone, fixed at the root
 waits_on: "#4296 on main"
