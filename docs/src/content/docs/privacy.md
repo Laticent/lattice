@@ -13,8 +13,8 @@ everything that sends something out, and when.
 | Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
 | AI and voice price lists | A request with no key and no deck in it | OpenRouter, whichever provider you use |
 | On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
-| A web picture in a deck | A request for the picture | The site that hosts it |
-| A video in a deck | A request for the player | YouTube, Vimeo, Instagram or TikTok |
+| A web picture in a deck | One request for the picture, when you import it | The site that hosts it |
+| A video in a deck | A request for the player, when you play it | YouTube, Vimeo, Instagram or TikTok |
 | Crash report or feedback | The report, and the error log if you attach it | GitHub, as soon as you click to open the issue |
 | Gift link | Nothing | No one |
 | Lattice Studio Desktop (not released yet) | An update check at each launch | GitHub |
@@ -70,7 +70,8 @@ if you paste a key from one of them. No Lattice server sits in between.
 
 A request carries your message and the slides it works on. When the assistant looks at a slide or a
 photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
-and your key, under its own privacy terms.
+and your key, under its own privacy terms. With an OpenRouter key, the Studio also asks OpenRouter
+what that key has spent and what credit is left, so the chat can show it.
 
 Lattice has no account of its own: "Connect" signs you in to your own OpenRouter account.
 
@@ -129,6 +130,8 @@ signed in to GitHub, it is your account that posts.
 - The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
 - Every outside site the website's code can call, with the reason for each:
   `ORIGIN_DIRECTIVES` in `docs/scripts/csp.mjs`. Video players: `docs/src/playground/video-overlay.js`.
+  Web pictures, blocked until you import them: `docs/src/components/studio/WebImagesNotice.tsx` and
+  `web-image-import.ts`.
 - Pictures sent to the AI: `imageTurn` in `docs/src/components/studio/mastro-agent.ts`. The price lists:
   `docs/src/components/studio/ai/mastro-model.js` (chat) and `docs/src/playground/voice-model.js` (voice). The issue link: `docs/src/lib/feedback-issue.ts`.
 - Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
