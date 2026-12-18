@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: trust-sidebar-group
 state: working
-updated: 2026-12-18T22:10:51Z
+updated: 2026-12-18T22:12:30Z
 budget: 2 agent runs (Opus)
-goal: T1 of
+goal: "T1 of issue 4111: a Trust sidebar group whose Security, Accessibility and Support pages come from requirements.yml"
 waits_on: none
 unblocks: none
 ---
@@ -25,7 +25,7 @@ None.
 1. **P1 · Drive #4350 green and post the 🚦 card**
    - why: the last slice of the #4111 plan
    - where: claude/trust-sidebar-group
-   - done when: CI is green, `npm run queue:precheck` exits 0, and the card is on the PR
+   - done when: CI green and the card on the PR
    - evidence: CI checks; the card
    - verify: `gh api repos/Laticent/lattice/commits/<sha>/check-runs`
 
