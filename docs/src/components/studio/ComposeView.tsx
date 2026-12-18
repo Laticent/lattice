@@ -4026,8 +4026,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
-					// The caret or the text moved: the place to hold through a width change is taken again, once laid out.
-					if (tr.docChanged || tr.selectionSet) anchorRef.current?.retake();
+					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
 					if (refinable !== lastRefinableRef.current) {
 						lastRefinableRef.current = refinable;
@@ -4270,6 +4269,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const anchorRef = React.useRef<WidthAnchor | null>(null);
 	const focusSlideRef = React.useRef(focusSlide);
 	focusSlideRef.current = focusSlide;
+	/** After a transaction: the caret or the text moved, so the place to hold through a width change is taken again, once laid
+	 *  out. A ref so the construct-once dispatch reaches it (and so the dispatch's own branching stays as it was). */
+	const retakeAnchorRef = React.useRef((tr: Transaction) => {
+		if (tr.docChanged || tr.selectionSet) anchorRef.current?.retake();
+	});
 	// THE SLIDE YOU ARE ON STAYS PUT WHEN THE PANE CHANGES WIDTH (lib/width-anchor.ts): a divider drag, a window resize, a
 	// docked panel, a rotation. A narrower pane re-wraps every slide above it, and the pane kept its scrollTop, so the slide
 	// slid away (8 → 2316px on a 60-slide deck, 2026-12-18 audit). The slide held is the one the Studio is on (the hub's,
