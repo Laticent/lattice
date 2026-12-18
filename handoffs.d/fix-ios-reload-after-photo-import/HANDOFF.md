@@ -8,9 +8,9 @@ desk: none
 tags:
   - line:flake
   - area:site
-line: fix-ios-reload-after-photo-import
+line: ios-reload-stall
 state: working
-updated: 2026-12-18T11:12:35Z
+updated: 2026-12-18T11:15:00Z
 budget: 1 agent run (Opus); 6 macOS jobs (5 spent, 1 owner-approved)
 goal: the Studio reload after a photo import finishes in iOS Safari
 waits_on: none
