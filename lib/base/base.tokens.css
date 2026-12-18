@@ -802,7 +802,8 @@
    * canvas, card (--bg-alt), key-insight panel (--accent-soft), or a dark
    * island. That means a surface only ever needs to rebind ONE value, the ink:
    *   section.title code { --code-inline: var(--on-bg-inverse); }
-   * and the wash/border follow automatically. The bg/border tokens exist as
+   * and the wash/border follow automatically. A LINK wears the same ink (base.elements.css `section a`), and each
+   * surface's rebinding selects `:is(code, a)`, so a link is AA wherever the chip is. The bg/border tokens exist as
    * optional seams for a theme that wants an opaque chip instead of the wash.
    * See engineering/decisions/2026-06-08-inline-code-contrast.md.
    *

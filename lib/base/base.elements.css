@@ -266,6 +266,15 @@ section .lat-label { color:var(--text-heading); font-weight:600; }
  * reading line) the bold shows as bold; in a heavy tag it is as heavy as the face goes. */
 section .lat-label :is(strong, b) { color:inherit; font-weight:bolder; }
 section em { font-style:italic; }
+/* A LINK takes the inline accent ink, `--code-inline` (default `--accent`), the ink the code chip below already wears:
+ * the token every theme tunes for AA on the canvas, the card and the accent-soft panel in both modes, and the one each
+ * dark island and accent cover rebinds (base.modifiers.css, `:is(code, a)`). Before this rule no `a` was styled, so a
+ * link took the browser's own blue, sub-AA on a dark slide and after the player's scheme toggle.
+ * Underlined, so a link never depends on its color alone to read as one (WCAG 1.4.1). Only a real link (`:any-link`):
+ * an `<a>` the link-safety pass left with no `href` reads as text. Not inside an SVG: a Mermaid `click` node keeps the
+ * diagram's own label paint. Both wrapped in `:where()`, so the rule stays at (0,0,2) and any component that styles a link
+ * wins. */
+section a:where(:any-link):not(:where(svg a)) { color:var(--code-inline, var(--accent)); text-decoration-line:underline; text-underline-offset:0.12em; }
 /* Inline code chip. Surface-aware: the ink is --code-inline (default
  * --accent), and the fill/border derive from that ink via color-mix(currentColor)
  * so the chip is always a subtle delta from whatever surface it sits on. A

@@ -146,6 +146,7 @@ section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > bloc
   padding: var(--sp-xs) var(--sp-md);
   background: var(--accent); color: var(--on-accent); border-radius: var(--radius-md);
   font-size: var(--fs-message); font-weight: 600;
+  --code-inline: var(--on-accent);
 }
 
 /* ── Variant · CARDS — equal grid, insight as a centered pull-quote ──

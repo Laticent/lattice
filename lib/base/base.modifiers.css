@@ -1389,11 +1389,12 @@ section:is(.title, .closing).cover-light:not(.print) {
  * fully-dark themes are NOT listed — they flip color-scheme, so --accent (and
  * thus the chip) already resolves to its dark-canvas value.
  * See engineering/decisions/2026-06-08-inline-code-contrast.md. */
-section.title code,
-section.divider code,
-section.closing code,
-section.split-panel:not(.metric, .steps, .watermark, .cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left code,
-section.split-panel.metric .panel-right code,
+/* A LINK takes the chip's ink (base.elements.css `section a`), so each island below rebinds both. */
+section.title :is(code, a),
+section.divider :is(code, a),
+section.closing :is(code, a),
+section.split-panel:not(.metric, .steps, .watermark, .cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left :is(code, a),
+section.split-panel.metric .panel-right :is(code, a),
 /* split-compare's rail paints the SAME `--bg-inverse` as the two above and was simply
  * missing from this list. That was latent while the chip rode `--accent`, and stopped being
  * latent the moment themes' own `--code-inline` started reaching the page: a theme
@@ -1404,12 +1405,12 @@ section.split-panel.metric .panel-right code,
  * these rails are DESCENDANTS, and the ink tokens they inherit were already resolved at the
  * `section` under the section's scheme, so flipping a descendant's scheme cannot move them.
  * That asymmetry is why sections take the scheme and rails take an explicit ink. */
-section.split-compare .compare-left code,
+section.split-compare .compare-left :is(code, a),
 /* `topic` paints --bg-inverse in every mode and was simply missing from this list, the
  * same way it was missing from base.finish.css until #2294. Measured on the `--player`
  * export's light toggle, indaco: an inline chip on a topic slide read 1.79:1 --
  * rgb(0,101,153) on rgb(0,61,102), the brand accent on the inverse panel. */
-section.topic code {
+section.topic :is(code, a) {
   --code-inline: var(--on-bg-inverse);
 }
 /* ── split-panel's panel is not always the inverse field ──
@@ -1421,10 +1422,10 @@ section.topic code {
  * by luck of the palette. Each field now takes the ink its own text already uses: `.steps`
  * keeps the canvas default (no rule), `.watermark` the curated `--on-accent`, and a category
  * tint `--on-cat-pale`, the ink the categorical contract guarantees at AA on every tint. */
-section.split-panel.watermark .panel-left code {
+section.split-panel.watermark .panel-left :is(code, a) {
   --code-inline: var(--on-accent);
 }
-section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left code {
+section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left :is(code, a) {
   --code-inline: var(--on-cat-pale);
 }
 /* ── THE ACCENT COVERS ARE A DARK ISLAND TOO, and their ink is --on-accent, not
@@ -1440,7 +1441,7 @@ section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .
  * on the PRINT de-flood's framed panel, where the ink is the print band's text tiers and
  * --on-accent would be wrong. The classes name the accent field exactly. */
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
-           .list-tabular-cover, .split-panel-cover, .lat-split-cover) code {
+           .list-tabular-cover, .split-panel-cover, .lat-split-cover) :is(code, a) {
   --code-inline: var(--on-accent);
 }
 /* …except a split-panel cover in a CATEGORY: it floods `--panel-fill`, the category tint, not
@@ -1448,11 +1449,11 @@ section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
  * light pink/peach tint — measured 1.45–1.70:1 on a square `cat-3` run, where the same
  * formula on the unsplit panel reads. Same ink as that panel: `--on-cat-pale`. Keyed on the
  * `data-split-mods` stamp, the only way the modifier reaches a split page. */
-section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-2"], [data-split-mods~="cat-3"], [data-split-mods~="cat-4"], [data-split-mods~="cat-5"], [data-split-mods~="cat-6"], [data-split-mods~="cat-7"], [data-split-mods~="cat-8"]) code {
+section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-2"], [data-split-mods~="cat-3"], [data-split-mods~="cat-4"], [data-split-mods~="cat-5"], [data-split-mods~="cat-6"], [data-split-mods~="cat-7"], [data-split-mods~="cat-8"]) :is(code, a) {
   --code-inline: var(--on-cat-pale);
 }
 /* divider.light is the bright-canvas variant — keep the brand-accent ink. */
-section.divider.light code {
+section.divider.light :is(code, a) {
   --code-inline: var(--accent);
 }
 

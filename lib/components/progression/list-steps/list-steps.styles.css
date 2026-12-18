@@ -360,6 +360,7 @@ section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label {
   letter-spacing:0.05em; text-transform:uppercase;
   padding:0 1cqi 2cqi;
   clip-path:polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
+  --code-inline: var(--on-accent);
 }
 /* The tab is a flex box, so an author's `**bold**` word inside it would become a flex item of its
  * own and the tag's words would split apart ("PROBLEM" beside a stacked "AND MORE"). The emphasis
@@ -402,7 +403,7 @@ section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(2)    { cli
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(3)    { clip-path:polygon(13.5% 0,  86.5% 0,    79.75% 100%, 20.25% 100%); padding-inline:19cqi; background:color-mix(in srgb, var(--accent) 92%, var(--accent-soft)); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+4)  { clip-path:polygon(20.25% 0, 79.75% 0,   73% 100%,    27% 100%);    padding-inline:25cqi; background:var(--accent); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(-n+2) :is(.lat-label, ul li) { color:var(--accent-soft-body); }
-section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(.lat-label, ul li) { color:var(--on-accent); }
+section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(.lat-label, ul li) { color:var(--on-accent); --code-inline: var(--on-accent); }
 section.list-steps.converge ol:where(.cell-stage > *) > li > .lat-label {
   font-family:var(--font-label); font-size:var(--fs-h5); font-weight:700;
   text-transform:uppercase; letter-spacing:0.05em;
