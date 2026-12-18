@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { READ_HYSTERESIS, READ_LINE, readingLine, readingSection, readSection } from './read';
 
-// A panel 400 px tall over 14 sections of 120 px each: 1680 px of content, 1280 px of scroll.
+// A panel 400 px tall over 14 sections of 120 px each, with give past the end so the last section's top reaches the
+// panel's top (CodeMirror's scrollPastEnd, Compose's pastEndRoom): 13 × 120 + 400 = 1960 px of content, 1560 of scroll.
 const tops = Array.from({ length: 14 }, (_, i) => i * 120);
-const panel = { tops, viewport: 400, content: 1680 };
+const panel = { tops, viewport: 400, content: 13 * 120 + 400 };
 const max = panel.content - panel.viewport;
 
 describe('the reading line', () => {
-	it('sits READ_LINE below the top edge until the last screen of scroll', () => {
+	it('sits READ_LINE below the top edge all the way down', () => {
 		expect(readingLine(panel, 0)).toBe(READ_LINE);
 		expect(readingLine(panel, 500)).toBe(500 + READ_LINE);
-		expect(readingLine(panel, max - panel.viewport)).toBe(max - panel.viewport + READ_LINE);
+		expect(readingLine(panel, max)).toBe(max + READ_LINE);
 	});
-	it('reaches the end of the content exactly at the end of the scroll', () => {
-		expect(readingLine(panel, max)).toBe(panel.content);
-		expect(readingLine(panel, max + 999)).toBe(panel.content);
+	it('is clamped to the scroll range', () => {
+		expect(readingLine(panel, -50)).toBe(READ_LINE);
+		expect(readingLine(panel, max + 999)).toBe(max + READ_LINE);
 	});
 	it('never moves backward as the panel scrolls down', () => {
 		let last = Number.NEGATIVE_INFINITY;
@@ -23,12 +24,6 @@ describe('the reading line', () => {
 			expect(y).toBeGreaterThanOrEqual(last);
 			last = y;
 		}
-	});
-	it('ramps over all of the scroll when the content is under two screens', () => {
-		const short = { viewport: 400, content: 600 };
-		expect(readingLine(short, 0)).toBe(READ_LINE);
-		expect(readingLine(short, 200)).toBe(600);
-		expect(readingLine(short, 100)).toBe(100 + READ_LINE + 0.5 * (400 - READ_LINE));
 	});
 });
 
@@ -47,14 +42,9 @@ describe('the section at the line', () => {
 		expect(readingSection(tops, 120 - READ_HYSTERESIS, 1)).toBe(1);
 		expect(readingSection(tops, 120 - READ_HYSTERESIS - 1, 1)).toBe(0);
 	});
-	it('reads the section a reveal put at the top as that section, above the last screen', () => {
-		// A reveal puts a section's top 8 px under the panel's top edge. Above the last screen of scroll that is a fixed
-		// point; inside it the line ramps to the bottom so the last section is reachable, and a reveal there reads lower.
-		const lastScreen = max - panel.viewport;
-		const above = tops.filter((t) => t - 8 <= lastScreen).length;
-		expect(above).toBe(8);
-		for (let i = 0; i < above; i++) expect(readSection(panel, tops[i] - 8)).toBe(i);
-		expect(readSection(panel, tops[10] - 8)).toBeGreaterThan(10);
+	it('reads the section a reveal put at the top as that section, every one of them', () => {
+		// A reveal puts a section's top 8 px under the panel's top edge; with give past the end, every section can sit there.
+		for (let i = 0; i < tops.length; i++) expect(readSection(panel, tops[i] - 8)).toBe(i);
 	});
 	it('reads the last section at the end of the scroll and the first at its start', () => {
 		expect(readSection(panel, max)).toBe(13);

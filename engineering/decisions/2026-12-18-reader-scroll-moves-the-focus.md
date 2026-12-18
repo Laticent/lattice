@@ -5,7 +5,7 @@ summary: >
   pane MAKES. A reader's scroll of Source or Compose was the hole: an editor reported only its caret, so scrolling it moved
   nothing, and the preview stayed where it was. Now a reader's scroll reports the slide at the pane's reading line through
   `hub.reportUnit`. Only the reader's own scroll counts (QuickScroll's intent rule, now shared). The reading line sits 40 px
-  under the top and slides to the bottom over the last screen. Hysteresis is 16 px around the hub's slide. The caret wins
+  under the top, all the way down (both editors let the last slide reach the top). Hysteresis is 16 px around the hub's slide. The caret wins
   again on the author's next move. Measured: 6 of 7 e2e cases red on the old code, green on the new one.
 ---
 
@@ -48,17 +48,20 @@ report. The kernel is pure, in `docs/src/lib/fuoco/read.ts`. The glue both edito
   `scrollIntoView({ yMargin: 8 })`, Compose's `revealSlide`). A line one text line below that belongs to the slide just
   revealed. So a reveal and a read agree: preview on 7, Source shows 7 at its top, and the first nudge of the wheel still
   reads 7.
-- **Over the last screen of scroll the line slides down to the bottom**, reaching the end of the content exactly at the end
-  of the scroll. Without that, a last slide shorter than the pane never reaches the line: the reader at the very end, or the
-  QuickScroll end jump, would read some slide above it. The line moves continuously and never backward while the pane
-  scrolls down, so each slide is crossed once.
+- **The line stays 40 px under the top all the way down.** A last slide shorter than the pane must still reach it, so both
+  editors give room past the end: CodeMirror's `scrollPastEnd` in Source, `pastEndRoom` in Compose (#4301). The first cut
+  of this change slid the line down to the bottom over the last screen instead, because without that room the last slide
+  never reached the line. Once #4301 added the room, a run measured the slide-down as harmful. Wheeled to the end, the
+  last slide's top sat 298 px above the pane's top in Source and 1 px above it in Compose, so the fixed line already
+  reads it. Meanwhile the slide-down ran the preview a slide ahead of the slide at the top: 4 wheel steps in Source and 7
+  in Compose. So it was removed (the Jank Desk asked for that run before keeping it).
 - **Hysteresis of 16 px** (`READ_HYSTERESIS`), measured around **the slide the hub holds**, not a pane's private memory. A
   boundary sitting on the line, or a trackpad wobbling across it, changes nothing.
 - **A read moves the focus only the way the reader scrolls** (`reading-follow.ts`). A reveal does not always leave its slide
-  at the reading line. A slide revealed inside the last screen sits above a ramped line. A preview pick in Source centers
-  its element, so the slide's top is half a pane down. In both cases the first nudge read a neighbor, sometimes against the
-  scroll: nudge up after navigating to the second-to-last slide and the preview stepped forward. That bounce was found by
-  the checker on this change. Scrolling down never steps back a slide now, and scrolling up never steps forward. The unit
+  at the reading line. A preview pick in Source centers its element, so the slide's top sits half a pane down and the first
+  nudge reads the slide above it. Before the slide-down was removed, a slide revealed in the last screen read lower too:
+  nudging up after navigating to the second-to-last slide stepped the preview forward. The checker found that bounce on
+  this change. Scrolling down never steps back a slide now, and scrolling up never steps forward. The unit
   test holds a failing arm.
 
 Source measures slides as **parts** (a heading split shows as its own page), from CodeMirror's line heights. Compose measures
@@ -81,8 +84,8 @@ that keeps coming extends it. Typing and a click into the text never count. Two 
   the reader's moves every pane.
 - **Another pane's navigation ends the window at once** (`reading-follow.ts`, a `sync`-lane subscription to `nav` and
   `pick`). The reveal that follows a preview step is never read back as the reader, so nav → reveal → read cannot loop.
-  The unit test `reading-follow.test.ts` holds a failing arm for this: without the cancel, a reveal into the last screen
-  moves the hub off the slide the preview chose.
+  The unit test `reading-follow.test.ts` holds a failing arm for this. Without the cancel, a backward pick that Source
+  centers reads as the reader scrolling up, and moves the hub off the slide the preview chose.
 
 ## 4. The caret, and typing after a read
 
@@ -123,7 +126,7 @@ stays its own refactor, under the follow-ups `2026-10-15-fuoco-focus-sync.md` §
 - **New code**: desktop, desktop-touch, tablet-touch, mobile-touch, mobile, webkit-tablet and webkit-phone. Each run's
   counts, the repeat (x10) and the run under load (4 workers) are in the PR body.
 - **Unit**:
-  - `fuoco/read.test.ts`: the line, the ramp, hysteresis, a pass that visits each slide once in order, and a failing arm
+  - `fuoco/read.test.ts`: the line, hysteresis, a reveal read as itself for every slide, a pass that visits each slide once in order, and a failing arm
     without hysteresis that flips on a wobble.
   - `reading-follow.test.ts`: a real hub, the reader's scroll against the app's, the nav cancel, the typing veto, the
     direction guard, the single read when a jump lands, the caret winning and the wobble. The cancel, the veto, the guard

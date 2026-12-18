@@ -7,11 +7,11 @@
 // THE READING LINE. `offset` pixels below the panel's top edge. A host that reveals a section puts the
 // section's first line at its top edge plus a little room (Lattice: 8 px), so a line one text line below
 // that belongs to the section just revealed: a reveal and a read agree, and a panel the app scrolled to
-// section 7 reads as section 7. Over the LAST screen of scroll the line slides down to the panel's bottom,
-// reaching the end of the content exactly when the panel reaches its end. Without that slide a last section
-// shorter than the panel never reaches the line, and a reader at the very end, or a jump to it, would read
-// as some section above. The line moves continuously and never backward while the panel scrolls down, so a
-// section is crossed once per pass.
+// section 7 reads as section 7. The line stays at that offset all the way down, so a panel must let its last
+// section reach the top (give past the end, as CodeMirror's `scrollPastEnd` and Compose's `pastEndRoom` do);
+// otherwise a last section shorter than the panel never reaches the line. An earlier cut ramped the line down
+// over the last screen instead, and once both Studio editors had that give it ran the preview a slide ahead of
+// the one at the top (measured on #4302: 4 wheel steps in Source, 7 in Compose).
 //
 // HYSTERESIS. The section the reader is on keeps the line while the line stays within `hysteresis` pixels
 // of its extent. A boundary that sits on the line, or a trackpad that wobbles a pixel either side of it,
@@ -27,12 +27,7 @@ export const READ_HYSTERESIS = 16;
 /** The reading line in the panel's scroll coordinates at scroll position `scroll`. */
 export function readingLine(l: Pick<PanelLayout, 'viewport' | 'content'>, scroll: number, offset = READ_LINE): number {
 	const max = Math.max(0, l.content - l.viewport);
-	const s = Math.max(0, Math.min(scroll, max));
-	const at = Math.min(offset, l.viewport);
-	// The last screen of scroll (or all of it, for content under two screens) carries the line to the bottom.
-	const ramp = Math.min(l.viewport, max);
-	const into = ramp > 0 ? Math.max(0, s - (max - ramp)) / ramp : 0;
-	return s + at + into * (l.viewport - at);
+	return Math.max(0, Math.min(scroll, max)) + Math.min(offset, l.viewport);
 }
 
 /**

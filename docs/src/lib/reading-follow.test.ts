@@ -19,7 +19,8 @@ function pane() {
 	document.body.appendChild(el);
 	let top = 0;
 	Object.defineProperty(el, 'clientHeight', { value: VIEW });
-	Object.defineProperty(el, 'scrollHeight', { value: N * SECTION });
+	// Give past the end, as both Studio editors have: the last section's top can reach the pane's top.
+	Object.defineProperty(el, 'scrollHeight', { value: (N - 1) * SECTION + VIEW });
 	Object.defineProperty(el, 'scrollTop', { get: () => top, set: (v: number) => (top = v) });
 	return {
 		el,
@@ -100,16 +101,16 @@ describe("a reader's scroll moves the focus", () => {
 
 	it("ends the reader's window when another pane navigates, so its reveal is not read", () => {
 		const { hub, p, shown } = setup();
-		p.read(2 * SECTION);
+		p.read(8 * SECTION);
+		tick();
+		expect(hub.get().unitIndex).toBe(8);
+		// Within the intent window, another pane picks slide 3; Source centers the pick, so the reveal scrolls UP and leaves
+		// slide 3's top half a pane down, with the reading line in slide 1.
+		hub.go('preview', { unitIndex: 2 });
+		p.reveal(2 * SECTION - VIEW / 2);
 		tick();
 		expect(hub.get().unitIndex).toBe(2);
-		// Within the intent window, another pane navigates; the reveal that follows scrolls this pane to the last screen,
-		// where the reading line reads lower than the slide revealed.
-		hub.go('preview', { unitIndex: 10 });
-		p.reveal(10 * SECTION - 8);
-		tick();
-		expect(hub.get().unitIndex).toBe(10);
-		expect(shown).toEqual([3, 11]);
+		expect(shown).toEqual([9, 3]);
 	});
 
 	it("the author's caret wins again after a read", () => {
@@ -147,24 +148,25 @@ describe("a reader's scroll moves the focus", () => {
 		expect(shown).toEqual([6]);
 	});
 
-	it('never moves against the scroll: a nudge up after a reveal in the last screen does not step forward', () => {
+	it('never moves against the scroll: a nudge down after a centered reveal does not step back', () => {
 		const { hub, p, shown } = setup();
-		// The preview navigates to slide 12; Source reveals it, clamped at the end of its scroll (the last screen).
-		hub.go('preview', { unitIndex: 11 });
-		p.reveal(N * SECTION - VIEW);
+		// The preview picks slide 7; Source centers the picked element, so slide 7's top lands half a pane down and the
+		// reading line sits in slide 6.
+		hub.go('preview', { unitIndex: 6 });
+		p.reveal(6 * SECTION - VIEW / 2);
 		tick();
-		// The reader nudges UP. At this scroll the ramped line reads a slide below 12; that read must not move the preview.
-		p.read(N * SECTION - VIEW - 10);
+		// The reader nudges DOWN. The line still reads slide 6; that read must not move the preview back.
+		p.read(6 * SECTION - VIEW / 2 + 10);
 		tick();
-		expect(hub.get().unitIndex).toBe(11);
-		expect(shown).toEqual([12]);
+		expect(hub.get().unitIndex).toBe(6);
+		expect(shown).toEqual([7]);
 	});
 
 	it('a jump the app makes for the reader reads once, where it lands', () => {
 		const { hub, p, shown } = setup();
 		Object.defineProperty(p.el, 'onscrollend', { value: null });
 		markReaderIntent(p.el);
-		for (const s of [100, 300, 600, 900, 1200, N * SECTION - VIEW]) {
+		for (const s of [100, 300, 600, 900, 1200, (N - 1) * SECTION]) {
 			p.reveal(s);
 			tick();
 		}
@@ -187,13 +189,13 @@ describe("a reader's scroll moves the focus", () => {
 describe('failing arms (the same scenario, the guard removed, must go red)', () => {
 	it('without the nav cancel, the reveal that follows a navigation is misread and the preview bounces', () => {
 		const { hub, p, shown } = setup({ navCancel: false });
-		p.read(2 * SECTION);
+		p.read(8 * SECTION);
 		tick();
-		hub.go('preview', { unitIndex: 10 });
-		p.reveal(10 * SECTION - 8);
+		hub.go('preview', { unitIndex: 2 });
+		p.reveal(2 * SECTION - VIEW / 2);
 		tick();
-		// The reveal was read as the reader: the hub left slide 11 for the one lower on screen.
-		expect(shown.length).toBeGreaterThan(2);
-		expect(hub.get().unitIndex).not.toBe(10);
+		// The reveal was read as the reader scrolling up: the hub left the picked slide 3 for slide 1.
+		expect(shown).toEqual([9, 3, 1]);
+		expect(hub.get().unitIndex).toBe(0);
 	});
 });

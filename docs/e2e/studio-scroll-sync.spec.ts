@@ -211,7 +211,9 @@ for (const pane of ['source', 'compose'] as const) {
 		await expect(bottom).toBeVisible();
 		await sampleCounter(page);
 		await bottom.click();
-		await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(5);
+		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for it to stop.
+		await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+		await scrollStill(scroller);
 		await previewShown(page);
 		await expect.poll(() => counter(page)).toBe(N);
 		if (!isPhone(page)) expectNoBounce(await samples(page), 1);

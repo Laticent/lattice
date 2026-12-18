@@ -153,7 +153,7 @@ names it, so the host can say so with `reportUnit` and every other panel follows
 
 | Call | What it does |
 |---|---|
-| `readingLine(layout, scroll, offset?)` | The reading line in scroll coordinates: `READ_LINE` (40 px) under the top, sliding to the bottom over the last screen of scroll so the last section is reachable. |
+| `readingLine(layout, scroll, offset?)` | The reading line in scroll coordinates: `READ_LINE` (40 px) under the top. Give the panel room past its end so its last section can reach the line. |
 | `readingSection(tops, line, current?, hysteresis?)` | The section at the line; `current` keeps the line while it stays within `READ_HYSTERESIS` (16 px) of its extent, so a boundary on the line does not flicker. |
 | `readSection(layout, scroll, current?)` | Both at once. |
 
