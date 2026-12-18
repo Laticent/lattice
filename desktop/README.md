@@ -77,6 +77,18 @@ carries the placeholder `OWNER_PUBLIC_KEY_PENDING`, and `npm run version:from-ta
 step of a release) refuses to start. `createUpdaterArtifacts` stays off in `tauri.conf.json`, so
 a local build needs no key; the release workflow turns it on.
 
+## Security and tests
+
+- **The window sets no content security policy of its own** (`"csp": null` in
+  `src-tauri/tauri.conf.json`). The Studio page it loads carries the website's strict policy as a
+  `<meta>` tag, written into the build by `docs/scripts/csp.mjs`
+  (`engineering/decisions/2026-12-11-studio-csp.md`). That policy also allows the app's save channel
+  (`ipc:` and `http://ipc.localhost`). Whether the window should set a policy as well is not decided yet.
+- **CI builds the app and runs its 9 Rust tests** (`cargo test --locked`, the `desktop build (Linux)`
+  job in `.github/workflows/ci.yml`) on a pull request that touches `desktop/`, `ci.yml` or the
+  apt-cache action. The job is advisory: it reports on the PR and blocks no merge, and it does not
+  run in the merge queue. A change elsewhere, in `docs/` for example, does not run it.
+
 ## Where things live
 
 | Path | What |
