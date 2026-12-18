@@ -451,3 +451,30 @@ test('the Finish CSS view shows what Save would write, tracks the recipe, and re
 	await page.keyboard.type('/* nope */');
 	await expect(cssBox).toHaveText(typed);
 });
+
+// AN ARMED "ARE YOU SURE" DISARMS ON ITS OWN, as DeleteBtn does (delete-btn.tsx `useDisarmAfter`, 3 s). Left armed with
+// no timeout, the red close X waited for any later click, which then threw away a hand-edited stylesheet (the jank sweep,
+// item 13). The 3 s itself is pinned with fake timers in delete-btn.test.tsx; this checks the real Foundry wires it to
+// both controls, waiting on the signal (the label going back), not on a duration (#32). Failing arm: on main the close
+// X is still armed when the wait runs out.
+test('the armed close X and the armed Fields toggle disarm on their own', async ({ page }) => {
+	await page.getByRole('button', { name: 'CSS', exact: true }).click();
+	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	await expect(cssBox).toBeVisible();
+	await cssBox.click();
+	await appendToCodeEditor(page, 'Theme CSS', '/* a hand edit */');
+	await expect(page.getByText('Hand-edited')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Back to Compose' }).first().click();
+	await expect(page.getByRole('button', { name: 'Leave and discard your CSS edits' }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Leave and discard your CSS edits' })).toHaveCount(0, { timeout: 8000 });
+	await expect(page.getByRole('button', { name: 'Back to Compose' }).first()).toBeVisible();
+
+	await page.getByRole('button', { name: 'Fields', exact: true }).click();
+	const armedFields = page.getByRole('button', { name: /Discard edits\?|Replace saved CSS\?/ });
+	await expect(armedFields).toBeVisible();
+	await expect(armedFields).toHaveCount(0, { timeout: 8000 });
+	await expect(page.getByRole('button', { name: 'Fields', exact: true })).toBeVisible();
+	// Disarming keeps the edit: it only takes back the "are you sure".
+	await expect(page.getByText('Hand-edited')).toBeVisible();
+});
