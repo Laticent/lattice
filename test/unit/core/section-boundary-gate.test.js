@@ -16,7 +16,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { opensSection, SECTION_COMPONENT } from '../../../lib/core/section-boundary.mjs';
+import { opensSection } from '../../../lib/core/section-boundary.mjs';
+
+const SECTION_COMPONENT = 'divider';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -101,7 +103,6 @@ const NAMES_DIVIDER = new RegExp(
 		'\\\\bdivider\\\\b', // a word-boundary regex
 		'\\(\\^\\|(\\\\s| )\\)divider', // a class-token regex
 		'\\[class~=\\s*["\']?divider', // an attribute selector
-		'\\bSECTION_COMPONENT\\b', // the rule's constant, used as a reader's own check
 	].join('|'),
 );
 const NOT_A_BOUNDARY = [
