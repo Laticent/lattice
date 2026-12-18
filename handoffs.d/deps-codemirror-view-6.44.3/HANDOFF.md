@@ -6,9 +6,9 @@ pr: 4291
 role: worker
 desk: none
 tags: []
-line: codemirror-view-6.44.3
+line: cm-view-6.44.3
 state: working
-updated: 2026-12-18T04:25:30Z
+updated: 2026-12-18T04:27:29Z
 budget: 0 agent runs (Opus)
 goal: unblock Dependabot
 waits_on: none
