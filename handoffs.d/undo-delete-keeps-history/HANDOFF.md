@@ -9,7 +9,7 @@ tags: []
 line: undo-delete-keeps-history
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:06:40Z
+updated: 2026-12-18T15:57:49Z
 budget: 1 checker (4 rounds) of 1 checker + 1 grader (Opus)
 goal: Undo of a deck delete keeps the deck whole when another device's delete arrives while the Undo is up
 waits_on: none
