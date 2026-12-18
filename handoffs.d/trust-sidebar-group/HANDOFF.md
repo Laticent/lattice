@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: trust-sidebar-group
 state: working
-updated: 2026-12-18T22:12:30Z
+updated: 2026-12-18T22:14:06Z
 budget: 2 agent runs (Opus)
-goal: "T1 of issue 4111: a Trust sidebar group whose Security, Accessibility and Support pages come from requirements.yml"
+goal: Ship the Trust docs pages (issue 4111, slice T1)
 waits_on: none
 unblocks: none
 ---
