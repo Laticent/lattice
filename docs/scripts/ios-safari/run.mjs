@@ -1033,6 +1033,10 @@ async function runPresentMemoryProbe(id) {
 			out.importMs = imported.importMs;
 			out.ua = imported.ua;
 			out.width = imported.width;
+			// A/B ONLY (#4296 job 6, never merged): wait out the old worker's cache backlog before the reload, so arm 0 passes
+			// under the old sw.js and arm 1 runs after a green arm 0.
+			out.drain = await call('latticeWorkerState(false, true)');
+			console.log(`${LABEL}: present arm ${name}: drained the cache backlog before the reload: ${JSON.stringify(out.drain)}`);
 			// A fresh page: the deck comes back from the browser's store, and nothing the import held is still in memory.
 			await wd('POST', `/session/${id}/url`, { url: `${base}/studio/` });
 			failIf(await call(`latticePresentReady(${JSON.stringify(title)})`), 'the deck after the reload');
