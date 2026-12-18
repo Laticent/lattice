@@ -109,6 +109,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: light-dark(#006599, var(--accent)); /* light ink deepened for AA on card (L:5.46/5.02 · D:7.59/6.59) */
+  --link:         light-dark(#3b6eb3, #a4caff); /* link, AA on bg, bg-alt, accent-soft and the dark panel: L 4.72 · D 6.71 */
+  --link-visited: light-dark(#514a8b, #a8a3ec); /* visited, AA likewise (L 7.11 · D 4.9); lightness differs from --link by 0.083 */
   /* Text on top of --accent. Light: white on brand mid-blue (5.83:1).
    * Dark: deep navy on sky blue (~9:1) — fixes corner-tag contrast
    * which would otherwise be white on sky blue (~1.7:1, fails AA). */

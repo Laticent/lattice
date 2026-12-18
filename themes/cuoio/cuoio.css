@@ -131,6 +131,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: light-dark(#765710, #caa242); /* light ink deepened for margin (L:5.43/5.01 · D:6.63/6.01) */
+  --link:         light-dark(#7a6800, #cdba63); /* link, AA on bg, bg-alt, accent-soft and the dark panel: L 4.74 · D 6.79 */
+  --link-visited: light-dark(#415919, #8ba767); /* visited, AA likewise (L 6.76 · D 4.91); lightness differs from --link by 0.089 */
   /* Text on top of --accent. Light: white on saddle gold (5.96:1).
    * Dark: espresso on bright gold (~9:1) — fixes corner-tag contrast
    * which would otherwise be white on bright gold (~2.3:1, fails AA). */

@@ -75,6 +75,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: light-dark(var(--accent), #c3a8eb); /* violet accent — chip AA+ (L:6.82/6.18 · D:6.42/5.39) */
+  --link:         light-dark(#7e52a0, #cc9ef2); /* link, AA on bg, bg-alt, accent-soft and the dark panel: L 4.75 · D 6.83 */
+  --link-visited: light-dark(#753564, #c57eb0); /* visited, AA likewise (L 6.98 · D 4.9); lightness differs from --link by 0.089 */
   /* Text on top of --accent — light: white on mid-violet; dark: deep
    * plum on bright lavender. */
   --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));    /* L:8.43:1 / D:7.50:1 */

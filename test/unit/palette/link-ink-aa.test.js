@@ -1,26 +1,34 @@
 /**
- * Unit gate: a link wears the inline accent ink and clears WCAG AA wherever it sits (followups.d/3517, retired by the
- * link-color change; engineering/decisions/2026-06-08-inline-code-contrast.md, addendum 2026-12-18).
+ * Unit gate: a link wears the palette's link roles and clears WCAG AA wherever it sits (the link-color change;
+ * engineering/decisions/2026-06-08-inline-code-contrast.md, addendum 2026-12-18; the owner's events 76de4e43 and 21b4db0f).
  *
- * `section a` reads `var(--code-inline, var(--accent))` (lib/base/base.elements.css), the ink each theme tunes for the
- * inline code chip. Two things keep that honest:
- *   1. THE TOKENS. In every theme, light and dark, that ink clears 4.5:1 on the three surfaces a link meets in prose: the
- *      canvas, the card (`--bg-alt`) and the accent-soft panel (a key insight).
- *   2. THE ISLANDS. A dark rail or an accent cover rebinds the chip's ink (lib/base/base.modifiers.css). Every such rule
- *      must reach a link too, or the link keeps the canvas ink on a dark field: 1.20:1 on the split-panel rail, measured
- *      with tools/check-player-contrast.js on examples/link-color.md before this change.
+ * `section a` reads `--link`, and `--link-visited` once visited (lib/base/base.elements.css). Every shipped palette curates
+ * both for light and dark (themes/<name>/<name>.css). This file holds them to the owner's bar:
+ *   1. AA. In every theme, light and dark, each color clears 4.5:1 on the canvas, the card (`--bg-alt`) and the
+ *      accent-soft panel, and on the dark side also on `--bg-inverse`, the dark bookend panel (title, divider, closing),
+ *      which flips to the dark scheme.
+ *   2. VISITED IS NOT ONLY ANOTHER HUE. Its OKLab lightness differs from the link's by at least 0.06.
+ *   3. NOT A STATUS COLOR. Each sits at least ΔE(OKLab) 0.045 from the palette's pass, warn, fail and info colors, and
+ *      links are underlined, which status text never is.
+ *   4. THE ISLANDS. A dark rail, an accent cover or an accent fill rebinds the chip's ink; every such rule hands links
+ *      the same ink, or a link there keeps the canvas color on a dark or accent field (1.00–1.20:1, measured).
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listAllThemes, paletteChainCss, parsePaletteVars } = require('../../../tools/contrast-audit.js');
-const { contrastRatio } = require('../../../lib/core/color.js');
+const { contrastRatio, hexToOklab } = require('../../../lib/core/color.js');
 
 const ROOT = path.join(__dirname, '../../..');
 const hex = (x) => typeof x === 'string' && /^#[0-9a-f]{3,8}$/i.test(x.trim());
+const dE = (x, y) => {
+  const p = hexToOklab(x);
+  const q = hexToOklab(y);
+  return Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
+};
 
-test('the link ink clears AA on the canvas, the card and the accent-soft panel, in every theme and both modes', () => {
+test('--link and --link-visited clear AA, differ by lightness, and stay clear of the status colors, in every theme and mode', () => {
   const themes = listAllThemes();
   assert.ok(themes.length >= 30, `expected the full theme set, saw ${themes.length}`);
   const fails = [];
@@ -31,46 +39,82 @@ test('the link ink clears AA on the canvas, the card and the accent-soft panel, 
       // `parsePaletteVars` resolves each `light-dark()` pair by the theme's own scheme; a `:root` that pins dark reads
       // the other side, as a `dark` slide or the player's toggle does.
       const v = parsePaletteVars(paletteChainCss(t) + (dark ? '\n:root{color-scheme:dark}' : ''));
-      const ink = hex(v['code-inline']) ? v['code-inline'] : v.accent;
-      for (const bg of ['bg', 'bg-alt', 'accent-soft']) {
-        const where = `${t} ${dark ? 'dark' : 'light'} on --${bg}`;
-        if (!hex(ink) || !hex(v[bg])) {
-          unresolved.push(`${where}: ${ink} | ${v[bg]}`);
+      const mode = `${t} ${dark ? 'dark' : 'light'}`;
+      const link = v.link;
+      const visited = v['link-visited'];
+      if (!hex(link) || !hex(visited)) {
+        unresolved.push(`${mode}: --link ${link} · --link-visited ${visited}`);
+        continue;
+      }
+      for (const bg of dark ? ['bg', 'bg-alt', 'accent-soft', 'bg-inverse'] : ['bg', 'bg-alt', 'accent-soft']) {
+        if (!hex(v[bg])) {
+          unresolved.push(`${mode}: --${bg} ${v[bg]}`);
           continue;
         }
-        checks++;
-        const r = contrastRatio(ink, v[bg]);
-        if (r < 4.5) fails.push(`${where}: ${ink} on ${v[bg]} = ${r.toFixed(2)}:1`);
+        for (const [name, ink] of [['link', link], ['link-visited', visited]]) {
+          checks++;
+          const r = contrastRatio(ink, v[bg]);
+          if (r < 4.5) fails.push(`${mode}: --${name} ${ink} on --${bg} ${v[bg]} = ${r.toFixed(2)}:1`);
+        }
+      }
+      const dL = Math.abs(hexToOklab(link).L - hexToOklab(visited).L);
+      if (dL < 0.06) fails.push(`${mode}: --link-visited differs from --link by lightness ${dL.toFixed(3)} (< 0.06): hue alone`);
+      for (const s of ['pass', 'warn', 'fail', 'info']) {
+        if (!hex(v[s])) continue;
+        for (const [name, ink] of [['link', link], ['link-visited', visited]]) {
+          const d = dE(ink, v[s]);
+          if (d < 0.045) fails.push(`${mode}: --${name} ${ink} reads as --${s} ${v[s]} (ΔE ${d.toFixed(3)} < 0.045)`);
+        }
       }
     }
   }
   assert.deepEqual(unresolved, [], 'a theme value the resolver could not read: extend it rather than skip the pair');
-  assert.deepEqual(fails, [], `links below AA:\n  ${fails.join('\n  ')}`);
-  assert.ok(checks >= 180, `expected every pair scored, saw ${checks}`);
+  assert.deepEqual(fails, [], `link colors off the bar:\n  ${fails.join('\n  ')}`);
+  assert.ok(checks >= 400, `expected every pair scored, saw ${checks}`);
 });
 
-test('a link reads the chip ink, and every rule that rebinds that ink on an island reaches links too', () => {
+test('on the print band a link is ink: AA on every print surface, and the print remap reads the print link roles', () => {
+  // Print is a third canvas (base.tokens.css, print band): every theme inherits it, and it never uses hue.
+  const tokens = fs.readFileSync(path.join(ROOT, 'lib/base/base.tokens.css'), 'utf8');
+  const val = (name) => (tokens.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{3,8})`)) || [])[1];
+  const fails = [];
+  for (const ink of ['print-link', 'print-link-visited']) {
+    for (const bg of ['print-bg', 'print-bg-alt', 'print-accent-soft', 'print-bg-inverse']) {
+      assert.ok(hex(val(ink)) && hex(val(bg)), `--${ink} and --${bg} are literal in the print band`);
+      const r = contrastRatio(val(ink), val(bg));
+      if (r < 4.5) fails.push(`--${ink} on --${bg} = ${r.toFixed(2)}:1`);
+    }
+  }
+  assert.deepEqual(fails, []);
+  const modifiers = fs.readFileSync(path.join(ROOT, 'lib/base/base.modifiers.css'), 'utf8');
+  assert.match(modifiers, /--link: var\(--print-link\);\s*--link-visited: var\(--print-link-visited\);/);
+});
+
+test('a link reads the link roles, and every rule that rebinds the chip ink on an island hands links the same ink', () => {
   const elements = fs.readFileSync(path.join(ROOT, 'lib/base/base.elements.css'), 'utf8');
-  // A real link only (`:any-link`), never inside an SVG (a Mermaid `click` node), at (0,0,2) through `:where()`.
-  assert.match(elements, /^section a:where\(:any-link\):not\(:where\(svg a\)\) \{[^}]*color:var\(--code-inline, var\(--accent\)\)[^}]*text-decoration-line:underline/m);
+  // A real link only (`:any-link`), never inside an SVG (a Mermaid `click` node), at element specificity through `:where()`.
+  assert.match(elements, /^section a:where\(:any-link\):not\(:where\(svg a\)\) \{[^}]*color:var\(--link\)[^}]*text-decoration-line:underline/m);
+  // `:visited` bare: a browser never matches it inside `:where()`, `:is()` or `:not()`, so a scoped spelling would never paint.
+  assert.match(elements, /^section a:visited \{[^}]*color:var\(--link-visited\)/m);
+  assert.match(elements, /^section svg a:visited \{[^}]*color:inherit/m);
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.modifiers.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*--code-inline\s*:[^{}]*)\}/g)];
   assert.ok(rules.length >= 5, `expected the island rules, saw ${rules.length}`);
   const missing = [];
-  for (const [, selectors] of rules) {
+  for (const [, selectors, body] of rules) {
     for (const sel of selectors.split(/,(?![^()]*\))/).map((s) => s.trim()).filter(Boolean)) {
-      // The print band sets the ink on the section itself, which a link inherits; an element-scoped rule must name `a`.
       // `code` as an ELEMENT (a class such as `.compare-code-cover` is not one), and a link named beside it either way.
-      if (/(^|[\s>+~(,])code\b/.test(sel) && !/:is\((code, a|a, code)\)/.test(sel)) missing.push(sel);
+      if (/(^|[\s>+~(,])code\b/.test(sel) && !/:is\((code, a|a, code)\)/.test(sel)) missing.push(`${sel}: names code only`);
     }
+    if (!/--link\s*:/.test(body) || !/--link-visited\s*:/.test(body)) missing.push(`${selectors.trim().split('\n').pop()}: rebinds the chip ink but not --link / --link-visited`);
   }
-  assert.deepEqual(missing, [], 'these rebind the chip ink for `code` only, so a link there keeps the canvas ink');
+  assert.deepEqual(missing, [], 'a link on these islands keeps the canvas color');
 });
 
 test('a component that inks prose in --on-accent on an accent fill hands links that ink too', () => {
   // The island rules above cover the six accent covers and split-panel's watermark rail. Any other block that sets
   // `color: var(--on-accent)` on an element sits on an `--accent` fill (inventory's takeaway band, list-steps' chevron),
-  // so a link or chip there in the canvas ink would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
+  // so a link or chip there in the canvas color would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
   const COVERED = /-cover\b|\.split-panel\.watermark/;
   const missing = [];
   const walk = (dir) => {
@@ -80,13 +124,14 @@ test('a component that inks prose in --on-accent on an accent fill hands links t
       else if (e.name.endsWith('.css')) {
         const css = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
         for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-          if (!/(?<![-\w])color\s*:\s*var\(--on-accent\)/.test(body) || /--code-inline\s*:/.test(body)) continue;
+          if (!/(?<![-\w])color\s*:\s*var\(--on-accent\)/.test(body)) continue;
           if (/::|:(before|after|marker)\b/.test(sel) || COVERED.test(sel)) continue;
+          if (/--code-inline\s*:/.test(body) && /--link\s*:/.test(body) && /--link-visited\s*:/.test(body)) continue;
           missing.push(`${path.relative(ROOT, f)}: ${sel.trim().replace(/\s+/g, ' ')}`);
         }
       }
     }
   };
   walk(path.join(ROOT, 'lib/components'));
-  assert.deepEqual(missing, [], 'these ink prose in --on-accent but leave --code-inline on the canvas ink');
+  assert.deepEqual(missing, [], 'these ink prose in --on-accent but leave the chip and links on the canvas ink');
 });

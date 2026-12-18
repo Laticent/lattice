@@ -51,6 +51,8 @@
   --accent:      light-dark(var(--brand-accent), #9DB8DC);
   --accent-soft: light-dark(#E9E7F0, #1F2C3D);
   --code-inline: light-dark(#34507E, var(--accent));
+  --link:         light-dark(#3e66a5, #89b6fb); /* link, AA on bg, bg-alt, accent-soft and the dark panel: L 4.7 · D 6.83 */
+  --link-visited: light-dark(#6c3863, #bf86b4); /* visited, AA likewise (L 7.2 · D 4.9); lightness differs from --link by 0.08 */
   --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));
 
   /* ── Semantic signals ──────────────────────────────────────────────── */

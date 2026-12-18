@@ -130,13 +130,20 @@ because the universal selector still gates on `… > li > code`, so a stray tagg
 node is inert. This is the conflation the "interpreted inline code" proposal can
 now build on safely.
 
-## Addendum (2026-12-18): links wear the chip's ink
+## Addendum (2026-12-18): links get their own roles, and the islands rebind them
 
 No `a` was styled, so a link took the browser's own blue: 1.20:1 on the split-panel rail as exported, and 1.60–1.83:1
-on a dark slide after the player's scheme toggle (the retired follow-up 3517, measured again on `examples/link-color.md`). The
-owner chose a palette token for links. The chip's ink is already the token every theme tunes for AA on the canvas, the
-card and the accent-soft panel in both modes, and the one each dark island and accent cover rebinds, so `section a`
-reads `var(--code-inline, var(--accent))`, underlined (WCAG 1.4.1), for a real link (`:any-link`) outside an SVG; each rebinding rule here selects `:is(code, a)`, and each component that inks prose in `--on-accent` on an accent fill rebinds `--code-inline` to it (inventory's takeaway band, list-steps' chevron and converge labels, pricing's badge, redline's note marker), which fixes the chip there too.
-Measured: 198 pairs (33 themes × 2 modes × canvas, card, accent-soft) at 4.5:1 or better; the player check on the demo
-deck in every base palette as `color-mode: system`, as exported and after the toggle.
+on a dark slide after the player's scheme toggle (the retired follow-up 3517, measured again on `examples/link-color.md`).
+The owner chose curated per-palette link colors with distinct visited and unvisited colors (events 76de4e43, 21b4db0f).
 
+- Two role tokens, `--link` and `--link-visited` (base.tokens.css defaults: `--code-inline`, and that mixed toward
+  `--text-body`), curated in each of the 14 palettes and in `a11y-base` (a violet clear of all five a11y palettes' status
+  colors). `section a` reads them (base.elements.css); `:visited` is written bare, since a browser never matches it
+  inside `:where()`, `:is()` or `:not()`.
+- The chip's islands are the link's islands too: each rule here that rebinds `--code-inline` selects `:is(code, a)` and
+  sets `--link` and `--link-visited` to that ink (on a single-ink field, visited and unvisited share it; the underline
+  marks the link). The four component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
+  chevron and converge labels, pricing's badge, redline's note marker) do the same, which fixes the chip there too.
+- Measured: `test/unit/palette/link-ink-aa.test.js` (every theme and mode: AA on canvas, card, accent-soft and the dark
+  panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color); `tools/check-player-contrast.js` on the
+  demo deck in every base palette and an a11y one as `color-mode: system`: 0 below AA, as exported and after the toggle.
