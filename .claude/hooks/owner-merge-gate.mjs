@@ -149,6 +149,17 @@ const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
 /** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
 const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
 
+/** What one block of the session's row shows: merge work, and whether it names a PR (see activityTimes). PURE. */
+function blockActivity(c) {
+  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)) };
+  if (c?.type !== 'tool_use') return { merge: false, pr: false };
+  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false };
+  if (c.name === 'Bash') return { merge: MERGE_RUN.test(String(c.input?.command || '')), pr: false };
+  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false };
+  const q = JSON.stringify(c.input?.questions || []);
+  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q) };
+}
+
 const claudeCode = {
   /** The person's words, oldest first (see the interface above). PURE. */
   ownerEvents(rows) {
@@ -219,21 +230,9 @@ const claudeCode = {
     for (const r of rows) {
       if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
       const at = Date.parse(r.timestamp);
-      let m = false;
-      let p = false;
-      for (const c of r.message.content) {
-        if (c?.type === 'text') p ||= /#\d{3,}/.test(String(c.text));
-        if (c?.type !== 'tool_use') continue;
-        if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) m = true;
-        else if (c.name === 'Bash') m ||= MERGE_RUN.test(String(c.input?.command || ''));
-        else if (c.name === 'AskUserQuestion') {
-          const q = JSON.stringify(c.input?.questions || []);
-          m ||= MERGE_ASKED.test(q);
-          p ||= /#\d{3,}/.test(q);
-        }
-      }
-      if (m) merge.push(at);
-      if (p) pr.push(at);
+      const seen = r.message.content.map(blockActivity);
+      if (seen.some((x) => x.merge)) merge.push(at);
+      if (seen.some((x) => x.pr)) pr.push(at);
     }
     return { merge, pr };
   },
