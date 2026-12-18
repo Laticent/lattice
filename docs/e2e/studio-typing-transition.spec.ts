@@ -46,12 +46,14 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// build fails it too; it pins the guarantee the transition needs: a press commits the typing in flight before
 		// any handler reads it (StudioShell.tsx catchUpEditor). Playwright's own clicks wait for the element to settle,
 		// long enough for the transition to land and hide the race.
-		// THE STRIP HAS TO BE ON THE CARET'S SLIDE FIRST. A strip menu closes the moment its slide stops being current
-		// (StudioShell.tsx, stripMenuLanded), and the shell's current slide follows the caret a render or more behind the
-		// editor. Pressed before the strip marks slide two current, the ⋯ opened a menu the next render closed, and
-		// `waitFor` below timed out (1 of 20 loaded webkit-tablet runs pressed with no current slide marked; moving the
-		// current slide right after the open closed the menu 20 of 20). The deck ends on slide two, where the caret is.
-		await expect(page.locator('[data-strip]').filter({ visible: true }).first().locator('[data-unit][aria-current="true"]')).toHaveAttribute('data-unit', '1');
+		// THE STRIP HAS TO SHOW THIS DECK, ON THE CARET'S SLIDE, FIRST. The editor holds the new deck before the strip
+		// does: the failing trace (main, webkit-tablet, 1 of 160 at 8 workers) shows the strip still listing the
+		// previous 6-slide deck, with its slide 2 current and the ⋯ beside it, after the editor poll above had passed.
+		// The press opened that old slide's menu and the strip's next render, to this deck, took it away, so `waitFor`
+		// below timed out. "Slide 2 is current" alone matched the stale strip too, so the wait also counts the slides.
+		const strip = page.locator('[data-strip]').filter({ visible: true }).first();
+		await expect(strip.locator('[data-unit]')).toHaveCount(2);
+		await expect(strip.locator('[data-unit][aria-current="true"]')).toHaveAttribute('data-unit', '1');
 		await openStripMenu(page);
 		const item = page.locator('[data-strip-menu-content][data-state="open"] [data-strip-action="duplicate"]');
 		await item.waitFor();
