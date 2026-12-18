@@ -49,8 +49,8 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// (2026-10-05-studio-lessons.md).
 	//
 	// THE SHEET STAYS MOUNTED once opened (`PanelSheet persistent`), for the Print drawer's
-	// sake: its preview cells and its print frame are documents WebKit never frees, so a drawer
-	// that unmounted with the sheet stranded one document per open, two if it printed
+	// sake: its preview cells are documents WebKit never frees, so a drawer that unmounted with
+	// the sheet stranded one document per open (two while Print still used a hidden frame)
 	// (`engineering/decisions/2026-09-26-render-drift-and-unclosed-comments.md` §5). The view is
 	// reset in the render that OPENS the sheet (or that changes `initialView` while it is open), so
 	// the kept sheet never shows the last view for a frame; the other options steps are dropped
@@ -83,7 +83,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// The Print drawer, once shown, stays mounted beside whichever view is up: hidden, and FROZEN,
 	// so a keystroke in the editor does not re-render a deck nobody can see. It catches up in the
 	// render that shows it again. Each show starts from the default paper, layout and color
-	// (`resetKey`), as the remount did; the pool and the print frame live on.
+	// (`resetKey`), as the remount did; the preview pool lives on.
 	const printShown = open && view === 'print';
 	const printEver = useEverTrue(printShown);
 	const printShows = useShowCount(printShown);

@@ -30,17 +30,42 @@ export type MediaKind = 'image' | 'video';
 /** `'library'` — every deck — or the id of the one deck that owns the asset. */
 export type MediaScope = string;
 export const LIBRARY_SCOPE: MediaScope = 'library';
-/** Photos arrived from another device through Drive sync (media-sync.ts): a window event in the tab that syncs, and a
- *  BroadcastChannel of the same name for the others. The shelf and the deck's photo map read the rows again. */
+/** The photos changed somewhere else: they arrived from another device through Drive sync (media-sync.ts), a window event
+ *  in the tab that syncs and a BroadcastChannel of the same name for the others, or another tab of this browser saved,
+ *  edited or deleted one (`tellMediaChanged`, the channel only). The shelf and the deck's photo map read the rows again. */
 export const MEDIA_SYNCED_EVENT = 'lattice:media-synced';
-/** Call `fn` whenever photos arrive from another device, in this tab or another. Returns the way to stop. */
+/** This tab, on the media channel: a tab's own writes are already on its screen, so it does not re-read them. */
+const MEDIA_TAB = Math.random().toString(36).slice(2);
+/** Writes this close together go out as one message: an import or a restore saves photo after photo, and every message
+ *  makes each open Library read all its rows again. */
+const MEDIA_TELL_MS = 100;
+let tellTimer: ReturnType<typeof setTimeout> | null = null;
+/** Tell this browser's OTHER tabs that a photo was saved, edited or deleted here, so an open Library there shows it
+ *  (#4264, "every view is live"). One message per burst of writes; this tab's own listeners skip it. */
+export function tellMediaChanged(): void {
+	if (tellTimer) return;
+	tellTimer = setTimeout(() => {
+		tellTimer = null;
+		try {
+			const ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
+			ch.postMessage({ from: MEDIA_TAB });
+			ch.close();
+		} catch {
+			// No BroadcastChannel: the other tabs read the rows again when they come back (focus).
+		}
+	}, MEDIA_TELL_MS);
+}
+/** Call `fn` whenever the photos change elsewhere: another device, or another tab. Returns the way to stop. */
 export function onMediaSynced(fn: () => void): () => void {
 	if (typeof window === 'undefined') return () => {};
 	window.addEventListener(MEDIA_SYNCED_EVENT, fn);
 	let ch: BroadcastChannel | null = null;
 	try {
 		ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
-		ch.onmessage = fn;
+		// This tab's own writes are on its screen already (`tellMediaChanged`); Drive sync's message names no tab.
+		ch.onmessage = (e: MessageEvent) => {
+			if ((e.data as { from?: string } | null)?.from !== MEDIA_TAB) fn();
+		};
 	} catch {
 		ch = null;
 	}
@@ -194,6 +219,12 @@ function newId(): string {
  * The check and the write share one readwrite transaction.
  */
 export async function saveMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
+	const saved = await storeMedia(input, addedAt);
+	tellMediaChanged();
+	return saved;
+}
+
+async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
 	if (!isMediaName(input.name)) {
 		throw new Error(`${MEDIA_REFUSAL_PREFIX} “${input.name}” isn't a usable asset name. Use lowercase letters, digits, - and _.`);
 	}
@@ -353,7 +384,14 @@ export function readable(row: MediaRow): MediaRecord {
  *  hiding a photo the person still has a record of. */
 export async function hydrate(row: MediaRow): Promise<MediaRecord> {
 	if (!row.vault || row.blob || row.data) return readable(row);
-	const blob = (await (await mediaVault()).vaultBlob(row.vault, row.mime)) ?? new Blob([], { type: row.mime });
+	const vault = row.vault;
+	const blob =
+		(await (await mediaVault()).vaultBlob(vault, row.mime, (why) =>
+			'noVault' in why
+				? // Said once for the whole shelf, not once per photo: the vault's own open failure is already in the console.
+					warnStorage('vaultBlob', 'a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out')
+				: warnStorage('vaultBlob', `${vault} could not be read, so it shows as unreadable and a backup leaves it out`, why.err),
+		)) ?? new Blob([], { type: row.mime });
 	return { ...row, blob } as MediaRecord;
 }
 
@@ -366,7 +404,10 @@ export async function listMediaRows(): Promise<MediaRow[]> {
 		const store = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE);
 		const rows = await Promise.all(KINDS.map((k) => reqAsPromise(store.index('kind').getAll(k)) as Promise<MediaRow[]>));
 		return rows.flat().sort((a, b) => b.addedAt - a.addedAt);
-	} catch {
+	} catch (err) {
+		// No IndexedDB at all (a private window, a test host) is a shelf with nothing on it, said nowhere. A failed read
+		// of a store that exists is not: the shelf and any backup then list no photos, so say why.
+		if (typeof indexedDB !== 'undefined') warnStorage('listMediaRows', 'the photo records could not be read, so the shelf and any backup list no photos', err);
 		return [];
 	}
 }
@@ -419,7 +460,8 @@ export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' |
 export async function listMedia(): Promise<MediaRecord[]> {
 	try {
 		return await Promise.all((await listMediaRows()).map(hydrate));
-	} catch {
+	} catch (err) {
+		warnStorage('listMedia', 'the photos could not be read, so the shelf and any backup list none', err);
 		return [];
 	}
 }
@@ -451,6 +493,7 @@ export async function setMediaScope(id: string, scope: MediaScope): Promise<Medi
 			out = next;
 		};
 	});
+	if (out) tellMediaChanged();
 	return out && hydrate(out);
 }
 
@@ -469,7 +512,7 @@ export async function setMediaCaption(id: string, caption: string): Promise<Medi
 		const get = store.get(id);
 		get.onsuccess = () => {
 			const row = get.result as MediaRow | undefined;
-			if (!row || row.kind !== 'image') return;
+			if (row?.kind !== 'image') return;
 			const { caption: _old, ...rest } = row;
 			const kept = clean ? { ...rest, caption: clean } : rest;
 			const next = fresh && row.blob ? { ...kept, blob: fresh } : kept;
@@ -477,12 +520,14 @@ export async function setMediaCaption(id: string, caption: string): Promise<Medi
 			out = next;
 		};
 	});
+	if (out) tellMediaChanged();
 	return out && hydrate(out);
 }
 
 /** Remove one asset. */
 export async function deleteMedia(id: string): Promise<void> {
 	await deleteAsset(id);
+	tellMediaChanged();
 }
 
 /** `hero` → `hero-2`, `hero-3`… the first name not in `taken`. For a batch whose file names would
@@ -517,4 +562,45 @@ export async function deleteDeckMedia(deckId: string): Promise<number> {
 export function decksUsing(name: string, sources: string[]): number {
 	const ref = new RegExp(`\\basset:${name.replace(/[-_]/g, (c) => `\\${c}`)}(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])`, 'i');
 	return sources.filter((s) => ref.test(s)).length;
+}
+
+// ONE WARNING FOR A STORAGE STEP THAT FAILS QUIETLY: a photo read, the photo records, the backup. Each of these paths
+// keeps going on purpose (an empty shelf, a photo marked unreadable, a move that tries again next start), so the
+// warning is the only trace of why a backup left a photo out (#3581). Every warning starts with `lattice: <where>:`, so
+// a console filter or a test finds it by path; the same warning is said once per tab, since the shelf lists its photos
+// often and one damaged file must not flood the console. Here, not in a module of its own: every caller already loads
+// this one, and a new shared chunk would add its name to the Studio's eager preload list (check:route-budget).
+const said = new Set<string>();
+
+/** An error as one line: its name and its message ("DataError: …"), or the value as text. Never throws: it runs inside
+ *  catch blocks that must still swallow the error, so a value it cannot read (a throwing getter, a revoked Proxy, an
+ *  object with no prototype) comes back as a fixed phrase. */
+export function causeOf(err: unknown): string {
+	try {
+		const e = err as { name?: unknown; message?: unknown } | null;
+		const name = typeof e?.name === 'string' ? e.name : '';
+		const message = typeof e?.message === 'string' ? e.message : String(err);
+		const line = name && name !== 'Error' && !message.startsWith(name) ? `${name}: ${message}` : message;
+		// Split and trim, not one `\s*\n\s*` pattern: that pattern backtracks on a long run of whitespace (CodeQL).
+		return line
+			.split('\n')
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.join(' ');
+	} catch {
+		return 'an error that cannot be read';
+	}
+}
+
+/** Warn `lattice: <where>: <what> (<cause>)`, once per tab for the same text. */
+export function warnStorage(where: string, what: string, err?: unknown): void {
+	const text = `lattice: ${where}: ${what}${err === undefined ? '' : ` (${causeOf(err)})`}`;
+	if (said.has(text)) return;
+	said.add(text);
+	console.warn(text);
+}
+
+/** Tests only: say every warning again. */
+export function resetStorageWarnings(): void {
+	said.clear();
 }

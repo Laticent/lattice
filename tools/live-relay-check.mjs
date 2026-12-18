@@ -14,12 +14,12 @@
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
-const { chromium } = await import(path.join(DOCS, 'node_modules', 'playwright', 'index.mjs'));
-const { createEvent, subscribe } = await import(path.join(DOCS, 'node_modules/@trystero-p2p/nostr/dist/index.mjs'));
-const { LIVE_RELAYS } = await import(path.join(DOCS, 'src/components/studio/live/live-relays.js'));
+const { chromium } = await import(pathToFileURL(path.join(DOCS, 'node_modules', 'playwright', 'index.mjs')).href);
+const { createEvent, subscribe } = await import(pathToFileURL(path.join(DOCS, 'node_modules/@trystero-p2p/nostr/dist/index.mjs')).href);
+const { LIVE_RELAYS } = await import(pathToFileURL(path.join(DOCS, 'src/components/studio/live/live-relays.js')).href);
 const HOSTS = process.argv[2] ? process.argv[2].split(',') : LIVE_RELAYS.map((u) => new URL(u).host);
 const ROUNDS = Number(process.argv[3] ?? 20);
 const GAP = Number(process.argv[4] ?? 60000);

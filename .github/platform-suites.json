@@ -652,6 +652,24 @@
       "run": "bash docs/scripts/android/run.sh",
       "why": "What Chrome on Android offers when the Studio's Library Import is tapped: the camera and a way to choose photos, videos and files, whatever `accept` list that input carries (#3356 drops it so iOS stops graying out a `.lattice`; the owner's iPhone showed the camera and photos still offered). It boots an Android emulator (Google APIs x86_64, API 34, Chrome 113) on a Linux runner with KVM, opens the Studio in Chrome, taps Menu, Library, Import files, and reads Android's chooser with `uiautomator dump`. It fails when the camera is missing, or when a .lattice pushed to Downloads is not listed where the chooser's files row leads (listed, not proven pickable: Files lists it for the PDF-only control too, and the dump cannot tell the two apart) (on this image the only non-camera row is \"Media\", which opens Files; a row's name is never taken as proof). The camera half is set by the permission the probe grants, not by Library.tsx; the tap-through is the half that depends on the input Library.tsx renders. Control: an application/pdf input, read while Chrome lacks the camera permission, must open Files with no camera, so the probe can see an option go missing (with the permission, Chrome 113 offers Camera on every file input). Evidence: the XML dumps (screencaps come back black under the software GPU). Not a real device: an emulator's chooser is Android's own, but a phone maker can replace it, and current Chrome may differ from 113.",
       "on_pull_request": false
+    },
+    {
+      "name": "studio-journeys-edge-windows",
+      "os": ["windows-2025"],
+      "paths": ["docs/e2e-live/*", "docs/playwright.live.config.ts", "docs/playwright.config.ts"],
+      "run": "cd docs && npm ci && npx playwright install chromium && npm run test:live:edge && E2E_EDGE=1 E2E_PREBUILT=1 E2E_RECORD=off npx playwright test --project=edge --trace off",
+      "why": "The core journeys in the Edge a Windows user has. Two parts: the live journeys against the deployed site https://lattice.style (docs/e2e-live/live-site.spec.ts: open, text survives reload, theme, PDF, offline), then every spec tagged with a devices journey (@journey-1 to 5 and 7 to 9: undo, deck switch, rename and delete, two tabs and full storage, import, present) against the docs site built on Linux. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
+      "docs_site": true,
+      "on_pull_request": false
+    },
+    {
+      "name": "ios-safari-journeys-iphone",
+      "os": ["macos-26"],
+      "paths": ["docs/scripts/ios-safari/run.sh", "docs/scripts/ios-safari/run.mjs", "docs/scripts/ios-safari/journeys-probe.js", "docs/scripts/ios-safari/show-editor.js"],
+      "run": "PROBE=journeys DEVICES=iPhone bash docs/scripts/ios-safari/run.sh",
+      "why": "The core journeys that lose a person's work, in real Mobile Safari on an iPhone iOS Simulator, the engine CI never runs (docs/e2e-live/journeys.ts; the invariant of docs/e2e/typed-text-invariant.spec.ts): open the Studio; new deck, rename, switch and delete another deck with the open deck unchanged; import a deck and a picture; build a PDF; full storage tells the person and keeps the text; a second WebDriver window shows and saves the same deck; after a real reload nothing typed is gone. Playwright's WebKit runs it first (PROBE=journeys probe.selftest.mjs); it is not Safari. Run weekly by devices-weekly.yml.",
+      "docs_site": true,
+      "on_pull_request": false
     }
   ]
 }

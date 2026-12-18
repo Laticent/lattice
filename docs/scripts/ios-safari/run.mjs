@@ -12,6 +12,7 @@
  * narration (PROBE=present-narration, present-narration.mjs and present-narration-probe.js), or chart detail cards in an
  * exported HTML player, opened and closed by real taps (PROBE=player-charts, player-charts.mjs), the Add slide gallery
  * opened and closed with its preview documents counted and the WebKit footprint read (PROBE=gallery-memory, gallery-memory.mjs),
+ * the core journeys that lose a person's work, across a second window and a reload (PROBE=journeys, journeys-probe.js),
  * the storage vault's write, reload and read on /proto/vault/ (PROBE=vault, vault-probe.js), or the Studio's own photo move
  * into the vault and its move-back, across two reloads (PROBE=media-vault, media-vault-probe.js). SIM_UDID=mac drives the
  * Mac's own Safari instead (the undo probe's desktop half: the WebKit undo command, and a real ⌘Z key).
@@ -41,6 +42,8 @@ const WD = process.env.WEBDRIVER_URL || 'http://localhost:4444';
 const BASE = process.env.STUDIO_URL || 'http://localhost:4321';
 const UDID = process.env.SIM_UDID;
 const LABEL = process.env.SIM_LABEL || 'iOS';
+// Read up here, before the top-level await below runs the probe: a const declared lower down is not yet initialized then.
+const RELOAD_WITHOUT_SW = process.env.PRESENT_RELOAD_WITHOUT_SW === '1';
 const OUT = process.env.ARTIFACT_DIR || path.join(process.cwd(), 'ios-safari-artifacts');
 const PROBE = process.env.PROBE || 'studio';
 const ROOT = path.resolve(here, '..', '..', '..');
@@ -166,7 +169,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1059,8 +1062,16 @@ async function runPresentMemoryProbe(id) {
 			out.grewMB = all.grew;
 			out.freedMB = all.freed;
 		} catch (e) {
-			out.error = String(e.message || e).slice(0, 300);
+			out.error = String(e.message || e).slice(0, 500);
+			// What the page waits on when an arm stalls (reported, never judged): pending requests and a screenshot.
+			out.stall = await reloadStallReport(id);
+			if (!mac) {
+				try {
+					execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-stall-${name.replace(/\W+/g, '-')}.png`)], { timeout: 30000, stdio: 'ignore' });
+				} catch {}
+			}
 		}
+		if (out.stall) console.log(`${LABEL}: present arm ${name} stalled: ${JSON.stringify(out.stall)}`);
 		console.log(`${LABEL}: present arm ${name}: ${out.error ? `ERROR ${out.error}` : `slide laid out ${out.box} wide, opened in ${out.openMs} ms, steps ${out.stepsMs.join('/')} ms, ${out.grewMB} MB above ${out.baseMB} MB (Present alone ${out.openGrewMB} MB), photos ${out.schemes}, ${out.alive ? 'no reload' : 'THE PAGE RELOADED'}`}`);
 		return out;
 	};
@@ -1209,6 +1220,64 @@ async function turnSimulatorSideways(id) {
  * Present, after the turn and after the steps, judged against PRESENT_MEMORY_CAP_MB like the upright probe. The verdict
  * is present-memory.mjs `presentChecks` plus `landscapeChecks`: states and sizes, never time (HARD RULE #32).
  */
+/**
+ * The Studio reload after a 4K photo import stalls on the FIRST arm in a fresh Safari profile: the page stays on its boot
+ * placeholder and safaridriver's navigation returns 408 after pageLoad (main 27021f0, run 50218790916). These two
+ * diagnostics name what is stuck, and are reported, never judged:
+ *   - reloadStallReport: after a failed reload, every resource the document references that has no performance entry yet
+ *     (a request still in flight never gets one), the navigation's timings, and the service worker's state.
+ *   - PRESENT_RELOAD_WITHOUT_SW=1 (RELOAD_WITHOUT_SW, at the top): unregister the service worker before the reload, so the run says whether the reload
+ *     stalls without it.
+ */
+async function reloadStallReport(id) {
+	const script = `
+		const names = new Set(performance.getEntriesByType('resource').map((e) => e.name));
+		const nav = performance.getEntriesByType('navigation')[0];
+		const refs = [...document.querySelectorAll('script[src], link[href][rel~="stylesheet"], link[href][rel~="modulepreload"], link[href][rel~="preload"], img[src], iframe[src]')].map((el) => el.src || el.href);
+		const sw = navigator.serviceWorker;
+		return {
+			readyState: document.readyState,
+			controller: sw && sw.controller ? sw.controller.state : null,
+			nav: nav ? { type: nav.type, workerStart: Math.round(nav.workerStart), responseEnd: Math.round(nav.responseEnd), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) } : null,
+			// At 250 (the default buffer, full) "pending" is not proof: a request finished after the buffer filled has no entry.
+			resources: names.size,
+			pending: refs.filter((u) => u && !u.startsWith('blob:') && !u.startsWith('data:') && !names.has(u)).map((u) => u.replace(location.origin, '')).slice(0, 20),
+			slowest: performance.getEntriesByType('resource').sort((a, b) => b.duration - a.duration).slice(0, 6).map((e) => [e.name.replace(location.origin, ''), Math.round(e.startTime), Math.round(e.duration)]),
+			imagesLoading: [...document.images].filter((i) => !i.complete).length,
+			iframes: [...document.querySelectorAll('iframe')].map((f) => (f.src || 'srcdoc').replace(location.origin, '')).slice(0, 8),
+		};`;
+	try {
+		return await wd('POST', `/session/${id}/execute/sync`, { script, args: [] }, { timeoutMs: 30000 });
+	} catch (e) {
+		return { error: String(e.message || e).slice(0, 200) };
+	}
+}
+
+/**
+ * The landscape probe's reload, with what it reports around it (reported, never judged): the service worker's state
+ * before (unregistered first under PRESENT_RELOAD_WITHOUT_SW), the caches once the deck is back, and on a stall the
+ * pending requests and a screenshot. Caches are read only after the reload: a read before it waits out the backlog.
+ */
+async function reloadWithReport(id, call, shot, out, url, title) {
+	const caught = (e) => ({ error: String(e.message || e).slice(0, 200) });
+	out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW}, false)`, 'reading the service worker').catch(caught);
+	try {
+		await wd('POST', `/session/${id}/url`, { url });
+		await call(`latticePresentReady(${JSON.stringify(title)})`, 'the deck after the reload');
+		out.swAfter = await call('latticeWorkerState(false, true)', 'reading the caches').catch(caught);
+	} catch (e) {
+		out.stall = await reloadStallReport(id);
+		shot('stall');
+		throw e;
+	}
+}
+
+function logReloadReport(out) {
+	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
+	console.log(`${LABEL}: the caches after the reload: ${JSON.stringify(out.swAfter)}`);
+	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
+}
+
 async function runPresentLandscapeProbe(id) {
 	const { buildPresentDeck, PRESENT_TITLE_LANDSCAPE, presentChecks, landscapeChecks } = await import('./present-memory.mjs');
 	const { simulatorWebContentMB, growthMB } = await import('./photo-memory.mjs');
@@ -1239,8 +1308,7 @@ async function runPresentLandscapeProbe(id) {
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
+		await reloadWithReport(id, call, shot, out, `${BASE}/studio/`, PRESENT_TITLE_LANDSCAPE);
 		await sleep(8000); // memory has no "settled" event: the upright probe reads the same way
 		const m0 = await simulatorWebContentMB();
 		const opened = await call('latticePresentOpen()', 'opening Present');
@@ -1269,6 +1337,7 @@ async function runPresentLandscapeProbe(id) {
 	} catch (e) {
 		out.error = String(e.message || e).slice(0, 300);
 	}
+	logReloadReport(out);
 	const g = out.geo || {};
 	console.log(`${LABEL}: sideways ${g.innerW}x${g.innerH} at ${g.dpr}x, slide host ${g.hostW} px (${Math.round((g.hostW || 0) * (g.dpr || 0))} device px), laid out ${g.box}; ${out.grewMB ?? '?'} MB above ${out.baseMB ?? '?'} MB`);
 	// Reported, not judged: what Present showed between the turn and the rotation hold (see latticePresentWatchTurn).
@@ -1558,6 +1627,68 @@ async function runFontCacheProbe(id) {
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: last?.ua, width: last?.width, steps };
 }
 
+/** Run `call`, an expression that returns a probe's result promise, in the page after `source`: one execute/async. */
+function callProbe(id, source, call) {
+	return wd('POST', `/session/${id}/execute/async`, {
+		script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+		args: [],
+	});
+}
+
+/**
+ * The journeys probe (journeys-probe.js, PROBE=journeys): the core journeys that lose a person's work, on this device. The
+ * first half in a fresh Studio (decks, import, PDF, full storage); then a SECOND WebDriver window on the same Studio,
+ * which must show deck A's sentence and saves one of its own (two tabs); then the first window is reloaded for real and
+ * the last half checks nothing typed was lost (devices-weekly.yml, docs/e2e-live/journeys.ts).
+ */
+async function runJourneysProbe(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
+	const steps = [];
+	const errors = [];
+	// Each stage's steps are kept even when a later stage, or WebDriver itself, fails: a red run names how far it got.
+	const stage = async (prefix, call) => {
+		try {
+			const r = await call();
+			steps.push(...(r?.steps || []).map((s) => ({ ...s, name: prefix ? `${prefix} · ${s.name}` : s.name })));
+			if (!r?.ok) errors.push(r?.error || `${prefix || 'first tab'} failed`);
+			return r ?? { ok: false };
+		} catch (e) {
+			errors.push(`${prefix || 'first tab'}: ${e.message}`);
+			return { ok: false };
+		}
+	};
+	const done = (ua, width) => ({ ok: errors.length === 0 && steps.every((s) => s.pass), error: errors.join('; ') || steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined, ua, width, steps });
+	const run = (call) => callProbe(id, source, call);
+	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
+	const opened = await stage('', () => studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe'));
+	if (!opened.ok) return done(opened.ua, opened.width);
+	// A red stage does not stop the rest: a weekly run reports every journey, not only the first that failed.
+	await stage('', () => run('latticeJourneysPdf()'));
+	// Two tabs BEFORE full storage, so the refused-save stubs can never touch this tab's state first. Tab B stays open
+	// until tab A shows its sentence (as typed-text-invariant.spec.ts does), so it is never closed mid-save.
+	const home = await wd('GET', `/session/${id}/window`);
+	const second = await stage('second tab', async () => {
+		const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
+		if (!tab?.handle) throw new Error(`no second window (${JSON.stringify(tab)})`);
+		await wd('POST', `/session/${id}/window`, { handle: tab.handle });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		return { ...(await run(`latticeJourneysSecondTab(${JSON.stringify(opened.deck)})`)), handle: tab.handle };
+	});
+	await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	if (second.ok && second.said) await stage('', () => run(`latticeJourneysSeen(${JSON.stringify(second.said)})`));
+	if (second.handle) {
+		await wd('POST', `/session/${id}/window`, { handle: second.handle }).catch(() => {});
+		await wd('DELETE', `/session/${id}/window`).catch((e) => errors.push(`closing the second tab: ${e.message}`));
+		await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	}
+	await stage('', () => run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`));
+	await stage('after reload', async () => {
+		await wd('POST', `/session/${id}/refresh`, {});
+		return run(`latticeJourneysAfterReload(${JSON.stringify({ ...opened, second: second.said })})`);
+	});
+	return done(opened.ua, opened.width);
+}
+
 /**
  * The undo probe (undo-probe.js): the edit half in a fresh Studio, a real reload through WebDriver, then the after-reload
  * half. On the Mac it then presses a real ⌘Z (a WebDriver key action, which Safari delivers as a keydown) if the text is
@@ -1565,11 +1696,7 @@ async function runFontCacheProbe(id) {
  */
 async function runUndoProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
-	const run = (call) =>
-		wd('POST', `/session/${id}/execute/async`, {
-			script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-			args: [],
-		});
+	const run = (call) => callProbe(id, source, call);
 	const first = await studioPage(id, 'undo-probe.js', 'latticeUndoProbe');
 	if (!first.ok) return first;
 	await wd('POST', `/session/${id}/refresh`, {});

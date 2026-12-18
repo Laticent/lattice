@@ -40,7 +40,7 @@ Open, write, add, style, check, present, share. Every picture in this deck is th
 
 ## A deck is waiting the moment you open the Studio.
 
-No account and nothing to install. The editor sits on the left, the live slide on the right.
+No Lattice account and nothing to install. The editor sits on the left, the live slide on the right.
 
 ![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 

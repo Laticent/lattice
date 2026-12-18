@@ -22,6 +22,8 @@
  *      "don't merge them" takes back the approvals before it (`revocations`). A new word approves again.
  *      A stop in an answer to a question reaches only the PRs that question or answer names, and an
  *      answer that does not open with a stop stops only a PR it names (`answerStop`; owner, 2026-12-12).
+ *      A typed stop that names no PR counts only in a merge context; outside one it holds for the AI
+ *      reader, as a borderline stop does (owner, 2026-12-18, event a062120f: "A: merge context + reader").
  * Workflow 1.0 (owner, 2026-12-06):
  *   6. A hedge, a delay or a report approves nothing ("maybe merge #N", "merge #N later", "merge #N jk",
  *      "the merge #N failed").
@@ -80,6 +82,9 @@ import { fileURLToPath } from 'node:url';
  *                                                                       `answers` as [question text, answer] pairs
  *   answeredAsks(rows)         questions this session asked that came back answered: [{ at, questions }]
  *   askedBetween(rows, a, b)   whether the session asked anything between two times (ms)
+ *   activityTimes(rows)        when the session did merge work (a merge question, arm-batch, revert.mjs,
+ *                              stop-merges.mjs, gh pr merge, a merge tool) and when it named a PR:
+ *                              { merge: [ms…], pr: [ms…], arm: [ms…] } (arm: it queued a merge)
  *   eventIds(rows)             every event id in the record, as a Set
  *
  * What counts as the person (the rule the core relies on): only a turn the harness stamps `human`, a
@@ -139,6 +144,102 @@ function askInput(rows, id) {
   return [];
 }
 
+/** Shell wrappers that run the command after them: `timeout 60 node …`, `FOO=1 nohup nice node …`. */
+const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
+/**
+ * The commands a Bash call runs, one per segment (split on `&&`, `||`, `;`, `|` and line breaks), each as
+ * its words with env assignments and wrappers skipped: [[word…]…]. A heredoc's body is text, not a
+ * command, so it is dropped first (a script or PR body that mentions arm-batch runs nothing), unless
+ * `heredocs` keeps it (the merge gate's own reading, which predates this). PURE.
+ */
+function commandsOf(command, { heredocs = false } = {}) {
+  const raw = String(command ?? '');
+  const text = heredocs ? raw : raw.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?:\n|$)/g, '\n');
+  return text.split(/&&|\|\||[;\n|]/).map((part) => {
+    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
+    let i = 0;
+    for (;;) {
+      if (/^\w+=/.test(words[i] || '')) i++;
+      else if (WRAP.test(words[i] || '')) {
+        i++;
+        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
+      } else break;
+    }
+    return words.slice(i);
+  });
+}
+/** The repo tool a command runs with node (`arm-batch`, `revert`, `stop-merges`…) and its args, or null. PURE. */
+function nodeTool(words) {
+  if (!/(?:^|\/)node(?:js)?$/.test(words[0] || '')) return null;
+  let i = 1;
+  while (/^-/.test(words[i] || '')) i++;
+  const tool = /(?:^|\/)([\w-]+)\.mjs$/.exec(words[i] || '')?.[1];
+  return tool ? { tool, args: words.slice(i + 1).map((w) => w.replace(/[<>].*$/, '')) } : null;
+}
+const isGhMerge = (words) => words[0] === 'gh' && words[1] === 'pr' && words[2] === 'merge';
+const armsWith = (run) => Boolean(run && /^(?:arm-batch|revert)$/.test(run.tool) && run.args.includes('--arm'));
+
+/**
+ * Whether a Bash command BEGINS a segment by running arm-batch or revert.mjs with --arm, and whether it
+ * names the owner's word (`--word`): { tool, word } or null. Only such a run arms; a comment, a commit
+ * message or a file that mentions one is not (the merge gate's rule; it reads heredoc lines too). PURE.
+ */
+function armRun(command) {
+  for (const words of commandsOf(command, { heredocs: true })) {
+    const run = nodeTool(words);
+    if (armsWith(run)) return { tool: run.tool, word: run.args.includes('--word') };
+  }
+  return null;
+}
+/** A command that runs merge work: arm-batch, revert.mjs or stop-merges.mjs, with or without --arm, or `gh pr merge`. PURE. */
+const mergeRun = (command) => commandsOf(command).some((w) => isGhMerge(w) || /^(?:arm-batch|revert|stop-merges)$/.test(nodeTool(w)?.tool || ''));
+/** A command that queues a merge: arm-batch or revert.mjs with --arm, or `gh pr merge`, outside a heredoc. PURE. */
+const armingRun = (command) => commandsOf(command).some((w) => isGhMerge(w) || armsWith(nodeTool(w)));
+/** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
+const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
+
+/** What one block of the session's row shows: merge work, and whether it names a PR (see activityTimes). PURE. */
+function blockActivity(c) {
+  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)), arm: false };
+  if (c?.type !== 'tool_use') return { merge: false, pr: false, arm: false };
+  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false, arm: true };
+  if (c.name === 'Bash') {
+    const cmd = String(c.input?.command || '');
+    return { merge: mergeRun(cmd), pr: false, arm: armingRun(cmd) };
+  }
+  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false, arm: false };
+  const q = JSON.stringify(c.input?.questions || []);
+  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q), arm: false };
+}
+
+/** Each tool call's result in the session's own record, by call id: { error, text }. PURE. */
+function toolResults(rows) {
+  const out = new Map();
+  for (const r of rows) {
+    if (r?.type !== 'user' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+    for (const x of r.message.content) {
+      if (x?.type !== 'tool_result' || !x.tool_use_id) continue;
+      const text = typeof x.content === 'string' ? x.content : Array.isArray(x.content) ? x.content.map((y) => y?.text ?? '').join('\n') : '';
+      out.set(x.tool_use_id, { error: Boolean(x.is_error), text });
+    }
+  }
+  return out;
+}
+/**
+ * Whether a call that would queue a merge shows, by its result, that it queued nothing: its output names
+ * no armed PR ("armed at <sha>", "is armed;") and it failed, or it is an arm-batch or revert.mjs run
+ * (a gate refusal, a NOT ARMED line). Any armed line counts as queued, error or not. With no result yet (it may be running while the owner types) it
+ * counts as queued (fail closed; command center, 2026-12-18: 6 of 15 real --arm runs had armed nothing). PURE.
+ */
+function armedNothing(c, result) {
+  if (!result) return false;
+  // Read the output first: a batch that armed one PR and refused another prints "armed at <sha>" and
+  // still exits non-zero, which the record marks as an error (card grader, 2026-12-18).
+  if (/\barmed at [0-9a-f]{7}\b|\bis armed;/.test(result.text)) return false;
+  if (result.error) return true;
+  return c.name === 'Bash' && !commandsOf(c.input?.command).some(isGhMerge);
+}
+
 const claudeCode = {
   /** The person's words, oldest first (see the interface above). PURE. */
   ownerEvents(rows) {
@@ -192,6 +293,33 @@ const claudeCode = {
       if (r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion')) return true;
       return /\?\s*$/.test(textOf(r));
     });
+  },
+
+  /**
+   * When the session did merge work and when it named a PR, from its own rows (not a subagent's), as
+   * { merge: [ms…], pr: [ms…] }; a row with no time is NaN, which the core counts in any window.
+   *   merge  it asked a question that offers or asks "merge #N", ran arm-batch, revert.mjs,
+   *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
+   *          a command center names PRs all day.
+   *   pr     its words or a question named a PR (#N).
+   *   arm    it queued a merge: arm-batch or revert.mjs with --arm, `gh pr merge`, a GitHub merge tool,
+   *          unless its result shows it queued nothing (`armedNothing`: an error, a refusal, NOT ARMED).
+   * One pass over the record. PURE.
+   */
+  activityTimes(rows) {
+    const merge = [];
+    const pr = [];
+    const arm = [];
+    const results = toolResults(rows);
+    for (const r of rows) {
+      if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+      const at = Date.parse(r.timestamp);
+      const seen = r.message.content.map(blockActivity);
+      if (seen.some((x) => x.merge)) merge.push(at);
+      if (seen.some((x) => x.pr)) pr.push(at);
+      if (r.message.content.some((c, k) => seen[k].arm && !armedNothing(c, results.get(c.id)))) arm.push(at);
+    }
+    return { merge, pr, arm };
   },
 
   /** Every event id in the record. PURE. */
@@ -368,7 +496,8 @@ function cardField(body, name) {
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), bareStop and
+ * mergeTalk and opensWithStop (a stop that names nothing, talk about merging, a message that opens with a stop), answerStop (what an answer to a question takes back),
  * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
@@ -641,6 +770,38 @@ function keepBorderlineIfAlone(out, text) {
   if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
+/**
+ * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
+ * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N
+ * broke main"), so it is never a bare stop (owner, 2026-12-18, event a062120f).
+ */
+const MERGE_TALK = /\b(?:merg\w*|ship(?:s|ped|ping)?|land(?:s|ed|ing)?|queue[ds]?|arm(?:s|ed|ing)?|revert\w*|afk)\b|#?\d{3,}(?![\d-])/i;
+/** Whether a message opens with a stop (`OPENS_WITH_STOP`: "stop!", "hold on", "wait, …"), quoted text left out. PURE. */
+const opensWithStop = (text) => OPENS_WITH_STOP.test(unquoted(clean(text)));
+/** Whether a text talks about merging (MERGE_TALK), quoted text left out. PURE. */
+const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
+
+/**
+ * The sentences of a bare stop, or [] (owner, 2026-12-18, event a062120f-1c6d-4772-9296-4818dddedd8b:
+ * "A: merge context + reader"). A bare stop is a typed message that stops every merge (`revocations`
+ * reads `all`) while it names no PR, no group, no PR to keep and nothing about merging ("stop", "hold on,
+ * fix the hold gate", "looks good. wait."). It counts as a stop only in a merge context, which the
+ * approval core decides from the session record; outside one, these sentences go to the AI reader.
+ * A borderline message is already the reader's, so it is never bare. PURE.
+ */
+function bareStop(text) {
+  const t = unquoted(clean(text));
+  const r = revocations(text);
+  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || MERGE_TALK.test(t)) return [];
+  const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
+  const sentences = [];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const s = t.slice(ends[i] + 1, ends[i + 1]).trim();
+    if (s && (CLEAR_STOP.test(s) || OPENS_WITH_STOP.test(s) || STOP_WORD.test(s))) sentences.push(s);
+  }
+  return sentences.length ? sentences : [t.trim()];
+}
+
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
 /** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
@@ -760,6 +921,13 @@ const sentencesOf = (text) => unquoted(clean(text)).split(/[.!](?=\s|$)|\n|\.{2,
  * binds to the head the person saw, and afk to the head its 🚦 card names).
  */
 
+/**
+ * How long a queued merge may still be waiting in the queue: the queue fails an entry whose checks have
+ * not reported in 120 minutes, plus the wait to fill a group and to queue behind one. A bare stop within
+ * it, after the arm and with no outright stop since, counts as a stop.
+ */
+const ARMED_HOURS = 3;
+
 function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHours }) {
   /**
    * Every merge question the session asked (the merge-question tool builds them: "Which PRs should merge?",
@@ -819,7 +987,81 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
         if (reverts.length) out.push({ text: reverts.join('\n'), at: e.askedAt, msgAt: at, kind: 'revert', uuid });
       }
     }
+    readBareStops(rows, out);
     return out;
+  }
+
+  /**
+   * A typed stop that names no PR (`bareStop`) counts only in a merge context (owner, 2026-12-18, event
+   * a062120f-1c6d-4772-9296-4818dddedd8b: "A: merge context + reader"). Outside one it goes to the AI
+   * reader for borderline stop words: it holds like a borderline stop and names its sentences (`stop.borderline`), so the gate and
+   * arm-batch refuse with "ask the owner" and the command center runs `borderline.mjs read`. The gate never
+   * calls the model. Sets `stop` on each such typed text in `texts`, in place. PURE.
+   */
+  function readBareStops(rows, texts) {
+    let seen = null;
+    let afk = null;
+    // When the owner last stopped every merge outright: an arm before it is no longer live.
+    let cleared = Number.NEGATIVE_INFINITY;
+    texts.forEach((o, i) => {
+      if (o.typed) {
+        const bare = bareStop(o.text);
+        if (bare.length) {
+          // The session's merge work and PR talk, read once per record and only when a bare stop needs it.
+          seen ??= typeof runtime.activityTimes === 'function' ? runtime.activityTimes(rows) : null;
+          const afkOn = afk !== null && !(o.msgAt - afk >= afkHours * 3_600_000);
+          const armed = Boolean(seen?.arm) && armedLive(seen.arm, cleared, o.msgAt);
+          if (!armed && !inMergeContext(texts, i, seen, afkOn)) o.stop = { ...revocations(o.text), borderline: bare };
+        }
+        for (const x of sentencesOf(o.text)) {
+          if (isAfkWord(x)) afk = o.msgAt;
+          else if (isBackWord(x)) afk = null;
+        }
+      }
+      // A stop of every merge that holds outright (not one held for the reader) clears every arm before it.
+      const r = o.stop || (o.typed ? revocations(o.text) : null);
+      if (r?.all && !r.borderline && !(o.msgAt <= cleared)) cleared = o.msgAt;
+    });
+  }
+
+  /**
+   * Whether the session queued a merge (`activityTimes(rows).arm`) that may still be in the queue when
+   * the owner speaks at `at`: within ARMED_HOURS before it and after the owner's last outright stop of
+   * every merge. The gate holds only new arms, so a bare stop then is a stop, and the command center
+   * dequeues (owner, 2026-12-18, raising the card for this rule: "A: make it code"). An arm with no time counts. PURE.
+   */
+  function armedLive(arms, cleared, at) {
+    return arms.some((t) => Number.isNaN(t) || (t > cleared && t <= at && at - t < ARMED_HOURS * 3_600_000));
+  }
+
+  /**
+   * Whether the typed bare stop `texts[i]` was said in a merge context: what came just before it, since
+   * the owner's previous words (typed, queued or an answer; none: the start of the record). The shape
+   * measured on 59 real typed owner messages (0 false stops). A merge the session queued that may still
+   * be waiting (`armedLive`, checked by the caller) makes it so too. Any one of these makes it so:
+   *   - `afk` holds (said, no `back` since, within afkHours): the session merges on its own;
+   *   - since the owner's previous words, the session asked a merge question or did merge work
+   *     (`runtime.activityTimes(rows).merge`: a question offering or asking "merge #N", arm-batch,
+   *     revert.mjs, stop-merges.mjs, `gh pr merge`, a merge tool);
+   *   - the owner's previous words approve a merge (`merge #N`, `ship them`, a "merge #N" pick);
+   *   - the message OPENS with a stop ("stop!", "hold on", "wait, …") and the owner's previous words or
+   *     the session's turn since talk about merging or name a PR (`mergeTalk`, `activityTimes(rows).pr`).
+   * A stop word further in ("fix the hold gate", a complaint with "don't" in it) needs one of the first
+   * three. A time that does not parse, or a runtime that cannot say, reads as a merge context (fail closed). PURE.
+   */
+  function inMergeContext(texts, i, seen, afkOn) {
+    const at = texts[i].msgAt;
+    const from = i > 0 ? texts[i - 1].msgAt : Number.NEGATIVE_INFINITY;
+    if (Number.isNaN(at) || Number.isNaN(from) || !seen) return true;
+    // A row with no time counts in any window (fail closed).
+    const within = (times) => times.some((t) => !(t <= from || t > at));
+    if (afkOn || within(seen.merge)) return true;
+    // The owner's previous words: every text of that one event (an answer gives a stop text and its picks).
+    const last = [];
+    for (let k = i - 1; k >= 0 && texts[k].msgAt === from; k--) last.push(texts[k]);
+    if (last.some((o) => o.picks || namedPrs(o.text).size || (o.typed && groupApprovals(o.text).length))) return true;
+    if (!opensWithStop(texts[i].text)) return false;
+    return last.some((o) => mergeTalk(o.text)) || within(seen.pr);
   }
 
   /**
@@ -954,8 +1196,9 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
 
   /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
   function notApproved(rows, pr, words, kind, withHint) {
-    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
-    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    // A stop the owner has since overridden with a new word is no hold to ask about: name the live word.
+    const held = kind === 'merge' && !approvals(rows, pr).length ? borderlineHold(rows, pr) : '';
+    if (held) return withHint(`held: borderline stop word, ask the owner: "${held}"`);
     return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
@@ -1125,7 +1368,7 @@ const core = createApprovalCore({ runtime: claudeCode, repo: DEFAULT_REPO, owner
 export const { mergeQuestions, ownerTexts, approvedAt, approvals, armDecision, wordsFor, borderlineHold, afkPathReason, afkEvent, afkSince, afkCardReason, afkRefusal } = core;
 const { wordRefusal } = core;
 
-export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
+export { answerStop, armRun, cardField, githubNewestCard, githubPushedAt, groupApprovals, namedPrs, REVERT_WORD, revocations };
 
 /**
  * The Bash arm check, run only for a command whose text names arm-batch.mjs or revert.mjs
@@ -1137,30 +1380,9 @@ export { answerStop, cardField, githubNewestCard, githubPushedAt, groupApprovals
  *     hook's input names it: `agent_id`), as the gate refused before (checker, 2026-12-07);
  *   - ROLLOUT GUARD: `--arm` with no `--word` is an old checkout's tool, which arms with no check of its
  *     own. Delete this half once no open branch predates the word check.
- * Returns { tool, word } for an arm run, or null. PURE.
+ * Returns { tool, word } for an arm run, or null. PURE. `armRun` lives in the Claude Code adapter
+ * (exported below), whose record reader uses the same parse to find the merges the session queued.
  */
-export function armRun(command) {
-  const WRAP = /^(?:timeout|env|nice|command|exec|nohup|time|sudo|stdbuf)$/;
-  for (const part of String(command ?? '').split(/&&|\|\||[;\n|]/)) {
-    const words = part.replace(/[()]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
-    let i = 0;
-    for (;;) {
-      if (/^\w+=/.test(words[i] || '')) i++;
-      else if (WRAP.test(words[i] || '')) {
-        i++;
-        while (/^-/.test(words[i] || '') || /^\d+[smhd]?$/.test(words[i] || '')) i++;
-      } else break;
-    }
-    if (!/(?:^|\/)node(?:js)?$/.test(words[i] || '')) continue;
-    i++;
-    while (/^-/.test(words[i] || '')) i++;
-    const tool = /(?:^|\/)(arm-batch|revert)\.mjs$/.exec(words[i] || '')?.[1];
-    if (!tool) continue;
-    const args = words.slice(i + 1).map((w) => w.replace(/[<>].*$/, ''));
-    if (args.includes('--arm')) return { tool, word: args.includes('--word') };
-  }
-  return null;
-}
 
 /** The rollout guard alone: an arm run with no `--word`. PURE. */
 export function staleArm(command) {

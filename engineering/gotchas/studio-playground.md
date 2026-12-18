@@ -1693,6 +1693,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — never. A new surface that streams text into a React tree must keep the text out of the parent's state.
 - **Commits** — the PR that added `studio.chat-stream-cost.test.tsx`; decision note `engineering/decisions/2026-10-19-studio-main-thread-jank.md`.
 
+## Typing in the Mastro chat box gets slower the longer the thread is
+
+- **Symptom** — each keystroke in the chat box lags more as the conversation grows, most of all when replies carry change cards (owner, 2026-12-18). On the built Studio at 4x CPU throttle, script time per keystroke went from 12.5 ms on an empty chat to 48 ms at 40 turns with a card each. Heap, listeners and DOM nodes stay flat past the store's 60-message cap (`CHAT_CAP`), so nothing leaks: the cost is work redone on every keystroke.
+- **Cause** — the box's text is `MastroChat` state, so each keystroke re-renders the panel, and the panel re-rendered every past turn with it. `AssistantBody` was already memoized, but each change card ran `reconcile`, `applyTarget` and `undoTarget` against the deck and redrew its buttons, tooltips and icons. Separately, the `/` menu reset its highlighted row in an effect on the text, which rendered the whole panel a second time on every keystroke.
+- **Mitigation** — each turn is `TranscriptTurn`, a `React.memo` whose props are values and stable handlers (`TurnActions`, forwarded through a ref so a press reads the thread as it is now). A turn with no card gets `source=''`, so a deck edit skips it too. `useSlashMenu` stores its highlighted row and its "no such action" note with the edit they belong to (a count of text changes, so an edit away and back still resets them) and reads them as reset once another edit lands, so the reset costs no render (`SlashMenu.test.tsx`). `studio.chat-typing-cost.test.tsx` counts, not times: zero card renders, zero `reconcile` calls and one panel commit per keystroke, at 1 and 40 card turns.
+- **Triggered by** — any keystroke in the chat box on a thread with change cards.
+- **Removable when** — never. A prop added to `TranscriptTurn` must be a value or a stable function, or the memo breaks and every keystroke redraws the thread again.
+- **Commits** — the PR that added `studio.chat-typing-cost.test.tsx`.
+
 ## `:hover` never fires on anything inside the Studio's live preview
 
 - **Symptom** — a collage photo does not pop under the mouse in the Studio, though it does in the Playground. Any other hover effect that lives in the slide's CSS is dead in the same way.
@@ -1823,7 +1832,7 @@ never turn "passed in headless" into "works on iOS."
   the caret back. Two traps it already avoids: never ring while WebKit holds a REDO step (the edit empties redo, and
   the redo gesture stops reaching Filo), and never ring on desktop WebKit, which undoes the bell's own step without a
   beforeinput, so a ⌘Z would go to the bell instead of Filo. A ring moves focus to the bell and straight back, which
-  fires a real `blur` on the editor: an editor's leave-work (CodeMirror's format-on-blur, Compose's parked resync and
+  fires a real `blur` on the editor: an editor's leave-work (CodeMirror's format-on-blur, Compose's held note change and
   selection bar) must skip it with `blurToDoorbell(e)` (`studio-filo.ts`), and any NEW blur handler on a Filo-owned
   editable needs the same check. The bell also waits while a finger is down, a selection (not a caret) is up, a
   completion list is open or an IME is composing, and backs off after 3 rings that did not take. Two limits it does not fix: after a wipe, one gesture undo reaches Filo (the

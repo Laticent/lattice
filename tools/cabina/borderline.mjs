@@ -8,7 +8,8 @@
  *                                from session records (default: every record under ~/.claude/projects)
  *                                and print the counts. Prints counts only; never the owner's words.
  *   read --pr <N…> [--session <id>]
- *                                P2+P3: the borderline sentences that hold the PRs named (as the gate reads
+ *                                P2+P3: the borderline sentences that hold the PRs named, or the sentences of a
+ *                                stop that names no PR typed outside a merge context (as the gate reads
  *                                them; arm-batch's `held: borderline …` refusal names the PRs), every
  *                                borderline sentence of that message. Each is
  *                                judged once (a recorded verdict replays with no call) and printed as

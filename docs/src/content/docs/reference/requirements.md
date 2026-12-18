@@ -566,7 +566,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
-- **Value:** 33 suites
+- **Value:** 35 suites
 - **Enforced:** Unverified
 - **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml)
 

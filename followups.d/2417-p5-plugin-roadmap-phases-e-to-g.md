@@ -140,3 +140,6 @@ reporting, and the `lint:deck` warning. See the plugin note's §11. **Still open
 4. **The Studio's export of a plugin zip** (`package-zip.ts` has a reader and no writer): a user cannot
    hand a plugin they imported to someone else from the Studio.
 5. **Marp export** ships the raw code block for a plugin fence, as for a code package.
+status    — narrowed 2026-12-18 (backlog pass 4): `package-gate.js` admits zip plugins through `refusePlugin`, and
+            `lib/packages/npm-plugin-admission.js` exists. Left: LPM 1.0 at the npm door (`spec/LPM.md` is still
+            0.19-draft), and confirm the zip resolver refuses `highlight`/`hydrate: "pass"` and reports subfolders.
