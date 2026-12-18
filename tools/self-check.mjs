@@ -41,10 +41,13 @@ export function selfVerdict(session, facts = {}) {
   const t = parseTags(tags);
   const meta = session.external_metadata;
   const local = facts.local;
+  // A working session holds its own baton: the rotation releases it after this verdict (handoff rotate),
+  // so the baton blocks ARCHIVE only, never ROTATE.
+  const batonItems = (local?.items || []).filter((i) => i.startsWith('baton:'));
   if (!local) reasons.push('done-check was not read');
   else {
     for (const e of local.errors || []) reasons.push(`done-check could not check: ${e}`);
-    for (const i of local.items || []) reasons.push(`not pushed: ${i.split('\n')[0]}`);
+    for (const i of local.items || []) if (!i.startsWith('baton:')) reasons.push(`not pushed: ${i.split('\n')[0]}`);
   }
   if (t.needsOwner) reasons.push('it waits on the owner (needs:owner)');
   const summary = session.post_turn_summary ?? meta?.post_turn_summary;
@@ -59,6 +62,7 @@ export function selfVerdict(session, facts = {}) {
     return { verdict: 'stay', reasons: ['it holds no PR: archive only when the task is finished and every leftover is logged, then run with --done'] };
   }
   if (!open.length) {
+    if (batonItems.length) return { verdict: 'stay', reasons: batonItems.map((i) => `not released: ${i.split('\n')[0]}`) };
     if (meta?.unpushed_work !== false) {
       return { verdict: 'stay', reasons: [`its own unpushed_work reads ${meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing'}: send done and end the turn; the command center archives once the flag catches up`] };
     }

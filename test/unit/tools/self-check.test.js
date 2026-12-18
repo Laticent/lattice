@@ -37,7 +37,7 @@ test('STAY instead of ARCHIVE: owner question, local work, a held baton, a laggi
   const asked2 = selfVerdict(worker({ tags: ['line:x'], post_turn_summary: { needs_action: 'answer Q' } }), { prStates: {}, local: CLEAN, done: true });
   assert.equal(asked2.verdict, 'stay', '--done does not outvote an open needs_action');
   const baton = selfVerdict(worker(), { prStates: { 10: 'merged' }, local: { items: ['baton: you still hold claude/x (PR #10): npm run baton -- release'], errors: [] } });
-  assert.deepEqual([baton.verdict, /baton: you still hold/.test(baton.reasons[0])], ['stay', true]);
+  assert.deepEqual([baton.verdict, /not released: baton: you still hold/.test(baton.reasons[0])], ['stay', true]);
   const owner = selfVerdict(worker({ tags: ['line:x', 'pr:10', 'needs:owner'] }), { prStates: { 10: 'merged' }, local: CLEAN });
   assert.deepEqual([owner.verdict, /needs:owner/.test(owner.reasons.join())], ['stay', true]);
   const dirty = selfVerdict(worker(), { prStates: { 10: 'merged' }, local: { items: ['stash:\n    stash@{0}: WIP'], errors: [] } });
@@ -62,6 +62,9 @@ test('ROTATE: an open PR, clean, and the context past break-even for the calls l
   // A small context never rotates; an unread one stays.
   assert.equal(selfVerdict(worker(), { prStates: { 10: 'open' }, local: CLEAN, callsLeft: 10 }).verdict, 'stay');
   assert.match(selfVerdict(worker({ external_metadata: { unpushed_work: false } }), { prStates: { 10: 'open' }, local: CLEAN }).reasons[0], /context not read/);
+  // Its own baton does not block a rotation: the rotation releases it (seen live on #4348, 2026-12-18).
+  const held = { items: ['baton: you still hold claude/x (PR #10): npm run baton -- release'], errors: [] };
+  assert.equal(selfVerdict(big, { prStates: { 10: 'open' }, local: held, callsLeft: be }).verdict, 'rotate');
   // Unpushed work blocks a rotation too: a successor must find everything on the remote.
   assert.equal(selfVerdict(big, { prStates: { 10: 'open' }, local: { items: ['uncommitted changes:'], errors: [] }, callsLeft: 99 }).verdict, 'stay');
 });
