@@ -43,15 +43,19 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 	const [dismissedName, setDismissedName] = React.useState<string | null>(null);
 	const dismissed = dismissedName !== null && dismissedName === name;
 	// A send named no action (`/xyz more words`): the menu says so instead of sending.
-	// EVERY EDIT OF THE TEXT RESETS the highlighted row and the "no such action" note. Each is stored with the text it
-	// belongs to and reads as reset once the text differs, so the reset costs no render. It used to be an effect on
-	// `input` that set both back, which rendered the whole chat panel a second time on every keystroke.
-	const [unknownFor, setUnknownFor] = React.useState<{ input: string; name: string } | null>(null);
-	const unknown = unknownFor?.input === input ? unknownFor.name : null;
-	const setUnknown = (name: string | null) => setUnknownFor(name === null ? null : { input, name });
-	const [activeFor, setActiveFor] = React.useState({ input, i: 0 });
-	const active = activeFor.input === input ? activeFor.i : 0;
-	const setActive = (next: number | ((i: number) => number)) => setActiveFor((a) => ({ input, i: typeof next === 'function' ? next(a.input === input ? a.i : 0) : next }));
+	// EVERY EDIT OF THE TEXT RESETS the highlighted row and the "no such action" note. Each is stored with the EDIT it
+	// belongs to (a count of text changes, not the text: an edit away and back would otherwise bring an old note back)
+	// and reads as reset once another edit lands, so the reset costs no render. It used to be an effect on `input` that
+	// set both back, which rendered the whole chat panel a second time on every keystroke.
+	const editRef = React.useRef({ input, n: 0 });
+	if (editRef.current.input !== input) editRef.current = { input, n: editRef.current.n + 1 };
+	const edit = editRef.current.n;
+	const [unknownFor, setUnknownFor] = React.useState<{ edit: number; name: string } | null>(null);
+	const unknown = unknownFor?.edit === edit ? unknownFor.name : null;
+	const setUnknown = (name: string | null) => setUnknownFor(name === null ? null : { edit, name });
+	const [activeFor, setActiveFor] = React.useState({ edit, i: 0 });
+	const active = activeFor.edit === edit ? activeFor.i : 0;
+	const setActive = (next: number | ((i: number) => number)) => setActiveFor((a) => ({ edit, i: typeof next === 'function' ? next(a.edit === edit ? a.i : 0) : next }));
 
 	const query = slashQuery(input);
 	const open = focused && !dismissed && (query !== null || forced || unknown !== null);
