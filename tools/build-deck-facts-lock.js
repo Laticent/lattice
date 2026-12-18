@@ -13,6 +13,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const LOCK = path.join(ROOT, 'lib/core/deck-facts.lock.json');
@@ -80,7 +81,7 @@ function nextLock(lock, cat) {
 
 async function main() {
   const check = process.argv.includes('--check');
-  const cat = await import(path.join(ROOT, 'lib/core/deck-facts.mjs'));
+  const cat = await import(pathToFileURL(path.join(ROOT, 'lib/core/deck-facts.mjs')).href);
   const lock = fs.existsSync(LOCK) ? JSON.parse(fs.readFileSync(LOCK, 'utf8')) : null;
   const r = nextLock(lock, cat);
   if (check && r.added.length) r.errors.push(`the catalog has ${r.added.map((n) => `"${n}"`).join(', ')} and the lockfile lacks it: run npm run build and commit lib/core/deck-facts.lock.json`);

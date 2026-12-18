@@ -12,6 +12,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -22,7 +23,7 @@ const JOBS = Number(jobsArg || 2);
 const arms = JSON.parse(fs.readFileSync(path.join(dir, 'arms.json'), 'utf8'));
 const classified = JSON.parse(fs.readFileSync(path.join(dir, 'classified.json'), 'utf8'));
 const decks = fs.readFileSync(path.join(dir, 'decks.txt'), 'utf8').trim().split('\n');
-const { chromium } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
+const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 
 const GALLERY = 'test/integration/baseline-decks/gallery.md';
 const palettes = fs

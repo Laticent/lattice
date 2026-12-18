@@ -33,7 +33,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, webkit } from '@playwright/test';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -89,7 +89,7 @@ async function oracleIds(md) {
   const require = createRequire(import.meta.url);
   const { JSDOM } = require(path.join(ROOT, 'node_modules/jsdom'));
   const engine = require(path.join(ROOT, 'lib/engine')).createEngine({});
-  const { neededModules, scanDocument } = await import(path.join(ROOT, 'lib/core/style-needs-scan.mjs'));
+  const { neededModules, scanDocument } = await import(pathToFileURL(path.join(ROOT, 'lib/core/style-needs-scan.mjs')).href);
   const { buildLatticeIndex, runtimeTokensFor } = require(path.join(ROOT, 'tools/style-needs-lattice.js'));
   const built = buildLatticeIndex({ verified: false });
   engine.addThemes([
