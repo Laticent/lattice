@@ -4,7 +4,7 @@ import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-det
 import { PG_SPLIT_DEFAULTS, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_RAIL } from '@/components/playground/pg-split';
 import { Button } from '@/components/ui/button';
 import { Frozen, useEverTrue } from '@/components/ui/keep-mounted';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
 import {
 	Select,
 	SelectContent,
@@ -1283,10 +1283,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// The attribute is already on the frame by the time this runs; re-fit so the gap follows.
 		frameRef.current?.contentWindow?.__latticeFit?.();
 	}, [stage]);
-	// px collapsed-pane rail width (the always-visible restore edge). Declared in pg-split.ts
-	// because the pre-paint seed needs it too: the library snaps a restored pane to THIS rather
-	// than to `minSize` below the midpoint of the two, and a seed that models only the clamp
-	// paints 300px where the app is about to show 28.
+	// px collapsed-pane rail width (the always-visible restore edge), declared in pg-split.ts.
 	const RAIL_W = PG_SPLIT_RAIL;
 	// Preview reveal choreography (was useSplit.onExpand): a deck change deferred
 	// while collapsed needs a full fresh render; otherwise one re-fit + patch heals
@@ -3486,15 +3483,14 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				data-split-collapsed={splitActive && split.collapsed ? split.collapsed : undefined}
 				data-split-dragging={split.dragging ? '' : undefined}
 			>
-				<ResizablePanel
+				<ResizableSplitPanel
+					split={split}
+					side="a"
 					id={PG_SPLIT_PANEL_IDS[0]}
 					className="pg-pane editor"
-					panelRef={split.editorRef}
 					minSize={PG_SPLIT_MIN.editor}
 					defaultSize={String(PG_SPLIT_DEFAULTS.editor)}
-					collapsible={split.collapsible('a')}
 					collapsedSize={RAIL_W}
-					onResize={split.onEditorResize}
 				>
 					<section id="pg-pane-editor" className="pg-pane-inner" inert={splitActive && split.collapsed === 'a' ? true : undefined}>
 						<div className="pg-pane-label">
@@ -3527,17 +3523,16 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 						<ChevronRight aria-hidden="true" className="pg-rail-chevron" />
 						<span className="pg-rail-label">Markdown</span>
 					</button>
-				</ResizablePanel>
+				</ResizableSplitPanel>
 				<ResizableHandle aria-label="Resize editor and preview" elementRef={split.handleRef} />
-				<ResizablePanel
+				<ResizableSplitPanel
+					split={split}
+					side="b"
 					id={PG_SPLIT_PANEL_IDS[1]}
 					className="pg-pane preview"
-					panelRef={split.previewRef}
 					minSize={PG_SPLIT_MIN.preview}
 					defaultSize={String(PG_SPLIT_DEFAULTS.preview)}
-					collapsible={split.collapsible('b')}
 					collapsedSize={RAIL_W}
-					onResize={split.onPreviewResize}
 				>
 					<section id="pg-pane-preview" className="pg-pane-inner" inert={splitActive && split.collapsed === 'b' ? true : undefined}>
 						<div className="pg-pane-label">
@@ -3611,7 +3606,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 						{/* Never edit blind: a render failure while collapsed lights the rail. */}
 						{isError && <span aria-hidden="true" className="pg-rail-error-dot" />}
 					</button>
-				</ResizablePanel>
+				</ResizableSplitPanel>
 			</ResizablePanelGroup>
 		</main>
 	);

@@ -20,26 +20,31 @@ summary: The Playground and Studio ship fixed editor|preview splits — users ca
 Implementation-time corrections to the spec below, recorded rather than
 silently absorbed:
 
-- **2026-12-18: a drag never collapses a pane (owner, "A: never collapse
-  (Recommended)", event `254d061b-d243-4abc-a7cf-d1cad3117125`, relayed by the
-  command center).** The §1 gesture "drag ~48px past the minimum arms collapse"
-  is retired. A drag on the editor|preview divider only resizes and stops at
-  each pane's minimum, however fast, and also when it ends past the window's edge or
-  over the preview frame. Collapse stays on the pane headers' buttons, the ⌘K
-  commands and Enter on the divider. Why: with react-resizable-panels (since the
-  2026-07-19 migration) a collapsible pane collapses as soon as a drag passes
-  half its minimum, with no arming, so a quick flick sent a pane to its rail.
-  The owner met it as "Compose slides all the way to the left or right"
-  (Firefox on Windows). Measured on main 27021f0: a flick right left the editor
-  at 1393 of 1440, a flick left took it to 0, and a pointer that left the
-  window read as a ±100% delta. How: `useResizableSplit` makes the panes
-  non-collapsible for the length of a press on the divider
-  (`collapsible(side)`, `handleRef`). A pane that is already collapsed stays
+- **2026-12-18: a pane collapses only when someone asks (owner, "A: never
+  collapse (Recommended)", event `254d061b-d243-4abc-a7cf-d1cad3117125`, relayed by
+  the command center).** The §1 gesture "drag ~48px past the minimum arms
+  collapse" is retired. A drag on the editor|preview divider only resizes and
+  stops at each pane's minimum, however fast, also when it ends past the
+  window's edge or over the preview frame. Collapse comes only from the pane
+  headers' buttons, the ⌘K commands, Enter on the divider, a stored collapse
+  coming back, and the hook's own fold when the panes cannot fit. Everything else
+  clamps at the minimum: a drag, the arrow keys, a narrower window, and a
+  restored share. Why: with react-resizable-panels (since the 2026-07-19
+  migration) a `collapsible` pane collapses as soon as its size passes half way
+  from its minimum to its rail, with no arming. A flick sent a pane to its rail;
+  the owner met it as "Compose slides all the way to the left or right" (Firefox
+  on Windows). Measured on main 27021f0: a flick right left the editor at 1393
+  of 1440, and a pointer that left the window read as a ±100% delta. The 📱
+  Devices Desk found the same with no drag, on real Windows Firefox: with the
+  editor at its minimum, a window 1424 → 804 took it 300 → 169 → 0, still
+  collapsed at 1424. How: `useResizableSplit` keeps each pane non-`collapsible`
+  unless it is collapsed or a collapse was asked for (`canCollapse`,
+  `ResizableSplitPanel`, `handleRef` for Enter). A collapsed pane stays
   collapsible, so **dragging its rail back open does work** (the bullet below
-  predates the library). The Playground shares the hook and behaves the same.
-  The header tooltips no longer advertise the gesture. Guard:
-  `docs/e2e/divider-never-collapses.spec.ts`.
-
+  predates the library). The pre-paint seeds (`studio.astro`,
+  `playground.astro`) now clamp instead of modeling the snap to the rail. The
+  Playground shares the hook. The header tooltips no longer advertise the
+  gesture. Guard: `docs/e2e/divider-never-collapses.spec.ts`.
 - **Restore-by-dragging the rail inward (§1) did not ship** — rails are
   single-click/tap buttons (plus keyboard). Follow-up if demand appears.
 - **The touch reset is a synthesized double-tap** on the handle (§4 promised

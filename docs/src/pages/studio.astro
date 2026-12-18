@@ -889,18 +889,13 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 							if (collapsed === 'a') paneW = avail - C.splitRailW;
 							else if (collapsed === 'b') paneW = C.splitRailW;
 							else {
-								// Restoring a saved share on a narrower viewport does NOT simply clamp to
-								// the px minimum: both panes are `collapsible`, and the library snaps a
-								// pane to `collapsedSize` once the requested size falls below the MIDPOINT
-								// of collapsedSize and minSize (react-resizable-panels' `A(o,l) < 0` pick).
-								// Clamping to the minimum instead painted a 300px preview where the app
-								// handed off to a 46px rail — 254px of pane and the whole slide gone at
-								// hand-off. Mirror the library's branch on both sides.
+								// Restoring a saved share on a narrower viewport CLAMPS to each pane's px minimum. Until
+								// 2026-12-18 both panes were always `collapsible`, and the library snapped a pane to its
+								// 46px rail under the MIDPOINT of collapsedSize and minSize, which this mirrored. Now a pane
+								// collapses only when asked (ui/use-resizable-split.ts, owner: "A: never collapse"), so the
+								// library clamps, and so does this.
 								var want = avail * frac;
-								var otherWant = avail - want;
-								if (want < (C.splitRailW + C.splitPreviewMin) / 2) paneW = C.splitRailW;
-								else if (otherWant < (C.splitRailW + C.splitEditorMin) / 2) paneW = avail - C.splitRailW;
-								else paneW = Math.max(C.splitPreviewMin, Math.min(want, avail - C.splitEditorMin));
+								paneW = Math.max(C.splitPreviewMin, Math.min(want, avail - C.splitEditorMin));
 								paneW = Math.min(Math.max(paneW, 0), avail); // a viewport too narrow for BOTH minimums
 							}
 							paneX = vw2 - paneW;

@@ -55,6 +55,8 @@ function startSampling(page: Page): Promise<void> {
 async function stopSampling(page: Page): Promise<{ editor: number; preview: number }[]> {
 	return page.evaluate(async () => {
 		const w = window as unknown as { __div?: { editor: number; preview: number }[]; __divStop?: () => void };
+		// The divider's press guard lets go a task after the pointer comes up: wait that task, then two frames.
+		await new Promise<void>((r) => setTimeout(r, 0)); // flaky-ok: yields one task, no duration: the guard lets go in a setTimeout(0) of its own
 		await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 		w.__divStop?.();
 		return w.__div ?? [];
@@ -80,10 +82,10 @@ async function drag(page: Page, x: number, steps: number, via?: number): Promise
 
 function expectNeverCollapsed(samples: { editor: number; preview: number }[], what: string): void {
 	expect(samples.length, `${what}: frames were sampled`).toBeGreaterThan(2);
-	const editor = Math.min(...samples.map((s) => s.editor));
-	const preview = Math.min(...samples.map((s) => s.preview));
-	expect(editor, `${what}: the editor was shown at ${editor.toFixed(1)}px (minimum ${MIN})`).toBeGreaterThanOrEqual(MIN - 1);
-	expect(preview, `${what}: the preview was shown at ${preview.toFixed(1)}px (minimum ${MIN})`).toBeGreaterThanOrEqual(MIN - 1);
+	const editor = Math.round(Math.min(...samples.map((s) => s.editor)));
+	const preview = Math.round(Math.min(...samples.map((s) => s.preview)));
+	// Both panes in one assertion, so a failure names every pane that went under (the editor's 0 and the preview's 46).
+	expect({ editor: editor >= MIN - 1, preview: preview >= MIN - 1 }, `${what}: the narrowest frame showed the editor at ${editor}px and the preview at ${preview}px (minimum ${MIN})`).toEqual({ editor: true, preview: true });
 }
 
 async function check(page: Page, what: string, run: () => Promise<void>): Promise<void> {
@@ -95,22 +97,29 @@ async function check(page: Page, what: string, run: () => Promise<void>): Promis
 
 // `desktop` and `gecko` take `@gecko`; `webkit-tablet` and `tablet-touch` take their own tags only.
 for (const tag of ['@gecko', '@webkit-tablet']) {
-	test(`${tag} a quick flick past either minimum only resizes, inside the window and past its edge`, async ({ page }) => {
+	// `@smoke` on one engine's copy: the owner met this defect, so the per-PR gate runs it (desktop only).
+	test(`${tag}${tag === '@gecko' ? ' @smoke' : ''} a quick flick past either minimum only resizes, inside the window and past its edge`, async ({ page }) => {
 		await openStudio(page);
 		const vw = page.viewportSize()?.width ?? 1440;
+		// Each flick ends with the pane it pushed AT its minimum: the drag moved the divider, and stopped there.
 		await check(page, 'flick right', () => drag(page, vw - 68, 2));
+		expect((await widths(page)).preview, 'a flick right leaves the preview at its minimum').toBeLessThanOrEqual(MIN + 3);
 		await check(page, 'flick left', () => drag(page, 54, 2));
+		expect((await widths(page)).editor, 'a flick left leaves the editor at its minimum').toBeLessThanOrEqual(MIN + 3);
+		// Past the window's edge, where the library reads the delta as ±100% once the pointer leaves. Only "never
+		// collapsed" is asserted here: Playwright's Firefox does not deliver a mouse move outside the viewport, so there the
+		// drag ends at its last step inside it, short of the minimum.
 		await check(page, 'flick right past the edge', () => drag(page, vw + 40, 2));
 		await check(page, 'flick left past the edge', () => drag(page, -40, 2));
-		const { editor, preview } = await widths(page);
-		expect(Math.min(editor, preview)).toBeGreaterThanOrEqual(MIN - 1);
 	});
 
 	test(`${tag} a slow drag past either minimum stops at it, with no jump`, async ({ page }) => {
 		await openStudio(page);
 		const vw = page.viewportSize()?.width ?? 1440;
 		await check(page, 'slow drag right', () => drag(page, vw - 20, 40));
+		expect((await widths(page)).preview, 'the slow drag stopped the preview at its minimum').toBeLessThanOrEqual(MIN + 3);
 		await check(page, 'slow drag left', () => drag(page, 20, 40));
+		expect((await widths(page)).editor, 'the slow drag stopped the editor at its minimum').toBeLessThanOrEqual(MIN + 3);
 	});
 
 	test(`${tag} a drag across the preview frame and back only resizes`, async ({ page }) => {
@@ -118,9 +127,37 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		const vw = page.viewportSize()?.width ?? 1440;
 		const before = (await widths(page)).editor;
 		const home = ((await page.locator(HANDLE).boundingBox())?.x ?? 0) + 0.5;
-		await check(page, 'across the preview and back', () => drag(page, home, 10, vw - 30));
+		await startSampling(page);
+		await drag(page, home, 10, vw - 30);
+		const across = await stopSampling(page);
+		expectNeverCollapsed(across, 'across the preview and back');
+		expect(Math.max(...across.map((x) => x.editor)), 'the drag crossed the preview').toBeGreaterThan(before + 100);
 		const after = (await widths(page)).editor;
 		expect(Math.abs(after - before), 'the drag back ends where it began').toBeLessThanOrEqual(4);
+	});
+
+	test(`${tag} a press that never ends with a pointerup does not stop the collapse button or Enter`, async ({ page }) => {
+		// A press can end with no pointerup: a context menu, a window switch. The divider's press guard must not stay on,
+		// or the next collapse would do nothing (the checker on #4308: the first click on "Collapse editor" was lost).
+		await openStudio(page);
+		await page.locator(HANDLE).evaluate((h) => {
+			const r = h.getBoundingClientRect();
+			const at = { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+			h.dispatchEvent(new PointerEvent('pointerdown', at));
+			h.dispatchEvent(new MouseEvent('contextmenu', at));
+		});
+		await page.getByRole('button', { name: 'Collapse editor', exact: true }).first().click();
+		await expect(page.getByRole('button', { name: 'Expand editor' }), 'the first click collapses the editor').toBeVisible();
+		await page.getByRole('button', { name: 'Expand editor' }).click();
+		await expect(page.getByRole('button', { name: 'Expand editor' })).toHaveCount(0);
+		// A press with no end at all, then Enter on the divider: the key lets the guard go before the divider reads it.
+		await page.locator(HANDLE).evaluate((h) => {
+			const r = h.getBoundingClientRect();
+			h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: 8, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+		});
+		await page.locator(HANDLE).focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Expand editor' }), 'Enter on the divider collapses the editor').toBeVisible();
 	});
 
 	test(`${tag} a collapsed pane's rail still drags back open, and the drag stops at the other pane's minimum`, async ({ page }) => {
@@ -135,6 +172,34 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		expect(Math.max(...samples.map((x) => x.editor)), 'the rail drag opened the editor').toBeGreaterThanOrEqual(MIN - 1);
 		expect(Math.min(...samples.map((x) => x.preview)), 'the preview never went under its minimum').toBeGreaterThanOrEqual(MIN - 1);
 		await expect(page.getByRole('button', { name: 'Expand editor' })).toHaveCount(0);
+	});
+}
+
+// A NARROWER WINDOW only clamps too. The Devices Desk, real Windows Firefox: with the editor at its minimum, a window
+// 1424 → 804 shrank it 300 → 169 → 0 and it collapsed, and stayed collapsed back at 1424. The library resizes the panes
+// in percentages and collapsed a collapsible pane that fell half way to its rail; a pane now collapses only when asked.
+for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} a narrower window never collapses a pane at its minimum, and the wider one gets it back`, async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openStudio(page);
+		await drag(page, 20, 4);
+		expect((await widths(page)).editor, 'the editor starts at its minimum').toBeLessThanOrEqual(MIN + 3);
+		for (const width of [820, 1440]) {
+			await startSampling(page);
+			await page.setViewportSize({ width, height: 900 });
+			await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+			// The panes settle a frame after the window does.
+			await expect.poll(async () => (await widths(page)).editor, { message: `the editor settles at its minimum at ${width}px` }).toBeGreaterThanOrEqual(MIN - 1);
+			const frames = await stopSampling(page);
+			// No frame shows a collapsed pane. NOT "never under the minimum": for one frame after the window changes, the
+			// panes keep their old percentages until the library lays them out again (177px at 820, on main too); that
+			// frame is followups.d/4308-p1-window-resize-paints-under-minimum.md.
+			const rail = 46;
+			const editor = Math.round(Math.min(...frames.map((f) => f.editor)));
+			const preview = Math.round(Math.min(...frames.map((f) => f.preview)));
+			expect({ editor: editor > rail * 2, preview: preview > rail * 2 }, `window to ${width}px: a frame showed the editor at ${editor}px and the preview at ${preview}px, a collapsed pane`).toEqual({ editor: true, preview: true });
+			await expect(page.getByRole('button', { name: /^Expand (editor|preview)/ })).toHaveCount(0);
+		}
 	});
 }
 

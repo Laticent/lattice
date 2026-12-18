@@ -258,14 +258,13 @@ export interface ResizableSplit {
 	 *  can't auto-collapse a pane. */
 	ready: boolean
 	/**
-	 * Whether a pane may collapse right now: pass to that pane's `collapsible`. True after mount, except while the
-	 * divider is pressed: a DRAG ONLY RESIZES (owner, 2026-12-18, "A: never collapse", event 254d061b). The library
-	 * collapses a collapsible pane dragged past half its minimum, so a flick took a pane to its rail. A pane that is
-	 * ALREADY collapsed stays collapsible through the press, so its rail can still be dragged back open. Collapse stays on
-	 * the pane headers, ⌘K and Enter on the divider.
+	 * Which pane may collapse, as a store the two panes subscribe to (render them with `ResizableSplitPanel`). A pane
+	 * collapses only when asked (owner, 2026-12-18, "A: never collapse", event 254d061b): it is collapsible while it is
+	 * collapsed, or once `collapse()`, Enter on the divider, a stored collapse or the hook's own fold asked for it. A drag
+	 * or a narrower window clamps at the minimum instead.
 	 */
-	collapsible: (side: SplitSide) => boolean
-	/** Attach to the editor|preview `<ResizableHandle elementRef>`: the press guard finds the divider by it. */
+	canCollapse: { get: () => Readonly<Record<SplitSide, boolean>>; subscribe: (listener: () => void) => () => void }
+	/** Attach to the editor|preview `<ResizableHandle elementRef>`: Enter on it may collapse the editor. */
 	handleRef: React.RefObject<HTMLDivElement | null>
 	collapse: (side: SplitSide) => void
 	expand: (side: SplitSide) => void
@@ -359,6 +358,69 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	// True while the editor is collapsed by `freshLayout` (a display adaptation to a narrow
 	// group), not by the person: it is never persisted, and it unfolds when the room returns.
 	const autoFoldRef = React.useRef(false)
+
+	// A PANE COLLAPSES ONLY WHEN SOMEONE ASKS (owner, 2026-12-18, "A: never collapse", event 254d061b). The library
+	// collapses a `collapsible` pane whenever a size under its minimum passes half way to the rail: a drag flicked past
+	// it, and a narrower window shrank a pane through it (the Devices Desk, real Windows Firefox: editor 300 → 169 → 0 on a
+	// window 1424 → 804, still collapsed back at 1424). So a pane is collapsible only while it IS collapsed (its rail can
+	// still be dragged open, and a restore keeps it) or once a collapse has been asked for: `collapse()` (the header
+	// buttons, ⌘K), Enter on the divider, the stored collapse coming back, and this hook's own fold when the panes cannot
+	// fit. Everywhere else the library clamps at the minimum.
+	//
+	// The flags live in a small store that only the two panes subscribe to (`ResizableSplitPanel`), so a change re-renders
+	// two panes, never the page. `flushSync` applies an ask before the collapse it permits, from an event or a frame; from
+	// inside a layout effect it cannot, and the restore's own retry collapses on its next attempt.
+	const handleRef = React.useRef<HTMLDivElement | null>(null)
+	const canCollapse = React.useMemo(() => {
+		let value: Readonly<Record<SplitSide, boolean>> = { a: false, b: false }
+		const listeners = new Set<() => void>()
+		return {
+			get: () => value,
+			set: (side: SplitSide, on: boolean) => {
+				if (value[side] === on) return
+				value = { ...value, [side]: on }
+				for (const l of listeners) l()
+			},
+			subscribe: (l: () => void) => {
+				listeners.add(l)
+				return () => {
+					listeners.delete(l)
+				}
+			},
+		}
+	}, [])
+	/**
+	 * Set whether `side` may collapse. `sync` applies it to the panel now (from an event handler, a frame or an observer
+	 * callback, never from inside a React render or effect). A flag change re-registers the panel, and the library then
+	 * lays the group out again from a layout it stored earlier, which can be stale: a docked Chat at 320px came back at
+	 * 280 (dock-sizing e2e). So a sync change puts the group's layout back as it was, in the same task, before any paint.
+	 * An async change (from the restore, inside a layout effect) is followed by that restore's own setLayout.
+	 */
+	const setCollapsible = React.useCallback(
+		(side: SplitSide, on: boolean, sync: boolean) => {
+			if (canCollapse.get()[side] === on) return
+			if (!sync) {
+				canCollapse.set(side, on)
+				return
+			}
+			const g = groupRef.current
+			const before = g?.getLayout() as LayoutMap | undefined
+			flushSync(() => canCollapse.set(side, on))
+			if (g && before && Object.keys(before).length && !layoutsMatch(g.getLayout() as LayoutMap, before)) g.setLayout(before)
+		},
+		[canCollapse, groupRef],
+	)
+	const allowCollapse = React.useCallback((side: SplitSide, sync: boolean) => setCollapsible(side, true, sync), [setCollapsible])
+	// Enter on the divider collapses or restores the editor (the library's keyboard path, which reads `collapsible`).
+	React.useEffect(() => {
+		if (!active) return
+		const key = (e: KeyboardEvent) => {
+			if (e.key === "Enter" && handleRef.current && e.target === handleRef.current) allowCollapse("a", true)
+		}
+		window.addEventListener("keydown", key, true)
+		return () => window.removeEventListener("keydown", key, true)
+	}, [active, allowCollapse])
+
 	const releaseConfigChanging = React.useCallback(
 		() =>
 			requestAnimationFrame(() =>
@@ -424,6 +486,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 				configChangingRef.current = true
 				g.setLayout(foldNow.layout)
 				autoFoldRef.current = true
+				allowCollapse("a", false)
 				if (!editorRef.current?.isCollapsed()) editorRef.current?.collapse()
 				releaseConfigChanging()
 				return editorRef.current?.isCollapsed() ? done() : false
@@ -443,6 +506,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 			g.setLayout(fresh.layout)
 			if (fresh.foldEditor) {
 				autoFoldRef.current = true
+				allowCollapse("a", false)
 				if (!editorRef.current?.isCollapsed()) editorRef.current?.collapse()
 				releaseConfigChanging()
 				// Done only once the editor is really collapsed: a setLayout during the library's
@@ -463,7 +527,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		if (state.attempts++ >= RESTORE_MAX_ATTEMPTS) return done()
 		g.setLayout(target)
 		return false
-	}, [groupRef, editorRef, previewRef, storageKey, releaseConfigChanging])
+	}, [groupRef, editorRef, previewRef, storageKey, releaseConfigChanging, allowCollapse])
 
 	// THE BACKSTOP behind the `defaultLayout` seed above — a LAYOUT effect, deliberately not
 	// `useEffect` + a double rAF.
@@ -546,6 +610,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		let collapsedHere = false
 		const outer = requestAnimationFrame(() => {
 			inner = requestAnimationFrame(() => {
+				allowCollapse(side, true)
 				if (!panelRefOf(side).current?.isCollapsed()) panelRefOf(side).current?.collapse()
 				collapsedHere = true
 				configChangingRef.current = false
@@ -590,6 +655,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 				// collapse() alone is a no-op on a group the library has already squeezed; lay the
 				// folded widths out first, as the toggle path does.
 				g.setLayout(fresh.layout)
+				allowCollapse("a", true)
 				if (!editor.isCollapsed()) editor.collapse()
 				releaseConfigChanging()
 			} else if (!fresh.foldEditor && autoFoldRef.current && editor.isCollapsed()) {
@@ -648,7 +714,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 			window.clearTimeout(timer)
 			window.removeEventListener("resize", onResize)
 		}
-	}, [ready, active, groupRef, editorRef, previewRef, releaseConfigChanging, storageKey])
+	}, [ready, active, groupRef, editorRef, previewRef, releaseConfigChanging, storageKey, allowCollapse])
 
 	// Track collapse via the panel's authoritative isCollapsed() (the library has
 	// no onCollapse event; onResize is our poll). Per-side prev guards the edge so
@@ -656,6 +722,9 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	const pollCollapse = React.useCallback(
 		(side: SplitSide) => {
 			const now = panelRefOf(side).current?.isCollapsed() ?? false
+			// A collapsed pane stays collapsible (its rail drags open, a restore keeps it); one that opened is not again
+			// until someone asks. Called from the panel's resize observer, so the change can apply at once.
+			setCollapsible(side, now, true)
 			if (now === collapsedRef.current[side]) return
 			collapsedRef.current[side] = now
 			// Reflect the live state in the UI always…
@@ -683,12 +752,21 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 				optsRef.current.onExpand?.(side)
 			}
 		},
-		[panelRefOf, groupRef, storageKey],
+		[panelRefOf, groupRef, storageKey, setCollapsible],
 	)
 	const onEditorResize = React.useCallback(() => pollCollapse("a"), [pollCollapse])
 	const onPreviewResize = React.useCallback(() => pollCollapse("b"), [pollCollapse])
 
-	const collapse = React.useCallback((side: SplitSide) => panelRefOf(side).current?.collapse(), [panelRefOf])
+	const collapse = React.useCallback(
+		(side: SplitSide) => {
+			allowCollapse(side, true)
+			const panel = panelRefOf(side).current
+			panel?.collapse()
+			// Asked from inside a React effect, the permission reaches the panel only after this render: collapse then.
+			if (panel && !panel.isCollapsed()) requestAnimationFrame(() => panelRefOf(side).current?.collapse())
+		},
+		[panelRefOf, allowCollapse],
+	)
 	const expand = React.useCallback(
 		(side: SplitSide) => {
 			if (side === "a" && editorRef.current?.isCollapsed() && optsRef.current.onFoldedExpand) {
@@ -738,42 +816,6 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		})
 	}, [storageKey, editorRef, previewRef, groupRef])
 
-	// THE PRESS GUARD. On a press within the divider's grab band, the panes stop being collapsible BEFORE the library's
-	// own pointerdown reads their constraints: it listens on the document in the capture phase, so this listens on the
-	// window, which comes first, and `flushSync` re-registers the panels in this same task. The band is the library's
-	// (react-resizable-panels `resizeTargetMinimumSize`, 10px fine and 20px coarse, centered on the 1px seam) plus 2px,
-	// so a press the library takes as a drag is always guarded. Released a task after the pointer comes up, so the library
-	// finishes the drag under the same constraints it began with.
-	const handleRef = React.useRef<HTMLDivElement | null>(null)
-	const [pressKeeps, setPressKeeps] = React.useState<SplitSide | "none" | null>(null)
-	React.useEffect(() => {
-		if (!active) return
-		let release = 0
-		const down = (e: PointerEvent) => {
-			const h = handleRef.current
-			if (!h || (e.pointerType === "mouse" && e.button > 0)) return
-			const r = h.getBoundingClientRect()
-			const reach = (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 10 : 5) + 2
-			if (!r.height || e.clientY < r.top || e.clientY > r.bottom || Math.abs(e.clientX - (r.left + r.width / 2)) > reach) return
-			window.clearTimeout(release)
-			const keeps = editorRef.current?.isCollapsed() ? "a" : previewRef.current?.isCollapsed() ? "b" : "none"
-			flushSync(() => setPressKeeps(keeps))
-		}
-		const up = () => {
-			window.clearTimeout(release)
-			release = window.setTimeout(() => setPressKeeps(null), 0)
-		}
-		window.addEventListener("pointerdown", down, true)
-		window.addEventListener("pointerup", up, true)
-		window.addEventListener("pointercancel", up, true)
-		return () => {
-			window.clearTimeout(release)
-			window.removeEventListener("pointerdown", down, true)
-			window.removeEventListener("pointerup", up, true)
-			window.removeEventListener("pointercancel", up, true)
-		}
-	}, [active, editorRef, previewRef])
-	const collapsible = React.useCallback((side: SplitSide) => ready && active && (pressKeeps === null || pressKeeps === side), [ready, active, pressKeeps])
 
 	const onLayoutChange = React.useCallback(() => {
 		if (active) setDrag(true)
@@ -813,7 +855,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 		collapsed: active ? collapsed : null,
 		dragging,
 		ready: ready && active,
-		collapsible,
+		canCollapse,
 		handleRef,
 		collapse,
 		expand,
