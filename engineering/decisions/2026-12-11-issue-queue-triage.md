@@ -681,7 +681,7 @@ where it had one.
 | partly done | 11 | narrowed with a `status` line: 2571-p3 (the code is done; the fake-media run is not), 4180-p2 (n-up), 2239-p2 (then deleted: see below), 2242-p3, 2417-p5, 2424-p3, 2538-p3, 2547-p3 (presence), 2547-p3 (relay), 2611-p1, 2443-p3 |
 | flaky test | 1 | to the 🧪 flake desk (#33), not changed here: 2456-p3 (split seed clamp) |
 | needs a real device | 4 | kept: 4138-p2, 4150-p3, 2324-p2, 2620-p4 |
-| waits on an owner decision | 13 | kept; 4140-p1 is a live defect: `npx lefthook validate` fails on `pre-push-disabled` |
+| waits on an owner decision | 13 | kept; 4140-p1 was a live defect (`npx lefthook validate` failed), fixed since by #4284 |
 | kept | 88 | still open and correctly described; three `where` paths updated (2357-p2, 2456-p3 mermaid, 2533-p3) |
 
 **Two leftovers now have notes:**
@@ -722,4 +722,4 @@ both fields, 16 miss the swimlane). No issue carries `go:dispatch`, so the desk 
     center deleted it. `GET /labels/model:opus` returns 404, so `2239-p2` is deleted here.
   - The ci.yml beacon branch (`2242-p3`) and the lefthook config (`4140-p1`): one PR each, with one `checker`. The
     ci.yml change must be proven on a real run. The command center started the fix session (🔧 Hook + CI Cleanup,
-    `session_015KSkL7TdY4nQUKavBGoUnh`).
+    `session_015KSkL7TdY4nQUKavBGoUnh`). Both landed and deleted their notes: #4284 (lefthook) and #4285 (ci.yml).
