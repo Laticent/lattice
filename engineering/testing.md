@@ -190,7 +190,13 @@ run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never fi
 only the deploy can break: hosting, caching, paths and a file the deploy left out.
 
 - **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
-  Planned on the studio-watch line: the merge queue runs all of them, a weekly device pass the `devices` subset.
+  Planned on the studio-watch line: the merge queue runs all of them.
+- **The weekly device pass** (`devices-weekly.yml`, Tuesdays) dispatches `platform-suites.yml` with the
+  suites that cover the `devices` journeys (J1-J5, J7-J9): on iPhone Safari, `ios-safari-journeys-iphone`
+  (`docs/scripts/ios-safari/journeys-probe.js`; try it on WebKit with `PROBE=journeys node
+  scripts/ios-safari/probe.selftest.mjs`), the undo probe and Present; in Windows Edge, the live journeys
+  (`npm run test:live:edge`) and every spec tagged `@journey-<n>` (`E2E_EDGE=1 … --project=edge`). Its
+  failures land on the platform suites' own issue.
 - **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
   names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
 - **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run

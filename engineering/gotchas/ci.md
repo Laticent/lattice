@@ -1259,3 +1259,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** the Studio e2e suite runs on every PR again, or fast enough to run whole in
   the raise loop.
 - **Commits:** #4140 (shipped the regression), #4196 (ee02562, fixed it with prosemirror-view 1.44.3).
+
+## An iPhone Simulator probe fails at about six minutes with a WebDriver timeout
+
+- **Symptom:** a platform-suite probe under `docs/scripts/ios-safari/` that does many steps in one
+  page (decks, imports, a PDF) stops with a script timeout from WebDriver, not a step failure.
+- **Cause:** `run.mjs` sets the session's `script` timeout to 360 s, and every `execute/async` call
+  must finish inside it. A simulator is far slower than Linux WebKit: one PDF build took 26 s there
+  against 6 s locally, and a slow capture can take minutes.
+- **Mitigation:** give each slow stage its own WebDriver call, as `runJourneysProbe` does (decks and
+  imports, PDF, two tabs, full storage, reload). End a wait on the Studio's own failure notice rather
+  than a long timer, so a red stage costs seconds, not the job's 30-minute limit
+  (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
