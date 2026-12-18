@@ -932,7 +932,8 @@ jobs:
         # to the table + downloadable artifact, as before. This and the token step run BEFORE
         # `npm ci` and the build, so the App's private key is never in a process while the PR's
         # own code runs; later steps see only the one-hour token, scoped to ci-images.
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        # PROOF ONLY (#4340, never merged): act as a fork PR does, where this check is false.
+        if: false && github.event.pull_request.head.repo.full_name == github.repository
         env:
           APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
           HAS_KEY: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY != '' }}
