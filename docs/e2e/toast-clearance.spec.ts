@@ -93,7 +93,7 @@ function expectClear(frames: Frame[], where: string) {
 }
 
 for (const size of SIZES) {
-	test(`${size.phone ? '@crosswidth @webkit-phone ' : ''}${size.name} (${size.width}px): the toast sits ${size.phone ? 'bottom-center' : 'bottom-right'} and never covers the New slide door`, async ({ browser }, testInfo) => {
+	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}${size.name} (${size.width}px): the toast sits ${size.phone ? 'bottom-center' : 'bottom-right'} and never covers the New slide door`, async ({ browser }, testInfo) => {
 		const page = await open(browser, size);
 		if (size.phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
 		await expect(page.locator('[data-new-slide=fab]').first()).toBeVisible();
@@ -111,7 +111,7 @@ for (const size of SIZES) {
 	});
 }
 
-test('@crosswidth @webkit-phone phone (390px): on the edit pane the toast rises over the floating New slide door', async ({ browser }, testInfo) => {
+test('@crosswidth @webkit-phone @gecko phone (390px): on the edit pane the toast rises over the floating New slide door', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
 	await page.getByRole('button', { name: 'Markdown source' }).first().click();
 	await expect(page.locator('[data-new-slide=fab]').first()).toBeVisible();
@@ -121,7 +121,7 @@ test('@crosswidth @webkit-phone phone (390px): on the edit pane the toast rises 
 	await page.context().close();
 });
 
-test('@crosswidth @webkit-phone phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
+test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
 	await page.getByRole('button', { name: /^Compose/ }).first().click();
 	const host = page.locator('.cs-host');
@@ -141,7 +141,7 @@ test('@crosswidth @webkit-phone phone (390px): Compose\'s quick-scroll stack and
 
 // The Playground's toaster rises over its walk bar (WalkBar registers it): on a phone the bar is the bottom of the screen.
 for (const size of [SIZES[0], SIZES[2]]) {
-	test(`${size.phone ? '@crosswidth @webkit-phone ' : ''}Playground ${size.width}px: the toast never covers the walk bar`, async ({ browser }, testInfo) => {
+	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}Playground ${size.width}px: the toast never covers the walk bar`, async ({ browser }, testInfo) => {
 		const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, storageState: RENDER_NOTICES, hasTouch: size.phone, isMobile: size.phone });
 		const page = await ctx.newPage();
 		await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
@@ -159,7 +159,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
 // phone's toaster stands at the top. Share fills a phone's screen, so its header's back button is the one control left
 // under the toast: no spot is clear, and the top is where main put every phone toast. Its rows, the things a reader
 // taps, stay clear.
-test('@crosswidth @webkit-phone phone (390px): a toast up when Share opens moves clear of the sheet', async ({ browser }, testInfo) => {
+test('@crosswidth @webkit-phone @gecko phone (390px): a toast up when Share opens moves clear of the sheet', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
 	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
 	await film(page, 'Slide deleted');
@@ -174,7 +174,7 @@ test('@crosswidth @webkit-phone phone (390px): a toast up when Share opens moves
 
 // Over Present, the bottom stays clear above the dock (the strip under it still lifts the toaster); the top would cover
 // Present's exit and view buttons.
-test('@crosswidth @webkit-phone phone (390px): a toast raised over Present covers none of its controls', async ({ browser }, testInfo) => {
+test('@crosswidth @webkit-phone @gecko phone (390px): a toast raised over Present covers none of its controls', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
 	await page.locator('button:visible', { hasText: /^Present$/ }).first().click();
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
