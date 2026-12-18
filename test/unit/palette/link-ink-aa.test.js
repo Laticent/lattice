@@ -135,3 +135,9 @@ test('a component that inks prose in --on-accent on an accent fill hands links t
   walk(path.join(ROOT, 'lib/components'));
   assert.deepEqual(missing, [], 'these ink prose in --on-accent but leave the chip and links on the canvas ink');
 });
+
+test('the Office theme hyperlink slots carry the link tokens', () => {
+  const { OFFICE_PALETTE } = require('../../../lib/core/office-export-policy');
+  assert.equal(OFFICE_PALETTE.hlink, 'var(--link)');
+  assert.equal(OFFICE_PALETTE.folHlink, 'var(--link-visited)');
+});
