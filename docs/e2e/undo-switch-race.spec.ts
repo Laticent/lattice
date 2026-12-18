@@ -12,6 +12,9 @@ import { deckEditorText, onVault, test, type } from './vault-profile';
 // vault, before any deck reaches it, and the release lets it finish within one task. Every wait is a signal (#32).
 // A persistent profile (vault-profile.ts): WebKit refuses OPFS in an ephemeral context.
 
+// A vault profile per test, as deck-vault.spec.ts: the boot move alone can take most of a minute on a loaded machine.
+test.describe.configure({ timeout: 180_000 });
+
 const NEXT = { id: 'race-next', title: 'Next deck', text: '# Next deck\n\n- the next deck only\n' };
 const DOOMED = { id: 'race-doomed', title: 'Doomed deck', text: '# Doomed deck\n\n- keep me\n' };
 
@@ -44,7 +47,7 @@ async function seedTwoVaultDecks(page: Page) {
 }
 
 test.describe('an Undo while the shelf is still reading the next deck @crosswidth @webkit-phone @gecko', () => {
-	test('the keystroke after the Undo lands in the restored deck, never the next deck’s text', async ({ profile }) => {
+	test('the keystroke after the Undo lands in the restored deck, never the next deck text', async ({ profile }) => {
 		const page = await profile.newPage();
 		await seedTwoVaultDecks(page);
 		// The next visit holds the shelf's read: the open deck shows from its boot cache, the next deck is not read yet.
