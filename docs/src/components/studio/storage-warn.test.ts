@@ -5,19 +5,10 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
+import { installMemoryStorage } from '@/test/memory-storage';
 import { causeOf, resetStorageWarnings, warnStorage } from './storage-warn';
 
-const mem = new Map<string, string>();
-(globalThis as { localStorage?: Storage }).localStorage = {
-	getItem: (k) => mem.get(k) ?? null,
-	setItem: (k, v) => void mem.set(k, String(v)),
-	removeItem: (k) => void mem.delete(k),
-	clear: () => mem.clear(),
-	key: (i) => [...mem.keys()][i] ?? null,
-	get length() {
-		return mem.size;
-	},
-} as Storage;
+const mem = installMemoryStorage();
 
 const PHOTO = 'Library/Images/hero.png';
 let warn: MockInstance<typeof console.warn>;

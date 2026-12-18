@@ -6,6 +6,7 @@ import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
+import { installMemoryStorage } from '@/test/memory-storage';
 import { UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
@@ -14,18 +15,7 @@ import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
 import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals } from './studio-store';
 
-// A whole Storage (studio-store walks keys), installed once.
-const mem = new Map<string, string>();
-(globalThis as { localStorage?: Storage }).localStorage = {
-	getItem: (k) => mem.get(k) ?? null,
-	setItem: (k, v) => void mem.set(k, String(v)),
-	removeItem: (k) => void mem.delete(k),
-	clear: () => mem.clear(),
-	key: (i) => [...mem.keys()][i] ?? null,
-	get length() {
-		return mem.size;
-	},
-} as Storage;
+const mem = installMemoryStorage();
 
 const INDEX = 'lattice-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
