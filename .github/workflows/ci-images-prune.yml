@@ -26,6 +26,9 @@ on:
         description: Print what would be dropped; push nothing
         type: boolean
         default: false
+  # PROOF ONLY, on the throwaway branch of #4340 (never merged): runs the prune on each push here.
+  push:
+    branches: [claude/ci-images-proof]
 
 permissions:
   contents: read
