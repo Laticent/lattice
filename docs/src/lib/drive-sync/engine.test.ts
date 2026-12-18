@@ -4,7 +4,7 @@
  * devices on one account, each with its own deck engine, on a controlled clock (HARD RULE #32). Backoff jitter and
  * the merge property test are seeded, and each seed is in its test's name.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DeckVault, PROMOTE_MS } from '../../components/studio/deck-vault';
 import { DRIVE_FILE_SCOPE } from '../drive-auth/protocol';
 import { TokenCore } from '../drive-auth/token-core';
@@ -69,11 +69,12 @@ async function settle() {
 
 type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
 
-async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks } = {}): Promise<Dev> {
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks; visible?: () => boolean } = {}): Promise<Dev> {
 	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
 	let n = 0;
 	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
-	const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock });
+	const visible = opts.visible ?? (() => true);
+	const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock, hidden: () => !visible() });
 	deckEngines.add(decks);
 	const dev = drive.device(name);
 	const core = new TokenCore((u, i) => dev.fetch(u, i), clock.now);
@@ -87,7 +88,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 		decks: decks.syncHooks(),
 		clock,
 		seed: opts.seed ?? 1,
-		visible: () => true,
+		visible,
 		bigBytes: opts.bigBytes,
 		library: opts.library,
 	});
@@ -765,26 +766,103 @@ describe('sync engine: the recovery point (S6c)', () => {
 		}
 	});
 
-	it('a tab that is hidden sends its edits at once, without waiting for the promotion', async () => {
+	// #4314, the owner's "A′+4" (command center event 260d038e-c9df-4e9d-9609-81b2288d53e9, 2026-12-18), which changes
+	// #4203's "sent on leave": a hidden page starts no promotion and no push, since iOS freezes or tears it down mid-write and the
+	// next Studio page hung on that write. It holds its edits, and sends them at once when it is shown again.
+	it('a hidden tab holds its edits and starts nothing; shown again, it sends them at once, without waiting for the promotion', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
 		let visible = true;
-		(a.engine as unknown as { visible: () => boolean }).visible = () => visible;
+		const a = await device(drive, clock, 'a', { visible: () => visible });
 		a.engine.start();
 		await a.decks.save('d', '', 'start\n');
 		await clock.advance(PROMOTE_MS + WRITE_DEBOUNCE_MS);
 		await run(clock, a);
-		await edit(a, 'd', (t) => `${t}before hide\n`);
+		// One edit is promoted just before the tab hides, so its push is armed (the 1 s debounce) as the tab hides;
+		// the other is still in the pending file.
+		await edit(a, 'd', (t) => `${t}promoted before hide\n`);
+		await clock.advance(PROMOTE_MS);
+		await settle();
+		await edit(a, 'd', (t) => `${t}pending at hide\n`);
 		visible = false;
-		// No time passes: the flush promotes and pushes now.
+		const promote = vi.spyOn(a.decks, 'promoteAll');
 		await a.engine.onVisibility();
-		expect(await inDrive(drive)).toContain('before hide');
-		expect(a.engine.status().phase).toBe('synced');
-		// Hidden, nothing polls.
+		await a.engine.idle();
+		// Hidden: no push (the armed debounce is dropped), no promotion, no poll.
 		const polls = drive.calls.filter((c) => c.kind === 'changes').length;
 		await clock.advance(POLL_IDLE_MS);
+		await settle();
+		expect(promote).not.toHaveBeenCalled();
+		const held = await inDrive(drive);
+		expect(held).not.toContain('promoted before hide');
+		expect(held).not.toContain('pending at hide');
 		expect(drive.calls.filter((c) => c.kind === 'changes').length).toBe(polls);
+		// Shown again: the held edits are promoted and go up now, with no promotion wait.
+		visible = true;
+		await a.engine.onVisibility();
+		await a.engine.idle();
+		expect(promote).toHaveBeenCalled();
+		const sent = await inDrive(drive);
+		expect(sent).toContain('promoted before hide');
+		expect(sent).toContain('pending at hide');
+		promote.mockRestore();
+	});
+
+	// #4314: the tab that syncs is hidden and the last visible tab hides too, with no visibility event reaching the engine.
+	// A push armed while a tab was visible (the 1 s debounce) and the armed poll start nothing; the next show sends it.
+	it('a push or poll armed while a tab was visible starts nothing once no tab is: the next show sends the edit', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		let visible = true;
+		let pageHidden = false;
+		const a = await device(drive, clock, 'a', { visible: () => visible });
+		(a.decks as unknown as { hidden: () => boolean }).hidden = () => pageHidden;
+		a.engine.start();
+		await a.decks.save('d', '', 'start\n');
+		await clock.advance(PROMOTE_MS + WRITE_DEBOUNCE_MS);
+		await run(clock, a);
+		await edit(a, 'd', (t) => `${t}armed while visible\n`);
+		await clock.advance(PROMOTE_MS); // promoted: the push is armed
+		await settle();
+		visible = false; // the peer that kept the tab that syncs going hid; this page was already hidden
+		pageHidden = true;
+		const polls = drive.calls.filter((c) => c.kind === 'changes').length;
+		await clock.advance(WRITE_DEBOUNCE_MS + POLL_IDLE_MS);
+		await settle();
+		expect(await inDrive(drive)).not.toContain('armed while visible');
+		expect(drive.calls.filter((c) => c.kind === 'changes').length).toBe(polls);
+		visible = true;
+		pageHidden = false;
+		await a.engine.onVisibility();
+		await a.engine.idle();
+		expect(await inDrive(drive)).toContain('armed while visible');
+	});
+
+	// #4314: a hidden page starts no promotion. A promotion takes the vault's next sequence number, a readwrite on the
+	// vault index's `meta`, which a page frozen or torn down mid-write never finished.
+	it('a hidden page promotes nothing: the promotion timer and a due save wait, and the page\'s return promotes', async () => {
+		const clock = manualClock();
+		const vault = await openMemoryVault({ randomId: (() => { let n = 0; return () => `h-${String(++n).padStart(6, '0')}`; })() });
+		let hidden = false;
+		const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock, hidden: () => hidden });
+		deckEngines.add(decks);
+		await decks.warm();
+		let seqs = 0;
+		const nextSeq = vault.nextSeq.bind(vault);
+		vault.nextSeq = () => {
+			seqs++;
+			return nextSeq();
+		};
+		await decks.save('d', '', 'start\n');
+		hidden = true;
+		await clock.advance(PROMOTE_MS * 2);
+		await decks.save('d', 'start\n', 'start\nmore\n');
+		await clock.advance(PROMOTE_MS * 2);
+		await decks.promoteAll(); // a caller that asks anyway (the tab that syncs, on another tab's beat) gets nothing
+		expect(seqs).toBe(0);
+		hidden = false;
+		await decks.promoteAll();
+		expect(seqs).toBeGreaterThan(0);
 	});
 
 	it('"Saved to Drive at" moves only when Drive holds every edit: not while another tab\'s edit waits, nor while paused', async () => {

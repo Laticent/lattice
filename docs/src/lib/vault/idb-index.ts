@@ -134,6 +134,12 @@ export function idbIndex(name: string = VAULT_DB, idb: IDBFactory = indexedDB): 
 			await done(tx);
 		},
 		async metaOnce<T>(key: string, make: () => T) {
+			// Read first: a value already set (every open but the very first) needs no readwrite. A readwrite on `meta` that a
+			// page starts and never finishes (iOS freezes or tears down a hidden page) blocks every later read of `meta` in
+			// the origin, and the next page's vault open starts with one (#4314). Only a missing value takes the readwrite,
+			// which reads again inside it, so two tabs setting it at once still agree on one value.
+			const have = (await req((await db()).transaction(META, 'readonly').objectStore(META).get(key))) as T | undefined;
+			if (have !== undefined) return have;
 			const tx = (await db()).transaction(META, 'readwrite');
 			const store = tx.objectStore(META);
 			let v = (await req(store.get(key))) as T | undefined;
