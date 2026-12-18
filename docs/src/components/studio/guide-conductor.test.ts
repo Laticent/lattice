@@ -39,9 +39,9 @@ function setup() {
 		const e = table[t];
 		if (!e) return null;
 		const box = { getBoundingClientRect: () => e.getBoundingClientRect(), getClientRects: () => [] };
-		return { el: e, kind: 'underline', strength: 'quiet', target: box, rest: null };
+		return { el: e, kind: 'underline', strength: 'quiet', target: box, rest: null, unit: 1 };
 	};
-	const g = createGuideConductor({ stage: () => stage, aim: (t) => table[t] ?? null, cue, clearance: 19 });
+	const g = createGuideConductor({ stage: () => stage, aim: (t) => table[t] ?? null, cue });
 	const focused = () => [...document.querySelectorAll('li')].filter((li) => !li.classList.contains('lat-guide-dim')).map((li) => li.id);
 	return { g, gestures, focused, isVisible: () => visible };
 }
@@ -131,9 +131,9 @@ describe('guide-conductor — a line chart walked point by point', () => {
 		const cue = (t: string): GuideCue | null => {
 			const e = table[t];
 			if (!e) return null;
-			return { el: e, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => e.getBoundingClientRect(), getClientRects: () => [] }, rest: null };
+			return { el: e, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => e.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 };
 		};
-		const g = createGuideConductor({ stage: () => stage, aim: (t) => table[t] ?? null, cue, clearance: 19 });
+		const g = createGuideConductor({ stage: () => stage, aim: (t) => table[t] ?? null, cue });
 		const one = delivery({ budget: 1 });
 		const play = (k: number) => g.beat({ slide: 0, cue: k, texts: walked, track: walked, delivering: true, delivery: one });
 		// The point in focus carries `-undim`; the line's other points recede as `-dim-inner`.
@@ -176,10 +176,10 @@ describe('restrained audit fixes (owner, 2026-09-27)', () => {
 		expect([...planSlide(walked, aim, 1, 1).gesture]).toEqual([2]);
 		const cue = (t: string): GuideCue | null => {
 			const e = aim(t);
-			return e ? { el: e, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => e.getBoundingClientRect(), getClientRects: () => [] }, rest: null } : null;
+			return e ? { el: e, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => e.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 } : null;
 		};
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
-		const g = createGuideConductor({ stage: () => stage, aim, cue, clearance: 19 });
+		const g = createGuideConductor({ stage: () => stage, aim, cue });
 		const on = walked.map((_, k) => {
 			g.beat({ slide: 1, cue: k, texts: walked, track: walked, delivering: true, delivery: delivery({ budget: 1, floor: 1 }) });
 			return document.querySelector('.lat-guide-undim')?.getAttribute('data-label') ?? null;
@@ -244,12 +244,11 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		const fallbackAim = fallbackSel ? document.querySelector(fallbackSel) : null;
 		const inks: string[] = [];
 		const stage: GuideStage = { gesture: async (kind) => void inks.push(kind), setCursorVisible: () => {} };
-		const cue = (el: Element): GuideCue => ({ el, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => el.getBoundingClientRect(), getClientRects: () => [] }, rest: null });
+		const cue = (el: Element): GuideCue => ({ el, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => el.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
 		const g = createGuideConductor({
 			stage: () => stage,
 			aim: () => fallbackAim,
 			cue: () => (fallbackAim ? cue(fallbackAim) : null),
-			clearance: 19,
 			section: () => document.querySelector('section'),
 			sceneCue: (_s, els, kind) => (els[0] ? { ...cue(els[0]), kind } : null),
 		});
@@ -345,8 +344,8 @@ describe('guide-conductor — a binding that is not the slide’s', () => {
 		document.body.innerHTML = '<div class="lattice"><section class="content"><ul><li id="a">Hello there.</li><li id="b">Goodbye.</li></ul></section></div>';
 		const a = document.getElementById('a') as Element;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
-		const cue = (): GuideCue => ({ el: a, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => a.getBoundingClientRect(), getClientRects: () => [] }, rest: null });
-		const g = createGuideConductor({ stage: () => stage, aim: () => a, cue, clearance: 19, section: () => document.querySelector('section') });
+		const cue = (): GuideCue => ({ el: a, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => a.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
+		const g = createGuideConductor({ stage: () => stage, aim: () => a, cue, section: () => document.querySelector('section') });
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>).restrained.express;
 		const refs: SceneRef[] = [{ start: 0, end: 12, act: 'enter', unit: 'column', id: { column: 'Hello there' } }];
 		g.beat({ slide: 0, cue: 0, texts: ['Hello there.'], track: 't', delivering: true, delivery: delivery(), scene: { refs, at: 0, style } });
@@ -362,7 +361,7 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 	function rig(html: string, cls = 'content') {
 		document.body.innerHTML = `<div class="lattice"><section class="${cls}">${html}</section></div>`;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
-		const g = createGuideConductor({ stage: () => stage, aim: () => null, cue: () => null, clearance: 19, section: () => document.querySelector('section') });
+		const g = createGuideConductor({ stage: () => stage, aim: () => null, cue: () => null, section: () => document.querySelector('section') });
 		const play = (refs: SceneRef[], at: number, name = 'restrained') => {
 			const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>)[name].express;
 			g.beat({ slide: 0, cue: 0, texts: ['x'], track: refs, delivering: true, delivery: delivery({ name }), scene: { refs, at, style } });
@@ -420,8 +419,8 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 		document.body.innerHTML = '<div class="lattice"><section class="content"><h2>Terms.</h2><ul><li id="a">Alpha.</li><li id="b">Beta.</li></ul></section></div>';
 		const b = document.getElementById('b') as Element;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
-		const cue = (): GuideCue => ({ el: b, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => b.getBoundingClientRect(), getClientRects: () => [] }, rest: null });
-		const g = createGuideConductor({ stage: () => stage, aim: (t) => (t === 'Beta.' ? b : null), cue, clearance: 19, section: () => document.querySelector('section') });
+		const cue = (): GuideCue => ({ el: b, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => b.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
+		const g = createGuideConductor({ stage: () => stage, aim: (t) => (t === 'Beta.' ? b : null), cue, section: () => document.querySelector('section') });
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>).restrained.express;
 		const refs: SceneRef[] = [{ start: 0, end: 6, act: 'frame', unit: 'heading', id: { i: 1 } }];
 		g.beat({ slide: 0, cue: 1, texts: ['Terms.', 'Beta.'], track: refs, delivering: true, delivery: delivery(), scene: { refs, at: 7, style } });
@@ -445,8 +444,8 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 		const inks: string[] = [];
 		const stage: GuideStage = { gesture: async (kind) => void inks.push(kind), setCursorVisible: () => {} };
 		const p = document.getElementById('p') as Element;
-		const sceneCue = (_s: Element, els: readonly Element[], kind: GuideCue['kind']): GuideCue => ({ el: els[0] ?? p, kind, strength: 'quiet', target: { getBoundingClientRect: () => p.getBoundingClientRect(), getClientRects: () => [] }, rest: null });
-		const g = createGuideConductor({ stage: () => stage, aim: () => null, cue: () => null, clearance: 19, section: () => document.querySelector('section'), sceneCue });
+		const sceneCue = (_s: Element, els: readonly Element[], kind: GuideCue['kind']): GuideCue => ({ el: els[0] ?? p, kind, strength: 'quiet', target: { getBoundingClientRect: () => p.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
+		const g = createGuideConductor({ stage: () => stage, aim: () => null, cue: () => null, section: () => document.querySelector('section'), sceneCue });
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>).expressive.express;
 		const refs: SceneRef[] = [
 			{ start: 0, end: 12, act: 'frame', unit: 'heading', id: { i: 1 } },

@@ -12,6 +12,10 @@ summary: >
 
 # Fuoco as the one owner of preview state (follow-up of #2822)
 
+**The current slide (2026-12-18).** The owner asked whether Fuoco and Lente are the one source of truth for the current
+slide, or whether the panes keep their own. The hub owns it; a reader's scroll of an editor was the move nobody reported,
+fixed in `2026-12-18-reader-scroll-moves-the-focus.md`. This note stays about render state, which the hub still does not own.
+
 **Asked.** The owner wants to manage and distribute state through focus, decouple the stages and process in parallel.
 After #2822 an edit passes through the editor, a pipeline, a debounce, the runtime pass and a sandboxed frame, and no
 single place knows what is on screen and what is stale. This note names the axes, prices three designs against the

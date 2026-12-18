@@ -43,8 +43,10 @@ import type { FindTarget } from '@/lib/find-types';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
+import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
+import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import stateMarks from '../../../../lib/core/checks-registry.js';
@@ -2043,6 +2045,89 @@ function shownLine(source: string, line: string | null | undefined): string | nu
 	return line && lineOffsetIn(source, 0, source.length, line) >= 0 ? line : null;
 }
 
+/** Where `offset` in `fromSlide`'s content lands in `toSlide`, the slide it became: before the change it stays, after the
+ *  change it moves by the change's length, and inside the change it stays on its own line when that line is still there
+ *  unchanged, else it goes to the change's end (the author's place in text another writer rewrote around it). The same answer
+ *  a Yjs relative position gives, read off ProseMirror's own diff. */
+function mapThroughDiff(fromSlide: PMNode, toSlide: PMNode, offset: number): number {
+	const from = fromSlide.content;
+	const to = toSlide.content;
+	const start = from.findDiffStart(to);
+	if (start == null) return offset;
+	const end = from.findDiffEnd(to);
+	if (!end) return offset;
+	let { a, b } = end;
+	// A repeated run at the change (typing "aa" after "a") makes the two scans overlap: clamp the end to the start.
+	if (a < start) {
+		b += start - a;
+		a = start;
+	}
+	if (b < start) {
+		a += start - b;
+		b = start;
+	}
+	if (offset <= start) return offset;
+	if (offset >= a) return offset + (b - a);
+	// Inside what changed. A change to a wrapper (a list made loose by a blank line before a new item) starts the diff above
+	// the caret's own line though the line is untouched: find that line in the new slide, the copy nearest the change's end.
+	return sameLineIn(fromSlide, toSlide, offset, b) ?? b;
+}
+
+/** Where `offset` (in `from`'s content) is in `to`, by its line: the textblock in `to` with the same content as the one
+ *  `offset` sits in, nearest `near`, at the same place in it. Null when the line is not there unchanged. */
+function sameLineIn(from: PMNode, to: PMNode, offset: number, near: number): number | null {
+	const $o = from.resolve(offset);
+	const line = $o.parent;
+	// An empty line is every empty line: it says nothing about where the caret was.
+	if (!line.isTextblock || $o.depth === 0 || line.content.size === 0) return null;
+	let best: number | null = null;
+	to.descendants((n, pos) => {
+		if (n.isTextblock && n.content.eq(line.content)) {
+			const at = pos + 1 + $o.parentOffset;
+			if (best == null || Math.abs(at - near) < Math.abs(best - near)) best = at;
+		}
+		return !n.isTextblock;
+	});
+	return best;
+}
+
+/**
+ * The author's selection carried through an outside change that replaced slides `first`..`first + removed - 1` of `before`
+ * with `added` slides of `after` (#4264). An end in a slide the change missed keeps its place through the transaction's own
+ * `map`. An end in a replaced slide is mapped through that slide's diff against the slide that took its place (`pick`, the
+ * index in the new run; by default the same place, or the run's last slide when it got shorter), so typing in another slide,
+ * or another line of this one, never moves the caret. Null when the selection is not text, or no end sat in a replaced slide: the mapping already holds it.
+ */
+function keptSelection(before: PMNode, after: PMNode, sel: Selection, first: number, removed: number, added: number, map: (pos: number) => number, pick: (oldIndex: number) => number = (i) => Math.min(i - first, added - 1)): Selection | null {
+	if (!(sel instanceof TextSelection) || added === 0) return null;
+	const startsOld: number[] = [];
+	let at = 0;
+	for (let i = 0; i < before.childCount; i++) {
+		startsOld.push(at);
+		at += before.child(i).nodeSize;
+	}
+	let newRunStart = 0;
+	for (let i = 0; i < first; i++) newRunStart += after.child(i).nodeSize;
+	const replaced = (pos: number): number => {
+		for (let i = first; i < first + removed; i++) if (pos > startsOld[i] && pos < startsOld[i] + before.child(i).nodeSize) return i;
+		return -1;
+	};
+	const carry = (pos: number): number => {
+		const i = replaced(pos);
+		if (i < 0) return map(pos);
+		const k = pick(i);
+		let slideAt = newRunStart;
+		for (let j = 0; j < k; j++) slideAt += after.child(first + j).nodeSize;
+		const next = after.child(first + k);
+		const offset = mapThroughDiff(before.child(i), next, pos - startsOld[i] - 1);
+		return slideAt + 1 + Math.min(offset, next.content.size);
+	};
+	if (replaced(sel.anchor) < 0 && replaced(sel.head) < 0) return null;
+	const anchor = after.resolve(carry(sel.anchor));
+	const head = after.resolve(carry(sel.head));
+	return sel.empty ? TextSelection.near(head) : TextSelection.between(anchor, head);
+}
+
 function selectionAtFocus(doc: PMNode, slide: number, line: string | null | undefined, col?: number | null): Selection {
 	let pos = 0;
 	for (let i = 0; i < slide; i++) pos += doc.child(i).nodeSize;
@@ -2269,7 +2354,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			commit();
 			(e as CustomEvent<{ dirty: boolean }>).detail.dirty = field.value.trim() !== original.trim();
 		});
-		// Tell the editor the caret has left the note, so an outside change it parked while the author wrote can land.
+		// Tell the editor the caret has left the note, so an outside change it held while the author wrote can land.
 		const left = () => {
 			if (!view.isDestroyed) view.dom.dispatchEvent(new CustomEvent('cs-note-left'));
 		};
@@ -2935,9 +3020,8 @@ export type ComposeHandle = {
 	selectedText: () => string;
 	/** The find bar's way into Compose (lib/compose/find-target.ts): ProseMirror's search, highlighting in the slides. */
 	findTarget: () => FindTarget;
-	/** Show the text a Filo undo or redo produced, now, even while the editor has focus (an outside
-	 *  change is parked until blur; an undo must not be, or ⌘Z would look like it did nothing and the
-	 *  next keystroke would put the undone change back). Only the slides that differ change. */
+	/** Show the text a Filo undo or redo produced, now, even while the editor has focus, with the caret
+	 *  where the change was (an outside change keeps the caret where it was instead). Only the slides that differ change. */
 	applyHistory: (text: string) => void;
 	/** Is an IME composition running? An undo waits for it to end. */
 	composing: () => boolean;
@@ -2945,12 +3029,210 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
+/**
+ * THE COMPOSE PROBE, for the cross-tab e2e (#4264; owner's raise on #4300): how many outside changes the editor has taken in
+ * and the text of the last one (the named signal a test waits on for ITS change, not a straggler),
+ * the editor's OWN selection (not the page's, which lags while a change is drawn), and, when a test turns it on with
+ * `window.__latticeComposeTrace = []`, every selection the editor's state passed through, with the kind of step that set
+ * it. Nothing in the app reads it.
+ */
+const composeProbe = { outsideApplied: 0, lastOutside: '', view: null as EditorView | null };
+type ProbeWindow = { __latticeComposeTrace?: unknown[]; __latticeComposeProbe?: () => unknown };
+/** The kind of step a transaction is, for the trace: another writer's change, the pill pass, an undo, an edit, a move. */
+function stepKind(tr: Transaction, changed: boolean): string {
+	if (tr.getMeta(OUTSIDE)) return 'outside';
+	if (isSilentPass(tr)) return 'silent';
+	if (isFiloHistory(tr)) return 'history';
+	return changed ? 'edit' : 'select';
+}
+function traceSelection(sel: Selection, step: Transaction | string, changed = false): void {
+	const trace = typeof window === 'undefined' ? undefined : (window as unknown as ProbeWindow).__latticeComposeTrace;
+	if (!trace) return;
+	const kind = typeof step === 'string' ? step : stepKind(step, changed);
+	const { $head } = sel;
+	trace.push({ t: performance.now(), kind, from: sel.from, to: sel.to, line: $head.parent.textContent, offset: $head.parentOffset });
+}
+if (typeof window !== 'undefined')
+	(window as unknown as ProbeWindow).__latticeComposeProbe = () => {
+		const v = composeProbe.view;
+		if (!v || v.isDestroyed) return { outsideApplied: composeProbe.outsideApplied, lastOutside: composeProbe.lastOutside, selection: null };
+		const { $head, from, to } = v.state.selection;
+		const slide = $head.depth >= 1 ? $head.index(0) : -1;
+		return { outsideApplied: composeProbe.outsideApplied, lastOutside: composeProbe.lastOutside, selection: { from, to, slide, line: $head.parent.textContent, offset: $head.parentOffset } };
+	};
+
+/** Meta on the transaction that applies another writer's change in place (`applyInPlace`, caret kept). */
+const OUTSIDE = 'csOutside';
+
+/** What the scoped apply did (`scopedApply`): whether it placed the text, the flash it painted, and the budget e2e's measures. */
+type ScopedApply = { applied: boolean; spec: FlashSpec | null; work: number; did: { scanned: number; removed: number; added: number } | null };
+
+/** Record a User Timing entry, where the browser has User Timing. */
+function measure(record: () => void): void {
+	try {
+		record();
+	} catch {
+		// No User Timing: nothing to record.
+	}
+}
+
+/** Paint what a change changed, in the same transaction: a second, doc-less dispatch re-rendered the whole view again,
+ *  measured at 38-57 ms in WebKit on the 134 KB deck. */
+function flashInto(before: PMNode, tr: Transaction): FlashSpec | null {
+	try {
+		const spec = diffFlash(before, tr.doc);
+		if (spec) tr.setMeta(flashKey, { flash: spec });
+		return spec;
+	} catch (e) {
+		console.error('[compose] change flash', e);
+		return null;
+	}
+}
+
+/** THE CARET GOES WHERE THE CHANGE WAS (a Filo undo, Filo note §3.4). Replacing the slide the caret was in would otherwise
+ *  map it to the slide's edge, and the next keystroke would land there. For one slide replaced by one, the slides' own diff
+ *  says where the change ends. */
+function caretAtChange(before: PMNode, r: { tr: Transaction; first: number; removed: number; added: number }): void {
+	if (r.removed !== 1 || r.added !== 1) return;
+	const end = before.child(r.first).content.findDiffEnd(r.tr.doc.child(r.first).content);
+	if (!end) return;
+	let at = 0;
+	for (let i = 0; i < r.first; i++) at += r.tr.doc.child(i).nodeSize;
+	r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
+}
+
+/** Where `slide` (once at `at`) is in `doc`: the copy with the same text nearest its old place, else the slide that kept the
+ *  caret's line and most of its others (`mostLinesShared`); -1 when none did. */
+function slideByText(slide: PMNode, at: number, doc: PMNode, caretLine: string): number {
+	const key = slideKeyOf(slide);
+	const keys: string[] = [];
+	doc.forEach((n) => {
+		keys.push(slideKeyOf(n));
+	});
+	let best = -1;
+	keys.forEach((k, j) => {
+		if (k === key && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
+	});
+	return best >= 0 ? best : mostLinesShared(key, keys, new Set(), (j) => holdsLine(doc.child(j), caretLine));
+}
+
+/** A slide's own lines, for telling it apart: not blank, and not a directive or comment (`<!-- @meta{…} -->` is on nearly
+ *  every slide, so it says nothing about which slide this is). */
+const ownLines = (key: string): string[] => key.split('\n').filter((l) => l.trim() && !l.trim().startsWith('<!--'));
+
+/** Whether `slide` still has a line whose text is `text` (plain text, as the caret's textblock reads: bold, a link or a pill
+ *  change the Markdown, not this). Never for an empty line, which is every empty line. */
+function holdsLine(slide: PMNode, text: string): boolean {
+	if (!text.trim()) return false;
+	let found = false;
+	slide.descendants((n) => {
+		if (found) return false;
+		if (n.isTextblock) {
+			if (n.textContent === text) found = true;
+			return false;
+		}
+		return true;
+	});
+	return found;
+}
+
+/** The index in `keys` of the slide a moved AND rewritten slide became (a heading changed, its body did not), skipping
+ *  `taken`: it must still hold the caret's own line (`holdsCaretLine`, by plain text) and at least half of the slide's other
+ *  lines, and it is the one that shares the most. -1 when none does: then the hub decides, as it did before. */
+function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>, holdsCaretLine: (j: number) => boolean): number {
+	const lines = new Set(ownLines(key));
+	let best = -1;
+	let most = 0;
+	keys.forEach((k, j) => {
+		if (taken.has(j) || !holdsCaretLine(j)) return;
+		const own = ownLines(k);
+		const n = own.filter((l) => lines.has(l)).length;
+		if (n * 2 >= lines.size && n > most) {
+			most = n;
+			best = j;
+		}
+	});
+	return best;
+}
+
+/** The text of the textblock the selection's head (else its anchor) sits in, when that is inside slide `i`; else empty. */
+function caretLineIn(i: number, sel: Selection): string {
+	for (const $p of [sel.$head, sel.$anchor]) if ($p.depth >= 1 && $p.index(0) === i && $p.parent.isTextblock) return $p.parent.textContent;
+	return '';
+}
+
+/**
+ * Mark `r` as another writer's change and place the author's caret in it (#4264): where it was, mapped through the change
+ * (`keptSelection`). A caret in a replaced slide follows THAT slide: the new slide with the same text (a move, a swap), else
+ * the one that kept the caret's line and most of its others (moved and rewritten), else the slide the hub follows
+ * (`hubSlide`), else the same place in the run. Never in a
+ * folded slide's hidden text, the rule a rebuild keeps: the next key would land unseen.
+ */
+function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
+	r.tr.setMeta(OUTSIDE, true);
+	const newKeys: string[] = [];
+	for (let j = 0; j < r.added; j++) newKeys.push(slideKeyOf(r.tr.doc.child(r.first + j)));
+	const taken = new Set<number>();
+	const became = new Map<number, number>();
+	const pick = (i: number): number => {
+		const known = became.get(i);
+		if (known != null) return known;
+		const key = slideKeyOf(before.child(i));
+		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === key);
+		if (k < 0) {
+			const line = caretLineIn(i, prevSel);
+			k = mostLinesShared(key, newKeys, taken, (j) => holdsLine(r.tr.doc.child(r.first + j), line));
+		}
+		if (k >= 0) taken.add(k);
+		else if (hubSlide != null && hubSlide >= r.first && hubSlide < r.first + r.added) k = hubSlide - r.first;
+		else k = Math.min(i - r.first, r.added - 1);
+		became.set(i, k);
+		return k;
+	};
+	const kept = keptSelection(before, r.tr.doc, prevSel, r.first, r.removed, r.added, (p) => r.tr.mapping.map(p), pick);
+	if (kept) r.tr.setSelection(kept);
+	const foldedAt = new Set(restoredSlideOffsets(r.tr.doc, folded));
+	const { $head } = r.tr.selection;
+	if (foldedAt.size && $head.depth >= 1 && foldedAt.has($head.before(1))) r.tr.setSelection(startSelection(r.tr.doc, foldedAt));
+}
+
+/** Where an open marker picker's marker went in `tr`: the same edit when the document did not change or the marker did not
+ *  move, the moved one, or null to close.
+ *  Another writer's change (`OUTSIDE`) and the pill pass after it (`isSilentPass`, which only redraws what is there) move it
+ *  with its marker, while its `[` is still there; any other change is the author's, and closes it. */
+function markerAfter(me: MarkerEdit | null, tr: Transaction, doc: PMNode, prevDoc: PMNode): MarkerEdit | null {
+	if (!me || doc === prevDoc) return me;
+	if (!tr.getMeta(OUTSIDE) && !isSilentPass(tr)) return null;
+	const at = tr.mapping.mapResult(me.pos, 1);
+	if (at.deleted || doc.textBetween(at.pos, Math.min(at.pos + 1, doc.content.size)) !== '[') return null;
+	return at.pos === me.pos ? me : { ...me, pos: at.pos };
+}
+
+/** Whether the caret is in a note's panel inside this editor (its field, or its Remove button). */
+function inNotePanel(view: EditorView): boolean {
+	const el = document.activeElement;
+	return el instanceof Element && view.dom.contains(el) && !!el.closest('.cs-comment-panel');
+}
+
 /** Whether a person is at this tab: on screen, with the window focused. A hidden tab keeps its focused element. */
+/**
+ * Focus the editor without moving its pane. ProseMirror focuses first and writes its selection to the page after; WebKit,
+ * on that focus, scrolls the pane to the selection the PAGE still holds, `preventScroll` or not. After a reveal that had
+ * just framed a picked slide, that old selection was the end of the deck: a rail pick of slide 41 of 60 left Compose
+ * on slides 59 and 60 (webkit-tablet, 2026-12-18; Chromium and Gecko keep the scroll). The pane's scroll is put back.
+ */
+function focusInPlace(view: EditorView): void {
+	const host = view.dom.closest('.cs-host');
+	const keep = host?.scrollTop;
+	view.focus();
+	if (host && keep !== undefined && host.scrollTop !== keep) host.scrollTop = keep;
+}
+
 function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3035,6 +3317,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const historyCommitRef = React.useRef<((doc: PMNode) => void) | null>(null);
 	// `resyncFrom`, for the handle (declared above it): the full rebuild a history apply falls back to.
 	const resyncRef = React.useRef<((view: EditorView, src: string) => void) | null>(null);
+	// `applyInPlace`, for the handle (declared above it): a whole new text applied as one transaction (assigned beside `resyncFrom`).
+	const applyInPlaceRef = React.useRef<(view: EditorView, text: string, caret: 'change' | 'keep') => void>(() => {});
 	// The Studio's history, through the bridge (a pane pick's Undo).
 	const onHistoryRef = React.useRef(onHistory);
 	onHistoryRef.current = onHistory;
@@ -3062,13 +3346,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	}, []);
 	const lastEmittedRef = React.useRef(source);
 	const baselineRef = React.useRef<EmitBaseline | null>(null);
-	// An external source change that arrived while the editor held focus — parked here
-	// and flushed on blur so it is never silently lost (D2). null = nothing pending.
+	// An outside change held back while an IME composition runs, or while the author writes a note (the outside-change
+	// effect says why), applied when that ends. null = nothing pending.
 	const pendingResyncRef = React.useRef<string | null>(null);
-	// A co-editor's change held while an IME composition is open (live sessions only): `base` is the text the editor's own
-	// document says, so each local emit in the meantime is moved onto the held change instead of replacing it.
-	const liveHoldRef = React.useRef<{ base: string; refused?: boolean } | null>(null);
-	// Apply a held co-editor change once no composition is open (assigned below, beside `resyncFrom`).
+	// An outside change held while an IME composition is open or a note is being written: `base` is the text the editor's own
+	// document says, so each local emit in the meantime (the composed text, the note's words) is moved onto the held change
+	// instead of replacing it. The other writer's words are never dropped.
+	const holdRef = React.useRef<{ base: string; refused?: boolean } | null>(null);
+	// Apply a held outside change once no composition is open (assigned below, beside `resyncFrom`).
 	const settleHoldRef = React.useRef<() => void>(() => {});
 	const [failed, setFailed] = React.useState(false);
 	// A change painted by the flash that is out of view: a chip says how many lines are above or below and scrolls to the nearest on a tap.
@@ -3077,8 +3362,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// slide (`doc → slide+`), but while the deck is blank (`isBlankDeck`) Compose draws none of its chrome: one empty line to
 	// write on, as Source shows, and the host's start grid (`emptyStart`) under it. Read from the text Compose itself emits,
 	// so the first keystroke clears it in the same frame, and from `source`, so an undo or a Source edit brings it back.
-	// THE EDITOR'S OWN TEXT decides, never the `source` prop: an outside change parked while the author types (or held for an
-	// IME composition in a live session) is not on screen yet, and a flag that followed the prop showed the empty state over
+	// THE EDITOR'S OWN TEXT decides, never the `source` prop: an outside change held while the author writes a note (or for an
+	// IME composition) is not on screen yet, and a flag that followed the prop showed the empty state over
 	// text, or slide chrome over an empty line, until the next change (the checker on #3273). Set where the editor's text is
 	// established: at creation, on every emitted edit, on a resync (`resyncFrom`) and on an undo applied in place.
 	const [blank, setBlank] = React.useState(() => isBlankDeck(source));
@@ -3435,99 +3720,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		applyHistory(text: string) {
 			const v = viewRef.current;
 			if (!v) return;
-			// Filo's text supersedes anything parked: an outside change the undo just took back must not
-			// land on the next blur.
+			// Filo's text supersedes anything held back: an outside change the undo just took back must not land later.
 			pendingResyncRef.current = null;
-			liveHoldRef.current = null;
+			holdRef.current = null;
 			if (text === lastEmittedRef.current) return;
-			const prev = lastEmittedRef.current;
-			const base = baselineRef.current;
-			const before = v.state.doc;
-			let applied = false;
-			let spec: FlashSpec | null = null;
-			// `filo:compose-work` is the history's own work, without ProseMirror's render of the result
-			// (which every edit pays, a keystroke included); the budget e2e reads both measures.
-			let work = 0;
-			// What the apply DID, for the budget e2e: it asserts on this work, and reports the time.
-			let did: { scanned: number; removed: number; added: number } | null = null;
-			try {
-				let t = performance.now();
-				const r = base ? historyTransaction(v.state, base, prev, text) : null;
-				if (r) {
-					did = { scanned: r.scanned, removed: r.removed, added: r.added };
-					// The flash rides in the same transaction: a second, doc-less dispatch re-rendered the
-					// whole view again, measured at 38-57 ms in WebKit on the 134 KB deck.
-					try {
-						spec = diffFlash(before, r.tr.doc);
-						if (spec) r.tr.setMeta(flashKey, { flash: spec });
-					} catch (e) {
-						console.error('[compose] change flash', e);
-					}
-					// THE CARET GOES WHERE THE CHANGE WAS (Filo note §3.4). Replacing the slide the caret was in
-					// would otherwise map it to the slide's edge, and the next keystroke would land there. For
-					// one slide replaced by one, the slides' own diff says where the change ends.
-					if (r.removed === 1 && r.added === 1) {
-						const oldSlide = before.child(r.first);
-						const newSlide = r.tr.doc.child(r.first);
-						const end = oldSlide.content.findDiffEnd(newSlide.content);
-						if (end) {
-							let at = 0;
-							for (let i = 0; i < r.first; i++) at += r.tr.doc.child(i).nodeSize;
-							r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
-						}
-					}
-					work += performance.now() - t;
-					historyCommitRef.current = r.commit;
-					try {
-						v.dispatch(r.tr);
-					} finally {
-						historyCommitRef.current = null;
-					}
-					// Belt and braces: the scoped apply must emit exactly the undo's text; if a deck shape
-					// ever defeats it, the full rebuild below shows the right text anyway.
-					t = performance.now();
-					applied = !!baselineRef.current && emitDeck(v.state.doc, baselineRef.current) === text;
-					work += performance.now() - t;
-				}
-			} catch (e) {
-				console.error('[compose] history apply', e);
-			}
-			if (!applied) {
-				try {
-					// The full rebuild: every slide re-parsed, the whole view re-rendered. The budget e2e
-					// counts this mark and allows none.
-					performance.mark('filo:compose-resync');
-				} catch {
-					// No User Timing: nothing to record.
-				}
-				try {
-					resyncRef.current?.(v, text);
-				} catch (e) {
-					console.error('[compose] history resync', e);
-				}
-				return;
-			}
-			lastEmittedRef.current = text;
-			setBlank(isBlankDeck(text));
-			pendingResyncRef.current = null;
-			liveHoldRef.current = null;
-			// New slides arrive with their pills as text: a silent pass turns them back into objects.
-			const kernels = kernelsRef.current;
-			const t = performance.now();
-			if (kernels) normalizeDeck(v, kernels, kernels.isLiteralFromSource(text));
-			work += performance.now() - t;
-			try {
-				performance.measure('filo:compose-work', { start: 0, duration: work, detail: { ...did, deck: text.length } });
-			} catch {
-				// No User Timing: nothing to record.
-			}
-			// The chip that points at an off-screen change reads layout; it waits for the next frame
-			// rather than forcing one inside the undo.
-			const shown = spec;
-			if (shown)
-				requestAnimationFrame(() => {
-					if (viewRef.current === v && !v.isDestroyed) setFlashChip(offscreenChip(v, shown));
-				});
+			applyInPlaceRef.current(v, text, 'change');
 		},
 		composing() {
 			return !!viewRef.current?.composing;
@@ -3540,6 +3737,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		revealSlide(index: number, opts?: { focus?: boolean; keepCaret?: boolean; line?: string; col?: CarriedColumn }) {
 			const v = viewRef.current;
 			if (!v) return;
+			// Another pane navigated: the caret goes to the hub's slide, so the two agree again.
+			readAwayRef.current = false;
 			const doc = v.state.doc;
 			if (index < 0 || index >= doc.childCount) return;
 			let pos = 0;
@@ -3556,7 +3755,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				} catch {
 					// No layout (a hidden pane): nothing to scroll.
 				}
-				if (opts.focus) v.focus();
+				if (opts.focus) focusInPlace(v);
+				anchorRef.current?.moved();
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3588,7 +3788,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 				}
 			}
-			if (opts?.focus) v.focus();
+			if (opts?.focus) focusInPlace(v);
+			// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
+			anchorRef.current?.moved();
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -3610,7 +3812,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			const over = bottom - (box.bottom - tourChromeOverlap(host));
 			// `nearest`, by hand: a tail already on screen moves nothing. The 8px is the same
 			// breathing room `revealSlide` leaves.
-			if (over > 0.5) host.scrollTop += over + 8;
+			if (over > 0.5) {
+				host.scrollTop += over + 8;
+				anchorRef.current?.moved();
+			}
 		},
 	}), []);
 
@@ -3648,15 +3853,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// `lastSlideRef`, so it fires when the caret CROSSES a slide, not per keystroke.
 	const focusAtMountRef = React.useRef(focusAtMount);
 	focusAtMountRef.current = focusAtMount;
-	const liveRef = React.useRef(live);
-	liveRef.current = live;
 	// The deck (`resetKey`) the current view was built for, and the deck this render shows: they differ for one commit on
 	// a deck switch, while the old view waits for its passive teardown.
 	const viewKeyRef = React.useRef<string | null>(null);
 	const resetKeyNowRef = React.useRef(resetKey);
 	resetKeyNowRef.current = resetKey;
-	// A hold belongs to the session: once it ends, the held change is an ordinary parked change (flushed on blur).
-	if (!live) liveHoldRef.current = null;
 	const sourceNowRef = React.useRef(source);
 	sourceNowRef.current = source;
 	const onCursorSlideRef = React.useRef(onCursorSlide);
@@ -3672,6 +3873,26 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	onSelectionChangeRef.current = onSelectionChange;
 	const lastRefinableRef = React.useRef(false);
 	const lastSlideRef = React.useRef(-1);
+	// The reader scrolled the hub to a slide the caret is not on (lib/reading-follow.ts). The author's next caret move or
+	// edit reports the caret's slide again, even inside the slide `lastSlideRef` already holds: the caret wins.
+	const readAwayRef = React.useRef(false);
+	/**
+	 * Whether a transaction is NOT the author's own move, for a quiet caret-text report. The author moved the caret or
+	 * changed the text; anything else (the silent pill pass, a meta-only step) is the editor's own, and its report only
+	 * refreshes the hub's line, so a reader's scroll that took the focus elsewhere is not pulled back by a transaction
+	 * nobody made. The author's move after a read clears the edge memory, so the caret's slide is reported again even
+	 * inside the slide `lastSlideRef` holds.
+	 */
+	const settleReadAway = (tr: Transaction, restore: boolean, docChanged: boolean): boolean => {
+		const author = !restore && (tr.selectionSet || (docChanged && !isSilentPass(tr)));
+		if (author && readAwayRef.current) {
+			readAwayRef.current = false;
+			lastSlideRef.current = -1;
+		}
+		return !author;
+	};
+	const followReadingRef = React.useRef(followReading);
+	followReadingRef.current = followReading;
 	// Ref-backed so the construct-once NodeView factory always calls the CURRENT handler.
 	const onOpenSlideSettingsRef = React.useRef(onOpenSlideSettings);
 	onOpenSlideSettingsRef.current = onOpenSlideSettings;
@@ -3956,9 +4177,15 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const { $from } = view.state.selection;
 		const oldSlide = $from.depth >= 1 ? $from.index(0) : -1;
 		// `peek`: where the caret belongs, without taking the keyboard or the carried column the next mount may need.
-		const hubAt = focusAtMountRef.current?.(true) ?? null;
-		const slide = Math.min(hubAt && hubAt.slide >= 0 ? hubAt.slide : oldSlide, doc.childCount - 1);
-		const sameSlide = !(hubAt && hubAt.slide !== oldSlide);
+		// Not while the reader has scrolled the hub away from the caret (`readAwayRef`): the hub then names the slide being
+		// read, and following it put the caret there on any resync, a co-editor's keystroke in Live included, so the author's
+		// next words landed on the slide they were only reading (the checker's finding). The caret keeps its own slide.
+		const hubAt = readAwayRef.current ? null : (focusAtMountRef.current?.(true) ?? null);
+		// The caret's own slide by its text first (#4264): the hub follows a slide by identity, and loses it when another
+		// writer moves AND rewrites it; then the slide that kept most of its lines is the one.
+		const byText = oldSlide >= 0 ? slideByText(before.child(oldSlide), oldSlide, doc, $from.parent.isTextblock ? $from.parent.textContent : '') : -1;
+		const slide = Math.min(byText >= 0 ? byText : hubAt && hubAt.slide >= 0 ? hubAt.slide : oldSlide, doc.childCount - 1);
+		const sameSlide = byText >= 0 || !(hubAt && hubAt.slide !== oldSlide);
 		const caretLine = sameSlide ? $from.parent.textContent : shownLine(src, hubAt?.line);
 		const caretCol = sameSlide && $from.parent.isTextblock ? plainColumnOf($from.parent.textContent, $from.parent.textBetween(0, $from.parentOffset).length) : plainColumnOfCarried(hubAt?.col);
 		const foldedAt = new Set(restoredSlideOffsets(doc, folded));
@@ -3967,6 +4194,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
+		traceSelection(view.state.selection, 'rebuild');
 		// BASELINE FIRST, DISPATCH SECOND. Both callers wrap this in a try/catch that only
 		// logs, so a throw from the restore below would leave `updateState` already landed on
 		// the NEW doc while `baselineRef` still held the OLD doc's node identities — every
@@ -3978,7 +4206,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		lastEmittedRef.current = src;
 		setBlank(isBlankDeck(src));
 		pendingResyncRef.current = null;
-		liveHoldRef.current = null;
+		holdRef.current = null;
 		// The rebuilt doc has its pills as text again: turn them back into objects (a silent pass, so
 		// no slide is re-serialized and the emit baseline keeps every untouched slide's bytes).
 		const kernels = kernelsRef.current;
@@ -4002,20 +4230,105 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	}, []);
 
 	resyncRef.current = resyncFrom;
+	// APPLY A WHOLE NEW TEXT IN PLACE: only the slides it changed are replaced, in one transaction marked `FILO_HISTORY` (the
+	// Studio already holds the text, so nothing is emitted and no filter refuses it). A Filo undo puts the caret where the change
+	// was (`caret: 'change'`, Filo note §3.4). An outside change, another tab's or an actor's in this one, keeps the author's
+	// caret and selection where they were (`caret: 'keep'`): ProseMirror maps them through the change, so a caret in a slide the
+	// change missed stays exactly put, and one in the slide it changed moves with the text around it (#4264). When the scoped
+	// apply cannot place the text, the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
+	/** The scoped apply itself: one transaction, the flash and the caret in it. `applied` is false when it could not place
+	 *  the text exactly, and the caller then rebuilds. `work` and `did` are the budget e2e's measures. */
+	const scopedApply = (v: EditorView, text: string, history: boolean): ScopedApply => {
+		const out: ScopedApply = { applied: false, spec: null, work: 0, did: null };
+		const base = baselineRef.current;
+		if (!base) return out;
+		// Read before the change: the caret to carry, and the folds to keep by text (`slideKeyOf`; mapping drops a fold
+		// inside a replaced run, as a full rebuild never did).
+		const prevSel = v.state.selection;
+		const folded = collapsedKeys(v.state);
+		const before = v.state.doc;
+		let t = performance.now();
+		const r = historyTransaction(v.state, base, lastEmittedRef.current, text);
+		if (!r) return out;
+		out.did = { scanned: r.scanned, removed: r.removed, added: r.added };
+		out.spec = flashInto(before, r.tr);
+		if (folded.length) r.tr.setMeta(collapseKey, { restore: folded });
+		if (history) caretAtChange(before, r);
+		else placeOutsideCaret(r, before, prevSel, folded, focusAtMountRef.current?.(true)?.slide ?? null);
+		out.work += performance.now() - t;
+		historyCommitRef.current = r.commit;
+		try {
+			v.dispatch(r.tr);
+		} finally {
+			historyCommitRef.current = null;
+		}
+		// Belt and braces: the scoped apply must emit exactly this text; if a deck shape ever defeats it, the full rebuild
+		// shows the right text anyway.
+		t = performance.now();
+		out.applied = !!baselineRef.current && emitDeck(v.state.doc, baselineRef.current) === text;
+		out.work += performance.now() - t;
+		return out;
+	};
+	// APPLY A WHOLE NEW TEXT IN PLACE: only the slides it changed are replaced, in one transaction marked `FILO_HISTORY` (the
+	// Studio already holds the text, so nothing is emitted and no filter refuses it). A Filo undo puts the caret where the change
+	// was (`caret: 'change'`, Filo note §3.4). An outside change, another tab's or an actor's in this one, keeps the author's
+	// caret and selection where they were (`caret: 'keep'`, `placeOutsideCaret`). When the scoped apply cannot place the text,
+	// the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
+	applyInPlaceRef.current = (v: EditorView, text: string, caret: 'change' | 'keep') => {
+		const history = caret === 'change';
+		// The e2e's named signal that an outside change is in the editor, whichever path placed it (`__latticeComposeProbe`).
+		if (!history)
+			queueMicrotask(() => {
+				composeProbe.outsideApplied++;
+				composeProbe.lastOutside = text;
+			});
+		// A click ProseMirror has not taken in yet is where the author is: read it before the change maps the caret.
+		if (!history) takePendingSelection(v);
+		let done: ScopedApply | null = null;
+		try {
+			done = scopedApply(v, text, history);
+		} catch (e) {
+			console.error(history ? '[compose] history apply' : '[compose] outside apply', e);
+		}
+		if (!done?.applied) return rebuild(v, text, history);
+		lastEmittedRef.current = text;
+		setBlank(isBlankDeck(text));
+		pendingResyncRef.current = null;
+		holdRef.current = null;
+		// New slides arrive with their pills as text: a silent pass turns them back into objects.
+		const kernels = kernelsRef.current;
+		const t = performance.now();
+		if (kernels) normalizeDeck(v, kernels, kernels.isLiteralFromSource(text));
+		done.work += performance.now() - t;
+		if (history) measure(() => performance.measure('filo:compose-work', { start: 0, duration: done.work, detail: { ...done.did, deck: text.length } }));
+		// The chip that points at an off-screen change reads layout; it waits for the next frame rather than forcing one.
+		const shown = done.spec;
+		if (shown)
+			requestAnimationFrame(() => {
+				if (viewRef.current === v && !v.isDestroyed) setFlashChip(offscreenChip(v, shown));
+			});
+	};
+	/** The full rebuild: every slide re-parsed, the whole view re-rendered. The budget e2e counts its mark and allows none. */
+	const rebuild = (v: EditorView, text: string, history: boolean) => {
+		if (history) measure(() => performance.mark('filo:compose-resync'));
+		try {
+			resyncRef.current?.(v, text);
+		} catch (e) {
+			console.error(history ? '[compose] history resync' : '[compose] resync', e);
+		}
+	};
 	settleHoldRef.current = () => {
 		const v = viewRef.current;
 		const pending = pendingResyncRef.current;
-		if (!v || pending == null || !liveHoldRef.current) return;
+		if (!v || pending == null || !holdRef.current) return;
+		// A note still being written: it lands when the caret leaves the note (`cs-note-left`).
+		if (inNotePanel(v)) return;
 		// A new composition opened first: wait for that one to end, rather than rebuild under it.
 		if (v.composing) {
 			v.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
 			return;
 		}
-		try {
-			resyncFrom(v, pending);
-		} catch (e) {
-			console.error('[compose] live resync', e);
-		}
+		applyInPlaceRef.current(v, pending, 'keep');
 	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: construct-once per deck; `source` seeds the doc and syncs separately.
@@ -4024,16 +4337,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		setFlashChip(null);
 		setFailed(false); // D3: a prior deck's parse failure must not stick to this one.
 		let view: EditorView;
-		// Apply an outside change that arrived while the editor, or a note field in it, had the caret.
+		// Apply an outside change held while a note field in the editor had the caret.
 		const flushParkedResync = () => {
 			const pending = pendingResyncRef.current;
-			if (pending != null && viewRef.current) {
-				try {
-					resyncFrom(viewRef.current, pending);
-				} catch (e) {
-					console.error('[compose] blur resync', e);
-				}
-			}
+			if (pending != null && viewRef.current) applyInPlaceRef.current(viewRef.current, pending, 'keep');
 		};
 		// Read ONCE per view: the shell hands out its "take the keyboard" decision a single time.
 		const mountAt = focusAtMountRef.current?.() ?? null;
@@ -4076,6 +4383,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
+					traceSelection(next.selection, tr, next.doc !== prevDoc);
+					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
 					if (refinable !== lastRefinableRef.current) {
 						lastRefinableRef.current = refinable;
@@ -4092,41 +4401,41 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						if (from >= to || (!inPanel && (sf < from || st > to))) setLinkEdit(null);
 						else if (from !== le.from || to !== le.to) setLinkEdit({ ...le, from, to });
 					}
-					// The marker picker names a position it read on open: any change to the document closes it.
-					if (markerEditRef.current && next.doc !== prevDoc) setMarkerEdit(null);
+					// The marker picker names a position it read on open: a change of the author's closes it. Another writer's
+					// change (`OUTSIDE`) and the pill pass after it move it with its marker, and close it only when the `[` went.
+					const marker = markerAfter(markerEditRef.current, tr, next.doc, prevDoc);
+					if (marker !== markerEditRef.current) setMarkerEdit(marker);
 					// Guard on the APPLIED doc, NOT `tr.docChanged`: a transaction the structural
 					// guard REJECTS (a keystroke inside a locked slide, or a delete spanning a slide
 					// boundary) still reports `tr.docChanged === true` — but `state.apply` returns the
 					// unchanged state, so `next.doc === prevDoc`. Running the emit branch on that
-					// no-op would null a PARKED external resync (`pendingResyncRef`), silently dropping
-					// an external `_class`/AI/undo change on the next blur — for a keystroke that did
-					// nothing. Only a real doc change supersedes the parked author.
+					// no-op would null a HELD outside change (`pendingResyncRef`), silently dropping
+					// it — for a keystroke that did nothing. Only a real doc change supersedes it.
 					if (next.doc !== prevDoc && isFiloHistory(tr)) {
 						// A Filo undo landing (applyHistory): the Studio already holds this text, so nothing
 						// is emitted; the untouched slides keep their cached bytes.
 						historyCommitRef.current?.(next.doc);
 						pendingResyncRef.current = null;
-						liveHoldRef.current = null;
+						holdRef.current = null;
 					} else if (next.doc !== prevDoc && isSilentPass(tr)) {
 						// The inline-object pass changes how a slide is REPRESENTED, never what it says: re-point
 						// the baseline at the new slide nodes and keep every cached byte, and emit nothing.
 						if (baselineRef.current) rebaselineSlides(next.doc, baselineRef.current);
 					} else if (next.doc !== prevDoc) {
-						// A fresh local edit supersedes any parked external change — otherwise the
-						// blur flush would replay a now-stale snapshot over the user's typing (the
-						// trio's resync race). Favor the actively-typing author.
+						// A held outside change (an IME composition, a note being written) is MERGED with this
+						// edit below. With no hold, nothing is pending (an outside change lands at once).
 						// Edit-local emit: only the slide the caret changed is re-serialized;
 						// every untouched slide re-emits its cached bytes (baselineRef).
 						const base = baselineRef.current ?? initBaseline(next.doc);
 						const src = emitDeck(next.doc, base);
 						baselineRef.current = base;
 						setBlank(isBlankDeck(src));
-						// In a live session a co-editor's change held for an IME composition is MERGED, not superseded: the
-						// author's edit (base to src) is moved onto it, and the merge goes out, so the session keeps both. The
+						// An outside change held for an IME composition or a note is MERGED, not superseded: the
+						// author's edit (base to src) is moved onto it, and the merge goes out, so the deck keeps both. The
 						// editor shows the merge when the composition ends. An edit that cannot be placed is refused, as the
 						// session refuses one (live-controller.ts): the co-editor's change stays, the author is told, and the
 						// editor shows the change when the composition ends.
-						const hold = liveHoldRef.current;
+						const hold = holdRef.current;
 						const held = pendingResyncRef.current;
 						if (hold && held != null) {
 							const merged = applyOnto(hold.base, src, held);
@@ -4143,7 +4452,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
 						} else {
 							pendingResyncRef.current = null;
-							liveHoldRef.current = null;
+							holdRef.current = null;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
 							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr));
@@ -4167,10 +4476,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const { $from } = next.selection;
 					const slideIdx = $from.depth >= 1 ? next.doc.resolve($from.before(1)).index() : -1;
 					const isRestore = !!(tr.getMeta(collapseKey) as { restore?: string[] } | undefined)?.restore || tr.getMeta(flashKey) !== undefined;
+					const quiet = settleReadAway(tr, isRestore, next.doc !== prevDoc);
 					const blockText = $from.parent.textContent;
 					if (!isRestore && blockText !== lastCursorTextRef.current) {
 						lastCursorTextRef.current = blockText;
-						onCursorTextRef.current?.(blockText);
+						onCursorTextRef.current?.(blockText, quiet);
 					}
 					if (slideIdx >= 0 && slideIdx !== lastSlideRef.current) {
 						lastSlideRef.current = slideIdx;
@@ -4207,10 +4517,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						event.preventDefault();
 						return insertLineBreak(v.state, v.dispatch);
 					},
-					// D2: on blur, apply any external source that arrived while focused.
+					// On blur, apply an outside change held while the caret was in a note.
 					blur(_v, e) {
 						// The undo doorbell's ring is not the author leaving: focus comes straight back, so the
-						// selection bar stays and the parked resync waits for a real blur (D2).
+						// selection bar stays.
 						if (blurToDoorbell(e)) return false;
 						setSelBar(null); // the selection bar never outlives focus
 						flushParkedResync();
@@ -4218,8 +4528,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					},
 					// The same, when the caret leaves a note field (the note panel announces it after writing its words).
 					'cs-note-left': (v) => {
-						// Not while the editor has the caret (it lands on that blur) or while it sits on the panel's Remove button.
-						if (!v.hasFocus() && !document.activeElement?.closest('.cs-comment-panel')) flushParkedResync();
+						// Not while the caret sits on the panel's Remove button. Leaving a note gives the editor the caret (Escape,
+						// Save, Remove, a click in the body), and nothing waits for the editor's blur any more: it lands now.
+						if (!inNotePanel(v)) flushParkedResync();
 						return false;
 					},
 				},
@@ -4237,6 +4548,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			return;
 		}
 		viewRef.current = view;
+		composeProbe.view = view;
 		viewKeyRef.current = resetKey;
 		measureEmptyRef.current?.();
 		onViewRef.current?.();
@@ -4275,7 +4587,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			}
 		}
 		// The author switched INTO Compose from Source with a keyboard to hand (focusAtMount says so): take it, caret where they were.
-		if (mountAt?.focus) view.focus();
+		if (mountAt?.focus) focusInPlace(view);
 		// Kernels that landed before the editor mounted: turn the pills into objects now.
 		const loaded = kernelsRef.current;
 		if (loaded) normalizeDeck(view, loaded, loaded.isLiteralFromSource(sourceRef.current));
@@ -4288,7 +4600,30 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			setSelBar(null);
 		};
 		host?.addEventListener('scroll', onScroll, { passive: true });
+		// A READER'S SCROLL MOVES THE FOCUS: the shell reports the slide at the reading line to the hub. Each slide is a
+		// top-level node, so its box is where it starts.
+		const stopReading = host && followReadingRef.current
+			? followReadingRef.current(host, (units) => {
+					if (view.isDestroyed || !host.isConnected) return null;
+					const doc = view.state.doc;
+					// The editor must show the text the hub counts: not while an outside change waits to be applied here, and
+					// only with one slide node per slide, or a read would name an index in the other text.
+					if (pendingResyncRef.current != null || doc.childCount !== units) return null;
+					const base = host.getBoundingClientRect().top - host.scrollTop;
+					const tops: number[] = [];
+					let pos = 0;
+					for (let i = 0; i < doc.childCount; i++) {
+						const node = view.nodeDOM(pos) as HTMLElement | null;
+						if (!node?.getBoundingClientRect) return null;
+						tops.push(node.getBoundingClientRect().top - base);
+						pos += doc.child(i).nodeSize;
+					}
+					readAwayRef.current = true;
+					return { tops, level: 'unit' };
+				})
+			: null;
 		return () => {
+			stopReading?.();
 			frameObserver?.disconnect();
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
@@ -4311,14 +4646,55 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			viewRef.current = null;
 			baselineRef.current = null;
 			pendingResyncRef.current = null;
-			liveHoldRef.current = null;
+			holdRef.current = null;
+		};
+	}, [resetKey, resyncFrom]);
+	/** Holds the slide you are on across a width change (the effect below); retaken after each transaction. */
+	const anchorRef = React.useRef<WidthAnchor | null>(null);
+	const focusSlideRef = React.useRef(focusSlide);
+	focusSlideRef.current = focusSlide;
+	/** After a transaction: the caret or the text moved, so the place to hold through a width change is taken again, once laid
+	 *  out. A ref so the construct-once dispatch reaches it (and so the dispatch's own branching stays as it was). */
+	const retakeAnchorRef = React.useRef((tr: Transaction) => {
+		if (tr.docChanged || tr.selectionSet) anchorRef.current?.retake();
+	});
+	// THE SLIDE YOU ARE ON STAYS PUT WHEN THE PANE CHANGES WIDTH (lib/width-anchor.ts): a divider drag, a window resize, a
+	// docked panel, a rotation. A narrower pane re-wraps every slide above it, and the pane kept its scrollTop, so the slide
+	// slid away (8 → 2316px on a 60-slide deck, 2026-12-18 audit). The slide held is the one the Studio is on (the hub's,
+	// which the preview and the rail show), or, when it is off screen, what is at the pane's top. Its own effect, after the
+	// one that builds the view, so it follows each view that effect makes.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the view effect above rebuilds on these; this follows it.
+	React.useEffect(() => {
+		const view = viewRef.current;
+		const host = hostRef.current;
+		if (!view || view.isDestroyed || !host || typeof ResizeObserver === 'undefined') return;
+		const anchor = holdAcrossWidth(host, () => view.dom, () => {
+			const doc = view.state.doc;
+			const { $from } = view.state.selection;
+			const hub = focusSlideRef.current?.() ?? -1;
+			const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
+			let focused: Element | null = null;
+			if (at >= 0 && at < doc.childCount) {
+				let pos = 0;
+				for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
+				focused = view.nodeDOM(pos) as Element | null;
+			}
+			const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
+			return pickAnchor(host, view.dom.children, focused, caret);
+		});
+		anchorRef.current = anchor;
+		return () => {
+			anchor.stop();
+			if (anchorRef.current === anchor) anchorRef.current = null;
 		};
 	}, [resetKey, resyncFrom]);
 
-	// External source change → re-import, unless it's our own edit. While the editor is
-	// focused we never clobber the caret mid-type: the change is PARKED and flushed on
-	// blur (D2), so a concurrent actor (Inspector stamping `_class`, an AI apply, undo)
-	// can't be silently lost. One document → one clean re-baseline.
+	// AN OUTSIDE CHANGE LANDS AT ONCE, IN PLACE, WITH THE CARET KEPT (#4264): another tab's edit, a co-editor's in a live
+	// session, or an actor's in this tab (the Inspector stamping `_class`, an AI apply). Only the slides it changed are
+	// replaced, and the author's caret and selection map through it (`applyInPlace`), so typing goes on where it was. It used
+	// to be PARKED while the editor had focus and flushed on blur (D2): a hidden tab keeps its focus, so another tab's edit
+	// waited for a blur that never came (#4257, #4265). Two things still hold a change back, each until it ends: an IME
+	// composition (applying under it loses the composed text), and a note field being written (its panel would be rebuilt).
 	// A LAYOUT effect, not a passive one: it runs inside the commit that brings the new `source`, so no input event can
 	// reach the editor between the two. A passive effect runs later, and under load an IME's composition events landed
 	// in that gap: the editor emitted its text with no hold in place, which deleted a co-editor's change the session had
@@ -4335,49 +4711,39 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// OWN echo without the old `docToDeck(doc) === source` guard — which compared through
 		// the LOSSY serializer and so never matched a rich deck (dead code, per the trio).
 		if (source === lastEmittedRef.current) return;
-		// IN A LIVE SESSION the outside change is a co-editor's edit, and parking it lost it: the author's next keystroke
-		// supersedes a parked change (the emit branch), so the whole deck went back to the session without the other
-		// person's words. There it applies at once; `resyncFrom` keeps the caret's slide, line and column. Only an IME
-		// composition in progress holds it, until the composition ends (the trio's inversion; filo-live.spec.ts).
-		if (liveRef.current) {
-			if (view.composing) {
-				// The text the editor's document says now, read without moving the live baseline.
-				const b = baselineRef.current;
-				if (!liveHoldRef.current) liveHoldRef.current = { base: b ? emitDeck(view.state.doc, { nodes: [...b.nodes], raws: [...b.raws] }) : lastEmittedRef.current };
-				pendingResyncRef.current = source;
-				// ProseMirror's own `compositionend` handler runs first and flushes the composed text in a microtask, so by this
-				// timeout the composed text has been emitted (and merged) and the view is no longer composing.
-				view.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
-				return;
-			}
-		// Only a person at THIS tab can be mid-type. A hidden tab, or a window in the background, keeps its `activeElement`, so
-		// `hasFocus()` stayed true there and another tab's edit waited until a blur that never came: Compose went stale while
-		// every other view showed the edit (the owner's iPhone, #4257). There the change applies at once, caret kept.
-		} else if (personAtTab() && (view.hasFocus() || (document.activeElement instanceof Element && view.dom.contains(document.activeElement) && document.activeElement.closest('.cs-comment-panel')))) {
-			// A note being written is the author mid-type too: its field and its Remove button are inside the editor but are not the editor's own focus.
+		// AN IME COMPOSITION holds it until the composition ends (the trio's inversion; filo-live.spec.ts). The author's edits
+		// in the meantime are MERGED onto it (the emit branch, `applyOnto`), never superseding it: a superseded change was lost,
+		// as the whole deck went back without the other writer's words.
+		// Hold `source` back: `base` is the text the editor's document says now, read without moving the emit baseline.
+		const hold = () => {
+			const b = baselineRef.current;
+			if (!holdRef.current) holdRef.current = { base: b ? emitDeck(view.state.doc, { nodes: [...b.nodes], raws: [...b.raws] }) : lastEmittedRef.current };
 			pendingResyncRef.current = source;
+		};
+		if (view.composing) {
+			hold();
+			// ProseMirror's own `compositionend` handler runs first and flushes the composed text in a microtask, so by this
+			// timeout the composed text has been emitted (and merged) and the view is no longer composing.
+			view.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
 			return;
 		}
-		try {
-			resyncFrom(view, source);
-		} catch (e) {
-			console.error('[compose] resync', e);
-		}
-	}, [source, resyncFrom]);
+		// A NOTE BEING WRITTEN: its field and its Remove button are inside the editor, and the panel lands the change when the
+		// caret leaves it (`cs-note-left`, 2026-10-21-compose-point-and-click.md). The note's write is merged onto the held change,
+		// as the IME hold does. Only a person at THIS tab can be writing one: a hidden tab, or a window in the background, keeps
+		// its `activeElement` (#4265).
+		if (personAtTab() && inNotePanel(view)) return hold();
+		applyInPlaceRef.current(view, source, 'keep');
+	}, [source]);
 
-	// The person left this tab (hidden, or the window lost focus): a change held back while they typed applies now, so
-	// the tab is current when they come back. A live session's IME hold settles on its own (`settleHoldRef`).
+	// The person left this tab (hidden, or the window lost focus): a change held back while they wrote a note applies now, so
+	// the tab is current when they come back. An IME composition still holds it: it settles on its own (`settleHoldRef`).
 	React.useEffect(() => {
 		const left = () => {
 			if (personAtTab()) return;
 			const v = viewRef.current;
 			const pending = pendingResyncRef.current;
-			if (!v || pending == null || liveHoldRef.current) return;
-			try {
-				resyncRef.current?.(v, pending);
-			} catch (e) {
-				console.error('[compose] resync on leaving the tab', e);
-			}
+			if (!v || pending == null || v.composing) return;
+			applyInPlaceRef.current(v, pending, 'keep');
 		};
 		document.addEventListener('visibilitychange', left);
 		window.addEventListener('blur', left);

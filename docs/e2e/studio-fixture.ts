@@ -1705,6 +1705,27 @@ export function checkpointLabels(page: Page): Promise<string[]> {
 	);
 }
 
+/** Click Present and return its dialog once it is open. */
+export async function enterPresent(page: Page): Promise<Locator> {
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/**
+ * Open Present on `source` with the Guide switched on, and return the Present dialog once the
+ * Guide's cursor is on the stage. The shared start of every spec that drives the Guide in Present.
+ */
+export async function openPresentWithGuide(page: Page, source: string): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, source);
+	const dialog = await enterPresent(page);
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
+	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
+	return dialog;
+}
+
 export const test = base;
 export { expect };
 

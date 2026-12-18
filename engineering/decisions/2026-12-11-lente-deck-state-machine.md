@@ -98,7 +98,7 @@ Where they fall short:
 | Level | What it is | Identity | Derived from (Lattice adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
-| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider` in any variant but `light` ("a narrower re-focus within a section", `divider.docs.md:26`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
+| **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** component is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
 | **Slide** | one written slide, the unit an author moves | session id `s<n>~<nonce>` (spine §2) | Segno's deck model boundaries (spine §1) |
 | **Part** | one heading split of a slide under `split: headings` (the default, `lib/core/resolve-split.mjs:49`) | `(slide id, k)` | `headingSplitPoints` over the slide's model tokens (spine §1) |
 | **Pane** | one of a panes slide's two panes | `(slide id, n)`, `n` 0 or 1 | the `<!-- pane: … -->` markers (`lib/core/panes.js:9-16`) |
@@ -116,6 +116,17 @@ Where they fall short:
 marker would drift from what the room sees. An author who wants a section with no divider on screen hides the divider
 (`<!-- hide -->`): it still opens the section. In a reader's outline, a section whose opener is hidden or not in the
 lens is shown untitled ("Part 2"), because its title is text the author chose not to show (question 2).
+
+**Correction, 2026-12-18: a `divider light` opens a section.** This note first excluded `light` ("a narrower re-focus
+within a section"). The owner held that as a bug: authors must be able to choose a light or a dark divider (event
+38b5ea5a). The owner approved the rule that every divider opens a section, light or dark, with `light` and `dark` only
+choosing its look (event 2a27495f), then asked "what does the color mode of a slide have to do anything with the presence
+or absence of a slide? is there a systematic architectural design flaw?" and chose one shared model, owned by Lente
+(event 2fdadcd2). That restates the owner's 2026-11-06 call, "`divider light` still starts a section"
+(`2026-11-06-section-rail-placement.md:89`), and fits the 2026-11-27 anchor rules (`2026-11-23-cover-layout.md:205–214`).
+One rule in `lib/core/section-boundary.mjs` now decides a boundary for the outline and every other reader, reading no
+color, layout or variant word; `test/unit/core/section-boundary-gate.test.js` fails on a boundary decided anywhere else.
+Question 2's answer A stands without its "(not `light`)" (struck in the table below). Recorded on #4063.
 
 ### 2.2 State and transitions
 
@@ -551,6 +562,12 @@ that lays units out one primitive at a time (insert, copy, remove, move, replace
 `base` is required only for a number or a fingerprint; ids need none. The result is re-cut and checked: exactly the
 planned units with exactly their planned text, the settings bytes held, an approval never minted.
 
+**Its own entry (2026-12-18).** Lente's dist was one module, so a bundler kept the lazy `applyOps` in the chunk the
+Studio loads at startup (#4119 declared studio +4,034 B). `applyOps` now lives in `apply.ts` and ships as
+`@laticent/lente/apply`; it drives the Doc through hooks `doc.ts` exports (`docCore`: the class check, the id counter,
+the fingerprint carry and the change record). The library builder's `splitting` setting builds both entries in one
+esbuild call, so the Doc's class, counter and WeakMaps live once, in a chunk both entries import.
+
 **What stays.** Today's pure functions (`docs/src/lib/lente/index.ts:17-41`) keep their behavior and become thin calls
 into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lenses (#3449); none of that API breaks.
 
@@ -935,7 +952,7 @@ Each has a recommendation. #3528's questions 1 to 3 are answered by the spine no
 | # | Question | Options | Recommendation |
 |---|---|---|---|
 | 1 | **Words.** "Section" for a run of slides (your #3528 table) and "part" for a heading split inside a slide, renaming the spine note's term? | A. Yes. B. Keep the spine note's "section" for heading splits | **A.** Your word wins, and "part" is Fuoco's word for the same thing. Nothing is built, so nothing migrates |
-| 2 | **What opens a section?** | A. A divider slide (not `light`), derived; a hidden divider opens one, untitled for readers. B. An authored marker. C. Both | **A.** Dividers already mark sections for the room; a second marker drifts |
+| 2 | **What opens a section?** | A. A divider slide ~~(not `light`)~~ (struck 2026-12-18, §2.1), derived; a hidden divider opens one, untitled for readers. B. An authored marker. C. Both | **A.** Dividers already mark sections for the room; a second marker drifts |
 | 3 | **Layout is part of a lens**, so the editor at `wide` and the export at `portrait` each say which pages they counted, and "page N of M" uses the render's count once one exists? | A. Yes. B. One page count per deck | **A.** It is the only way two different counts are both right |
 | 4 | **How does a lens record name a slide** (a composed pane's source, a section, a range end)? | A. An author name, `@meta{name=…}`, unique, never rendered. B. A fingerprint. C. A number | **A.** It survives edits and reloads, and ids stay memory-only; B breaks on the first edit, C re-points silently |
 | 5 | **Approval v2**: bind everything a reader sees (member order and text, what other slides pass in, deck styles, the resolved layout), drop the author index, and accept old approvals only on lenses that gained no new field? | A. Yes. B. Keep today's hash | **A.** A plain unrelated insert stops de-approving; a `carry` or a style on another slide starts de-approving, as it should; no old approval lapses |

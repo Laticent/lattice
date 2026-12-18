@@ -200,7 +200,9 @@ for (const [w, h] of [
 		const [b, s] = await Promise.all([button.boundingBox(), send.boundingBox()]);
 		expect(b && s && b.x + b.width <= s.x).toBe(true);
 		const bar = await page.evaluate(() => {
-			const el = document.querySelector('[aria-label="Send"]')?.parentElement;
+			// The composer's bar, found by its container name: Send sits in a span that carries its hint, so its parent is
+			// a 32px box that can never overflow (#4298).
+			const el = document.querySelector('[aria-label="Send"]')?.closest('[class*="@container/chatbar"]');
 			return el ? el.scrollWidth <= el.clientWidth + 1 : false;
 		});
 		expect(bar).toBe(true);

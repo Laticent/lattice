@@ -33,13 +33,13 @@
     },
     {
       "name": "a decision that recommends by letter is refused",
-      "card": { "card": "decision", "subject": "s", "decisions": [{ "question": "q?", "why": "w", "options": [{ "label": "one", "gains": "g", "costs": "c" }, { "label": "two", "gains": "g", "costs": "c" }], "recommend": "A", "because": "b", "default": "d" }] },
+      "card": { "card": "decision", "subject": "s", "decisions": [{ "question": "q?", "why": "w", "earlier_calls": { "searched": "s", "calls": [] }, "options": [{ "label": "one", "gains": "g", "costs": "c" }, { "label": "two", "gains": "g", "costs": "c" }], "recommend": "A", "because": "b", "default": "d" }] },
       "ok": false,
       "error": "\"A\" is not an option label"
     },
     {
       "name": "a plan with three sessions in one wave is refused",
-      "card": { "card": "plan", "line": "x", "what": "w", "prior_work": "p", "slices": [{ "id": "S1", "title": "t", "session": "A", "pr": 1 }, { "id": "S2", "title": "t", "session": "B", "pr": 1 }, { "id": "S3", "title": "t", "session": "C", "pr": 2 }], "budget": { "sessions": 3, "agents": 0 } },
+      "card": { "card": "plan", "line": "x", "what": "w", "prior_work": "p", "earlier_calls": { "searched": "s", "calls": [] }, "slices": [{ "id": "S1", "title": "t", "session": "A", "pr": 1 }, { "id": "S2", "title": "t", "session": "B", "pr": 1 }, { "id": "S3", "title": "t", "session": "C", "pr": 2 }], "budget": { "sessions": 3, "agents": 0 } },
       "ok": false,
       "error": "3 sessions run at once"
     }

@@ -146,6 +146,21 @@ line for line.
 A host that scrolls two panes with it also needs an echo guard: setting a pane's scroll makes that pane
 scroll, so remember where the move landed and drop the event that arrives there.
 
+## Which section a reader scrolled to
+
+A panel that scrolls with no caret moving (a reader turning pages in an editor) still has a section it is on. `read.ts`
+names it, so the host can say so with `reportUnit` and every other panel follows:
+
+| Call | What it does |
+|---|---|
+| `readingLine(layout, scroll, offset?)` | The reading line in scroll coordinates: `READ_LINE` (40 px) under the top. Give the panel room past its end so its last section can reach the line. |
+| `readingSection(tops, line, current?, hysteresis?)` | The section at the line; `current` keeps the line while it stays within `READ_HYSTERESIS` (16 px) of its extent, so a boundary on the line does not flicker. |
+| `readSection(layout, scroll, current?)` | Both at once. |
+
+Report only the READER's scroll, never one the host made to follow the focus: a reveal read back as a request fights the
+reader. Lattice's rule for that (`lib/reader-intent.ts`, `lib/reading-follow.ts`) is a wheel, touch, scrollbar press or
+paging key on the panel within 1.2 s, ended at once by another panel's navigation.
+
 ## The guarantees
 
 | Guarantee | Mechanism |
