@@ -23,3 +23,7 @@ source: https://github.com/Laticent/lattice/pull/4180
        done when — the 12-case matrix prints from the real export, dark and light, and the owner
                    signs off the renders.
 ```
+status    — narrowed 2026-12-18 (backlog pass 4): `nupLayout` landed in #4138 (1, 2 and 4 slides, with and without
+            notes, `handout-layout.mjs:206`), and the print panel sends every layout through `buildHandoutPdf`.
+            Left: print the 12-case matrix from the real export in dark and light, and get the owner's sign-off on
+            the renders.

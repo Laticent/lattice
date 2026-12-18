@@ -10,14 +10,14 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { score } from './metrics.mjs';
 import queries from './queries-docs.json' with { type: 'json' };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MiniSearch = createRequire(join(ROOT, 'docs/package.json'))('minisearch');
-const { DOCS_SEARCH_OPTIONS } = await import(join(ROOT, 'docs/src/lib/docs-search.mjs'));
+const { DOCS_SEARCH_OPTIONS } = await import(pathToFileURL(join(ROOT, 'docs/src/lib/docs-search.mjs')).href);
 
 const raw = readFileSync(join(ROOT, 'docs/dist/search/docs-index.json'), 'utf8');
 const saved = JSON.parse(raw);

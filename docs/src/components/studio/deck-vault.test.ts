@@ -6,6 +6,7 @@ import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
+import { installMemoryStorage } from '@/test/memory-storage';
 import { UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
@@ -14,18 +15,7 @@ import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
 import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals } from './studio-store';
 
-// A whole Storage (studio-store walks keys), installed once.
-const mem = new Map<string, string>();
-(globalThis as { localStorage?: Storage }).localStorage = {
-	getItem: (k) => mem.get(k) ?? null,
-	setItem: (k, v) => void mem.set(k, String(v)),
-	removeItem: (k) => void mem.delete(k),
-	clear: () => mem.clear(),
-	key: (i) => [...mem.keys()][i] ?? null,
-	get length() {
-		return mem.size;
-	},
-} as Storage;
+const mem = installMemoryStorage();
 
 const INDEX = 'lattice-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
@@ -250,7 +240,7 @@ describe('a move that leaves decks behind says why (#33)', () => {
 		try {
 			seedLegacy();
 			expect((await moveDecksIntoVault({ pack: async () => { throw new Error('out of memory'); } })).stopped).toBe('backup-failed');
-			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('stopped: backup-failed')]]);
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('stopped: backup-failed: the backup could not be rewritten: out of memory')]]);
 			warn.mockClear();
 			expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ moved: 2, failed: 0 });
 			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([]);
@@ -281,6 +271,7 @@ describe('the backup (storage desk D1)', () => {
 		seedLegacy();
 		const r = await moveDecksIntoVault({ pack: async () => { throw new Error('out of memory'); } });
 		expect(r.stopped).toBe('backup-failed');
+		expect(r.cause).toBe('the backup could not be rewritten: out of memory'); // said, not swallowed (#3581)
 		expect(await text(BACKUP_PATH)).toBe('zip:slice-2');
 		expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(true);
 		expect(mem.has(DECK_BACKUP_KEY)).toBe(false);
@@ -293,6 +284,7 @@ describe('the backup (storage desk D1)', () => {
 		const r = await moveDecksIntoVault({ pack: pack('today') });
 		vault.read = realRead;
 		expect(r.stopped).toBe('backup-failed');
+		expect(r.cause).toBe('the backup could not be rewritten: the vault stored a different backup');
 		expect(await text(BACKUP_PATH)).toBe('zip:slice-2');
 		expect(await exists(`${BACKUP_PATH}.tmp`)).toBe(false);
 	});
@@ -304,6 +296,7 @@ describe('the backup (storage desk D1)', () => {
 		const r = await moveDecksIntoVault({ pack: pack('today') });
 		vault.list = realList;
 		expect(r.stopped).toBe('backup-failed');
+		expect(r.cause).toBe('the backup folder could not be listed: io');
 		expect(mem.has(DECK_BACKUP_KEY)).toBe(false);
 		expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(true);
 	});
@@ -391,7 +384,9 @@ describe('the backup (storage desk D1)', () => {
 		await vault.write(BACKUP_PATH, new Blob(['zip:slice-2']));
 		mem.set(BACKED_UP_KEY, '1');
 		seedLegacy();
-		expect(await moveDecksIntoVault()).toMatchObject({ backup: 'rewritten', moved: 2 }); // the real packWorkspace
+		// The real packWorkspace. A red run prints the report, whose `cause` names why a backup step failed (#3581).
+		const moved = await moveDecksIntoVault();
+		expect(moved, JSON.stringify(moved)).toMatchObject({ backup: 'rewritten', moved: 2 });
 		const zip = await JZ(await vault.read(BACKUP_PATH));
 		const names = Object.keys(zip.files);
 		const photo = names.find((n) => n === `media/${saved.name}.png`);

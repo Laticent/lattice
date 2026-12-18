@@ -1,6 +1,8 @@
-// Unit tests for the pure halves of scripts/csp.mjs. No build, no dist.
+// Unit tests for the pure halves of scripts/csp.mjs, plus one run of the step on a tiny fixture site.
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -152,6 +154,21 @@ describe('exemption', () => {
 	});
 	it('exempts a page whose code can evaluate a string as script', () => {
 		expect(exemption(withApp, reach({ 'app.js': { evals: true } }))).toBe('eval');
+	});
+	it('reviews a redirect stub like any page, then leaves it without a policy', () => {
+		const stub = (body = '') => page(`<meta http-equiv="refresh" content="0; url=/next/">${body}`);
+		expect(exemption(stub(), reach({}))).toBe('redirect');
+		expect(exemption(stub('<script type="module" src="/_astro/app.js"></script>'), reach({ 'app.js': { origins: ['openrouter.ai'] } }))).toBe('redirect');
+		expect(() => classify(stub('<script type="module" src="/_astro/app.js"></script>'), reach({ 'app.js': { origins: ['unlisted.example'] } }))).toThrow(/names unlisted\.example/);
+		expect(() => classify(stub('<script>new WebSocket("wss://unlisted.example")</script>'), reach({}))).toThrow(/opens wss:\/\/unlisted\.example/);
+		for (const kind of ['frame', 'evals']) expect(exemption(stub('<script type="module" src="/_astro/app.js"></script>'), reach({ 'app.js': { [kind]: true } })), kind).toBe('redirect');
+	});
+	it('reviews the outside origins and sockets of a frame or eval page too', () => {
+		for (const kind of ['frame', 'evals']) {
+			expect(() => classify(withApp, reach({ 'app.js': { [kind]: true, origins: ['unlisted.example'] } })), kind).toThrow(/names unlisted\.example/);
+			expect(() => classify(withApp, reach({ 'app.js': { [kind]: true, sockets: ['wss://unlisted.example'] } })), kind).toThrow(/opens wss:\/\/unlisted\.example/);
+			expect(classify(withApp, reach({ 'app.js': { [kind]: true, origins: ['openrouter.ai'] } })).exempt).toBe(kind === 'frame' ? 'frame' : 'eval');
+		}
 	});
 	it('ignores the globalThis fallback that never runs in a browser, and counts real evaluation', () => {
 		expect(evaluatesCode('var g=globalThis||Function(`return this`)();')).toBe(false);
@@ -338,5 +355,29 @@ describe('chunkTraits', () => {
 		expect(chunkTraits('a.js', 'fetch("https://openrouter.ai/x")').origins).toEqual(['openrouter.ai']);
 		expect(chunkTraits('a.js', 'import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm")').runtimes).toEqual(['https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm']);
 		expect(chunkTraits('a.js', 'import("https://cdn.jsdelivr.net/npm/kokoro-js@1.3.0/+esm")').runtimes).toEqual([]);
+	});
+});
+
+describe('the build step', () => {
+	// The step itself, on a fixture site of two redirect stubs: one whose script names an unlisted origin, one clean.
+	const run = (stubs) => {
+		const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-site-'));
+		try {
+			fs.mkdirSync(path.join(dist, '_astro'));
+			for (const [dir, body] of Object.entries(stubs)) {
+				fs.mkdirSync(path.join(dist, dir));
+				fs.writeFileSync(path.join(dist, dir, 'index.html'), page('<meta http-equiv="refresh" content="0; url=/">', body));
+			}
+			return spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'csp.mjs'), '--check', `--dist=${dist}`], { encoding: 'utf8' });
+		} finally {
+			fs.rmSync(dist, { recursive: true, force: true });
+		}
+	};
+
+	it('reviews a redirect stub, and leaves a clean one out of the summary', () => {
+		const out = run({ named: '<script>fetch("https://unlisted.example/x")</script>', clean: '' });
+		expect(out.status).toBe(1);
+		expect(out.stderr).toMatch(/named\/index\.html: code on this page names unlisted\.example/);
+		expect(out.stderr).not.toMatch(/clean\//);
 	});
 });

@@ -42,6 +42,7 @@ import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
+import { pastEndRoom } from '@/lib/quick-scroll';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
@@ -2952,6 +2953,75 @@ function personAtTab(): boolean {
 export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
+	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
+	// (the give, below) made the pane's own end a spot past the deck, with the last slide partway down a mostly empty pane.
+	// A one-slide deck names nothing, so the jump goes to its real end. Read on scroll: one query for the editor, then its last child.
+	const composeEnd = React.useCallback((): { top: number; bottom: number } | null => {
+		const last = hostRef.current?.querySelector(':scope > .ProseMirror')?.lastElementChild;
+		if (!last?.classList.contains('cs-slide') || !last.previousElementSibling?.classList.contains('cs-slide')) return null;
+		const r = last.getBoundingClientRect();
+		return { top: r.top, bottom: r.bottom };
+	}, []);
+	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
+	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
+	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
+	// (lib/quick-scroll.ts `pastEndRoom`); a deck that fits the pane gets none. Measured when the pane, the document or the
+	// LAST SLIDE changes size, and when the slides are added, removed or reordered (a reorder can change which slide is last
+	// without changing the document's height) or the editor's document element is replaced. The write waits a frame: done
+	// inside the observer, the padding it changes resized a box the same observer watches, and a deck shrinking to fit
+	// raised "ResizeObserver loop completed with undelivered notifications" (maker-checker on #4301).
+	React.useEffect(() => {
+		const host = hostRef.current;
+		if (!host || typeof ResizeObserver !== 'function') return;
+		let pm: Element | null = null;
+		let last: Element | null = null;
+		let room = -1;
+		let frame = 0;
+		const write = () => {
+			frame = 0;
+			let r = 0;
+			if (pm && last) {
+				const lb = last.getBoundingClientRect();
+				r = pastEndRoom(lb.bottom - pm.getBoundingClientRect().top, lb.height, host.clientHeight);
+			}
+			if (r === room) return;
+			room = r;
+			host.style.setProperty('--cs-end-room', `${r}px`);
+		};
+		const measure = () => {
+			const nextPm = host.querySelector(':scope > .ProseMirror');
+			if (nextPm !== pm) {
+				if (pm) {
+					ro.unobserve(pm);
+					mo.disconnect();
+					mo.observe(host, { childList: true });
+				}
+				pm = nextPm;
+				if (pm) {
+					ro.observe(pm);
+					mo.observe(pm, { childList: true });
+				}
+			}
+			const tail = pm?.lastElementChild;
+			const nextLast = tail?.classList.contains('cs-slide') ? tail : null;
+			if (nextLast !== last) {
+				if (last) ro.unobserve(last);
+				last = nextLast;
+				if (last) ro.observe(last);
+			}
+			if (!frame) frame = requestAnimationFrame(write);
+		};
+		const ro = new ResizeObserver(measure);
+		const mo = new MutationObserver(measure);
+		ro.observe(host);
+		mo.observe(host, { childList: true });
+		measure();
+		return () => {
+			cancelAnimationFrame(frame);
+			ro.disconnect();
+			mo.disconnect();
+		};
+	}, []);
 	const onChangeRef = React.useRef(onChange);
 	onChangeRef.current = onChange;
 	// Where an emit goes while the editor is being torn down for another deck: to that deck's own id (`onRetire`), never to `onChange`, which by
@@ -4347,7 +4417,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				{/* Compose's undo is the Studio's (Filo): the root keymap owns ⌘Z here as in the Markdown editor. */}
 				<div ref={hostRef} className="cs-host" data-filo-owned="" />
 				{/* Jump to the deck's top or bottom: appears while a long deck scrolls (components/ui/quick-scroll.tsx). */}
-				<QuickScroll root={hostRef} label="deck" />
+				<QuickScroll root={hostRef} label="deck" endAt={composeEnd} />
 				{flashChip && (
 					<button
 						type="button"
@@ -4465,8 +4535,10 @@ function ComposeStyles() {
 			   pane edge exactly where authors do most of their work. A viewport-proportional
 			   clamp reads the same on a laptop and a phone. min-height:100% + border-box
 			   means this padding only COSTS scroll on a doc that already overflows: a short
-			   deck still ends flush, with no phantom empty scroll. */
-			.cs-host .ProseMirror{outline:none;min-height:100%;padding:6px 0 calc(clamp(72px,38vh,520px) + var(--cs-kb-inset,0px));font-family:var(--font-serif,Georgia,"Times New Roman",serif);font-size:16.5px;line-height:1.62;color:var(--text-body,#2b3a4f)}
+			   deck still ends flush, with no phantom empty scroll. --cs-end-room (set in ComposeView, 0 for a deck
+			   that fits) raises it to the pane's height less the last slide's, so the last slide's top can reach
+			   the pane's top, as scrollPastEnd lets Source's last line: "Jump to bottom" lands there (2026-12-18). */
+			.cs-host .ProseMirror{outline:none;min-height:100%;padding:6px 0 calc(max(clamp(72px,38vh,520px),var(--cs-end-room,0px)) + var(--cs-kb-inset,0px));font-family:var(--font-serif,Georgia,"Times New Roman",serif);font-size:16.5px;line-height:1.62;color:var(--text-body,#2b3a4f)}
 			.cs-host .cs-slide{padding:0 clamp(24px,6cqw,64px) 22px;position:relative}
 			/* Keep each slide's right-hand controls (the delete button) out of the jump rail's column. On a
 			   mouse the rail (components/ui/quick-scroll.tsx) sits 8px inside the scrollbar and is 28px wide, so

@@ -12,8 +12,9 @@
 //
 // Usage: node tools/css-ab/same-style.mjs <baseline.html> <variant.html> ...
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const { chromium } = await import(path.resolve(import.meta.dirname, '../../docs/node_modules/@playwright/test/index.mjs'));
+const { chromium } = await import(pathToFileURL(path.resolve(import.meta.dirname, '../../docs/node_modules/@playwright/test/index.mjs')).href);
 const [a, ...bs] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 async function snap(f) {

@@ -116,6 +116,34 @@ const frames = (page: import('@playwright/test').Page, n: number) =>
 		requestAnimationFrame(step);
 	}), n);
 
+/**
+ * Press Pause in the frame the highlight first reaches cue `n` while playing, from inside the page, and return the
+ * state it was pressed on. A cue lasts one clip (~13 frames, ~220 ms), shorter than `expect.poll`'s later intervals,
+ * so polling for "playing on cue n" from the test can step over the whole cue and see only the finished read (nightly
+ * 50039821874); and a pause sent from the test lands wherever the read has got to by then, the last cue included.
+ * Checked every frame, the cue cannot be missed and the pause lands on it.
+ */
+async function pauseAtCue(page: import('@playwright/test').Page, n: number, timeoutMs = 4000): Promise<RA> {
+	return page.evaluate(
+		([cue, ms]) =>
+			new Promise<RA>((done, fail) => {
+				// Looked up every frame: the harness reassigns `__RA` on each render, so a held copy reads a stale one.
+				const probe = () => (window as unknown as { __RA: () => RA }).__RA();
+				const deadline = performance.now() + ms;
+				const step = () => {
+					const s = probe();
+					if (s.playing && s.cue >= cue) {
+						(document.getElementById('pause') as HTMLButtonElement).click();
+						done(s);
+					} else if (performance.now() > deadline) fail(new Error(`never playing on cue ${cue} in ${ms} ms; last: ${JSON.stringify(s)}`));
+					else requestAnimationFrame(step);
+				};
+				step();
+			}),
+		[n, timeoutMs] as const,
+	);
+}
+
 /** Every AudioContext the page makes, so a failure can say what the audio clock was doing. */
 function keepAudioContexts() {
 	const Native = window.AudioContext;
@@ -175,21 +203,22 @@ test('read-aloud: pause halts the highlight, resume RE-ARMS and reads to the end
 	// exactly once — the audible pop/again is device-only (verified separately on the #950 preview).
 	await open(page);
 	await page.click('#play');
-	await until(page, (s) => s.cue >= 1); // into the read
-	await page.click('#pause');
+	await pauseAtCue(page, 1); // into the read, with cues left to move past
 	const a = await ra(page);
 	expect(a.playing).toBe(false);
+	expect(a.cue).toBeLessThan(a.cues - 1);
 	await frames(page, 24); // a running clock moves the cue inside one clip (~13 frames); 24 is two clips' worth
 	const b = await ra(page);
 	expect(b.cue).toBe(a.cue); // frozen — the clock is paused while stopped
 	expect(b.word).toBe(a.word);
-	// Resume → the highlight must move PAST where it froze (the re-armed source is driving the clock).
+	// Resume → the highlight must move PAST where it froze (the re-armed source is driving the clock). Watched
+	// every frame and paused in the frame it gets there, which is also the SECOND pause/resume cycle mid-read:
+	// the paused offset must accrue, not reset (multi-cycle).
 	await page.click('#play');
-	const moved = await until(page, (s) => s.playing && s.cue > a.cue, 4000);
+	const moved = await pauseAtCue(page, a.cue + 1);
 	expect(moved.cue).toBeGreaterThan(a.cue);
-	// A SECOND pause/resume cycle mid-read — the paused offset must accrue, not reset (multi-cycle).
-	await page.click('#pause');
 	const c = await ra(page);
+	expect(c.playing).toBe(false);
 	await frames(page, 24);
 	expect((await ra(page)).cue).toBe(c.cue); // frozen again
 	await page.click('#play');

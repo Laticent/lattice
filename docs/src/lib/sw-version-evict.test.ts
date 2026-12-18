@@ -23,8 +23,11 @@ const ASSETS = 'lattice-v1-assets';
 class MockCache {
 	store = new Map<string, unknown>();
 	keysCalls = 0;
+	/** URLs whose put stores at once but resolves only when the gate opens: a write that lands before its put returns. */
+	held = new Map<string, Promise<void>>();
 	async put(req: { url: string }, res: unknown) {
 		this.store.set(req.url, res);
+		await this.held.get(req.url);
 	}
 	async keys() {
 		this.keysCalls++;
@@ -92,6 +95,9 @@ function loadSw() {
 			},
 		});
 		await Promise.all([responded, ...waits].map((p) => Promise.resolve(p).catch(() => {})));
+		// cacheFirst hands its put to waitUntil only after its own awaits, so `waits` above can miss it. Settle
+		// everything the worker handed over, the put and the sweep it joined, before the caller reads the cache.
+		await settled();
 	};
 	/** Settle every waitUntil promise handed over so far: the worker's own end of a put, not a guess at its length. */
 	const settled = async () => {
@@ -100,6 +106,15 @@ function loadSw() {
 	const assetKeys = () => [...(cachesMock.map.get(ASSETS)?.store.keys() ?? [])];
 	const assetCache = () => cachesMock.map.get(ASSETS);
 	return { asset, assetKeys, assetCache, settled };
+}
+
+/** A worker whose ASSETS cache holds an a-hash `seed.js` and 805 older entries: five over the cap. */
+async function overCap() {
+	const sw = loadSw();
+	await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
+	const cache = sw.assetCache()!;
+	for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+	return sw;
 }
 
 describe('sw.js — cross-deploy version eviction', () => {
@@ -176,10 +191,7 @@ describe('sw.js — one cache listing per put', () => {
 	});
 
 	it('the cap still trims from the reused listing, after the stale copies are gone', async () => {
-		const sw = loadSw();
-		await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
-		const cache = sw.assetCache()!;
-		for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+		const sw = await overCap();
 		await sw.asset('/playground/v/bbbbbbbb2222/seed.js'); // evicts the a-hash seed, then trims to the cap
 		// cacheFirst hands put() to waitUntil only after its own awaits, so `asset` cannot wait on it.
 		await vi.waitFor(() => expect(sw.assetKeys().length).toBeLessThanOrEqual(800));
@@ -191,3 +203,52 @@ describe('sw.js — one cache listing per put', () => {
 	});
 });
 
+
+// #4296: a fresh profile's first Studio visit puts ~417 assets. One listing per put queued ~417 listings ahead of the
+// next page's `caches.match` in WebKit (83 s in the iPhone Simulator; the reload then never fired `load`). Puts in a
+// burst share one sweep, so the burst lists the cache a handful of times.
+describe('sw.js — one sweep per burst of puts', () => {
+	it('400 concurrent puts list the cache at most three times', async () => {
+		const sw = loadSw();
+		await sw.asset('/_astro/seed.js');
+		const cache = sw.assetCache()!;
+		cache.keysCalls = 0;
+		await Promise.all(Array.from({ length: 400 }, (_, i) => sw.asset(`/_astro/chunk-${i}.js`)));
+		await sw.settled();
+		expect(sw.assetKeys()).toHaveLength(401);
+		expect(cache.keysCalls).toBeLessThanOrEqual(3);
+	});
+
+	it('in one burst, the last hash put of an asset wins, and the cap still holds', async () => {
+		const sw = await overCap();
+		await Promise.all([
+			sw.asset('/playground/v/bbbbbbbb2222/lattice-runtime.js'),
+			sw.asset('/playground/v/cccccccc3333/lattice-runtime.js'),
+			sw.asset('/playground/v/cccccccc3333/seed.js'),
+		]);
+		await sw.settled();
+		const keys = sw.assetKeys();
+		expect(keys).toContain(`${ORIGIN}/playground/v/cccccccc3333/lattice-runtime.js`);
+		expect(keys).not.toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/lattice-runtime.js`);
+		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/seed.js`);
+		expect(keys).toHaveLength(800);
+		expect(keys).not.toContain(`${ORIGIN}/_astro/old-0.js`);
+	});
+
+	it('an entry a newer copy already evicted does not evict that newer copy when its own put returns late', async () => {
+		const sw = loadSw();
+		await sw.asset('/_astro/seed.js');
+		const cache = sw.assetCache()!;
+		const old = `${ORIGIN}/playground/v/aaaaaaaa1111/k.js`;
+		let open!: () => void;
+		cache.held.set(old, new Promise<void>((r) => (open = r)));
+		const first = sw.asset('/playground/v/aaaaaaaa1111/k.js'); // put first, returns last
+		await vi.waitFor(() => expect(sw.assetKeys()).toContain(old));
+		await sw.asset('/playground/v/bbbbbbbb2222/k.js'); // newer: its sweep lists the old copy and evicts it
+		expect(sw.assetKeys()).not.toContain(old);
+		open();
+		await first;
+		await sw.settled();
+		expect(sw.assetKeys()).toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/k.js`);
+	});
+});
