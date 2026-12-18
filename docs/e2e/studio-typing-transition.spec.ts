@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // THE EDITOR'S TYPING IS A TRANSITION (StudioShell.tsx setSourceFromEditor): the shell's `source` can trail the
 // editor by a keystroke or two while React renders. Anything that is not typing must act on the LATEST text: a
@@ -31,8 +31,14 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// build fails it too; it pins the guarantee the transition needs: a press commits the typing in flight before
 		// any handler reads it (StudioShell.tsx catchUpEditor). Playwright's own clicks wait for the element to settle,
 		// long enough for the transition to land and hide the race.
-		await page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: 'Slide actions' }).first().click();
-		const item = page.locator('[data-strip-menu-content] [data-strip-action="duplicate"]');
+		// THE STRIP HAS TO BE ON THE CARET'S SLIDE FIRST. A strip menu closes the moment its slide stops being current
+		// (StudioShell.tsx, stripMenuLanded), and the shell's current slide follows the caret a render or more behind the
+		// editor. Pressed before the strip marks slide two current, the ⋯ opened a menu the next render closed, and
+		// `waitFor` below timed out (1 of 20 loaded webkit-tablet runs pressed with no current slide marked; moving the
+		// current slide right after the open closed the menu 20 of 20). The deck ends on slide two, where the caret is.
+		await expect(page.locator('[data-strip]').filter({ visible: true }).first().locator('[data-unit][aria-current="true"]')).toHaveAttribute('data-unit', '1');
+		await openStripMenu(page);
+		const item = page.locator('[data-strip-menu-content][data-state="open"] [data-strip-action="duplicate"]');
 		await item.waitFor();
 		await item.evaluate((el) => {
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editorDoc does.
