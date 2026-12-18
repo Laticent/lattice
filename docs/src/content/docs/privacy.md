@@ -70,8 +70,10 @@ if you paste a key from one of them. No Lattice server sits in between.
 
 A request carries your message and the slides it works on. When the assistant looks at a slide or a
 photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
-and your key, under its own privacy terms. With an OpenRouter key, the Studio also asks OpenRouter
-what that key has spent and what credit is left, so the chat can show it.
+and your key, under its own privacy terms. The key also goes to that provider when you paste it,
+so the Studio can check it, and, with OpenAI, Gemini or Anthropic, when the Studio lists their
+models. With an OpenRouter key, the Studio also asks OpenRouter what that key has spent and what
+credit is left, so the chat can show it.
 
 Lattice has no account of its own: "Connect" signs you in to your own OpenRouter account.
 
