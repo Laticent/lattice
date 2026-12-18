@@ -15,7 +15,7 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 957,
+    "complexityFunctionsAboveThreshold": 956,
     "worstFunctionComplexity": 185
   },
   "areas": {
@@ -110,14 +110,14 @@
     "studio": {
       "clones": 110,
       "duplicatedLines": 2014,
-      "complexOver15": 215,
+      "complexOver15": 214,
       "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2573,
-      "duplicatedLines": 45620,
+      "clones": 2572,
+      "duplicatedLines": 45615,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -126,7 +126,7 @@
     "tools": {
       "clones": 380,
       "duplicatedLines": 7370,
-      "complexOver15": 405,
+      "complexOver15": 404,
       "worstComplexity": 105,
       "cycles": 0,
       "hubModules": 2
@@ -247,9 +247,8 @@
     "docs/src/components/studio/collapsible-card.tsx::CollapsibleCard#0": 15,
     "docs/src/components/studio/CommandPaletteBody.tsx::CommandPaletteBody#0": 16,
     "docs/src/components/studio/component-library.ts::saveStudioComponent#0": 17,
-    "docs/src/components/studio/ComposeView.tsx::applyHistory#0": 19,
     "docs/src/components/studio/ComposeView.tsx::commit#1": 15,
-    "docs/src/components/studio/ComposeView.tsx::dispatchTransaction#0": 37,
+    "docs/src/components/studio/ComposeView.tsx::dispatchTransaction#0": 36,
     "docs/src/components/studio/ComposeView.tsx::revealSlide#0": 23,
     "docs/src/components/studio/ComposeView.tsx::syncFormat#0": 27,
     "docs/src/components/studio/deck-reset.ts::revertKeys#0": 18,
@@ -1538,7 +1537,6 @@
     "tools/cabina/core/words.mjs::revocations#0": 37,
     "tools/cabina/gate-diff.mjs::main#0": 23,
     "tools/cabina/gate-diff.mjs::record#0": 16,
-    "tools/cabina/gates/owner-merge-gate.mjs::armRun#0": 19,
     "tools/cabina/gates/owner-merge-gate.mjs::decide#0": 15,
     "tools/cache-repair.mjs::repair#0": 18,
     "tools/cc-query-core.mjs::boot#0": 52,

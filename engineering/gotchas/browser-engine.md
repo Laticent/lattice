@@ -467,6 +467,29 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
 
+## A Studio reload right after a first visit never fires `load` in Safari (the service worker's cache backlog)
+
+- **Symptom:** in a fresh Safari profile, a `/studio/` reload made soon after the first visit (the iOS present probes
+  reload right after a 4K photo import) stays on the boot placeholder, and safaridriver's navigation returns 408 after
+  its 180 s pageLoad. A later reload, or the same steps in a profile that already cached the site, pass. Intermittent:
+  how long the backlog lasts depends on the runner. Playwright's Linux WebKit does not show it.
+- **Cause:** `docs/public/sw.js` `put()` listed the whole cache (`cache.keys()`) after every put, to evict stale hashes
+  and trim to the cap. A first Studio visit puts about 417 assets, so ~417 listings of a growing cache queued. WebKit
+  runs a cache's operations one after another, so the reload's cache-first `caches.match` waited behind all of them.
+  Reading the caches in the page right after the import waited 83 s (#4296, harness job 2).
+- **Mitigation:** puts share one sweep per cache (`sweep()` / `sweepCache()` in `docs/public/sw.js`); a burst of 400
+  puts lists the cache at most three times (`docs/src/lib/sw-version-evict.test.ts`). After the fix, the same read
+  after the reload took 597 ms and the fresh-profile arm passed (#4296, harness job 3). Never list a cache per put: a
+  cache operation in a fetch handler is paid by every request behind it.
+- **Triggered by:** any first visit that caches many assets, then a navigation soon after: the iOS present probes'
+  first arm (`docs/scripts/ios-safari/run.mjs`, present-landscape and present-memory).
+- **Diagnosing it:** never read Cache Storage before the reload you are testing. The read waits out the same
+  backlog, and the reload after it passes for the wrong reason (#4296, harness job 2). A page's resource-timing buffer
+  holds 250 entries, and a Studio load fills it, so a "requests still pending" list read from a full buffer means
+  nothing. `latticePresentReceive` raises it, but entries dropped before that stay dropped.
+- **Removable when:** never: the sweep is how the worker should batch its housekeeping.
+- **Commits:** ba6f001 (fix), c21285f (failure paths).
+
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
@@ -487,3 +510,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
+
+## Playwright cannot scroll a pane by finger on mobile WebKit, and one CDP scroll gesture can do nothing
+
+- **Symptom:** an e2e spec that scrolls an editor "as a reader" fails before it asserts anything. On
+  `webkit-phone`, `page.mouse.wheel` throws "Mouse wheel is not supported in mobile WebKit". On a fresh
+  `tablet-touch` page, `Input.synthesizeScrollGesture` with `gestureSourceType: 'touch'` leaves `scrollTop` at 0,
+  while the same gesture as a mouse scrolls.
+- **Cause:** Playwright's mobile WebKit has neither a wheel nor DevTools input, so no API makes a real finger
+  scroll there. The synthesized touch gesture's first run on a new page did not reach the scroller (measured
+  2026-12-18; a second run on the same page did scroll). The cause was not found.
+- **Fix:** on Chromium with a touchscreen, drag with raw `Input.dispatchTouchEvent` points, and rest the finger
+  with a few repeated `touchMove`s at the end so the drag ends without a fling. On mobile WebKit, dispatch
+  `touchstart` and `touchmove` on the scroller and move `scrollTop` by script, and label it emulation: a real
+  iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
+- **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
+  on a fresh page.

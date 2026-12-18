@@ -4,7 +4,8 @@ import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
 import { createPortal, flushSync } from "react-dom"
 
-import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, OVERLAY_BAR, offTarget, PAGING_KEYS, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
+import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
+import { INTENT_EVENTS, intentOf, lastTypedAt, markReaderIntent, scrollsY, watchTyping } from "@/lib/reader-intent"
 
 /**
  * QuickScroll — jump to the top or bottom of a long pane, out of the way until you scroll.
@@ -37,8 +38,6 @@ type Target = {
 	scrollTo: (top: number, smooth: boolean) => void
 }
 
-const scrollsY = (el: Element) => /(auto|scroll|overlay)/.test(getComputedStyle(el).overflowY)
-
 function elementTarget(el: HTMLElement): Target {
 	return {
 		el,
@@ -70,45 +69,8 @@ function frameTarget(frame: HTMLIFrameElement): Target | null {
 	}
 }
 
-/** Node and element tests by shape, not `instanceof`: an event from the preview frame carries the FRAME's
- *  `HTMLElement` / `KeyboardEvent`, so an `instanceof` against this page's constructors is false there (found by
- *  the card grader, round 3: frame keys never reached `noteTyping`, and every frame key counted as reader input). */
-function isNode(t: unknown): t is Node {
-	return !!t && typeof t === "object" && typeof (t as Node).nodeType === "number"
-}
-function isElement(t: unknown): t is HTMLElement {
-	return isNode(t) && t.nodeType === 1
-}
-
-/** True when a press lands on a vertical scrollbar: the element's own (Chromium reports it as a press on
- *  the element, at an offsetX past its clientWidth), or a frame's viewport bar (past the root's width). */
-function onScrollbar(e: PointerEvent): boolean {
-	const t = e.target
-	if (isElement(t) && t !== t.ownerDocument.documentElement && t !== t.ownerDocument.body) {
-		if (!scrollsY(t)) return false
-		// An overlay scrollbar (macOS by default) takes no width, so `clientWidth` is the whole box and a press on
-		// the bar reads as a press in content, which would veto the hover path for the drag that follows (the card
-		// grader's final-round finding). With no gutter, the right-hand OVERLAY_BAR px of the scroller count as the
-		// bar. Content keeps clear of that band: Compose pads 44px from the scrollbar on a mouse.
-		// The bar's own width only: offsetWidth - clientWidth also counts the left and right borders, and a bordered
-		// pane with an overlay bar would otherwise read as having a gutter and lose the band (card grader, final round).
-		const cs = getComputedStyle(t)
-		const gutter = t.offsetWidth - t.clientWidth - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
-		return e.offsetX >= t.clientWidth - (gutter > 0 ? 0 : OVERLAY_BAR)
-	}
-	const doc = isNode(t) ? t.ownerDocument : null
-	const root = doc?.documentElement
-	if (!root || !doc?.defaultView) return false
-	const overlay = doc.defaultView.innerWidth - root.clientWidth <= 0
-	return e.clientX >= root.clientWidth - (overlay ? OVERLAY_BAR : 0)
-}
-
-/** True when a key lands in editable text, where Space, Home and End type or move the caret. */
-function isEditable(t: EventTarget | null): boolean {
-	if (!isElement(t)) return false
-	if (t.isContentEditable || t.tagName === "TEXTAREA") return true
-	return t.tagName === "INPUT" && !["button", "checkbox", "radio", "range", "submit"].includes((t as HTMLInputElement).type)
-}
+/** The rule for what counts as the reader (a wheel, a touch, a scrollbar press, a paging key; typing vetoes the hover
+ *  path page-wide) lives in `lib/reader-intent.ts`, shared with the editors that report a reader's scroll to the hub. */
 
 function avoidBoxes(): Box[] {
 	const out: Box[] = []
@@ -141,29 +103,6 @@ function toastBoxes(): Box[] {
 
 /** Sonner's live region, which holds every toast list; present whether or not a toast is up. */
 const TOASTER_REGION = 'section[aria-label^="Notifications"]'
-
-/** When someone last worked in the page: typed (a key that is not a paging key, or any key in editable text) or
- *  pressed in content (`notePress`). One capturing listener per kind for the page, shared by every control, so
- *  work in one pane vetoes the hover path of all of them (a preview follows its editor). Keys and presses inside
- *  a frame reach `mark` and land here too. */
-let typedAt = Number.NEGATIVE_INFINITY
-let typingWatched = false
-function noteTyping(e: KeyboardEvent) {
-	if (!PAGING_KEYS.has(e.key) || isEditable(e.target)) typedAt = performance.now()
-}
-/** A press in CONTENT (not on a scrollbar) counts as working in the page, like typing. Clicking into Compose's
- *  text makes the Studio scroll the active slide into view about 10ms later, and with the pointer resting on
- *  the pane that app scroll passed the hover path and flashed the control (measured: 4 runs in 10 on the
- *  production build, the scroll landing after the click). A press on a scrollbar is reader intent instead. */
-function notePress(e: PointerEvent) {
-	if (!onScrollbar(e)) typedAt = performance.now()
-}
-function watchTyping() {
-	if (typingWatched || typeof document === "undefined") return
-	typingWatched = true
-	document.addEventListener("keydown", noteTyping, { capture: true, passive: true })
-	document.addEventListener("pointerdown", notePress, { capture: true, passive: true })
-}
 
 type View = { show: boolean; atTop: boolean; atBottom: boolean; p: Placement | null }
 const HIDDEN: View = { show: false, atTop: true, atBottom: false, p: null }
@@ -205,7 +144,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	const intent = React.useRef(Number.NEGATIVE_INFINITY)
 	/** When the last COUNTED scroll arrived, for STREAK_MS. */
 	const lastScroll = React.useRef(Number.NEGATIVE_INFINITY)
-	/** The pointer is over the pane (the second way a scroll counts; see `typedAt` for its veto). */
+	/** The pointer is over the pane (the second way a scroll counts; `lastTypedAt` in lib/reader-intent.ts is its veto). */
 	const hovered = React.useRef(false)
 	/** A jump in flight, re-aimed once scrolling settles if the document grew under it. It keeps its own scroller (`el`)
 	 *  and where it started (`from`): a target switch mid-flight clears the right element, and a re-aim aims at the same
@@ -252,6 +191,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 				if (t.el === flight.el && offTarget(t.el.scrollTop, aim) && flight.tries < JUMP_RETRIES) {
 					flight.tries++
 					intent.current = performance.now()
+					markReaderIntent(t.el)
 					t.scrollTo(aim, false)
 				} else {
 					pending.current = null
@@ -268,7 +208,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		// the caret, and a preview that follows the editor scrolls too, even with the pointer resting on it (the
 		// card grader's round-2 finding; a per-pane veto let that preview's control show).
 		const explicit = now - intent.current <= INTENT_MS
-		if (!explicit && !(hovered.current && now - typedAt > INTENT_MS)) return
+		if (!explicit && !(hovered.current && now - lastTypedAt() > INTENT_MS)) return
 		// A scroll that continues a reader's scroll keeps counting, so a slow scrollbar drag or a long
 		// momentum glide does not drop out of the window halfway (maker-checker finding, 2026-11-20).
 		if (now - lastScroll.current < STREAK_MS) intent.current = now
@@ -338,20 +278,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		// touch-drag can scroll without one; `touchmove` fires through the gesture (the player's finding).
 		const nudge = () => target.current && reveal()
 		const mark = (e: Event) => {
-			// Typing scrolls the pane to follow the caret, which is the app's scroll, not the reader's. Space,
-			// Home and End are typing keys in an editor, so a paging key counts only outside editable text
-			// (maker-checker finding 2: a space then Enter flashed the control in Compose).
-			if (e.type === "keydown") {
-				const k = e as KeyboardEvent
-				noteTyping(k)
-				if (!PAGING_KEYS.has(k.key) || isEditable(k.target)) return
-			}
-			// A press counts only ON A SCROLLBAR. A click into the text is the start of typing, and the
-			// caret-follow scroll that typing causes is the app's.
-			if (e.type === "pointerdown" && !onScrollbar(e as PointerEvent)) {
-				notePress(e as PointerEvent)
-				return
-			}
+			// Typing, a click into the text and a key that types are not the reader's (`intentOf`).
+			if (!intentOf(e)) return
 			intent.current = performance.now()
 			// The reader taking over cancels a jump in flight, so its re-aim never yanks them back (finding 5).
 			if (pending.current) {
@@ -360,7 +288,6 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 				pending.current = null
 			}
 		}
-		const INTENT_EVENTS = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const
 
 		if (host instanceof HTMLIFrameElement) {
 			let unbindFrame: (() => void) | null = null
@@ -451,6 +378,9 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			return
 		}
 		pending.current = { to, tries: 0, el: t.el, from }
+		// The jump is the reader's scroll for every listener on the pane, not only this control (an editor reports the slide
+		// it lands on). Granted only once a scroll will follow: a grant with no scroll would let the app's next scroll pass.
+		markReaderIntent(t.el)
 		flying(t.el, to)
 		t.scrollTo(aim, !reduce)
 	}
@@ -461,6 +391,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		if (!t) return
 		const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? t.el.clientHeight : 1
 		intent.current = performance.now()
+		markReaderIntent(t.el)
 		t.scrollTo(t.el.scrollTop + e.deltaY * unit, false)
 	}
 	const engage = () => {

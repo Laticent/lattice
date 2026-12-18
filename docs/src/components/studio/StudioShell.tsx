@@ -58,6 +58,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
+import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import { termEntries } from '@/lib/resolve-narration';
 import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
@@ -517,9 +518,9 @@ function hasRealKeyboard(): boolean {
 }
 
 /**
- * A Live session, joined or being joined (`#live=`): no editor takes the keyboard on its own then. Compose holds back
- * an outside change while it has focus, and its author's next keystroke supersedes it, so a Compose that took focus on
- * a mode switch, with no click, dropped a co-editor's edit (filo-live.spec.ts). In a session the author clicks in.
+ * A Live session, joined or being joined (`#live=`): no editor takes the keyboard on its own then. When Compose held
+ * back an outside change while it had focus, a Compose that took focus on a mode switch, with no click, dropped a
+ * co-editor's edit (filo-live.spec.ts). Compose now applies it at once (#4264); in a session the author still clicks in.
  */
 function inLiveSession(collab: boolean): boolean {
 	return collab || /[#&]live=/.test(window.location.hash);
@@ -4139,10 +4140,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (f.unitIndex >= 0) composeChunkRef.current = f.unitIndex;
 		return f.unitIndex >= 0 ? { slide: f.unitIndex, line: f.line, col: peek ? carriedColRef.current : carriedColumn(), focus } : null;
 	}, [hub, takeArriveFocus, carriedColumn]);
+	// A reader's scroll of Compose moves the focus (lib/reading-follow.ts). The caret's chunk stays where it is, so the
+	// author's next caret report names that chunk and the focus follows it back.
+	const followComposeReading = React.useCallback((scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => followReader(scroller, () => hub, 'compose', (ol) => measure(ol.units.length)), [hub]);
 	const onComposeCursorText = React.useCallback(
-		(text: string) => {
+		(text: string, quiet?: boolean) => {
 			composeLineRef.current = text;
-			hub.reportUnit('compose', { unitIndex: composeChunkRef.current, line: text });
+			hub.reportUnit('compose', { unitIndex: composeChunkRef.current, line: text, quiet });
 		},
 		[hub],
 	);
@@ -5616,8 +5620,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				const c = liveCollabRef.current;
 				const moved = c ? (verb === 'undo' ? c.undo() : c.redo()) : false;
 				if (!moved) say(verb === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
-				// The session mirrors the undone text into the source synchronously; Compose shows it at once,
-				// or a focused Compose would park it and the next keystroke would push the undone text back.
+				// The session mirrors the undone text into the source synchronously; Compose shows it at once, with
+				// the caret where the change was (an outside change keeps the caret where it was instead).
 				else if (c) composeRef.current?.applyHistory(c.seed());
 				return;
 			}
@@ -8530,7 +8534,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>

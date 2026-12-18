@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
-import { appendToEditor, deckEditorText as editorText } from './studio-fixture';
+import { appendToEditor, deckSwitcher, deckEditorText as editorText, expectNotice, gotoStudio } from './studio-fixture';
+import { vaultRecords } from './vault-index';
 
 // The shipped deck store on real engines: decks live in the storage vault (vault slice 3), which the suite's
 // `lattice-deck-storage: local` pin keeps out of every other spec. A spec about what users actually run opens its
@@ -64,4 +65,72 @@ export async function deckEditorText(page: Page): Promise<string | null> {
 export async function type(page: Page, text: string): Promise<void> {
 	await showEditor(page);
 	await appendToEditor(page, text);
+}
+
+/** Every stored deck, `Decks/<id>.md` → SHA-256 of its text: the vault's deck files (deleted records left out),
+ *  and any deck still in its localStorage key, which wins, as `saveSource` writes there first. A Firefox under load
+ *  can fail to open the vault ("stopped: no-vault"); the Studio then keeps decks in localStorage, as designed. */
+export async function storedDecks(page: Page): Promise<Record<string, string>> {
+	const local = await page.evaluate(async () => {
+		const hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+		const out: Record<string, string> = {};
+		for (const k of Object.keys(localStorage)) {
+			if (!k.startsWith('lattice-studio-src-')) continue;
+			try {
+				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
+				if (typeof text === 'string') out[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
+			} catch {
+				/* not a deck text */
+			}
+		}
+		return out;
+	});
+	const vault: Record<string, string> = {};
+	for (const r of await vaultRecords(page)) if (/^Decks\/[^/]+\.md$/.test(r.path) && !r.deleted && r.sha256) vault[r.path] = r.sha256;
+	return { ...vault, ...local };
+}
+
+/** The open deck's id, from the Studio's own record of it. */
+export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId as string | undefined);
+
+/** The SHA-256 of the editor's text, the way the vault hashes a deck file. */
+async function editorSha(page: Page): Promise<string> {
+	const text = await deckEditorText(page);
+	return page.evaluate(async (t) => {
+		const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t ?? ''));
+		return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	}, text);
+}
+
+/** Settled: the vault's file for the open deck holds exactly what the editor shows. The save signal. */
+export async function saved(page: Page): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				const id = await activeId(page);
+				const decks = await storedDecks(page);
+				return !!id && decks[`Decks/${id}.md`] === (await editorSha(page));
+			},
+			{ timeout: 30_000 },
+		)
+		.toBe(true);
+}
+
+/** Open the Studio on the shipped store. */
+export async function openVaultStudio(page: Page): Promise<void> {
+	await onVault(page);
+	await gotoStudio(page);
+	await showEditor(page);
+}
+
+/** A new deck titled `title`, open and saved in the vault. Returns its id. */
+export async function newDeck(page: Page, title: string, body = '- first line'): Promise<string> {
+	const before = await activeId(page);
+	await deckSwitcher(page).click();
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expectNotice(page, 'New deck created');
+	await expect.poll(() => activeId(page)).not.toBe(before);
+	await type(page, `# ${title}\n\n${body}`);
+	await saved(page);
+	return (await activeId(page)) as string;
 }

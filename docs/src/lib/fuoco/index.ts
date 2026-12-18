@@ -13,5 +13,6 @@ export type { EditSpan, Kinds, Outline, Outliner, PartRef, Unit, UnitId } from '
 export { carryIds, diffSpan, flatPart, mapOffset, nextRevision, nextUnitId, partAt, partBaseOf, partCount, partEnd, partOfFlat, partStart, partText, spanHolds, unitAt, unitIndexOf, unitText } from './outline.js';
 export type { Extent, Place } from './place.js';
 export { extentOf, focusPlace, lineAt, lineCount, lineEnd, offsetAt, placeAt, rangeOf } from './place.js';
+export { READ_HYSTERESIS, READ_LINE, readingLine, readingSection, readSection } from './read.js';
 export type { TextOutlinerOptions } from './text-outline.js';
 export { byBlankLines, byHeadings, byPattern, createTextOutliner } from './text-outline.js';
