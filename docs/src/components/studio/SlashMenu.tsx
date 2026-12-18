@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { openFeedback } from '@/lib/feedback-intent';
 import { cn } from '@/lib/utils';
-import { CHAT_ICON, CHAT_TOOL, CHAT_TOOL_ON } from './panel-shells';
+import { CHAT_TOOL, CHAT_TOOL_ON } from './chat-bar';
+import { CHAT_ICON } from './panel-shells';
 import { matchSlash, promptFill, resolveSlash, type SlashItem, slashQuery } from './slash-actions';
 
 type Options = {

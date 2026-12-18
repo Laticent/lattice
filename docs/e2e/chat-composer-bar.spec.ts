@@ -1,3 +1,4 @@
+import { connectMockModel, routeMockModel, say } from './mock-model';
 import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
 // THE CHAT BOX'S BUTTON BAR, ON THE REAL SURFACE (owner, 2026-12-18: the icons "are bare and too spaced out. they should
@@ -5,8 +6,6 @@ import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 // `icon-sm` with the shared `Tip`, and the whole bar fits inside the composer at every width: in the docked column on a
 // wide screen, Send used to run past the box's right edge. The model is MOCKED, not spent (HARD RULE #24).
 
-const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 100000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
-const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
 const REPLY = 'Slide 2 leads with the number now.';
 
 for (const [w, h] of [
@@ -17,15 +16,8 @@ for (const [w, h] of [
 	test(`the bar fits the composer and every control is a Studio icon button with a hint, at ${w} @crosswidth`, async ({ page }) => {
 		test.setTimeout(60_000);
 		await page.setViewportSize({ width: w, height: h });
-		await page.addInitScript(() => {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-		});
-		await page.route('https://openrouter.ai/**', async (route) => {
-			const url = route.request().url();
-			if (!url.includes('/chat/completions')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.includes('/models') ? { data: MODELS } : { data: [] }) });
-			return route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse([{ id: 'g', choices: [{ index: 0, delta: { content: REPLY } }] }, { id: 'g', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2, cost: 0 } }]) });
-		});
+		await connectMockModel(page);
+		await routeMockModel(page, () => say(REPLY));
 		await gotoStudio(page);
 		await openChatAtWidth(page, w);
 		const box = page.getByRole('textbox', { name: 'Message Mastro' });

@@ -23,6 +23,7 @@ import { ChatTraceDialog } from './ChatTraceDialog';
 import { applyRows, applyTarget, type ChatApplyOpts, type ChatDraft, cardHistoryLabel, landingSlide, NO_ENTRY, type RowState, reconcile, rowName, rowStates, toldLine, toldNote, undoRows } from './change-card';
 import { autoHold } from './chat-actions';
 import { thoughtTail } from './chat-activity';
+import { CHAT_TOOL, CHAT_TOOL_ON } from './chat-bar';
 import { applyCompaction, modelText, splitForCompaction, transcript } from './chat-compact';
 import { isFigureLang } from './chat-figures';
 import { type ChatSegment, renderMessageSegments, renderMessageSegmentsStreaming } from './chat-markdown';
@@ -35,7 +36,7 @@ import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
-import { CHAT_BAR_TOOLS, CHAT_COMPOSER_BAR, CHAT_COMPOSER_STACK, CHAT_COMPOSER_TEXT, CHAT_ICON, CHAT_MODE_WORD, CHAT_TOOL, CHAT_TOOL_ON, ChatEmptyCard } from './panel-shells';
+import { CHAT_BAR_TOOLS, CHAT_COMPOSER_BAR, CHAT_COMPOSER_STACK, CHAT_COMPOSER_TEXT, CHAT_ICON, CHAT_MODE_WORD, ChatEmptyCard } from './panel-shells';
 import { PreviewPool } from './preview-pool';
 import { cardMaxHeight, cardScrollTarget } from './proposal-pick';
 import { REF_DOC_ACCEPT } from './reference-doc';

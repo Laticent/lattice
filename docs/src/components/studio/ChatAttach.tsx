@@ -6,9 +6,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useAssetUrls } from './ChatPhotos';
+import { CHAT_TOOL, CHAT_TOOL_ON } from './chat-bar';
 import { MAX_CHAT_PHOTOS, videoRefusal } from './chat-photo-parts';
 import { listMedia, type MediaRecord, visibleMedia } from './media-store';
-import { CHAT_ATTACH_PAIR, CHAT_ICON, CHAT_TOOL, CHAT_TOOL_ON } from './panel-shells';
+import { CHAT_ATTACH_PAIR, CHAT_ICON } from './panel-shells';
 import { formatBytes, MAX_GROUND_DOCS } from './reference-doc';
 import type { RefDocRecord } from './reference-doc-store';
 

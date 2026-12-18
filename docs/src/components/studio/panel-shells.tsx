@@ -421,12 +421,8 @@ export const CHAT_BAR_TOOLS = 'flex items-center gap-(--ctl-bar-gap)';
 export const CHAT_ATTACH_PAIR = 'flex shrink-0 items-center gap-2';
 /** A tool's place in the loading skeleton: the same box as the real `Button`, drawn inert. */
 const SKELETON_TOOL = 'inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground';
-/** One tool on the bar: a ghost `Button` at `icon-sm`, as the Studio's icon buttons are, quiet until hovered. */
-export const CHAT_TOOL = 'text-muted-foreground hover:text-foreground';
 /** A tool's icon: the Studio's icon buttons draw 18px glyphs in a 32px box. */
 export const CHAT_ICON = 'size-[18px]';
-/** A tool that is on (a menu open, a lock set, a mode other than Review). */
-export const CHAT_TOOL_ON = 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]';
 
 /** The Chat's first-run card, shared with `MastroChat.tsx`: a deck with no chat yet opens on exactly this. */
 /** What the card promises follows the chat mode, so it never describes a review step Auto skips. */
