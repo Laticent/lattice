@@ -10,11 +10,11 @@ tags:
   - claim:editor-scroll-preview-sync
   - desk:jank
   - origin:desk-jank
-line: fix-fuoco-editor-scroll-sync
+line: editor-scroll-sync
 state: working
-updated: 2026-12-18T05:32:48Z
+updated: 2026-12-18T05:35:25Z
 budget: "1 agent run (Opus): checker"
-goal: a reader's scroll of Source or Compose moves the preview through the Fuoco hub, both ways, no bounce
+goal: an editor scroll moves the preview, no bounce
 waits_on: none
 unblocks: none
 ---
@@ -37,7 +37,7 @@ None.
 2. **P2 · Raise loop and 🚦 card**
    - why: CLAUDE.md, merge ask
    - where: workflow/pre-merge-card.md
-   - done when: card posted on #4302, command center told `card ready #4302 <sha>`
+   - done when: 🚦 card on #4302 and `card ready` sent
    - evidence: the card comment
    - verify: npm run queue:precheck exits 0
 
