@@ -111,10 +111,16 @@ export interface GestureOptions {
 	room?: { top: number; right: number; bottom: number; left: number };
 }
 
-/** Each side's outset, `out` clamped to the host's `room` less a `gap` (never below 0). */
+/** Each side's outset: `out` clamped to the host's `room` less a `gap` (never below 0), and then
+ *  even across each axis, so the mark stays centered on what it names. A pill pressed against the
+ *  next line on one side and standing 44px off the other read as cutting its own words (owner,
+ *  2026-12-18, "Part 01"); a text line box carries space above and below its glyphs, so an even,
+ *  tight outset still stands clear of the letters. */
 export function sideOutsets(out: number, room: GestureOptions['room'], gap: number): { top: number; right: number; bottom: number; left: number } {
 	const side = (r: number | undefined) => (r !== undefined && Number.isFinite(r) ? Math.max(0, Math.min(out, r - gap)) : out);
-	return { top: side(room?.top), right: side(room?.right), bottom: side(room?.bottom), left: side(room?.left) };
+	const v = Math.min(side(room?.top), side(room?.bottom));
+	const h = Math.min(side(room?.left), side(room?.right));
+	return { top: v, right: h, bottom: v, left: h };
 }
 
 /** The ink's unit from a gesture's options: a positive finite `unit`, else 1. */
@@ -2588,6 +2594,35 @@ export function createStage(opts: StageOptions): Stage {
 
 	/** TAP — "this one". A ripple on something small and discrete; a ring around a two-word chip
 	 *  would be a dot. The cursor rests just off the corner, tip pointing back at what it named. */
+	/** The Guide's tap: a pill around the target, clamped to the host's room, pulsing in place. */
+	async function tapPill(src: RectSource, opts: GestureOptions, pad: number, signal?: AbortSignal): Promise<void> {
+		const { notable, alpha, hold, u } = inkOf(opts);
+		const o = sideOutsets(INK_OUT * u + pad * (u / handScale(u)), opts.room, 2 * u);
+		const life = hold + 900;
+		const ring = `0 0 0 ${1.5 * u}px var(--vt-ring-halo), 0 0 ${22 * u}px ${2 * u}px var(--vt-accent)`;
+		const { el, stop } = inkNode(
+			'tap',
+			src,
+			`z-index:4;border-style:solid;border-color:${A};border-width:${(notable ? 3 : 2.5) * u}px;box-shadow:${ring};opacity:0;`,
+			(node, r) => {
+				const w = r.width + o.left + o.right;
+				const h = r.height + o.top + o.bottom;
+				node.style.left = `${r.left - o.left}px`;
+				node.style.top = `${r.top - o.top}px`;
+				node.style.width = `${w}px`;
+				node.style.height = `${h}px`;
+				node.style.borderRadius = `${Math.min(w, h) / 2}px`;
+			},
+			life,
+		);
+		return withInk(stop, async () => {
+			const a = [{ opacity: 0 }, { opacity: alpha, offset: 0.2 }, { opacity: alpha * 0.55, offset: 0.45 }, { opacity: alpha, offset: 0.7 }, { opacity: 0 }];
+			el.animate?.(reduced ? [{ opacity: 0 }, { opacity: alpha, offset: 0.25 }, { opacity: alpha, offset: 0.8 }, { opacity: 0 }] : a, { duration: life, easing: 'ease-out' });
+			if (!reduced) cursor.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(0.8)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 380, easing: 'ease-out' });
+			await wait(still ? 120 : hold * 0.5, signal);
+		});
+	}
+
 	async function tapGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
@@ -2596,6 +2631,11 @@ export function createStage(opts: StageOptions): Stage {
 		const rest = restOf('tap', opts, r0, null, pad);
 		const ring = `0 0 0 ${1.5 * u}px var(--vt-ring-halo), 0 0 ${22 * u}px ${2 * u}px var(--vt-accent)`;
 		await approach(rest.x, rest.y, signal);
+		// IN A HOST THAT MEASURES ROOM (the Guide), a tap names words on a slide: it draws a pill
+		// around its target that stands off it like a ring does and stops short of the next word, and
+		// pulses in place. The ripple that grows to twice its size cut the words beside a small
+		// target ("Part 01", owner, 2026-12-18). A tour, which passes no room, keeps the ripple.
+		if (opts?.room) return tapPill(src, opts, pad, signal);
 		const c = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
 		const size = Math.max(30 * u, Math.min(96 * u, Math.hypot(r0.width, r0.height)));
 		if (reduced) {

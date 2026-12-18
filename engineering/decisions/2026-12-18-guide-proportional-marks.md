@@ -158,6 +158,17 @@ ring into its item's first word and the divider ring into the heading under "Sec
   label and its subtitle, the owner's "enclose the whole stat block". The agenda number, 25 px
   from its item's words, keeps its own ring and stops short of them. The live target carries the
   growth (`Grow`) on every path.
+- **Even on each axis.** The owner then asked for the small ring on the "Part 01" eyebrow to
+  stand off its words like the kpi box ("Fix the Part 01 ring first"). It was a `tap`: a ripple
+  centered on "01" that grew to twice its size into "Part" and the heading under it. In a host
+  that measures room (the Guide), a tap now draws a pill around its target (taken in to "Part 01"
+  by the same rule, scoped to the eyebrow itself when it is in no list item), clamped like a ring,
+  pulsing in place; a tour keeps the ripple. And every mark's outsets are now even on each axis,
+  the smaller of the two sides (`sideOutsets`): clamping one side alone left the pill 44px off
+  the top of its words and pressed against them at the bottom. A text line box carries space
+  above and below its glyphs, so an even, tight outset still stands clear of the letters. The
+  fixture's divider eyebrow became "Part 01" so the player test exercises the tap; on the head
+  before this change it reports the tap crossing the heading at every size.
 - **A target holds its own words.** A bound scene's target was the union of its elements' boxes; a
   display number's glyphs reach past its element, so a ring clamped close to it cut the number.
   The target is now that union widened to the parts' own painted lines (`paintedBox`).

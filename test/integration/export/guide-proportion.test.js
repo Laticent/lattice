@@ -159,7 +159,8 @@ async function marks(cfg) {
 					const st = ink.style;
 					const px = (v) => Number.parseFloat(v) || 0;
 					// A tap is placed by its center (translate -50%); every other ink by its corner.
-					const tap = ink.dataset.vtCue === 'tap';
+					// A ripple is placed by its center (translate -50%); every other ink, the Guide's tap pill included, by its corner.
+					const tap = (st.transform || '').includes('-50%');
 					const box = { left: px(st.left) - (tap ? px(st.width) / 2 : 0), top: px(st.top) - (tap ? px(st.height) / 2 : 0), width: px(st.width), height: px(st.height) };
 					const stroke = ink.dataset.vtCue === 'underline' ? box.height : px(st.borderTopWidth);
 					// THE HAND, drawn at 28 * max(unit, HAND_MIN) screen px (`handScale`), unit being the slide's scale.
@@ -174,7 +175,7 @@ async function marks(cfg) {
 					// NO EDGE CROSSES A WORD (owner, 2026-12-18): a ring or box may hold whole words (its
 					// target's own) but never cut one. Every painted line on the slide is checked.
 					const crossed = [];
-					if (ink.dataset.vtCue === 'circle' || ink.dataset.vtCue === 'bracket') {
+					if (['circle', 'bracket', 'tap'].includes(ink.dataset.vtCue)) {
 						const walker = document.createTreeWalker(secEl, NodeFilter.SHOW_TEXT);
 						for (let n = walker.nextNode(); n; n = walker.nextNode()) {
 							if (!n.data.trim()) continue;

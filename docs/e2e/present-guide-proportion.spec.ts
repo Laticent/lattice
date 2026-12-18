@@ -75,7 +75,7 @@ async function marksAt(page: import('@playwright/test').Page, width: number, hei
 					const kind = el.dataset?.vtCue;
 					if (!kind || !(Number.parseFloat(el.style.width) > 0)) continue;
 					const px = (v: string) => Number.parseFloat(v) || 0;
-					const tap = kind === 'tap';
+					const tap = (el.style.transform || '').includes('-50%');
 					const left = px(el.style.left) - (tap ? px(el.style.width) / 2 : 0);
 					const top = px(el.style.top) - (tap ? px(el.style.height) / 2 : 0);
 					const stroke = kind === 'underline' ? px(el.style.height) : px(el.style.borderTopWidth);
@@ -84,7 +84,7 @@ async function marksAt(page: import('@playwright/test').Page, width: number, hei
 					// slide's lines are mapped out of the frame by its scale.
 					const crossed: string[] = [];
 					const doc = card.contentDocument;
-					if (doc && (kind === 'circle' || kind === 'bracket')) {
+					if (doc && ['circle', 'bracket', 'tap'].includes(kind)) {
 						const S = card.offsetWidth ? fr.width / card.offsetWidth : 1;
 						const bx = { l: left, t: top, r: left + px(el.style.width), b: top + px(el.style.height) };
 						const e = Math.max(1.5, W * 0.002);

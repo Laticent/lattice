@@ -2101,8 +2101,9 @@ export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly
 	return b;
 }
 
-/** The item a mark on `el` may grow to fill: its list item or card, never the whole slide. */
-const itemOf = (el: Element | null | undefined): Element | null => el?.closest('li, td, th, figure, blockquote') ?? null;
+/** The item a mark on `el` may grow to fill: its list item or card, or the element itself (an
+ *  eyebrow's "Part" beside the "01" it names), never the whole slide. */
+const itemOf = (el: Element | null | undefined): Element | null => el?.closest('li, td, th, figure, blockquote') ?? el ?? null;
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2352,7 +2353,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// next, until it has room or runs out of the item: the owner's "enclose the whole stat block"
 	// (2026-12-18). Words of other items are never taken in; the room below stops short of them.
 	const original = keepOut;
-	const encloses = kind === 'circle' || kind === 'bracket';
+	const encloses = kind === 'circle' || kind === 'bracket' || kind === 'tap';
 	const grown = encloses ? growToRoom(keepOut, obstacles, owners, scope, 14 * inner, 2 * pad) : keepOut;
 	keepOut = grown;
 	const natural =

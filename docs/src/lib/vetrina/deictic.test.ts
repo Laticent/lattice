@@ -632,12 +632,27 @@ describe('room — a ring stops short of a word beside its target', () => {
 		const t = target({ left: 100, top: 100, width: 200, height: 50 });
 		stage.gesture('circle', t.src, undefined, { clearance: 19, room: { top: Infinity, right: Infinity, bottom: 8, left: Infinity } }).catch(() => {});
 		const [ring] = ink('circle');
-		// out = INK_OUT 6 + clearance 19 = 25 on three sides; the bottom stops at 8 - 2 = 6.
-		expect(px(ring, 'top')).toBe(75);
-		expect(px(ring, 'height')).toBe(50 + 25 + 6);
+		// out = INK_OUT 6 + clearance 19 = 25; the bottom stops at 8 - 2 = 6, and the top follows it
+		// so the ring stays centered; left and right keep 25.
+		expect(px(ring, 'top')).toBe(94);
+		expect(px(ring, 'height')).toBe(50 + 6 + 6);
 		expect(px(ring, 'width')).toBe(200 + 50);
 	});
 	it('never goes inside the target, however little room there is', () => {
-		expect(sideOutsets(25, { top: -4, right: 1, bottom: Infinity, left: 30 }, 2)).toEqual({ top: 0, right: 0, bottom: 25, left: 25 });
+		expect(sideOutsets(25, { top: -4, right: 1, bottom: Infinity, left: 30 }, 2)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+		expect(sideOutsets(25, { top: 12, right: Infinity, bottom: Infinity, left: Infinity }, 2)).toEqual({ top: 10, right: 25, bottom: 10, left: 25 });
+	});
+});
+
+describe('tap — in a host that measures room, a pill that stands off its words', () => {
+	it('draws a pill around the target, clamped and centered, instead of a ripple that grows past it', async () => {
+		const stage = mount();
+		const t = target({ left: 100, top: 100, width: 120, height: 40 });
+		await played(stage.gesture('tap', t.src, undefined, { clearance: 19, room: { top: Infinity, right: Infinity, bottom: 12, left: Infinity } }));
+		const [pill] = ink('tap');
+		expect(pill, 'no pill was drawn').toBeTruthy();
+		expect(pill.style.transform, 'a pill is placed by its corner, not scaled from its center').not.toContain('-50%');
+		// out 25 across; down to 12 - 2 = 10, and the top follows, so it stays centered.
+		expect([px(pill, 'left'), px(pill, 'top'), px(pill, 'width'), px(pill, 'height')]).toEqual([75, 90, 170, 60]);
 	});
 });

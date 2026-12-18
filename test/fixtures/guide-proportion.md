@@ -8,7 +8,7 @@ terms:
 ---
 
 <!-- Fixture for test/integration/export/guide-proportion.test.js: one slide per Guide gesture
-     (underline, marker ring, hero ring, bracket). Each @say sentence names one new thing on its
+     (underline, marker ring, eyebrow tap, hero ring, bracket). Each @say sentence names one new thing on its
      slide, so the conductor's plan inks every cue: a sentence that repeats the last one's block
      draws nothing by design, and the test waits on ink as its signal. -->
 
@@ -36,9 +36,9 @@ Prepared for the board of directors.
 
 <!-- @meta{layout=divider, header="", footer=""} -->
 
-<!-- @say{Section 01. The quarter in four numbers.} -->
+<!-- @say{Part 01. The quarter in four numbers.} -->
 
-`Section 01`
+`Part 01`
 
 ## The quarter in four numbers
 
