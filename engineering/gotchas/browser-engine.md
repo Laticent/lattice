@@ -487,3 +487,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
+
+## Playwright cannot scroll a pane by finger on mobile WebKit, and one CDP scroll gesture can do nothing
+
+- **Symptom:** an e2e spec that scrolls an editor "as a reader" fails before it asserts anything. On
+  `webkit-phone`, `page.mouse.wheel` throws "Mouse wheel is not supported in mobile WebKit". On a fresh
+  `tablet-touch` page, `Input.synthesizeScrollGesture` with `gestureSourceType: 'touch'` leaves `scrollTop` at 0,
+  while the same gesture as a mouse scrolls.
+- **Cause:** Playwright's mobile WebKit has neither a wheel nor DevTools input, so no API makes a real finger
+  scroll there. The synthesized touch gesture's first run on a new page did not reach the scroller (measured
+  2026-12-18; a second run on the same page did scroll). The cause was not found.
+- **Fix:** on Chromium with a touchscreen, drag with raw `Input.dispatchTouchEvent` points, and rest the finger
+  with a few repeated `touchMove`s at the end so the drag ends without a fling. On mobile WebKit, dispatch
+  `touchstart` and `touchmove` on the scroller and move `scrollTop` by script, and label it emulation: a real
+  iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
+- **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
+  on a fresh page.
