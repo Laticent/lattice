@@ -1744,7 +1744,8 @@ async function runPresentFillStageProbe(id) {
 		console.log(`${LABEL}: Fill Stage: ${r.fillLog}`);
 		await switchTo(stageHandle);
 		r.afterPress = await call('latticeFillStageState(3000)');
-		shot('stage-after-press');
+		// No screenshot here: `simctl io screenshot` is slow on the runner, and it spent the hint's 20 s before the first tap
+		// (run 50323192446: both touches reached the Stage, and no request was made). The end screenshot shows the outcome.
 		const taps = [];
 		if (!r.afterPress.full && r.afterPress.hint) {
 			// A touch first, as a finger taps, and as `press` does: run 49176906522's element click came first, reached the

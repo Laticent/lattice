@@ -134,7 +134,9 @@ function latticeFillStageWatch() {
 	const at = () => Math.round(performance.now() - w.t0);
 	const push = (x) => w.events.length < 60 && w.events.push(`${x}~${at()}`);
 	for (const type of ['touchstart', 'touchend', 'touchcancel', 'click', 'contextmenu', 'fullscreenchange', 'webkitfullscreenchange', 'fullscreenerror', 'webkitfullscreenerror']) {
-		(type.includes('fullscreen') ? document : window).addEventListener(type, () => push(type), true);
+		// A touchstart also says whether the hint is up: with it gone, the Stage has no tap listener left to ask (run 50323192446).
+		const hint = type === 'touchstart' ? () => `(hint=${!!document.querySelector('[data-stage-ask]')})` : () => '';
+		(type.includes('fullscreen') ? document : window).addEventListener(type, () => push(`${type}${hint()}`), true);
 	}
 	document.addEventListener('selectionchange', () => {
 		const t = String(getSelection() || '').trim();

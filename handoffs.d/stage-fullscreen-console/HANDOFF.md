@@ -46,7 +46,7 @@ None.
 1. **P1 · iOS Simulator Fill Stage suite green on this head**
    - why: the only device surface the fix can reach (#23)
    - found: run 50313350413, no hang (sw.js was it)
-   - open: Stage taps read as long presses (686081d logs them)
+   - open: taps came after the 20 s hint (no request made)
    - where: platform-suites.yml, after the flake desk's fix
    - done when: the suite is green on the pushed head
    - evidence: the run URL and its stage-end screenshot
