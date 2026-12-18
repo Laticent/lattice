@@ -2,7 +2,8 @@
 origin: 4313
 priority: P2
 recorded: 2026-12-18
-area: ci
+area: infra
+deferred: off-path — a CI change to perf-nightly.yml needs the owner (SECOND FILTER), and #4313 is about the chat guard, not the bench
 severity: medium
 swimlane: engineering/decisions/2026-08-03-performance-guard.md
 source: https://github.com/Laticent/lattice/pull/4313
