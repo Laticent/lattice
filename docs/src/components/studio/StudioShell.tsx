@@ -6400,7 +6400,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (source !== structuralRef.current) structuralRef.current = null;
 	}, [source]);
 	/** The Library rewrote the open deck's text (a photo's decks moved to its new name): same path as any slide edit. */
-	const replaceDeckSource = (next: string) => applyDeckOp({ source: next, active: activeFullIndex }, { label: 'Photo renamed' });
+	const replaceDeckSource = (edit: (latest: string) => string) => applyDeckOp({ source: edit(sourceRef.current), active: activeFullIndex }, { label: 'Photo renamed' });
 	// "New slide" opens the unified add-slide gallery (its Blank tile keeps a quick blank
 	// insert one tap away) — the #1058 "one insert door" — inserting after the current
 	// slide, rather than dropping a bare blank with no component choice.

@@ -282,7 +282,6 @@
     "docs/src/components/studio/lens-picker.tsx::LensPicker#0": 20,
     "docs/src/components/studio/LensesPanel.tsx::LensRow#0": 33,
     "docs/src/components/studio/library-deck-ref.ts::readLibraryReference#0": 17,
-    "docs/src/components/studio/Library.tsx::adoptNewName#0": 15,
     "docs/src/components/studio/Library.tsx::importFiles#0": 24,
     "docs/src/components/studio/Library.tsx::importPicked#0": 15,
     "docs/src/components/studio/Library.tsx::Library#0": 103,
