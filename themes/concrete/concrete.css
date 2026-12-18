@@ -71,8 +71,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: var(--accent); /* canvas-toned accent — chip AAA (L:7.95/10.63 · D:11.33/7.47) */
-  --link:         light-dark(#722d57, #fdabd8); /* link, AA on bg, bg-alt, accent-soft and the dark panel: L 4.74 · D 6.68 */
-  --link-visited: light-dark(#452152, #c299d3); /* visited, AA likewise (L 6.63 · D 4.9); lightness differs from --link by 0.088 */
+  --link:         light-dark(#6b284b, #ffbedc); /* link, hand-picked on the brand hue (-5.3° / -6.3°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.2 · D 7.61 */
+  --link-visited: light-dark(#461e38, #ca9db7); /* visited, deeper and quieter on the same hue (-13.4° / -12.7°); AA likewise (L 7.03 · D 5.02); lightness differs from --link by 0.083 */
   --on-accent:   light-dark(#ECECE8, var(--bg-inverse));    /* L:8.96:1 / D:14.96:1 */
 
   /* ── Semantic signals — derived backgrounds only ───────────────────

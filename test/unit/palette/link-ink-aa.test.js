@@ -8,8 +8,11 @@
  *      accent-soft panel, and on the dark side also on `--bg-inverse`, the dark bookend panel (title, divider, closing),
  *      which flips to the dark scheme.
  *   2. VISITED IS NOT ONLY ANOTHER HUE. Its OKLab lightness differs from the link's by at least 0.06.
- *   3. NOT A STATUS COLOR. Each sits at least ΔE(OKLab) 0.045 from the palette's pass, warn, fail and info colors, and
- *      links are underlined, which status text never is.
+ *   3. NOT A STATUS COLOR. Each sits at least ΔE(OKLab) 0.045 from the palette's pass, warn, fail, info and mute colors,
+ *      and links are underlined, which status text never is (the owner's events 5541a69c and b94172bb).
+ *   5. ON BRAND. Each hue sits within ±15° (OKLCH) of the brand hue: the accent's, or `--cat-1`'s where the accent is
+ *      achromatic (onyx, ardesia, atelier, concrete). A palette whose accent and `--cat-1` are both achromatic (the
+ *      accessibility palettes) has no brand hue, so the band does not apply there.
  *   4. THE ISLANDS. A dark rail, an accent cover or an accent fill rebinds the chip's ink; every such rule hands links
  *      the same ink, or a link there keeps the canvas color on a dark or accent field (1.00–1.20:1, measured).
  */
@@ -18,7 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listAllThemes, paletteChainCss, parsePaletteVars } = require('../../../tools/contrast-audit.js');
-const { contrastRatio, hexToOklab } = require('../../../lib/core/color.js');
+const { contrastRatio, hexToOklab, hexToOklch } = require('../../../lib/core/color.js');
 
 const ROOT = path.join(__dirname, '../../..');
 const hex = (x) => typeof x === 'string' && /^#[0-9a-f]{3,8}$/i.test(x.trim());
@@ -27,6 +30,16 @@ const dE = (x, y) => {
   const q = hexToOklab(y);
   return Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
 };
+// The brand hue, read off the light side: the accent's, or --cat-1's where the accent is achromatic; null when both are.
+const brandHue = (v) => {
+  for (const k of ['accent', 'cat-1']) {
+    if (!hex(v[k])) continue;
+    const o = hexToOklch(v[k]);
+    if (o.C >= 0.05) return o.h;
+  }
+  return null;
+};
+const hueGap = (h1, h2) => Math.abs(((h1 - h2 + 540) % 360) - 180);
 
 test('--link and --link-visited clear AA, differ by lightness, and stay clear of the status colors, in every theme and mode', () => {
   const themes = listAllThemes();
@@ -57,9 +70,18 @@ test('--link and --link-visited clear AA, differ by lightness, and stay clear of
           if (r < 4.5) fails.push(`${mode}: --${name} ${ink} on --${bg} ${v[bg]} = ${r.toFixed(2)}:1`);
         }
       }
+      // The brand as this mode draws it AND as the light side draws it: an accent can drift between modes (indaco's
+      // moves 16°), and a dark-only variant reads only its dark accent. A link holds within the band of both.
+      for (const brand of new Set([brandHue(v), brandHue(parsePaletteVars(paletteChainCss(t)))])) {
+        if (brand == null) continue;
+        for (const [name, ink] of [['link', link], ['link-visited', visited]]) {
+          const g = hueGap(hexToOklch(ink).h, brand);
+          if (g > 15) fails.push(`${mode}: --${name} ${ink} sits ${g.toFixed(1)}° off the brand hue ${brand.toFixed(1)}° (> 15°)`);
+        }
+      }
       const dL = Math.abs(hexToOklab(link).L - hexToOklab(visited).L);
       if (dL < 0.06) fails.push(`${mode}: --link-visited differs from --link by lightness ${dL.toFixed(3)} (< 0.06): hue alone`);
-      for (const s of ['pass', 'warn', 'fail', 'info']) {
+      for (const s of ['pass', 'warn', 'fail', 'info', 'mute']) {
         if (!hex(v[s])) continue;
         for (const [name, ink] of [['link', link], ['link-visited', visited]]) {
           const d = dE(ink, v[s]);

@@ -94,8 +94,8 @@ to spot during palette development.
 | `--on-accent-soft` | Ink/border (emphasis) for the `--accent-soft` fill |
 | `--accent-soft-body` | Body prose on the `--accent-soft` fill (derives from `--text-body`) |
 | `--code-text` | Code text on dark code surface |
-| `--link` | A link on a slide. Curated per palette for light and dark: on brand (near the accent's hue; a monochrome palette takes a hue from its own brand colors), AA (≥4.5:1) on `--bg`, `--bg-alt`, `--accent-soft` and the dark `--bg-inverse` panel, and at least ΔE(OKLab) 0.045 from `--pass`, `--warn`, `--fail` and `--info`, so a link never reads as a status. Default: `--code-inline`. Gated in `test/unit/palette/link-ink-aa.test.js`. |
-| `--link-visited` | A link the reader has opened. AA on the same surfaces, and lighter or darker than `--link` (OKLab lightness differs by ≥ 0.06), never only another hue. Default: `--link` mixed toward `--text-body`. Hover thickens the underline and keyboard focus draws a ring in the link's own color, so neither needs a token. |
+| `--link` | A link on a slide. Hand-picked per palette for light and dark: on brand (within ±15° OKLCH of the accent's hue, in each mode; where the accent is achromatic, of `--cat-1`'s), AA (≥4.5:1) on `--bg`, `--bg-alt`, `--accent-soft` and the dark `--bg-inverse` panel, and at least ΔE(OKLab) 0.045 from `--pass`, `--warn`, `--fail`, `--info` and `--mute`, so a link never reads as a status. A palette with no brand hue (the accessibility palettes) is exempt from the hue band only. Default: `--code-inline`. Gated in `test/unit/palette/link-ink-aa.test.js`. |
+| `--link-visited` | A link the reader has opened. The same rules as `--link`, and lighter or darker than it (OKLab lightness differs by ≥ 0.06), never only another hue. Default: `--link` mixed toward `--text-body`. Hover thickens the underline and keyboard focus draws a ring in the link's own color, so neither needs a token. |
 
 ### Accent containers
 

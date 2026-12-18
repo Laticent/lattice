@@ -134,7 +134,9 @@ now build on safely.
 
 No `a` was styled, so a link took the browser's own blue: 1.20:1 on the split-panel rail as exported, and 1.60–1.83:1
 on a dark slide after the player's scheme toggle (the retired follow-up 3517, measured again on `examples/link-color.md`).
-The owner chose curated per-palette link colors with distinct visited and unvisited colors (events 76de4e43, 21b4db0f).
+The owner chose curated per-palette link colors with distinct visited and unvisited colors (events 76de4e43, 21b4db0f),
+then set the rule (5541a69c, b94172bb): each within ±15° of the brand hue, ΔE(OKLab) ≥ 0.045 from pass, warn, fail,
+info and mute, plus the underline. The colors are hand-picked per palette, not derived from the accent (6c19ff34).
 
 - Two role tokens, `--link` and `--link-visited` (base.tokens.css defaults: `--code-inline`, and that mixed toward
   `--text-body`), curated in each of the 14 palettes and in `a11y-base` (a violet clear of all five a11y palettes' status
@@ -145,5 +147,5 @@ The owner chose curated per-palette link colors with distinct visited and unvisi
   marks the link). The four component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
   chevron and converge labels, pricing's badge, redline's note marker) do the same, which fixes the chip there too.
 - Measured: `test/unit/palette/link-ink-aa.test.js` (every theme and mode: AA on canvas, card, accent-soft and the dark
-  panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color); `tools/check-player-contrast.js` on the
+  panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color; within ±15° of the brand hue in each mode); `tools/check-player-contrast.js` on the
   demo deck in every base palette and an a11y one as `color-mode: system`: 0 below AA, as exported and after the toggle.
