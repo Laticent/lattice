@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-chat-input
 state: working
-updated: 2026-12-18T04:00:37Z
+updated: 2026-12-18T05:36:52Z
 budget: 0 agent runs (Opus)
 goal: chat typing stays fast at any thread length, guarded
 waits_on: none
@@ -19,7 +19,8 @@ unblocks: none
 PR 1 of 3 (this branch): root cause found and fixed. Every keystroke re-rendered every past turn (each change card re-ran
 reconcile against the deck), and the / menu's reset effect doubled the panel render. Fix: memoized TranscriptTurn +
 derived slash state. Script per keystroke at 40 card turns, 4x throttle: 48.1 ms -> 9.3 ms. Guard:
-studio.chat-typing-cost.test.tsx (failing arm on main: 680 card renders, 34 commits / 17 keys). Chat + / e2e 50/50.
+studio.chat-typing-cost.test.tsx (failing arm on main: 680 card renders, 34 commits / 17 keys). Chat e2e 211/211.
+Round 1 grade MEDIUM: / state compared against the text; fixed with an edit count (SlashMenu.test.tsx). Regrade pending.
 
 ## Open questions
 None.
