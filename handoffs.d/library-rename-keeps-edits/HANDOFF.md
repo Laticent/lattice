@@ -17,15 +17,16 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix built and staged, not yet committed: `renameInDecks` (asset-refs.ts) renames the text as it is after the
-checkpoint await; the shell's `replaceDeckSource` takes an updater run on `sourceRef.current`. 4 race tests red on the
-old loop, green after; 50/50 idle and 50/50 under 4 CPU burners. Rename e2e 3/3 on desktop. Checker reviewing.
+Fix committed: `renameInDecks` (asset-refs.ts) renames the text as it is after the checkpoint await and asks again which
+deck is open; the shell's `replaceDeckSource` takes an updater run on `sourceRef.current`. 8 unit cases (4 red on the old
+loop, 1 red on a once-only open check); 50/50 idle and 50/50 under load. Rename e2e 3/3 desktop. Checker: no blockers,
+its deck-switch finding fixed.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Act on the checker, commit, open the PR**
+1. **P1 · Drive the PR's CI green**
    - why: the rename overwrote edits typed or saved by another tab during the wait
    - where: docs/src/components/studio/{asset-refs.ts,Library.tsx,StudioShell.tsx}
    - done when: checker findings fixed; PR open from the template; CI green with `ci:run`

@@ -598,6 +598,17 @@ swallows a full-storage error, so a deck is never rewritten on the promise of an
 no room, the dialog says so, says how many decks were updated, and says the rest still use the old name, which keeps working. The
 open deck is replaced through the shell (`onReplaceSource`) and every other deck in storage.
 
+**The rename lands on the text as it is after the wait (2026-12-18).** The checkpoint is awaited, and during that wait the
+author can type in the open deck and another tab can save, or delete, any deck. The loop (`renameInDecks` in `asset-refs.ts`)
+used to write the copy it read before the wait, which put that copy back over those edits. Now it renames the text at write
+time: the open deck through an updater that the shell runs on its latest source (`sourceRef`, not the Library's prop), and a
+stored deck by reading it again just before the write, in the same turn. A deck deleted during the wait stays deleted. The
+rename works per reference, so running it again on newer text loses nothing. The Version history entry still holds the text
+from before the wait. The loop asks again after the wait which deck is open: a deck the author switched to is rewritten in
+the shell, one they left is rewritten in storage. `asset-refs.test.ts` holds the race: four cases are red on the old loop,
+and a fifth (a deck switch during the wait) is red when the open deck is decided only once. Not covered: a vault write that
+fails after it is queued is not reported as "no room", the same as before.
+
 ### Hostile input, and what an independent check found
 
 A second independent check read the EXIF reader, the alt fill and the rewrite as an attacker would. What it found, and the fix:
