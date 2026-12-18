@@ -11,11 +11,11 @@ tags:
   - origin:desk-security
 line: ci-desktop-build
 state: working
-updated: 2026-12-18T04:38:05Z
+updated: 2026-12-18T04:39:40Z
 budget: 1 agent run (Opus)
-goal: a Linux cargo build of Lattice Studio Desktop runs on every PR that touches desktop/ (PR A of 2)
+goal: CI builds the desktop app on PRs that touch desktop/
 waits_on: none
-unblocks: the Tauri 2.12 bump (branch desktop/tauri-2-12) merges on this job
+unblocks: the Tauri 2.12 bump (PR B)
 ---
 
 ## Where it stands
@@ -28,7 +28,7 @@ None.
 
 ## Next steps, in order
 1. **P1 · Prove the job on its own PR**
-   - why: the owner asked for proof that the filter fires for the PR that adds it
+   - why: the owner asked to see it run on its own PR
    - where: .github/workflows/ci.yml `desktop-build`
    - done when: `desktop build (Linux)` is green on the PR's head
    - evidence: the job's run link and its log
