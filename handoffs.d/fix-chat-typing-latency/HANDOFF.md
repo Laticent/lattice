@@ -6,9 +6,9 @@ pr: 4287
 role: worker
 desk: none
 tags: []
-line: fix-chat-typing-latency
+line: studio-chat-input
 state: working
-updated: 2026-12-18T03:58:50Z
+updated: 2026-12-18T04:00:37Z
 budget: 0 agent runs (Opus)
 goal: chat typing stays fast at any thread length, guarded
 waits_on: none
