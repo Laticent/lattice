@@ -12,9 +12,7 @@ import { loadStudioPanels } from '@/test/panels';
 
 beforeAll(loadStudioPanels);
 
-vi.mock('@/components/DeckPreview', () => ({
-	default: ({ 'aria-label': label }: { 'aria-label'?: string }) => <div data-testid="deck-preview">{label}</div>,
-}));
+vi.mock('@/components/DeckPreview', () => import('@/test/deck-preview.stub'));
 
 // The shelf's read of the next deck, held by the test: `deckLoaded` says no for it, and `decksReady` waits on `gate`.
 const held = new Set<string>();
