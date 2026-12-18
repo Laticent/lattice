@@ -25,15 +25,16 @@ test('a page with no before image names the missing side', () => {
   }
 });
 
-// Stub `montage` and `convert` that fail the way ImageMagick does, so the test needs no ImageMagick and
-// passes or fails on pixel-check.js alone (HARD RULE #32): CI's unit job does not install it.
-test('a montage or PDF ImageMagick rejects reports ImageMagick\'s own message', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-err-'));
+/**
+ * Run `fn(dir, a, b)` with stub tools first on PATH: `tools` maps a name to its shell body. `a` and `b` are two
+ * placeholder PNG paths. The stubs stand in for ImageMagick, so a test passes or fails on pixel-check.js alone
+ * (HARD RULE #32): CI's unit job does not install it.
+ */
+function withStubTools(tools, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-stub-'));
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
-  for (const tool of ['montage', 'convert']) {
-    fs.writeFileSync(path.join(bin, tool), `#!/bin/sh\necho "${tool}-im6.q16: improper image header" >&2\nexit 1\n`, { mode: 0o755 });
-  }
+  for (const [tool, body] of Object.entries(tools)) fs.writeFileSync(path.join(bin, tool), `#!/bin/sh\n${body}`, { mode: 0o755 });
   const savedPath = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
   try {
@@ -41,14 +42,22 @@ test('a montage or PDF ImageMagick rejects reports ImageMagick\'s own message', 
     const b = path.join(dir, 'new.png');
     fs.writeFileSync(a, 'x');
     fs.writeFileSync(b, 'x');
-    assert.equal(montageTriptych({ page: 1, oldPng: a, newPng: b }, path.join(dir, 'm.png')), null);
-    assert.equal(montageTriptych.lastError, 'montage exited 1: montage-im6.q16: improper image header');
-    assert.equal(pngsToPdf([a], path.join(dir, 'out.pdf')), null);
-    assert.equal(pngsToPdf.lastError, 'convert exited 1: convert-im6.q16: improper image header');
+    fn(dir, a, b);
   } finally {
     process.env.PATH = savedPath;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// Stub `montage` and `convert` that fail the way ImageMagick does.
+test('a montage or PDF ImageMagick rejects reports ImageMagick\'s own message', () => {
+  const fail = (tool) => `echo "${tool}-im6.q16: improper image header" >&2\nexit 1\n`;
+  withStubTools({ montage: fail('montage'), convert: fail('convert') }, (dir, a, b) => {
+    assert.equal(montageTriptych({ page: 1, oldPng: a, newPng: b }, path.join(dir, 'm.png')), null);
+    assert.equal(montageTriptych.lastError, 'montage exited 1: montage-im6.q16: improper image header');
+    assert.equal(pngsToPdf([a], path.join(dir, 'out.pdf')), null);
+    assert.equal(pngsToPdf.lastError, 'convert exited 1: convert-im6.q16: improper image header');
+  });
 });
 
 // Maker-checker on #3290: golden-diff showed only the LAST failure, so one routine added page after a real
@@ -65,33 +74,19 @@ test('an ImageMagick error is reported over a page added or removed, with the go
 });
 
 // 68 PRs by 2026-12-18 posted no images because ImageMagick found no font for the title ("unable to read
-// font '(null)'") on that runner. The title now names a font FILE that ships in the repo. A stub `montage`
-// records its arguments, so this needs no ImageMagick (HARD RULE #32).
+// font '(null)'") on that runner. The title now names a font FILE that ships in the repo. The stub `montage`
+// writes each argument on its own line, then creates the output (its last argument), as montage would.
 test('a titled montage names a committed font file, so the title never depends on the runner', () => {
   const { MONTAGE_FONT } = require('../../../tools/pixel-check.js');
   assert.ok(fs.existsSync(MONTAGE_FONT), `${MONTAGE_FONT} is missing`);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-font-'));
-  const bin = path.join(dir, 'bin');
-  fs.mkdirSync(bin);
-  const argsFile = path.join(dir, 'args.txt');
-  // Write each argument on its own line, then create the output (the last argument), as montage would.
-  fs.writeFileSync(path.join(bin, 'montage'), `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > "${argsFile}"\nfor a in "$@"; do last="$a"; done\n: > "$last"\n`, { mode: 0o755 });
-  const savedPath = process.env.PATH;
-  process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
-  try {
-    const a = path.join(dir, 'old.png');
-    const b = path.join(dir, 'new.png');
-    fs.writeFileSync(a, 'x');
-    fs.writeFileSync(b, 'x');
+  const record = 'for a in "$@"; do printf \'%s\\n\' "$a"; done > "$(dirname "$0")/../args.txt"\nfor a in "$@"; do last="$a"; done\n: > "$last"\n';
+  withStubTools({ montage: record }, (dir, a, b) => {
     const out = path.join(dir, 'm.png');
     assert.equal(montageTriptych({ page: 2, oldPng: a, newPng: b }, out, { title: 'big-number · light · slide 2' }), out);
-    const args = fs.readFileSync(argsFile, 'utf8').split('\n');
+    const args = fs.readFileSync(path.join(dir, 'args.txt'), 'utf8').split('\n');
     const at = args.indexOf('-font');
     assert.ok(at >= 0, `no -font in ${args.join(' ')}`);
     assert.equal(args[at + 1], MONTAGE_FONT);
     assert.ok(at < args.indexOf('-title'), '-font must come before -title, or the title is set in the default font');
-  } finally {
-    process.env.PATH = savedPath;
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  });
 });
