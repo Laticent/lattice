@@ -135,7 +135,9 @@ test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll st
 	const frames = await film(page, 'Slide deleted');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-quick-scroll.png') });
 	expectClear(frames, '390px Compose');
-	expect(frames.at(-1)?.controls.some((c) => c.name.startsWith('quick scroll')), 'the quick-scroll stack was up to cover').toBe(true);
+	// The stack hides 1.5 s after the last scroll (IDLE_MS), which can land before the toast has settled; what counts
+	// is that the two were on screen together, and the film above found no frame where they crossed.
+	expect(frames.some((f) => f.toasts.length > 0 && f.controls.some((c) => c.name.startsWith('quick scroll'))), 'the stack and the toast were up together').toBe(true);
 	await page.context().close();
 });
 
