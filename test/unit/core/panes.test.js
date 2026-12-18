@@ -691,7 +691,7 @@ test('the alias marker follows the switch rule too: with-spine beats no-spine in
 // (`paneHeadHtml`) therefore read the deck's definitions. Before that, a pane printed the brackets as text, wherever the
 // definition was written: in the same pane, before the panes, or on another slide.
 const REF_HREF = 'https://example.com/doc';
-const refLinks = (html, text) => (html.match(new RegExp(`<a href="${REF_HREF.replace(/\./g, '\\.')}">${text}</a>`, 'g')) || []).length;
+const refLinks = (html, text) => html.split(`<a href="${REF_HREF}">${text}</a>`).length - 1;
 const rawRefs = (html) => (html.match(/\[[^\]<]*\]\[x\]/g) || []).length;
 const refDeck = (body, front = '') => `---\ntheme: indaco\n${front}---\n\n${body}\n`;
 const REF_PANES = (left) => `<!-- @meta{columns} -->\n\n# Panes\n\n### Left\n\n${left}\n\n### Right\n\nPlain text.`;
