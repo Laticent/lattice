@@ -46,6 +46,7 @@ import { pastEndRoom } from '@/lib/quick-scroll';
 import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
+import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import stateMarks from '../../../../lib/core/checks-registry.js';
@@ -3214,11 +3215,24 @@ function inNotePanel(view: EditorView): boolean {
 }
 
 /** Whether a person is at this tab: on screen, with the window focused. A hidden tab keeps its focused element. */
+/**
+ * Focus the editor without moving its pane. ProseMirror focuses first and writes its selection to the page after; WebKit,
+ * on that focus, scrolls the pane to the selection the PAGE still holds, `preventScroll` or not. After a reveal that had
+ * just framed a picked slide, that old selection was the end of the deck: a rail pick of slide 41 of 60 left Compose
+ * on slides 59 and 60 (webkit-tablet, 2026-12-18; Chromium and Gecko keep the scroll). The pane's scroll is put back.
+ */
+function focusInPlace(view: EditorView): void {
+	const host = view.dom.closest('.cs-host');
+	const keep = host?.scrollTop;
+	view.focus();
+	if (host && keep !== undefined && host.scrollTop !== keep) host.scrollTop = keep;
+}
+
 function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3741,7 +3755,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				} catch {
 					// No layout (a hidden pane): nothing to scroll.
 				}
-				if (opts.focus) v.focus();
+				if (opts.focus) focusInPlace(v);
+				anchorRef.current?.moved();
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3773,7 +3788,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 				}
 			}
-			if (opts?.focus) v.focus();
+			if (opts?.focus) focusInPlace(v);
+			// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
+			anchorRef.current?.moved();
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -3795,7 +3812,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			const over = bottom - (box.bottom - tourChromeOverlap(host));
 			// `nearest`, by hand: a tail already on screen moves nothing. The 8px is the same
 			// breathing room `revealSlide` leaves.
-			if (over > 0.5) host.scrollTop += over + 8;
+			if (over > 0.5) {
+				host.scrollTop += over + 8;
+				anchorRef.current?.moved();
+			}
 		},
 	}), []);
 
@@ -4364,6 +4384,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const next = view.state.apply(tr);
 					view.updateState(next);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
+					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
 					if (refinable !== lastRefinableRef.current) {
 						lastRefinableRef.current = refinable;
@@ -4566,7 +4587,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			}
 		}
 		// The author switched INTO Compose from Source with a keyboard to hand (focusAtMount says so): take it, caret where they were.
-		if (mountAt?.focus) view.focus();
+		if (mountAt?.focus) focusInPlace(view);
 		// Kernels that landed before the editor mounted: turn the pills into objects now.
 		const loaded = kernelsRef.current;
 		if (loaded) normalizeDeck(view, loaded, loaded.isLiteralFromSource(sourceRef.current));
@@ -4626,6 +4647,45 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			baselineRef.current = null;
 			pendingResyncRef.current = null;
 			holdRef.current = null;
+		};
+	}, [resetKey, resyncFrom]);
+	/** Holds the slide you are on across a width change (the effect below); retaken after each transaction. */
+	const anchorRef = React.useRef<WidthAnchor | null>(null);
+	const focusSlideRef = React.useRef(focusSlide);
+	focusSlideRef.current = focusSlide;
+	/** After a transaction: the caret or the text moved, so the place to hold through a width change is taken again, once laid
+	 *  out. A ref so the construct-once dispatch reaches it (and so the dispatch's own branching stays as it was). */
+	const retakeAnchorRef = React.useRef((tr: Transaction) => {
+		if (tr.docChanged || tr.selectionSet) anchorRef.current?.retake();
+	});
+	// THE SLIDE YOU ARE ON STAYS PUT WHEN THE PANE CHANGES WIDTH (lib/width-anchor.ts): a divider drag, a window resize, a
+	// docked panel, a rotation. A narrower pane re-wraps every slide above it, and the pane kept its scrollTop, so the slide
+	// slid away (8 → 2316px on a 60-slide deck, 2026-12-18 audit). The slide held is the one the Studio is on (the hub's,
+	// which the preview and the rail show), or, when it is off screen, what is at the pane's top. Its own effect, after the
+	// one that builds the view, so it follows each view that effect makes.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the view effect above rebuilds on these; this follows it.
+	React.useEffect(() => {
+		const view = viewRef.current;
+		const host = hostRef.current;
+		if (!view || view.isDestroyed || !host || typeof ResizeObserver === 'undefined') return;
+		const anchor = holdAcrossWidth(host, () => view.dom, () => {
+			const doc = view.state.doc;
+			const { $from } = view.state.selection;
+			const hub = focusSlideRef.current?.() ?? -1;
+			const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
+			let focused: Element | null = null;
+			if (at >= 0 && at < doc.childCount) {
+				let pos = 0;
+				for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
+				focused = view.nodeDOM(pos) as Element | null;
+			}
+			const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
+			return pickAnchor(host, view.dom.children, focused, caret);
+		});
+		anchorRef.current = anchor;
+		return () => {
+			anchor.stop();
+			if (anchorRef.current === anchor) anchorRef.current = null;
 		};
 	}, [resetKey, resyncFrom]);
 
