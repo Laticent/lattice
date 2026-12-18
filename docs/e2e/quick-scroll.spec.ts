@@ -411,7 +411,7 @@ const LAST_HEADING = `## Heading ${SLIDES}`;
 const TOLERANCE = 4;
 type PaneWindow = Window & { __qsPane: (mode: Mode) => HTMLElement };
 
-async function openEditor(page: Page, mode: Mode) {
+async function openEditor(page: Page, mode: Mode, deck = DECK) {
 	await page.addInitScript((deck) => {
 		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck));
 		// The element that scrolls the pane under test: Compose's host; in Source, `.cm-scroller`, or its host when the
@@ -421,7 +421,7 @@ async function openEditor(page: Page, mode: Mode) {
 			const s = document.querySelector('#studio-pane-editor .cm-scroller') as HTMLElement;
 			return s.scrollHeight > s.clientHeight + 1 ? s : (s.closest('.cm-editor')?.parentElement as HTMLElement);
 		};
-	}, DECK);
+	}, deck);
 	await gotoStudio(page);
 	if (mode === 'source') {
 		const source = page.getByLabel('Deck source');
@@ -490,6 +490,14 @@ for (const mode of ['source', 'compose'] as const) {
 // rests on "Jump to bottom" (which holds it open), a slide is picked on the rail, and the button is pressed. A jump is the
 // author's gesture: it must hold.
 test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a rail pick is not pulled back to the picked slide', async ({ page }) => {
+	// The framing ends itself 3 s after the pick (Editor.tsx `frameSlide`). A loaded runner can spend that long between the
+	// pick and the resize below, and then this test would pass with the fix removed (maker-checker on #4301). Hold that one
+	// timer open: a 3000 ms timeout never fires here, so the framing is live when the resize comes, however slow the run.
+	await page.addInitScript(() => {
+		const native = window.setTimeout;
+		window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+			ms === 3000 ? native(() => {}, 2 ** 31 - 1) : native(fn, ms, ...rest)) as typeof window.setTimeout;
+	});
 	await openEditor(page, 'source');
 	const rail = page.locator('nav[aria-label="Slide navigator"] button[data-unit]');
 	test.skip(!(await rail.first().isVisible()), 'no slide rail at this width');
@@ -526,3 +534,49 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 	test.info().annotations.push({ type: 'after-resize', description: JSON.stringify(after) });
 	expect(Math.abs(after.offset ?? Number.POSITIVE_INFINITY), `pulled back to scrollTop ${after.scrollTop}`).toBeLessThanOrEqual(TOLERANCE);
 });
+
+// ── A LAST SLIDE TALLER THAN THE PANE ────────────────────────────────────────────────────────────────────
+// Maker-checker on #4301. A long last slide (an appendix, a big code block): the first press shows its top, the down arrow
+// stays, and the second shows its bottom at the pane's bottom, never the give past it.
+
+const TALL_DECK = DECK.replace(
+	`A closing line for slide ${SLIDES}.`,
+	`${Array.from({ length: 40 }, (_, i) => `- Appendix line ${i + 1} on the last slide`).join('\n')}\n\nA closing line for slide ${SLIDES}.`,
+);
+
+/** Press "Jump to bottom" again where the pane already is: a 1 px reader scroll shows the control, then the press. */
+async function pressAgain(page: Page, mode: Mode) {
+	const from = await page.evaluate((m) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+		el.scrollTop = el.scrollTop + 1;
+		return el.scrollTop;
+	}, mode);
+	const down = control(page, 'bottom');
+	await shown(down);
+	await down.click();
+	await expect.poll(() => page.evaluate(([m, start]) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
+	}, [mode, from] as const)).toBe(true);
+}
+
+for (const mode of ['source', 'compose'] as const) {
+	test(`@crosswidth @webkit-tablet Studio ${mode}: a last slide taller than the pane shows its top, then its bottom, never the give`, async ({ page }) => {
+		await openEditor(page, mode, TALL_DECK);
+		const first = await jumpToEnd(page, mode);
+		expect(Math.abs(first.offset ?? Number.POSITIVE_INFINITY), 'first press: its top at the pane top').toBeLessThanOrEqual(TOLERANCE);
+		await pressAgain(page, mode);
+		const gap = await page.evaluate(([m, closing]) => {
+			const el = (window as unknown as PaneWindow).__qsPane(m);
+			const paneBottom = el.getBoundingClientRect().top + el.clientTop + el.clientHeight;
+			const end = m === 'compose'
+				? [...document.querySelectorAll('#studio-pane-editor .ProseMirror > .cs-slide')].pop()
+				: [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((l) => l.textContent === closing);
+			return end ? Math.round(paneBottom - end.getBoundingClientRect().bottom) : null;
+		}, [mode, `A closing line for slide ${SLIDES}.`] as const);
+		expect(gap, 'second press: its end at the pane bottom').not.toBeNull();
+		expect(Math.abs(gap as number)).toBeLessThanOrEqual(TOLERANCE);
+		await hidden(control(page, 'bottom'));
+	});
+}

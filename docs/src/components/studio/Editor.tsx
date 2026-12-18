@@ -990,16 +990,20 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, []);
 	// WHERE "JUMP TO BOTTOM" LANDS: the top of the last slide, at the top of the pane (owner, 2026-12-18). `scrollPastEnd()`
 	// puts the scroll range's end in the give past the last line, so QuickScroll's own end showed a blank line with the last
-	// slide's heading above the pane. The slide's first line of content (`Unit.start`, what a reveal frames), placed by
-	// CodeMirror's own geometry: `lineBlockAt` holds its estimate until the line is drawn, and QuickScroll asks again as it
-	// re-aims. A one-slide deck names nothing, so the jump goes to its real end. Length only, not the whole text, to tell a
+	// slide's heading above the pane. The slide's first line of content (`Unit.start`, what a reveal frames) and its last
+	// line of text, placed by CodeMirror's own geometry: `lineBlockAt` holds its estimate until the line is drawn, and
+	// QuickScroll asks again as it re-aims. A one-slide deck names nothing, so the jump goes to its real end. Length only, not the whole text, to tell a
 	// stale outline: this runs on scroll, and a slightly early answer is corrected on the next ask.
-	const sourceEnd = React.useCallback((): number | null => {
+	const sourceEnd = React.useCallback((): { top: number; bottom: number } | null => {
 		const v = viewRef.current;
 		const ix = hubRef.current?.outline();
 		if (!v || !ix || ix.units.length < 2 || ix.source.length !== v.state.doc.length) return null;
-		const at = Math.min(ix.units[ix.units.length - 1].start, v.state.doc.length);
-		return v.lineBlockAt(at).top + v.documentTop;
+		const unit = ix.units[ix.units.length - 1];
+		const at = Math.min(unit.start, v.state.doc.length);
+		// Its last line of text (trailing blank lines are not the slide), for where its content ends.
+		let end = Math.min(unit.end, v.state.doc.length);
+		while (end > at && /\s/.test(ix.source[end - 1])) end--;
+		return { top: v.lineBlockAt(at).top + v.documentTop, bottom: v.lineBlockAt(end).bottom + v.documentTop };
 	}, []);
 	const endFraming = React.useCallback(() => {
 		if (viewRef.current) stopFraming(viewRef.current);

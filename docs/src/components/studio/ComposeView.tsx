@@ -2956,31 +2956,31 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
 	// (the give, below) made the pane's own end a spot past the deck, with the last slide partway down a mostly empty pane.
 	// A one-slide deck names nothing, so the jump goes to its real end. Read on scroll: one query for the editor, then its last child.
-	const composeEnd = React.useCallback((): number | null => {
+	const composeEnd = React.useCallback((): { top: number; bottom: number } | null => {
 		const last = hostRef.current?.querySelector(':scope > .ProseMirror')?.lastElementChild;
 		if (!last?.classList.contains('cs-slide') || !last.previousElementSibling?.classList.contains('cs-slide')) return null;
-		return last.getBoundingClientRect().top;
+		const r = last.getBoundingClientRect();
+		return { top: r.top, bottom: r.bottom };
 	}, []);
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
-	// (lib/quick-scroll.ts `pastEndRoom`); a deck that fits the pane gets none. Measured when the pane or the document
-	// changes size, and when the editor's document element is replaced.
+	// (lib/quick-scroll.ts `pastEndRoom`); a deck that fits the pane gets none. Measured when the pane, the document or the
+	// LAST SLIDE changes size, and when the slides are added, removed or reordered (a reorder can change which slide is last
+	// without changing the document's height) or the editor's document element is replaced. The write waits a frame: done
+	// inside the observer, the padding it changes resized a box the same observer watches, and a deck shrinking to fit
+	// raised "ResizeObserver loop completed with undelivered notifications" (maker-checker on #4301).
 	React.useEffect(() => {
 		const host = hostRef.current;
 		if (!host || typeof ResizeObserver !== 'function') return;
 		let pm: Element | null = null;
+		let last: Element | null = null;
 		let room = -1;
-		const measure = () => {
-			const next = host.querySelector(':scope > .ProseMirror');
-			if (next !== pm) {
-				if (pm) ro.unobserve(pm);
-				pm = next;
-				if (pm) ro.observe(pm);
-			}
-			const last = pm?.lastElementChild;
+		let frame = 0;
+		const write = () => {
+			frame = 0;
 			let r = 0;
-			if (pm && last?.classList.contains('cs-slide')) {
+			if (pm && last) {
 				const lb = last.getBoundingClientRect();
 				r = pastEndRoom(lb.bottom - pm.getBoundingClientRect().top, lb.height, host.clientHeight);
 			}
@@ -2988,12 +2988,36 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			room = r;
 			host.style.setProperty('--cs-end-room', `${r}px`);
 		};
+		const measure = () => {
+			const nextPm = host.querySelector(':scope > .ProseMirror');
+			if (nextPm !== pm) {
+				if (pm) {
+					ro.unobserve(pm);
+					mo.disconnect();
+					mo.observe(host, { childList: true });
+				}
+				pm = nextPm;
+				if (pm) {
+					ro.observe(pm);
+					mo.observe(pm, { childList: true });
+				}
+			}
+			const tail = pm?.lastElementChild;
+			const nextLast = tail?.classList.contains('cs-slide') ? tail : null;
+			if (nextLast !== last) {
+				if (last) ro.unobserve(last);
+				last = nextLast;
+				if (last) ro.observe(last);
+			}
+			if (!frame) frame = requestAnimationFrame(write);
+		};
 		const ro = new ResizeObserver(measure);
-		ro.observe(host);
 		const mo = new MutationObserver(measure);
+		ro.observe(host);
 		mo.observe(host, { childList: true });
 		measure();
 		return () => {
+			cancelAnimationFrame(frame);
 			ro.disconnect();
 			mo.disconnect();
 		};

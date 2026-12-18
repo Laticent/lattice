@@ -4,7 +4,7 @@ import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
 import { createPortal } from "react-dom"
 
-import { type Box, boxChanged, edgeState, endTop, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, OVERLAY_BAR, offTarget, PAGING_KEYS, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
+import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, OVERLAY_BAR, offTarget, PAGING_KEYS, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 
 /**
  * QuickScroll — jump to the top or bottom of a long pane, out of the way until you scroll.
@@ -160,13 +160,13 @@ export interface QuickScrollProps {
 	/** What the pane holds, for the button names: "Jump to top of the {label}". */
 	label: string
 	/**
-	 * Where the pane's end is, when it is not the bottom of its scroll range: the viewport y (as `getBoundingClientRect`
-	 * reports it now) of the spot "Jump to bottom" brings to the pane's top, or `null` to use the real end. The Studio's
-	 * editors scroll past their last line on purpose (#1290, #1301) and name the top of their last slide here, so the jump
-	 * lands on it instead of in the give below it (`endTop` in lib/quick-scroll.ts). Asked again on every re-aim, so an
-	 * editor that measures its lines lazily answers with its latest heights.
+	 * Where the pane's content ends, when that is not the bottom of its scroll range: the last block's `top` and `bottom`
+	 * as viewport y (as `getBoundingClientRect` reports them now), or `null` to use the real end. The Studio's editors
+	 * scroll past their last line on purpose (#1290, #1301) and name their last slide here, so "Jump to bottom" puts its
+	 * top at the pane's top instead of landing in the give below it (`endTarget` in lib/quick-scroll.ts). Asked again on
+	 * every re-aim, so an editor that measures its lines lazily answers with its latest heights.
 	 */
-	endAt?: () => number | null
+	endAt?: () => EndBlock | null
 	/** Called when a button is pressed, before the pane moves: the pane's own scroll-keeping (an editor framing a slide it
 	 *  just revealed) stops here, because a jump is the author's gesture, like a wheel on the pane. */
 	onJump?: () => void
@@ -184,22 +184,26 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	const lastScroll = React.useRef(Number.NEGATIVE_INFINITY)
 	/** The pointer is over the pane (the second way a scroll counts; see `typedAt` for its veto). */
 	const hovered = React.useRef(false)
-	/** A jump in flight, re-aimed once scrolling settles if the document grew under it. */
-	const pending = React.useRef<{ to: "top" | "bottom"; tries: number; timer?: ReturnType<typeof setTimeout> } | null>(null)
+	/** A jump in flight, re-aimed once scrolling settles if the document grew under it. It keeps its own scroller (`el`)
+	 *  and where it started (`from`): a target switch mid-flight clears the right element, and a re-aim aims at the same
+	 *  stop as the press (a tall last slide's top, not its bottom once the pane reaches the top). */
+	const pending = React.useRef<{ to: "top" | "bottom"; tries: number; el: Element; from: number; timer?: ReturnType<typeof setTimeout> } | null>(null)
 	const [mounted, setMounted] = React.useState(false)
 	React.useEffect(() => setMounted(true), [])
 	// The latest `endAt`, read at the moment it is needed: a mount site passes a fresh closure each render, and the
 	// listeners below are bound once.
 	const endAtRef = React.useRef(endAt)
 	endAtRef.current = endAt
-	/** The scrollTop "Jump to bottom" goes to, for target `t` as it measures now. */
-	const endFor = React.useCallback((t: Target) => {
+	/** The last block the pane names, in `t`'s scroll coordinates, or null when it names none. */
+	const lastBlock = React.useCallback((t: Target): EndBlock | null => {
+		const b = endAtRef.current?.()
+		if (!b || !Number.isFinite(b.top) || !Number.isFinite(b.bottom)) return null
 		const el = t.el
-		let named: number | null = null
-		const y = endAtRef.current?.()
-		if (typeof y === "number" && Number.isFinite(y)) named = el.scrollTop + y - (el.getBoundingClientRect().top + el.clientTop)
-		return endTop(el.scrollHeight, el.clientHeight, named)
+		const shift = el.scrollTop - (el.getBoundingClientRect().top + el.clientTop)
+		return { top: b.top + shift, bottom: b.bottom + shift }
 	}, [])
+	/** The scrollTop "Jump to bottom" goes to, for target `t` as it measures now, for a press made at scrollTop `from`. */
+	const endFor = React.useCallback((t: Target, from: number) => endTarget(from, t.el.scrollHeight, t.el.clientHeight, lastBlock(t)), [lastBlock])
 
 	const hide = React.useCallback(() => setView((v) => (v.show ? { ...v, show: false } : v)), [])
 	/** Unmount the buttons. React fires no pointerleave on unmount, so a hovered button would leave
@@ -221,14 +225,14 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			// Re-aim once the scroll settles: a lazily measured editor grows while the jump travels.
 			clearTimeout(flight.timer)
 			flight.timer = setTimeout(() => {
-				const aim = flight.to === "top" ? 0 : endFor(t)
-				if (offTarget(t.el.scrollTop, aim) && flight.tries < JUMP_RETRIES) {
+				const aim = flight.to === "top" ? 0 : endFor(t, flight.from)
+				if (t.el === flight.el && offTarget(t.el.scrollTop, aim) && flight.tries < JUMP_RETRIES) {
 					flight.tries++
 					intent.current = performance.now()
 					t.scrollTo(aim, false)
 				} else {
 					pending.current = null
-					flying(t.el, null)
+					flying(flight.el, null)
 				}
 			}, 150)
 		}
@@ -247,14 +251,15 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		if (now - lastScroll.current < STREAK_MS) intent.current = now
 		lastScroll.current = now
 		const box = t.box()
-		const e = edgeState(t.el.scrollTop, t.el.scrollHeight, t.el.clientHeight, undefined, endAtRef.current ? endFor(t) : undefined)
+		const last = lastBlock(t)
+		const e = edgeState(t.el.scrollTop, t.el.scrollHeight, t.el.clientHeight, undefined, last ? { end: endTarget(t.el.scrollTop, t.el.scrollHeight, t.el.clientHeight, last), extent: last.bottom } : undefined)
 		if (!e.long || box.right - box.left <= 0 || box.bottom - box.top <= 0) return hide()
 		const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
 		const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
 		if (!fits(p, box)) return hide()
 		setView({ show: true, atTop: e.atTop, atBottom: e.atBottom, p })
 		armIdle()
-	}, [armIdle, hide, endFor])
+	}, [armIdle, hide, endFor, lastBlock])
 
 	React.useEffect(() => {
 		const host = root.current
@@ -287,8 +292,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			// The reader taking over cancels a jump in flight, so its re-aim never yanks them back (finding 5).
 			if (pending.current) {
 				clearTimeout(pending.current.timer)
+				flying(pending.current.el, null)
 				pending.current = null
-				flying(target.current?.el, null)
 			}
 		}
 		const INTENT_EVENTS = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const
@@ -358,8 +363,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			for (const f of off) f()
 			clearTimeout(idle.current)
 			clearTimeout(pending.current?.timer)
+			flying(pending.current?.el, null)
 			pending.current = null
-			flying(target.current?.el, null)
 			target.current = null
 			engaged.current = false
 			setView(HIDDEN)
@@ -372,15 +377,16 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 		intent.current = performance.now()
 		clearTimeout(pending.current?.timer)
+		flying(pending.current?.el, null)
 		onJump?.()
-		const aim = to === "top" ? 0 : endFor(t)
+		const from = t.el.scrollTop
+		const aim = to === "top" ? 0 : endFor(t, from)
 		// Already there: no scroll will come to settle a flight, so start none.
-		if (!offTarget(t.el.scrollTop, aim)) {
+		if (!offTarget(from, aim)) {
 			pending.current = null
-			flying(t.el, null)
 			return
 		}
-		pending.current = { to, tries: 0 }
+		pending.current = { to, tries: 0, el: t.el, from }
 		flying(t.el, to)
 		t.scrollTo(aim, !reduce)
 	}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, boxChanged, EDGE_SLOP, edgeState, endTop, fits, GAP, INSET, layoutFor, offTarget, pastEndRoom, place, SIZE } from './quick-scroll';
+import { type Box, boxChanged, EDGE_SLOP, edgeState, endTarget, fits, GAP, INSET, layoutFor, offTarget, pastEndRoom, place, SIZE } from './quick-scroll';
 
 const pane: Box = { left: 0, top: 100, right: 600, bottom: 800 };
 
@@ -18,31 +18,47 @@ describe('edgeState', () => {
 
 // The Studio's editors scroll past their content on purpose, so "the bottom" is the top of the last slide they name, not
 // the scroll range's end (owner, 2026-12-18: the jump overshot into that give).
-describe('endTop', () => {
+describe('endTarget', () => {
+	// A 3000 px document in a 700 px pane: the range ends at 2300.
 	it('is the scroll range end when the pane names nothing', () => {
-		expect(endTop(3000, 700)).toBe(2300);
-		expect(endTop(3000, 700, null)).toBe(2300);
-		expect(endTop(3000, 700, Number.NaN)).toBe(2300);
-		expect(endTop(500, 700)).toBe(0); // shorter than the pane: nowhere to go
+		expect(endTarget(0, 3000, 700)).toBe(2300);
+		expect(endTarget(0, 3000, 700, null)).toBe(2300);
+		expect(endTarget(0, 3000, 700, { top: Number.NaN, bottom: 2400 })).toBe(2300);
+		expect(endTarget(0, 500, 700)).toBe(0); // shorter than the pane: nowhere to go
 	});
-	it('is the spot the pane names, short of the real end', () => {
-		expect(endTop(3000, 700, 2050)).toBe(2050);
-		expect(endTop(3000, 700, 2050.6)).toBe(2051); // whole px, as scrollTop settles
+	it("is the named last slide's top, short of the real end", () => {
+		expect(endTarget(0, 3000, 700, { top: 2050, bottom: 2400 })).toBe(2050);
+		expect(endTarget(0, 3000, 700, { top: 2050.6, bottom: 2400 })).toBe(2051); // whole px, as scrollTop settles
 	});
 	it('stays inside the scroll range', () => {
-		expect(endTop(3000, 700, 2900)).toBe(2300); // a last slide taller than the give cannot reach the top
-		expect(endTop(3000, 700, -40)).toBe(0);
+		expect(endTarget(0, 3000, 700, { top: 2900, bottom: 2990 })).toBe(2300);
+		expect(endTarget(0, 3000, 700, { top: -40, bottom: 200 })).toBe(0);
+	});
+	it('a last slide taller than the pane: its top first, then its bottom at the pane bottom, never the give', () => {
+		const tall = { top: 1000, bottom: 2500 }; // 1500 px slide, then 500 px of give
+		expect(endTarget(0, 3000, 700, tall)).toBe(1000);
+		expect(endTarget(1000 - EDGE_SLOP, 3000, 700, tall)).toBe(1800); // at its top: on to its bottom
+		expect(endTarget(1500, 3000, 700, tall)).toBe(1800);
+		// A slide that fits the pane keeps its top as the end wherever the pane is, so a second press never overshoots.
+		expect(endTarget(2050, 3000, 700, { top: 2050, bottom: 2400 })).toBe(2050);
 	});
 });
 
 describe('edgeState with a named end', () => {
+	const named = { end: 2050, extent: 2400 };
 	it('counts the named end, and the give below it, as the bottom', () => {
-		expect(edgeState(2050 - EDGE_SLOP - 1, 3000, 700, undefined, 2050).atBottom).toBe(false);
-		expect(edgeState(2050 - EDGE_SLOP, 3000, 700, undefined, 2050).atBottom).toBe(true);
-		expect(edgeState(2200, 3000, 700, undefined, 2050).atBottom).toBe(true);
+		expect(edgeState(2050 - EDGE_SLOP - 1, 3000, 700, undefined, named).atBottom).toBe(false);
+		expect(edgeState(2050 - EDGE_SLOP, 3000, 700, undefined, named).atBottom).toBe(true);
+		expect(edgeState(2200, 3000, 700, undefined, named).atBottom).toBe(true);
 	});
 	it('without one, only the scroll range end is the bottom (the preview and the reading view)', () => {
 		expect(edgeState(2050, 3000, 700).atBottom).toBe(false);
+	});
+	it("judges 'long' by where the content ends, not by the give added past it", () => {
+		// 1300 px of content and 700 px of room in a 700 px pane: under two screens of content, so no control.
+		expect(edgeState(0, 2000, 700, undefined, { end: 1100, extent: 1300 }).long).toBe(false);
+		expect(edgeState(0, 2000, 700).long).toBe(true); // what the give alone used to earn
+		expect(edgeState(0, 2500, 700, undefined, { end: 1600, extent: 1401 }).long).toBe(true);
 	});
 });
 

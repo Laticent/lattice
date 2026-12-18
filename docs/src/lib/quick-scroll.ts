@@ -64,20 +64,35 @@ export interface EdgeState {
 	atBottom: boolean;
 }
 
+/** The last block a pane names as its end, in scroll coordinates: its top and bottom, measured from the top of the
+ *  scrolled content (so `top` is the scrollTop that puts it at the pane's top). */
+export interface EndBlock {
+	top: number;
+	bottom: number;
+}
+
 /**
- * Where "the bottom" is, as a scrollTop: the pane's end, or the spot the pane names (`named`), kept inside the scroll range.
+ * Where "the bottom" is, as a scrollTop: the pane's end, or the last block the pane names (`last`), kept inside the
+ * scroll range.
  *
  * WHY A PANE NAMES ITS END. Both Studio editors scroll past their content on purpose (#1290, #1301): CodeMirror's
  * `scrollPastEnd()` and Compose's bottom padding. Their `scrollHeight` is a spot in that give, so a jump there showed the
  * Source editor's blank last line with the last slide's heading scrolled off above, and in Compose the last slide sat
- * partway down a mostly empty pane (owner, 2026-12-18). Each editor names the top of its last slide instead. A pane that
- * names nothing (the Playground preview, the reading view) keeps its real end. `null`, `undefined` or a non-number falls
- * back to the end, so a pane that cannot measure yet still goes somewhere sensible.
+ * partway down a mostly empty pane (owner, 2026-12-18). Each editor names its last slide instead, and the jump puts that
+ * slide's TOP at the pane's top. A pane that names nothing (the Playground preview, the reading view) keeps its real end;
+ * so does a non-finite answer, so a pane that cannot measure yet still goes somewhere sensible.
+ *
+ * A LAST SLIDE TALLER THAN THE PANE. Its top is the first stop. Once the pane is there (or past it), the end is the
+ * slide's BOTTOM at the pane's bottom, so the down arrow stays and a second press reaches the rest of the slide, never
+ * the give below it (maker-checker on #4301: a long appendix hid the arrow with screens of it left).
  */
-export function endTop(scrollHeight: number, clientHeight: number, named?: number | null): number {
+export function endTarget(scrollTop: number, scrollHeight: number, clientHeight: number, last?: EndBlock | null): number {
 	const max = Math.max(0, scrollHeight - clientHeight);
-	if (typeof named !== 'number' || !Number.isFinite(named)) return max;
-	return Math.min(max, Math.max(0, Math.round(named)));
+	if (!last || !Number.isFinite(last.top) || !Number.isFinite(last.bottom)) return max;
+	const clamp = (y: number) => Math.min(max, Math.max(0, Math.round(y)));
+	const first = clamp(last.top);
+	if (last.bottom - last.top > clientHeight + EDGE_SLOP && scrollTop >= first - EDGE_SLOP) return clamp(last.bottom - clientHeight);
+	return first;
 }
 
 /**
@@ -93,14 +108,17 @@ export function pastEndRoom(contentBottom: number, lastHeight: number, paneHeigh
 }
 
 /**
- * Where the scroller stands. `scrollTop` / `scrollHeight` / `clientHeight` as the DOM reports them; `end` is the bottom
- * the pane names (`endTop`), the scroll range's end when left out. At or past `end` counts as the bottom, so the down
- * arrow hides once the last slide is in place, and stays hidden in the give below it.
+ * Where the scroller stands. `scrollTop` / `scrollHeight` / `clientHeight` as the DOM reports them. `named` is what a pane
+ * that names its end adds: `end`, the bottom it names (`endTarget`), and `extent`, where its content really ends (the last
+ * block's bottom), both in scroll coordinates. At or past `end` counts as the bottom, so the down arrow hides once the
+ * last slide is in place, and stays hidden in the give below it. "Long" counts content to `extent`, not the give: room
+ * added past the end so the last slide can reach the top is not content (maker-checker on #4301).
  */
-export function edgeState(scrollTop: number, scrollHeight: number, clientHeight: number, minScreens = MIN_SCREENS, end?: number): EdgeState {
-	const bottom = end ?? Math.max(0, scrollHeight - clientHeight);
+export function edgeState(scrollTop: number, scrollHeight: number, clientHeight: number, minScreens = MIN_SCREENS, named?: { end: number; extent: number }): EdgeState {
+	const bottom = named ? named.end : Math.max(0, scrollHeight - clientHeight);
+	const height = named ? Math.min(scrollHeight, named.extent) : scrollHeight;
 	return {
-		long: clientHeight > 0 && scrollHeight > clientHeight * minScreens,
+		long: clientHeight > 0 && height > clientHeight * minScreens,
 		atTop: scrollTop <= EDGE_SLOP,
 		atBottom: scrollTop >= bottom - EDGE_SLOP,
 	};
