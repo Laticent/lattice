@@ -641,12 +641,22 @@ export function rotate(snap, args = []) {
  * a reading of the session's briefs, so it comes only from `snap.facts`; unread, it fails.
  * A fact given in `snap.facts` wins over a derived one.
  */
+/**
+ * Whether `child` is the successor a rotated worker handed a PR to: the parent carries `handed:N` and the
+ * child holds `pr:N` (relay.md §Session rotation, step 2). That one live child does not keep the parent
+ * (fleet.md §Desks, Auto-archive check 6).
+ */
+function isSuccessor(parent, child) {
+  const handed = (parent.tags || []).filter((t) => /^handed:\d+$/.test(t)).map((t) => Number(t.slice(7)));
+  return handed.some((n) => tagsOf(child).prs.includes(n));
+}
+
 export function deriveFacts(snap, s) {
   const prs = tagsOf(s).prs;
   const known = prs.every((n) => snap.prs?.[n]?.state);
   const derived = {
     prsDone: known ? prs.every((n) => ['merged', 'closed'].includes(snap.prs[n].state)) : undefined,
-    liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id).length,
+    liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id && !isSuccessor(s, c)).length,
     // A held baton is the baton's own verdict (tools/relay-core.js), never the living comment's text alone.
     batonsHeld: known && prs.every((n) => snap.prs[n].state !== 'open' || snap.prs[n].holder)
       ? prs.filter((n) => {
