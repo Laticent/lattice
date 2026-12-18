@@ -28,7 +28,7 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 |---|---|
 | a branch's work is complete, verified, pushed | **open the PR** from the template: one PR per line of work, one commit per item (`workflow/branches.md` §Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase only on a real conflict (#16). A doubtful check: `engineering/gotchas/ci.md` first |
-| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
+| before the code, then green | **proof plan first** (claim, surface, ceiling; low-effort `checker` review; my steps for devices), then one `checker` reviews and grades; raise loop (≤2) only for plan misses (`workflow/pre-merge-card.md` §Proof plan first) |
 | green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
 | a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
 | merge confirmed, `main` synced | **📋 standup + 🎯 brief** on the PR, then `npm run self-check` and archive or rotate yourself (`workflow/post-merge.md`) |

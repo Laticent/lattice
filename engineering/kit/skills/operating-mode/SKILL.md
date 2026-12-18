@@ -32,7 +32,8 @@ the human approved **is** a reason to ask again, with the comparison.
 |---|---|
 | Work on a branch is complete and verified | Push, and open the PR from the template |
 | A PR is open | Drive CI to green; fix the cause of every red |
-| Green but the card is below the top level | Run the raise loop (`pre-merge-card`) |
+| Before the code | Write the proof plan; a checker at low effort reviews it (`pre-merge-card`) |
+| Green, before the first grade | One checker reviews the code, then grades; the raise loop only for a gap the plan missed (`pre-merge-card`) |
 | Green and graded | Post the card on the PR and ask "merge or hold" once |
 | A decision is open | Post a decision card (`decision-card`) and keep working on what it does not block |
 | A blocker you did not cause | Report it once in one line, to whoever owns it |

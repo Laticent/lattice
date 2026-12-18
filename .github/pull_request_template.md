@@ -14,6 +14,21 @@ Delete a section only if it genuinely doesn't apply. Be honest about what was
 NOT verified. A small before → after table helps when several things shifted.
 -->
 
+## Proof plan
+
+<!-- REQUIRED: written BEFORE the code (engineering/workflow/pre-merge-card.md §Proof plan first).
+     One row per claim. Surface: unit, browser, live, review, macOS, Windows, iPhone, iPad,
+     Android phone, Android tablet, post-merge or person (comma-separated for several).
+     Ceiling: the highest level the session reaches alone (VERY HIGH, HIGH, MEDIUM, LOW).
+     A device, person or post-merge claim gets the owner's steps on the first 🚦 card.
+     `npm run card` reads this table and refuses a card that skips a claim. -->
+
+| # | Claim | Surface | Ceiling |
+|---|---|---|---|
+| 1 |  |  |  |
+
+Plan reviewed by: <replace: "checker", then its agent id>
+
 ## Problem / Why
 
 <!-- What's broken or missing, and why it matters. -->

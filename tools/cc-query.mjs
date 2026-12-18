@@ -33,8 +33,8 @@ import path from 'node:path';
  */
 import { fileURLToPath } from 'node:url';
 import { pushedAtOf } from './arm-batch.mjs';
-import { newestCardOf } from './cabina/core/card-read.mjs';
-import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
+import { isCardFor, newestCardOf } from './cabina/core/card-read.mjs';
+import { answer, armedAt, boot, cardHistory, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
@@ -87,6 +87,9 @@ const loginOf = (reader) => {
   return logins.get(reader);
 };
 
+/** The 🚦 card bodies for #n in posting order; the living relay comment quotes a heading and is not one. */
+const cardBodies = (comments, n) => (comments || []).map((c) => String(c.body || '')).filter((b) => !b.startsWith(MARKER) && isCardFor(b, n));
+
 /** One PR's facts in the snapshot's `prs` shape, from GitHub. */
 async function prFacts(reader, repo, n) {
   const p = await reader.get(`repos/${repo}/pulls/${n}`);
@@ -122,6 +125,8 @@ async function prFacts(reader, repo, n) {
     // The newest `ci` run on the head starts when the head is pushed: the closest free reading of "last push".
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
+    // Every 🚦 card in posting order, summed up: first level, rounds, misses (/confidence).
+    history: cardHistory(cardBodies(comments, n)),
     living: living ? { body: living.body, at: living.updated_at } : null,
     plan: plan ? { body: plan.body, at: plan.updated_at } : null,
     decision: decision ? { body: decision.body, at: decision.updated_at } : null,
@@ -190,6 +195,29 @@ function withAsked(snap, o) {
   for (const [n, f] of Object.entries(snap.prs || {})) {
     const level = readCard(f.card?.body, f.head)?.level;
     if (f.state === 'open' && level && filterAsked([{ number: Number(n), head: f.head, level }], ledger).skipped.length) f.asked = true;
+  }
+}
+
+/** The GitHub reads only one word needs: /oracle's overlap and merged files, /confidence's merged history. */
+async function withWordFacts(snap, o, reader) {
+  const word = resolveWord(o.words.join(' ').split(/\s+/)[0] || '');
+  if (word === 'oracle') await withOracle(snap, o, reader);
+  if (word === 'confidence') await withMergedHistory(snap, o, reader);
+}
+
+/**
+ * /confidence's tally reaches past the open PRs: the card history of each PR merged in the last two
+ * days (workflow/pre-merge-card.md §Proof plan first). One comments read per merged PR; unread, the
+ * tally covers the open PRs alone and says so.
+ */
+async function withMergedHistory(snap, o, reader) {
+  const since = Date.parse(snap.now) - 2 * 24 * 3600e3;
+  try {
+    const closed = await reader.get(`repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`);
+    const merged = (closed || []).filter((p) => p.merged_at && Date.parse(p.merged_at) >= since);
+    snap.mergedHistory = await pool(merged, CONCURRENCY, async (p) => cardHistory(cardBodies(await reader.pages(`repos/${o.repo}/issues/${p.number}/comments`), p.number)));
+  } catch {
+    snap.mergedHistory = null;
   }
 }
 
@@ -302,7 +330,7 @@ async function main() {
   }
   withAsked(snap, o);
   withSamples(snap, o);
-  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
+  if (o.github) await withWordFacts(snap, o, reader);
   // cc:boot's ROLE line: which live session holds the command-center tag, and whether it is this one.
   if (o.boot && !snap.me) snap.me = sessionId(process.env);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).

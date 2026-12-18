@@ -103,7 +103,7 @@
     {
       "file": "pre-merge-card.md",
       "title": "Workflow — the pre-merge card",
-      "when": "Green PR: the 🚦 card, its grade and the raise loop",
+      "when": "Before the code: the proof plan. Green PR: the 🚦 card, its grade and the raise loop",
       "sections": [
         "🚦 Pre-merge card — the evidence, before I decide"
       ]
