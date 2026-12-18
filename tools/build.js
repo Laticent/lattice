@@ -362,7 +362,7 @@ const STEPS = [
   { label: 'conformance checklist (dist/engineering/conformance.md)', script: 'build-conformance.js', uncommitted: true, validates: true },
   // The standing contracts index, from engineering/requirements/requirements.yml: each non-functional
   // requirement and the decision note that set it (issue #4109, option B). --check builds it in memory
-  // and fails on a cited note that does not exist.
+  // and fails on a contract that names no decision note or HARD RULE, or cites one that does not exist.
   { label: 'contracts index (dist/engineering/contracts.md)', script: 'build-contracts.js', uncommitted: true, validates: true },
   // Last — it indexes the finished dist/ folder, so every other artifact
   // must already be (re)written before it runs.
