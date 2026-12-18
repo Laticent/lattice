@@ -12,6 +12,7 @@
  *   npm run card -- --base main card.yml   # pre-merge: diff the GROWTH section against another ref
  *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out (never the FENCE)
  *   npm run card -- --check card.yml  # validate only
+ *   npm run card -- --body pr.md card.yml  # pre-merge: read the PR body (its proof plan) from a file, not GitHub
  *   npm run card -- --table fleet.yml # fleet board as one markdown table
  *   cat card.yml | npm run card -- -  # read YAML from stdin
  *   npm run card -- --living 3427 card.yml   # create or edit PR #3427's living record from a card
@@ -49,6 +50,7 @@ function usage(message) {
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const noGrowth = args.includes('--no-growth');
+let bodyFile = null;
 const table = args.includes('--table');
 let growthBase = 'origin/main';
 let livingPr = null;
@@ -59,6 +61,11 @@ for (let i = 0; i < args.length; i++) {
   if (a === '--living') {
     livingPr = Number(args[++i]);
     if (!Number.isInteger(livingPr) || livingPr <= 0) usage('--living needs a pull request number, e.g. --living 3427');
+    continue;
+  }
+  if (a === '--body') {
+    bodyFile = args[++i];
+    if (!bodyFile || bodyFile.startsWith('--')) usage('--body needs a file holding the PR body, e.g. --body pr-body.md');
     continue;
   }
   if (a === '--base' || a.startsWith('--base=')) {
@@ -183,6 +190,37 @@ if (card && card.card === 'pre-merge') {
     }
     console.error(`card: --check: ${why}; the fence was not checked`);
   }
+}
+
+// The proof plan comes from the PR body (tools/lib/proof-plan.js; workflow/pre-merge-card.md §Proof plan
+// first): written before the code, it says what each claim must be proven on, and the card's `plan:` rows
+// answer it claim by claim. `--body <file>` reads the body from a file instead of GitHub.
+if (card && Object.hasOwn(card, 'proof_plan')) {
+  console.error('card: not valid, fix these and run again:');
+  console.error('  - proof_plan: is read from the PR body by npm run card; remove it from the YAML');
+  process.exit(1);
+}
+if (card?.card === 'pre-merge' && Number.isInteger(card.pr)) {
+  const pp = require('./lib/proof-plan');
+  let pr;
+  if (bodyFile) {
+    try {
+      pr = { body: fs.readFileSync(bodyFile, 'utf8') };
+    } catch (err) {
+      usage(`cannot read ${bodyFile}: ${err.message}`);
+    }
+  } else {
+    pr = pp.readPrBody(loadProject().repo, card.pr);
+  }
+  // Like the fence: only --check may go on without it, and it says the plan was not checked.
+  if (pr.error && !check) {
+    console.error(`card: could not read PR #${card.pr}'s body from GitHub (${pr.error}); pass --body <file>`);
+    process.exit(1);
+  }
+  const plan = pr.error ? null : pp.parsePlan(pr.body);
+  if (pr.error) console.error(`card: --check: could not read PR #${card.pr}'s body (${pr.error}); the proof plan was not checked (pass --body <file>)`);
+  else if (plan || pp.planRequired(pr.createdAt)) card.proof_plan = plan;
+  else console.error(`card: warning: PR #${card.pr} was opened before ${pp.PLAN_REQUIRED_FROM.slice(0, 10)} and has no proof plan; the plan was not checked`);
 }
 
 // The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).

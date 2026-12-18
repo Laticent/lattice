@@ -38,16 +38,27 @@ so great tests plus one unverified load-bearing claim is `medium`, not "high wit
 **Grade the change, not the effort.** The drift to watch is everything becoming `high` because the
 session felt thorough.
 
-## A checker grades, never the maker
+## Proof plan first: set the bar before the build
 
-Spawn one `checker` in card-grader mode. Give it the diff, the evidence plan and the artifacts, never
-your own grade. Put its level, `limited by` and `raise it` on the card unchanged, and record which
+Before the code, write a proof plan in the PR body: one row per claim, the surface that must prove it
+(unit, real browser, a real service, a review, a real device, after merge, a person), and the highest
+level the session can reach alone. One checker at low effort reviews it. A claim only a device or a
+person can prove gets the human's exact steps on the first card: open what, tap what, what they should
+see, how to reply. No raise round aims at a ceiling the session cannot cross. Measured on one fleet:
+when the bar was set after the build, 30 of 48 PRs spent 64 raise rounds, most on gaps a plan would
+have named on day one.
+
+## A checker reviews the code, then grades, never the maker
+
+Spawn one `checker`. It reviews the code first; fix what it finds; then the same checker grades. Give
+it the diff, the proof plan, the evidence plan and the artifacts, never your own grade. Put its level, `limited by` and `raise it` on the card unchanged, and record which
 agent run graded it (its id or transcript link), not just a name. Grading the card does not count as
 the code review: the review tier is its own axis.
 
-## The raise loop: the agent raises, not the human
+## The raise loop: for what the plan did not foresee
 
-Below `very high`, before asking:
+The agent raises, not the human. Run it only when the first grade falls below the plan's ceiling for
+a reason the plan missed, and add that gap to the plan:
 
 1. Plan the surfaces from the diff (`verify-claims`) and drive every one you can reach.
 2. Get the grade.
@@ -117,7 +128,8 @@ below, indented 4, no line wider than 38 columns. `scripts/card-format.mjs` writ
 `node <plugin>/scripts/card.mjs card.json` renders and validates this from a JSON file of the facts
 (`pr`, `title`, `head`, `confidence`, `limited_by`, `graded_by`, `raise_it`, `raised`, `ceiling`, `verified`,
 `tested_by`, `unverified`, `left_behind`, `fence_ask`). It refuses a missing head, an invented level, a self-grade, a
-grader that is a bare name, `raised: none` below `very high`, more than two rounds, a ceiling on a
+grader that is a bare name, `raised: none` below `very high` (unless the ceiling is a human's or a
+device's), more than two rounds, a ceiling on a
 `very high` card, and a protected path touched without an approval line.
 
 ## Calibration

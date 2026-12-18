@@ -317,7 +317,7 @@ export function ceilingReason(body) {
  * A real device, by class, with an optional model of numbers and model words. An allowlist, so
  * emulation, a headless browser, a sandbox or a session never reads as a device (rule #23).
  */
-const DEVICE = /^device: (?:iPhone|iPad|Android phone|Android tablet|Apple TV|projector)(?: (?:\d{1,4}|Pro|Max|Plus|mini|Air|Ultra|SE|Pixel|Galaxy)){0,3}$/;
+export const DEVICE = /^device: (?:iPhone|iPad|Android phone|Android tablet|Apple TV|projector)(?: (?:\d{1,4}|Pro|Max|Plus|mini|Air|Ultra|SE|Pixel|Galaxy)){0,3}$/;
 
 export function reasons(f, { allowHigh = false } = {}) {
   const out = [];
