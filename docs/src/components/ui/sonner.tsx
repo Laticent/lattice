@@ -106,12 +106,18 @@ function useTyping(active: boolean): boolean {
   const [typing, setTyping] = React.useState(false)
   React.useEffect(() => {
     if (!active) return setTyping(false)
-    // `focusout` fires before focus lands elsewhere, so read on the next task, when `activeElement` is settled.
-    const read = () => setTimeout(() => setTyping(editing(document.activeElement)))
+    // `focusout` fires before focus lands elsewhere, so read on the next task, when `activeElement` is settled. The
+    // pending read is cleared on cleanup: one that landed after a width change would turn the reading back on.
+    let pending = 0
+    const read = () => {
+      clearTimeout(pending)
+      pending = window.setTimeout(() => setTyping(editing(document.activeElement)))
+    }
     read()
     document.addEventListener("focusin", read)
     document.addEventListener("focusout", read)
     return () => {
+      clearTimeout(pending)
       document.removeEventListener("focusin", read)
       document.removeEventListener("focusout", read)
     }
