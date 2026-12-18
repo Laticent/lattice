@@ -57,6 +57,29 @@ notice.
    shows the text it was merged from. If the person typed since, the shell saves at once, and the merge comes back
    with their typing folded in.
 
+### Which deck a tab has open is the tab's own (2026-12-18)
+
+Item 5 needs each tab to know its own open deck. `heardDeck` read it from `lattice-studio-active`, a localStorage key
+every tab shares and the last tab to switch decks writes. So a switch in one tab made the deck still open in the others
+look closed to their vaults: they skipped the live merge and kept no merge base, and the next save from an editor that
+never saw the other tab's edit replaced the deck and erased that edit. Shown on the built Studio: tabs A and B on deck
+O, tab C switches to deck S, B saves a line, A never shows it, A types, and deck O holds only A's text (3 of 3).
+
+The key now carries one meaning, "the deck last used in any tab", which only decides what a NEW tab opens and which
+deck the boot cache holds. Each tab keeps its own deck in sessionStorage (`lattice-studio-tab-deck`, written by
+`saveActiveDeck` with the shared key), which survives a reload of that tab and never reaches another; `openDeckId()`
+reads it, falling back to the deck last used only before the tab has recorded its own. Every reader, by meaning:
+
+| Meaning | Readers |
+|---|---|
+| this tab's open deck | `heardDeck` (live merge and merge base); the shell's caret save on leaving; the voice panel's deck language |
+| boot: this tab's deck, else the deck last used | `loadBootDeck`, `loadBootSlide`, `loadBootCaret`; `studio.astro`'s caption and ratio seeds; `paintSavedSlide` |
+| the deck last used in any tab | the boot cache (`writeBootCache` callers); the newcomer bake check; storage stats; delete and clear-all, which clear this tab's copy too |
+
+`docs/e2e/open-deck-per-tab.spec.ts` holds it on Chromium, WebKit and Gecko: the three-tab loss (red on the old build),
+a control with no switch, a switch in tab B leaving tab A's typing in A's deck, a new tab opening the deck last used, and
+a reload keeping its own deck after another tab switched (red on the old build).
+
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
 Before `decksReady()` has read the vault, a vault deck the boot cache does not cover reads as null. **`saveSource`

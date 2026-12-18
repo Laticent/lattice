@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { writeFrontMatterLine } from '../../lib/front-matter';
 import { DECKS, deckSource } from './decks';
 import { addComment, listComments } from './slide-comments';
@@ -50,7 +50,10 @@ import {
 	truncateCodePoints,
 } from './studio-store';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+	localStorage.clear();
+	sessionStorage.clear();
+});
 
 describe('studio-store — deck index', () => {
 	it('seeds the list from the built-in decks on first run', () => {
@@ -1001,6 +1004,77 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const d = createDeck('Working deck');
 		saveActiveDeck(d.id, 1);
 		expect(loadBootDeck().id).toBe(d.id);
+	});
+
+	// EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` is the deck last used in ANY tab; this tab's own deck lives
+	// in sessionStorage. Another tab is modeled by writing the shared key directly. Each case loads the store afresh:
+	// the deck a page booted on and a refused sessionStorage are per page, so they must not leak between cases.
+	const freshStore = async () => {
+		vi.resetModules();
+		return import('./studio-store');
+	};
+
+	it('another tab moving the shared key does not change which deck this tab has open', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		const theirs = st.createDeck('Theirs');
+		st.saveActiveDeck(mine.id, 3);
+		expect(st.openDeckId()).toBe(mine.id);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 0 }));
+		expect(st.loadActiveDeck()?.deckId, 'the deck last used is the other tab’s').toBe(theirs.id);
+		expect(st.openDeckId(), 'this tab still has its own deck open').toBe(mine.id);
+		// A reload of this tab boots its own deck and slide.
+		expect(st.loadBootDeck().id).toBe(mine.id);
+		expect(st.loadBootSlide()).toBe(3);
+	});
+
+	it('a new tab boots the deck last used, and keeps it as its own until it records one, whatever another tab does', async () => {
+		const st = await freshStore();
+		const first = st.createDeck('First');
+		const later = st.createDeck('Later');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: first.id, slideIndex: 1 }));
+		expect(st.loadBootDeck().id).toBe(first.id);
+		expect(st.loadBootSlide()).toBe(1);
+		// Before this tab records its own deck, another tab switches: this tab still has the deck it booted on.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: later.id, slideIndex: 0 }));
+		expect(st.openDeckId()).toBe(first.id);
+	});
+
+	it("this tab's deck, deleted, boots the deck last used instead, and clearing every deck forgets both", async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		const theirs = st.createDeck('Theirs');
+		st.saveActiveDeck(theirs.id, 0);
+		st.saveActiveDeck(mine.id, 1);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 2 }));
+		st.deleteDeck(mine.id);
+		expect(st.loadTabDeck()).toBeNull();
+		expect(st.loadBootDeck().id).toBe(theirs.id);
+		expect(st.loadBootSlide()).toBe(2);
+		st.saveActiveDeck(theirs.id, 0);
+		st.clearAllDecks();
+		expect(st.loadTabDeck()).toBeNull();
+		expect(st.loadActiveDeck()).toBeNull();
+	});
+
+	it('once sessionStorage refuses a write, this tab reads its deck from memory, never a stale stored one', async () => {
+		const st = await freshStore();
+		const old = st.createDeck('Old');
+		const next = st.createDeck('Next');
+		st.saveActiveDeck(old.id, 0);
+		const set = Storage.prototype.setItem;
+		const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+			if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError');
+			return set.call(this, k, v);
+		});
+		try {
+			st.saveActiveDeck(next.id, 0);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(sessionStorage.getItem('lattice-studio-tab-deck'), 'the stale record is gone').toBeNull();
+		expect(st.openDeckId()).toBe(next.id);
+		expect(st.loadTabDeck()?.deckId).toBe(next.id);
 	});
 
 	it('loadBootCaret gives back the caret line and column saved with the boot deck', () => {

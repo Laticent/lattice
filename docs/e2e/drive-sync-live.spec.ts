@@ -58,7 +58,10 @@ async function pair(devices: { a: import('@playwright/test').BrowserContext; b: 
 	await closeLibrary(a);
 	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
 	const b = await secondDevice(devices);
-	await b.evaluate((id) => localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 })), ID);
+	await b.evaluate((id) => {
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+		sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
+	}, ID);
 	await b.reload();
 	await waitForStudioPaint(b);
 	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
