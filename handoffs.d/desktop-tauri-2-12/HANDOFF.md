@@ -11,7 +11,7 @@ tags:
   - origin:desk-security
 line: desktop-tauri-2-12
 state: working
-updated: 2026-12-18T05:04:15Z
+updated: 2026-12-18T05:25:54Z
 budget: 1 agent run (Opus)
 goal: the desktop app on Tauri 2.12, zip 9 (alerts
 waits_on: PR A, the desktop CI job (#4295)
