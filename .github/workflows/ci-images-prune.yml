@@ -1,0 +1,113 @@
+name: CI images prune
+
+# KEEPS LATICENT/CI-IMAGES SMALL (command center brief, 2026-12-18). golden-diff (ci.yml) pushes every
+# PR's before/after montages to `pr-<N>/<sha>/` in the public Laticent/ci-images repository, so a PR
+# comment can show them inline. They lived on this repository's `ci-drift-images` branch until 2026-12:
+# 425 PR folders there made every lattice clone carry about 5 GB.
+#
+# Weekly, this drops the folder of every PR that is no longer open (tools/ci-images-prune.mjs), then
+# squashes what is left into ONE new root commit and lease-pushes it over `main`, so the old images go
+# unreachable instead of piling up in history. A merged or closed PR's comment loses its inline images
+# then; the `golden-diff-changes` artifact keeps the full set for the artifact retention period.
+#
+# The push uses the kit-repos App's token, scoped to ci-images (the same App publish-kits.yml uses for
+# Laticent/kits and Laticent/skills). Reading this repository's open PRs uses the workflow's own token.
+# The lease (`--force-with-lease=main:<the tip it cloned>`) refuses the push if golden-diff pushed in
+# between; the job then starts again from a fresh clone, so no PR's new images are lost.
+# Contract: engineering/workflow/automation.md §CI images.
+
+on:
+  schedule:
+    # Sundays 04:23 UTC, a non-round minute like every other cron here.
+    - cron: '23 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would be dropped; push nothing
+        type: boolean
+        default: false
+  # TEMPORARY proof trigger: runs the real prune from this PR branch before merge. Removed before the card.
+  push:
+    branches: [claude/ci-images]
+
+permissions:
+  contents: read
+  pull-requests: read # the open-PR list
+
+concurrency:
+  group: ci-images-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check for the ci-images App
+        id: app
+        env:
+          APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
+          HAS_KEY: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/workflow/automation.md §CI images)"
+            exit 1
+          fi
+      - name: Token for Laticent/ci-images
+        id: token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.KIT_REPOS_APP_ID }}
+          private-key: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ci-images
+      - name: Drop closed PRs' folders, squash, lease-push
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_READ_TOKEN: ${{ github.token }}
+          IMAGES_REPO: ${{ github.repository_owner }}/ci-images
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${IMAGES_REPO}.git"
+          for i in 1 2 3; do
+            work="$(mktemp -d)"
+            # Depth 2: enough to tell a single root commit from a history worth squashing.
+            git clone -q --depth 2 "$REMOTE" "$work"
+            if ! OLD="$(git -C "$work" rev-parse -q --verify HEAD)"; then
+              echo "${IMAGES_REPO} is empty: nothing to prune."
+              exit 0
+            fi
+            # Clone first, then read the open PRs: every folder in the clone belongs to a PR that
+            # existed before the list was read.
+            node tools/ci-images-prune.mjs --dir "$work" --repo "$GITHUB_REPOSITORY" $DRY
+            if [ -n "$DRY" ]; then exit 0; fi
+            cd "$work"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -A
+            if git diff --cached --quiet && ! git rev-parse -q --verify HEAD^ >/dev/null; then
+              echo "Nothing dropped and already one commit: no push."
+              exit 0
+            fi
+            folders="$(find . -mindepth 1 -maxdepth 1 -type d ! -name .git | wc -l)"
+            git checkout -q --orphan squashed
+            git commit -q --allow-empty -m "ci-images: weekly squash, ${folders} PR folders kept (${GITHUB_REPOSITORY} run ${GITHUB_RUN_ID})"
+            if git push -q --force-with-lease=main:"$OLD" origin HEAD:main; then
+              echo "squashed ${IMAGES_REPO} main to $(git rev-parse --short HEAD), ${folders} folders"
+              exit 0
+            fi
+            echo "main moved since the clone (a golden-diff push): starting again from a fresh clone"
+            cd "$GITHUB_WORKSPACE"
+            sleep $((i * 5))
+          done
+          echo "::error::main kept moving; nothing pushed after 3 tries"
+          exit 1

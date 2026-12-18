@@ -76,8 +76,8 @@ const WF_DIR = path.join(__dirname, '..', '..', '..', '.github', 'workflows');
  */
 const SEPARATE_WORKTREE = {
   'ci.yml::golden-diff':
-    'clones the ci-drift-images branch into a mktemp dir and pushes from there; it also uses ' +
-    'GITHUB_TOKEN on purpose — an artifacts branch wants no CI run',
+    'clones Laticent/ci-images into a mktemp dir and pushes from there, with the kit-repos App ' +
+    'token scoped to that repository; an image store wants no CI run',
   'publish-kits.yml::publish':
     'builds the orphan dist-kits branch in its own directory via git init + git remote add, ' +
     'and publishes to a branch with no PR and no required check',
