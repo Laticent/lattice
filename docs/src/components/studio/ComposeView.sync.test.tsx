@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
@@ -434,9 +434,9 @@ describe('applyHistory — a Filo undo lands now, focused or not', () => {
 		expect(onChange.mock.calls[0][0]).toContain('body two, before!');
 	});
 
-	// Found by the slice-4 checker: an outside change parked while Compose had focus, then undone by
-	// ⌘Z, came back on blur and the next keystroke would have re-recorded it.
-	it('an outside change parked while focused, then undone, does not land on blur', () => {
+	// Found by the slice-4 checker: an outside change, then undone by ⌘Z, came back later and the next keystroke would have
+	// re-recorded it. The change now lands at once (#4264); the undo still takes it back for good.
+	it('an outside change that lands while focused, then undone, stays undone', () => {
 		const onChange = vi.fn();
 		const ref = React.createRef<ComposeHandle>();
 		const { rerender } = render(<ComposeView ref={ref} source={DECK} onChange={onChange} />);
@@ -445,11 +445,12 @@ describe('applyHistory — a Filo undo lands now, focused or not', () => {
 		moveCaretInto(view, 1);
 		const outside = DECK.replace('body two', 'body two AI');
 		rerender(<ComposeView ref={ref} source={outside} onChange={onChange} />);
-		expect(view.state.doc.child(1).textContent, 'witness: the outside change is parked while focused').not.toContain('AI');
+		expect(view.state.doc.child(1).textContent, 'witness: the outside change lands while focused').toContain('AI');
 		ref.current?.applyHistory(DECK);
 		rerender(<ComposeView ref={ref} source={DECK} onChange={onChange} />);
 		view.dom.dispatchEvent(new FocusEvent('blur'));
 		expect(view.state.doc.child(1).textContent).not.toContain('AI');
+		expect(onChange).not.toHaveBeenCalled();
 	});
 });
 
@@ -537,10 +538,10 @@ describe('ComposeView — keeps the author on their slide', () => {
 });
 
 // THE EMPTY FLAG FOLLOWS THE EDITOR'S TEXT, not the `source` prop (engineering/decisions/2026-11-17-compose-empty-deck.md;
-// the checker on #3273). An outside change that arrives while the author is in the editor is parked; until it lands, the
-// editor still shows the empty line, so the shell's start grid must stay, and it must go when the change lands.
-describe('ComposeView: the empty state while an outside change waits', () => {
-	it('stays blank while the change is parked, and reports the change when it lands', async () => {
+// the checker on #3273). An outside change lands at once, even while the author is in the editor (#4264), so the flag must
+// go in the same commit: the shell's start grid never sits over text.
+describe('ComposeView: the empty state when an outside change lands', () => {
+	it('reports the change as soon as it lands, focused or not', async () => {
 		const seen: { blank: boolean }[] = [];
 		const onEmpty = (e: { blank: boolean }) => seen.push(e);
 		const v = render(<ComposeView source="" onChange={() => {}} emptyStart onEmpty={onEmpty} />);
@@ -550,72 +551,187 @@ describe('ComposeView: the empty state while an outside change waits', () => {
 		expect(liveView?.hasFocus()).toBe(true);
 		v.rerender(<ComposeView source={'## Hello\n\nA line.'} onChange={() => {}} emptyStart onEmpty={onEmpty} />);
 		await Promise.resolve();
-		// Parked: the editor still shows the empty line, and the flag says so.
-		expect(v.container.querySelector('h2')).toBeNull();
-		expect(seen.at(-1)?.blank).toBe(true);
-		pm.blur();
-		await Promise.resolve();
-		await Promise.resolve();
 		expect(v.container.querySelector('h2')?.textContent).toBe('Hello');
 		expect(seen.at(-1)?.blank).toBe(false);
 	});
 });
 
-// An outside change waits while the person types in Compose (D2). But a hidden tab, or a window in the background, keeps
-// its focused element, so the wait never ended there: another tab's edit sat in the deck text while Compose showed the
-// old one until a blur that never came (the owner's iPhone, #4257). Only a person at this tab can be mid-type.
-describe('ComposeView: another tab’s edit while this tab is away', () => {
-	const BASE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one';
-	const CHANGED = '<!-- @meta{layout=content} -->\n\n# One changed\n\nbody one';
+// EVERY VIEW IS LIVE (#4264). An outside change (another tab's edit, an actor's in this one) used to wait while the person
+// typed in Compose, until a blur (D2). A hidden tab, or a window in the background, keeps its focused element, so the wait
+// never ended there (the owner's iPhone, #4257). It now lands at once, in place, with the author's caret and selection kept.
+describe('ComposeView: an outside change lands at once, caret kept', () => {
+	const BASE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n---\n\n## Two\n\nthe second slide, where the author types';
 	const at = (state: { visible: boolean; focused: boolean }) => {
 		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state.visible ? 'visible' : 'hidden');
 		vi.spyOn(document, 'hasFocus').mockReturnValue(state.focused);
 	};
 	afterEach(() => vi.restoreAllMocks());
+	/** Put the caret (or a selection) on `word` in the slide at `index`, `from` characters into it. */
+	const caretOn = (view: EditorView, word: string, from = 0, length = 0) => {
+		let pos = -1;
+		view.state.doc.descendants((n, p) => {
+			if (pos < 0 && n.isText && n.text?.includes(word)) pos = p + (n.text?.indexOf(word) ?? 0) + from;
+		});
+		if (pos < 0) throw new Error(`no ${word}`);
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos, pos + length)));
+	};
+	const around = (view: EditorView) => {
+		const { from, to } = view.state.selection;
+		return { before: view.state.doc.textBetween(Math.max(0, from - 6), from), chosen: view.state.doc.textBetween(from, to) };
+	};
 
-	it('waits while the person is at the tab with the caret in Compose (the control)', () => {
+	for (const where of [
+		{ name: 'while the person is at the tab with the caret in Compose', visible: true, focused: true },
+		{ name: 'while the tab is hidden, though the editor keeps its focus', visible: false, focused: false },
+		{ name: 'while the window is in the background', visible: true, focused: false },
+	])
+		it(`lands at once ${where.name}`, () => {
+			at(where);
+			const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+			theView().dom.focus();
+			expect(theView().hasFocus()).toBe(true);
+			v.rerender(<ComposeView source={BASE.replace('# One', '# One changed')} onChange={() => {}} />);
+			expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
+		});
+
+	it('a change in another slide leaves the caret and the selection exactly where they were, and emits nothing', () => {
+		at({ visible: true, focused: true });
+		const onChange = vi.fn();
+		const v = render(<ComposeView source={BASE} onChange={onChange} />);
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, 'where the author', 0, 5);
+		expect(around(view).chosen).toBe('where');
+		v.rerender(<ComposeView source={BASE.replace('body one', 'body one, and a much longer line another tab wrote')} onChange={onChange} />);
+		expect(v.container.textContent).toContain('another tab wrote');
+		expect(around(view), 'the selection moved with its words').toEqual({ before: 'lide, ', chosen: 'where' });
+		expect(onChange, 'an outside change is not the author\u2019s edit').not.toHaveBeenCalled();
+		// The author's next key lands where they were, and goes out with the other tab's words.
+		view.dispatch(view.state.tr.insertText('X'));
+		expect(onChange.mock.calls.at(-1)?.[0]).toContain('slide, X the author types');
+		expect(onChange.mock.calls.at(-1)?.[0]).toContain('another tab wrote');
+	});
+
+	it('a change earlier in the caret\u2019s own line moves the caret with its words', () => {
 		at({ visible: true, focused: true });
 		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		theView().dom.focus();
-		expect(theView().hasFocus()).toBe(true);
-		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
-		expect(v.container.querySelector('h1')?.textContent).toBe('One');
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, 'author types', 'author'.length);
+		expect(around(view).before).toBe('author');
+		v.rerender(<ComposeView source={BASE.replace('the second slide', 'the much improved second slide')} onChange={() => {}} />);
+		expect(view.state.doc.textContent).toContain('much improved');
+		expect(around(view).before).toBe('author');
 	});
 
-	it('lands at once while the tab is hidden, though the editor keeps its focus', () => {
-		at({ visible: false, focused: false });
-		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		theView().dom.focus();
-		expect(theView().hasFocus()).toBe(true);
-		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
-		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
-	});
-
-	it('lands at once while the window is in the background', () => {
-		at({ visible: true, focused: false });
-		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		theView().dom.focus();
-		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
-		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
-	});
-
-	it('a change held while the person typed lands when they leave the tab', () => {
+	it('a change later in the caret\u2019s own line leaves the caret where it is', () => {
 		at({ visible: true, focused: true });
 		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		theView().dom.focus();
-		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
-		expect(v.container.querySelector('h1')?.textContent).toBe('One');
-		at({ visible: false, focused: false });
-		document.dispatchEvent(new Event('visibilitychange'));
-		expect(v.container.querySelector('h1')?.textContent).toBe('One changed');
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, 'second slide', 'second'.length);
+		v.rerender(<ComposeView source={BASE.replace('author types', 'author types and keeps typing')} onChange={() => {}} />);
+		expect(view.state.doc.textContent).toContain('keeps typing');
+		expect(around(view).before).toBe('second');
 	});
 
-	it('a window blur that leaves the person at the tab applies nothing', () => {
+	it('a slide added above keeps the caret on its words', () => {
 		at({ visible: true, focused: true });
 		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		theView().dom.focus();
-		v.rerender(<ComposeView source={CHANGED} onChange={() => {}} />);
-		window.dispatchEvent(new Event('blur'));
-		expect(v.container.querySelector('h1')?.textContent).toBe('One');
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, 'author types', 'author'.length);
+		v.rerender(<ComposeView source={`## New\n\na slide another tab added\n\n---\n\n${BASE}`} onChange={() => {}} />);
+		expect(view.state.doc.childCount).toBe(3);
+		expect(around(view).before).toBe('author');
+		expect(view.state.selection.$from.index(0)).toBe(2);
 	});
+});
+
+// The checker's three on #4264: a change held for a note is never dropped once the note is left; a fold survives another
+// tab moving slides; and the caret follows ITS slide through a move, not the slide that now sits where it was.
+describe('ComposeView: an outside change, held or moved', () => {
+	const at = () => {
+		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+		vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+	};
+	afterEach(() => vi.restoreAllMocks());
+
+	it('a change held while a note is written lands when the note is left by Escape, and the next key keeps it', async () => {
+		at();
+		const NOTE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Two\n\nbody two';
+		const OUT = NOTE.replace('# Two', '# Two from tab B');
+		const onChange = vi.fn();
+		const v = render(<ComposeView source={NOTE} onChange={onChange} />);
+		(v.container.querySelector('.cs-comment') as HTMLElement).click();
+		await Promise.resolve();
+		const field = v.container.querySelector('.cs-comment-field') as HTMLTextAreaElement;
+		field.focus();
+		v.rerender(<ComposeView source={OUT} onChange={onChange} />);
+		expect(theView().state.doc.textContent, 'held while the note is written').not.toContain('from tab B');
+		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await Promise.resolve();
+		await Promise.resolve();
+		const view = theView();
+		expect(view.state.doc.textContent, 'landed once the note was left').toContain('from tab B');
+		view.dispatch(view.state.tr.insertText('X'));
+		expect(onChange.mock.calls.at(-1)?.[0]).toContain('# Two from tab B');
+	});
+
+	it('a note written while a change is held goes out with that change, not over it', async () => {
+		at();
+		const NOTE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Two\n\nbody two';
+		const OUT = NOTE.replace('# Two', '# Two from tab B');
+		const onChange = vi.fn();
+		const v = render(<ComposeView source={NOTE} onChange={onChange} />);
+		(v.container.querySelector('.cs-comment') as HTMLElement).click();
+		await Promise.resolve();
+		const field = v.container.querySelector('.cs-comment-field') as HTMLTextAreaElement;
+		field.focus();
+		v.rerender(<ComposeView source={OUT} onChange={onChange} />);
+		fireEvent.change(field, { target: { value: 'a rewritten note.' } });
+		field.blur();
+		await Promise.resolve();
+		await Promise.resolve();
+		const sent = onChange.mock.calls.at(-1)?.[0] as string;
+		expect(sent).toContain('a rewritten note.');
+		expect(sent, 'the other tab’s words were dropped').toContain('# Two from tab B');
+	});
+
+	const THREE = ['## Alpha\n\nalpha body', '## Bravo\n\nwhere the author types', '## Charlie\n\ncharlie body'];
+	const deck = (order: string[]) => order.join('\n\n---\n\n');
+
+	it('a fold stays on its slide when another tab moves it', () => {
+		at();
+		const v = render(<ComposeView source={deck(THREE)} onChange={() => {}} />);
+		const view = theView();
+		let charlie = 0;
+		for (let i = 0; i < 2; i++) charlie += view.state.doc.child(i).nodeSize;
+		view.dispatch(view.state.tr.setMeta(collapseKey, { pos: charlie }));
+		v.rerender(<ComposeView source={deck([THREE[2], THREE[0], THREE[1]])} onChange={() => {}} />);
+		const slides = [...v.container.querySelectorAll('.cs-slide')];
+		expect(slides[0]?.textContent).toContain('Charlie');
+		expect(slides[0]?.classList.contains('cs-collapsed'), 'the fold was lost in the move').toBe(true);
+		expect(slides.filter((s) => s.classList.contains('cs-collapsed'))).toHaveLength(1);
+	});
+
+	for (const [name, order] of [
+		['moved to the end', [THREE[0], THREE[2], THREE[1]]],
+		['moved to the front', [THREE[1], THREE[0], THREE[2]]],
+	] as const)
+		it(`the caret stays in its own slide when another tab moves that slide (${name})`, () => {
+			at();
+			const v = render(<ComposeView source={deck(THREE)} onChange={() => {}} />);
+			const view = theView();
+			view.dom.focus();
+			let pos = -1;
+			view.state.doc.descendants((n, p) => {
+				if (pos < 0 && n.isText && n.text?.includes('where the author')) pos = p + 'where the author'.length;
+			});
+			view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+			v.rerender(<ComposeView source={deck([...order])} onChange={() => {}} />);
+			const { $head } = view.state.selection;
+			expect($head.node(1).textContent, 'the caret landed in another slide').toContain('where the author types');
+			expect($head.parent.textContent.slice(0, $head.parentOffset)).toBe('where the author');
+		});
 });

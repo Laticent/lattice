@@ -30,17 +30,42 @@ export type MediaKind = 'image' | 'video';
 /** `'library'` — every deck — or the id of the one deck that owns the asset. */
 export type MediaScope = string;
 export const LIBRARY_SCOPE: MediaScope = 'library';
-/** Photos arrived from another device through Drive sync (media-sync.ts): a window event in the tab that syncs, and a
- *  BroadcastChannel of the same name for the others. The shelf and the deck's photo map read the rows again. */
+/** The photos changed somewhere else: they arrived from another device through Drive sync (media-sync.ts), a window event
+ *  in the tab that syncs and a BroadcastChannel of the same name for the others, or another tab of this browser saved,
+ *  edited or deleted one (`tellMediaChanged`, the channel only). The shelf and the deck's photo map read the rows again. */
 export const MEDIA_SYNCED_EVENT = 'lattice:media-synced';
-/** Call `fn` whenever photos arrive from another device, in this tab or another. Returns the way to stop. */
+/** This tab, on the media channel: a tab's own writes are already on its screen, so it does not re-read them. */
+const MEDIA_TAB = Math.random().toString(36).slice(2);
+/** Writes this close together go out as one message: an import or a restore saves photo after photo, and every message
+ *  makes each open Library read all its rows again. */
+const MEDIA_TELL_MS = 100;
+let tellTimer: ReturnType<typeof setTimeout> | null = null;
+/** Tell this browser's OTHER tabs that a photo was saved, edited or deleted here, so an open Library there shows it
+ *  (#4264, "every view is live"). One message per burst of writes; this tab's own listeners skip it. */
+export function tellMediaChanged(): void {
+	if (tellTimer) return;
+	tellTimer = setTimeout(() => {
+		tellTimer = null;
+		try {
+			const ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
+			ch.postMessage({ from: MEDIA_TAB });
+			ch.close();
+		} catch {
+			// No BroadcastChannel: the other tabs read the rows again when they come back (focus).
+		}
+	}, MEDIA_TELL_MS);
+}
+/** Call `fn` whenever the photos change elsewhere: another device, or another tab. Returns the way to stop. */
 export function onMediaSynced(fn: () => void): () => void {
 	if (typeof window === 'undefined') return () => {};
 	window.addEventListener(MEDIA_SYNCED_EVENT, fn);
 	let ch: BroadcastChannel | null = null;
 	try {
 		ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
-		ch.onmessage = fn;
+		// This tab's own writes are on its screen already (`tellMediaChanged`); Drive sync's message names no tab.
+		ch.onmessage = (e: MessageEvent) => {
+			if ((e.data as { from?: string } | null)?.from !== MEDIA_TAB) fn();
+		};
 	} catch {
 		ch = null;
 	}
@@ -194,6 +219,12 @@ function newId(): string {
  * The check and the write share one readwrite transaction.
  */
 export async function saveMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
+	const saved = await storeMedia(input, addedAt);
+	tellMediaChanged();
+	return saved;
+}
+
+async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
 	if (!isMediaName(input.name)) {
 		throw new Error(`${MEDIA_REFUSAL_PREFIX} “${input.name}” isn't a usable asset name. Use lowercase letters, digits, - and _.`);
 	}
@@ -451,6 +482,7 @@ export async function setMediaScope(id: string, scope: MediaScope): Promise<Medi
 			out = next;
 		};
 	});
+	if (out) tellMediaChanged();
 	return out && hydrate(out);
 }
 
@@ -469,7 +501,7 @@ export async function setMediaCaption(id: string, caption: string): Promise<Medi
 		const get = store.get(id);
 		get.onsuccess = () => {
 			const row = get.result as MediaRow | undefined;
-			if (!row || row.kind !== 'image') return;
+			if (row?.kind !== 'image') return;
 			const { caption: _old, ...rest } = row;
 			const kept = clean ? { ...rest, caption: clean } : rest;
 			const next = fresh && row.blob ? { ...kept, blob: fresh } : kept;
@@ -477,12 +509,14 @@ export async function setMediaCaption(id: string, caption: string): Promise<Medi
 			out = next;
 		};
 	});
+	if (out) tellMediaChanged();
 	return out && hydrate(out);
 }
 
 /** Remove one asset. */
 export async function deleteMedia(id: string): Promise<void> {
 	await deleteAsset(id);
+	tellMediaChanged();
 }
 
 /** `hero` → `hero-2`, `hero-3`… the first name not in `taken`. For a batch whose file names would

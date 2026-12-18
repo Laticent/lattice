@@ -1,0 +1,227 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { addPhoto, openLibraryImages } from './library-fixture';
+import { CHROME, deckSwitcher, expectNotice, isPhone, livePreview, railButtons, setEditorContent } from './studio-fixture';
+import { activeId, deckEditorText, newDeck, openVaultStudio, saved, showEditor, test } from './vault-profile';
+
+// EVERY VIEW IS LIVE (#4264). Once a view is open in tab A, an edit made in tab B shows in it, with no reload and no
+// blur in tab A. Each surface is opened in tab A FIRST, then tab B edits, then the open surface must show the edit: a
+// view that only reads the deck when it opens would pass a check made after opening it, so that order is the test.
+// The surfaces: Compose, Source, preview, slide rail, Present, Version history, the deck list and Library details.
+//
+// Compose is the one that used to hold back: while its editor had focus it parked another tab's edit until a blur
+// (D2), which never came in a tab the person had left (the owner's iPhone, #4257). Tab A is a person AT the tab, with
+// the caret in Compose: Playwright shows every page as visible and focused, and tab A says so too (the stub at the
+// boundary), so the old hold-back would hold here. Tab A's caret must stay where the person left it, and its editor
+// must keep its focus throughout.
+//
+// The shipped store: decks in the storage vault, each test in its own persistent profile (vault-profile.ts). Every
+// wait is on a signal (#32). `webkit-phone` is Linux WebKit at an iPhone's size, NOT iOS: iOS Safari stays UNVERIFIED.
+
+test.describe.configure({ timeout: 240_000 });
+
+/** A line no deck holds by chance, unique to the run. */
+const said = (what: string) => `Live ${what} from tab B: ${test.info().project.name} ${test.info().repeatEachIndex}.`;
+
+/** The text of `el` and of every same-origin frame inside it: a slide paints in an iframe. */
+const textIn = (el: Locator) =>
+	el.evaluate((root) => {
+		let out = (root as HTMLElement).innerText ?? '';
+		for (const f of root.querySelectorAll('iframe')) {
+			try {
+				out += `\n${f.contentDocument?.body?.innerText ?? ''}`;
+			} catch {
+				// A cross-origin frame: not a slide.
+			}
+		}
+		return out;
+	});
+
+/** Tab B adds `text` at the end of the deck, as one edit. Typed keys would be shaped by the Source editor (it carries a
+ *  list's indent onto the next line, so a typed `---` is not a slide break). */
+async function write(page: Page, text: string): Promise<void> {
+	await showEditor(page);
+	await setEditorContent(page, `${(await deckEditorText(page)) ?? ''}${text}`);
+}
+
+/** Tab A is a person at the tab: visible, with the window focused, whatever the runner's own focus says. */
+async function personAt(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+		document.hasFocus = () => true;
+		(window as unknown as { __notReloaded: boolean }).__notReloaded = true;
+	});
+}
+
+/** Show the Compose pane, with its editor shown on a phone. */
+async function showCompose(page: Page): Promise<void> {
+	const compose = page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first();
+	if (!(await compose.isVisible())) await showEditor(page);
+	await compose.click();
+	await expect(page.locator('.cs-host .ProseMirror')).toBeVisible();
+}
+
+/** The phone shows one pane at a time: show the preview (the slide and its rail). */
+async function showPreview(page: Page): Promise<void> {
+	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+}
+
+/** Open the Version history panel, from the header or, on a phone, from its menu. */
+async function openHistory(page: Page): Promise<Locator> {
+	const direct = page.getByRole('button', { name: CHROME.versionHistory, exact: true }).filter({ visible: true });
+	if (await direct.count()) await direct.first().click();
+	else {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Version history/ }).click();
+	}
+	const save = page.getByRole('button', { name: 'Save a version' });
+	await expect(save).toBeVisible();
+	return save;
+}
+
+/** Close every open sheet and dialog (on a phone, History opens over the Menu sheet), each Escape waiting for its
+ *  sheet to go. */
+async function closeSheets(page: Page): Promise<void> {
+	const open = page.getByRole('dialog').filter({ visible: true });
+	for (let i = 0; i < 4 && (await open.count()); i++) {
+		const n = await open.count();
+		await page.keyboard.press('Escape');
+		// WebKit's phone Menu sheet can keep Escape from reaching it: then a tap on the dimmed page above it closes it.
+		const gone = await expect(open).toHaveCount(n - 1, { timeout: 3000 }).then(() => true, () => false);
+		if (!gone) await (isPhone(page) ? page.touchscreen.tap(8, 8) : page.mouse.click(8, 8));
+		await expect(open).toHaveCount(n - 1);
+	}
+	await expect(open).toHaveCount(0);
+}
+
+/** Where tab A's caret is: the editor still has the focus, and the text just before the caret in its line. */
+const caretIn = (page: Page) =>
+	page.evaluate(() => {
+		const sel = window.getSelection();
+		const node = sel?.focusNode;
+		const pm = document.querySelector('.cs-host .ProseMirror');
+		return {
+			focused: !!pm && !!document.activeElement && pm.contains(document.activeElement),
+			before: node?.nodeType === Node.TEXT_NODE ? (node.textContent ?? '').slice(0, sel?.focusOffset ?? 0) : null,
+		};
+	});
+
+for (const tag of ['@gecko', '@webkit-phone']) {
+	test(`every view in tab A shows what tab B wrote, with no reload or blur ${tag}`, async ({ profile }) => {
+		const a = await profile.newPage();
+		await openVaultStudio(a);
+		const id = await newDeck(a, 'Live in every view', '- the first line\n\n---\n\n## Where A writes\n\n- the caret line');
+		const b = await profile.newPage();
+		await openVaultStudio(b);
+		expect(await activeId(b)).toBe(id);
+
+		// 1. COMPOSE, focused, caret at the end of "the caret line". Tab B's line lands at once and the caret stays.
+		await personAt(a);
+		await showCompose(a);
+		await a.locator('.cs-host .ProseMirror').getByText('the caret line').click();
+		await a.keyboard.press('End');
+		await a.evaluate(() => {
+			const w = window as unknown as { __blurs: number };
+			w.__blurs = 0;
+			document.querySelector('.cs-host .ProseMirror')?.addEventListener('blur', () => w.__blurs++);
+		});
+		expect(await caretIn(a)).toEqual({ focused: true, before: 'the caret line' });
+		const toCompose = said('Compose');
+		await write(b, `\n- ${toCompose}`);
+		await saved(b);
+		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000, message: 'Compose held back the other tab’s edit' }).toContain(toCompose);
+		expect(await caretIn(a), 'the caret moved, or the editor lost its focus').toEqual({ focused: true, before: 'the caret line' });
+		expect(await a.evaluate(() => (window as unknown as { __blurs: number }).__blurs), 'Compose was blurred').toBe(0);
+		await a.screenshot({ path: test.info().outputPath('tab-a-compose.png') });
+
+		// 1b. A LINE ADDED ABOVE THE CARET, IN THE SAME SLIDE, while tab A types: tab A's next words land where the person
+		// meant, after "the caret line", and neither tab's words are lost.
+		const above = said('above the caret');
+		await showEditor(b);
+		const now = (await deckEditorText(b)) ?? '';
+		expect(now).toContain('- the caret line');
+		await setEditorContent(b, now.replace('- the caret line', `- ${above}\n- the caret line`));
+		await saved(b);
+		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(above);
+		expect(await caretIn(a), 'a line added above moved the caret').toEqual({ focused: true, before: 'the caret line' });
+		await a.keyboard.type(' and more');
+		await expect(a.locator('.cs-host .ProseMirror')).toContainText('the caret line and more');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000, message: 'tab A’s words did not reach tab B where they were typed' }).toMatch(new RegExp(`- ${above.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n- the caret line and more\n`));
+		expect(await deckEditorText(b)).toContain(toCompose);
+
+		// 2. SOURCE.
+		await showEditor(a);
+		const toSource = said('Source');
+		await write(b, `\n- ${toSource}`);
+		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain(toSource);
+
+		// 3. PREVIEW: tab A's preview is on the slide B writes to (the last).
+		await showPreview(a);
+		const toPreview = said('preview');
+		await write(b, `\n- ${toPreview}`);
+		// The main slide's own frame, not the rail's thumbnails beside it.
+		await expect(livePreview(a).locator('.lattice').first()).toBeVisible();
+		await expect(livePreview(a).locator('body')).toContainText(toPreview, { timeout: 30_000 });
+
+		// 4. SLIDE RAIL: tab B adds a slide.
+		const rail = await railButtons(a).count();
+		expect(rail, 'the rail is on screen').toBeGreaterThan(0);
+		await write(b, `\n\n---\n\n## ${said('rail')}`);
+		await expect(railButtons(a)).toHaveCount(rail + 1, { timeout: 30_000 });
+
+		// 5. PRESENT, on the last slide: tab B writes on it.
+		await a.getByRole('button', { name: 'Present', exact: true }).filter({ visible: true }).first().click();
+		const present = a.getByRole('dialog', { name: 'Present' });
+		await expect(present).toBeVisible();
+		await a.keyboard.press('End');
+		await expect.poll(() => textIn(present), { timeout: 30_000 }).toContain(said('rail'));
+		const toPresent = said('Present');
+		await write(b, `\n\n- ${toPresent}`);
+		await expect.poll(() => textIn(present), { timeout: 30_000 }).toContain(toPresent);
+		await a.keyboard.press('Escape');
+		await expect(present).toBeHidden();
+
+		// 6. VERSION HISTORY: tab B saves a version.
+		await openHistory(a);
+		const versions = a.getByText('Saved version', { exact: true });
+		// The list has loaded (a new deck has no versions yet), so the count is not read early.
+		await expect(a.getByText('No saved versions yet')).toBeVisible();
+		const had = await versions.count();
+		expect(had).toBe(0);
+		// A save of the text the newest version already holds is skipped on purpose: tab B writes first.
+		await write(b, `\n\n- ${said('version')}`);
+		await openHistory(b);
+		await b.getByRole('button', { name: 'Save a version' }).click();
+		await expectNotice(b, 'Version saved');
+		await closeSheets(b);
+		await expect(versions).toHaveCount(had + 1, { timeout: 30_000 });
+		await closeSheets(a);
+
+		// 7. LIBRARY DETAILS: tab A has a photo's details open; tab B describes it.
+		await openLibraryImages(a);
+		await addPhoto(a, 'live-photo');
+		const card = (p: Page) => p.locator('[data-media-card="live-photo"]').getByRole('button', { name: 'Details for live-photo' });
+		await card(a).click();
+		const detailsA = a.getByRole('dialog').filter({ has: a.getByLabel('Description', { exact: true }) });
+		await expect(detailsA.getByLabel('Description', { exact: true })).toHaveValue('');
+		await openLibraryImages(b);
+		await card(b).click();
+		const detailsB = b.getByRole('dialog').filter({ has: b.getByLabel('Description', { exact: true }) });
+		const described = said('description');
+		await detailsB.getByLabel('Description', { exact: true }).fill(described);
+		await detailsB.getByRole('button', { name: 'Save' }).click();
+		await expect(detailsB).toBeHidden();
+		await expect(detailsA.getByLabel('Description', { exact: true })).toHaveValue(described, { timeout: 30_000 });
+		await closeSheets(a);
+		await closeSheets(b);
+
+		// 8. THE DECK LIST, open in tab A: tab B makes a deck.
+		await deckSwitcher(a).click();
+		const listed = a.getByRole('menu').getByRole('menuitem').filter({ hasText: 'Made in tab B' });
+		await expect(listed).toHaveCount(0);
+		await newDeck(b, 'Made in tab B');
+		await expect(listed).toHaveCount(1, { timeout: 30_000 });
+
+		// No reload in tab A, start to end.
+		expect(await a.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded), 'tab A reloaded').toBe(true);
+	});
+}
