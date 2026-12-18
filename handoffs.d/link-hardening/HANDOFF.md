@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-18T22:17:41Z
+updated: 2026-12-18T22:22:06Z
 budget: 4 agent runs (Opus)
 goal: deck links admit only safe schemes, show their real address, open safely everywhere, and survive into PPTX
 waits_on: owner sign-off of the PDF renders (link color from Lente A7's tokens) and the six PowerPoint checks
