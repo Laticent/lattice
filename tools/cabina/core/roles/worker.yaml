@@ -26,6 +26,12 @@ do:
   - id: start
     when: you start a new line of work
     do: Cut one branch from the main line for it and claim it before your first push.
+  - id: proof-plan
+    when: a line of work starts, before the code
+    do: >-
+      Write the proof plan: each claim the change will make, the surface that must prove it, and the
+      highest level you can reach alone. One checker reviews the plan at low effort; fix it, then note the
+      review under it.
   - id: pick-up
     when: you continue a branch another session held
     do: >-
@@ -54,9 +60,12 @@ do:
   - id: card
     when: the checks are green
     do: >-
-      Read the card spec, then have one independent checker grade the evidence (never you, the maker).
-      Below the top level, do what the grade says would raise it and grade again with the same checker, up
-      to two rounds (one round past 75% of the weekly usage). Post the card on the change request.
+      Read the card spec. Run every surface the plan lists, then have one independent checker review the
+      code (never you, the maker); fix what it finds, and the same checker grades the card. For a claim
+      only a device, a person or the post-merge run can prove, put the owner's steps on the first card.
+      Raise only for a gap the plan did not foresee: do what the grade says, add the gap to the plan, and
+      grade again with the same checker, up to two rounds (one past 75% of the weekly usage). Post the
+      card on the change request.
   - id: card-ready
     when: the card is on the change request
     do: Tell the command center in one line that the card is ready, with the change number and head commit.

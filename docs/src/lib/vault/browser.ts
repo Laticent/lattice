@@ -158,6 +158,10 @@ export interface BrowserVault extends VaultHandle {
  * private window over a normal profile's index) would open an empty blob store, and the startup scan would then
  * mark every file damaged. A vault that chose IndexedDB stays there even once OPFS works, for the same reason.
  */
+/** A User Timing mark at each await of the open (`performance.getEntriesByType('mark')`, names `vault:*`): the iOS
+ *  present-memory probe prints them when an import stalls in the vault's open (#4314). No-op without `performance`. */
+const mark = (name: string) => globalThis.performance?.mark?.(name);
+
 export async function openBrowserVault(
 	opts: Partial<OpenOptions> & { dbName?: string; blobDbName?: string; root?: string; forceBlobBacking?: BlobBacking } = {},
 ): Promise<BrowserVault> {
@@ -171,7 +175,9 @@ export async function openBrowserVault(
 	let refusal = 'this browser has no OPFS or workers';
 	if (opts.forceBlobBacking !== 'indexeddb' && opfsPossible()) {
 		try {
+			mark('vault:opfs-dir-start');
 			top = await navigator.storage.getDirectory();
+			mark('vault:opfs-dir');
 		} catch (err) {
 			refusal = `this browser refused OPFS (${(err as Error)?.name ?? 'Error'}: ${(err as Error)?.message ?? err})`;
 		}
@@ -180,6 +186,7 @@ export async function openBrowserVault(
 	let backing: BlobBacking;
 	try {
 		let recorded = await index.getMeta<BlobBacking>(BLOB_BACKING_KEY);
+		mark('vault:meta');
 		// A slice-1 vault recorded nothing and kept its bytes in OPFS. If it holds anything (a journal line, or a record
 		// once a journal is trimmed), it chose OPFS.
 		if (recorded === undefined && !top && ((await index.journal(0)).length > 0 || (await index.under('')).length > 0)) recorded = 'opfs';

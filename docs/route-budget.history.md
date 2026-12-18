@@ -6,6 +6,18 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-18 — raise the getting-started engineJsGz ceiling by 200 B (355,840 → 356,040), by hand, for PR 4338, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event e61b3639): "Raise limit ~200 B (Rec.)", for PR 4338's reference links in panes, chosen over finding the bytes elsewhere in the engine or dropping links in pane titles. Recorded on #4063.
+
+Written by hand, as the 2026-12-11 entry was: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 310,700.
+
+Why: PR 4338 hands the deck's link reference definitions to each pane's render (lib/engine/index.js `renderPane`) and to a pane's title (lib/core/panes.js `paneHeadHtml`), so `[text][x]` in a pane resolves as it does on a slide. That adds about 52 gzip bytes to the engine. Measured on a local docs build of PR 4338 at 9b7d7ef: 355,866 B, 26 B over the old ceiling and 174 B under the new one; `main` had about 26 B of room left.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 356040 |
+
 ### 2026-12-11 — raise the studio htmlRaw ceiling by 2,560 B (253,440 → 256,000), by hand, for PR 4042, at the owner's direction
 
 Owner OK 2026-12-11, relayed on #3581 (command center event eac257f6-8b80-4673-a2f3-a0ffac885c7e): "/studio/ htmlRaw ceiling: Raise ~2.5 KB (Rec.)", for the Studio's content-security-policy tag, chosen over finding the bytes elsewhere in the page.

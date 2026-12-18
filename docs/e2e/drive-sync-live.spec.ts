@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, chip, closeLibrary, connect, deckText, ID, indexHas, openLibrary, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, chip, closeLibrary, connect, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { deckSwitcher, expectNotice, gotoStudio, livePreview, waitForStudioPaint } from './studio-fixture';
 
 // S6C, THE SYNC RECOVERY POINT, ON THE REAL STUDIO (lib/drive-sync/README.md; the owner's words on #3581, comments
@@ -57,11 +57,7 @@ async function pair(devices: { a: import('@playwright/test').BrowserContext; b: 
 	await connect(a);
 	await closeLibrary(a);
 	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
-	const b = await devices.b.newPage();
-	await gotoStudio(b);
-	await connect(b);
-	await closeLibrary(b);
-	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	const b = await secondDevice(devices);
 	await b.evaluate((id) => localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 })), ID);
 	await b.reload();
 	await waitForStudioPaint(b);
@@ -152,7 +148,10 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 		await expect.poll(() => deckText(b2), LIVE).toContain('seen in the second tab');
 	});
 
-	test('a hidden tab sends its edit at once; a closing tab sends what it can, and the next start sends the rest', async ({ devices }) => {
+	// #4314, the owner's "A′+4" (command center event 260d038e-c9df-4e9d-9609-81b2288d53e9, 2026-12-18), which changes
+	// #4203's "sent on leave": a hidden or closing page starts no vault write, so nothing is sent on hide. Shown again, the
+	// tab sends at once; closed, it leaves the edit in this browser and the next start sends it.
+	test('a hidden tab sends its edit once it is shown again; a closing tab sends nothing, and the next start sends it', async ({ devices }) => {
 		const drive = fakeDrive();
 		const google = await stubGoogle(devices.a, drive, undefined, 'a');
 		const a = await devices.a.newPage();
@@ -168,15 +167,16 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 				document.dispatchEvent(new Event('visibilitychange'));
 			}, hidden);
 
-		// Hidden: the edit goes up. That it goes at once, with no promotion wait, is proved on a controlled clock
-		// (engine.test.ts, "a tab that is hidden sends its edits at once"); here the time is measured and attached.
+		// Hidden, the edit waits; shown again, it goes up at once, with no promotion wait. Both halves are proved on a
+		// controlled clock (engine.test.ts, "a hidden tab holds its edits and starts nothing"); here the time from the
+		// return to Drive is measured and attached.
 		await type(a, '\n- before hide');
 		await saved('before hide');
-		const t0 = Date.now();
 		await setHidden(true);
+		const t0 = Date.now();
+		await setHidden(false);
 		await expect.poll(() => mdText(drive), { timeout: 30_000 }).toContain('before hide');
 		const hideMs = Date.now() - t0;
-		await setHidden(false);
 
 		// Closing: what reaches Drive before the page is gone is measured, not promised (the token worker closes with the
 		// page). The edit is in this browser either way, and the next start sends it. Two ways to close: Playwright's close
@@ -223,8 +223,8 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 		}
 		const project = test.info().project.name;
 		const words = (ms: number) => (ms < 0 ? 'not in Drive within 5 s; sent on the next start' : `in Drive after ${ms} ms`);
-		await test.info().attach('leaving a tab (ms, real clock; -1: not within 5 s)', { body: JSON.stringify({ project, hideMs, ...closes }), contentType: 'application/json' });
-		console.log(`[${project}] hidden: in Drive after ${hideMs} ms; closed: ${words(closes.close)}; hidden then closed: ${words(closes['hide then close'])}`);
+		await test.info().attach('leaving a tab (ms, real clock; -1: not within 5 s)', { body: JSON.stringify({ project, shownAgainMs: hideMs, ...closes }), contentType: 'application/json' });
+		console.log(`[${project}] hidden then shown: in Drive ${hideMs} ms after the return; closed: ${words(closes.close)}; hidden then closed: ${words(closes['hide then close'])}`);
 
 		// The chip names the recovery point once Drive holds every edit.
 		await showLibrary(page);

@@ -50,7 +50,7 @@ import { narrationDeck, resolveNarration } from './narration-resolve';
 import { PresentCaption } from './PresentCaption';
 import { PresentRail } from './PresentRail';
 import { mayHavePaneSlides } from './pane-probe';
-import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, POINTER_BOX, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
+import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
 import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
@@ -1786,9 +1786,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					return !w ? null : w.onStage ? guideCueInDoc(w.doc(), t, p) : guideCueFor(w.frame, t, p);
 				},
 				onAiming: (on) => setGuideAimingRef.current(on),
-				// THE CURSOR'S KEEP-OUT is its own 28px footprint plus a hair, in PARENT pixels — the
-				// space Vetrina's stage works in (`guideCueFor` converts on the frame's side).
-				clearance: POINTER_BOX / 2 + 5,
 				// A BOUND SENTENCE's scene reads the shown slide's section and draws on known parts.
 				section: () => {
 					const w = guideWhereRef.current;

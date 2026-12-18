@@ -392,7 +392,7 @@ export const OG_IMAGE = Object.freeze({
 });
 
 export const REPO_URL = 'https://github.com/Laticent/lattice';
-export const AGENT_KIT_URL = 'https://github.com/Laticent/lattice/tree/dist-kits/agent';
+export const AGENT_KIT_URL = 'https://github.com/Laticent/kits/tree/main/ai';
 
 /**
  * `version` is the engine version the agent pack describes (packages/lattice/package.json). The

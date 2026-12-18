@@ -7,6 +7,7 @@
 
 import { readMetaField } from '../../../../lib/core/meta-edit.mjs';
 import { opensSection } from '../../../../lib/core/section-boundary.mjs';
+import { slideTitles } from '../../../../lib/core/slide-title.mjs';
 
 /** One contiguous run of slides. `start` is the 0-based index of its first slide in the
  *  presented set; `count` is how many slides it spans; `name` is its heading ('' = flat). */
@@ -29,26 +30,8 @@ export function isSectionBoundary(md: string): boolean {
 	return opensSection(value.trim());
 }
 
-/** First Markdown heading's text on a slide (stripped of markers/emphasis), or ''. */
-function headingOf(md: string): string {
-	for (const raw of String(md || '').split('\n')) {
-		const line = raw.trim();
-		if (/^#{1,6}\s+/.test(line)) {
-			return (
-				line
-					.replace(/^#{1,6}\s+/, '')
-					.replace(/[*_`~]/g, '')
-					// Drop any trailing HTML comment by cutting at the first `<!--` — a regex
-					// strip (`/<!--.*?-->/g`) can leave a partial `<!--` and misses newline
-					// comments (CodeQL: incomplete multi-character sanitization / bad HTML regexp).
-					// A heading's text ends where a comment begins, so the prefix is the title.
-					.split('<!--')[0]
-					.trim()
-			);
-		}
-	}
-	return '';
-}
+/** A slide's title, by Lente's rule (lib/core/slide-title.mjs `slideTitles`). */
+const headingOf = (md: string): string => slideTitles(String(md ?? '')).title ?? '';
 
 /**
  * Group a presented slide set into sections by its `divider` boundary slides.

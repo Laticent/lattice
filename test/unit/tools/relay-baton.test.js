@@ -132,7 +132,7 @@ describe('readHeadApi (status: the line from GitHub\'s compare API, no fetch)', 
   test('a branch GitHub does not have (compare and the ref both 404): not there, free to start', () => {
     assert.deepEqual(read({ [COMPARE]: NOT_FOUND(), [REF]: NOT_FOUND() }), { exists: false, head: null });
   });
-  // The checker's F1: `dist-kits` shares no history with main, so compare 404s while the branch exists,
+  // The checker's F1: an orphan branch (then `dist-kits`) shares no history with main, so compare 404s while the branch exists,
   // and readHead reads it as held. Reading it as absent would be a false "free".
   test('a branch that exists but compare cannot read (no common history) is unread, never free', () => {
     unread({ [COMPARE]: NOT_FOUND(), [REF]: { ref: 'refs/heads/claude/x', object: { sha: 'abc' } } }, /no common history[\s\S]*--git/);

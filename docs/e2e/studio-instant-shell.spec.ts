@@ -408,14 +408,12 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 	near(shellBox, await card(), 'slide box after a docked-panel session');
 });
 
-// A saved share restored on a narrower viewport does NOT simply clamp to the 300px minimum.
-// Both panes are `collapsible`, so once the requested size falls below the midpoint of 46 and
-// 300 the library COLLAPSES the pane instead — and a shell that clamped painted a 300px preview
-// with a slide in it where the app handed off to a 46px rail with no preview at all.
-//
-// This one cannot use the band flow above: the app collapses the preview, so `iframe.live`
-// never becomes visible. What it asserts is the pane the shell reserves.
-test('a saved share below the collapse midpoint reserves the rail, not the minimum', async ({ page }) => {
+// A saved share restored on a narrower viewport CLAMPS to the 300px minimum, in the shell and in the app. Until
+// 2026-12-18 both panes were always `collapsible`, the library collapsed a pane whose requested size fell below the
+// midpoint of 46 and 300, and this case pinned the shell reserving the rail. A pane now collapses only when someone
+// asks (ui/use-resizable-split.ts, owner: "A: never collapse"), so the app clamps, and the shell must reserve the
+// minimum it clamps to: never a rail, never the raw share.
+test('a saved share far below the minimum reserves the minimum, and the app clamps there', async ({ page }) => {
 	await page.addInitScript((layout) => {
 		try {
 			localStorage.setItem('lattice-docs-split-studio', layout);
@@ -433,16 +431,16 @@ test('a saved share below the collapse midpoint reserves the rail, not the minim
 	);
 	engine.release();
 
-	// 20% of (820 - 1) is 163.8px, under the (46+300)/2 = 173 midpoint, so the app collapses.
-	await page.locator('[data-pane-role="preview"]').waitFor({ state: 'attached', timeout: 45_000 });
-	await expect(page.locator('[data-studio-split][data-split-collapsed="b"]')).toHaveCount(1);
+	// 20% of (820 - 1) is 163.8px, under the 300px minimum (and under the old 173px midpoint, where the app collapsed).
+	await page.locator('[aria-label="Live deck preview"] iframe.live').waitFor({ state: 'visible', timeout: 45_000 });
+	await expect(page.locator('[data-studio-split][data-split-collapsed="b"]')).toHaveCount(0);
 	const appPaneW = await page.evaluate(() =>
 		Math.round((document.querySelector('[data-pane-role="preview"]') as Element).getBoundingClientRect().width),
 	);
-	expect(appPaneW, 'the app did not collapse the preview — the library rule has changed').toBe(46);
+	expect(appPaneW, 'the app did not clamp the preview to its minimum').toBe(300);
 	expect(
 		Math.abs(shellPaneW - appPaneW),
-		`the shell reserved ${shellPaneW}px where the app collapsed to ${appPaneW}px`,
+		`the shell reserved ${shellPaneW}px where the app clamped to ${appPaneW}px`,
 	).toBeLessThanOrEqual(TOLERANCE);
 });
 

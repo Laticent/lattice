@@ -134,3 +134,40 @@ export async function newDeck(page: Page, title: string, body = '- first line'):
 	await saved(page);
 	return (await activeId(page)) as string;
 }
+
+/** One edit a tab makes in its Source editor. */
+export type Edit = { append: string } | { before: string; insert: string } | { replace: string; with: string } | { order: number[]; replace?: string; with?: string };
+
+/**
+ * A TAB EDITS AS ONE TRANSACTION against the text its editor holds AT THAT MOMENT, as typing does. Never a whole-document
+ * replace built from an earlier read: tab A's words that reached tab B between the read and the write would be deleted
+ * by it, as a person pasting an old copy over the deck deletes them (traced on #4300: tab A's composed に went that way).
+ * Not typed keys either: the Source editor carries a list's indent onto the next line, so a typed `---` is not a slide
+ * break. `order` reorders the slides (indices into the current `---` split).
+ */
+export async function edit(page: Page, change: Edit): Promise<void> {
+	await showEditor(page);
+	await page.evaluate((c) => {
+		// The editor's view, through the DOM handle CodeMirror leaves on its element (as studio-fixture.ts reaches it).
+		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+		const el: any = document.querySelector('[aria-label="Deck source"]');
+		const root = el.cmTile ? el.cmTile.root : el.cmView.rootView;
+		const view = root.view;
+		const doc: string = view.state.doc.toString();
+		const at = (needle: string) => {
+			const i = doc.indexOf(needle);
+			if (i < 0) throw new Error(`this tab's text has no ${JSON.stringify(needle)}`);
+			return i;
+		};
+		let changes: { from: number; to?: number; insert: string };
+		if ('append' in c) changes = { from: doc.length, insert: c.append };
+		else if ('before' in c) changes = { from: at(c.before), insert: c.insert };
+		else if (!('order' in c)) changes = { from: at(c.replace), to: at(c.replace) + c.replace.length, insert: c.with };
+		else {
+			const slides = doc.split('\n\n---\n\n');
+			const next = c.order.map((i) => slides[i]).join('\n\n---\n\n');
+			changes = { from: 0, to: doc.length, insert: c.replace ? next.replace(c.replace, c.with ?? '') : next };
+		}
+		view.dispatch({ changes, userEvent: 'input.type' });
+	}, change);
+}

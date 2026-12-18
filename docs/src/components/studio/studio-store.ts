@@ -1071,6 +1071,9 @@ export function restoreDeckDelete(id: string): boolean {
 	index.splice(Math.min(s.at, index.length), 0, s.entry);
 	saveIndex(index);
 	saveStaged(staged.filter((x) => x !== s));
+	// A vault deck's files may have gone while it was staged (another device deleted it too): they come back from the
+	// vault's Trash before any later save is queued, so its history survives (deck-shelf-io `bringBackDeck`).
+	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
 	return true;
 }
 /** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */

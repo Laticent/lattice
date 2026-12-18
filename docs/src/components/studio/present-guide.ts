@@ -1,7 +1,7 @@
 import { GUIDE_ARCHETYPES, GUIDE_GESTURES, GUIDE_HANDLES, type GuideScene } from '@/components/studio/guide-handles.generated.js';
 import { toSpokenText } from '@/lib/cadenza';
 import { keyIndex, mergeGesture, resolveUnit } from '@/lib/scene-resolve.js';
-import { type Gesture, gestureRest, type RectSource } from '@/lib/vetrina/index.js';
+import { type Gesture, gestureRest, handScale, type RectSource } from '@/lib/vetrina/index.js';
 import { frameGeom, innerRectToParent } from '@/playground/frame-geom.js';
 import { spokenValue } from '@/playground/read-along-core.generated.js';
 import { DRAWN_FENCE_CODE } from '../../../../lib/plugins/drawn-probe.mjs';
@@ -1558,6 +1558,27 @@ const styleOf = (el: Element, pseudo?: string): CSSStyleDeclaration | null => {
 const num = (v: string | undefined): number => Number.parseFloat(v ?? '');
 
 /**
+ * THE SLIDE'S SCALE: how many px of `el`'s document one px of the slide is painted at.
+ *
+ * Every host fits the slide with a `transform` (the player's `--lp-fit`, the Stage's
+ * `#latt-film`), so `getBoundingClientRect()` reports PAINTED px while computed style reports
+ * LAYOUT px. The Guide measures in painted px; anything it reads from computed style (a marker's
+ * size, a font size, a gutter, a line height) is converted with this before it meets a box. The
+ * two used to be mixed, which only agreed at scale 1: on a 4K screen a one-line target counted as
+ * two lines and its marker's ring landed on a box half its painted size; on a phone the marker was
+ * not found at all, so the gesture changed. `offsetWidth` is the layout width, untouched by any
+ * ancestor's transform. 1 when nothing is laid out (jsdom), so a layout-free test reads unchanged.
+ */
+export function slideScale(el: Document | Element | null): number {
+	const node = el && !('tagName' in el) ? el.querySelector('section') : el;
+	const sec = (node && (node.tagName === 'SECTION' ? node : node.closest('section'))) as HTMLElement | null;
+	const w = sec?.offsetWidth ?? 0;
+	if (!sec || !(w > 0)) return 1;
+	const k = sec.getBoundingClientRect().width / w;
+	return Number.isFinite(k) && k > 0 ? k : 1;
+}
+
+/**
  * Does this element draw its OWN boundary — a border, a fill, a shadow?
  *
  * The redundant-boundary rule's input. An element that is already a common region does not get a
@@ -1651,9 +1672,12 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 	const cs = styleOf(el);
 	if (!cs) return null;
 	const before = styleOf(el, '::before');
-	const pw = num(before?.width);
-	const ph = num(before?.height);
-	const drawn = !!before && before.content !== 'none' && before.display !== 'none' && pw >= MARKER_MIN && ph >= MARKER_MIN;
+	// Computed style is LAYOUT px; every box here is PAINTED px (`slideScale`). The floor is asked in
+	// layout px, where it was set, and the size crosses into painted px once.
+	const k = slideScale(el);
+	const drawn = !!before && before.content !== 'none' && before.display !== 'none' && num(before?.width) >= MARKER_MIN && num(before?.height) >= MARKER_MIN;
+	const pw = num(before?.width) * k;
+	const ph = num(before?.height) * k;
 	if (drawn) {
 		const gapTop = firstLine.top - box.top;
 		const gapLeft = firstLine.left - box.left;
@@ -1670,15 +1694,15 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 		return null;
 	}
 	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return null;
-	const em = num(styleOf(el, '::marker')?.fontSize) || num(cs.fontSize) || 16;
+	const em = (num(styleOf(el, '::marker')?.fontSize) || num(cs.fontSize) || 16) * k;
 	const glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);
 	// `inside` draws the marker in the element's own first line; `outside` draws it in the parent
 	// list's left padding, which is the default and the one every Lattice list uses.
-	const gutter = cs.listStylePosition === 'inside' ? Math.max(firstLine.left - box.left, 0) : num(styleOf(el.parentElement ?? el)?.paddingLeft);
-	if (!(gutter >= MARKER_MIN)) return null;
+	const gutter = cs.listStylePosition === 'inside' ? Math.max(firstLine.left - box.left, 0) : num(styleOf(el.parentElement ?? el)?.paddingLeft) * k;
+	if (!(gutter >= MARKER_MIN * k)) return null;
 	const w = Math.min(gutter, glyph);
 	const h = Math.min(w, firstLine.height);
-	if (w < MARKER_MIN || h < MARKER_MIN) return null;
+	if (w < MARKER_MIN * k || h < MARKER_MIN * k) return null;
 	const top = firstLine.top + (firstLine.height - h) / 2;
 	return { left: cs.listStylePosition === 'inside' ? box.left : box.left - w, top, width: w, height: h };
 }
@@ -1886,9 +1910,10 @@ export function cueDisplayText(cue: { words?: { display?: string }[] } | null | 
 	return norm(cue.words.map((w) => w.display ?? '').join(' '));
 }
 
-/** The Vetrina cursor's own footprint, in PARENT pixels — a 28x28 box centered on the point it
- *  is placed at (`stage.ts`: `width:28px;height:28px;transform:translate(-50%,-50%)`). It does
- *  not scale with the frame, because the cursor lives in the parent document, not in the slide. */
+/** The Vetrina cursor's DESIGN footprint: a 28x28 box centered on the point it is placed at, at
+ *  unit 1. The stage draws it at `28 * handScale(unit)` screen px, so it scales with the slide
+ *  (never below `HAND_MIN`); `handKeepOut` converts that into a root's own coordinates. Before
+ *  2026-12-18 it was a fixed 28 screen px at every slide size. */
 export const POINTER_BOX = 28;
 
 export type Box = { left: number; top: number; width: number; height: number };
@@ -1926,20 +1951,23 @@ const inside = (b: Box, f: Box): boolean => b.left >= f.left && b.top >= f.top &
  * maps the result out, so the anchor is computed once per cue and rides the frame's scale and
  * position for free rather than being recomputed every animation frame.
  */
-export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[] = [], half: number = POINTER_BOX / 2): { x: number; y: number } {
-	const pad = half + 5;
+export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[] = [], half: number = POINTER_BOX / 2, unit = 1): { x: number; y: number } {
+	// The gaps and margins are slide px, converted by the root's `unit` (`slideScale`), so the ladder
+	// is the same share of the slide at any size. The hand's own `half` arrives already converted.
+	const pad = half + 5 * unit;
 	const midY = target.top + target.height / 2;
 	const nearX = target.left + Math.min(target.width / 2, pad);
 	const candidates: Array<{ x: number; y: number }> = [];
 	// Each candidate is where the TIP goes; the body hangs `2 * half` down and right of it (`boxAt`).
-	for (const gap of [5, 20, 44]) {
+	for (const gap of [5 * unit, 20 * unit, 44 * unit]) {
 		candidates.push({ x: target.left - gap - 2 * half, y: midY - half }); // left margin, level — the classic deictic
 		candidates.push({ x: nearX, y: target.top + target.height + gap }); // under the line
 		candidates.push({ x: nearX, y: target.top - gap - 2 * half }); // above it
 		candidates.push({ x: target.left + target.width + gap, y: midY - half }); // right margin, level
 	}
 	// The slide's own margins, as a last resort before giving up on clearance entirely.
-	candidates.push({ x: frame.left + 5, y: midY - half }, { x: frame.left + frame.width - 5 - 2 * half, y: midY - half });
+	const m = 5 * unit;
+	candidates.push({ x: frame.left + m, y: midY - half }, { x: frame.left + frame.width - m - 2 * half, y: midY - half });
 
 	let best: { x: number; y: number } | null = null;
 	let bestScore = Number.POSITIVE_INFINITY;
@@ -1957,8 +1985,8 @@ export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[]
 	if (best) return best;
 	const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 	return {
-		x: clamp(nearX, frame.left + 5, frame.left + frame.width - 5 - 2 * half),
-		y: clamp(target.top + target.height + 5, frame.top + 5, frame.top + frame.height - 5 - 2 * half),
+		x: clamp(nearX, frame.left + m, frame.left + frame.width - m - 2 * half),
+		y: clamp(target.top + target.height + m, frame.top + m, frame.top + frame.height - m - 2 * half),
 	};
 }
 
@@ -1981,17 +2009,116 @@ function innerPoint(getFrame: () => HTMLIFrameElement | null, alive: () => boole
 	};
 }
 
-/** What the element's line height actually is, for the classifier's units. `normal` computes to
- *  the literal string on some engines, so fall back to the font size rather than to `NaN`. */
+/** What the element's line height actually is, for the classifier's units, in PAINTED px (the
+ *  space the box it divides is measured in; `slideScale`). `normal` computes to the literal string
+ *  on some engines, so fall back to the font size rather than to `NaN`. */
 function lineHeightOf(el: Element): number {
 	const cs = el.ownerDocument.defaultView?.getComputedStyle(el);
+	const k = slideScale(el);
 	const lh = Number.parseFloat(cs?.lineHeight ?? '');
-	if (Number.isFinite(lh) && lh > 0) return lh;
+	if (Number.isFinite(lh) && lh > 0) return lh * k;
 	const fs = Number.parseFloat(cs?.fontSize ?? '');
-	return Number.isFinite(fs) && fs > 0 ? fs * 1.35 : 24;
+	return (Number.isFinite(fs) && fs > 0 ? fs * 1.35 : 24) * k;
 }
 
 const overlapsAny = (b: Box, obstacles: readonly Box[]) => obstacles.some((o) => overlaps(b, o));
+
+/** How far a mark drawn around a target may stand off it on each side before it meets a painted
+ *  word that is not the target's own: the distance from each edge of `box` to the nearest word
+ *  beyond it, within `reach` of the box on the other axis (a ring's corner can cut a word that is
+ *  only diagonally near). A word that touches the box is the target's own and does not count.
+ *  Infinity on a side with nothing near. In the coordinates `box` and `obstacles` share. */
+export type InkRoom = { top: number; right: number; bottom: number; left: number };
+export function roomAround(box: Box, obstacles: readonly Box[], reach: number): InkRoom {
+	const room: InkRoom = { top: Infinity, right: Infinity, bottom: Infinity, left: Infinity };
+	// A word overlapping the box is the target's own: `sideGaps` finds it beyond no side.
+	for (const o of obstacles) {
+		const g = sideGaps(box, o, reach);
+		room.top = Math.min(room.top, g.top);
+		room.right = Math.min(room.right, g.right);
+		room.bottom = Math.min(room.bottom, g.bottom);
+		room.left = Math.min(room.left, g.left);
+	}
+	return room;
+}
+
+/** How far `o` lies beyond each side of `box`: Infinity on a side it is not beyond, or not within
+ *  `reach` of the box along that side. */
+function sideGaps(box: Box, o: Box, reach: number): InkRoom {
+	const right = box.left + box.width;
+	const bottom = box.top + box.height;
+	const oRight = o.left + o.width;
+	const oBottom = o.top + o.height;
+	const across = o.left < right + reach && oRight > box.left - reach;
+	const along = o.top < bottom + reach && oBottom > box.top - reach;
+	return {
+		top: across && oBottom <= box.top ? box.top - oBottom : Infinity,
+		right: along && o.left >= right ? o.left - right : Infinity,
+		bottom: across && o.top >= bottom ? o.top - bottom : Infinity,
+		left: along && oRight <= box.left ? box.left - oRight : Infinity,
+	};
+}
+
+const union = (a: Box, b: Box): Box => {
+	const l = Math.min(a.left, b.left);
+	const t = Math.min(a.top, b.top);
+	return { left: l, top: t, width: Math.max(a.left + a.width, b.left + b.width) - l, height: Math.max(a.top + a.height, b.top + b.height) - t };
+};
+
+/** `room` in coordinates scaled by `k` (a frame's scale into its parent). */
+const scaleRoom = (room: InkRoom, k: number): InkRoom => ({ top: room.top * k, right: room.right * k, bottom: room.bottom * k, left: room.left * k });
+
+/** The room a cue hands the stage, scaled by `k`. None for a MARKER's tap: with room, a tap draws a
+ *  pill around its target, and a bullet's dot is a handle the hand ripples on, not a label to enclose. */
+const inkRoom = (d: { role: string; kind: Gesture; room: InkRoom }, k = 1): InkRoom | undefined =>
+	d.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);
+
+/** How far a mark's target grew past the handle on each side (`growToRoom`), in the coordinates the
+ *  handle is measured in. All zero when it did not. */
+export type Grow = { top: number; right: number; bottom: number; left: number };
+const growOf = (grown: Box, box: Box): Grow => ({
+	top: box.top - grown.top,
+	right: grown.left + grown.width - (box.left + box.width),
+	bottom: grown.top + grown.height - (box.top + box.height),
+	left: box.left - grown.left,
+});
+/** `b` widened by `g`, scaled by `k`. */
+const grownBy = (b: Box, g: Grow | undefined, k = 1): Box =>
+	g ? { left: b.left - g.left * k, top: b.top - g.top * k, width: b.width + (g.left + g.right) * k, height: b.height + (g.top + g.bottom) * k } : b;
+
+/** The box a `kind` mark draws around: grown to its item's close words for a ring, a box or a tap
+ *  (`growToRoom`), the handle itself for a stroke that encloses nothing. */
+const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box =>
+	kind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;
+
+/** What counts as one item on a slide: a list item, a table cell, a figure or a quote. */
+const ITEM = 'li, td, th, figure, blockquote';
+
+/** The box a ring or box should draw around: `box`, taking in each word of the same item (`scope`)
+ *  that sits closer to it than `min` (too close to stand off from), repeatedly, so a number and
+ *  the label packed under it are named as one block. A word outside `scope` is never taken in. */
+export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box {
+	if (!scope) return box;
+	// Nested items count as the item's own: a kpi's label and plan line are `<li>`s nested in its
+	// number's, and the owner asked for the whole stat block. A bullet's dot never grows (`restFor`).
+	const mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));
+	let b = box;
+	for (let pass = 0, grew = true; pass < 6 && grew; pass++) {
+		grew = false;
+		for (const o of mine) {
+			if (overlaps(o, b)) continue;
+			const g = sideGaps(b, o, reach);
+			if (Math.min(g.top, g.right, g.bottom, g.left) >= min) continue;
+			b = union(b, o);
+			grew = true;
+		}
+	}
+	return b;
+}
+
+/** The item a mark on `el` may grow to fill: its list item or card, or the element itself (an
+ *  eyebrow's "Part" beside the "01" it names), never the whole slide. */
+const itemOf = (el: Element | null | undefined): Element | null => el?.closest(ITEM) ?? el ?? null;
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2011,8 +2138,10 @@ const MIN_MARK_THICKNESS = 4;
  */
 function elBox(el: Element): Box {
 	const b = boxOf(el.getBoundingClientRect());
-	if (b.width > 0 && b.height === 0) return { ...b, top: b.top - MIN_MARK_THICKNESS / 2, height: MIN_MARK_THICKNESS };
-	if (b.height > 0 && b.width === 0) return { ...b, left: b.left - MIN_MARK_THICKNESS / 2, width: MIN_MARK_THICKNESS };
+	if (b.width > 0 && b.height > 0) return b;
+	const t = MIN_MARK_THICKNESS * slideScale(el);
+	if (b.width > 0 && b.height === 0) return { ...b, top: b.top - t / 2, height: t };
+	if (b.height > 0 && b.width === 0) return { ...b, left: b.left - t / 2, width: t };
 	return b;
 }
 
@@ -2027,7 +2156,30 @@ export type GuideCue = {
 	/** Where the cursor must end up, when the gesture's own ending would not do. Null means
 	 *  "the stroke's own end is fine", which is the common case. */
 	rest: RectSource | null;
+	/** Screen px per slide px where the stage draws (`GestureOptions.unit`): the ink and the hand
+	 *  scale with the slide, so a mark keeps its proportion at any window, screen or chrome. */
+	unit: number;
+	/** How far a ring or box may stand off the target on each side, in screen px (`roomAround`,
+	 *  `GestureOptions.room`). Absent: no limit. */
+	room?: InkRoom;
 };
+
+/** The hand's keep-out (half its footprint) and the breathing room past it, in the coordinates of
+ *  a root painted at `inner` screen px per slide px, for a stage that draws at `unit`. The hand is
+ *  `POINTER_BOX * handScale(unit)` SCREEN px (Vetrina sizes it the same way), so inside a root it
+ *  is that divided by the root's own screen scale `unit / inner`. */
+export function handKeepOut(unit: number, inner = unit): { half: number; pad: number } {
+	const toRoot = (handScale(unit) * inner) / unit;
+	const half = (POINTER_BOX / 2) * toRoot;
+	return { half, pad: half + 5 * toRoot };
+}
+
+/** The clearance the conductor hands the stage, in SCREEN px, for a cue drawn at `unit`: the hand's
+ *  half-footprint plus its breathing room, both scaled as the hand is, so the stage can take the
+ *  ink's proportional share of it exactly (`clearance * unit / handScale(unit)`). */
+export function guideClearance(unit: number): number {
+	return (POINTER_BOX / 2 + 5) * handScale(unit);
+}
 
 /**
  * The whole cue for one spoken sentence: what to name, how to name it, and where the hand ends.
@@ -2063,6 +2215,11 @@ export type GuideDecision = {
 	markerOffset: { dx: number; dy: number; width: number; height: number } | null;
 	/** Where the hand ends, in `root`'s coordinates. Null = the stroke's own ending will do. */
 	rest: { x: number; y: number } | null;
+	/** How far a ring or box may stand off the handle on each side before it would cross a word
+	 *  that is not the handle's own (`roomAround`), in `root`'s coordinates. */
+	room: InkRoom;
+	/** How far a ring or box's target grew past the handle to take in its item's close words. */
+	grow: Grow;
 	/** True when the stroke's own ending was occupied and `pointerAnchor` had to be asked. */
 	fellBack: boolean;
 };
@@ -2078,7 +2235,7 @@ export type GuideDecision = {
  * Returns null when nothing under `root` contains the sentence. That is a real state, not an
  * error — a slide narrated by a speaker note says things the slide does not show.
  */
-export function guideCueIn(root: Document | Element, text: string, frame: Box, half: number, pad: number = half + 5, prev?: string): GuideDecision | null {
+export function guideCueIn(root: Document | Element, text: string, frame: Box, half: number, pad: number = half + 5, prev?: string, inner = 1): GuideDecision | null {
 	const block = findCueTarget(root, text, prev);
 	if (!block) return null;
 
@@ -2128,8 +2285,51 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null);
-	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, fellBack: occupied };
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el));
+	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
+}
+
+/** Every painted word on the slide as line boxes, and every picture without words, with the
+ *  element that painted each one (`owners`, for `growToRoom`'s same-item test). */
+function paintedObstacles(root: Document | Element): { obstacles: Box[]; owners: Element[] } {
+	const obstacles: Box[] = [];
+	/** The element that painted each obstacle, for `growToRoom`'s same-item test. */
+	const owners: Element[] = [];
+	const add = (r: DOMRect | Box, owner: Element) => {
+		if (!(r.width > 0 && r.height > 0)) return;
+		obstacles.push(boxOf(r));
+		owners.push(owner);
+	};
+	paintedWords(root, add);
+	// A picture with no words is painted too: an image, or an SVG that carries no text (a logo
+	// mark, an icon). The block scan used to cover them through its element boxes; the word walk
+	// alone would let the hand rest on a logo (checker). A chart's SVG has text, so its words, not
+	// its whole frame, stay the obstacles.
+	for (const pic of root.querySelectorAll('img, svg')) {
+		if (pic.closest(UNPAINTED) || (pic.tagName.toLowerCase() === 'svg' && (pic.querySelector('text') || pic.parentElement?.closest('svg')))) continue;
+		add(pic.getBoundingClientRect(), pic);
+	}
+	return { obstacles, owners };
+}
+
+/** Every painted word's line boxes under `root`, each handed to `add` with the element that
+ *  painted it. A host that reports no line boxes (a layout-free DOM) falls back to the element's
+ *  own box, once per element, as the block scan did. */
+function paintedWords(root: Document | Element, add: (r: DOMRect, owner: Element) => void): void {
+	const doc = root.ownerDocument ?? (root as Document);
+	const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	const boxed = new Set<Element>();
+	for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+		const host = n.parentElement;
+		if (!n.data.trim() || !host || host.closest(UNPAINTED)) continue;
+		const range = doc.createRange();
+		range.selectNodeContents(n);
+		const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+		for (const r of lines) add(r, host);
+		if (lines.length || boxed.has(host)) continue;
+		boxed.add(host);
+		add(host.getBoundingClientRect(), host);
+	}
 }
 
 /**
@@ -2138,7 +2338,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
  * `marker` is a marker handle's box (its hand stands off on the outside), or null.
  * Shared by the text cue (`guideCueIn`) and a bound scene's ink (`sceneInkIn`).
  */
-export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null): { rest: { x: number; y: number } | null; occupied: boolean } {
+export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
 	// WHERE THE GESTURE WILL LEAVE THE HAND — asked, not re-derived. Geometry alone cannot know
 	// what ELSE is near: "past the block's right edge" is the slide margin on a full-width
 	// paragraph and the second column on a two-column layout. So one candidate from the stroke,
@@ -2153,34 +2353,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// `<div>`s that no block selector names, and the hand came to rest on "$1.8M" and "12,000":
 	// measured at a phone's 393px, 17 of 64 resting hands on the Guide test deck covered a chart
 	// label. One range per text node, so a label split across inline markup is still all its lines.
-	const obstacles: Box[] = [];
-	const doc = root.ownerDocument ?? (root as Document);
-	const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-	// A host that reports no line boxes (a layout-free DOM) falls back to the element's own box,
-	// once per element, as the block scan did.
-	const boxed = new Set<Element>();
-	for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
-		const host = n.parentElement;
-		if (!n.data.trim() || !host || host.closest(UNPAINTED)) continue;
-		const range = doc.createRange();
-		range.selectNodeContents(n);
-		const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-		if (lines.length) for (const r of lines) obstacles.push(boxOf(r));
-		else if (!boxed.has(host)) {
-			boxed.add(host);
-			const r = host.getBoundingClientRect();
-			if (r.width > 0 && r.height > 0) obstacles.push(boxOf(r));
-		}
-	}
-	// A picture with no words is painted too: an image, or an SVG that carries no text (a logo
-	// mark, an icon). The block scan used to cover them through its element boxes; the word walk
-	// alone would let the hand rest on a logo (checker). A chart's SVG has text, so its words, not
-	// its whole frame, stay the obstacles.
-	for (const pic of root.querySelectorAll('img, svg')) {
-		if (pic.closest(UNPAINTED) || (pic.tagName.toLowerCase() === 'svg' && (pic.querySelector('text') || pic.parentElement?.closest('svg')))) continue;
-		const r = pic.getBoundingClientRect();
-		if (r.width > 0 && r.height > 0) obstacles.push(boxOf(r));
-	}
+	const { obstacles, owners } = paintedObstacles(root);
 	// The full rect list, and the library picks the line its own stroke will use — it reads the
 	// FIRST for `underline` and the LAST for `wash`. This used to be sliced here to compensate for
 	// a library that read the last for both; the compensation lived on the wrong side of the
@@ -2190,8 +2363,16 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// lies that way: the bullet's own line, or the label under its rail disc. So the hand stands off
 	// on the far side, further into the margin the marker already lives in, which is where a
 	// presenter's hand goes and what keeps the cue and the cursor inside one fixation.
+	// A RING OR BOX NAMES A BLOCK, NOT HALF A WORD. Where a word of the same item sits too close to
+	// stand off from (a kpi number's label right under it), the mark takes that word in, and then the
+	// next, until it has room or runs out of the item: the owner's "enclose the whole stat block"
+	// (2026-12-18). Words of other items are never taken in; the room below stops short of them.
+	// A MARKER NEVER GROWS: it is a handle, drawn as a tap because it is small, and the words beside a
+	// bullet's dot are its item's text, not part of the dot. Grown, a tap on a dot inked the whole line.
+	const original = keepOut;
+	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad);
 	const natural =
-		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad);
+		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
 	// OFF THE CARD COUNTS AS OCCUPIED. `pointerAnchor` rejects any candidate not inside the frame
 	// (a pointer half off the card reads as a bug, not a gesture); the geometry path checked only
@@ -2208,8 +2389,11 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// and passing no rest there is what keeps the withdrawal a single continuous motion.
 	// A marker's ending is the HOST's, not the stroke's, so it is always handed back explicitly —
 	// same as `circle`, and for the same reason: the library would otherwise apply its own.
-	const rest = occupied ? pointerAnchor(keepOut, frame, obstacles, half) : kind === 'circle' || marker ? natural : null;
-	return { rest, occupied };
+	const rest = occupied ? pointerAnchor(keepOut, frame, obstacles, half, inner) : kind === 'circle' || marker ? natural : null;
+	// THE INK'S ROOM. A ring or box stands off its handle by the hand's clearance, and that used to
+	// cross whatever word sat next to the handle: the box on a kpi hero cut through the label under
+	// it (owner, 2026-12-18). The stage stops each side short of the nearest other word.
+	return { rest, occupied, room: roomAround(keepOut, obstacles, 2 * pad), grow: growOf(keepOut, original) };
 }
 
 
@@ -2253,16 +2437,17 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 	const doc = frameDoc(getFrame);
 	if (!doc) return null;
 	const root = doc.documentElement.getBoundingClientRect();
-	// THE CURSOR'S KEEP-OUT, in INNER units. Its 28px is PARENT pixels and does not scale with
-	// the preview, so the half-extent inside the frame is `half / S` — the one conversion that
-	// has to happen for this to clear on the Playground AND cover nothing in the Studio.
+	// THE CURSOR'S KEEP-OUT, in INNER units. The hand is drawn in PARENT px at the slide's unit, so
+	// its footprint AND its breathing room cross the frame's scale `S` together (`handKeepOut`):
+	// predicting one side in parent px and the other in inner px puts the check off on every scaled
+	// preview, the class of error #1403 wrote `POINTER_BOX` down for.
 	const S = frameGeom(getFrame())?.S || 1;
-	// BOTH numbers cross the scale boundary. The cursor's 28px footprint AND the 5px breathing room
-	// the library adds are PARENT pixels, so inside the frame they are `/ S` — predicting with a
-	// parent-space 5 while the stage applies an inner-space one puts the check a few pixels off
-	// on every scaled preview, which is exactly the class of error #1403 wrote `POINTER_BOX` down for.
-	const half = POINTER_BOX / 2 / S;
-	const cue = guideCueIn(doc, text, { left: root.left, top: root.top, width: root.width, height: root.height }, half, half + 5 / S, prev);
+	// THE SLIDE'S UNIT: the frame's scale times the slide's own inside it, so the ink and the hand
+	// keep their proportion to the slide (`handKeepOut`).
+	const inner = slideScale(doc.querySelector('section'));
+	const unit = S * inner;
+	const { half, pad } = handKeepOut(unit, inner);
+	const cue = guideCueIn(doc, text, { left: root.left, top: root.top, width: root.width, height: root.height }, half, pad, prev, inner);
 	if (!cue) return null;
 
 	const { el, inkRange, markerOffset, role } = cue;
@@ -2290,7 +2475,7 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 				try {
 					const geom = frameGeom(getFrame());
 					const b = geom && alive() ? innerBox() : null;
-					return b ? (asRect(innerRectToParent(b, geom as NonNullable<typeof geom>)) as DOMRect) : GONE;
+					return b ? (asRect(innerRectToParent(grownBy(b, cue.grow), geom as NonNullable<typeof geom>)) as DOMRect) : GONE;
 				} catch {
 					return GONE;
 				}
@@ -2311,6 +2496,8 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
 			},
 		},
 		rest: cue.rest ? innerPoint(getFrame, alive, cue.rest) : null,
+		unit,
+		room: inkRoom(cue, S),
 	};
 }
 
@@ -2932,9 +3119,9 @@ export function guideAimInRoot(root: Document | Element | null, text: string, pr
  * The full decision with NO frame boundary to cross (see `guideAimIn`).
  *
  * Two consequences worth naming, because both are places the frame version has to work and this
- * one does not. The keep-out is the cursor's own 28px UNCONVERTED: `POINTER_BOX` is measured in
- * the space the stage draws in, and here that IS the space the slide is measured in — dividing by
- * a scale would be the #1403 error with its sign flipped. And the "frame" the placement solver
+ * one does not. The keep-out needs no frame conversion: the stage draws in the space the slide is
+ * measured in, so `handKeepOut(unit)` is already in this root's px (it still scales with the
+ * slide, as the hand does). And the "frame" the placement solver
  * clamps against is the WINDOW: the Stage fit-scales one slide to fill the display, so its
  * viewport is the slide's own box plus the letterbox, which is exactly the region a cursor may
  * rest in.
@@ -2957,7 +3144,9 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 	const doc = (root as Document).defaultView ? (root as Document) : root.ownerDocument;
 	const view = doc?.defaultView;
 	if (!doc || !view) return null;
-	const half = POINTER_BOX / 2;
+	// THE SLIDE'S UNIT. The root shares the stage's viewport, so its scale IS the stage's unit.
+	const unit = slideScale(root === doc ? shownSection(doc) : root);
+	const { half, pad } = handKeepOut(unit);
 	// TWO DIFFERENT BOXES, and conflating them re-tunes every gesture. The ROOT is the shown
 	// section (see `shownSection`) — that is what may be searched and measured. The FRAME is
 	// the fit box, which is what `chooseGesture` reads `slideW` from: its width fractions
@@ -2968,7 +3157,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 	// clamp the cursor may come to rest inside.
 	const box = fit ? fit.getBoundingClientRect() : null;
 	const frame = box && box.width > 0 ? { left: box.left, top: box.top, width: box.width, height: box.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const cue = guideCueIn(root, text, frame, half, half + 5, prev);
+	const cue = guideCueIn(root, text, frame, half, pad, prev, unit);
 	if (!cue) return null;
 
 	const { el, inkRange, markerOffset, role } = cue;
@@ -2991,7 +3180,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 			getBoundingClientRect(): DOMRect {
 				try {
 					const b = alive() ? liveBox() : null;
-					return b ? asRect(b) : GONE;
+					return b ? asRect(grownBy(b, cue.grow)) : GONE;
 				} catch {
 					return GONE;
 				}
@@ -3009,6 +3198,8 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 		// A 2x2 box around the point, so Vetrina's `aimAt` resolves to the point itself
 		// (the same shape `innerPoint` builds on the framed path).
 		rest: cue.rest ? { getBoundingClientRect: () => (alive() ? asRect({ left: (cue.rest as { x: number; y: number }).x - 1, top: (cue.rest as { x: number; y: number }).y - 1, width: 2, height: 2 }) : GONE) } : null,
+		unit,
+		room: inkRoom(cue),
 	};
 }
 
@@ -3042,6 +3233,15 @@ function inkRects(els: readonly Element[]): DOMRect[] {
 	return out;
 }
 
+/** The parts' union widened to their own painted lines: a big display number's glyphs reach past
+ *  its element's box, and a ring drawn on the box alone (its room clamped by a label close below)
+ *  cut through the number it names (owner, 2026-12-18). */
+function paintedBox(els: readonly Element[]): Box | null {
+	const box = unionBox(els);
+	if (!box) return null;
+	return hull([asRect(box), ...inkRects(els)]);
+}
+
 /**
  * A scene's ink on `els`, as a cue the Studio's stage can draw: the parts' union (with each part's
  * line rects, so a wash covers the words), and the hand's resting place off every painted word.
@@ -3054,13 +3254,15 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const view = doc?.defaultView;
 	if (!view) return null;
 	const S = getFrame ? frameGeom(getFrame())?.S || 1 : 1;
-	const half = POINTER_BOX / 2 / S;
-	const box = unionBox(els);
+	const inner = slideScale(root);
+	const unit = S * inner;
+	const { half, pad } = handKeepOut(unit, inner);
+	const box = paintedBox(els);
 	if (!box) return null;
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const { rest } = restFor(root, kind, box, inkRects(els), frame, half, half + 5 / S);
+	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el));
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);
@@ -3074,8 +3276,8 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 		target: {
 			getBoundingClientRect(): DOMRect {
 				try {
-					const b = alive() ? unionBox(els) : null;
-					return b ? out(b) : GONE;
+					const b = alive() ? paintedBox(els) : null;
+					return b ? out(grownBy(b, grow)) : GONE;
 				} catch {
 					return GONE;
 				}
@@ -3089,6 +3291,8 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 			},
 		},
 		rest: rest ? (getFrame ? innerPoint(getFrame, alive, rest) : { getBoundingClientRect: () => (alive() ? asRect({ left: rest.x - 1, top: rest.y - 1, width: 2, height: 2 }) : GONE) }) : null,
+		unit,
+		room: scaleRoom(room, S),
 	};
 }
 
