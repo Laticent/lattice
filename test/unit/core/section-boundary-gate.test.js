@@ -177,7 +177,6 @@ describe('a hidden divider opens no section, in Lente as in the engine', () => {
 	});
 	it("Lente's sections equal the engine's on every tracked deck with a hidden divider", async () => {
 		const { openDeck } = await import('../../../lib/core/lente-host.mjs');
-		const { derivedFact } = await import('../../../lib/core/deck-facts.mjs');
 		const { createEngine } = require('../../../lib/engine');
 		const engine = createEngine();
 		const decks = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' })
