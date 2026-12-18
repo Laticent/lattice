@@ -216,6 +216,31 @@ export function presentedStart(slides: string[], startIndex: number): number {
 	return Math.max(0, Math.min(before, shown - 1));
 }
 
+/**
+ * FILL STAGE: full screen for the Stage window, from the console (owner, 2026-12-09: the Stage itself draws no
+ * controls). Shown whenever the Stage is, and DISABLED, never hidden, while the Stage document is (re)starting or once
+ * the Stage says its browser will not go full screen. A hidden button cannot tell anyone why it is missing: on the
+ * owner's first iPad check it never appeared and the cause could not be read back (a stale build, a width, or the
+ * browser saying no all look the same). While the Stage starts it is disabled; once the Stage says no, it is
+ * aria-disabled and dimmed but still takes a press, and the press posts the reason as a notice (`onRefused`), because
+ * the hint opens only on keyboard focus and a touch or a mouse would never see it. Where the browser wants the tap in
+ * the Stage's own window, the Stage shows a one-line hint and its next tap fills the screen.
+ */
+function FillStageButton({ shown, state, ready, onFill, onRefused }: { shown: boolean; state: { can: boolean; full: boolean; known: boolean }; ready: boolean; onFill: () => void; onRefused: () => void }) {
+	if (!shown) return null;
+	const refused = state.known && !state.can;
+	const tip = refused ? 'This browser will not put the Stage full screen' : state.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)';
+	const fill = state.known ? (state.can ? 'can' : 'cannot') : 'waiting';
+	return (
+		<Tip label={tip}>
+			<button type="button" onClick={refused ? onRefused : onFill} disabled={!ready || !state.known} aria-disabled={refused ? true : undefined} data-stage-fill={fill} aria-pressed={state.full} aria-label="Fill Stage" className={cn('hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold disabled:opacity-30 aria-disabled:opacity-30 sm:text-[13px] md:inline-flex', state.full ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground aria-disabled:hover:text-muted-foreground')}>
+				{state.full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+				<span className="hidden md:inline">Fill Stage</span>
+			</button>
+		</Tip>
+	);
+}
+
 export function PresentOverlay({ open, onClose, onReady, options, slides, frontMatter: deckFrontMatter = '', lensFrontMatter, registry, startIndex = 0, paletteOverride, extraTheme, modeOverride, extraCss, webOrigins, live }: { open: boolean; onClose: () => void; /** Fires once, on this component's actual first mount — StudioShell uses it to know when it's safe to keep this mounted across future close/reopen (see StudioShell.tsx's `presentEverOpened`). */ onReady?: () => void; options: SingleSlideOptions; slides: string[]; frontMatter?: string; /** The front matter as written, for the reader gate (default `frontMatter`): a previewed finish class is not an edit. */ lensFrontMatter?: string; registry?: LensRegistry; startIndex?: number; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; /** Web origins the reader allowed this deck's images to load from (trio follow-up 11). */ webOrigins?: string[]; live?: PresentLive }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: fire-once-on-mount by design; onReady is a stable callback.
 	React.useEffect(() => { onReady?.(); }, []);
@@ -3106,19 +3131,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    different control, and it is jarring mid-delivery. One rule, applied to every
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
-				{/* FILL STAGE — full screen for the Stage window, from here (owner, 2026-12-09: the Stage
-				    itself draws no controls). Shown whenever the Stage is, and DISABLED, never hidden, while the
-				    Stage document is (re)starting or once the Stage says its browser will not go full screen.
-				    A hidden button cannot tell anyone why it is missing: on the owner's first iPad check it never
-				    appeared and the cause could not be read back (a stale build, a width, or the browser saying
-				    no all look the same). While the Stage starts it is disabled; once the Stage says no, it is
-				    aria-disabled and dimmed but still takes a press, and the press posts the reason as a notice, because
-				    the hint opens only on keyboard focus and a touch or a mouse would never see it. Where the
-				    browser wants the tap in the Stage's own window, the Stage shows a one-line hint and its next
-				    tap fills the screen. */}
-				{stageOn && (
-					<Tip label={stageFull.known && !stageFull.can ? 'This browser will not put the Stage full screen' : stageFull.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)'}><button type="button" onClick={stageFull.known && !stageFull.can ? () => notifyRef.current('This browser will not put the Stage full screen.') : fillStage} disabled={!stageHost || !stageFull.known} aria-disabled={stageFull.known && !stageFull.can ? true : undefined} data-stage-fill={stageFull.known ? (stageFull.can ? 'can' : 'cannot') : 'waiting'} aria-pressed={stageFull.full} aria-label="Fill Stage" className={cn('hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold disabled:opacity-30 aria-disabled:opacity-30 sm:text-[13px] md:inline-flex', stageFull.full ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground aria-disabled:hover:text-muted-foreground')}>{stageFull.full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}<span className="hidden md:inline">Fill Stage</span></button></Tip>
-				)}
+				<FillStageButton shown={stageOn} state={stageFull} ready={!!stageHost} onFill={fillStage} onRefused={() => notifyRef.current('This browser will not put the Stage full screen.')} />
 				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
 				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
 				<DropdownMenu>

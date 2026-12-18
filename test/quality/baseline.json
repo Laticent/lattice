@@ -7,7 +7,7 @@
     "circularDependencies": 0,
     "boundaryViolations": 0,
     "duplicatedPercent": 1.55,
-    "duplicateClones": 471,
+    "duplicateClones": 470,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2573,
-      "duplicatedLines": 45620,
+      "clones": 2570,
+      "duplicatedLines": 45577,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -125,7 +125,7 @@
     },
     "tools": {
       "clones": 380,
-      "duplicatedLines": 7370,
+      "duplicatedLines": 7365,
       "complexOver15": 405,
       "worstComplexity": 105,
       "cycles": 0,
@@ -178,7 +178,7 @@
     "docs/scripts/ios-safari/run.mjs::deckTapLeavesLibrary#0": 15,
     "docs/scripts/ios-safari/run.mjs::emptyDeckTap#0": 25,
     "docs/scripts/ios-safari/run.mjs::runPhotoMemory#0": 26,
-    "docs/scripts/ios-safari/run.mjs::runPresentKeepaliveProbe#0": 19,
+    "docs/scripts/ios-safari/run.mjs::runPresentKeepaliveProbe#0": 17,
     "docs/scripts/ios-safari/run.mjs::runPresentLandscapeProbe#0": 18,
     "docs/scripts/ios-safari/run.mjs::runStudioProbe#0": 36,
     "docs/scripts/ios-safari/undo-probe.js::latticeUndoAfterReload#0": 16,

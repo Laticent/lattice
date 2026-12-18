@@ -327,6 +327,65 @@ async function fillExternalScreen(win) {
 	}
 }
 
+/** Whether the Stage window is full screen now (both spellings), or null when its document cannot be read. */
+function stageIsFull(/** @type {Window} */ w) {
+	try {
+		const d = /** @type {any} */ (w.document);
+		return !!(d.fullscreenElement || d.webkitFullscreenElement);
+	} catch {
+		return null;
+	}
+}
+
+/** Take the Stage window out of full screen (both spellings); already out is fine. */
+async function exitStageFull(/** @type {Window} */ w) {
+	try {
+		const d = /** @type {any} */ (w.document);
+		await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+	} catch {
+		/* already out */
+	}
+}
+
+/**
+ * Ask the Stage to fill itself: `{full:"ask"}`, answered by its `full` or `ask` beat. The Stage asks for full screen
+ * itself, and only when that is refused shows the tap hint and beats `ask`. The message DELEGATES this click's
+ * activation (Capability Delegation): Chrome and Edge then let the Stage fill in one press, with no hint (measured in
+ * Chromium: refused without `delegate`, filled with it). Firefox ignores `delegate`, refuses the Stage's request, and
+ * gets the hint; so does Safari where it refuses (Playwright WebKit fills from the console's own request; iPad Safari
+ * is not yet measured).
+ * @returns {Promise<'full'|'asked'|'none'>}
+ */
+function askStageToFill(/** @type {Window} */ w) {
+	/** @type {(r: 'full'|'asked'|'none') => void} */
+	let finish = () => {};
+	const answer = new Promise((done) => {
+		// 2.5 s: the Stage may answer only after its own 1 s bound on a request that hangs (§15.5), plus the message trip.
+		const t = setTimeout(() => finish('none'), 2500);
+		finish = (r) => {
+			clearTimeout(t);
+			window.removeEventListener('message', hear);
+			done(r);
+		};
+		function hear(/** @type {MessageEvent} */ e) {
+			if (e.source !== w || e.origin !== location.origin || !e.data) return;
+			if (e.data.stage === 'full') finish('full');
+			else if (e.data.stage === 'ask') finish('asked');
+		}
+		window.addEventListener('message', hear);
+	});
+	try {
+		w.postMessage({ full: 'ask' }, { targetOrigin: location.origin, delegate: 'fullscreen' });
+	} catch {
+		try {
+			w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
+		} catch {
+			finish('none');
+		}
+	}
+	return /** @type {Promise<'full'|'asked'|'none'>} */ (answer);
+}
+
 /** A per-open identifier for one Stage document. Not a secret and not a nonce in the
  *  crypto sense — it only has to be unlikely to collide with another window's beat, so
  *  the console can recognize its own Stage's unload message when `e.source` no longer
@@ -745,6 +804,10 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		if (!doc || !alive() || doc === written) return;
 		paint(doc);
 	}
+	/** Pass a beat's full-screen state (`fs`, `full`) to `onFull`, from our own live window only. */
+	function reportFull(/** @type {any} */ d, /** @type {boolean} */ ours) {
+		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
+	}
 	function onMsg(e) {
 		if (!stageWin) return;
 		// ORIGIN FIRST, because `e.source` cannot answer this. A WindowProxy identifies a
@@ -768,7 +831,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		const ours = e.source === stageWin;
 		if (!ours && d.tok !== token) return;
 		// Every beat from our own window says whether it can go full screen and whether it is.
-		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
+		reportFull(d, ours);
 		if (d.stage === 'ready') {
 			if (!ours) return; // a `ready` is only meaningful from the handle we hold
 			ready = true;
@@ -973,56 +1036,15 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	async function fullscreen() {
 		const w = stageWin;
 		if (!w || !ready || !alive()) return 'none';
-		let isFull = false;
-		try {
-			isFull = !!(w.document.fullscreenElement || w.document.webkitFullscreenElement);
-		} catch {
-			return 'none';
-		}
+		const isFull = stageIsFull(w);
+		if (isFull === null) return 'none';
 		if (isFull) {
-			try {
-				const d = w.document;
-				await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-			} catch {
-				/* already out */
-			}
+			await exitStageFull(w);
 			return 'window';
 		}
 		if (await fillExternalScreen(w)) return 'full';
 		if (w !== stageWin || !ready || !alive()) return 'none'; // a rewrite's new document has no listener until `ready`
-		// The Stage answers `{full:"ask"}` by asking for full screen itself, and only when that is refused shows the
-		// tap hint and beats `ask`. The message DELEGATES this click's activation (Capability Delegation): Chrome and
-		// Edge then let the Stage fill in one press, with no hint (measured in Chromium: refused without `delegate`,
-		// filled with it). Firefox ignores `delegate`, refuses the Stage's request, and gets the hint; so does Safari
-		// where it refuses (Playwright WebKit fills from the console's own request; iPad Safari is not yet measured).
-		/** @type {(r: 'full'|'asked'|'none') => void} */
-		let finish = () => {};
-		const answer = new Promise((done) => {
-			// 2.5 s: the Stage may answer only after its own 1 s bound on a request that hangs (§15.5), plus the message trip.
-			const t = setTimeout(() => finish('none'), 2500);
-			finish = (r) => {
-				clearTimeout(t);
-				window.removeEventListener('message', hear);
-				done(r);
-			};
-			function hear(/** @type {MessageEvent} */ e) {
-				if (e.source !== w || e.origin !== location.origin || !e.data) return;
-				if (e.data.stage === 'full') finish('full');
-				else if (e.data.stage === 'ask') finish('asked');
-			}
-			window.addEventListener('message', hear);
-		});
-		try {
-			w.postMessage({ full: 'ask' }, { targetOrigin: location.origin, delegate: 'fullscreen' });
-		} catch {
-			try {
-				w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
-			} catch {
-				finish('none');
-				return 'none';
-			}
-		}
-		return answer;
+		return askStageToFill(w);
 	}
 	// `token` is read by the caller so the document it builds can echo it back.
 	return { toggle, write, show, close, isOpen, fullscreen, token };

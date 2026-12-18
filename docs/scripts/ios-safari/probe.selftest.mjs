@@ -485,7 +485,8 @@ if (process.env.PROBE === 'present-fill-stage') {
 	// The Fill Stage probe, as run.mjs runs it, at iPad Safari's width (1032 px, above `md`, so the Stage is offered).
 	// Two arms: WebKit as it is (Playwright's WebKit fills the Stage from the console's own request, so one press), and
 	// REFUSED, where the Stage refuses every request until the tap, as iPad Safari is expected to: the hint, then a tap.
-	const FILL = fs.readFileSync(path.join(here, 'present-fill-stage-probe.js'), 'utf8');
+	// The keepalive probe goes first, as run.mjs sends it: the Fill Stage probe builds on its helpers.
+	const FILL = ['present-keepalive-probe.js', 'present-fill-stage-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
 	for (const arm of ['as-is', 'refused']) {
 		const context = await browser.newContext(shapes[1].options);
 		const page = await context.newPage();

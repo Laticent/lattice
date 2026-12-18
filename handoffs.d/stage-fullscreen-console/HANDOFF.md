@@ -60,6 +60,10 @@ fresh preview deploys; the owner gets numbered steps once the preview serves the
    - evidence: the PR comment
    - verify: `npm run queue:precheck` exits 0
 
+- **quality:check** (lint job) was red on this PR's own complexity and duplication: fixed by sharing the probe driver
+  (`probeDriver`, `openSeededStudio`, `probeVerdict`), building the fill probe on the keepalive probe's helpers, splitting
+  `latticeFillChecks`, `fullscreen` and `onMsg`, and a `FillStageButton` component; baseline blessed lower only.
+
 ## Gotchas met
 - The pre-commit `regex-census-recheck` fails with no output when `tools/recheck` is not installed:
   `npm ci --prefix tools/recheck --omit=optional --ignore-scripts`.

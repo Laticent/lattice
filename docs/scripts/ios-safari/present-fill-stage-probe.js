@@ -22,36 +22,22 @@
  * WebDriver's execute-script sends source text, not a module.
  */
 
+/**
+ * Built on the keepalive probe's helpers (present-keepalive-probe.js is sent ahead of this file: run.mjs and the self-test
+ * load both), plus what the Stage needs: a VISIBLE button by label, and both spellings of the Fullscreen API.
+ */
 function latticeFillHelpers() {
-	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-	const until = async (fn, ms, what) => {
-		const t0 = Date.now();
-		for (;;) {
-			const v = fn();
-			if (v) return v;
-			if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`);
-			await sleep(50);
-		}
-	};
-	const dialog = () => document.querySelector('[role="dialog"][aria-label="Present"]');
+	const k = latticeKeepaliveHelpers();
 	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-	const button = (label, within = dialog() || document) => [...within.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') || '') === label);
-	/** The Studio's own Present button: the visible one (the pre-paint skeleton and a phone's bar keep other copies). */
-	const presentButton = () => [...document.querySelectorAll('button')].find((b) => visible(b) && (b.textContent.trim() === 'Present' || b.getAttribute('aria-label') === 'Present'));
+	const button = (label, within = k.dialog() || document) => [...within.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') || '') === label);
 	const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 	const fsOn = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-	return { sleep, until, dialog, visible, button, presentButton, fsEl, fsOn };
+	return { ...k, visible, button, fsEl, fsOn };
 }
 
-/** Where the driver's real click or touch opens Present, once the Studio has hydrated. Before its first render the header
- * is the pre-paint skeleton, whose Present button has no handler (present-keepalive-probe.js waits on the same signal). */
-async function latticeFillPresentAt() {
-	const h = latticeFillHelpers();
-	await h.until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render");
-	const b = await h.until(() => h.presentButton(), 30000, 'the Present button');
-	b.scrollIntoView({ block: 'center' });
-	const r = b.getBoundingClientRect();
-	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+/** Where the driver's real click or touch opens Present, once the Studio has hydrated: the keepalive probe's reading. */
+function latticeFillPresentAt() {
+	return latticeKeepalivePresentAt();
 }
 
 async function latticeFillPresentOpen(ms = 30000) {
@@ -171,24 +157,48 @@ function latticeFillStageTapAt() {
 	return { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 3) };
 }
 
+/** Which way the press went: one press, the hint then a tap, or neither; and whether only the console could say so. */
+function latticeFillPath(r) {
+	// The console's `aria-pressed` comes only from the Stage's own `fullscreenchange` beat (stage-window.js `onFull`), so a
+	// console that shows Fill Stage pressed is the Stage reporting it is full screen, even where WebDriver loses the Stage.
+	const fromConsole = !r.afterPress;
+	const one = r.afterPress?.full || (fromConsole && r.fillTook?.pressed);
+	const asked = r.afterPress?.hint || (fromConsole && /Tap or click the Stage/.test(r.fillTook?.notice || ''));
+	const path = one ? 'one press' : asked ? 'the hint, then a tap' : 'neither';
+	return { path, ok: !!(one || asked), consoleOnly: fromConsole && !!(one || asked) };
+}
+
+/** The detail line of the press step: the path, where it was read, and what the console and the Stage saw. */
+function latticeFillPressDetail(r, p) {
+	const where = p.consoleOnly ? ' (read from the console: the Stage was not reachable)' : '';
+	const stage = p.path === 'neither' && r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : '';
+	return `path: ${p.path}${where}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}${stage}`;
+}
+
+/** The detail lines of the Present, Stage and tap steps: what the driver did and what each page saw. */
+function latticeFillDetails(r) {
+	return {
+		presentDetail: r.present ? `${r.present.width} px, opened by ${r.presentBy || '?'}` : `Present never opened; the page saw: ${r.presentLog || '?'}`,
+		stageDetail: `${r.windows || '?'} windows, opened by ${r.stageBy || 'nothing'}${r.stageLog ? `; the page saw: ${r.stageLog}` : ''}`,
+		tapDetail: r.taps ? `taps: ${r.taps}${r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}` : 'no tap needed',
+	};
+}
+
 /** The verdict: states reached, never durations. `r` is the record run.mjs (or the self-test) collected. */
 function latticeFillChecks(r) {
 	const s = (name, pass, detail) => ({ name, pass: !!pass, detail });
-	// The console's `aria-pressed` comes only from the Stage's own `fullscreenchange` beat (stage-window.js `onFull`), so a
-	// console that shows Fill Stage pressed is the Stage reporting it is full screen, even where WebDriver loses the Stage.
-	const oneFromConsole = !r.afterPress && r.fillTook?.pressed;
-	const askFromConsole = !r.afterPress && /Tap or click the Stage/.test(r.fillTook?.notice || '');
-	const path = r.afterPress?.full || oneFromConsole ? 'one press' : r.afterPress?.hint || askFromConsole ? 'the hint, then a tap' : 'neither';
+	const p = latticeFillPath(r);
+	const { presentDetail, stageDetail, tapDetail } = latticeFillDetails(r);
 	return [
-		s('Present opens on the iPad, with the Stage launcher offered', r.present?.open && r.present?.stageOffered, r.present ? `${r.present.width} px, opened by ${r.presentBy || '?'}` : `Present never opened; the page saw: ${r.presentLog || '?'}`),
-		s('the Stage window opens and its script runs', r.stage?.ready, `${r.windows || '?'} windows, opened by ${r.stageBy || 'nothing'}${r.stageLog ? `; the page saw: ${r.stageLog}` : ''}`),
+		s('Present opens on the iPad, with the Stage launcher offered', r.present?.open && r.present?.stageOffered, presentDetail),
+		s('the Stage window opens and its script runs', r.stage?.ready, stageDetail),
 		s('the Stage says its browser can fill the screen', r.stage?.can, r.stage ? `fullscreenEnabled ${r.stage.can}, unprefixed ${r.stage.unprefixed}` : ''),
 		s('the console offers Fill Stage', r.button?.state === 'can' && !r.button?.disabled, r.button ? `data-stage-fill=${r.button.state}` : ''),
-		s('pressing Fill Stage fills the Stage, or asks for one tap on it', r.afterPress?.full || r.afterPress?.hint || oneFromConsole || askFromConsole, `path: ${path}${oneFromConsole || askFromConsole ? ' (read from the console: the Stage was not reachable)' : ''}; Stage ${r.afterPress?.visible || '?'}; console notice: ${r.notice?.text || 'none'}; the console saw: ${r.fillLog || '?'}${path === 'neither' && r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}`),
-		s('the Stage ends full screen', r.end?.full, r.taps ? `taps: ${r.taps}${r.stageTapLog ? `; the Stage saw: ${r.stageTapLog}` : ''}` : 'no tap needed'),
+		s('pressing Fill Stage fills the Stage, or asks for one tap on it', p.ok, latticeFillPressDetail(r, p)),
+		s('the Stage ends full screen', r.end?.full, tapDetail),
 		s('the hint is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
 		s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : ''),
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillPath, latticeFillPressDetail, latticeFillDetails, latticeFillChecks });
