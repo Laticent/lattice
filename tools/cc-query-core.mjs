@@ -405,6 +405,44 @@ export function queue(snap) {
   return { text: out.join('\n'), calls };
 }
 
+/**
+ * How a PR's 🚦 cards went, from their bodies in posting order (workflow/pre-merge-card.md §Proof plan
+ * first): the first card's level, the checker's first grade, the raise rounds the newest card names,
+ * how many cards were posted, and the misses. A miss is a later card that rose above an earlier one
+ * whose ceiling a session could have crossed (no `ceiling who`, or one that is neither the owner nor
+ * a device): the first card was not the last, and the gap was the session's to close.
+ */
+export function cardHistory(bodies = []) {
+  const cards = bodies.map((b) => ({
+    level: readCard(b)?.level || null,
+    first: LEVELS.find((l) => cardField(b, 'first grade').toUpperCase().startsWith(l)) || null,
+    rounds: /^(\d+)\s+rounds?\b/i.exec(cardField(b, 'raised'))?.[1],
+    who: cardField(b, 'ceiling who'),
+  }));
+  if (!cards.length) return null;
+  const rank = (l) => (l ? LEVELS.length - LEVELS.indexOf(l) : 0);
+  let misses = 0;
+  for (let i = 1; i < cards.length; i++) {
+    const prev = cards[i - 1];
+    if (rank(cards[i].level) > rank(prev.level) && !/^(owner|device:)/i.test(prev.who.trim())) misses++;
+  }
+  const last = cards[cards.length - 1];
+  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses };
+}
+
+/** One line over every PR with a card history: first-card levels, raise rounds and misses. */
+export function historyTally(histories, scope = 'open and merged in 2 days') {
+  const hs = histories.filter(Boolean);
+  if (!hs.length) return '';
+  const by = LEVELS.map((l) => `${hs.filter((h) => h.first === l).length} ${l}`).join(' · ');
+  const rounds = hs.reduce((a, h) => a + h.rounds, 0);
+  const misses = hs.reduce((a, h) => a + h.misses, 0);
+  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses} (target: MEDIUM rare, misses 0)`;
+}
+
+const historyText = (h) =>
+  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'}` : ''}` : '';
+
 export function confidence(snap, args = []) {
   const want = prArgs(args);
   const open = cardsOf(snap).filter((r) => r.pr.state === 'open' && (!want.length || want.includes(r.n)));
@@ -424,12 +462,18 @@ export function confidence(snap, args = []) {
     else if (!card.current) raise = holder ? `re-grade at the new head: ${nameOf(holder)}` : 're-grade at the new head: no live session holds it';
     else if (/^\s*(nothing|none|n\/a)\b/i.test(card.raiseIt)) raise = `not possible: ${card.limitedBy || 'nothing left to raise'}`;
     else raise = holder ? `yes, by ${nameOf(holder)}: ${card.raiseIt}` : `yes (${card.raiseIt}), but no live session holds it`;
-    out.push(`#${n}  ${card.level || '?'}  limited by: ${card.limitedBy || '?'}  card: ${cur}  raise: ${raise}`);
+    out.push(`#${n}  ${card.level || '?'}  limited by: ${card.limitedBy || '?'}  card: ${cur}  raise: ${raise}${historyText(pr.history)}`);
   }
   for (const n of missing) out.push(`#${n}  not an open PR in the snapshot`);
   const rest = open.filter((r) => !rows.includes(r)).map((r) => `#${r.n}`);
   if (rest.length) out.push(`${rest.length} more open PR(s) have no readable card: ${rest.join(' ')}`);
   if (!out.length) out.push('No open PR.');
+  if (!want.length) {
+    // snap.mergedHistory: null when the merged PRs could not be read, so the tally says it covers open PRs only.
+    const merged = snap.mergedHistory || [];
+    const tally = historyTally([...open.map((r) => r.pr.history), ...merged], snap.mergedHistory ? 'open and merged in 2 days' : 'open only');
+    if (tally) out.push(tally);
+  }
   return { text: out.join('\n'), calls: [] };
 }
 
@@ -455,7 +499,7 @@ export function merge(snap, args = []) {
 
 // ── /raise ─────────────────────────────────────────────────────────────────────────────────
 
-export const RAISE_MESSAGE = (n) => `raise #${n}: run the raise loop (engineering/workflow/pre-merge-card.md §The raise loop), then post the new card and send card ready.`;
+export const RAISE_MESSAGE = (n) => `raise #${n}: run the raise loop (engineering/workflow/pre-merge-card.md §The raise loop) and add the gap to the proof plan, then post the new card and send card ready.`;
 
 export function raise(snap, args = []) {
   const want = prArgs(args);

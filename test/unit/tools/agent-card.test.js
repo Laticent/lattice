@@ -268,18 +268,76 @@ test('pre-merge: graded_by required (kept)', () => {
   assert.equal(renderCard(card).ok, false, 'graded_by is required');
 });
 
-test('pre-merge: below VERY HIGH the raise loop must have run', () => {
-  for (const text of ['none', 'not attempted', '0 rounds', 'skipped, ran out of time', 'nothing', 'no rounds', 'zero rounds', 'did not run']) {
+test('pre-merge: below VERY HIGH the raise loop must have run, unless the ceiling is the owner\'s or a device\'s', () => {
+  // Free text the counter cannot read is refused outright.
+  for (const text of ['not attempted', 'skipped, ran out of time', 'nothing', 'no rounds', 'zero rounds', 'did not run', 'round 1: HIGH']) {
     const card = load('pre-merge');
     card.raised = text;
-    const r = renderCard(card);
+    const r = renderCard(card, OPTS);
     assert.equal(r.ok, false, text);
-    assert.match(r.errors.join('\n'), /raise loop must run before the ask/);
+    assert.match(r.errors.join('\n'), /start with "none" or "N rounds"/, text);
+  }
+  // "none" below VERY HIGH with a ceiling a session could cross.
+  for (const who of [undefined, 'a session', 'human']) {
+    const card = load('pre-merge');
+    card.raised = 'none';
+    card.first_grade = card.confidence.level;
+    if (who) card.ceiling = { why: 'w', takes: 't', who };
+    const r = renderCard(card, OPTS);
+    assert.equal(r.ok, false, String(who));
+    assert.match(r.errors.join('\n'), /run the raise loop first/);
+  }
+  // "none" below VERY HIGH when only the owner or a device can raise it: no round aims at that ceiling.
+  for (const who of ['owner', 'device: iPad Pro']) {
+    const card = load('pre-merge');
+    card.raised = 'none';
+    card.first_grade = card.confidence.level;
+    card.ceiling = { why: 'touch is emulated here', takes: 'one pinch on a real iPad', who };
+    const r = renderCard(card, OPTS);
+    assert.equal(r.ok, true, `${who}: ${r.errors.join('; ')}`);
   }
   const card = load('pre-merge');
   card.confidence.level = 'very high';
+  card.first_grade = 'very high';
   card.raised = 'none';
-  assert.equal(renderCard(card).ok, true, 'VERY HIGH needs no raise round');
+  assert.equal(renderCard(card, OPTS).ok, true, 'VERY HIGH needs no raise round');
+});
+
+test('pre-merge: the raise loop stops at 2 rounds, and no round means the first grade is the level', () => {
+  const card = load('pre-merge');
+  card.raised = '3 rounds: MEDIUM to HIGH';
+  assert.match(renderCard(card, OPTS).errors.join('\n'), /3 rounds; the raise loop stops at 2/);
+  const top = load('pre-merge');
+  top.confidence.level = 'very high';
+  top.raised = 'none';
+  top.first_grade = 'high';
+  assert.match(renderCard(top, OPTS).errors.join('\n'), /first_grade: HIGH differs from the level/);
+  top.raised = '1 round: HIGH to VERY HIGH (webkit-phone)';
+  assert.equal(renderCard(top, OPTS).ok, true, 'one round explains the rise');
+});
+
+test('pre-merge: first_grade and a checker code_review are required and printed', () => {
+  const card = load('pre-merge');
+  const { lines, ok } = renderCard(card, OPTS);
+  assert.equal(ok, true);
+  assert.equal(lines[lines.indexOf('  first grade') + 1], '    MEDIUM');
+  assert.match(lines[lines.indexOf('  code review') + 1], /^ {4}checker agent/);
+  for (const k of ['first_grade', 'code_review']) {
+    const c = load('pre-merge');
+    delete c[k];
+    assert.equal(renderCard(c, OPTS).ok, false, `${k} is required`);
+  }
+  const self = load('pre-merge');
+  self.code_review = 'me, the maker';
+  assert.match(renderCard(self, OPTS).errors.join('\n'), /code_review: name the checker/);
+});
+
+test('pre-merge: the owner\'s steps print under YOUR STEPS, after the bottom line; proofs print under PROOF', () => {
+  const { lines } = renderCard(load('pre-merge'), OPTS);
+  const steps = lines.indexOf('YOUR STEPS — only you can prove these');
+  assert.ok(steps > lines.indexOf('BOTTOM LINE') && steps < lines.indexOf('CHANGE'), 'the steps come before CHANGE');
+  assert.equal(lines[steps + 1], '  claim 2');
+  assert.ok(lines.indexOf('  claim 1') > lines.indexOf('PROOF'), 'a proof sits under PROOF');
 });
 
 test('pre-merge: left_behind is required and printed under RISK', () => {

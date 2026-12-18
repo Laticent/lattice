@@ -18,9 +18,20 @@ confidence:
   limited_by: unknowns
   # who set the level: the checker agent, never the maker
   graded_by: checker agent, against the artifacts
+# the checker's first grade, before any raise round; /confidence counts first grades
+first_grade: medium
+# the checker that reviewed the code before the first grade (it may be the grader, continued)
+code_review: checker agent, before the first grade; 2 fixes
 raise_it: a second live use, and a look on GitHub mobile
-# each raise round and where it stopped; "none" only at VERY HIGH
+# "none" or "N rounds: ..."; below VERY HIGH, "none" only when the ceiling is the owner's or a device's
 raised: "2 rounds to HIGH; stopped: a taste call for the owner"
+# one row per claim in the PR body's "## Proof plan": its proof, or the owner's steps when only a
+# device, a person or the post-merge run can prove it (steps say how to reply)
+plan:
+  - claim: 1
+    proof: "unit: 14/14 card layout tests on 7f272de"
+  - claim: 2
+    steps: "on your iPhone open the PR in GitHub mobile, scroll the card; reply \"ok 2\" or \"bad 2: what you saw\""
 change:
   what: "❓ decision card; all four cards share one 38-column layout"
   why: open items were buried; cards scrolled sideways on phones
