@@ -29,6 +29,7 @@ import {
 	pointerAnchor,
 	salience,
 	sentenceRange,
+	slideScale,
 	wordRangeIn,
 } from './present-guide';
 
@@ -992,6 +993,16 @@ describe('pointerAnchor — the fallback placement', () => {
 		expect(pointerCovers(atPoint(x, y), leftNeighbor), 'covers the block in the margin it stepped into').toBe(false);
 	});
 
+	it('lays its resting ladder out in slide px: a slide at twice the size gets exactly twice the answer', () => {
+		const box = { left: 300, top: 200, width: 200, height: 30 };
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const twice = (b: Box) => ({ left: b.left * 2, top: b.top * 2, width: b.width * 2, height: b.height * 2 });
+		const at1 = pointerAnchor(box, frame, [box], POINTER_BOX / 2, 1);
+		const at2 = pointerAnchor(twice(box), twice(frame), [twice(box)], POINTER_BOX, 2);
+		expect(at2.x).toBeCloseTo(at1.x * 2, 6);
+		expect(at2.y).toBeCloseTo(at1.y * 2, 6);
+	});
+
 	it('scales its clearance with the frame — a preview at half size halves the pointer in slide units', () => {
 		// The cursor's 28px is PARENT pixels and does not shrink with a scaled preview, so in the
 		// slide's own coordinates it covers TWICE as much at S=0.5. Getting this backwards would
@@ -1136,12 +1147,13 @@ describe('guideCueFor, with line boxes', () => {
 		expect(guideCueFor(() => wide, 'Growth held.')?.kind).toBe('tap');
 	});
 
-	it('converts the cursor’s footprint into the SLIDE’s units, not the parent’s', () => {
-		// The cursor's 28px lives in the parent document and does NOT shrink with the preview, so
-		// inside a slide shown at half size it covers twice as much. Getting this backwards clears
-		// the text on an unscaled Playground and covers it in the scaled Studio — which is why the
-		// conversion has a name in `POINTER_BOX`'s comment. Same slide, same neighbor, two scales:
-		// at 1:1 the hand fits in the gap and the stroke's own ending stands; at 1:2 it does not.
+	it('scales the hand with the slide, so the same slide makes the same decision at any size', () => {
+		// The hand is drawn at `POINTER_BOX * handScale(unit)` screen px: proportional to the slide
+		// (the owner, 2026-12-18: "size of the slide and the resolution of the screen should not
+		// matter"), held at `HAND_MIN` so it stays legible. So in SLIDE units its footprint is the
+		// same at 1:1 and at 3:4, and the stroke's own ending stands at both. Below the floor (a
+		// thumbnail, 1:4) the hand is larger than proportional and no longer fits the gap.
+		// Before 2026-12-18 the hand was a fixed 28 screen px, so the decision flipped at 1:2.
 		const html = '<p>Growth held.</p><p>Neighbor.</p>';
 		const withGap = (shownAt: number) => {
 			const d = doc(html);
@@ -1158,7 +1170,9 @@ describe('guideCueFor, with line boxes', () => {
 			} as unknown as HTMLIFrameElement;
 		};
 		expect(guideCueFor(() => withGap(1280), 'Growth held.')?.rest, 'at 1:1 the hand fits the gap').toBeNull();
-		expect(guideCueFor(() => withGap(640), 'Growth held.')?.rest, 'at 1:2 the footprint is twice as wide in slide units and no longer fits').not.toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.rest, 'at 3:4 the hand shrank with the slide and still fits').toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.unit, 'the cue carries the slide’s unit').toBe(0.75);
+		expect(guideCueFor(() => withGap(320), 'Growth held.')?.rest, 'at 1:4 the floor holds the hand at 0.6 and it no longer fits').not.toBeNull();
 	});
 
 	it('treats a resting place off the slide card as occupied', () => {
@@ -1621,6 +1635,28 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 		const m = markerBox(el, line) as Box;
 		expect(m.left).toBeCloseTo(64, 6);
 		expect(m.width).toBeCloseTo(74.6, 3);
+	});
+
+	it('reads computed style in the SLIDE’s scale: a slide painted at half size has a half-size marker', () => {
+		// Boxes are PAINTED px (after the player's fit transform); computed style is LAYOUT px. Mixing
+		// them only agrees at scale 1: at half size the index measured 74.6px against a 49px row, so
+		// the gap test failed, the marker was lost and the gesture changed (owner, 2026-12-18).
+		const { el, line } = li({
+			box: { left: 32, top: 1889, width: 576, height: 49 },
+			line: { left: 288.5, top: 1895, width: 91, height: 17 },
+			style: { listStyleType: 'none', listStylePosition: 'outside', listStyleImage: 'none', fontSize: '22px' },
+			before: { content: 'counter(x)', display: 'flex', width: '74.6px', height: '97.5px' },
+		});
+		const section = document.createElement('section');
+		el.closest('div')?.replaceWith(section);
+		section.appendChild(el.closest('ul') as Element);
+		Object.defineProperty(section, 'offsetWidth', { value: 1280 });
+		section.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 640, height: 360, right: 640, bottom: 360, toJSON: () => ({}) }) as DOMRect;
+		expect(slideScale(el)).toBe(0.5);
+		const m = markerBox(el, line) as Box;
+		expect(m, 'the marker is found at half size').not.toBeNull();
+		expect(m.width).toBeCloseTo(74.6 / 2, 3);
+		expect(m.height).toBeCloseTo(48.75, 2);
 	});
 
 	it('refuses when there is no marker at all', () => {

@@ -1,0 +1,135 @@
+---
+status: in-progress
+summary: >
+  The owner (2026-12-18) reported Guide marks off target in the exported player and asked that they
+  scale with what they name, at any slide size or screen. Reproduced in the player at four sizes;
+  the suspect bar PRs (#4238, #4255) moved no mark (bisected, same boxes within 1px). Two older
+  defects did it, both in the shared kernel: the resolver mixed painted px (boxes) with layout px
+  (computed style), which agree only at scale 1, so on a phone a numbered item's ring became an
+  underline and on 4K a one-line heading counted as two lines; and Vetrina drew every stroke, gap,
+  pad, radius, glow and the hand in fixed screen px (an underline was 8.6‰ of the slide on a phone
+  and 1.3‰ at 2560). Fix: `slideScale` converts computed style into painted px, every cue carries
+  the slide's `unit`, and the stage draws ink and hand at that unit (hand floored at 0.6). Present
+  shares the conductor and stage, so it gets the same fix. A CI test drives the export's own Guide
+  at six sizes and densities, bar on and off: 175 misses on the old code, 0 on the new.
+---
+
+# The Guide's marks, in proportion at any size
+
+> **Asked by** the owner, 2026-12-18, via the command center: "the gesture/guide alignment and
+> placement is off in the html player … the guide should be proportional to what it is
+> highlighting … Size of the slide and the resolution of the screen should not matter."
+
+## 1. Reproduced, then bisected
+
+A narrated export of `test/fixtures/q3-board-review.md` (delivery `expressive`, tone clips),
+played in Chromium at 390×844 @3x, 560×340, 1440×900 and 2560×1440. Each ink node was read at the
+moment it showed and normalized to the painted slide.
+
+| Mark | Phone | 2560 |
+|---|---|---|
+| Heading underline, stroke as ‰ of slide width | 14.3 | 2.2 |
+| Agenda item 02 | underline | ring |
+| Ring on "Section 01", width as % of slide | 24.9 | 12.9 |
+| Hero box on "$48.6M", width as % of slide | 43.4 | 31.2 |
+
+**The bar did not do it.** The same export built with the player shell from before #4238 (and so
+before #4255), with the same Guide bundle (the Guide's sources have not changed since), puts every
+mark at 1440 within 1px of today's. A mid-play resize also tracks: the live re-measure works. What
+the owner saw is size-dependence, which was always there ("this has always been broken").
+
+## 2. Two causes, both in the shared kernel
+
+**Mixed coordinate spaces.** The player and Present's Stage fit the slide with a `transform`, so
+`getBoundingClientRect()` reports PAINTED px while `getComputedStyle()` reports LAYOUT px. The
+resolver mixed them in three places:
+
+- `markerBox` compared a `::before` marker's computed width to a painted gap, and returned the
+  computed width as the painted one. At scale 0.27 (phone) the gap test failed, the marker was
+  lost, and the gesture fell through to `underline`. At 1.78 (2560) the ring was drawn on a box
+  half the marker's painted size.
+- `lineHeightOf` divided a painted height by a layout line height. At scale 2 or more a one-line
+  target counts as two lines, which makes it a `bracket`.
+- `elBox` widened a zero-thickness mark to 4 layout px in a painted box.
+
+`slideScale(el)` is the one conversion: the shown section's painted width over its `offsetWidth`
+(a layout width no ancestor transform changes). Each of the three reads now converts.
+
+**Fixed pixels.** Vetrina was built for tours over a 1:1 app, where screen px are right. The Guide
+hands it targets on a scaled slide. Every stroke (`weight`, `bw`), gap (`INK_GAP`), outset
+(`INK_OUT`, `ENCIRCLE_PAD`), radius, glow and the 28px hand were screen px.
+
+## 3. The model: one unit, set by the host
+
+`GestureOptions.unit` is screen px per content px. Every mark is designed at unit 1 and multiplied
+by it, and a host that passes none gets unit 1, so every docs-site tour is byte-identical (pinned in
+`deictic.test.ts`). The Guide's resolvers compute it per cue (`GuideCue.unit`): the slide's scale
+in the player and on the Stage, the frame's scale times the slide's on the iframe path. The
+conductor, which Present and the player share (#1), passes it to the stage with a clearance
+derived from it (`guideClearance`). The host's fixed `clearance` field is gone: it was the kind of
+constant that caused this.
+
+**The hand has a floor.** It scales with the slide, but never below `HAND_MIN` (0.6) of its 28px
+design size: at a phone's 0.27 a proportional arrow is 7.6px and stops reading as a hand. The
+resolver's keep-out and the stage's hand use the same `handScale(unit)`, so they agree. A ring
+inflates by the proportional share of the clearance only (`clearance × unit / handScale(unit)`),
+so the floor never makes the ink bigger than its target warrants. *This floor is my call, not
+the owner's; 0.6 is a judgment, and it is one constant to change.*
+
+## 4. Verification
+
+**The CI guard** is `test/integration/export/guide-proportion.test.js`. It builds one narrated
+export of `test/fixtures/guide-proportion.md`, opens it in Chromium at 1440 (the reference), 1440
+with the bar hidden, a 480×300 embed, a 390×844 phone at 3x, 3840×2160 and 1920×1080 at 2x with the
+bar hidden. It drives the export's own Guide one sentence at a time, waits for the ink node (a
+signal, not a sleep), and reads the node's layout box from its style, which the draw animation does
+not move. It waits on the old focus clearing and the new one applying, also signals. Every cue
+must draw the same gesture as at 1440, sit within 0.4% of the slide's width of the 1440 box, carry
+a readable stroke within 0.1%, meet what the conductor focused, and show a hand of
+`28 × max(unit, 0.6)` px.
+
+| Arm | Result |
+|---|---|
+| Old code (bundle built from `main`'s sources) | fails: 175 misses (46 phone, 46 embed, 34 4K, 25 1080p@2x, 24 at 1440 itself), 6 of them a changed gesture and 54 a wrong-size hand |
+| New code, repeated | 10 of 10 green |
+| New code, all 4 cores saturated by busy loops | 3 of 3 green |
+
+Unit tier: `deictic.test.ts` pins that every mark at unit 2 is exactly twice the mark at unit 1
+and that unit 1 draws the old values; `present-guide.test.ts` pins the half-size marker and the hand
+footprint at 1:1, 3:4 and below the floor. The mutation battery (`npm run mutate:guide`) gains
+four mutants for this mechanism and retargets the five that named lines this change rewrote. It
+also had seven mutants that no longer applied on `main` (their code had been renamed or
+reordered); those are retargeted too. The checker then showed one of the new mutants SURVIVED (a
+fixed ring stroke): a `border:` shorthand holding `var()` reads back an empty `borderTopWidth`, so
+neither test could see a ring's stroke. The Guide's ring, box and tap now write border longhands,
+both tests read them, and three more mutants cover the box stroke, the hand's glyph and the
+resting ladder. Result: 107 mutants, every one applies, and each was killed in the run after the
+last change to its code (the full battery, then a nine-mutant rerun after each fix).
+
+**Surfaces.** The exported player in Chromium: verified (the test, and before/after renders).
+Present's Stage and console preview in the Studio: same conductor and stage, unit tests only;
+not driven in a browser here, so UNVERIFIED on that surface (#23). WebKit and a real phone:
+UNVERIFIED.
+
+## 4a. What the independent checker found, and what changed
+
+- The ring and box strokes were unguarded (above). Fixed.
+- At unit 1 the default arrow glyph shrank from 28 to 26px (a percentage size on the glyph). The
+  glyph now scales from its own declared size and nothing is written at unit 1; pinned.
+- The "lands on target" check read focus while the last focus was still fading, and passed when
+  nothing was focused. It now waits for both as signals and requires a focus.
+- Neither test covered the hand. The integration test now checks its size at every configuration.
+- `pointerAnchor`'s resting ladder (gaps of 5, 20 and 44 px, a 5px margin) was in root px, so on
+  the player it was a different share of the slide at 4K. It now takes the root's unit.
+- Logged, not fixed: the resolver models the hand as hanging down-right of its tip, while the
+  stage centers the hand's box on the point, so the occupancy check is offset by half the hand
+  (older than this change; it now grows with the hand). Also, the iframe path reads the first
+  section's scale, not the shown one's; the preview holds one slide, so this does not bite today.
+- A stated trade-off: below a slide scale of about 0.34 the floored hand is wider than the
+  proportional ring's outset, so the orbiting hand can touch a small target.
+
+## 5. Not changed here, logged
+
+The marks are now the same at every size, so what remains is design, the same everywhere: the
+ring on a numbered item reaches the item's first word, and the box on a KPI hero crosses the label
+under it. Both come from the ring's clearance for the hand, not from scale.

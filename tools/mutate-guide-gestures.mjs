@@ -30,21 +30,21 @@ import { fileURLToPath } from 'node:url';
 const DOCS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const MUTS = [
 	// ── stage.ts / deictic.test.ts
-	['stage', 'return { x: b.right + pad, y: r2(line).bottom + INK_GAP + pad };', 'return { x: box.left, y: box.top };', 'rest is the box own corner'],
+	['stage', 'return { x: b.right + pad, y: r2(line).bottom + INK_GAP * u + pad };', 'return { x: box.left, y: box.top };', 'rest is the box own corner'],
 	['stage', "const line = rects?.length ? (kind === 'underline' ? rects[0] : rects[rects.length - 1]) : box;", 'const line = box;', 'the rest ignores the ink rects'],
 	// biome-ignore lint/suspicious/noTemplateCurlyInString: these ARE source fragments to match, not templates
-	['stage', 'node.style.top = `${l.top + l.height + INK_GAP}px`;', 'node.style.top = `${l.top}px`;', 'underline drawn through the words'],
+	['stage', 'node.style.top = `${l.top + l.height + INK_GAP * u}px`;', 'node.style.top = `${l.top}px`;', 'underline drawn through the words'],
 	['stage', '\t\trequestAnimationFrame(tick);\n\t\tlet stopped = false;', '\t\tlet stopped = false;', 'ink stops tracking its target'],
 	['stage', '\t\t} catch (e) {\n\t\t\tstop();\n\t\t\tthrow e;\n\t\t}', '\t\t} catch (e) {\n\t\t\tthrow e;\n\t\t}', 'an abort leaves the ink painted'],
 	['stage', 'const bands = liveRects(src) ?? [r0];', 'const bands = [r0];', 'wash ignores per-line rects'],
 	['stage', "\t\t\t\t\tif (!b) {\n\t\t\t\t\t\tnode.style.width = '0px';\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}", '\t\t\t\t\tif (!b) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}', 'a stale wash band stays painted'],
-	['stage', 'const out = clearanceOf(opts) ? INK_OUT + clearanceOf(opts) : 0;', 'const out = INK_OUT + clearanceOf(opts);', 'circle inflates at clearance 0'],
+	['stage', 'const out = clearanceOf(opts) ? INK_OUT * u + clearanceOf(opts) * (u / handScale(u)) : 0;', 'const out = INK_OUT * u + clearanceOf(opts) * (u / handScale(u));', 'circle inflates at clearance 0'],
 	['stage', '\t\tif (reduced) {\n\t\t\tplace(rest.x, rest.y);\n\t\t\treturn wait(still ? 60 : 200, signal);\n\t\t}', '\t\tif (reduced) {\n\t\t\treturn wait(still ? 60 : 200, signal);\n\t\t}', 'legible never reaches rest'],
 	['stage', "if (!el || silenced.has('underline')) return;", 'if (!el) return;', 'a silenced cue draws anyway'],
 	['stage', 'const pad = Math.max(0, clearance);', 'const pad = 0;', 'gestureRest ignores clearance'],
 	['stage', '\t\t\t\tconst l = rects()?.[0] ?? r;', '\t\t\t\tconst l = r;', 'underline ink ignores its line rect'],
 	['stage', '\t\tif (reduced) {\n\t\t\tplace(rest.x, rest.y);\n\t\t\treturn wait(still ? 60 : 200, signal);\n\t\t}\n\t\tfor (let i = 0', '\t\tif (true) {\n\t\t\tplace(rest.x, rest.y);\n\t\t\treturn wait(still ? 60 : 200, signal);\n\t\t}\n\t\tfor (let i = 0', 'the sweep itself is deleted'],
-	['stage', "return { notable, weight: notable ? 5 : 3, alpha: notable ? 1 : 0.9, hold: still ? 160 : notable ? 1500 : 1050 };", 'return { notable, weight: 3, alpha: 0.9, hold: still ? 160 : 1050 };', 'strength does nothing'],
+	['stage', "return { notable, u, weight: (notable ? 5 : 3) * u, alpha: notable ? 1 : 0.9, hold: still ? 160 : notable ? 1500 : 1050 };", 'return { notable, u, weight: 3 * u, alpha: 0.9, hold: still ? 160 : 1050 };', 'strength does nothing'],
 	['stage', 'const out = Array.from(list).filter((r) => Number.isFinite(r.left) && Number.isFinite(r.top) && Number.isFinite(r.width) && Number.isFinite(r.height) && r.width > 0 && r.height > 0);', 'const out = Array.from(list);', 'liveRects stops filtering nowhere-rects'],
 	['stage', 'const clearanceOf = (o?: GestureOptions) => (Number.isFinite(o?.clearance) ? Math.max(0, o?.clearance as number) : 0);', 'const clearanceOf = (o?: GestureOptions) => Math.max(0, o?.clearance ?? 0);', 'a non-finite clearance is not guarded'],
 	// ── present-guide.ts
@@ -59,7 +59,7 @@ const MUTS = [
 	['guide', "\tif (inner && inner !== block && loose(inner.textContent ?? '').includes(loose(text))) return { el: inner, notable: true };", '\tif (inner && inner !== block) return { el: inner, notable: true };', 'aims at a focused element that does not hold the words'],
 	['guide', '\twhile (end + 1 < raw.length && !/[\\s\\p{L}\\p{N}]/u.test(raw[end + 1])) end++;', '\twhile (false) end++;', 'range stops short of the full stop'],
 	['guide', '\treturn s === loose(raw) ? { s, map } : null;', '\treturn { s, map };', 'trusts an unverified reconstruction'],
-	['guide', "\tconst rest = occupied ? pointerAnchor(keepOut, frame, obstacles, half) : kind === 'circle' || anchor.role === 'marker' ? natural : null;", '\tconst rest = null;', 'never hands back a rest'],
+	['guide', "\tconst rest = occupied ? pointerAnchor(keepOut, frame, obstacles, half, inner) : kind === 'circle' || marker ? natural : null;", '\tconst rest = null;', 'never hands back a rest'],
 	['guide', '\tconst rects = rectsOf(range);', '\tconst rects = null;', 'drops the sentence rects'],
 	['guide', "\t\tlines: geo?.lines ?? (anchor.role === 'marker' ? 1 : Math.max(1, Math.floor(t0.height / lineHeightOf(el)))),", '\t\tlines: 1,', 'never counts lines'],
 	['guide', '\tconst range = sentence ?? own;', '\tconst range = sentence;', 'no ink when the sentence did not resolve'],
@@ -67,8 +67,8 @@ const MUTS = [
 	['guide', '\t\tslideW: frame.width || 1280,', '\t\tslideW: 1280,', 'ignores the slide width'],
 	['guide', '\tif (!(t0.width > 0 && t0.height > 0)) return null;', '\tif (false) return null;', 'gestures at a zero-area element'],
 	['guide', '\tconst alive = () => el.isConnected;', '\tconst alive = () => true;', 'a detached element still reports a place'],
-	['guide', "\t\tif (!(node.textContent ?? '').trim() || node.closest('.chart-sr-only')) continue;", '\t\tcontinue;', 'the obstacle list is never populated'],
-	['guide', '\t\tconst lines = rectsOf(contentRange(node));', '\t\tconst lines = null;', 'obstacles are boxes again, not the words in them'],
+	['guide', '\t\tif (!n.data.trim() || !host || host.closest(UNPAINTED)) continue;', '\t\tcontinue;', 'the obstacle list is never populated'],
+	['guide', '\t\tconst lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);', '\t\tconst lines: DOMRect[] = [];', 'obstacles are boxes again, not the words in them'],
 	['stage', "? rects[0] : rects[rects.length - 1]) : box;", '? rects[rects.length - 1] : rects[rects.length - 1]) : box;', 'underline rest reads the wrong line'],
 	['guide', '\tconst offCard = frame.width > 0 && frame.height > 0 && !inside(footprint(natural ?? { x: 0, y: 0 }), frame);', '\tconst offCard = false;', 'a rest off the slide card is accepted'],
 	['guide', '\tconst score = hits * 1e6 + dist;', '\tconst score = dist;', 'the fallback ignores obstacles'],
@@ -76,7 +76,16 @@ const MUTS = [
 	['stage', "\t\t\t\tif (destroyed) {\n\t\t\t\t\tstopTracking();\n\t\t\t\t\tsignal?.removeEventListener('abort', onAbort);\n\t\t\t\t\tresolve();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tif (signal?.aborted) return;", '\t\t\t\tif (destroyed || signal?.aborted) return;', 'circle never settles on teardown'],
 	['stage', '\t\tif (reduced) return withInk(stopTracking, () => wait(500, signal));', '\t\tif (reduced) return wait(500, signal);', 'reduced-motion circle leaks its ink on abort'],
 	['guide', '\tif (needle.length < 3 || !/[\\p{L}\\p{N}]/u.test(needle)) return null;', '\tif (false) return null;', 'a two-character needle is matched'],
-	['guide', '\tconst half = POINTER_BOX / 2 / S;', '\tconst half = POINTER_BOX / 2;', 'the frame-scale conversion is dropped'],
+	['guide', '\tconst toRoot = (handScale(unit) * inner) / unit;', '\tconst toRoot = 1;', 'the hand keep-out ignores the slide scale'],
+	// ── proportional marks (2026-12-18): the slide's unit, and the two mixed-space reads
+	['guide', '\tconst k = slideScale(el);\n\tconst drawn', '\tconst k = 1;\n\tconst drawn', 'a marker is measured in layout px against painted boxes'],
+	['guide', '\tconst k = sec.getBoundingClientRect().width / w;', '\tconst k = 1;', 'the slide scale is always 1'],
+	['stage', '\treturn { notable, u, weight: (notable ? 5 : 3) * u,', '\treturn { notable, u, weight: notable ? 5 : 3,', 'the stroke is fixed screen px'],
+	['stage', "\t\tconst bw = (notable ? 4.5 : 3) * u;", "\t\tconst bw = notable ? 4.5 : 3;", 'the ring is fixed screen px'],
+	['stage', '\t\tconst w = (notable ? 4 : 2.5) * u;', '\t\tconst w = notable ? 4 : 2.5;', 'the box is fixed screen px'],
+	// biome-ignore lint/suspicious/noTemplateCurlyInString: a source fragment to match, not a template
+	['stage', '\t\t\tglyph.style.width = `${glyphW * h}px`;', '', 'the hand glyph does not scale with its box'],
+	['guide', '\tfor (const gap of [5 * unit, 20 * unit, 44 * unit]) {', '\tfor (const gap of [5, 20, 44]) {', 'the resting ladder is fixed px'],
 
 	// ── round three: the handle, the redundant-boundary rule, the piecewise matcher, the hand
 	['guide', "\tif (role === 'marker') return Math.min(box.width, box.height) >= MARKER_RING * slideW ? 'circle' : 'tap';", "\tif (role === 'marker') return 'tap';", 'every marker taps, however substantial'],
@@ -96,7 +105,7 @@ const MUTS = [
 	['guide', '\tif (parts.length < 2) return null;', '\tif (parts.filter((s) => loose(s).length >= 3).length < 2) return null;', 'a joined cue with one short half is thrown away'],
 	['guide', '\t\tif (hay.length > budget) break;', '\t\tif (false) break;', 'the piecewise climb walks to the slide'],
 	['guide', '\t\tif (pieces.every((p) => hay.includes(p))) return node;', '\t\treturn node;', 'the climb stops before it holds the whole cue'],
-	['guide', "\t\tanchor.role === 'marker' ? { x: anchor.box.left - pad, y: anchor.box.top + anchor.box.height / 2 } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad);", '\t\tgestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad);', 'a marker rests on the words it labels'],
+	['guide', '\t\tmarker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);', '\t\tgestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);', 'a marker rests on the words it labels'],
 	['stage', "\t\tconst rest = restOf('underline', opts, r0, [l0], pad);", "\t\tconst rest = gestureRest('underline', r0, [l0], pad) as { x: number; y: number };", 'the stroke ignores the rest the host gave it'],
 	['stage', "\t\tconst rest = restOf('tap', opts, r0, null, pad);", "\t\tconst rest = gestureRest('tap', r0, null, pad) as { x: number; y: number };", 'a tap ignores the rest the host gave it'],
 	['stage', '\tconst env = Math.sin(Math.PI * u) ** 0.65;', '\tconst env = 1;', 'the hand does not settle at the endpoints'],
@@ -119,21 +128,21 @@ const MUTS = [
 	['guide', '\tpassed.sort((a, b) => b.labelLen - a.labelLen || Number(b.corroborated) - Number(a.corroborated));', '\tpassed.sort((a, b) => b.labelLen - a.labelLen);', 'corroboration stops breaking a label-length tie'],
 	['guide', '\tpassed.sort((a, b) => b.labelLen - a.labelLen || Number(b.corroborated) - Number(a.corroborated));', '\tpassed.sort((a, b) => Number(b.corroborated) - Number(a.corroborated));', 'a short corroborated mark outranks the exact one'],
 	['guide', '\t\tif (!one) return null;\n\t\tmarkHit += 1;', '\t\tif (!one) {\n\t\t\tmarkHit += 1;\n\t\t\treturn top.el;\n\t\t}\n\t\tmarkHit += 1;', 'an ambiguous pair is guessed at rather than refused'],
-	['guide', '\t\tfindCueTargetIn(frameDoc, text) ??\n\t\tfindSpanningTarget(frameDoc, text) ??\n\t\tfindMarkTarget(frameDoc, text) ??', '\t\tfindMarkTarget(frameDoc, text) ??\n\t\tfindCueTargetIn(frameDoc, text) ??\n\t\tfindSpanningTarget(frameDoc, text) ??', 'the mark tier outranks a real block'],
+	['guide', '\t\tfindCueTargetIn(frameDoc, text) ??\n\t\tfindTableRowTarget(frameDoc, text) ??\n\t\tfindSpanningTarget(frameDoc, text) ??\n\t\tfindMarkTarget(frameDoc, text) ??', '\t\tfindMarkTarget(frameDoc, text) ??\n\t\tfindCueTargetIn(frameDoc, text) ??\n\t\tfindTableRowTarget(frameDoc, text) ??\n\t\tfindSpanningTarget(frameDoc, text) ??', 'the mark tier outranks a real block'],
 	// ── the paraphrase tier (findParaphraseTarget): an authored caption in other words
 	['guide', '\tconst floor = Math.max(PARAPHRASE_MIN_SHARED, cueWeight * PARAPHRASE_MIN_COVERAGE);', '\tconst floor = 1;', 'one shared word names any block'],
 	['guide', '\tif (best && !(tied && !best.contains(tied) && !tied.contains(best))) {', '\tif (best) {', 'a tie between two blocks is guessed at'],
 	['guide', "\tif (lang && !/^en\\b/i.test(lang)) return null;\n\tconst cue = contentKeys(text);\n\tif (!cue.size) return null;", '\tconst cue = contentKeys(text);\n\tif (!cue.size) return null;', 'the English stop list runs on another language'],
 	['guide', '\tif (scope.querySelector(FIGURE_SELECTOR)) return null;\n\tconst head', '\tconst head', 'a chart frame sentence claims the headline'],
 	// ── the period spellings, the label tier and the continuation tier (followups.d/2363-p3)
-	['guide', "\t\tif (w in ORDINALS && words[i + 1] === 'quarter') {", "\t\tif (false) {", '"third quarter" is not heard as Q3'],
+	['guide', "\t\tif (Object.hasOwn(ORDINALS, w) && words[i + 1] === 'quarter') {", "\t\tif (false) {", '"third quarter" is not heard as Q3'],
 	['guide', "\t\tif (w === 'fiscal') {", '\t\tif (false) {', '"fiscal twenty-six" is not heard as FY26'],
 	// NOT a mutation on `if (hit) return null` in findLabelTarget: the uniqueness check below it
 	// already refuses a second label saying the word (it is painted text outside the first card), so
 	// removing the guard is EQUIVALENT except for nested labeled items, which no deck writes.
 	['guide', '\tif (!scope || scope.querySelector(FIGURE_SELECTOR)) return null;\n\tlet hit', '\tif (!scope) return null;\n\tlet hit', 'the label tier claims a chart slide\'s frame sentence'],
 	['guide', '\tif (all.size > ASIDE_MAX_WORDS) return null;\n', '', 'a long sentence names a card by one incidental word'],
-	['guide', '\t\tif (shared.some((k) => keys.has(k))) return null;', '', 'a label word the rest of the slide says still names the card'],
+	['guide', '\tif (shared.some((k) => keys.has(k))) return null;', '', 'a label word the rest of the slide says still names the card'],
 	['guide', "\tif (!ANAPHOR.test(norm(text).replace(/^[^\\p{L}]+/u, ''))) return null;", '', 'a sentence with no pronoun continues the last target'],
 	['guide', '\tif (![...cue.keys()].some((k) => said.has(k))) return null;', '', 'a pronoun that shares nothing with the last target continues it'],
 	['guide', '\t\tconst el = t ? aim(t, texts[i - 1] || undefined) : null;', '\t\tconst el = t ? aim(t) : null;', 'the plan never passes the sentence before'],

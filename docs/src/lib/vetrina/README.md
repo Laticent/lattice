@@ -209,8 +209,9 @@ await stage.gesture('underline', target, signal, { clearance: 19, strength: 'not
 | `strength` | `'quiet'` (default) or `'notable'` — heavier ink, held longer. Never a *different* gesture: the shape says which one, emphasis says how loudly. |
 | `clearance` | px the **cursor** (and the ring/bracket ink) keeps off the target's box. Default `0`, so every call written before this is byte-identical. |
 | `rest` | where the cursor ends up, overriding the gesture's own ending. The four deictic strokes **end there directly** — a host passes `rest` because the default ending is occupied, so traveling there first and correcting afterwards would hop *through* the position you rejected. `circle` applies it as a withdrawal after the orbit, which has no ending to redirect. |
+| `unit` | screen px per px of your content, for a stage drawn over content shown at another scale (a fit-scaled slide). Every stroke, gap, pad, radius and glow, and the hand, are designed at `1` and multiplied by it, so a cue keeps its proportion to what it names at any window or screen. The hand stops shrinking at `HAND_MIN` (0.6) so it stays legible (`handScale(unit)`). Default `1`, which draws exactly what a stage drew before `unit` existed. `clearance` is not scaled for you: pass it in screen px for the hand you have. |
 
-`gestureRest(kind, box, rects, clearance)` is exported and pure: it reports where
+`gestureRest(kind, box, rects, clearance, unit)` is exported and pure: it reports where
 a gesture *will* leave the cursor. Ask it when your layout knows something the
 stage cannot — "past the block's right edge" is the page margin on one screen and
 the second column on another — and pass a different `rest` when the answer would
