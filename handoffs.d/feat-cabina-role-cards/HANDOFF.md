@@ -12,7 +12,7 @@ tags:
   - plan:issue-4058
 line: cabina-k4
 state: working
-updated: 2026-12-18T18:01:21Z
+updated: 2026-12-18T18:43:00Z
 budget: "1 agent run (Opus): one checker, maker-checker; it grades the card too (plan option B)"
 goal: K4 role cards + drift gate
 waits_on: CI on
@@ -20,7 +20,7 @@ unblocks: none
 ---
 
 ## Where it stands
-f1f5c450 pushed and draft #4336 open. The cards build, `--check` is green, and the unit suite plus `build:check` passed in the hooks. The one checker's 9 findings are fixed in that commit. Measured: CC 57,779 → 11,342, worker 16,248 → 5,716 plus pickup.
+f1f5c450 is the work; 81e83da3 fixes CodeQL's 2 high alerts (a card cell now escapes `\` as well as `|`; a test uses an anchored regex). Draft #4336 is open. Cards current, `--check` green, unit suite and `build:check` passed in the hooks. The checker's 9 findings are fixed. Measured: CC 57,779 → 11,342, worker 16,248 → 5,716 plus pickup. The render evidence (integration PR slice, venue, regress) is running locally for the card.
 
 ## Open questions
 None.
