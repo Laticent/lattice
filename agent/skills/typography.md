@@ -1,0 +1,113 @@
+---
+name: typography
+description: "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers."
+kind: operate
+studio: true
+---
+
+# Skill — Set and check type
+
+Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
+
+> Give every run of text the size of its role, the face of a curated set and a line length a
+> reader can hold, then prove the page reads in the right order.
+
+**Read this when** an author asks for "better type", a different font, bigger or smaller text, a
+deck for a big room, or when a slide's text looks crowded, flat or the wrong size. Also read it
+before you write CSS that sets a `font-size`, a `font-family` or a `max-width` on text.
+**You'll produce** front-matter choices (`typography:`, `venue:`), slide edits, or component CSS
+bound to `--fs-*` tokens, plus a render you have looked at.
+
+---
+
+## The 10/10 bar
+
+A 10/10 page of type:
+
+- **Has one reading size.** Rows, cells and card bodies all read at `--fs-body`.
+- **Reads in order.** Blur it, and the title, then the body, then the labels still rank. Each ranked
+  pair is at least 1.1× apart in prominence.
+- **Keeps its steps.** Levels a reader compares (chrome to body, body to heading) sit at least 1.25×
+  apart in x-height, not in px.
+- **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
+  of face, size, weight, case and ink.
+- **Holds lines a reader can follow.** Headings run 20–35 characters, prose 45–75.
+- **Passes AA contrast** on every role's worst background.
+- **Never shrinks to fit.** A slide that is too full gets cut or split.
+
+## Recipe: an author asks for different type
+
+1. **Find out what they mean.** "Bigger" usually means a bigger room: set `venue:`. "A different
+   feel" means a different set: set `typography:`. Neither one means picking a size.
+2. **Pick the set from the audience.**
+
+   | Set | Heading over body | For |
+   |---|---|---|
+   | `classic` (default, omit the key) | Playfair Display over Outfit | corporate, team |
+   | `editorial` | Newsreader over Inter | reports, government, academic |
+   | `condensed` | Barlow Condensed over Inter | launches, sales, brand |
+   | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
+
+   A `preset:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
+   Full reference: `lattice layouts docs registers` § `typography:`.
+3. **Pick the venue from the room**, not the screen:
+
+   | `venue:` | Who is watching | Type step |
+   |---|---|---|
+   | `laptop` (default on 16:9) | one reader, a PDF or a handout | 1× |
+   | `huddle` | 4–6 people around a TV | 1.15× |
+   | `conference` | 10–30 people, a large TV or projector | 1.3× |
+   | `hall` | 50 or more people, a stage screen | 1.5× |
+   | `phone` · `tablet` | a handheld screen (the default on square and portrait) | set by shape |
+
+   Every role scales together. A bigger venue fits fewer rows, and `lattice lint` reports the overflow.
+4. **Render and look.** `lattice deck.md deck.png` (one PNG per slide), then open the images and look.
+   Lint with `lattice lint <file>`.
+
+Example front matter and slide:
+
+```md
+---
+theme: indaco
+typography: editorial
+venue: conference
+---
+
+<!-- @meta{content} -->
+`Finance`
+## Revenue doubled in two quarters
+
+- Enterprise renewals carried most of the growth
+- Churn fell for the third quarter running
+```
+
+The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `--fs-h2`. The rows get
+`--fs-body`. You chose none of these sizes.
+
+## Recipe: a slide looks wrong
+
+| Symptom | Concept | Fix |
+|---|---|---|
+| Text overflows | — | Cut or split the slide. Never use `--fs-meta` or `--fs-body-compact` to fit prose. |
+| Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. |
+| A label reads as part of the footer | Collision | Content near chrome must change face, case or ink. The eyebrow already does. |
+| The title doesn't pull | Tension | Check the heading-to-body step in x-height (target 1.8×). A larger set heading (`condensed`) opens it. |
+| A label floats between two things | Proximity | Keep the label-to-heading gap at most a quarter of the gap above it. |
+| Lines run the whole slide width | Measure | Prose holds 45–75 characters. Shorten the text, or use a layout with a narrower column. |
+| Numbers in a column don't line up | Voice | Data text needs tabular figures. Chart text already uses `tabular-nums lining-nums`. |
+| Symbols render in a system font | — | The symbols fallback covers arrows and math. CJK falls back to the system font, and the lint warns about it. |
+
+## Recipe: writing component CSS
+
+1. **Bind every `font-size` to a role token.** Reading text uses `var(--fs-body)`.
+2. **Take faces from tokens:** `var(--font-display)`, `var(--font-body)`, and for chart text
+   `var(--chart-text-face)` and `var(--chart-figure-face)`. Never name a family. The set re-points them.
+3. **Write a measure in `em`.** Never cap a line in `cqi`. Use
+   `text-wrap: balance` on any heading that can wrap.
+4. **Don't style chrome.** The header, footer and page number belong to the frame. A component never
+   restyles them.
+
+## Finish
+
+Render it and look, at the deck's real venue, in light and dark. The gates check the numbers. They
+don't check whether the page reads well, so look before you call it done.

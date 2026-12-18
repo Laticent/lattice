@@ -1,0 +1,16 @@
+{
+  "name": "laticent-design",
+  "owner": {
+    "name": "Laticent"
+  },
+  "metadata": {
+    "description": "Lattice's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter."
+  },
+  "plugins": [
+    {
+      "name": "laticent-design",
+      "source": "./",
+      "description": "Lattice's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter."
+    }
+  ]
+}
