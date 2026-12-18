@@ -23,3 +23,6 @@ done when — the button names the voice that is actually speaking, on both rung
             pins it for a non-Kokoro cloud voice.
 evidence  — a Present screenshot with a non-Kokoro cloud voice showing its own name.
 verify    — tier 1: the unit test; tier 2: the Present overlay on the docs preview.
+status    — narrowed 2026-12-18 (backlog pass 4): the hard-coded "Aria" is gone: `voice-pill-label.ts` names the
+            selected voice, and `voice-pill-label.test.ts` pins that for Kokoro. Left: a test case that pins the
+            label for a non-Kokoro cloud voice.

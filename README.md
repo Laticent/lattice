@@ -64,6 +64,13 @@ and what the name means — is at
   sets (plus an HTML sidecar) from the same source — the output extension picks
   the format, and PPTX/PNG rasterize from the same render as the PDF. Mermaid diagrams pre-render
   as inline SVG. Code blocks syntax-highlight. Slides are 1280×720.
+- **More than slides.** Each is one flag or command; the
+  [command-line guide](https://lattice.style/guides/cli/) has the details.
+  - `--player` writes one HTML file that plays the deck anywhere, with an optional voice-over.
+  - `--read` writes the deck as a web article instead of a slide stack.
+  - A `.lattice` output is a project file the Studio opens, and the CLI renders it like a `.md`.
+  - `lattice video` renders a narrated MP4 with captions, using an on-device voice.
+  - `lattice fmt` pretty-prints a deck's code blocks; `--check` fails CI when one would change.
 - **Fourteen palettes.** `cuoio` (warm leather, the default) and `indaco`
   (cool indigo) are the canonical pair, alongside `ardesia`, `atelier`,
   `brina`, `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`,

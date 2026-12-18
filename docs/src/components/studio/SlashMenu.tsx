@@ -9,8 +9,12 @@
 
 import { Slash, Sparkles } from 'lucide-react';
 import * as React from 'react';
+import { Button } from '@/components/ui/button';
+import { Tip } from '@/components/ui/tooltip';
 import { openFeedback } from '@/lib/feedback-intent';
 import { cn } from '@/lib/utils';
+import { CHAT_TOOL, CHAT_TOOL_ON } from './chat-bar';
+import { CHAT_ICON } from './panel-shells';
 import { matchSlash, promptFill, resolveSlash, type SlashItem, slashQuery } from './slash-actions';
 
 type Options = {
@@ -183,19 +187,21 @@ function fieldAria(open: boolean, listId: string, current: SlashItem | undefined
 /** The composer bar's `/` button: opens the same menu as typing `/`, at every width. */
 function SlashButton({ open, listId, onToggle }: { open: boolean; listId: string; onToggle: () => void }) {
 	return (
-		<button
-			type="button"
-			// Keep the caret where it is: the menu filters from the field, and a tap must not close the keyboard.
-			onMouseDown={(e) => e.preventDefault()}
-			onClick={onToggle}
-			aria-label="Actions"
-			aria-expanded={open}
-			aria-controls={open ? listId : undefined}
-			title="Or type / in the box"
-			className={cn('grid size-8 shrink-0 place-items-center rounded-lg', open ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-muted-foreground hover:text-foreground')}
-		>
-			<Slash className="size-3.5" />
-		</button>
+		<Tip label="Or type / in the box">
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				// Keep the caret where it is: the menu filters from the field, and a tap must not close the keyboard.
+				onMouseDown={(e) => e.preventDefault()}
+				onClick={onToggle}
+				aria-label="Actions"
+				aria-expanded={open}
+				aria-controls={open ? listId : undefined}
+				className={cn(CHAT_TOOL, open && CHAT_TOOL_ON)}
+			>
+				<Slash className={CHAT_ICON} />
+			</Button>
+		</Tip>
 	);
 }
 
