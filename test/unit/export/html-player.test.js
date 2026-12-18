@@ -1929,7 +1929,13 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
 	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
 	// The CSP hash moves with the script.
-	assert.equal(sha, '007298f5f1a86f5bf2c252210c5f1d95d7ea9273043bd1ea907cc400259d37f2', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-18 (deck links, owner event fc7c8b97): the stage's link handler is the one rule every surface
+	// shares (lib/core/link-open.mjs). A web link opens in a new tab with no opener or referrer for a middle, Ctrl, Cmd,
+	// Shift or Alt click too (a modified click was left to the browser), any other address opens nothing, and a slide
+	// link (#id) moves the deck to its slide. A click inside an address-less `<a>` nested in a link is the outer link's
+	// (`__latLinkOf`), and an https address must parse as a URL. Script text only, and the CSP hash with it; the
+	// golden fixture holds no link, so no markup or CSS moves.
+	assert.equal(sha, '5a22a2db9996ba7b701207047b469cf67729c98eb3899e72e965c48b08f9635d', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {
