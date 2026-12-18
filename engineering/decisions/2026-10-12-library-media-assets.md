@@ -609,7 +609,7 @@ the shell, one they left is rewritten in storage. `asset-refs.test.ts` holds the
 the deck switch among them, and the deck switch is red too when only the open deck's check is left as it was.
 `docs/e2e/library-rename-race.spec.ts` drives the same race in the built Studio: it holds the page's own write of the
 rename's entry open, and meanwhile another tab edits the open deck (on the vault) or saves the stored one (on the
-localStorage store). Both arms are red on the old loop. A tab cannot type into the open deck itself during the wait: the
+localStorage store), on Chromium, WebKit and Gecko. Both arms are red on the old loop on all three. A tab cannot type into the open deck itself during the wait: the
 photo's dialog is modal. Not covered: a vault write that
 fails after it is queued is not reported as "no room", the same as before.
 

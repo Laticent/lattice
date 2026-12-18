@@ -89,8 +89,11 @@ const editorState = (page: Page) =>
 
 vaultTest.describe.configure({ timeout: 240_000 });
 
-vaultTest('another tab edits the open deck while the rename saves its way back: both edits are kept', async ({ profile }, info) => {
-	vaultTest.skip(info.project.name !== 'desktop', 'one engine drives the race; the rename e2e is desktop-only');
+/** One project per engine: Chromium, WebKit and Gecko. */
+const ENGINES = ['desktop', 'webkit-tablet', 'gecko'];
+
+vaultTest('another tab edits the open deck while the rename saves its way back: both edits are kept @crosswidth @webkit-tablet @gecko', async ({ profile }, info) => {
+	vaultTest.skip(!ENGINES.includes(info.project.name), 'one project per engine');
 	const a = await profile.newPage();
 	await holdRenameUndo(a);
 	await openVaultStudio(a);
@@ -112,6 +115,9 @@ vaultTest('another tab edits the open deck while the rename saves its way back: 
 	await release(a);
 
 	await expectNotice(a, /Updated 1 deck to asset:race-new/, { timeout: 15_000 });
+	// The notice comes when the rename's work returns; the editor takes the shell's new text on its next render, so wait
+	// for the rename to show there (a rename that never lands times out here), then check nothing else was lost.
+	await expect.poll(() => editorState(a), { timeout: 30_000 }).toContain('![o](asset:race-new)');
 	const final = await editorState(a);
 	expect(final, "tab B's line survives the rename").toContain(fromB);
 	expect(final).toContain('![o](asset:race-new)');
@@ -127,8 +133,8 @@ const localDecks = (page: Page) =>
 		return out;
 	});
 
-localTest('another tab saves a deck that is not open while the rename saves its way back: both edits are kept', async ({ page }, info) => {
-	localTest.skip(info.project.name !== 'desktop', 'one engine drives the race; the rename e2e is desktop-only');
+localTest('another tab saves a deck that is not open while the rename saves its way back: both edits are kept @crosswidth @webkit-tablet @gecko', async ({ page }, info) => {
+	localTest.skip(!ENGINES.includes(info.project.name), 'one project per engine');
 	localTest.slow();
 	await holdRenameUndo(page);
 	await gotoStudio(page);
