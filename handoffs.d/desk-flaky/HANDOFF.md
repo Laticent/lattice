@@ -1,6 +1,6 @@
 ---
 title: 🧪 Flake Desk
-owner: John Luke Picard · session_01DPMMjEDWKtuqbqDfKxkin2
+owner: James Tiberius Kirk · session_015KSkL7ncoXnq7hbcPCLUFw
 branch: desk/flaky
 pr: 4178
 role: desk
@@ -11,56 +11,55 @@ tags:
   - area:ci
   - origin:command-center
 line: desk-flaky
-state: handed off
-reason: rotate
+state: working
 checkpoint: 25% (picard)
-updated: 2026-12-14T12:48:56Z
-budget: 0 agent runs (Opus)
-goal: every red test on main has one owner and a root fix
-waits_on: owner, merge words for PR 4168 and PR 4150
-unblocks: every PR's CI and the merge queue
+updated: 2026-12-18T03:22:11Z
+budget: 4 of 4 fix sessions started 12-18
+goal: every red or flaky test on main has one owner and a root fix
+waits_on: none
+unblocks: a green merge queue for every desk
 ---
 
 ## Where it stands
-Restored 2026-12-13. Rotating 2026-12-14 at the owner's word ("rotate fat sessions", context ~517k). The successor starts at effort low.
+Restored 2026-12-18 by session_015KSkL7ncoXnq7hbcPCLUFw (command center event 7d611109). Main at 27021f0.
+Since 12-14: PRs 4168, 4181, 4147 and 4150 merged; their claims are released.
 
-Merged on main (claims released): #4145, #4156, #4160, #4157, #4166, #4172, #4182, #4185, #4189, #4190, #4192, #4186, #4174, #4196 (Compose popovers in every browser, a prosemirror-view 1.44.2 regression from #4140), #4173 (023e4c9, the watchdog counts disk reads; it unblocked 9 PRs), #4169 (iPad ☰ menu ships with the Studio).
-
-Open, with owners (each holds its claim:test tags):
-- PR 4168 VERY HIGH at 913174a, docs-test EnvironmentTeardownError. Session 01DPMMjFaUBAjNe9Ha3ML1ev. Needs the owner's fresh merge word. Next: the vitest.setup.ts afterAll drain PR (owner said yes).
-- PR 4150 HIGH, the title field in the layout menu plus #4071's reds (compose-empty-deck:159, first-pane:168, pane-lint:47, plugin-admission:253). Session 01DPMMjEvRgdLLZL6gqE1uxC. Owner: merge, or the 30-s iPhone check.
-- PR 4181, spawn-progress-chromium:62 diagnostics plus the orphan-reap gap; root NOT found, so the :62 claim stays open after merge. Session 01DPMMjGdT2Y41f1mMtH9ddU, regrading after taking main in. #4147 waits on it. The same session re-cards PR 4184.
-- Per-PR Studio guard subset (the owner's CI-gap word, 12:21Z). Session 01DPMMjDupSa4gsFnx5xKgsy, just started. Brief: add the specs that caught #4140 and #4130 to per-PR CI in at most ~3 min, keep studio-smoke under its 20-min cap, failing arm = revert #4196. Any cap raise goes to the owner.
-
-Watch (no owner until a second red): model-spine.spec.ts:177 [webkit-tablet], stroke-options.spec.ts:14 [gecko].
-Other account: completion.test.js stays with "Flake fix: stale-note reds".
-Follow-ups: 3340-p1 and 3340-p2 (30-day clocks close ~12-20); 3457-p1 (delete after 3 green nightlies on #4085+); 3452-p1 (compose specs act before cs-slide-active; start a fix session once #4150 merges).
+Census 12-18. Studio E2E nightly is red 3 of 3 since 12-16 (runs 50039821874, 49835047010, 49685994891). It was green at 868d94e (12-14). Bisect window: f64dd2d..919ba51.
+Owners (each session holds its claim:test tags):
+- Read-aloud start race: journey-9 author-present:22 (ejected 3 merge-queue runs 12-15 to 12-16) and read-aloud:169. Session 015KSkL7Q8TF2bBHzJ2xTA7A. Suspect: #4269.
+- Print frame never built: function-plot:59, saved-finish-export:209, mermaid-unavailable-export:369; watch print-pdf-route:36 webkit-phone (queue, 12-15). Session 015KSkL7fadnHk2HAa4yrR3o. Suspect: #4138. Export bytes stop for the owner's sign-off.
+- Live edit: filo-live:309, compose-video-panel:17. Session 015KSkL4msKZDEw2pxUv9fJb.
+- UI drift: lint-title-keeps:47/54/66 (#4261), studio-descriptions:75 (#4258), panel-shells:118 (#4236), strip-keyboard:96. Session 015KSkL6cMPQbfwsjA6p2JnG.
+The deps desk (015KSkL47VF3VUBRSeaaFEaF) was told about these claims. The lint-tier queue red, run 49551697078, belongs to the deps desk if it recurs.
+Closed unless they recur: settings81, chat132, imgcard87, search-desk-8, guide-50, switch-118. None is red on the last 3 nightlies or in the queue.
+CodeQL rust: green on 4232; red only on 4016, a finalize fatal. That is its session's call, not a fleet blocker.
+Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-p1 is deleted after 3 green nightlies. 3452-p1 can start now (4150 merged at 56a1fe7), but it waits for 12-19 budget.
 
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Place every red in the next nightly**
-   - why: the PR gate runs only a smoke subset
-   - where: workflow 305985064; bisect new reds
-   - done when: every red has an owner or a verdict
-   - evidence: run URL and bisect
-   - verify: claim:test tags
-2. **P1 · Relay the open cards**
-   - why: each needs the owner's merge word
-   - where: the command center (send card ready)
-   - done when: each merged or answered
-   - evidence: commit on origin/main
-   - verify: git log origin/main
-3. **P2 · Start the 3452-p1 fix session once PR 4150 merges**
+1. **P1 · Drive the four fix sessions to green PRs**
+   - why: the nightly and the merge queue are red
+   - where: the four sessions above
+   - done when: each claim has a merged root fix
+   - evidence: the #34 runs in each PR body
+   - verify: the next green nightly
+2. **P2 · Start the 3452-p1 fix session on 12-19**
    - why: compose specs race cs-slide-active
    - where: followups.d/3452-p1-compose-specs-wait-for-active-slide.md
-   - done when: one shared helper in the five specs, note deleted
+   - done when: one shared helper in the five specs and the note deleted
    - evidence: the #34 runs
    - verify: grep caretInto docs/e2e
+3. **P3 · Close the 3340 notes on about 12-20 if 30 nightlies passed**
+   - why: their clocks run out
+   - where: followups.d/3340-p1, 3340-p2
+   - done when: deleted or reopened with a cause
+   - evidence: nightly history
+   - verify: ls followups.d
 
 ## Gotchas met
-- create_session from this desk is refused: the desk-guard rejects a desk:flaky tag on a child, and the auto-mode check refused it without one. Send the brief to the command center; it starts the session. Children carry origin:desk-flaky, never desk:flaky.
+- create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
 - To bisect an old commit, run `npm i --no-save fuse.js@^7.5.0` in docs (MiniSearch replaced Fuse in #4133), and uninstall it after.
 - A stale local install fakes reds (harfbuzzjs 0.10 vs 1.6.4): run `npm ci` in root and docs before a local census.
 - A `#` in a HANDOFF.md front-matter value starts a comment and truncates the field.
