@@ -18,7 +18,7 @@
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docsRequire = createRequire(path.join(ROOT, 'docs/package.json'));
@@ -30,8 +30,8 @@ const oldFind = R('./tools/segno-legacy/find-address-strings.js').findAddressStr
 const oldDoor = R('./tools/segno-legacy/css-ref-targets.js').cssRefTargets;
 const scan = R('./lib/core/css-scan.js');
 const { decodeEntities } = R('./lib/core/remote-ref.js');
-const { maskCssComments } = await import(path.join(ROOT, 'lib/core/css-comments.js'));
-const door = await import(path.join(ROOT, 'lib/core/door-attr.mjs'));
+const { maskCssComments } = await import(pathToFileURL(path.join(ROOT, 'lib/core/css-comments.js')).href);
+const door = await import(pathToFileURL(path.join(ROOT, 'lib/core/door-attr.mjs')).href);
 
 const argv = process.argv.slice(2);
 const arg = (f, d) => (argv.includes(f) ? argv[argv.indexOf(f) + 1] : d);

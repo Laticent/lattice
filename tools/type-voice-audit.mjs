@@ -41,7 +41,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -236,7 +236,7 @@ async function main() {
   // sandbox) and fails on CI. The browser is the Chrome every render path finds
   // (`detectChromeExecutable`: CHROME_PATH, then puppeteer's cache), because the nightly
   // installs Playwright's WebKit and Firefox but not its Chromium.
-  const { chromium } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
+  const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
   const { detectChromeExecutable } = require('../lib/core/chrome-exec.js');
   const executablePath = detectChromeExecutable();
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
