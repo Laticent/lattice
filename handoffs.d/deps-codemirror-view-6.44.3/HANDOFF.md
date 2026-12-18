@@ -8,11 +8,11 @@ desk: none
 tags: []
 line: deps-codemirror-view-6.44.3
 state: working
-updated: 2026-12-18T04:19:52Z
+updated: 2026-12-18T04:21:55Z
 budget: 0 agent runs (Opus)
 goal: unblock Dependabot
 waits_on: none
-unblocks: 4235
+unblocks: "#4235"
 ---
 
 ## Where it stands
