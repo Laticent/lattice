@@ -931,11 +931,11 @@ Somebody renumbered this deck at one in the morning, once. The sections number t
 
 
 
-`Section Breaks · One Ledger`
+`Section Breaks · A Waypoint`
 
-## The light break keeps the same count.
+## The light break opens no section, so it takes no number.
 
-Dark and light dividers share one series, so a mid-deck light break reads 05 straight after 04 — a section number that restarts is a section number nobody can use.
+A light divider narrows the focus inside the section above it, so the count skips it and the next dark divider keeps the series — a section number that counts waypoints is a section number nobody can use.
 
 ---
 
