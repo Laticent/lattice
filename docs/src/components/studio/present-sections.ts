@@ -6,6 +6,7 @@
 // gracefully to an ungrouped bar. Pure + fs-free — safe in SSR and tests.
 
 import { readMetaField } from '../../../../lib/core/meta-edit.mjs';
+import { opensSection } from '../../../../lib/core/section-boundary.mjs';
 
 /** One contiguous run of slides. `start` is the 0-based index of its first slide in the
  *  presented set; `count` is how many slides it spans; `name` is its heading ('' = flat). */
@@ -14,10 +15,10 @@ export type DeckSection = { name: string; start: number; count: number };
 
 
 /**
- * A slide starts a section iff it's a DARK `divider` (anchor/divider — dark canvas + heading).
- * `divider light` is deliberately NOT a boundary: its docs define it as a within-section
- * waypoint ("a lighter context switch for narrowing focus WITHIN a section"), so it must not
- * open a top-level rail group. (There is no `section` class — an earlier draft assumed one.)
+ * A slide starts a section iff it's a `divider`, light or dark: the one rule every section reader
+ * asks (lib/core/section-boundary.mjs). `light` and `dark` choose how a divider looks, never
+ * whether it opens a section, so Present's rail, the agenda and the numbers count the same
+ * sections. (There is no `section` class — an earlier draft assumed one.)
  */
 export function isSectionBoundary(md: string): boolean {
 	// The class as the engine applies it: a `_class` comment, a comment holding several keys, a slide record
@@ -25,8 +26,7 @@ export function isSectionBoundary(md: string): boolean {
 	// shared reader, not a regex of its own: a regex here missed a several-key comment and saw a fenced one.
 	// A quoted value (`<!-- _class: "divider" -->`) is unquoted as the engine unquotes it.
 	const value = readMetaField(String(md || ''), 'class').value.trim().replace(/^(["'])(.*)\1$/s, '$2');
-	const tokens = value.trim().split(/\s+/);
-	return tokens[0] === 'divider' && !tokens.includes('light');
+	return opensSection(value.trim());
 }
 
 /** First Markdown heading's text on a slide (stripped of markers/emphasis), or ''. */
