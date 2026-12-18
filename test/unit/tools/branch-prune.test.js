@@ -143,6 +143,16 @@ test('the issue body stays under the limit by deferring the newest rows, which a
   assert.ok(listed.some((r) => r.name === 'claude/b00'));
 });
 
+test('linksTo: a real link into the branch under any owner; a mention or a look-alike host is not', () => {
+  assert.ok(p.linksTo('https://raw.githubusercontent.com/SlideWright/lattice/ci-drift-images/pr-1/a.png', 'lattice', 'ci-drift-images'));
+  assert.ok(p.linksTo('https://github.com/Laticent/lattice/blob/fix/x/a.md', 'lattice', 'fix/x'));
+  assert.ok(p.linksTo('(https://github.com/Laticent/lattice/tree/fix/x)', 'lattice', 'fix/x'));
+  assert.ok(p.linksTo('https://github.com/Laticent/lattice/compare/main...fix/x', 'lattice', 'fix/x'));
+  assert.ok(!p.linksTo('https://chore-home-ceiling-3645.lattice-docs-5ji.pages.dev', 'lattice', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('preview of `chore/home-ceiling-3645`', 'lattice', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('https://github.com/Laticent/lattice/tree/fix/xy', 'lattice', 'fix/x'));
+});
+
 test('inUse: an open PR holds its head and its base; a closed one holds nothing', () => {
   const pr = (state, head, base) => ({ state, head: { ref: head }, base: { ref: base } });
   assert.deepEqual([...p.inUse([pr('open', 'feat/b', 'feat/a'), pr('closed', 'old', 'main')])].sort(), ['feat/a', 'feat/b']);
@@ -182,18 +192,25 @@ test('searchRefs: URL forms only (any owner), one name a query, drops the prune 
   assert.deepEqual(p.urlForms('o/r', 'fix/x'), ['"r/fix/x"', '"r/blob/fix/x"', '"r/tree/fix/x"', '"r/raw/fix/x"', '"r/commits/fix/x"', '"compare/main...fix/x"']);
   const calls = [];
   const api = (ep) => {
+    // Hits are confirmed against the issue's text: #77 links into b3, #78 only mentions it, #79 is unreadable.
+    if (ep === 'repos/o/r/issues/77') return { body: '![shot](https://raw.githubusercontent.com/old/r/b3/a.png)' };
+    if (ep === 'repos/o/r/issues/78') return { body: 'Cloudflare preview of `b3`: https://b3.r-docs.pages.dev' };
+    if (ep === 'repos/o/r/issues/79') throw new Error('HTTP 502');
+    if (ep.startsWith('repos/')) return [];
     const q = decodeURIComponent(ep.split('q=')[1].split('&')[0]);
     calls.push(q);
     if (q.includes('boom')) throw new Error('HTTP 500');
     const hits = [];
-    if (q.includes('"r/b3"') && q.includes('is:pull-request')) hits.push({ number: 77 });
+    if (q.includes('"r/b3"') && q.includes('is:pull-request')) hits.push({ number: 77 }, { number: 78 });
+    if (q.includes('"r/b4"') && q.includes('is:pull-request')) hits.push({ number: 79 });
     if (q.includes('"r/b3"')) hits.push({ number: 5 }); // the prune issue itself
     return { items: hits };
   };
   const names = ['b1', 'b2', 'b3', 'b4', 'b5'];
   const refs = p.searchRefs(names, { repo: 'o/r', api, exclude: new Set([5]), pause: 0 });
   assert.deepEqual([...refs.get('b3')], ['#77']);
-  assert.deepEqual([...refs.get('b4')], []);
+  assert.deepEqual([...refs.get('b4')], ['#79'], 'an unreadable hit counts (fail toward keeping)');
+  assert.deepEqual([...refs.get('b1')], []);
   assert.equal(calls.length, 5 * 2);
   // A long name splits into more queries, each under GitHub's 256-character limit (a 302-character query was
   // refused with HTTP 422 on 2026-12-18 and read as "search failed" for most branches).

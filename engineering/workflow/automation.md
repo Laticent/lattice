@@ -207,7 +207,7 @@ Each listed branch shows its last commit date, a 12-character SHA, its PR and on
 |---|---|---|
 | **SAFE** | Nothing is lost: the tip is in `main`, `git cherry` finds every commit in `main`, every file it changed reads the same in `main` (a squash merge), or its PR closed on exactly this tip | deletes it |
 | **UNIQUE WORK** | It has commits found nowhere else; the count and the newest subject are shown | only if its box is ticked |
-| **REFERENCED** | Its name is in a file on `main`, or an issue or PR body or comment links into it (a raw image URL, a blob, tree, raw, commits or compare link, under any owner name: old links say `SlideWright/lattice`); a plain mention breaks nothing and does not count. Searched only for branches git finds SAFE | only if its box is ticked |
+| **REFERENCED** | Its name is in a file on `main`, or an issue or PR body or comment links into it (a raw image URL, a blob, tree, raw, commits or compare link, under any owner name: old links say `SlideWright/lattice`); a plain mention breaks nothing and does not count. GitHub's phrase search is loose, so each hit is confirmed by reading the issue's text; an unreadable one counts. Searched only for branches git finds SAFE | only if its box is ticked |
 
 **The never-prune list is read from code**, so it cannot go stale: `main`, every protected branch,
 `gh-readonly-queue/*` (the merge queue), and every branch a workflow or composite action

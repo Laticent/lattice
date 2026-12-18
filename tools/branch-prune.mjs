@@ -364,6 +364,18 @@ export function urlForms(repo, name) {
   return [`"${short}/${name}"`, `"${short}/blob/${name}"`, `"${short}/tree/${name}"`, `"${short}/raw/${name}"`, `"${short}/commits/${name}"`, `"compare/main...${name}"`];
 }
 
+/**
+ * True when `text` holds a real link into branch `name` of a repo named `short` (any owner): a raw file, a
+ * blob, tree, raw or commits link, or a compare. GitHub's phrase search is loose (a Cloudflare preview host
+ * `chore-x.lattice-docs…` matched "lattice/chore/x", #3667), so every hit is confirmed against this. PURE.
+ */
+export function linksTo(text, short, name) {
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const n = esc(name);
+  const end = '(?=$|[/\\s)"\'`>#?\\]])';
+  return new RegExp(`(?:/${esc(short)}/(?:(?:blob|tree|raw|commits)/)?${n}${end})|(?:/compare/[^\\s)]*\\.\\.\\.?${n}${end})`).test(String(text));
+}
+
 /** Pack OR'd terms into queries of at most 6 terms and `max` characters (GitHub's limit is 256). PURE. */
 export function searchQueries(terms, max = 240) {
   const out = [];
@@ -403,8 +415,36 @@ export function searchRefs(names, { repo, api = ghApi, exclude = new Set(), paus
       }
     }
   };
+  const short = repo.split('/')[1];
+  const texts = new Map();
+  /** The issue or PR's body and every comment, read once; null when GitHub cannot be read. */
+  const textOf = (num) => {
+    if (!texts.has(num)) {
+      try {
+        const parts = [api(`repos/${repo}/issues/${num}`)?.body];
+        for (const ep of [`repos/${repo}/issues/${num}/comments`, `repos/${repo}/pulls/${num}/comments`]) {
+          try {
+            parts.push(...pages(api, ep, 10).map((c) => c.body));
+          } catch (err) {
+            if (!/404|Not Found/.test(err.message)) throw err;
+          }
+        }
+        texts.set(num, parts.join('\n'));
+      } catch {
+        texts.set(num, null);
+      }
+    }
+    return texts.get(num);
+  };
   const note = (n, hits) => {
-    for (const hit of hits) refs.get(n).add(typeof hit === 'number' ? `#${hit}` : hit);
+    for (const hit of hits) {
+      if (typeof hit !== 'number') refs.get(n).add(hit);
+      else {
+        const text = textOf(hit);
+        // Unreadable: keep the hit (fail toward keeping the branch).
+        if (text === null || linksTo(text, short, n)) refs.get(n).add(`#${hit}`);
+      }
+    }
   };
   for (const kind of ['issue', 'pull-request']) {
     for (const n of names) for (const terms of searchQueries(urlForms(repo, n))) note(n, query(terms, kind));
