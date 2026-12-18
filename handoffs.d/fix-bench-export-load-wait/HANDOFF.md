@@ -11,7 +11,7 @@ tags:
 line: bench-load-wait
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:11:25Z
+updated: 2026-12-18T23:36:21Z
 budget: 0 agent runs (Opus)
 goal: engine-perf done well inside 45 min, cause fixed
 waits_on: none
@@ -34,23 +34,27 @@ Evidence so far:
 - 145/145 slides are pixel-identical to `networkidle0`, except the author-mode fit tabs (`.overflow-tab`,
   `.fixme-tab`), which the 800 ms backstop sweep stamps later.
 
-Running: local before/after of `--json --export --inline-runs 5` (scratchpad `bench/`); CI dispatch 50396762931.
+Done since: dispatch 50396762931 green (engine-perf 28 min; head 9:41, base 10:52, all rows ok). On one busy core,
+the bench's own export page waits 61.9 s under the old wait and 1.9–2.2 s under the new one. Baseline blessed
+(29ecc65b), and the requirements page is regenerated from it. Lente's 100-slide cold row is over budget on main too
+(followups.d/4351-p1). The PR body has the Performance section.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Record before/after, bless, open the PR**
-   - why: #19 wants the numbers, a blessed baseline and the path covered
-   - where: `test/benchmark/baseline.json`; PR from the template
-   - done when: #4351 has before/after, local and CI
-   - evidence: the bench JSONs, the run's step times
-   - verify: dispatch 50396762931's head arm is under 15 min
-2. **P2 · Drive CI green, post the 🚦 card, tell the Chat Input session and the Flake Desk**
+1. **P1 · Ready #4351 and post the 🚦 card**
+   - why: the work is done; the owner merges through the command center
+   - where: PR #4351; `npm run queue:precheck`, raise loop, `npm run card`
+   - done when: the card is on the PR's current head
+   - evidence: green CI on the head
+   - verify: `npm run queue:precheck` exits 0
+2. **P2 · Tell the Flake Desk, the command center and the Chat Input session (#4313)**
 
 ## Gotchas met
 - `test/helpers/page-settle.js`'s ledger cannot attach to a `setContent` page (it uses `evaluateOnNewDocument`).
-- Pre-commit `affected-tests` on `test/benchmark/engine-bench.mjs` runs ~690 s; don't commit mid-bench.
+- Pre-commit `affected-tests` on bench files runs ~700–950 s; don't commit mid-bench.
+- A bless changes `baseline.json`, which `docs/src/content/docs/reference/requirements.md` cites: run `npm run build`.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
