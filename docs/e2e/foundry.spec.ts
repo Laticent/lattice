@@ -457,7 +457,7 @@ test('the Finish CSS view shows what Save would write, tracks the recipe, and re
 // item 13). The 3 s itself is pinned with fake timers in delete-btn.test.tsx; this checks the real Foundry wires it to
 // both controls, waiting on the signal (the label going back), not on a duration (#32). Failing arm: on main the close
 // X is still armed when the wait runs out.
-test('the armed close X and the armed Fields toggle disarm on their own', async ({ page }) => {
+test('@crosswidth @webkit-tablet the armed close X and the armed Fields toggle disarm on their own', async ({ page }) => {
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(cssBox).toBeVisible();
