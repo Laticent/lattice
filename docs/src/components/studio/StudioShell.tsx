@@ -73,7 +73,7 @@ import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { isBlankDeck } from '../../lib/deck-empty';
-import { type PresentLens, presentationIndices, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
+import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
@@ -183,7 +183,7 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
-import { lensViewChunks, useLensEditorSample } from './use-lens-view';
+import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -2558,8 +2558,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const lintKnown = React.useMemo(() => (validation ? knownWithLocal : usedComponents(source)), [validation, source, knownWithLocal]);
 	// The unknown layout names, not just their count: "1 issue" tells an author nothing, and
 	// Compose shows no underline to look for. The chip and the Coach card both name them.
-	const unknownNames = React.useMemo(() => [...new Set(unknownComponents(source, lintKnown))], [source, lintKnown]);
-	const issues = React.useMemo(() => unknownComponents(source, lintKnown).length, [source, lintKnown]);
+	// Read once: the chip's count and its names are the same list.
+	const unknownAll = React.useMemo(() => unknownComponents(source, lintKnown), [source, lintKnown]);
+	const unknownNames = React.useMemo(() => [...new Set(unknownAll)], [unknownAll]);
+	const issues = unknownAll.length;
 	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Lattice knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
 	// WHAT "FIX ALL" CAN ACTUALLY FIX — reported by the editor's own lint pass, because the
 	// count above is not it. `issues` counts UNKNOWN COMPONENTS; the button runs lint-core's
@@ -4176,7 +4178,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Switch the reader lens for the preview; restart at the top of the reshaped set.
 	function setLens(next: PresentLens) {
 		setComposeLens(next);
-		const first = next === 'full' ? 0 : presentationIndices(slides, next, lensReg)[0];
+		// The lens's first member as the Compose view reads it, so a lens that selects whole sections starts on its own
+		// first slide (use-lens-view.ts `lensStart`).
+		const first = lensStart(slides, next, lensReg, deckIndex.doc);
 		if (first !== undefined) goToChunk(first);
 	}
 	// The Compose divider's ⚙ opens slide settings for the caret's slide (its FULL-deck index).
