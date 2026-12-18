@@ -16,7 +16,8 @@
 //
 // Protocol (all messages are {type, ...}):
 //   in  : {type:'init', size:{width,height}, props:{title,subject,author,company}}
-//   in  : {type:'slide', index, bytes, altText}   (bytes is a transferred ArrayBuffer)
+//   in  : {type:'slide', index, bytes, altText, links}   (bytes is a transferred ArrayBuffer; links the slide's
+//                                                          link areas, lib/core/office-links.js `linkAreas`)
 //   in  : {type:'finish'}
 //   out : {type:'progress', index}
 //   out : {type:'done', bytes}                    (ArrayBuffer, transferred)
@@ -39,7 +40,8 @@ async function handle(m) {
 		return;
 	}
 	if (m.type === 'slide') {
-		deck.slides[m.index] = { image: new Uint8Array(m.bytes), frames: [], description: m.altText };
+		// `links`: the slide's clickable areas, already limited to the links a deck may carry (deck-export.js).
+		deck.slides[m.index] = { image: new Uint8Array(m.bytes), frames: [], description: m.altText, links: Array.isArray(m.links) ? m.links : [] };
 		self.postMessage({ type: 'progress', index: m.index });
 		return;
 	}

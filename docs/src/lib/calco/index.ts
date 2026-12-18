@@ -20,7 +20,7 @@ export { imageExt, imageMime, isContinuousTone } from './picture.js';
 export type { EmbeddingPlan } from './pptx.js';
 export { buildPptx, PPTX_MIMETYPE, planEmbedding, pptxFaceName, pptxPageSize, pptxZipOptions, writePptx, xmlSafe } from './pptx.js';
 export type { CalcoCssReader, ReadOptions, ReadResult, Refusal } from './reader.js';
-export { readSlide, restoreSlide, restoreSplit, splitKey, splitSlide } from './reader.js';
+export { readLinks, readSlide, restoreSlide, restoreSplit, splitKey, splitSlide } from './reader.js';
 export { canEmbedAsEot, familyNameOf, renameFace, toEot } from './sfnt.js';
 export type { Drawn, DrawnGroup, Insets, PathCmd, ShapeGeometry } from './shapes.js';
 export { drawOrder, labelInsets, shapeGeometry } from './shapes.js';
