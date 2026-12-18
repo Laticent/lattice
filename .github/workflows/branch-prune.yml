@@ -7,7 +7,7 @@ name: Branch prune
 # `list` (weekly, or dispatched) opens or updates the one "🌿 Branches to prune" issue: every branch with no
 # open PR and no commit for 14 days, minus `main`, protected branches, `gh-readonly-queue/*` and every
 # branch a workflow writes or reads (read from these files, so the list cannot go stale). Each one is
-# SAFE (nothing would be lost), UNIQUE WORK or REFERENCED. Adding `prune:approved` runs `delete`: it checks
+# SAFE (nothing would be lost), UNIQUE WORK or REFERENCED. Adding `branch:delete` runs `delete`: it checks
 # every branch again, bundles them (a 90-day artifact, verified by unbundling), then deletes the SAFE ones
 # and only the ticked others, each with a lease on its listed SHA. Contract and restore steps:
 # engineering/workflow/automation.md §Branch prune; the logic: tools/branch-prune.mjs.
@@ -65,7 +65,7 @@ jobs:
 
   delete:
     # Only the label, only on the bot's own issue; the sender's write access is checked below.
-    if: github.event_name == 'issues' && github.event.label.name == 'prune:approved' && github.event.issue.user.login == 'github-actions[bot]'
+    if: github.event_name == 'issues' && github.event.label.name == 'branch:delete' && github.event.issue.user.login == 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 60 # the search API allows 30 calls a minute: ~17 min for ~185 branches
     concurrency:
@@ -87,10 +87,10 @@ jobs:
             admin|write) ;;
             *) echo "::error::$SENDER has '$perm' access; only write or admin may approve a prune."; exit 1 ;;
           esac
-          # One line per prune:approved label event, oldest first; the last is the one that started this run.
+          # One line per branch:delete label event, oldest first; the last is the one that started this run.
           by="$(gh api --paginate "repos/$REPO/issues/$ISSUE/timeline?per_page=100" \
-            --jq '.[] | select(.event == "labeled" and .label.name == "prune:approved") | (.performed_via_github_app.slug // "person")' | tail -n 1)"
-          if [ -z "$by" ]; then echo "::error::no prune:approved label event on #$ISSUE"; exit 1; fi
+            --jq '.[] | select(.event == "labeled" and .label.name == "branch:delete") | (.performed_via_github_app.slug // "person")' | tail -n 1)"
+          if [ -z "$by" ]; then echo "::error::no branch:delete label event on #$ISSUE"; exit 1; fi
           if [ "$by" != person ]; then echo "::error::the label was added through the $by app, not by a person; a session never approves a prune."; exit 1; fi
           echo "$SENDER ($perm) added the label in person: approved."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

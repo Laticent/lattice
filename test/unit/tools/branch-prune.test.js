@@ -363,7 +363,7 @@ test('the workflow: least privilege, pinned actions, a label-only delete by a wr
   for (const m of text.matchAll(/uses:\s*(\S+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `${m[1]} is not pinned by SHA`);
   assert.match(wf.jobs.list.if, /github\.event_name != 'issues'/);
   const del = wf.jobs.delete;
-  assert.match(del.if, /github\.event\.label\.name == 'prune:approved'/);
+  assert.match(del.if, /github\.event\.label\.name == 'branch:delete'/);
   assert.match(del.if, /github\.event\.issue\.user\.login == 'github-actions\[bot\]'/);
   const names = del.steps.map((s) => s.name || s.uses);
   assert.match(names[0], /write access/, 'the permission check runs first');

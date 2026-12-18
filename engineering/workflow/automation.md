@@ -203,7 +203,7 @@ and is not on the never-prune list. A body too long for one issue lists the olde
 many wait for a later week.
 Each listed branch shows its last commit date, a 12-character SHA, its PR and one class:
 
-| Class | Means | `prune:approved` |
+| Class | Means | `branch:delete` |
 |---|---|---|
 | **SAFE** | Nothing is lost: the tip is in `main`, `git cherry` finds every commit in `main`, every file it changed reads the same in `main` (a squash merge), or its PR closed on exactly this tip | deletes it |
 | **UNIQUE WORK** | It has commits found nowhere else; the count and the newest subject are shown | only if its box is ticked |
@@ -222,7 +222,7 @@ per-PR evidence branches).
 **The relay baton.** CI cannot tell whether a session is alive. It does not need to: a relay line always
 has an open PR (`relay.md` §Relay), and a branch with an open PR is never listed.
 
-**The delete.** Adding `prune:approved` to the issue runs the `delete` job. The label must come from a
+**The delete.** Adding `branch:delete` to the issue runs the `delete` job. The label must come from a
 **person** with write or admin access, on the bot's own issue; anything else fails before checkout. A
 Claude session acts on GitHub as its owner's account, so the write check alone cannot tell them apart: the
 job reads the issue timeline and refuses a label event with `performed_via_github_app` set. **A session

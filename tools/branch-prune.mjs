@@ -2,7 +2,7 @@
 /**
  * The weekly branch prune (owner, 2026-12-18: "Can't we use delete label and a workflow in github to
  * permission to delete unprotected branches?"). Sessions cannot delete remote branches, so stale ones pile
- * up (351 on 2026-12-18). This lists them in ONE issue, the owner adds `prune:approved`, and it deletes.
+ * up (351 on 2026-12-18). This lists them in ONE issue, the owner adds `branch:delete`, and it deletes.
  *
  * A branch is a candidate when it is not `main`, not protected, not on the never-prune list, has no open
  * PR, and its tip is 14 days old or more. An open PR also covers the relay baton: a relay line always has
@@ -16,7 +16,7 @@
  *   REFERENCED  its name appears in a file on `main`, or an issue or PR body or comment links into it (a
  *               raw image URL, a blob or tree link). Deleting it would break that link.
  *
- * `prune:approved` deletes the SAFE branches and only the UNIQUE WORK or REFERENCED ones whose box is
+ * `branch:delete` deletes the SAFE branches and only the UNIQUE WORK or REFERENCED ones whose box is
  * ticked. At delete time every branch is checked again from scratch: a branch that moved, gained an open
  * PR, became young, or is no longer SAFE without a tick is skipped. Before any delete, every branch is
  * written to a `git bundle` plus a SHA manifest, the bundle is unbundled into a fresh clone of main and its
@@ -44,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 
 export const TITLE = '🌿 Branches to prune';
 export const MARKER = '<!-- branch-prune:v1 -->';
-export const LABEL = 'prune:approved';
+export const LABEL = 'branch:delete';
 export const MIN_DAYS = 14;
 /** Branch names never listed, whatever the code scan finds. */
 // No naming pattern protects a branch (owner, 2026-12-18): the repo has `main`, PR branches and the
