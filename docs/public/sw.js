@@ -139,16 +139,57 @@ self.addEventListener('activate', (event) => {
 });
 
 /**
- * Cache a successful, non-opaque response and FIFO-trim the cache to its cap.
- * Redirected navigations never land here: their redirect arrives as an
- * opaqueredirect (ok === false), which the guard skips — the browser replays
- * the redirect itself, so an unreplayable response can't enter the cache.
+ * Cache a successful, non-opaque response, then join the cache's next sweep (version eviction
+ * and the FIFO cap, below). Redirected navigations never land here: their redirect arrives as an
+ * opaqueredirect (ok === false), which the guard skips — the browser replays the redirect
+ * itself, so an unreplayable response can't enter the cache.
  */
 async function put(cacheName, request, response) {
 	if (!response?.ok) return;
+	const seq = ++putSeq;
+	putOrder.set(request.url, seq);
 	const cache = await caches.open(cacheName);
 	await cache.put(request, response);
+	return sweep(cacheName, { url: request.url, seq });
+}
 
+// ONE SWEEP PER BURST OF PUTS, NOT ONE PER PUT. A cold load puts every asset it fetches: on a fresh
+// profile the Studio's first visit puts about 417 into ASSETS. When each put listed the whole
+// cache, that was ~417 listings of a cache growing to ~417 entries. WebKit runs a cache's
+// operations one after another, so the listings queued ahead of the next page's `caches.match`:
+// in the iPhone Simulator, reading the caches right after a 4K photo import waited 83 s, and a
+// reload made then never fired `load` within safaridriver's 180 s (#4296, the present probes'
+// fresh-profile arm). Each put now stores its entry and joins one shared sweep per cache: puts
+// that land while a sweep runs join the next one, so a burst lists the cache a handful of times.
+// A single put still sweeps at once, as before. Each put's waitUntil holds the sweep it joined,
+// so the worker stays alive until its entry was swept.
+//
+// A sweep can list an entry whose own put has not joined a sweep yet. Each put is numbered when it
+// starts (`putOrder`), and an entry evicts only siblings put BEFORE it, so a newer copy in the listing
+// is never dropped by an older one: it evicts the older ones in its own sweep.
+const sweeps = new Map();
+const putOrder = new Map();
+let putSeq = 0;
+function sweep(cacheName, entry) {
+	let s = sweeps.get(cacheName);
+	if (!s) sweeps.set(cacheName, (s = { fresh: [], running: null, next: null }));
+	s.fresh.push(entry);
+	if (!s.next) {
+		const after = s.running ? s.running.catch(() => {}) : Promise.resolve();
+		s.next = after.then(() => {
+			const fresh = s.fresh;
+			s.fresh = [];
+			s.next = null;
+			s.running = sweepCache(cacheName, fresh);
+			return s.running;
+		});
+	}
+	return s.next;
+}
+
+/** Version eviction for every entry the burst put, in put order, then the FIFO cap: one listing. */
+async function sweepCache(cacheName, fresh) {
+	const cache = await caches.open(cacheName);
 	// VERSION EVICTION: a content-hashed asset supersedes every OTHER-hash copy of
 	// the same logical asset (same <suffix>). This bounds the versioned-asset footprint
 	// to ~one deploy's worth no matter how many deploys the browser has seen, so
@@ -187,23 +228,31 @@ async function put(cacheName, request, response) {
 	// should re-resolve a stale base, is open:
 	// engineering/decisions/2026-09-15-playground-asset-retention.md.
 	//
-	// ONE LISTING SERVES BOTH PASSES. `cache.keys()` on a full cache (~700 entries) costs about
-	// 7 ms in Chromium, and a cold load puts hundreds of assets; listing again for the cap below
-	// made each versioned put 18 ms instead of 11.5 (#1930). The cap reads this listing minus
-	// what the loop deleted, which is what a second listing would return when no other put runs
-	// meanwhile. A concurrent put can leave the cache a few entries over the cap (the old code had
-	// the same race over a shorter window); the next put trims it, and the cap is coarse by design.
+	// ONE LISTING SERVES EVERY PASS. `cache.keys()` on a full cache (~700 entries) costs about
+	// 7 ms in Chromium (far more in WebKit, above), and listing again for the cap made each
+	// versioned put 18 ms instead of 11.5 (#1930). Every pass reads this listing minus what the
+	// passes before it deleted, which is what a second listing would return when no other put runs
+	// meanwhile. A put that lands mid-sweep is swept by the next one; the cap is coarse by design.
+	//
+	// Fresh entries are taken IN PUT ORDER and evict only what was put before them, so the last
+	// writer still wins when two hashes of one asset arrive in one burst (two tabs straddling a
+	// deploy), as it did one put at a time.
 	let keys = await cache.keys();
-	const cur = new URL(request.url).pathname.match(VERSIONED);
-	if (cur) {
+	const older = (key, seq) => !((putOrder.get(key.url) ?? 0) > seq);
+	for (const { url, seq } of fresh.sort((a, b) => a.seq - b.seq)) {
+		const cur = new URL(url).pathname.match(VERSIONED);
+		if (!cur || !keys.some((key) => key.url === url)) continue;
 		const kept = [];
 		for (const key of keys) {
-			const stale = key.url === request.url ? null : new URL(key.url).pathname.match(VERSIONED);
-			if (stale && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, request.url)))) await cache.delete(key);
+			const stale = key.url === url ? null : new URL(key.url).pathname.match(VERSIONED);
+			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await cache.delete(key);
 			else kept.push(key);
 		}
 		keys = kept;
 	}
+	// A swept entry needs no number: anything put later is numbered higher, and an unnumbered entry
+	// counts as older. A re-put of the same URL during the sweep keeps its own, newer number.
+	for (const { url, seq } of fresh) if (putOrder.get(url) === seq) putOrder.delete(url);
 
 	let excess = keys.length - (CAP[cacheName] || 100);
 	for (const key of keys) {
