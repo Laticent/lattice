@@ -20,8 +20,8 @@ Lattice handles the design: your team's colors and type and the spacing,
 and it checks each slide as you go. Every deck comes out of the same frame,
 so every deck reads like one team made it.
 
-Start in the [Studio](/studio/). It runs in your browser, with no account
-and nothing to install, and it exports PowerPoint and PDF. Underneath,
+Start in the [Studio](/studio/). It runs in your browser, with no Lattice
+account and nothing to install, and it exports PowerPoint and PDF. Underneath,
 every deck is an open plain-text file in Markdown, the format GitHub
 READMEs use. You own it, Git shows what changed, and the same file builds
 from a terminal.
@@ -47,8 +47,10 @@ themable in any palette — see the [component reference](/components/).
 - **Accessibility built in.** Every palette's text colors meet WCAG AA,
   checked on every change. Each night, the shipped decks that changed are
   checked against a list of known misses that can only shrink.
-- **No account, no telemetry.** Lattice runs in your browser tab, on
-  your laptop or in your build system. Fully offline-capable.
+- **No Lattice account, no telemetry.** Lattice runs in your browser tab,
+  on your laptop or in your build system. The AI features use your own
+  provider account. Once you have opened the Studio online, it keeps
+  working offline.
 
 ## A native vocabulary for every field
 
