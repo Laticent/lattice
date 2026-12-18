@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const latticeEngine = require('../../../lib/engine');
-const { resolveSplitMode, isKnownSplit, SPLIT_NAMES } = require('../../../lib/core/resolve-split');
+const { resolveSourceSplitMode, resolveSplitMode, isKnownSplit, SPLIT_NAMES } = require('../../../lib/core/resolve-split');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 
@@ -55,6 +55,15 @@ describe('resolve-split', () => {
   test('reads an explicit rule opt-out and is case/quote tolerant', () => {
     assert.equal(resolveSplitMode('---\nsplit: rule\n---\n'), 'rule');
     assert.equal(resolveSplitMode('---\nsplit: "Rule"\n---\n'), 'rule');
+  });
+  test('a reader of authored text drops one leading byte-order mark, as the engine does before it reads the deck', () => {
+    const deck = (pre) => `${pre}---\nsplit: rule\n---\n\n# A\n\n# B\n`;
+    assert.equal(resolveSourceSplitMode(deck('\uFEFF')), 'rule');
+    assert.equal(resolveSourceSplitMode(deck('')), 'rule');
+    // The engine drops ONE mark; a second is text, so the deck has no front matter there or here.
+    assert.equal(resolveSourceSplitMode(deck('\uFEFF\uFEFF')), 'headings');
+    // `resolveSplitMode` reads text the engine already cleaned, so it drops nothing itself.
+    assert.equal(resolveSplitMode(deck('\uFEFF')), 'headings');
   });
   test('an explicit override wins over the front matter', () => {
     assert.equal(resolveSplitMode('---\nsplit: headings\n---\n', 'rule'), 'rule');

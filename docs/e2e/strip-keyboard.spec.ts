@@ -103,7 +103,9 @@ test('"?" lists every strip shortcut, and the palette reaches the same list', as
 	await expect(dialog).toBeHidden();
 	await page.keyboard.press('ControlOrMeta+k');
 	await page.getByPlaceholder('Search or run a command…').fill('Keyboard shortcuts');
-	await page.getByRole('option', { name: 'Keyboard shortcuts' }).click();
+	// Exact: the deck search can also list a slide from the getting-started deck whose name holds these words, and it
+	// lands whenever its index is ready (a strict-mode violation on the nightly, 12-14 to 12-17).
+	await page.getByRole('option', { name: 'Keyboard shortcuts', exact: true }).click();
 	await expect(dialog).toBeVisible();
 });
 

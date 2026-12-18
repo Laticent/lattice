@@ -666,3 +666,60 @@ done and partly claim itself and changed two (marked below).
 
 Of the 124 priority changes proposed in (g), 47 now match the live label and 77 do not (9 to high, 19 to medium,
 49 to low). The desk puts those 77 to the owner again only if they were never answered.
+
+## Follow-up pass 4 (2026-12-18)
+
+Pass 3 was the 12-13 pass above (#4139). This pass checked 123 more notes against `main` `27021f0`: the 23 recorded
+since 2026-12-13, and the 100 oldest low-severity notes that no earlier pass read. Three checkers read the code for
+each note. The desk then re-checked every done and superseded claim itself, re-running the note's own evidence
+where it had one.
+
+| outcome | count | where it went |
+|---|---:|---|
+| done on `main` | 5 | deleted: 2219-p2 (#2161 closed with a pointer to #2219), 2321-p3 (the portrait inventory gallery renders with no CONTENT CLIPPED line), 2367-p3 (`check:modifier-effects --only=premise` matches the oracle; the commit that moved it is not named, because this checkout's history is shallow), 2479-p3 (`normalize.ts:219` names `resolve-narration`), 2599-p2 (markdown-it 14.3.3 everywhere: 1 MB of `a <!--` parses in 213 ms) |
+| superseded | 1 | deleted: 2361-p2 (#2361 closed unmerged; the talk is not on `main`) |
+| partly done | 11 | narrowed with a `status` line: 2571-p3 (the code is done; the fake-media run is not), 4180-p2 (n-up), 2239-p2 (then deleted: see below), 2242-p3, 2417-p5, 2424-p3, 2538-p3, 2547-p3 (presence), 2547-p3 (relay), 2611-p1, 2443-p3 |
+| flaky test | 1 | to the 🧪 flake desk (#33), not changed here: 2456-p3 (split seed clamp) |
+| needs a real device | 4 | kept: 4138-p2, 4150-p3, 2324-p2, 2620-p4 |
+| waits on an owner decision | 13 | kept; 4140-p1 was a live defect (`npx lefthook validate` failed), fixed since by #4284 |
+| kept | 88 | still open and correctly described; three `where` paths updated (2357-p2, 2456-p3 mermaid, 2533-p3) |
+
+**Two leftovers now have notes:**
+
+- `3523-p1-ios-whole-run-recorders`: #3523 closed on 12-12 and handed its whole-run recorders to a fresh PR after
+  1.0, for the 📱 devices desk. Nothing held that brief. `3304-p2` now points at the new note.
+- `4108-p2-typed-bare-stop-merge-context`: #4108 merged with one question open, whether a typed stop that names no
+  PR counts only in a merge context. Its session is archived. The question went to the owner again through the
+  command center on 2026-12-18, with #4211 and #4237 as new context.
+
+**Stale facts the checkers found in kept notes:** 2343-p3's capacity numbers (the ceilings are now 6, 2, 3 and 6),
+2361-p2's spender count (10, not 9), 2361-p3's `status: proposed` count (150, not 148), and 2385-p2's group syntax
+(the grammar now uses `{…}` records). The next session that works each note refreshes them.
+
+## Issue delta since 2026-12-13 (pass 4)
+
+335 open at `27021f0` (326 at `bac932c`). 263 meet the Definition of Ready and 72 fail it (`audit:queue`: 56 miss
+both fields, 16 miss the swimlane). No issue carries `go:dispatch`, so the desk dispatched nothing. New since 12-13:
+
+| # | class | live | proposed | why |
+|---|---|---|---|---|
+| #4278 | K | high | high | pull local save and flush out of `StudioShell`; a slice of #4277 |
+| #4279 | K | medium | medium | pull CLI composition and the Chrome fallback out of `renderBody`; a slice of #4277 |
+| #4264 | I | none | medium | Compose shows stale text after another tab edits it; the owner hit it on a real iPhone |
+| #4273 | O | none | medium | the vocabulary rename; its decision note is still `proposed` on a branch |
+| #4206 | H | none | — | a flake: the 🧪 flake desk owns it (#33) |
+| #4223, #4224, #4277 | O | high, medium, medium | as labeled | initiatives; rank their slices, not the epic |
+| #4270 | N | none | none | a command-center handoff, not work |
+
+**Owner answers (2026-12-18, via the command center):**
+
+- Event `a062120f-1c6d-4772-9296-4818dddedd8b`, "A: merge context + reader (Recommended)": the bare-stop rule in
+  `4108-p2`. A build session owns it.
+- Event `4a2645c7-130f-4c92-8a75-c38e3754c51a`, yes to all four board actions:
+  - #4264 and #4273 now carry `priority:medium`. The desk applied both.
+  - The `model:opus` label: auto mode refused the delete in the desk's session. The command center put the
+    corrected facts to the owner (the label sat on 9 closed issues), the owner said "Delete it", and the command
+    center deleted it. `GET /labels/model:opus` returns 404, so `2239-p2` is deleted here.
+  - The ci.yml beacon branch (`2242-p3`) and the lefthook config (`4140-p1`): one PR each, with one `checker`. The
+    ci.yml change must be proven on a real run. The command center started the fix session (🔧 Hook + CI Cleanup,
+    `session_015KSkL7TdY4nQUKavBGoUnh`). Both landed and deleted their notes: #4284 (lefthook) and #4285 (ci.yml).

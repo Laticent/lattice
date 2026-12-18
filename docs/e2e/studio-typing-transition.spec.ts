@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // THE EDITOR'S TYPING IS A TRANSITION (StudioShell.tsx setSourceFromEditor): the shell's `source` can trail the
 // editor by a keystroke or two while React renders. Anything that is not typing must act on the LATEST text: a
@@ -18,12 +18,27 @@ async function throttled(page: Page, browserName: string): Promise<void> {
 	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
 }
 
+/** The Studio with DECK in the editor, proved on the editor's own document. */
+async function openDeck(page: Page): Promise<void> {
+	await gotoStudio(page);
+	await setEditorContent(page, DECK);
+	await expect.poll(() => editorDoc(page)).toBe(DECK);
+}
+
+/** In the page, in ONE task: type `text` at the end of the deck (as the author, through CodeMirror), then press `el`. */
+function typeThenPress(el: Element, text: string): void {
+	// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editorDoc does.
+	const view = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
+	view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' });
+	el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
+	el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
+	(el as HTMLElement).click();
+}
+
 // One body, two tags: `@gecko` runs on desktop Chromium AND Firefox; `@webkit-tablet` on WebKit.
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight ${tag}`, () => {
 	test('a slide action right after typing keeps the last keystrokes', async ({ page, browserName }) => {
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => editorDoc(page)).toBe(DECK);
+		await openDeck(page);
 		await throttled(page, browserName);
 		// The menu opens first; then ONE page task types into the editor (as the author, through CodeMirror) and presses
 		// Duplicate, so the press lands before any render of the typed text. That is harsher than real input (a key and
@@ -31,24 +46,23 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// build fails it too; it pins the guarantee the transition needs: a press commits the typing in flight before
 		// any handler reads it (StudioShell.tsx catchUpEditor). Playwright's own clicks wait for the element to settle,
 		// long enough for the transition to land and hide the race.
-		await page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: 'Slide actions' }).first().click();
-		const item = page.locator('[data-strip-menu-content] [data-strip-action="duplicate"]');
+		// THE STRIP HAS TO SHOW THIS DECK, ON THE CARET'S SLIDE, FIRST. The editor holds the new deck before the strip
+		// does: the failing trace (main, webkit-tablet, 1 of 160 at 8 workers) shows the strip still listing the
+		// previous 6-slide deck, with its slide 2 current and the ⋯ beside it, after the editor poll above had passed.
+		// The press opened that old slide's menu and the strip's next render, to this deck, took it away, so `waitFor`
+		// below timed out. "Slide 2 is current" alone matched the stale strip too, so the wait also counts the slides.
+		const strip = page.locator('[data-strip]').filter({ visible: true }).first();
+		await expect(strip.locator('[data-unit]')).toHaveCount(2);
+		await expect(strip.locator('[data-unit][aria-current="true"]')).toHaveAttribute('data-unit', '1');
+		await openStripMenu(page);
+		const item = page.locator('[data-strip-menu-content][data-state="open"] [data-strip-action="duplicate"]');
 		await item.waitFor();
-		await item.evaluate((el) => {
-			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editorDoc does.
-			const view = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
-			view.dispatch({ changes: { from: view.state.doc.length, insert: 'KEEPME' }, userEvent: 'input.type' });
-			el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
-			el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
-			(el as HTMLElement).click();
-		});
+		await item.evaluate(typeThenPress, 'KEEPME');
 		await expect.poll(() => editorDoc(page).then((d) => d.split('KEEPME').length - 1), { message: 'the duplicate was made from text without the last keystrokes' }).toBe(2);
 	});
 
 	test('a settings switch right after typing keeps the last keystrokes and writes the setting', async ({ page, browserName }) => {
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => editorDoc(page)).toBe(DECK);
+		await openDeck(page);
 		// The docked Inspector stays open beside the editor, so ONE click lands while the typing is in flight.
 		await openInspector(page);
 		await openSection(page, CHROME.deckTab.chrome);
@@ -57,21 +71,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		await throttled(page, browserName);
 		// Types and presses in one page task: Playwright's own click waits for the element to settle, two animation
 		// frames, long enough for the transition to land and hide the race this pins.
-		await toggle.evaluate((el) => {
-			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editorDoc does.
-			const view = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
-			view.dispatch({ changes: { from: view.state.doc.length, insert: 'KEEPTOO' }, userEvent: 'input.type' });
-			el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
-			el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
-			(el as HTMLElement).click();
-		});
+		await toggle.evaluate(typeThenPress, 'KEEPTOO');
 		await expect.poll(() => editorDoc(page), { message: 'the settings write landed without the last keystrokes, or not at all' }).toMatch(/pagination: false[\s\S]*KEEPTOO/);
 	});
 
 	test('leaving the page right after typing saves the last keystrokes', async ({ page, browserName }) => {
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => editorDoc(page)).toBe(DECK);
+		await openDeck(page);
 		await throttled(page, browserName);
 		await page.evaluate(() => {
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editorDoc does.
@@ -87,9 +92,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// departure in that gap must not write the imported text under the deck being left (StudioShell.tsx
 		// flushActiveDeck, `sourceOwnerRef`). The microtask lands after the import's synchronous writes and before
 		// React's commit, which is the gap.
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => editorDoc(page)).toBe(DECK);
+		await openDeck(page);
 		const oldId = await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId as string);
 		const stored = (id: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`lattice-studio-src-${k}`) || '""') as string, id);
 		await expect.poll(() => stored(oldId), { message: 'the edit was never autosaved' }).toBe(DECK);

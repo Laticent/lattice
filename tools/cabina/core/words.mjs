@@ -4,7 +4,8 @@
  * and their history are in that gate's entry header.
  *
  * Exports: namedPrs (the PRs a message approves), groupApprovals (`merge all`, `ship them`, by level),
- * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), answerStop (what an answer to a question takes back),
+ * revocations (what a message takes back), stopClass and hasClearStop (how a stop sentence reads), bareStop and
+ * mergeTalk and opensWithStop (a stop that names nothing, talk about merging, a message that opens with a stop), answerStop (what an answer to a question takes back),
  * splitAnswer (an answer's picks and its typed rest), isAfkWord and
  * isBackWord with sentencesOf (the afk window's words), MERGE_WORD, REVERT_WORD and PR_NUMBERS.
  */
@@ -275,6 +276,38 @@ function keepBorderlineIfAlone(out, text) {
   for (const b of out.borderline) rest = rest.replace(b, ' ');
   const r = revocations(rest);
   if (r.all || r.group || r.prs.size) delete out.borderline;
+}
+
+/**
+ * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
+ * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N
+ * broke main"), so it is never a bare stop (owner, 2026-12-18, event a062120f).
+ */
+const MERGE_TALK = /\b(?:merg\w*|ship(?:s|ped|ping)?|land(?:s|ed|ing)?|queue[ds]?|arm(?:s|ed|ing)?|revert\w*|afk)\b|#?\d{3,}(?![\d-])/i;
+/** Whether a message opens with a stop (`OPENS_WITH_STOP`: "stop!", "hold on", "wait, …"), quoted text left out. PURE. */
+export const opensWithStop = (text) => OPENS_WITH_STOP.test(unquoted(clean(text)));
+/** Whether a text talks about merging (MERGE_TALK), quoted text left out. PURE. */
+export const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
+
+/**
+ * The sentences of a bare stop, or [] (owner, 2026-12-18, event a062120f-1c6d-4772-9296-4818dddedd8b:
+ * "A: merge context + reader"). A bare stop is a typed message that stops every merge (`revocations`
+ * reads `all`) while it names no PR, no group, no PR to keep and nothing about merging ("stop", "hold on,
+ * fix the hold gate", "looks good. wait."). It counts as a stop only in a merge context, which the
+ * approval core decides from the session record; outside one, these sentences go to the AI reader.
+ * A borderline message is already the reader's, so it is never bare. PURE.
+ */
+export function bareStop(text) {
+  const t = unquoted(clean(text));
+  const r = revocations(text);
+  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || MERGE_TALK.test(t)) return [];
+  const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
+  const sentences = [];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const s = t.slice(ends[i] + 1, ends[i + 1]).trim();
+    if (s && (CLEAR_STOP.test(s) || OPENS_WITH_STOP.test(s) || STOP_WORD.test(s))) sentences.push(s);
+  }
+  return sentences.length ? sentences : [t.trim()];
 }
 
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */

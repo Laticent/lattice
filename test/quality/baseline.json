@@ -15,7 +15,7 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 957,
+    "complexityFunctionsAboveThreshold": 956,
     "worstFunctionComplexity": 185
   },
   "areas": {
@@ -126,7 +126,7 @@
     "tools": {
       "clones": 380,
       "duplicatedLines": 7370,
-      "complexOver15": 405,
+      "complexOver15": 404,
       "worstComplexity": 105,
       "cycles": 0,
       "hubModules": 2
@@ -148,7 +148,7 @@
     "docs/scripts/check-preview-render.mjs::main#0": 23,
     "docs/scripts/check-route-budget.mjs::evaluatePlanAllowance#0": 25,
     "docs/scripts/check-route-budget.mjs::main#0": 65,
-    "docs/scripts/csp.mjs::classify#0": 23,
+    "docs/scripts/csp.mjs::classify#0": 21,
     "docs/scripts/csp.mjs::main#0": 28,
     "docs/scripts/csp.mjs::writesInlineFrameScript#0": 19,
     "docs/scripts/diagram-flash-bench.mjs::main#0": 64,
@@ -1538,7 +1538,6 @@
     "tools/cabina/core/words.mjs::revocations#0": 37,
     "tools/cabina/gate-diff.mjs::main#0": 23,
     "tools/cabina/gate-diff.mjs::record#0": 16,
-    "tools/cabina/gates/owner-merge-gate.mjs::armRun#0": 19,
     "tools/cabina/gates/owner-merge-gate.mjs::decide#0": 15,
     "tools/cache-repair.mjs::repair#0": 18,
     "tools/cc-query-core.mjs::boot#0": 52,

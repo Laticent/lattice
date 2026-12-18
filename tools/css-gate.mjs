@@ -31,10 +31,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { evaluateSettled, openSettled, pageElementDetail, pageFingerprintFull } from './style-gate-lib.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const { chromium } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
+const { chromium } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 const argv = process.argv.slice(2);
 const valued = new Set(['--base', '--jobs', '--allow-props']);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
