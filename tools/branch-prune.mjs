@@ -88,63 +88,57 @@ function destOf(spec) {
  * triggering ref (`github.ref_name`, `github.head_ref`) or is `main` is not a branch to protect here.
  */
 export function scanWorkflows(files, YAML) {
-  const globs = [];
-  const unresolved = [];
-  let pushes = 0;
-  const add = (glob, where) => globs.push({ glob, where });
+  const out = { globs: [], unresolved: [], pushes: 0 };
   for (const { name: file, text } of files) {
     const doc = YAML.parse(text) || {};
-    const wfEnv = doc.env || {};
     // A composite action (`.github/actions/*/action.yml`) reads as one job.
     const jobs = doc.jobs || (Array.isArray(doc.runs?.steps) ? { composite: doc.runs } : {});
     for (const [jobId, job] of Object.entries(jobs)) {
-      const jobEnv = { ...wfEnv, ...(job.env || {}) };
       for (const [i, step] of (job.steps || []).entries()) {
-        const where = `${file}::${jobId}#${i + 1}`;
-        const env = { ...jobEnv, ...(step.env || {}) };
-        if (typeof step.uses === 'string' && step.uses.startsWith('actions/checkout') && step.with?.ref) {
-          const ref = String(step.with.ref);
-          // A computed ref reads what the caller chose (a PR head, a SHA, an input): no branch to keep alive,
-          // unless DYNAMIC_TARGETS names what it can be.
-          const dyn = DYNAMIC_TARGETS[`${file}::${ref}`];
-          if (dyn) add(dyn, where);
-          else if (!ref.includes('${{')) add(destOf(ref), where);
-        }
-        if (typeof step.run !== 'string') continue;
-        const script = step.run.replace(/\\\n\s*/g, ' ');
-        const shellVars = {};
-        for (const line of script.split('\n')) {
-          for (const m of line.matchAll(/(?:^|[;&|]\s*|\s)([A-Z_][A-Z0-9_]*)=("[^"]*"|'[^']*'|[^\s;]+)/g)) {
-            shellVars[m[1]] = m[2].replace(/^["']|["']$/g, '');
-          }
-          const at = line.search(/\bgit\b(?:\s+-C\s+\S+)?(?:\s+-c\s+\S+)*\s+push\b/);
-          if (at < 0) continue;
-          pushes++;
-          const cmd = line.slice(at).split(/\s*(?:&&|\|\||;|\||\bthen\b)\s*/)[0];
-          const args = words(cmd).slice(words(cmd).indexOf('push') + 1).filter((w) => !w.startsWith('-'));
-          // args: [remote, ...refspecs]; a lone remote pushes the current branch.
-          const specs = args.slice(1);
-          if (!specs.length) {
-            unresolved.push({ where, target: cmd.trim() });
-            continue;
-          }
-          for (const spec of specs) {
-            const raw = destOf(spec);
-            const resolved = raw.replace(/\$\{?([A-Z_][A-Z0-9_]*)\}?/g, (_, v) => {
-              const val = shellVars[v] ?? env[v];
-              return val === undefined ? `$${v}` : String(val);
-            });
-            if (/\$\{\{\s*github\.(ref_name|head_ref|ref)\s*\}\}/.test(resolved) || resolved === 'main') continue;
-            const dyn = DYNAMIC_TARGETS[`${file}::${resolved}`];
-            if (dyn) add(dyn, where);
-            else if (/[$`]/.test(resolved) || !resolved) unresolved.push({ where, target: spec });
-            else add(resolved, where);
-          }
-        }
+        const ctx = { file, where: `${file}::${jobId}#${i + 1}`, env: { ...(doc.env || {}), ...(job.env || {}), ...(step.env || {}) }, out };
+        scanCheckout(step, ctx);
+        if (typeof step.run === 'string') scanRun(step.run, ctx);
       }
     }
   }
-  return { globs, unresolved, pushes };
+  return out;
+}
+
+/** A checkout of a named branch reads it. A computed ref reads the caller's choice, unless DYNAMIC_TARGETS names it. */
+function scanCheckout(step, { file, where, out }) {
+  if (typeof step.uses !== 'string' || !step.uses.startsWith('actions/checkout') || !step.with?.ref) return;
+  const ref = String(step.with.ref);
+  const dyn = DYNAMIC_TARGETS[`${file}::${ref}`];
+  if (dyn) out.globs.push({ glob: dyn, where });
+  else if (!ref.includes('${{')) out.globs.push({ glob: destOf(ref), where });
+}
+
+/** Every `git push` in a `run:` script, its targets resolved through the shell and step variables. */
+function scanRun(run, ctx) {
+  const shellVars = {};
+  for (const line of run.replace(/\\\n\s*/g, ' ').split('\n')) {
+    for (const m of line.matchAll(/(?:^|[;&|]\s*|\s)([A-Z_][A-Z0-9_]*)=("[^"]*"|'[^']*'|[^\s;]+)/g)) {
+      shellVars[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+    const at = line.search(/\bgit\b(?:\s+-C\s+\S+)?(?:\s+-c\s+\S+)*\s+push\b/);
+    if (at < 0) continue;
+    ctx.out.pushes++;
+    const cmd = line.slice(at).split(/\s*(?:&&|\|\||;|\||\bthen\b)\s*/)[0];
+    const args = words(cmd).slice(words(cmd).indexOf('push') + 1).filter((w) => !w.startsWith('-'));
+    // args: [remote, ...refspecs]; a lone remote pushes the current branch, which the scan cannot name.
+    if (args.length < 2) ctx.out.unresolved.push({ where: ctx.where, target: cmd.trim() });
+    for (const spec of args.slice(1)) pushTarget(spec, { ...ctx.env, ...shellVars }, ctx);
+  }
+}
+
+/** Record one push refspec: a branch, a DYNAMIC_TARGETS glob, nothing (the triggering ref or main), or unresolved. */
+function pushTarget(spec, vars, { file, where, out }) {
+  const resolved = destOf(spec).replace(/\$\{?([A-Z_][A-Z0-9_]*)\}?/g, (_, v) => (vars[v] === undefined ? `$${v}` : String(vars[v])));
+  if (/\$\{\{\s*github\.(ref_name|head_ref|ref)\s*\}\}/.test(resolved) || resolved === 'main') return;
+  const dyn = DYNAMIC_TARGETS[`${file}::${resolved}`];
+  if (dyn) out.globs.push({ glob: dyn, where });
+  else if (/[$`]/.test(resolved) || !resolved) out.unresolved.push({ where, target: spec });
+  else out.globs.push({ glob: resolved, where });
 }
 
 /** Read and scan the workflows and the composite actions (`action.yml`) under `root`. */
@@ -520,43 +514,17 @@ export async function gather({ repo, gitDir, prefix, main, grepDir, grepRev = ma
   if (scan.unresolved.length) throw new Error(`the never-prune scan cannot resolve: ${scan.unresolved.map((u) => `${u.where} ${u.target}`).join('; ')}`);
   const protectedNames = new Set(pages(api, `repos/${repo}/branches?protected=true`).map((b) => b.name));
   const prs = pages(api, `repos/${repo}/pulls?state=all&sort=created&direction=desc`);
-  const byHead = new Map();
-  const busy = inUse(prs);
-  for (const pr of prs) {
-    if (pr.head?.repo?.full_name?.toLowerCase() !== repo.toLowerCase()) continue;
-    const list = byHead.get(pr.head.ref) || [];
-    list.push(pr);
-    byHead.set(pr.head.ref, list);
-  }
   const branches = git(gitDir, ['for-each-ref', '--format=%(refname)%00%(objectname)%00%(committerdate:iso-strict)', prefix])
     .split('\n')
     .filter(Boolean)
     .map((l) => l.split('\0'))
     .map(([ref, sha, date]) => ({ name: ref.slice(prefix.length), sha, date }))
     .filter((b) => b.name && b.name !== 'HEAD');
-  const cutoff = now.getTime() - days * 86_400_000;
-  const never = [];
-  const young = [];
-  const open = [];
-  const cands = [];
-  for (const b of branches) {
-    const reason = neverReason(b.name, scan, protectedNames);
-    const list = byHead.get(b.name) || [];
-    if (reason) never.push({ name: b.name, reason });
-    else if (busy.has(b.name)) open.push(b.name);
-    else if (new Date(b.date).getTime() > cutoff) young.push(b.name);
-    else cands.push({ ...b, prs: list });
-  }
+  const { never, young, open, cands } = sortBranches(branches, { repo, prs, cutoff: now.getTime() - days * 86_400_000, reasonOf: (n) => neverReason(n, scan, protectedNames) });
   log(`${branches.length} branches: ${never.length} never-prune, ${open.length} with an open PR, ${young.length} younger than ${days} days, ${cands.length} candidates`);
   const files = fileRefs(cands.map((c) => c.name), { grepDir, rev: grepRev });
   log(`prefetched ${prefetchBlobs(gitDir, main, cands.map((c) => c.sha))} blobs for git cherry`);
-  const rows = [];
-  for (const c of cands) {
-    const facts = gitFacts(gitDir, main, c.sha);
-    const pr = c.prs[0] ? { number: c.prs[0].number, state: c.prs[0].merged_at ? 'merged' : c.prs[0].state, headSha: c.prs[0].head.sha } : null;
-    const closedPr = c.prs.find((p) => p.head.sha === c.sha);
-    rows.push({ ...c, prs: undefined, pr, facts: { ...facts, sha: c.sha, closedPr: closedPr ? { number: closedPr.number, headSha: closedPr.head.sha } : null, refs: [...files.get(c.name)] } });
-  }
+  const rows = cands.map((c) => candidateRow(c, gitFacts(gitDir, main, c.sha), [...files.get(c.name)]));
   // Search only what git calls SAFE: UNIQUE WORK already needs a tick, so a link would change nothing.
   const safe = rows.filter((r) => classify(r.facts).cls === SAFE);
   if (search && safe.length) {
@@ -565,6 +533,36 @@ export async function gather({ repo, gitDir, prefix, main, grepDir, grepRev = ma
   }
   for (const r of rows) Object.assign(r, classify(r.facts));
   return { rows, never, young, open, total: branches.length };
+}
+
+/**
+ * Sort branches into never-prune, in use by an open PR, younger than the cutoff, and candidates (each with
+ * its same-repo PRs, newest first). PURE.
+ */
+export function sortBranches(branches, { repo, prs, cutoff, reasonOf }) {
+  const byHead = new Map();
+  for (const pr of prs) {
+    if (pr.head?.repo?.full_name?.toLowerCase() !== repo.toLowerCase()) continue;
+    byHead.set(pr.head.ref, [...(byHead.get(pr.head.ref) || []), pr]);
+  }
+  const busy = inUse(prs);
+  const out = { never: [], young: [], open: [], cands: [] };
+  for (const b of branches) {
+    const reason = reasonOf(b.name);
+    if (reason) out.never.push({ name: b.name, reason });
+    else if (busy.has(b.name)) out.open.push(b.name);
+    else if (new Date(b.date).getTime() > cutoff) out.young.push(b.name);
+    else out.cands.push({ ...b, prs: byHead.get(b.name) || [] });
+  }
+  return out;
+}
+
+/** One candidate's row: its newest PR, the PR that closed on its tip (if any), and its facts. PURE. */
+function candidateRow(c, facts, refs) {
+  const last = c.prs[0];
+  const pr = last ? { number: last.number, state: last.merged_at ? 'merged' : last.state, headSha: last.head.sha } : null;
+  const closed = c.prs.find((p) => p.head.sha === c.sha);
+  return { name: c.name, sha: c.sha, date: c.date, pr, facts: { ...facts, sha: c.sha, closedPr: closed ? { number: closed.number, headSha: closed.head.sha } : null, refs } };
 }
 
 /**
@@ -648,88 +646,105 @@ function opt(argv, name, dflt) {
   return i >= 0 ? argv[i + 1] : dflt;
 }
 
-async function main(argv) {
-  const cmd = argv[0];
+/** The options every command shares. */
+function config(argv) {
   const repo = opt(argv, '--repo', process.env.GITHUB_REPOSITORY || 'Laticent/lattice');
   const gitDir = path.resolve(opt(argv, '--git-dir', '.'));
-  const grepDir = path.resolve(opt(argv, '--grep-dir', gitDir));
   const prefix = opt(argv, '--ref-prefix', 'refs/remotes/origin/');
-  const mainRev = opt(argv, '--main', `${prefix}main`);
-  const grepRev = opt(argv, '--grep-rev', mainRev);
-  const days = Number(opt(argv, '--days', MIN_DAYS));
-  const dryRun = argv.includes('--dry-run');
-  const out = path.resolve(opt(argv, '--out', path.join(os.tmpdir(), 'branch-prune')));
-  const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}` : 'a local dry run';
-  const log = (s) => console.log(s);
+  const main = opt(argv, '--main', `${prefix}main`);
   const existing = findIssue(repo);
-  const exclude = new Set(existing ? [existing.number] : []);
-  const base = { repo, gitDir, prefix, main: mainRev, grepDir, grepRev, days, exclude, log };
+  return {
+    argv,
+    repo,
+    existing,
+    dryRun: argv.includes('--dry-run'),
+    out: path.resolve(opt(argv, '--out', path.join(os.tmpdir(), 'branch-prune'))),
+    runUrl: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}` : 'a local dry run',
+    log: (s) => console.log(s),
+    base: {
+      repo,
+      gitDir,
+      prefix,
+      main,
+      grepDir: path.resolve(opt(argv, '--grep-dir', gitDir)),
+      grepRev: opt(argv, '--grep-rev', main),
+      days: Number(opt(argv, '--days', MIN_DAYS)),
+      exclude: new Set(existing ? [existing.number] : []),
+      log: (s) => console.log(s),
+    },
+  };
+}
 
-  if (cmd === 'list' || cmd === 'bundle-check') {
-    const g = await gather({ ...base, search: !argv.includes('--no-search') });
-    const body = renderIssue({ rows: g.rows, never: g.never, runUrl, now: new Date(), days, limit: 64_000 });
-    const counts = [SAFE, UNIQUE, REFERENCED].map((c) => `${c} ${g.rows.filter((r) => r.cls === c).length}`).join(' · ');
-    log(`${g.rows.length} candidates: ${counts}`);
-    if (opt(argv, '--json')) fs.writeFileSync(opt(argv, '--json'), JSON.stringify(g, null, 2));
-    fs.mkdirSync(out, { recursive: true });
-    fs.writeFileSync(path.join(out, 'issue.md'), body);
-    if (cmd === 'bundle-check') {
-      const b = bundleAndVerify(gitDir, mainRev, g.rows.map((r) => ({ name: r.name, sha: r.sha })), out);
-      log(`bundle-check: ${b.restored} branches bundled and restored with matching SHAs, ${b.inMain} already in main; ${b.bytes} bytes`);
-      return 0;
-    }
-    if (dryRun) {
-      log(`dry run: issue body written to ${path.join(out, 'issue.md')}`);
-      return 0;
-    }
-    if (existing) {
-      ghApi(`repos/${repo}/issues/${existing.number}`, { method: 'PATCH', fields: { body, state: 'open' } });
-      log(`updated #${existing.number}`);
-    } else {
-      const made = ghApi(`repos/${repo}/issues`, { method: 'POST', fields: { title: TITLE, body } });
-      log(`opened #${made.number}`);
-    }
+/** `list` and `bundle-check`: gather, render, then open or update the one issue (or only write it, dry). */
+async function cmdList(c, bundleCheck) {
+  const { base, out, log } = c;
+  const g = await gather({ ...base, search: !c.argv.includes('--no-search') });
+  const body = renderIssue({ rows: g.rows, never: g.never, runUrl: c.runUrl, now: new Date(), days: base.days, limit: 64_000 });
+  log(`${g.rows.length} candidates: ${[SAFE, UNIQUE, REFERENCED].map((k) => `${k} ${g.rows.filter((r) => r.cls === k).length}`).join(' · ')}`);
+  if (opt(c.argv, '--json')) fs.writeFileSync(opt(c.argv, '--json'), JSON.stringify(g, null, 2));
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'issue.md'), body);
+  if (bundleCheck) {
+    const b = bundleAndVerify(base.gitDir, base.main, g.rows.map((r) => ({ name: r.name, sha: r.sha })), out);
+    log(`bundle-check: ${b.restored} branches bundled and restored with matching SHAs, ${b.inMain} already in main; ${b.bytes} bytes`);
+  } else if (c.dryRun) {
+    log(`dry run: issue body written to ${path.join(out, 'issue.md')}`);
+  } else if (c.existing) {
+    ghApi(`repos/${c.repo}/issues/${c.existing.number}`, { method: 'PATCH', fields: { body, state: 'open' } });
+    log(`updated #${c.existing.number}`);
+  } else {
+    log(`opened #${ghApi(`repos/${c.repo}/issues`, { method: 'POST', fields: { title: TITLE, body } }).number}`);
+  }
+  return 0;
+}
+
+/**
+ * `delete`, stage 1 of 2: check every listed branch again, bundle what will go and prove the bundle
+ * restores. The workflow uploads the bundle before stage 2 (`push`) deletes anything.
+ */
+async function cmdDelete(c) {
+  const n = Number(opt(c.argv, '--issue'));
+  const { existing, base, out, log } = c;
+  if (!existing || existing.number !== n) throw new Error(`#${n} is not the prune issue (${existing ? `#${existing.number}` : 'none found'})`);
+  if (existing.state !== 'open') throw new Error(`#${n} is closed; the next weekly run reopens it with a fresh list`);
+  const listed = parseIssue(existing.body);
+  const g = await gather({ ...base, search: true });
+  const plan = planDelete(listed, new Map(g.rows.map((r) => [r.name, r])));
+  log(`listed ${listed.length}; to delete ${plan.del.length}; kept ${plan.keep.length}`);
+  const b = bundleAndVerify(base.gitDir, base.main, plan.del, out);
+  log(`bundle: ${b.restored} branches restored from it with matching SHAs; ${b.inMain} already in main; ${b.bytes} bytes`);
+  fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify({ issue: n, repo: c.repo, runUrl: c.runUrl, ...plan }, null, 2));
+  return 0;
+}
+
+/** `push`, stage 2 of 2: one last open-PR check, then a lease push per branch, the comment, and close. */
+function cmdPush(c) {
+  const planFile = opt(c.argv, '--plan');
+  const plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
+  const busy = inUse(pages(ghApi, `repos/${plan.repo}/pulls?state=open`));
+  const keep = [...plan.keep, ...plan.del.filter((d) => busy.has(d.name)).map((d) => ({ ...d, reason: 'gained an open PR' }))];
+  const { deleted, failed } = leaseDelete(c.base.gitDir, plan.del.filter((d) => !busy.has(d.name)), { dryRun: c.dryRun });
+  const comment = renderDeleted({ deleted, failed, keep, runUrl: plan.runUrl, repo: plan.repo });
+  fs.writeFileSync(path.join(path.dirname(planFile), 'comment.md'), comment);
+  if (c.dryRun) {
+    c.log(`dry run: the push would delete ${deleted.length}, refuse ${failed.length}`);
     return 0;
   }
+  const issue = `repos/${plan.repo}/issues/${plan.issue}`;
+  ghApi(`${issue}/comments`, { method: 'POST', fields: { body: comment.slice(0, 65_000) } });
+  try {
+    ghApi(`${issue}/labels/${encodeURIComponent(LABEL)}`, { method: 'DELETE' });
+  } catch {}
+  ghApi(issue, { method: 'PATCH', fields: { state: 'closed', state_reason: 'completed' } });
+  c.log(`deleted ${deleted.length}, refused ${failed.length}, kept ${keep.length}; closed #${plan.issue}`);
+  return failed.length ? 1 : 0;
+}
 
-  if (cmd === 'delete') {
-    // Stage 1 of 2: check every listed branch again, bundle what will go and prove the bundle restores.
-    // The workflow uploads the bundle before stage 2 (`push`) deletes anything.
-    const n = Number(opt(argv, '--issue'));
-    if (!existing || existing.number !== n) throw new Error(`#${n} is not the prune issue (${existing ? `#${existing.number}` : 'none found'})`);
-    if (existing.state !== 'open') throw new Error(`#${n} is closed; the next weekly run reopens it with a fresh list`);
-    const listed = parseIssue(existing.body);
-    const g = await gather({ ...base, search: true });
-    const plan = planDelete(listed, new Map(g.rows.map((r) => [r.name, r])));
-    log(`listed ${listed.length}; to delete ${plan.del.length}; kept ${plan.keep.length}`);
-    const b = bundleAndVerify(gitDir, mainRev, plan.del, out);
-    log(`bundle: ${b.restored} branches restored from it with matching SHAs; ${b.inMain} already in main; ${b.bytes} bytes`);
-    fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify({ issue: n, repo, runUrl, ...plan }, null, 2));
-    return 0;
-  }
-
-  if (cmd === 'push') {
-    // Stage 2 of 2: one last open-PR check, then a lease push per branch, the comment, and close.
-    const plan = JSON.parse(fs.readFileSync(opt(argv, '--plan'), 'utf8'));
-    const openHeads = inUse(pages(ghApi, `repos/${plan.repo}/pulls?state=open`));
-    const keep = [...plan.keep, ...plan.del.filter((d) => openHeads.has(d.name)).map((d) => ({ ...d, reason: 'gained an open PR' }))];
-    const del = plan.del.filter((d) => !openHeads.has(d.name));
-    const { deleted, failed } = leaseDelete(gitDir, del, { dryRun });
-    const comment = renderDeleted({ deleted, failed, keep, runUrl: plan.runUrl, repo: plan.repo });
-    fs.writeFileSync(path.join(path.dirname(opt(argv, '--plan')), 'comment.md'), comment);
-    if (dryRun) {
-      log(`dry run: the push would delete ${deleted.length}, refuse ${failed.length}`);
-      return 0;
-    }
-    ghApi(`repos/${plan.repo}/issues/${plan.issue}/comments`, { method: 'POST', fields: { body: comment.slice(0, 65_000) } });
-    try {
-      ghApi(`repos/${plan.repo}/issues/${plan.issue}/labels/${encodeURIComponent(LABEL)}`, { method: 'DELETE' });
-    } catch {}
-    ghApi(`repos/${plan.repo}/issues/${plan.issue}`, { method: 'PATCH', fields: { state: 'closed', state_reason: 'completed' } });
-    log(`deleted ${deleted.length}, refused ${failed.length}, kept ${keep.length}; closed #${plan.issue}`);
-    return failed.length ? 1 : 0;
-  }
-
+async function main(argv) {
+  const cmd = argv[0];
+  if (cmd === 'list' || cmd === 'bundle-check') return cmdList(config(argv), cmd === 'bundle-check');
+  if (cmd === 'delete') return cmdDelete(config(argv));
+  if (cmd === 'push') return cmdPush(config(argv));
   console.error('usage: branch-prune.mjs list|delete|push|bundle-check [options] (see the header)');
   return 64;
 }
