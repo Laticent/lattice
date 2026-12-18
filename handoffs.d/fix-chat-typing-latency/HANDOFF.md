@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-chat-typing-latency
 state: working
-updated: 2026-12-18T03:56:57Z
+updated: 2026-12-18T03:58:50Z
 budget: 0 agent runs (Opus)
-goal: chat typing stays fast after hundreds of messages, a test guards it, and the chat icons match the Studio
+goal: chat typing stays fast at any thread length, guarded
 waits_on: none
 unblocks: none
 ---
@@ -31,9 +31,12 @@ None.
    - done when: CI green, card posted
    - evidence: before/after table in the PR body
    - verify: npm run queue:precheck
-2. **P2 · Icons PR (item 3)**: Tip + Button ghost icon-sm on the composer bar; screenshots 1440/820/390 light+dark.
-   - where: a new branch from main, fix/chat-composer-icons
-3. **P3 · Stress guard PR (item 2)**: the e2e stress (scratchpad chat-typing-stress.spec.ts) as an @perf spec; cut from main after PR 1 merges (it fails on main without the fix).
+2. **P2 · Chat icons PR (item 3)**
+   - why: bare, spaced-out icons; use Tip + Button icon-sm
+   - where: new branch fix/chat-composer-icons
+3. **P3 · Stress guard PR (item 2)**
+   - why: e2e @perf guard; fails on main until PR 1 merges
+   - where: from main after #4287 merges
 
 ## Gotchas met
 - Headless keystroke wall time is frame-bound (17 ms): measure Performance.getMetrics ScriptDuration per key at 4x throttle instead.
