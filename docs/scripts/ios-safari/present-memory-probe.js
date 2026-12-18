@@ -125,11 +125,13 @@ async function latticePresentImport(title, slides) {
 		const lockList = (list) => (list || []).map((l) => `${l.name}/${l.mode}`).join(',') || 'none';
 		const locks = q ? `held ${lockList(q.held)}; waiting ${lockList(q.pending)}` : 'unreadable';
 		const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('vault:')).map((m) => `${m.name}@${Math.round(m.startTime)}`).join(' ') || 'none';
-		throw new Error(`${e.message}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		throw new Error(`${e.message}; previous page persisted: ${localStorage.getItem('lattice-probe-left-persisted') ?? 'unknown'}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; stages: ${document.documentElement.dataset.deckImportStages || 'none'}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
 	result.slides = slides;
+	// Whether the previous arm's page went into the back/forward cache when this arm left it (latticePresentAlive).
+	result.previousPersisted = localStorage.getItem('lattice-probe-left-persisted');
 	return result;
 }
 
@@ -187,6 +189,13 @@ async function latticePresentStep(k) {
 }
 
 function latticePresentAlive() {
+	// The arm ends here. When this page is left, record whether the browser kept it in its back/forward cache
+	// (`persisted`): the next arm's import reports it (#4314, which page held the vault index's transaction).
+	addEventListener('pagehide', (e) => {
+		try {
+			localStorage.setItem('lattice-probe-left-persisted', String(e.persisted));
+		} catch {}
+	});
 	return { mark: window.__latticePresentMark || null };
 }
 

@@ -153,6 +153,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 		try {
 			const { merged } = await dv.save(id, from, source);
 			failedBase.delete(id);
+			shelfOf().landedSave(id, source);
 			shelfOf().vaultText.set(id, merged);
 			// The vault holds `source` now: a newer unconfirmed save is built on it; with none, the vault's text is the base.
 			const entry = shelfOf().shelf.get(id);
@@ -177,6 +178,41 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			return false;
 		},
 	);
+}
+/** Send a leave note (studio-store LEAVE NOTES): a save a hidden page held back. It goes behind this deck's earlier
+ *  saves, then diffs from the text its `pending` save carried if the vault holds that now (it landed), else from the text
+ *  the vault held when the note was written (it never landed), so neither a cut-off save's lines nor a landed one's
+ *  deletions are misread. The vault merges it onto whatever it holds now, so another tab's newer save is kept and the
+ *  note's lines are added, never a silent pick. `queueSave` drops the note once it lands; a page that dies first leaves
+ *  it for the next boot. A deck deleted since is not brought back. */
+export async function sendLeaveNote(id: string, note: { confirmed: string; pending?: string; text: string }, fromHydrate = false): Promise<boolean> {
+	if (!shelfOf().isVaultDeck(id)) {
+		shelfOf().dropLeaveNote(id);
+		return false;
+	}
+	await (chains.get(id) ?? Promise.resolve()).catch(() => {});
+	const now = shelfOf().vaultText.get(id);
+	const landed = note.pending !== undefined && now !== undefined && normalizeSourceText(note.pending) === normalizeSourceText(now);
+	return queueSave(id, landed ? (note.pending as string) : note.confirmed, note.text, fromHydrate);
+}
+/** Saves a page held back as it hid and never sent (it did not come back), found by the next boot: each is sent as typed,
+ *  on its own base, and merged onto the vault's text. Returns the decks left for the boot cache's replay, which would
+ *  otherwise send the same lines again. */
+function sendBootLeaveNotes(texts: Map<string, string>): Map<string, string> {
+	const notes = shelfOf().readLeaveNotes();
+	// A note for a deck the vault no longer has (deleted in another tab) is dropped, not sent: a save would bring it back.
+	for (const id of Object.keys(notes)) if (!texts.has(id) && !shelfOf().isVaultDeck(id)) shelfOf().dropLeaveNote(id);
+	const rest = new Map(texts);
+	for (const [id, text] of texts) {
+		const note = notes[id];
+		if (!note || shelfOf().hasLegacySource(id)) continue;
+		const t = normalizeSourceText(note.text);
+		shelfOf().shelf.set(id, { text: t, base: t });
+		shelfOf().vaultText.set(id, text);
+		void sendLeaveNote(id, note, true);
+		rest.delete(id);
+	}
+	return rest;
 }
 export function removeDeck(id: string): void {
 	void queue(id, (dv) => dv.remove(id)).catch(() => {});
@@ -299,7 +335,7 @@ export async function hydrate(): Promise<void> {
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
 	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
-	for (const [id, text] of texts) {
+	for (const [id, text] of sendBootLeaveNotes(texts)) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id)?.text;
 		if (cache?.id === id && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
@@ -328,13 +364,14 @@ export async function hydrate(): Promise<void> {
 		} catch {
 			// No storage: no Drive either.
 		}
-		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
-		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
+		// Every pending edit becomes an update file when the page is SHOWN again (S6c), never as it hides (#4314): a
+		// promotion bumps the vault's sequence in its index, a readwrite transaction, and on iOS a page frozen or torn down
+		// right after hiding never finished it, so the next Studio page's vault open waited on it for good. A page that
+		// never comes back leaves its pending files, which every tab already reads, for the next tab to promote.
 		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});
-		addEventListener('pagehide', promote);
 		if (typeof document !== 'undefined') {
 			document.addEventListener('visibilitychange', () => {
-				if (document.visibilityState === 'hidden') promote();
+				if (document.visibilityState === 'visible') promote();
 			});
 		}
 	}

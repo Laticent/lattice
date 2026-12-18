@@ -13,7 +13,7 @@ import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals } from './studio-store';
+import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, LEAVE_LS, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, setPageHiddenForTests, shelfInternals } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -1192,5 +1192,210 @@ describe('the move-back (DECK_DIRECTION = local)', () => {
 		expect(r).toEqual({ movedBack: 0, left: 2 });
 		expect(await text(deckPath('deck-a'))).toBe(deckA);
 		expect(loadSource('deck-a')).toBe(deckA);
+	});
+});
+
+// #4314: on an iOS navigation the page is frozen or torn down right after `visibilitychange` (hidden) and `pagehide`, and
+// a vault write still in flight then holds a readwrite on the vault index that no later page gets past. So a hidden page
+// starts no vault write: it leaves a note, sent when the page comes back or by the next boot.
+describe('a save while the page is hidden (#4314)', () => {
+	async function vaultDeck() {
+		seedLegacy();
+		saveActiveDeck('deck-a', 0);
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		await deckVaultSettled();
+	}
+	function countWrites(): { n: () => number; restore: () => void } {
+		const realWrite = vault.write.bind(vault);
+		let n = 0;
+		vault.write = ((p: string, d: never, m: never) => {
+			n++;
+			return realWrite(p, d, m);
+		}) as never;
+		return { n: () => n, restore: () => void (vault.write = realWrite) };
+	}
+	afterEach(() => setPageHiddenForTests(false));
+
+	it('starts no vault write while hidden, and sends the save when the page is shown again', async () => {
+		await vaultDeck();
+		const writes = countWrites();
+		setPageHiddenForTests(true);
+		const typed = `${deckA}- typed just before leaving\n`;
+		expect(saveSource('deck-a', typed, { fromShell: true })).toBe(true);
+		await deckVaultSettled();
+		expect(writes.n()).toBe(0);
+		expect(JSON.parse(mem.get(LEAVE_LS) as string)['deck-a'].text).toBe(typed);
+		setPageHiddenForTests(false);
+		await deckVaultSettled();
+		writes.restore();
+		expect(await text(deckPath('deck-a'))).toBe(typed);
+		expect(mem.has(LEAVE_LS)).toBe(false);
+	});
+
+	it('a page that never comes back: the next boot sends the note', async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		const typed = `${deckA}- typed, then the tab was closed\n`;
+		saveSource('deck-a', typed, { fromShell: true });
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(typed);
+		expect(loadSource('deck-a')).toBe(typed);
+		expect(mem.has(LEAVE_LS)).toBe(false);
+	});
+
+	it('another tab saved since: the note is merged in, both edits kept, never a silent pick', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		vault = await openMemoryVault({ blobs, index, locks });
+		const vaultB = await openMemoryVault({ blobs, index, locks });
+		pinStudioVault(vault as never);
+		reload();
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- from this tab, as it hid\n`, { fromShell: true });
+		// Tab B saves its own edit before this tab's note is sent.
+		await new DeckVault({ vault: vaultB, slot: 7 }).save('deck-a', deckA, deckA.replace('# Alpha', '# Alpha, renamed in tab B'));
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		const now = await text(deckPath('deck-a'));
+		expect(now).toContain('renamed in tab B');
+		expect(now).toContain('- from this tab, as it hid');
+		expect(mem.has(LEAVE_LS)).toBe(false);
+	});
+
+	it('keeps the note until its save lands: a page that dies mid-send sends it again', async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		const typed = `${deckA}- sent twice, landed once\n`;
+		saveSource('deck-a', typed, { fromShell: true });
+		reload();
+		const hung = hangWrites();
+		const ready = decksReady();
+		await hung.reached;
+		// The note's save is in flight and never lands: the page dies here.
+		hung.restore();
+		void ready.catch(() => {});
+		expect(JSON.parse(mem.get(LEAVE_LS) as string)['deck-a'].text).toBe(typed);
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(typed);
+		expect(mem.has(LEAVE_LS)).toBe(false);
+	});
+
+	it('a note localStorage refuses (it is full) falls back to the save going now, as before', async () => {
+		await vaultDeck();
+		const setItem = localStorage.setItem;
+		localStorage.setItem = (k: string, v: string) => {
+			if (k === LEAVE_LS) throw new DOMException('full', 'QuotaExceededError');
+			setItem(k, v);
+		};
+		try {
+			setPageHiddenForTests(true);
+			const typed = `${deckA}- no room for a note\n`;
+			expect(saveSource('deck-a', typed, { fromShell: true })).toBe(true);
+			await deckVaultSettled();
+			expect(await text(deckPath('deck-a'))).toBe(typed);
+		} finally {
+			localStorage.setItem = setItem;
+		}
+	});
+
+	it('two hidden saves keep the first base, so the second is sent as one edit', async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- first\n`, { fromShell: true });
+		saveSource('deck-a', `${deckA}- first\n- second\n`, { fromShell: true });
+		const note = JSON.parse(mem.get(LEAVE_LS) as string)['deck-a'];
+		expect(note.confirmed).toBe(deckA);
+		setPageHiddenForTests(false);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- first\n- second\n`);
+	});
+	it("a visible save still in flight when the page hides, and never landing: the next boot keeps its lines (the checker's S1)", async () => {
+		await vaultDeck();
+		const hung = hangWrites();
+		const t0 = `${deckA}- typed visible (save cut off)\n`;
+		saveSource('deck-a', t0, { fromShell: true });
+		await hung.reached;
+		setPageHiddenForTests(true);
+		const t1 = `${t0}- typed then hid\n`;
+		saveSource('deck-a', t1, { fromShell: true });
+		hung.restore();
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(t1);
+		expect(mem.has(LEAVE_LS)).toBe(false);
+	});
+
+	it("hide, show, hide while the first note is being sent, and the page dies: the boot sends what was typed last", async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- x\n`, { fromShell: true });
+		// Shown: the note's save is queued and held in flight.
+		const hung = hangWrites();
+		setPageHiddenForTests(false);
+		await hung.reached;
+		// Hidden again before it lands; the person replaced x with y.
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- y\n`, { fromShell: true });
+		hung.restore();
+		// The page dies with the first send in flight.
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		const now = await text(deckPath('deck-a'));
+		expect(now).toContain('- y');
+		expect(now).not.toContain('- x');
+	});
+
+	it('a note for a deck deleted since is dropped, never sent: the deck does not come back', async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- typed, then the deck was deleted elsewhere\n`, { fromShell: true });
+		shelfInternals.deleteDeck('deck-a');
+		await deckVaultSettled();
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		setPageHiddenForTests(false);
+		await deckVaultSettled();
+		expect(await exists(deckPath('deck-a'))).toBe(false);
+		expect(mem.has(LEAVE_LS)).toBe(false);
+		expect(warn).toHaveBeenCalled();
+		warn.mockRestore();
+	});
+	it("hide, show, hide while the first note is being sent, and it lands: a line deleted in between stays deleted (the checker's S2)", async () => {
+		await vaultDeck();
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- x\n`, { fromShell: true });
+		// Shown: the note's save is queued, and its write waits at a gate.
+		const realWrite = vault.write.bind(vault);
+		let open!: () => void;
+		const gate = new Promise<void>((r) => (open = r));
+		let reached!: () => void;
+		const atGate = new Promise<void>((r) => (reached = r));
+		vault.write = (async (p: string, d: never, m: never) => {
+			reached();
+			await gate;
+			return realWrite(p, d, m);
+		}) as never;
+		setPageHiddenForTests(false);
+		await atGate;
+		// Hidden again before it lands; the person replaced x with y.
+		setPageHiddenForTests(true);
+		saveSource('deck-a', `${deckA}- y\n`, { fromShell: true });
+		// The first send lands, then the page is shown again and sends the second note.
+		open();
+		await deckVaultSettled();
+		vault.write = realWrite;
+		setPageHiddenForTests(false);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- y\n`);
+		expect(mem.has(LEAVE_LS)).toBe(false);
 	});
 });

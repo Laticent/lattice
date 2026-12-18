@@ -658,6 +658,9 @@ export const shelfInternals = {
 	decksReady: () => decksReady(),
 	titleFromSource,
 	SRC_PREFIX,
+	readLeaveNotes: () => readLeaveNotes(),
+	landedSave: (id: string, text: string) => landedSave(id, text),
+	dropLeaveNote: (id: string) => dropLeaveNote(id),
 };
 bindShelf(shelfInternals);
 
@@ -678,8 +681,101 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	if (isNew) markVault(id, true);
 	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
 	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
+	// A hidden page starts no vault write: it leaves a note instead, which the page sends on its return or the next boot
+	// sends (LEAVE NOTES, below). Where the note cannot be written (a full localStorage), the save goes now, as before.
+	if (pageHidden && leaveNote(id, base, source)) return true;
+	queuedText.set(id, source);
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
+}
+
+// LEAVE NOTES (#4314). A save made while the page is hidden must not start an IndexedDB write. On an iOS navigation,
+// `visibilitychange` (hidden) and `pagehide` fire back to back and the page is then frozen or torn down; a vault write
+// still in flight then never finishes, and its readwrite transaction on the vault index blocks every later read of that
+// store in the origin. The next Studio page's vault open waited on it for good, so an import on that page never
+// finished (the iPhone present-memory probe, arm 1; reproduced in Linux WebKit by a second connection that holds a
+// readwrite on `meta`). So a hidden page writes the save to localStorage, synchronously: the deck, the text it was
+// typed on (`base`, the whole text, so the vault can merge it onto whatever another tab saved since) and the text.
+// The page sends it through the usual save (`queueSave`) when it is shown again, and a page that never comes back
+// leaves it for the next boot (deck-shelf-io `hydrate`). A note leaves localStorage only once its save has landed.
+export const LEAVE_LS = 'lattice-deck-leave';
+/** `confirmed`: the text this tab knows the vault holds. `pending`: the text of this tab's save still in flight when the
+ *  note was written (a queued save, or an earlier note being sent), which may land or may not. `text`: what to save. The
+ *  base is chosen when the note is sent (deck-shelf-io `sendLeaveNote`): `pending` if the vault holds it by then, else
+ *  `confirmed`, so a cut-off save's lines are never read as deleted and a landed one's never come back. */
+export type LeaveNote = { confirmed: string; pending?: string; text: string };
+let pageHidden = false;
+/** The text of each deck's latest save this tab queued and has not seen land. */
+const queuedText = new Map<string, string>();
+/** The text of each note this tab is sending and has not seen land. */
+const sendingNote = new Map<string, string>();
+export function readLeaveNotes(): Record<string, LeaveNote> {
+	const all = read<Record<string, LeaveNote>>(LEAVE_LS);
+	return all && typeof all === 'object' ? all : {};
+}
+function leaveNote(id: string, base: string, source: string): boolean {
+	const all = readLeaveNotes();
+	const prev = all[id];
+	if (prev) {
+		// A note this tab is already sending is in flight like any save: its text becomes the pending one.
+		const pending = sendingNote.get(id) === prev.text ? prev.text : prev.pending;
+		all[id] = { confirmed: prev.confirmed, ...(pending !== undefined ? { pending } : {}), text: source };
+	} else {
+		const pending = queuedText.get(id);
+		all[id] = { confirmed: vaultText.get(id) ?? base, ...(pending !== undefined ? { pending } : {}), text: source };
+	}
+	return writeOrError(LEAVE_LS, JSON.stringify(all)) === null;
+}
+/** A save of `id` with `text` landed: it is no longer pending, and a note of that text is done (a newer one stays). */
+export function landedSave(id: string, text: string): void {
+	if (queuedText.get(id) === text) queuedText.delete(id);
+	if (sendingNote.get(id) === text) sendingNote.delete(id);
+	const all = readLeaveNotes();
+	if (all[id]?.text !== text) return;
+	delete all[id];
+	if (Object.keys(all).length) writeOrError(LEAVE_LS, JSON.stringify(all));
+	else remove(LEAVE_LS);
+}
+/** Drop `id`'s note without sending it: its deck is gone from the vault (deleted in another tab), and a save would
+ *  bring it back. Said in the console, never silent. */
+export function dropLeaveNote(id: string): void {
+	const all = readLeaveNotes();
+	if (!all[id]) return;
+	console.warn('lattice: dropped an unsent save of a deck deleted since', id);
+	delete all[id];
+	if (Object.keys(all).length) writeOrError(LEAVE_LS, JSON.stringify(all));
+	else remove(LEAVE_LS);
+}
+function sendLeaveNotes(): void {
+	for (const [id, note] of Object.entries(readLeaveNotes())) {
+		if (sendingNote.get(id) === note.text) continue;
+		sendingNote.set(id, note.text);
+		toIo((m) => m.sendLeaveNote(id, note));
+	}
+}
+/** Tests only: say whether the page is hidden, as the browser's events do. */
+export function setPageHiddenForTests(hidden: boolean): void {
+	pageHidden = hidden;
+	if (!hidden) sendLeaveNotes();
+}
+/** Tests only: what this module believes about the page. */
+export function pageHiddenForTests(): boolean {
+	return pageHidden;
+}
+if (typeof document !== 'undefined' && typeof addEventListener === 'function') {
+	// Registered as this module loads, ahead of the shell's own flush on the same events, so that flush already sees the
+	// page as hidden.
+	document.addEventListener('visibilitychange', () => {
+		pageHidden = document.visibilityState === 'hidden';
+		if (!pageHidden) sendLeaveNotes();
+	});
+	addEventListener('pagehide', () => {
+		pageHidden = true;
+	});
+	addEventListener('pageshow', () => {
+		pageHidden = document.visibilityState === 'hidden';
+		if (!pageHidden) sendLeaveNotes();
+	});
 }
 function dropFromShelf(id: string, files = true): void {
 	shelf.delete(id);
@@ -725,6 +821,9 @@ export function resetShelfForTests(): void {
 	readyP = null;
 	handing.clear();
 	ioMod?.reset();
+	pageHidden = false;
+	queuedText.clear();
+	sendingNote.clear();
 }
 
 // The canonical (unedited) source for a deck. Built-ins come from DECKS; a
