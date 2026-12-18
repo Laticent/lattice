@@ -305,6 +305,15 @@ describe('the three nameable misses (followups.d/2363-p3)', () => {
 		const chart = doc(`<h2>Growth by segment</h2><div class="chart-body"><svg></svg></div>
 			<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
 		expect(findLabelTarget(chart, 'Growth, measured from zero.')).toBeNull();
+		// And where the figure alone decides: no other text on the slide says "enterprise", so the
+		// painted-elsewhere rule would let the card claim the sentence. The figure guard refuses it
+		// (followups.d/4303-p3-guide-ranking-mutant-survivors.md: this mutant survived until now).
+		for (const figure of ['<div class="chart-body"><svg></svg></div>', '<img src="growth.png" alt="">']) {
+			const only = doc(`${figure}<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
+			expect(findLabelTarget(only, 'Enterprise, from zero.'), figure).toBeNull();
+			// The same slide with no figure: the card is named, so the null above is the guard's.
+			expect(findLabelTarget(doc('<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>'), 'Enterprise, from zero.')?.tagName).toBe('LI');
+		}
 		// The word is on the slide outside the card, in a plain div or a mark's declared label.
 		const eyebrow = doc('<div class="eyebrow">Pricing review</div><ul><li><span class="lat-label">Raise pricing</span><ul><li>Ten percent.</li></ul></li></ul>');
 		expect(findLabelTarget(eyebrow, 'Pricing moves first.')).toBeNull();
@@ -2009,6 +2018,17 @@ describe('findMarkTarget — a cue whose words are not on the slide at all', () 
 		const d = doc(FUNNEL);
 		const el = findCueTarget(d, 'Visitors: twelve thousand.');
 		expect(el?.getAttribute('data-label')).toBe('Visitors');
+	});
+
+	it('lets the longer label win over a shorter one that corroborates, when both lead', () => {
+		// "Revenue" (value 40) corroborates "forty"; "Revenue growth" declares no value. Both lead the
+		// sentence. The longer label is more of the sentence, so it wins, and corroboration only breaks
+		// a tie (followups.d/4303-p3-guide-ranking-mutant-survivors.md: this mutant survived until now).
+		const d = doc(`<svg><g>
+			<rect data-mark="0" data-label="Revenue" data-value="40"></rect>
+			<rect data-mark="1" data-label="Revenue growth"></rect>
+		</g></svg>`);
+		expect(findMarkTarget(d, 'Revenue growth reached forty.')?.getAttribute('data-mark')).toBe('1');
 	});
 
 	it('tells the bands apart — each cue lands on its own', () => {
