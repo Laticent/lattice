@@ -20,6 +20,7 @@
 // number for where a new slide goes. Pure: no React, no storage, no clock.
 
 import { sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
+import { slideTitle } from '../../lib/deck-lint';
 import { frontMatterBlockText, getFrontMatter } from '../../lib/front-matter';
 import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
@@ -219,7 +220,7 @@ export function landingSlide(source: string, e: ChatProposal): number | null {
 
 /** What a row is called on the card: by its slide's title where it has one, since an insert renumbers the rest. */
 export function rowName(e: ChatProposal): { lead: string; detail: string } {
-	const title = (md: string) => md.match(/^#{1,3}\s+(.+)$/m)?.[1]?.replace(/[*_`]/g, '').trim() ?? '';
+	const title = (md: string) => slideTitle(md);
 	if (e.action === 'frontmatter') return { lead: 'Deck setting', detail: e.raw.key ?? '' };
 	if (e.action === 'insert') {
 		const n = blocksOf(e.after).length;
