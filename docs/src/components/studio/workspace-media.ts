@@ -22,6 +22,7 @@
 // `importStudioState` does the same "beside, never over" for a deck that diverged).
 
 import { cleanAsync } from '@laticent/lastra';
+import { importStage } from './import-stage';
 import { cleanLine, isIsoDate } from './media-edit';
 import { isIsoVideo, isMediaName, isPosterDataUrl, LIBRARY_SCOPE, listMedia, MAX_ALIASES, MAX_MEDIA_FILE_BYTES, type MediaRecord, namesOf, saveMedia, setMediaScope, sniffImageMime, sniffVideoMime, uniqueName } from './media-store';
 import { declaredInflatedBytes, jsonGuard, readBudget, readBytesBudget } from './zip-limits';
@@ -233,7 +234,9 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 	const overTotal = `over the ${Math.floor(maxTotal / 1_048_576)} MB of photos a restore reads`;
 	const overFile = `over the ${Math.floor(MAX_MEDIA_FILE_BYTES / 1_048_576)} MB one photo may be`;
 	// The shelf is read ONCE and kept current by hand: a restore of N photos is N saves, not N full reads.
+	importStage('library');
 	const shelf = await listMedia();
+	importStage(`library-read:${shelf.length}`);
 	const bySize = new Map<number, Held[]>();
 	const hold = (h: Held) => {
 		const list = bySize.get(h.size) ?? [];
@@ -381,6 +384,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 				bytes = cleaned as Uint8Array<ArrayBuffer>;
 			}
 		} else {
+			importStage(`clean:${raw.name}`);
 			const cleaned = await cleanAsync(mime, bytes);
 			if (!cleaned) {
 				skip('its image data could not be read');
@@ -402,6 +406,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 				// insecure origin) means "not provably the same": the incoming one is stored under a new name, never
 				// matched, and never an error that would leave the decks written and the photos not.
 				try {
+					importStage(`compare:${raw.name}`);
 					const mine = await digest(bytes);
 					for (const c of candidates) c.hash ??= c.blob ? await digest(c.blob) : undefined;
 					const same = candidates.filter((c) => c.hash === mine);
@@ -436,6 +441,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 		// A photo's written metadata (credit, aliases, taken date) is read as untrusted text. A video has none of it, so a
 		// video row's copy is never read and claims no alias.
 		const { dropped, ...meta } = isVideo ? { dropped: [] as string[] } : restoredMeta(raw, name, claimed);
+		importStage(`save:${name}`);
 		try {
 			const saved = await saveMedia(
 				{

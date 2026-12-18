@@ -130,6 +130,7 @@ import { IntentTag } from './IntentTag';
 import { ChatIcon, FeedbackIcon, LensIcon, PreviewIcon } from './icons';
 import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
+import { importStage, importStageStart } from './import-stage';
 import { isIOSLike } from './ios-like';
 import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import { LatticeMark } from './LatticeMark';
@@ -3770,7 +3771,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (photos && willOpen) {
 			try {
 				const { restoreLatticePhotos } = await import('./lattice-media');
+				importStage('photos');
 				const r = await restoreLatticePhotos(photos.zip, srcIn, Date.now());
+				importStage('photos-done');
 				src = r.source;
 				photoNote = { got: r.restored, refused: r.refused };
 			} catch (err) {
@@ -3795,6 +3798,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const scenesLeft = packages.scenes.length;
 		const carried = { ...packages, scenes: [] };
 		if (!carried.themes.length && !carried.components.length && !carried.finishes.length && !carried.refused.length && !scenesLeft) {
+			importStage('open');
 			openImportedDeck(src, title, comments, true);
 			tellPhotos();
 			return;
@@ -3811,6 +3815,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			notify(`Opened the deck, but its saved assets could not be added: ${(err as Error)?.message || 'the Library is unavailable'}.`, { tone: 'error' });
 			return;
 		}
+		importStage('open');
 		openImportedDeck(applyImportRenames(src, t.renames), title, comments, true);
 		refreshThemes();
 		refreshComponents();
@@ -3841,9 +3846,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		document.documentElement.dataset.deckImports = String(Number(document.documentElement.dataset.deckImports ?? 0) + 1);
 		// ONE reader for every format — `.lattice`, `.md`, `.html`, and a PDF or PowerPoint
 		// exported "Re-openable in Lattice". It sniffs the bytes, so the name is only a hint.
+		importStageStart();
 		import('./deck-import')
-			.then(({ readDeckFile }) => readDeckFile(file))
-			.then(openLatticeImport)
+			.then(({ readDeckFile }) => {
+				importStage('reader');
+				return readDeckFile(file);
+			})
+			.then((imp) => {
+				importStage('read');
+				return openLatticeImport(imp);
+			})
 			// A stale tab fails HERE before it ever reads the file (#1242): the reader is a
 			// lazy chunk, and a superseded deploy's URL is gone. Blaming the file for that
 			// sends the user to re-export a perfectly good deck — name the real cause instead.
