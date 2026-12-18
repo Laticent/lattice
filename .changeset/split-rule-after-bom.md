@@ -2,6 +2,6 @@
 "@laticent/lattice": patch
 ---
 
-A deck saved with a byte-order mark now keeps its `split: rule` setting in the Studio's outline and slide parts, as it already did in the rendered deck.
+`lattice facts` now counts the pages the engine draws for a deck saved with a byte-order mark and `split: rule`.
 
-Lente's adapter and the Studio's part map read `split:` with the mark still in front of the front matter, found none, and fell back to `split: headings`, so they cut heading parts the engine does not draw. They now read through `resolveSourceSplitMode`, which drops one leading mark as the engine does; the engine's own reader is unchanged. A new test also pins that an old `<!-- hide -->` comment hides nothing in Present, Share, Print or the all-hidden export refusal; only `@meta{hide}` hides a slide.
+The file is read with the mark still in front of the front matter. Lente's adapter found no `split:` there, fell back to `split: headings`, and counted every heading as a page: `pages.written 2` for a deck the engine renders as one. Lente's adapter and the Studio's part map now read through `resolveSourceSplitMode`, which drops one leading mark as the engine does. The engine's own reader is unchanged. The Studio drops the mark when it opens a file, so it showed the right parts already; its reader now matches anyway. New tests also pin that an old `<!-- hide -->` comment hides nothing in Present, Share, Print or the all-hidden export refusal. Only `@meta{hide}` hides a slide.
