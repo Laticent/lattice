@@ -64,14 +64,55 @@ export interface EdgeState {
 	atBottom: boolean;
 }
 
-/** Where the scroller stands. `scrollTop` / `scrollHeight` / `clientHeight` as the DOM reports them. */
-export function edgeState(scrollTop: number, scrollHeight: number, clientHeight: number, minScreens = MIN_SCREENS): EdgeState {
+/**
+ * Where "the bottom" is, as a scrollTop: the pane's end, or the spot the pane names (`named`), kept inside the scroll range.
+ *
+ * WHY A PANE NAMES ITS END. Both Studio editors scroll past their content on purpose (#1290, #1301): CodeMirror's
+ * `scrollPastEnd()` and Compose's bottom padding. Their `scrollHeight` is a spot in that give, so a jump there showed the
+ * Source editor's blank last line with the last slide's heading scrolled off above, and in Compose the last slide sat
+ * partway down a mostly empty pane (owner, 2026-12-18). Each editor names the top of its last slide instead. A pane that
+ * names nothing (the Playground preview, the reading view) keeps its real end. `null`, `undefined` or a non-number falls
+ * back to the end, so a pane that cannot measure yet still goes somewhere sensible.
+ */
+export function endTop(scrollHeight: number, clientHeight: number, named?: number | null): number {
 	const max = Math.max(0, scrollHeight - clientHeight);
+	if (typeof named !== 'number' || !Number.isFinite(named)) return max;
+	return Math.min(max, Math.max(0, Math.round(named)));
+}
+
+/**
+ * How much give a pane needs past its content so its last block's top can reach the pane's top: CodeMirror's
+ * `scrollPastEnd()`, for a pane that is not CodeMirror (Compose). `contentBottom` is where the content ends, measured from
+ * the top of the scrolled content, without any give; `lastHeight` is the last block's height; `paneHeight` the pane's
+ * visible height. Content that fits the pane gets none, so a short deck still ends flush with no empty scroll (#1301).
+ * Whole px, rounded up, so the last block is never a pixel short of the top.
+ */
+export function pastEndRoom(contentBottom: number, lastHeight: number, paneHeight: number): number {
+	if (!(paneHeight > 0) || contentBottom <= paneHeight) return 0;
+	return Math.max(0, Math.ceil(paneHeight - lastHeight));
+}
+
+/**
+ * Where the scroller stands. `scrollTop` / `scrollHeight` / `clientHeight` as the DOM reports them; `end` is the bottom
+ * the pane names (`endTop`), the scroll range's end when left out. At or past `end` counts as the bottom, so the down
+ * arrow hides once the last slide is in place, and stays hidden in the give below it.
+ */
+export function edgeState(scrollTop: number, scrollHeight: number, clientHeight: number, minScreens = MIN_SCREENS, end?: number): EdgeState {
+	const bottom = end ?? Math.max(0, scrollHeight - clientHeight);
 	return {
 		long: clientHeight > 0 && scrollHeight > clientHeight * minScreens,
 		atTop: scrollTop <= EDGE_SLOP,
-		atBottom: scrollTop >= max - EDGE_SLOP,
+		atBottom: scrollTop >= bottom - EDGE_SLOP,
 	};
+}
+
+/**
+ * Does a jump still need re-aiming at `target`? A lazily measured editor changes its heights while the jump travels, so
+ * the spot it was aimed at moves: off by more than EDGE_SLOP either way (short of it, or past it once the lines above
+ * measured shorter than their estimate) is off target.
+ */
+export function offTarget(scrollTop: number, target: number): boolean {
+	return Math.abs(scrollTop - target) > EDGE_SLOP;
 }
 
 export interface Placement {

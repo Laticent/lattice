@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
+import { gotoStudio } from './studio-fixture';
 
 /**
  * Quick scroll — the jump-to-top / jump-to-bottom control (components/ui/quick-scroll.tsx, lib/quick-scroll.ts).
@@ -8,7 +9,8 @@ import { pauseFrames } from './frame-clock';
  *   - it never shows up, or a click does not reach the end (Playground preview, a frame's own document);
  *   - it shows up when the APP scrolls a pane, not the reader (the preview following the editor's caret);
  *   - on a mouse, the rail sits on a slide's delete button in Compose (a misclick next to a delete);
- *   - on a phone, the corner stack sits on the Studio's "New slide" button.
+ *   - on a phone, the corner stack sits on the Studio's "New slide" button;
+ *   - in a Studio editor, "Jump to bottom" goes past the last slide into the give below it (owner, 2026-12-18).
  * Every wait is on a state (a data attribute, a scroll position), never a duration (HARD RULE #32).
  */
 
@@ -385,3 +387,98 @@ test('@webkit-phone @crosswidth a late first ResizeObserver callback does not dr
 	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 	await expect(down).toHaveAttribute('data-state', 'shown');
 });
+
+// ── THE STUDIO EDITORS' END IS THE LAST SLIDE'S TOP ─────────────────────────────────────────────────────────────────────
+// Owner, 2026-12-18: "clicking on the scroll to the end button over shoots instead of showing the top of the last slide".
+// Both editors scroll past their content on purpose (#1290, #1301): CodeMirror's `scrollPastEnd()` and Compose's bottom
+// padding. A jump to `scrollHeight` landed in that give: Source showed its blank last line with the last heading 106 to
+// 341 px above the pane, Compose stopped with the last slide's top 46 to 223 px off (the failing arm, every project
+// below). Each editor now names its end (QuickScroll `endAt`), Compose sizes its give so that end can reach the top, and
+// the jump lands the last slide's first line (Source) or box (Compose) at the pane's top.
+//
+// Tags: desktop and phone (`@crosswidth`); a touchscreen at 1440, 820 and 390, which gets the stack (`@parity`:
+// desktop-touch, tablet-touch, mobile-touch); WebKit at an iPad's landscape box (`@webkit-tablet`). The jump's landing
+// is read once the control says the jump is over (`data-quick-scroll-jump` gone: re-aims included), never after a wait.
+
+type Mode = 'source' | 'compose';
+const SLIDES = 14;
+const DECK = `---\ntheme: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, i) => {
+	const n = i + 1;
+	return `## Heading ${n}\n\nSlide ${n} opens with a sentence long enough to wrap on a phone, so the pane runs well past two screens.\n\n- First point on slide ${n}\n- Second point on slide ${n}\n- Third point on slide ${n}\n\nA closing line for slide ${n}.`;
+}).join('\n\n---\n\n')}\n`;
+const LAST_HEADING = `## Heading ${SLIDES}`;
+/** How far from the pane's top the last slide may land, px: the kernel's EDGE_SLOP (lib/quick-scroll.ts). */
+const TOLERANCE = 4;
+type PaneWindow = Window & { __qsPane: (mode: Mode) => HTMLElement };
+
+async function openEditor(page: Page, mode: Mode) {
+	await page.addInitScript((deck) => {
+		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck));
+		// The element that scrolls the pane under test: Compose's host; in Source, `.cm-scroller`, or its host when the
+		// editor grows to its content (QuickScroll follows whichever moves).
+		(window as unknown as PaneWindow).__qsPane = (m) => {
+			if (m === 'compose') return document.querySelector('#studio-pane-editor .cs-host') as HTMLElement;
+			const s = document.querySelector('#studio-pane-editor .cm-scroller') as HTMLElement;
+			return s.scrollHeight > s.clientHeight + 1 ? s : (s.closest('.cm-editor')?.parentElement as HTMLElement);
+		};
+	}, DECK);
+	await gotoStudio(page);
+	if (mode === 'source') {
+		const source = page.getByLabel('Deck source');
+		if (!(await source.isVisible())) await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await expect(source).toBeVisible();
+	} else {
+		const compose = page.locator('#studio-pane-editor .cs-host .ProseMirror');
+		if (!(await compose.isVisible())) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+		await expect(compose).toBeVisible();
+		await expect(page.locator('#studio-pane-editor .ProseMirror > .cs-slide')).toHaveCount(SLIDES);
+	}
+	await expect.poll(() => page.evaluate((m) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		return !!el && el.scrollHeight > el.clientHeight * 2;
+	}, mode)).toBe(true);
+}
+
+/** Where the last slide's top sits against the pane's top, px (positive: below it). */
+function lastSlideOffset(page: Page, mode: Mode) {
+	return page.evaluate(([m, heading]) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		const top = el.getBoundingClientRect().top + el.clientTop;
+		const last = m === 'compose'
+			? [...document.querySelectorAll('#studio-pane-editor .ProseMirror > .cs-slide')].pop()
+			: [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((l) => l.textContent === heading);
+		return { offset: last ? Math.round(last.getBoundingClientRect().top - top) : null, scrollTop: Math.round(el.scrollTop), max: el.scrollHeight - el.clientHeight };
+	}, [mode, LAST_HEADING] as const);
+}
+
+/** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving), press "Jump to bottom",
+ *  and return where the last slide landed once the jump is over. */
+async function jumpToEnd(page: Page, mode: Mode) {
+	const from = await page.evaluate((m) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+		el.scrollTop = Math.round(el.scrollHeight / 4);
+		return el.scrollTop;
+	}, mode);
+	const down = control(page, 'bottom');
+	await shown(down);
+	await down.click();
+	await expect.poll(() => page.evaluate(([m, start]) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
+	}, [mode, from] as const)).toBe(true);
+	const at = await lastSlideOffset(page, mode);
+	test.info().annotations.push({ type: 'landed', description: JSON.stringify({ mode, viewport: page.viewportSize(), ...at }) });
+	return at;
+}
+
+for (const mode of ['source', 'compose'] as const) {
+	test(`@crosswidth @parity @webkit-tablet Studio ${mode}: "Jump to bottom" puts the last slide's top at the pane's top`, async ({ page }) => {
+		await openEditor(page, mode);
+		const at = await jumpToEnd(page, mode);
+		expect(at.offset, 'the last slide is drawn').not.toBeNull();
+		expect(Math.abs(at.offset as number), `the last slide's top against the pane's top (scrollTop ${at.scrollTop} of ${at.max})`).toBeLessThanOrEqual(TOLERANCE);
+		// At its end the down arrow goes, as at any pane's bottom.
+		await hidden(control(page, 'bottom'));
+	});
+}

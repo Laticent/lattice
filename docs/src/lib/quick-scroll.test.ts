@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, boxChanged, EDGE_SLOP, edgeState, fits, GAP, INSET, layoutFor, place, SIZE } from './quick-scroll';
+import { type Box, boxChanged, EDGE_SLOP, edgeState, endTop, fits, GAP, INSET, layoutFor, offTarget, pastEndRoom, place, SIZE } from './quick-scroll';
 
 const pane: Box = { left: 0, top: 100, right: 600, bottom: 800 };
 
@@ -13,6 +13,61 @@ describe('edgeState', () => {
 		expect(edgeState(EDGE_SLOP, 3000, 700)).toMatchObject({ atTop: true, atBottom: false });
 		expect(edgeState(EDGE_SLOP + 1, 3000, 700)).toMatchObject({ atTop: false, atBottom: false });
 		expect(edgeState(2300 - EDGE_SLOP, 3000, 700)).toMatchObject({ atTop: false, atBottom: true });
+	});
+});
+
+// The Studio's editors scroll past their content on purpose, so "the bottom" is the top of the last slide they name, not
+// the scroll range's end (owner, 2026-12-18: the jump overshot into that give).
+describe('endTop', () => {
+	it('is the scroll range end when the pane names nothing', () => {
+		expect(endTop(3000, 700)).toBe(2300);
+		expect(endTop(3000, 700, null)).toBe(2300);
+		expect(endTop(3000, 700, Number.NaN)).toBe(2300);
+		expect(endTop(500, 700)).toBe(0); // shorter than the pane: nowhere to go
+	});
+	it('is the spot the pane names, short of the real end', () => {
+		expect(endTop(3000, 700, 2050)).toBe(2050);
+		expect(endTop(3000, 700, 2050.6)).toBe(2051); // whole px, as scrollTop settles
+	});
+	it('stays inside the scroll range', () => {
+		expect(endTop(3000, 700, 2900)).toBe(2300); // a last slide taller than the give cannot reach the top
+		expect(endTop(3000, 700, -40)).toBe(0);
+	});
+});
+
+describe('edgeState with a named end', () => {
+	it('counts the named end, and the give below it, as the bottom', () => {
+		expect(edgeState(2050 - EDGE_SLOP - 1, 3000, 700, undefined, 2050).atBottom).toBe(false);
+		expect(edgeState(2050 - EDGE_SLOP, 3000, 700, undefined, 2050).atBottom).toBe(true);
+		expect(edgeState(2200, 3000, 700, undefined, 2050).atBottom).toBe(true);
+	});
+	it('without one, only the scroll range end is the bottom (the preview and the reading view)', () => {
+		expect(edgeState(2050, 3000, 700).atBottom).toBe(false);
+	});
+});
+
+describe('offTarget', () => {
+	it('re-aims a jump that lands short of its target or past it, beyond the slop', () => {
+		expect(offTarget(2050, 2050)).toBe(false);
+		expect(offTarget(2050 - EDGE_SLOP, 2050)).toBe(false);
+		expect(offTarget(2050 + EDGE_SLOP, 2050)).toBe(false);
+		expect(offTarget(2050 - EDGE_SLOP - 1, 2050)).toBe(true); // short: lines above measured taller than estimated
+		expect(offTarget(2050 + EDGE_SLOP + 1, 2050)).toBe(true); // past: they measured shorter, the target moved up
+	});
+});
+
+describe('pastEndRoom', () => {
+	it('leaves room for the last block to reach the pane top, as scrollPastEnd does', () => {
+		expect(pastEndRoom(3000, 250, 750)).toBe(500);
+		expect(pastEndRoom(3000, 249.4, 750)).toBe(501); // rounded up: never a pixel short
+	});
+	it('adds none to content that fits the pane, so a short deck ends flush', () => {
+		expect(pastEndRoom(700, 250, 750)).toBe(0);
+		expect(pastEndRoom(750, 250, 750)).toBe(0);
+	});
+	it('adds none when the last block is as tall as the pane, or the pane has no height yet', () => {
+		expect(pastEndRoom(3000, 900, 750)).toBe(0);
+		expect(pastEndRoom(3000, 250, 0)).toBe(0);
 	});
 });
 
