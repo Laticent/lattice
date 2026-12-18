@@ -2,19 +2,19 @@
 title: "Red: perf-nightly engine bench past 45 min (Bench — head 28 min vs 8)"
 owner: James Tiberius Kirk · session_015KSkL7nSNqs8UE2KSVQ95A
 branch: fix/bench-export-load-wait
-pr: none yet
+pr: 4351
 role: worker
 desk: none
 tags:
   - area:ci
   - flaky-test
-line: fix-bench-export-load-wait
+line: bench-load-wait
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:09:18Z
+updated: 2026-12-18T22:11:25Z
 budget: 0 agent runs (Opus)
-goal: perf-nightly's engine-perf job finishes well inside 45 min again, with the root cause fixed
-waits_on: none (started by the 🧪 flake desk, session_015KSkL7ncoXnq7hbcPCLUFw)
+goal: engine-perf done well inside 45 min, cause fixed
+waits_on: none
 unblocks: null
 ---
 
@@ -43,9 +43,9 @@ None.
 1. **P1 · Record before/after, bless, open the PR**
    - why: #19 wants the numbers, a blessed baseline and the path covered
    - where: `test/benchmark/baseline.json`; PR from the template
-   - done when: the PR is open with `## Performance` before/after (local, plus CI run 50396762931 vs 50318146841)
+   - done when: #4351 has before/after, local and CI
    - evidence: the bench JSONs, the run's step times
-   - verify: engine-perf's "Bench — head" step runs well under 15 min on the dispatch
+   - verify: dispatch 50396762931's head arm is under 15 min
 2. **P2 · Drive CI green, post the 🚦 card, tell the Chat Input session and the Flake Desk**
 
 ## Gotchas met
