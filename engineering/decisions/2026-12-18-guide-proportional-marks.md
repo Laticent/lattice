@@ -113,10 +113,17 @@ holds each to the 1440 mark (gesture, box, stroke as shares of the slide card) a
 `28 × max(unit, 0.6)`. Failing arm on `main`'s Guide sources: 96 misses. Green twice, and green
 with every core busy-looping.
 
+**Present's Stage window, the surface the room sees.** `docs/e2e/stage-guide-proportion.spec.ts`
+opens the Stage beside a 1440×900 console and sizes it like a laptop (1280×720), a projector
+(2560×1440) and a phone (390×844). While a Stage is open the Guide draws there, on the Stage
+document's own fitted section (the root path, unit = the section's painted width over its layout
+width). The oracle is the console's, moved into `docs/e2e/guide-marks.ts` so both specs share it,
+and the no-crossing check runs on every ring, box and tap. Failing arm on `main`'s Guide sources:
+96 misses. Green three times in a row, with every core busy-looping (owner, 2026-12-18, "Raise it").
+
 **Surfaces.** Verified: the exported player in Chromium and in real WebKit (the integration
-measurement ported to Playwright WebKit: green here, 175 misses on `main`'s bundle), and Present's
-console in Chromium. Not driven: Present's Stage window, which runs the root path the player
-shares (`guideCueInRoot`), and a real phone: UNVERIFIED (#23).
+measurement ported to Playwright WebKit: green here, 175 misses on `main`'s bundle), Present's
+console and Present's Stage window in Chromium. Not driven: a real phone: UNVERIFIED (#23).
 
 ## 4a. What the independent checker found, and what changed
 
