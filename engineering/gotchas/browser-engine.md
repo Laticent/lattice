@@ -490,6 +490,30 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
 
+## A Studio page opened after another hid never finishes opening its vault on iOS (an unfinished IndexedDB write)
+
+- **Symptom:** on iPhone only, the next Studio page stalls in the vault open. The iOS present-memory probe's 4K
+  re-import, for example, sits on the previous deck for 150 s with no toast. The page's marks stop after
+  `vault:opfs-dir`, with no `vault:meta`, and no Web Lock is waiting.
+- **Cause:** IndexedDB runs a readonly transaction only after every earlier readwrite on the same store has finished,
+  from any connection in the origin. The page before had started a readwrite on the vault index's `meta` store as it
+  hid: a deck promotion takes `nextSeq`, and `deviceId`'s `metaOnce` writes on a first save. iOS froze that page (often
+  into the back-forward cache, `persisted: true`) or tore it down before the write finished. The next page's
+  `getMeta('blobBacking')` then waited behind it for good.
+- **Mitigation:** a hidden page starts no `meta` write of its own (#4314):
+  - `metaOnce` reads first and writes only when the value is missing (`docs/src/lib/vault/idb-index.ts`);
+  - `DeckVault` promotes nothing while its page is hidden (`hidden`), and the page's return promotes;
+  - Drive sends on return, not on hide (`docs/src/lib/drive-sync/engine.ts` `onVisibility`).
+
+  Never start an IndexedDB readwrite from `visibilitychange` (hidden) or `pagehide`. Do it on the way back, or before.
+- **Triggered by:** any write a page starts as it hides; a reload or a second tab opened soon after.
+- **Diagnosing it:** to reproduce off the device, use Linux WebKit with a persistent profile. Have a second page hold a
+  readwrite on `meta`: chain `onsuccess` back into another request synchronously, not with `setTimeout`, or the
+  transaction commits. Use `webkit.launchPersistentContext`, because Playwright's default ephemeral WebKit refuses
+  OPFS, so the vault falls back to IndexedDB and the timing differs.
+- **Removable when:** never: a frozen page can always hold an unfinished transaction.
+- **Commits:** 16e6dd3 (`metaOnce`), 38326ce (hidden pages and Drive), on #4314's branch.
+
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
