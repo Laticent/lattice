@@ -130,7 +130,7 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 	let inputAt = Number.NEGATIVE_INFINITY;
 	let streakAt = Number.NEGATIVE_INFINITY;
 	let lastScroll = Number.NEGATIVE_INFINITY;
-	let cancelledAt = Number.NEGATIVE_INFINITY;
+	let canceledAt = Number.NEGATIVE_INFINITY;
 	/** A granted jump is travelling: it reports once, where it lands, not at every slide it glides past. */
 	let jumping = false;
 	let frame = 0;
@@ -148,7 +148,7 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 	};
 	const onScroll = () => {
 		const now = performance.now();
-		const grant = readerIntentAt(el) > cancelledAt ? readerIntentAt(el) : Number.NEGATIVE_INFINITY;
+		const grant = readerIntentAt(el) > canceledAt ? readerIntentAt(el) : Number.NEGATIVE_INFINITY;
 		const since = Math.max(inputAt, streakAt, grant);
 		if (now - since > INTENT_MS) return;
 		// The author typed, or pressed in the text, AFTER the reader's last input: this scroll is the editor following the
@@ -192,7 +192,7 @@ export function watchReaderScroll(el: HTMLElement, onRead: () => void): ReaderSc
 			streakAt = Number.NEGATIVE_INFINITY;
 			lastScroll = Number.NEGATIVE_INFINITY;
 			jumping = false;
-			cancelledAt = performance.now();
+			canceledAt = performance.now();
 			if (frame) cancelAnimationFrame(frame);
 			frame = 0;
 		},
