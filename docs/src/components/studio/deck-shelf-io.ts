@@ -328,16 +328,36 @@ export async function hydrate(): Promise<void> {
 		} catch {
 			// No storage: no Drive either.
 		}
-		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
-		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
-		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});
-		addEventListener('pagehide', promote);
-		if (typeof document !== 'undefined') {
-			document.addEventListener('visibilitychange', () => {
-				if (document.visibilityState === 'hidden') promote();
-			});
-		}
+		wireShelfVisibility();
 	}
+}
+
+/** The shelf's part in the page's visibility (#4314): the device id, slot and leftovers taken now, while the page is
+ *  visible, not by a save as it hides; and promotion on the page's return. */
+function wireShelfVisibility(): void {
+	if (typeof document === 'undefined') return;
+	if (document.visibilityState !== 'hidden') void shelfEngine().then((e) => e?.warm()).catch(() => {});
+	promoteOnReturn(document, () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
+}
+
+/**
+ * Promote this tab's pending edits (they become update files, which Drive sync sends) when the page is SHOWN again, never
+ * as it hides (#4314). A promotion takes the vault's next sequence number, a readwrite transaction on the vault index's
+ * `meta` store. On iOS a page frozen or torn down right after hiding never finished that transaction, and the next Studio
+ * page's vault open, whose first read is of `meta`, waited on it for good (the iPhone present-memory probe, arm 1;
+ * reproduced in Linux WebKit by a second connection holding a readwrite on `meta`). A tab that closes and never comes
+ * back leaves its edits in its pending files, already in the vault, which every tab reads: the tab that syncs adopts
+ * them on its next cycle once a minute has passed (deck-vault `promoteDue`; up to 5 minutes when idle, only while a tab
+ * is visible), or the next Studio page does, on its first save or deck open (`me`). The owner's pick, "A′+4" (command
+ * center event 260d038e-c9df-4e9d-9609-81b2288d53e9, 2026-12-18), which changes #4203's "sent on leave".
+ * Returns the call that stops listening.
+ */
+export function promoteOnReturn(doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>, promote: () => void): () => void {
+	const onVisibility = () => {
+		if (doc.visibilityState === 'visible') promote();
+	};
+	doc.addEventListener('visibilitychange', onVisibility);
+	return () => doc.removeEventListener('visibilitychange', onVisibility);
 }
 
 /**
