@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { SPLIT_RESIZE_SETTLED } from '../src/components/ui/split-storage';
 import { expect, gotoStudio, test } from './studio-fixture';
 
 // A DRAG ON THE EDITOR|PREVIEW DIVIDER ONLY RESIZES (owner, 2026-12-18, event 254d061b: "A: never collapse"). Before, a
@@ -180,14 +181,26 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 // in percentages and collapsed a collapsible pane that fell half way to its rail; a pane now collapses only when asked.
 for (const tag of ['@gecko', '@webkit-tablet']) {
 	test(`${tag} a narrower window never collapses a pane at its minimum, and the wider one gets it back`, async ({ page }) => {
+		// The split re-applies the person's saved layout once a resize settles, and says so with SPLIT_RESIZE_SETTLED.
+		await page.addInitScript((name) => {
+			const w = window as unknown as { __splitSettled: number };
+			w.__splitSettled = 0;
+			window.addEventListener(name, () => {
+				w.__splitSettled++;
+			});
+		}, SPLIT_RESIZE_SETTLED);
+		const settled = () => page.evaluate(() => (window as unknown as { __splitSettled?: number }).__splitSettled ?? 0);
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await openStudio(page);
 		await drag(page, 20, 4);
-		expect((await widths(page)).editor, 'the editor starts at its minimum').toBeLessThanOrEqual(MIN + 3);
+		const prior = await widths(page);
+		expect(prior.editor, 'the editor starts at its minimum').toBeLessThanOrEqual(MIN + 3);
 		for (const width of [820, 1440]) {
+			const count = await settled();
 			await startSampling(page);
 			await page.setViewportSize({ width, height: 900 });
 			await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+			await expect.poll(settled, { message: `the split settled after the resize to ${width}px` }).toBeGreaterThan(count);
 			// The panes settle a frame after the window does.
 			await expect.poll(async () => (await widths(page)).editor, { message: `the editor settles at its minimum at ${width}px` }).toBeGreaterThanOrEqual(MIN - 1);
 			const frames = await stopSampling(page);
@@ -200,6 +213,10 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 			expect({ editor: editor > rail * 2, preview: preview > rail * 2 }, `window to ${width}px: a frame showed the editor at ${editor}px and the preview at ${preview}px, a collapsed pane`).toEqual({ editor: true, preview: true });
 			await expect(page.getByRole('button', { name: /^Expand (editor|preview)/ })).toHaveCount(0);
 		}
+		// Back at the first width, the split is the one the person left: the editor at its minimum, the preview the rest.
+		const back = await widths(page);
+		expect(Math.abs(back.editor - prior.editor), `the editor came back at ${back.editor}px, not ${prior.editor}px`).toBeLessThanOrEqual(2);
+		expect(Math.abs(back.preview - prior.preview), `the preview came back at ${back.preview}px, not ${prior.preview}px`).toBeLessThanOrEqual(2);
 	});
 }
 
