@@ -22,8 +22,10 @@ if (mode === 'cold') {
 // SHIPPED cold: import the precompiled form (precompile.mjs wrote it, outside the clock).
 if (mode === 'coldShipped') {
   const path = process.argv[4];
+  // A file URL, not `file://${cwd}`: on Windows the cwd starts with `D:\`, which a URL reads as a host. Loaded before the clock.
+  const { pathToFileURL } = await import('node:url');
   const t = performance.now();
-  await import(new URL(path, `file://${process.cwd()}/`).href);
+  await import(new URL(path, pathToFileURL(`${process.cwd()}/`)).href);
   say({ ms: performance.now() - t });
 }
 
