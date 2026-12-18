@@ -13,6 +13,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { buildIndex } = require('./style-needs.js');
 const { PLAYER_PRUNE_SAFELIST, GUIDE_PRUNE_SAFELIST } = require('../lib/export/player-prune.js');
 
@@ -172,8 +173,8 @@ async function impliesFor(built, root = ROOT) {
   const latticeEngine = require(path.join(root, 'lib/engine'));
   const { loadAll } = require(path.join(root, 'lib/components'));
   const { galleryPlan } = require(path.join(root, 'tools/build-component-docs.js'));
-  const { neededModules, scanDocument } = await import(path.join(root, 'lib/core/style-needs-scan.mjs'));
-  const { scanMarkdown } = await import(path.join(root, 'lib/core/style-markdown-scan.mjs'));
+  const { neededModules, scanDocument } = await import(pathToFileURL(path.join(root, 'lib/core/style-needs-scan.mjs')).href);
+  const { scanMarkdown } = await import(pathToFileURL(path.join(root, 'lib/core/style-markdown-scan.mjs')).href);
   const engine = latticeEngine.createEngine({});
   engine.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(root, 'dist/lattice-min.css'), 'utf8') },

@@ -29,7 +29,7 @@ import { checkpointsSettled, hydrateCheckpoints } from './checkpoint-store';
 import { listStudioComponents, saveStudioComponent, toMeta } from './component-library';
 import { listStudioFinishes, saveStudioFinish } from './finish-library';
 import type { ImportRefusal } from './import-gate';
-import { LIBRARY_SCOPE } from './media-store';
+import { causeOf, LIBRARY_SCOPE, warnStorage } from './media-store';
 import { blobToDataUrl, dataUrlToBlob, MAX_DOC_BYTES } from './reference-doc';
 import { listRefDocs, MAX_DECK_REF_BYTES, type RefDocRecord, refDocBlob, saveRefDoc } from './reference-doc-store';
 import { listStoredScenes, putUnreadableScene, type StudioScene, saveStudioScene, type UnreadableScene, unreadableSceneShelf } from './scene-library';
@@ -90,6 +90,8 @@ export type PackReport = {
 	mediaSkipped?: number;
 	/** Names of photos or videos this browser could not read back, so they are not in the file. */
 	mediaUnreadable?: string[];
+	/** Why no photo is in the file, when packing them failed as a whole (the backup is still written, without them). */
+	mediaError?: string;
 	/** UTF-8 bytes of the `refdocs.json` written. */
 	refdocsBytes: number;
 	/** Rows in it, one per reference doc. */
@@ -235,7 +237,11 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 
 	// Photos: `media/` holds the bytes and `media.json` indexes them (workspace-media.ts). A shelf that
 	// cannot be read yields none, like a browser with no IndexedDB, and never aborts the backup.
-	const media = await packMedia(zip).catch(() => ({ rows: 0, bytes: 0, skipped: 0, unreadable: [] as string[] }));
+	const media = await packMedia(zip).catch((err) => {
+		warnStorage('packWorkspace', 'the photos could not be packed, so this backup holds none', err);
+		if (report) report.mediaError = causeOf(err);
+		return { rows: 0, bytes: 0, skipped: 0, unreadable: [] as string[] };
+	});
 	if (report) {
 		report.mediaRows = media.rows;
 		report.mediaBytes = media.bytes;

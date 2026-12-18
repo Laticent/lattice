@@ -38,7 +38,7 @@ import inspector from 'node:inspector';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -199,10 +199,10 @@ function machine() {
 
 // ── --model: the deck model against markdown-it ─────────────────────────────────────────────
 async function model() {
-  const dm = await import(path.join(ROOT, 'lib/core/deck-model.mjs'));
-  const { boundaryParser: bp, FRONT_MATTER, normalizeSource } = await import(path.join(ROOT, 'lib/core/boundary-parser.mjs'));
+  const dm = await import(pathToFileURL(path.join(ROOT, 'lib/core/deck-model.mjs')).href);
+  const { boundaryParser: bp, FRONT_MATTER, normalizeSource } = await import(pathToFileURL(path.join(ROOT, 'lib/core/boundary-parser.mjs')).href);
   const { STRIDE } = require('@laticent/segno-languages/markdown');
-  const { files } = await import(path.join(HERE, 'deck/corpus.mjs'));
+  const { files } = await import(pathToFileURL(path.join(HERE, 'deck/corpus.mjs')).href);
   const rows = [];
   for (const [label, file] of DECKS) {
     const body = normalizeSource(fs.readFileSync(path.join(ROOT, file), 'utf8')).replace(FRONT_MATTER, '');
@@ -234,13 +234,13 @@ async function model() {
 // ── --inline: S2 against markdown-it ───────────────────────────────────────────────────────
 async function inlineArm() {
   const MarkdownIt = require('markdown-it');
-  const mt = await import(path.join(ROOT, 'lib/core/model-tokens.mjs'));
+  const mt = await import(pathToFileURL(path.join(ROOT, 'lib/core/model-tokens.mjs')).href);
   const sm = require('@laticent/segno-languages/markdown');
-  const { FRONT_MATTER, normalizeSource } = await import(path.join(ROOT, 'lib/core/boundary-parser.mjs'));
+  const { FRONT_MATTER, normalizeSource } = await import(pathToFileURL(path.join(ROOT, 'lib/core/boundary-parser.mjs')).href);
   const { installPlugins } = require(path.join(ROOT, 'lib/plugins/host'));
   const { installSlidePipeline } = require(path.join(ROOT, 'lib/engine/slides'));
   const { tolerateRawtextClose } = require(path.join(ROOT, 'lib/core/rawtext-close.mjs'));
-  const { files } = await import(path.join(HERE, 'deck/corpus.mjs'));
+  const { files } = await import(pathToFileURL(path.join(HERE, 'deck/corpus.mjs')).href);
   // The engine's parser, as `buildMd` assembles it (test/unit/core/model-tokens.test.js does the same).
   const md = new MarkdownIt('commonmark', { html: true, breaks: true });
   md.enable(['table', 'strikethrough']);
@@ -265,8 +265,8 @@ async function inlineArm() {
   // The block pass (S0-S1), measured as --model measures it, so this arm reports all three speed figures the
   // pipeline doc tracks (§Speed targets): S1 against markdown-it's block parse (target 3x), the inline parse alone
   // (target 4x) and S0-S2 (a tracked metric).
-  const dm = await import(path.join(ROOT, 'lib/core/deck-model.mjs'));
-  const { boundaryParser: bp } = await import(path.join(ROOT, 'lib/core/boundary-parser.mjs'));
+  const dm = await import(pathToFileURL(path.join(ROOT, 'lib/core/deck-model.mjs')).href);
+  const { boundaryParser: bp } = await import(pathToFileURL(path.join(ROOT, 'lib/core/boundary-parser.mjs')).href);
   const rows = [];
   for (const [label, file] of DECKS) {
     const body = normalizeSource(fs.readFileSync(path.join(ROOT, file), 'utf8')).replace(FRONT_MATTER, '');

@@ -57,19 +57,24 @@ export function mediaPath(id: string, kind: 'image' | 'video', mime: string): st
 /**
  * The bytes at `path`, typed `mime`. The vault hands back the file as stored (OPFS's `getFile()`, or the
  * IndexedDB row's Blob), which carries no type; `slice` adds one without reading the bytes, so a file-backed
- * Blob stays file-backed. Null when the vault or the file is gone: the shelf shows that card as unreadable.
+ * Blob stays file-backed. Null when the vault or the file is gone: the shelf shows that card as unreadable, and
+ * `unreadable` hears why (media-store `hydrate` warns with it).
  *
  * A FILE-BACKED BLOB DIES WITH ITS FILE (vault README, "A file-backed read"). A media file is never rewritten
  * in place (replacing a photo makes a new record), so the only way to kill one is to delete the photo, and a
  * deleted photo is not on the shelf.
  */
-export async function vaultBlob(path: string, mime: string): Promise<Blob | null> {
+export async function vaultBlob(path: string, mime: string, unreadable?: (why: { noVault: true } | { err: unknown }) => void): Promise<Blob | null> {
 	const v = await studioVault();
-	if (!v) return null;
+	if (!v) {
+		unreadable?.({ noVault: true });
+		return null;
+	}
 	try {
 		const b = await v.read(path);
 		return b.slice(0, b.size, mime);
-	} catch {
+	} catch (err) {
+		unreadable?.({ err });
 		return null;
 	}
 }

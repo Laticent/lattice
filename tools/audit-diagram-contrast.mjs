@@ -54,7 +54,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { themeEntries } from '../lib/theme/files.js';
 
 const require = createRequire(import.meta.url);
@@ -72,7 +72,7 @@ async function loadMermaidThemes() {
   const file = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs'))
     .find((f) => /themes_default/.test(fs.readFileSync(path.join(dir, f), 'utf8').slice(-4000)));
   if (!file) throw new Error('no mermaid chunk exports themes_default — did mermaid restructure its build?');
-  return (await import(path.join(dir, file))).themes_default;
+  return (await import(pathToFileURL(path.join(dir, file)).href)).themes_default;
 }
 
 // ── palette resolution, the offline twin of getComputedStyle ────────────────
