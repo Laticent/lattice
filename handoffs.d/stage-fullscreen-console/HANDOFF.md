@@ -9,9 +9,9 @@ tags:
   - area:studio
   - line:stage-fullscreen
   - pr:4016
-line: stage-fullscreen-console
+line: stage-fullscreen
 state: working
-updated: 2026-12-18T05:03:38Z
+updated: 2026-12-18T05:13:28Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
 waits_on: "#4232"
@@ -41,13 +41,13 @@ None.
 
 ## Next steps, in order
 1. **P1 · Rerun the iOS Simulator Fill Stage suite on this head**
-   - why: the fix's only reachable device surface; the card's ceiling (HARD RULE #23)
-   - where: `gh workflow run platform-suites.yml --ref claude/stage-fullscreen-console -f suites=ios-safari-present-fill-stage`
+   - why: the only device surface the fix can reach (#23)
+   - where: run 50229244223 (platform-suites.yml)
    - done when: the suite is green on the pushed head
    - evidence: the run URL and its stage-end screenshot
    - verify: the log's `fill stage:` line has every step ok
 2. **P2 · Merge main in again after #4232 merges**
-   - why: #4232 touches run.mjs, probe.selftest.mjs, platform-suites.json and the requirements page
+   - why: #4232 shares run.mjs and the suite registry
    - where: this branch; merge, never rebase (#31)
    - done when: no conflict with main, hooks green
    - evidence: the merge commit
