@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-18T22:16:00Z
+updated: 2026-12-18T22:17:41Z
 budget: 4 agent runs (Opus)
 goal: deck links admit only safe schemes, show their real address, open safely everywhere, and survive into PPTX
 waits_on: owner sign-off of the PDF renders (link color from Lente A7's tokens) and the six PowerPoint checks
@@ -51,7 +51,7 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 2. **P2 · Drive #4352 green and post the card**
    - why: the merge ask needs a conforming card (#28)
    - where: #4352
-   - done when: CI green, the card posted, and `#4352 <sha> <level>` sent to desk:security
+   - done when: CI green, the card posted, and the head and card level sent to desk:security
    - evidence: the CI run and the card comment
    - verify: `npm run queue:precheck`
 3. **P3 · Re-render the PDF half on A7's link tokens**
