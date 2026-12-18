@@ -24,6 +24,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,8 +90,14 @@ const MUTS = [
 	['stage', '\tconst side = (r: number | undefined) => (r !== undefined && Number.isFinite(r) ? Math.max(0, Math.min(out, r - gap)) : out);', '\tconst side = (_r: number | undefined) => out;', 'a ring ignores the room the host gave it'],
 	['stage', '\t\tif (opts?.room) return tapPill(src, opts, pad, signal);', '', 'the Guide\'s tap ripples past its words'],
 	['stage', '\tconst v = Math.min(side(room?.top), side(room?.bottom));', '\tconst v = side(room?.top);', 'a mark is not centered on what it names'],
-	['guide', '\t\tif (overlaps(o, box)) continue;\n\t\tconst g = sideGaps(box, o, reach);', '\t\tconst g = sideGaps(box, o, reach);', 'the ink room counts the target as its own neighbor'],
-	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
+	// NOT dropping an `overlaps` skip in `roomAround`: that mutant was EQUIVALENT (`sideGaps` already finds an
+	// overlapping word beyond no side), so the skip is gone from the code instead.
+	['guide', '\tconst mine = obstacles.filter((_o, i) => own(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
+	['guide', '\t\treturn !item || item === scope || !scope.contains(item);', '\t\treturn true;', 'a ring takes in its nested sub-bullets'],
+	['guide', '\tkeepOut = marker ? keepOut : growEnclosure(', '\tkeepOut = growEnclosure(', 'a tap on a bullet dot inks its whole line'],
+	['guide', "\tkind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;", '\tbox;', 'a ring never takes in its item\'s close words'],
+	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
+	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],
 
 	// ── round three: the handle, the redundant-boundary rule, the piecewise matcher, the hand
 	['guide', "\tif (role === 'marker') return Math.min(box.width, box.height) >= MARKER_RING * slideW ? 'circle' : 'tap';", "\tif (role === 'marker') return 'tap';", 'every marker taps, however substantial'],
@@ -188,6 +195,39 @@ const SPEC = {
 	theme: ['src/lib/vetrina/hand.test.ts', 'src/lib/vetrina/theme.test.ts'],
 };
 
+// HOW MANY TESTS FAILED, read from vitest's own JSON report file. It used to be parsed out of stdout,
+// which vitest 5 no longer writes the report to: every parse threw, the catch read it as a failure, and
+// every mutant counted as killed whatever the tests did (checker, #4303). An unreadable report is now an
+// error that stops the run, never a kill.
+const REPORT = path.join(os.tmpdir(), `mutate-guide-${process.pid}.json`);
+function failures(which) {
+	fs.rmSync(REPORT, { force: true });
+	try {
+		execFileSync('npx', ['vitest', 'run', ...SPEC[which], '--reporter=json', `--outputFile=${REPORT}`], { cwd: DOCS, stdio: 'ignore' });
+	} catch {
+		// A failing test exits non-zero; the report says how many.
+	}
+	let report;
+	try {
+		report = JSON.parse(fs.readFileSync(REPORT, 'utf8'));
+	} catch (e) {
+		throw new Error(`mutate-guide-gestures: no vitest report for ${which} (${e.message}); nothing can be counted`);
+	}
+	// A file that did not load reports no assertions; `numFailedTestSuites` counts failed `describe` blocks, so a
+	// mutant that fails tests raises it too and cannot tell the two apart.
+	const broken = (report.testResults ?? []).filter((t) => !t.assertionResults?.length).map((t) => path.basename(t.name));
+	if (!(report.numTotalTests > 0) || broken.length) {
+		throw new Error(`mutate-guide-gestures: the ${which} suite did not load (${report.numTotalTests} tests; broken: ${broken.join(', ') || 'none'})`);
+	}
+	return report.numFailedTests;
+}
+
+// THE CONTROL: unmutated, every suite loads and passes, or no kill below means anything.
+for (const which of new Set(MUTS.map((m) => m[0]))) {
+	const n = failures(which);
+	if (n !== 0) throw new Error(`mutate-guide-gestures: the unmutated ${which} suite has ${n} failing tests`);
+}
+
 const survivors = [];
 const notApplied = [];
 let killed = 0;
@@ -201,12 +241,7 @@ for (const [which, from, to, name] of MUTS) {
 	fs.writeFileSync(abs, orig.replace(from, to));
 	let failed = 0;
 	try {
-		const out = execFileSync('npx', ['vitest', 'run', ...SPEC[which], '--reporter=json'], { cwd: DOCS, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64e6 });
-		failed = JSON.parse(out.slice(out.indexOf('{'))).numFailedTests;
-	} catch (e) {
-		const t = String(e.stdout ?? '');
-		const i = t.indexOf('{');
-		failed = i >= 0 ? (JSON.parse(t.slice(i)).numFailedTests ?? 1) : 1;
+		failed = failures(which);
 	} finally {
 		fs.writeFileSync(abs, orig);
 	}
