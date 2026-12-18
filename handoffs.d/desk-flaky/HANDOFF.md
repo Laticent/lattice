@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-18T04:34:09Z
+updated: 2026-12-18T11:05:37Z
 budget: 5 of 5 fix sessions started 12-18 (owner raised the cap by 1)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -39,6 +39,7 @@ Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
 - 2026-12-18, command-center event 02efc077-af2f-8a35-9e3e-bee0a4722181: "start the iOS 4K reload fix today". It raises the cap to 5/5 for that one session, session_015KSkL4upoKG32AzMUrf642.
+- 2026-12-18, command-center event 254d061b-d243-4abc-a7cf-d1cad3117125: #4296 "Run one more job (Recommended)". That is the 6th macOS job; a 7th needs the owner again.
 
 ## Open questions
 None of the desk's own.
