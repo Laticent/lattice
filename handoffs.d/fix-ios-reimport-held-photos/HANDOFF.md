@@ -11,7 +11,7 @@ tags:
 line: ios-reimport-stall
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:57:04Z
+updated: 2026-12-18T16:04:19Z
 budget: 0 agent runs (Opus)
 goal: the 4K re-import finishes on iPhone, fixed at the root
 waits_on: "#4296 on main"
@@ -31,6 +31,8 @@ None.
 - 2026-12-18, event 7ff52165-8af3-42f7-b5eb-844814f4b608 (relayed by the 🧪 Flake Desk): "Yes, one job (Recommended)". One present-memory macOS job on #4314, after #4296 merges. Another needs the owner again.
 
 - 2026-12-18, event f5b8dfcd-975c-4f44-bbe9-af2b01a8b350 (command center): "Yes, one job (Recommended)". ONE more present-memory job on #4314 at fc26af5, to name the step inside listMedia the 4K re-import hangs on. Diagnosis only; then the root-cause fix. No further runs without asking. Run 50324182812.
+
+- 2026-12-18, event 751e7056-7e8f-49bd-a82a-00c45db57f6c (command center): "Yes, one job (Recommended)". ONE more present-memory job on #4314 at c63a73f, to name which unbounded await in the vault open hangs. The last diagnosis; the next job proves the fix. No more runs without asking. Run 50333614435.
 
 ## Next steps, in order
 1. **P1 · Locks at the stall, on device**
