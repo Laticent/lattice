@@ -1547,6 +1547,21 @@ const MARKER_MIN = 4;
  */
 const MARKER_GLYPH_EM: Record<string, number> = { disc: 0.42, circle: 0.42, square: 0.42 };
 const MARKER_GLYPH_DEFAULT = 1.05;
+/**
+ * WHERE AN OUTSIDE SYMBOL IS DRAWN: its center, in ems of the `::marker`'s own font, left of the
+ * item's box. The engine paints the dot (a theme only colors it), the dot is not a node, and no DOM
+ * measurement reaches it in every engine: an `inside` twin's marker width lands it to the pixel in
+ * WebKit and 8 px off in Chromium, which spaces inside and outside symbols differently. So this is
+ * the engines' own geometry, measured from the dot's pixels (a shot with the marker made
+ * transparent, diffed against one without) on split-compare and content in indaco, carta and
+ * cuoio-dark at 1440 px and 21.4 px type: the center sits 0.82 em left of the item in Chromium,
+ * 0.80 in WebKit and 0.70 in Firefox, and the dot is 0.33 to 0.37 em wide. 0.78 puts the ring's
+ * center within 0.8, 0.3 and 1.7 px of it across; the old rule, flush against the item, was 10 to
+ * 13 px right of it (2026-12-18; test/integration/export-nightly/guide-dot.test.js holds all three engines to it).
+ */
+const OUTSIDE_SYMBOL_CENTER_EM = 0.78;
+/** An outside symbol's painted width, in ems of its font (0.33 to 0.37 across the three engines). */
+const OUTSIDE_SYMBOL_EM = 0.36;
 
 const styleOf = (el: Element, pseudo?: string): CSSStyleDeclaration | null => {
 	try {
@@ -1694,7 +1709,23 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 		return null;
 	}
 	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return null;
-	const em = (num(styleOf(el, '::marker')?.fontSize) || num(cs.fontSize) || 16) * k;
+	const markerStyle = styleOf(el, '::marker');
+	// A list that blanks its marker (`::marker { content: '' }`, the legal layouts' rule) draws no dot,
+	// whatever its list-style-type says. Chromium serializes the empty string as `""`.
+	const content = markerStyle?.content;
+	if (content === 'none' || content === '""' || content === "''") return null;
+	const em = (num(markerStyle?.fontSize) || num(cs.fontSize) || 16) * k;
+	// AN OUTSIDE SYMBOL, centered where the engine draws it (`OUTSIDE_SYMBOL_CENTER_EM`), not flush
+	// against the item: the ring around a bullet goes around the bullet. Only the engine's OWN symbol
+	// (`content: normal`): a theme that paints its own marker text keeps the type but not the geometry
+	// (`.sketch` draws an en dash, `base.sketch.css`), and the measured center would miss it by 9 px.
+	if (cs.listStylePosition !== 'inside' && cs.listStyleType in MARKER_GLYPH_EM && (!content || content === 'normal')) {
+		const w = Math.min(em * OUTSIDE_SYMBOL_EM, firstLine.height);
+		// The same floor the glyph rule below keeps: a dot too small to ring is no handle.
+		if (em * MARKER_GLYPH_EM.disc < MARKER_MIN * k) return null;
+		const cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;
+		return { left: cx - w / 2, top: firstLine.top + (firstLine.height - w) / 2, width: w, height: w };
+	}
 	const glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);
 	// `inside` draws the marker in the element's own first line; `outside` draws it in the parent
 	// list's left padding, which is the default and the one every Lattice list uses.

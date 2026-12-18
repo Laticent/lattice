@@ -99,6 +99,8 @@ const MUTS = [
 	['guide', '\treturn declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);', '\treturn growToRoom(box, obstacles, owners, scope, min, reach);', 'a declared unit is ignored for the distance rule'],
 	['guide', "\t\t\tunit.setAttribute('data-guide-unit', row.unit);", '', 'the Guide stamps no unit'],
 	['guide', '\tif (section) declareUnits(section);', '', 'a unit is looked up before its slide is stamped'],
+	['guide', '\t\tconst cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;', '\t\tconst cx = box.left - em * OUTSIDE_SYMBOL_EM / 2;', 'an outside dot is placed flush against its words'],
+	['guide', "\tif (content === 'none' || content === '\"\"' || content === \"''\") return null;", '', 'a blanked marker still gets a dot'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
 	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],
 

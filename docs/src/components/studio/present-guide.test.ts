@@ -1607,8 +1607,45 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
 		const m = markerBox(el, line) as Box;
 		expect(m).not.toBeNull();
-		expect(m.left + m.width).toBeCloseTo(529, 6); // flush against the item's leading edge
-		expect(m.width).toBeCloseTo(21.4 * 0.42, 3); // the GLYPH, not the 24px gutter it sits in
+		// WHERE THE ENGINE DRAWS IT, not flush against the item: centered 0.78 em left of the item's
+		// edge (the owner's "fix the dot", 2026-12-18: the flush rule put the ring 12 px right of it).
+		expect(m.left + m.width / 2).toBeCloseTo(529 - 21.4 * 0.78, 6);
+		expect(m.width).toBeCloseTo(21.4 * 0.36, 3); // the DOT, not the 24px gutter it sits in
+	});
+
+	it('measures an INSIDE disc as its glyph, not the room before the words', () => {
+		// `inside` draws the marker in the item's own first line; the words start 30px in. The dot is
+		// 0.42 em of that, never the 30px, and never a number's width.
+		const { el, line } = li({ box: { left: 500, top: 111, width: 294, height: 70 }, line: { left: 530, top: 113, width: 258, height: 27 }, style: { listStylePosition: 'inside' } });
+		const m = markerBox(el, line) as Box;
+		expect(m.left).toBeCloseTo(500, 6);
+		expect(m.width).toBeCloseTo(21.4 * 0.42, 3);
+	});
+
+	it('keeps the measured center for the engine\'s own dot only, not a theme\'s marker text', () => {
+		// `.sketch` paints `::marker { content: "– " }` on a disc list (base.sketch.css): the en dash is
+		// not the engine's dot, and 0.78 em left of the item misses it by 9 px (checker, #4324).
+		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
+		const view = window as unknown as { getComputedStyle: (e: Element, p?: string | null) => CSSStyleDeclaration };
+		const base = view.getComputedStyle;
+		view.getComputedStyle = (t: Element, pseudo?: string | null) => (pseudo === '::marker' ? ({ fontSize: '21.4px', content: '"– "' } as unknown as CSSStyleDeclaration) : base(t, pseudo));
+		const m = markerBox(el, line) as Box;
+		view.getComputedStyle = base;
+		expect(m.left + m.width).toBeCloseTo(529, 6); // the glyph rule, as before this change
+		const d = markerBox(el, line) as Box;
+		expect(d.left + d.width / 2).toBeCloseTo(529 - 21.4 * 0.78, 6);
+	});
+
+	it('finds no dot on a list that blanks its marker', () => {
+		// The legal layouts set `::marker { content: '' }` on a disc list: nothing is drawn there.
+		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
+		const view = window as unknown as { getComputedStyle: (e: Element, p?: string | null) => CSSStyleDeclaration };
+		const base = view.getComputedStyle;
+		for (const content of ['""', 'none']) {
+			view.getComputedStyle = (t: Element, pseudo?: string | null) => (pseudo === '::marker' ? ({ fontSize: '21.4px', content } as unknown as CSSStyleDeclaration) : base(t, pseudo));
+			expect(markerBox(el, line), content).toBeNull();
+		}
+		view.getComputedStyle = base;
 	});
 
 	it('measures the glyph, not the gutter — the difference decides ring vs tap', () => {
@@ -1879,9 +1916,9 @@ describe('guideCueIn — the whole decision, on an item with a real marker', () 
 		const d = guideCueIn(host, 'Renewal risk clustered at the segment ceiling.', { left: 0, top: 0, width: 1280, height: 720 }, 14, 19);
 		expect(d?.role).toBe('marker');
 		expect(d?.kind).toBe('tap');
-		// The bullet: one glyph-width, flush against the item's leading edge, in the list's gutter.
-		expect(d?.box.width).toBeCloseTo(20 * 0.42, 3);
-		expect((d as NonNullable<typeof d>).box.left + (d as NonNullable<typeof d>).box.width).toBeCloseTo(100, 6);
+		// The bullet: one dot-width, centered where the engine draws it, in the list's gutter.
+		expect(d?.box.width).toBeCloseTo(20 * 0.36, 3);
+		expect((d as NonNullable<typeof d>).box.left + (d as NonNullable<typeof d>).box.width / 2).toBeCloseTo(100 - 20 * 0.78, 6);
 		// THE ENDING IS ON THE FAR SIDE. Every library ending is derived from a stroke over text,
 		// and a bullet's text is to its RIGHT — so `tap`'s own down-and-right ending lands on the
 		// words. `fellBack` is the sharp half of this oracle: the search is not merely unused, the
