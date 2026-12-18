@@ -17,9 +17,9 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { sha256 } from '@/lib/vault/path';
 import { legacyDecks, returnDeckToLocal, shelfEngine, takeDeckIntoVault, vaultDecks } from './deck-shelf-io';
+import { causeOf } from './media-store';
 import { studioVault, withMediaLock } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
-import { causeOf } from './storage-warn';
 import { deckDirection, decksReady } from './studio-store';
 
 const ATTEMPT_KEY = 'lattice-deck-move-attempt';

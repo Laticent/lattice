@@ -6,7 +6,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
-import { causeOf, resetStorageWarnings, warnStorage } from './storage-warn';
+import { causeOf, resetStorageWarnings, warnStorage } from './media-store';
 
 const mem = installMemoryStorage();
 
