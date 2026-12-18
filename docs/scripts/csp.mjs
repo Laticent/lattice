@@ -615,8 +615,9 @@ function main() {
 			({ exempt: why, allow } = classify(html, reach));
 		} catch (err) {
 			errors.push(`${rel}: ${err.message}`);
-			// The page exists: report only the error above, not "HELD_ROUTES names a page the build did not produce".
-			if (Object.hasOwn(HELD_ROUTES, key)) held.add(key);
+			// The page exists, so a held page reports only the error above, not "HELD_ROUTES names a page the
+			// build did not produce" (`held` is read only for HELD_ROUTES keys).
+			held.add(key);
 			continue;
 		}
 		if (Object.hasOwn(HELD_ROUTES, key)) {
