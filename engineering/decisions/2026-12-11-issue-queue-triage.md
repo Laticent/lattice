@@ -710,3 +710,14 @@ both fields, 16 miss the swimlane). No issue carries `go:dispatch`, so the desk 
 | #4206 | H | none | — | a flake: the 🧪 flake desk owns it (#33) |
 | #4223, #4224, #4277 | O | high, medium, medium | as labeled | initiatives; rank their slices, not the epic |
 | #4270 | N | none | none | a command-center handoff, not work |
+
+**Owner answers (2026-12-18, via the command center):**
+
+- Event `a062120f-1c6d-4772-9296-4818dddedd8b`, "A: merge context + reader (Recommended)": the bare-stop rule in
+  `4108-p2`. A build session owns it.
+- Event `4a2645c7-130f-4c92-8a75-c38e3754c51a`, yes to all four board actions:
+  - #4264 and #4273 now carry `priority:medium`. The desk applied both.
+  - The `model:opus` label: auto mode refused the delete in the desk's session, so `2239-p2` stays open.
+    The label sits only on 9 closed issues.
+  - The ci.yml beacon branch (`2242-p3`) and the lefthook config (`4140-p1`): one PR each, with one `checker`. The
+    ci.yml change must be proven on a real run. Not started yet: auto mode refused the desk's new session.
