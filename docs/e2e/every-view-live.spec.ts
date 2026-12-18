@@ -36,12 +36,44 @@ const textIn = (el: Locator) =>
 		return out;
 	});
 
-/** Tab B adds `text` at the end of the deck, as one edit. Typed keys would be shaped by the Source editor (it carries a
- *  list's indent onto the next line, so a typed `---` is not a slide break). */
-async function write(page: Page, text: string): Promise<void> {
+/** One edit tab B makes in its Source editor. */
+type Edit = { append: string } | { before: string; insert: string } | { replace: string; with: string } | { order: number[]; replace?: string; with?: string };
+
+/**
+ * TAB B EDITS AS ONE TRANSACTION against the text its editor holds AT THAT MOMENT, as typing does. Never a whole-document
+ * replace built from an earlier read: tab A's words that reached tab B between the read and the write would be deleted
+ * by it, as a person pasting an old copy over the deck deletes them (traced on #4300: tab A's composed に went that way).
+ * Not typed keys either: the Source editor carries a list's indent onto the next line, so a typed `---` is not a slide
+ * break. `order` reorders the slides (indices into the current `---` split).
+ */
+async function edit(page: Page, change: Edit): Promise<void> {
 	await showEditor(page);
-	await setEditorContent(page, `${(await deckEditorText(page)) ?? ''}${text}`);
+	await page.evaluate((c) => {
+		// The editor's view, through the DOM handle CodeMirror leaves on its element (as studio-fixture.ts reaches it).
+		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+		const el: any = document.querySelector('[aria-label="Deck source"]');
+		const root = el.cmTile ? el.cmTile.root : el.cmView.rootView;
+		const view = root.view;
+		const doc: string = view.state.doc.toString();
+		const at = (needle: string) => {
+			const i = doc.indexOf(needle);
+			if (i < 0) throw new Error(`tab B's text has no ${JSON.stringify(needle)}`);
+			return i;
+		};
+		let changes: { from: number; to?: number; insert: string };
+		if ('append' in c) changes = { from: doc.length, insert: c.append };
+		else if ('before' in c) changes = { from: at(c.before), insert: c.insert };
+		else if (!('order' in c)) changes = { from: at(c.replace), to: at(c.replace) + c.replace.length, insert: c.with };
+		else {
+			const slides = doc.split('\n\n---\n\n');
+			const next = c.order.map((i) => slides[i]).join('\n\n---\n\n');
+			changes = { from: 0, to: doc.length, insert: c.replace ? next.replace(c.replace, c.with ?? '') : next };
+		}
+		view.dispatch({ changes, userEvent: 'input.type' });
+	}, change);
 }
+/** Tab B adds `text` at the end of the deck. */
+const write = (page: Page, text: string) => edit(page, { append: text });
 
 /** Tab A is a person at the tab: visible, with the window focused, whatever the runner's own focus says. */
 async function personAt(page: Page): Promise<void> {
@@ -119,11 +151,13 @@ async function caretAtLineEnd(a: Page): Promise<void> {
  *  as the editor's state holds them. The page's selection can trail the state while a change is drawn; this cannot. */
 type EditorCaret = { slide: number; line: string; offset: number };
 const editorCaret = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { selection: EditorCaret | null } }).__latticeComposeProbe().selection);
-/** How many outside changes tab A's Compose has taken in: the named signal that one has been applied. */
-const applied = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { outsideApplied: number } }).__latticeComposeProbe().outsideApplied);
-/** Wait for the signal: tab A's Compose has applied an outside change since `before` (the count read before tab B wrote). */
-async function landed(a: Page, before: number): Promise<void> {
-	await expect.poll(() => applied(a), { timeout: 30_000, message: 'tab A’s Compose never applied tab B’s change' }).toBeGreaterThan(before);
+/** The text of the last outside change tab A's Compose applied: the named signal that ITS change is in the editor. */
+const lastApplied = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { lastOutside: string } }).__latticeComposeProbe().lastOutside);
+/** Wait for the signal: tab A's Compose has applied the outside change `isIt` recognizes (tab B's, not a straggler). */
+async function landed(a: Page, isIt: (text: string) => boolean): Promise<void> {
+	await expect
+		.poll(async () => isIt(await lastApplied(a)), { timeout: 30_000, message: `tab A’s Compose never applied tab B’s change; its last: ${JSON.stringify((await lastApplied(a)).slice(0, 160))}` })
+		.toBe(true);
 }
 /** Whether tab A's editor still has the focus. */
 const focused = (page: Page) => page.evaluate(() => {
@@ -157,10 +191,9 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		});
 		expect(await caretIn(a)).toEqual({ focused: true, before: 'the caret line' });
 		const toCompose = said('Compose');
-		let n = await applied(a);
 		await write(b, `\n- ${toCompose}`);
 		await saved(b);
-		await landed(a, n);
+		await landed(a, (t) => t.includes(toCompose));
 		await expect(a.locator('.cs-host'), 'Compose held back the other tab’s edit').toContainText(toCompose);
 		expect(await editorCaret(a), 'the caret moved').toMatchObject({ line: 'the caret line', offset: 'the caret line'.length });
 		expect(await focused(a), 'the editor lost its focus').toBe(true);
@@ -171,12 +204,9 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		// meant, after "the caret line", and neither tab's words are lost. (The list may be loose by now: a blank line apart.)
 		const above = said('above the caret');
 		await showEditor(b);
-		const now = (await deckEditorText(b)) ?? '';
-		expect(now).toContain('- the caret line');
-		n = await applied(a);
-		await setEditorContent(b, now.replace('- the caret line', `- ${above}\n- the caret line`));
+		await edit(b, { before: '- the caret line', insert: `- ${above}\n` });
 		await saved(b);
-		await landed(a, n);
+		await landed(a, (t) => t.includes(above));
 		expect(await editorCaret(a), 'a line added above moved the caret').toMatchObject({ line: 'the caret line', offset: 'the caret line'.length });
 		// Typed at once, with no wait for the page to settle: the words must land where the editor's caret is.
 		await a.keyboard.type(' and more');
@@ -281,8 +311,7 @@ test('an IME composition in tab A keeps tab B’s line, and tab A’s undo takes
 	// Tab B writes a line above the composition, in the same slide, while it is open.
 	const fromB = said('during the composition');
 	await showEditor(b);
-	const now = (await deckEditorText(b)) ?? '';
-	await setEditorContent(b, now.replace('- the caret line', `- ${fromB}\n- the caret line`));
+	await edit(b, { before: '- the caret line', insert: `- ${fromB}\n` });
 	await saved(b);
 	// Tab A's preview has the line (it reads the deck text) while Compose holds it for the composition.
 	await expect(livePreview(a).locator('body')).toContainText(fromB, { timeout: 30_000 });
@@ -337,12 +366,10 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 
 		// Tab B moves slide 3 above slide 2.
 		await showEditor(b);
-		const [cover, folded, moving] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
-		expect(moving).toContain('## Moving');
-		let n = await applied(a);
-		await setEditorContent(b, [cover, moving, folded].join('\n\n---\n\n'));
+		expect(((await deckEditorText(b)) ?? '').split('\n\n---\n\n')[2]).toContain('## Moving');
+		await edit(b, { order: [0, 2, 1] });
 		await saved(b);
-		await landed(a, n);
+		await landed(a, (t) => t.indexOf('## Moving') >= 0 && t.indexOf('## Moving') < t.indexOf('## Folded'));
 		await expect(slides.nth(1), 'tab A shows the move').toContainText('Moving');
 		expect(await editorCaret(a), 'the caret left its slide or moved in its line').toMatchObject({ slide: 1, line: 'where A is typing', offset: 'where A is '.length });
 		expect(await focused(a), 'the editor lost its focus').toBe(true);
@@ -351,11 +378,9 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await expect(slides.nth(2)).toContainText('Folded');
 
 		// Tab B moves it to the top and rewrites its heading, in one save: no slide has its old text now.
-		const [c2, m2, f2] = ((await deckEditorText(b)) ?? '').split('\n\n---\n\n');
-		n = await applied(a);
-		await setEditorContent(b, [m2.replace('## Moving', '## Moving, rewritten in tab B'), c2, f2].join('\n\n---\n\n'));
+		await edit(b, { order: [1, 0, 2], replace: '## Moving', with: '## Moving, rewritten in tab B' });
 		await saved(b);
-		await landed(a, n);
+		await landed(a, (t) => t.startsWith('## Moving, rewritten in tab B'));
 		expect(await editorCaret(a), 'the caret did not follow its rewritten slide').toMatchObject({ slide: 0, line: 'where A is typing', offset: 'where A is '.length });
 
 		// Tab A's next words, typed at once with no wait for the page to settle, land in its own slide, where the person was.

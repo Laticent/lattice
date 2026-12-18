@@ -3027,12 +3027,13 @@ export type ComposeHandle = {
 };
 
 /**
- * THE COMPOSE PROBE, for the cross-tab e2e (#4264; owner's raise on #4300): how many outside changes the editor has taken in,
+ * THE COMPOSE PROBE, for the cross-tab e2e (#4264; owner's raise on #4300): how many outside changes the editor has taken in
+ * and the text of the last one (the named signal a test waits on for ITS change, not a straggler),
  * the editor's OWN selection (not the page's, which lags while a change is drawn), and, when a test turns it on with
  * `window.__latticeComposeTrace = []`, every selection the editor's state passed through, with the kind of step that set
  * it. Nothing in the app reads it.
  */
-const composeProbe = { outsideApplied: 0, view: null as EditorView | null };
+const composeProbe = { outsideApplied: 0, lastOutside: '', view: null as EditorView | null };
 type ProbeWindow = { __latticeComposeTrace?: unknown[]; __latticeComposeProbe?: () => unknown };
 /** The kind of step a transaction is, for the trace: another writer's change, the pill pass, an undo, an edit, a move. */
 function stepKind(tr: Transaction, changed: boolean): string {
@@ -3051,10 +3052,10 @@ function traceSelection(sel: Selection, step: Transaction | string, changed = fa
 if (typeof window !== 'undefined')
 	(window as unknown as ProbeWindow).__latticeComposeProbe = () => {
 		const v = composeProbe.view;
-		if (!v || v.isDestroyed) return { outsideApplied: composeProbe.outsideApplied, selection: null };
+		if (!v || v.isDestroyed) return { outsideApplied: composeProbe.outsideApplied, lastOutside: composeProbe.lastOutside, selection: null };
 		const { $head, from, to } = v.state.selection;
 		const slide = $head.depth >= 1 ? $head.index(0) : -1;
-		return { outsideApplied: composeProbe.outsideApplied, selection: { from, to, slide, line: $head.parent.textContent, offset: $head.parentOffset } };
+		return { outsideApplied: composeProbe.outsideApplied, lastOutside: composeProbe.lastOutside, selection: { from, to, slide, line: $head.parent.textContent, offset: $head.parentOffset } };
 	};
 
 /** Meta on the transaction that applies another writer's change in place (`applyInPlace`, caret kept). */
@@ -4160,7 +4161,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	applyInPlaceRef.current = (v: EditorView, text: string, caret: 'change' | 'keep') => {
 		const history = caret === 'change';
 		// The e2e's named signal that an outside change is in the editor, whichever path placed it (`__latticeComposeProbe`).
-		if (!history) queueMicrotask(() => composeProbe.outsideApplied++);
+		if (!history)
+			queueMicrotask(() => {
+				composeProbe.outsideApplied++;
+				composeProbe.lastOutside = text;
+			});
 		// A click ProseMirror has not taken in yet is where the author is: read it before the change maps the caret.
 		if (!history) takePendingSelection(v);
 		let done: ScopedApply | null = null;
