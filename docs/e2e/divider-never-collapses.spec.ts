@@ -56,8 +56,6 @@ function startSampling(page: Page): Promise<void> {
 async function stopSampling(page: Page): Promise<{ editor: number; preview: number }[]> {
 	return page.evaluate(async () => {
 		const w = window as unknown as { __div?: { editor: number; preview: number }[]; __divStop?: () => void };
-		// The divider's press guard lets go a task after the pointer comes up: wait that task, then two frames.
-		await new Promise<void>((r) => setTimeout(r, 0)); // flaky-ok: yields one task, no duration: the guard lets go in a setTimeout(0) of its own
 		await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 		w.__divStop?.();
 		return w.__div ?? [];
@@ -137,25 +135,18 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		expect(Math.abs(after - before), 'the drag back ends where it began').toBeLessThanOrEqual(4);
 	});
 
-	test(`${tag} a press that never ends with a pointerup does not stop the collapse button or Enter`, async ({ page }) => {
-		// A press can end with no pointerup: a context menu, a window switch. The divider's press guard must not stay on,
-		// or the next collapse would do nothing (the checker on #4308: the first click on "Collapse editor" was lost).
+	test(`${tag} after a drag, the collapse button and Enter on the divider still collapse the editor`, async ({ page }) => {
+		// A drag can no longer collapse a pane, so collapse is a grant (ui/use-resizable-split.ts): the header button asks
+		// through collapse(), and Enter on the divider through a window-capture keydown that runs before the library's own
+		// Enter reads \`collapsible\`. Each must still collapse the editor after a drag left it non-collapsible.
 		await openStudio(page);
-		await page.locator(HANDLE).evaluate((h) => {
-			const r = h.getBoundingClientRect();
-			const at = { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-			h.dispatchEvent(new PointerEvent('pointerdown', at));
-			h.dispatchEvent(new MouseEvent('contextmenu', at));
-		});
+		const vw = page.viewportSize()?.width ?? 1440;
+		await drag(page, vw / 2, 4);
 		await page.getByRole('button', { name: 'Collapse editor', exact: true }).first().click();
-		await expect(page.getByRole('button', { name: 'Expand editor' }), 'the first click collapses the editor').toBeVisible();
+		await expect(page.getByRole('button', { name: 'Expand editor' }), 'the button collapses the editor').toBeVisible();
 		await page.getByRole('button', { name: 'Expand editor' }).click();
 		await expect(page.getByRole('button', { name: 'Expand editor' })).toHaveCount(0);
-		// A press with no end at all, then Enter on the divider: the key lets the guard go before the divider reads it.
-		await page.locator(HANDLE).evaluate((h) => {
-			const r = h.getBoundingClientRect();
-			h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: 8, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-		});
+		await drag(page, vw / 2 - 40, 4);
 		await page.locator(HANDLE).focus();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('button', { name: 'Expand editor' }), 'Enter on the divider collapses the editor').toBeVisible();
@@ -169,8 +160,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		await startSampling(page);
 		await drag(page, vw - 20, 30);
 		const samples = await stopSampling(page);
-		// The drag opened the editor (a restore path the spec keeps), and never pushed the preview under its minimum.
-		expect(Math.max(...samples.map((x) => x.editor)), 'the rail drag opened the editor').toBeGreaterThanOrEqual(MIN - 1);
+		// The drag opened the editor (a restore path the spec keeps) and the editor FOLLOWED the pointer to the far side, not
+		// stopping at its minimum where it opened (the checker on 9487d73: it froze at 300), and never pushed the preview
+		// under its minimum.
+		const { editor, preview } = await widths(page);
+		expect(editor, `the rail drag stopped following the pointer at ${editor}px`).toBeGreaterThan(MIN + 150);
+		expect(preview, 'the drag ends with the preview at its minimum').toBeLessThanOrEqual(MIN + 3);
 		expect(Math.min(...samples.map((x) => x.preview)), 'the preview never went under its minimum').toBeGreaterThanOrEqual(MIN - 1);
 		await expect(page.getByRole('button', { name: 'Expand editor' })).toHaveCount(0);
 	});

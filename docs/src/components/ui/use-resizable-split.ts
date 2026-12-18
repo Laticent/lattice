@@ -719,12 +719,22 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	// Track collapse via the panel's authoritative isCollapsed() (the library has
 	// no onCollapse event; onResize is our poll). Per-side prev guards the edge so
 	// the callbacks + collapse persistence fire once per transition, not per frame.
+	/** Panes that opened under a drag: they stop being collapsible once it ends (`pollCollapse`). */
+	const closeAfterDragRef = React.useRef(new Set<SplitSide>())
 	const pollCollapse = React.useCallback(
 		(side: SplitSide) => {
 			const now = panelRefOf(side).current?.isCollapsed() ?? false
 			// A collapsed pane stays collapsible (its rail drags open, a restore keeps it); one that opened is not again
-			// until someone asks. Called from the panel's resize observer, so the change can apply at once.
-			setCollapsible(side, now, true)
+			// until someone asks. Called from the panel's resize observer, so the change can apply at once, EXCEPT under a
+			// drag: the flag change re-registers the group, and the library's drag then holds a group it no longer finds,
+			// so the rail drag froze where the pane opened, at its minimum, unsaved (the checker on 9487d73). A pane that
+			// opened under a drag stays collapsible until the drag ends (`onLayoutChanged`): the drag ends where the person
+			// leaves it, collapsed again only if they dragged it back to the rail it started on.
+			if (!now && draggingRef.current) closeAfterDragRef.current.add(side)
+			else {
+				closeAfterDragRef.current.delete(side)
+				setCollapsible(side, now, true)
+			}
 			if (now === collapsedRef.current[side]) return
 			collapsedRef.current[side] = now
 			// Reflect the live state in the UI always…
@@ -823,6 +833,12 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	const onLayoutChanged = React.useCallback(
 		(layout: Layout, meta: LayoutChangedMeta) => {
 			setDrag(false)
+			// The drag is over: a pane it opened stops being collapsible now, a frame on, once the library has finished.
+			if (closeAfterDragRef.current.size)
+				requestAnimationFrame(() => {
+					for (const side of closeAfterDragRef.current) if (!panelRefOf(side).current?.isCollapsed()) setCollapsible(side, false, true)
+					closeAfterDragRef.current.clear()
+				})
 			// The group has just told us it HAS a layout — which is exactly what a pending
 			// restore was waiting to hear, and it usually arrives before the backstop frame.
 			// A user interaction while a restore is still pending abandons it instead: the
@@ -846,7 +862,7 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 			}
 			optsRef.current.onSettle?.()
 		},
-		[setDrag, storageKey, tryRestore],
+		[setDrag, storageKey, tryRestore, setCollapsible, panelRefOf],
 	)
 
 	return {
