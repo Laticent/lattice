@@ -128,14 +128,62 @@ test('the markdown-it 14.3 block changes hold in the port', () => {
 	for (const src of cases) assert.equal(mine(src).join('\n'), oracle(src).join('\n'), JSON.stringify(src));
 });
 
+/** A table `cols` wide whose `rows` body rows each leave all but one cell for markdown-it to autocomplete. */
+const wideTable = (cols, rows) => `${'|a'.repeat(cols)}|\n${'|-'.repeat(cols)}|\n${'|x|\n'.repeat(rows)}`;
+
+test('the markdown-it 14.3.4 block changes hold in the port', () => {
+	// The table cell budget is the whole document's (100,000 cells), not each table's: a second table, here or a
+	// slide down, ends where the first left it short. A row wider than its header spends nothing (14.3.3 credited it).
+	// Whitespace inside a tag is the spec's, so a vertical tab, a form feed or U+00A0 no longer opens an HTML block.
+	const cases = [
+		`${wideTable(5001, 12)}\n${wideTable(5001, 12)}`,
+		`${wideTable(5001, 12)}\n---\n\n${wideTable(5001, 12)}`,
+		`${wideTable(5001, 20)}\n${wideTable(5001, 1)}`,
+		`${wideTable(5001, 19)}${'|y'.repeat(10001)}|\n|x|\n|x|\n`,
+		'<a\u000bb>\n\ntext',
+		'<a\u00a0b="1">\n\ntext',
+		'</a\f>\n\ntext',
+		'<a\tb = "1"\t/>\n\ntext',
+	];
+	for (const src of cases) assert.equal(mine(src).join('\n'), oracle(src).join('\n'), JSON.stringify(src.slice(0, 60)));
+	// The failing arm: the second table really is cut short, where a per-table budget would keep all its rows.
+	assert.equal(oracle(cases[0]).filter((l) => l.startsWith('tr_open|')).length, 2 + 12 + 8);
+});
+
+test('a slide whose tables spend the deck\'s cell budget decides a later slide\'s table, so an update re-reads the deck', () => {
+	// 12 rows of 5,000 empty cells spend 60,000: after them the next slide's table keeps 8 of its 12 rows. An edit above
+	// that frees or spends the budget changes a slide the splice would have reused.
+	const cut = `${wideTable(5001, 12)}\n---\n\n${wideTable(5001, 12)}`;
+	const whole = `${wideTable(5001, 6)}\n---\n\n${wideTable(5001, 12)}`;
+	for (const [from, to] of [
+		[cut, whole],
+		[whole, cut],
+		[cut, `${cut}more\n`],
+	]) {
+		// Compared as text: a failing deepEqual would print a diff of two 300,000-entry tapes.
+		const got = JSON.stringify(views(updateDeckModel(bodyModel(from), to)));
+		assert.ok(got === JSON.stringify(views(bodyModel(to))), `the update and a parse from nothing disagree (${from.length} -> ${to.length} chars)`);
+	}
+});
+
 test('the port is of the markdown-it it is tested against', () => {
-	// block.ts is markdown-it 14.3.3's block rules, line for line. A bump (Dependabot merges minors on its own) is
-	// a reason to diff the two rule sets by hand, not only to trust the corpus and the fuzz to notice.
-	assert.equal(require('markdown-it/package.json').version, '14.3.3', 'markdown-it moved: diff its lib/rules_block against docs/src/lib/segno-languages/block.ts, then update this pin');
-	// The docs site resolves its OWN markdown-it (docs/package.json, its own Dependabot entry), and the
-	// Studio's editor parse uses it. A docs-only bump would drift from the port with the root pin green.
-	const docsLock = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'package-lock.json'), 'utf8'));
-	assert.equal(docsLock.packages['node_modules/markdown-it']?.version, '14.3.3', 'the docs site\'s markdown-it moved: port it the same way, then update this pin');
+	// block.ts and inline.ts are markdown-it 14.3.4's rules, line for line. A bump (Dependabot merges minors on its own)
+	// is a reason to diff the rule sets by hand (lib/rules_block, lib/rules_inline, lib/rules_core, lib/common), not only
+	// to trust the corpus and the fuzz to notice.
+	const PIN = '14.3.4';
+	const why = 'diff its rules against docs/src/lib/segno-languages/block.ts and inline.ts, port the change, then update this pin';
+	assert.equal(require('markdown-it/package.json').version, PIN, `the root markdown-it moved: ${why}`);
+	// Each lock may hold more than one copy: a workspace that asks for a newer range than another gets its own, nested
+	// under it (packages/lattice did, at 14.3.4 beside the root's 14.3.3). Every copy is pinned, not only the hoisted one.
+	for (const lock of ['package-lock.json', 'docs/package-lock.json']) {
+		const { packages } = JSON.parse(fs.readFileSync(path.join(ROOT, lock), 'utf8'));
+		const copies = Object.entries(packages).filter(([k]) => k === 'node_modules/markdown-it' || k.endsWith('/node_modules/markdown-it'));
+		assert.ok(copies.length > 0, `${lock} holds no markdown-it`);
+		for (const [at, entry] of copies) assert.equal(entry.version, PIN, `${lock}: ${at} moved: ${why}`);
+	}
+	// The engine package resolves the copy it ships against, whichever that is.
+	const lattice = require.resolve('markdown-it/package.json', { paths: [path.join(ROOT, 'packages', 'lattice')] });
+	assert.equal(JSON.parse(fs.readFileSync(lattice, 'utf8')).version, PIN, `packages/lattice's markdown-it moved: ${why}`);
 });
 
 test('every plugin block rule keeps the promise its triggers make', () => {

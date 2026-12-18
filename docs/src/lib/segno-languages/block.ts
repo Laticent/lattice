@@ -2,7 +2,7 @@
  * S1, the block pass, for CommonMark as Lattice configures markdown-it (`commonmark` preset, `html: true`,
  * `table` enabled, plugin block rules installed before `fence`). It writes a flat tape of block records
  * instead of markdown-it's `Token` objects, and it computes no `content` strings, which is where its speed
- * comes from: the rules themselves are markdown-it 14.3.3's, line for line, so the structure matches it by
+ * comes from: the rules themselves are markdown-it 14.3.4's, line for line, so the structure matches it by
  * construction and the corpus differential (test/unit/core/deck-model.test.js) holds the claim to every deck.
  *
  * Ported from markdown-it (https://github.com/markdown-it/markdown-it), MIT licence, Copyright (c) 2014
@@ -280,11 +280,17 @@ export interface BlockTape {
 	readonly forward: readonly number[];
 	/** The line of the first `scansAhead` try after which the parse held a memo (`memoHeld`), or -1. */
 	readonly memoAt: number;
+	/** The table rule's spending (`State.cells`): pairs of (line, cells autocompleted), one (line, 0) per table opened. */
+	readonly cells: readonly number[];
+	/** The first line a table ended on because the deck's cell budget ran out, or -1. */
+	readonly capAt: number;
 	/** What a detail parse's recorder collected (detail.ts), or undefined for a lean parse. */
 	readonly detail?: unknown;
 }
 
 const MAX_NESTING = 20; // markdown-it's commonmark preset
+/** markdown-it 14.3.4's table cell budget: the empty cells a whole document may autocomplete (`env.tableCellBudget`). */
+export const TABLE_CELL_BUDGET = 100000;
 const isSpace = (c: number) => c === 0x09 || c === 0x20;
 
 // ── HTML block sequences (markdown-it lib/rules_block/html_block.mjs, lib/common/html_*.mjs) ─────────
@@ -297,9 +303,12 @@ const BLOCK_NAMES = [
 ];
 const ATTR_NAME = '[a-zA-Z_:][a-zA-Z0-9:._-]*';
 const ATTR_VALUE = `(?:[^"'=<>\`\\x00-\\x20]+|'[^']*'|"[^"]*")`;
-const ATTRIBUTE = `(?:\\s+${ATTR_NAME}(?:\\s*=\\s*${ATTR_VALUE})?)`;
-const OPEN_TAG = `<[A-Za-z][A-Za-z0-9\\-]*${ATTRIBUTE}*\\s*\\/?>`;
-const CLOSE_TAG = '<\\/[A-Za-z][A-Za-z0-9\\-]*\\s*>';
+// markdown-it 14.3.4: the whitespace inside a tag is the spec's (space, tab, line ending), not `\\s`, which also
+// takes a form feed, a vertical tab and Unicode spaces such as U+00A0.
+const WS = '[ \\t\\n\\r]';
+const ATTRIBUTE = `(?:${WS}+${ATTR_NAME}(?:${WS}*=${WS}*${ATTR_VALUE})?)`;
+const OPEN_TAG = `<[A-Za-z][A-Za-z0-9\\-]*${ATTRIBUTE}*${WS}*\\/?>`;
+const CLOSE_TAG = `<\\/[A-Za-z][A-Za-z0-9\\-]*${WS}*>`;
 const HTML_OPEN_CLOSE_TAG = `^(?:${OPEN_TAG}|${CLOSE_TAG})`;
 // markdown-it's seven HTML-block start/end conditions (CommonMark §4.6), which decide where a BLOCK ends, not
 // what HTML is safe: sanitizing is `sanitizeSlideHtml`'s job (HARD RULE #22), and widening an end condition
@@ -557,6 +566,16 @@ class State implements BlockState, RecordingState {
 	forward: number[] = [];
 	/** The line of the first `scansAhead` try after which a memo was held, or -1. */
 	memoAt = -1;
+	/**
+	 * markdown-it 14.3.4's `env.tableCellBudget`: the empty cells a table may still autocomplete, across the whole
+	 * document (a short row in a wide table is filled out to the header's width). A row that would take more ends its
+	 * table. A parse starts with `TABLE_CELL_BUDGET`, or what its caller says its env holds.
+	 */
+	cellBudget = TABLE_CELL_BUDGET;
+	/** The table rule's spending, as `BlockTape.cells` holds it. */
+	cells: number[] = [];
+	/** The first line a table ended on because `cellBudget` ran out, or -1. */
+	capAt = -1;
 	/** A detail parse's recorder (`Recorder`), or null for a lean parse. */
 	rec: Recorder | null = null;
 	/**
@@ -893,6 +912,9 @@ function table(state: State, startLine: number, endLine: number, silent: boolean
 	if (columnCount === 0 || columnCount !== aligns.length) return false;
 	if (silent) return true;
 
+	// markdown-it 14.3.4: short rows in wide tables could expand a small document into millions of tokens, so the
+	// empty cells autocompleted are counted against one budget for the whole document.
+	state.cells.push(startLine, 0);
 	const oldParentType = state.parentType;
 	state.parentType = 'table';
 	const terminatorRules = state.p.chain.blockquote;
@@ -908,7 +930,6 @@ function table(state: State, startLine: number, endLine: number, silent: boolean
 	state.pushK(K_THEAD_CLOSE, -1, -1, -1);
 
 	let tbodyTok = -1;
-	let autocompletedCells = 0;
 	for (nextLine = startLine + 2; nextLine < endLine; nextLine++) {
 		if (state.sCount[nextLine] < state.blkIndent) break;
 		const terminate = terminates(terminatorRules, state, nextLine, endLine);
@@ -916,8 +937,15 @@ function table(state: State, startLine: number, endLine: number, silent: boolean
 		lineText = getLine(state, nextLine).trim();
 		if (!lineText) break;
 		if (state.sCount[nextLine] - state.blkIndent >= 4) break;
-		autocompletedCells += columnCount - trimmedColumns(lineText);
-		if (autocompletedCells > 0x10000) break;
+		const missingCells = Math.max(0, columnCount - trimmedColumns(lineText));
+		if (missingCells > state.cellBudget) {
+			if (state.capAt < 0) state.capAt = nextLine;
+			break;
+		}
+		if (missingCells) {
+			state.cellBudget -= missingCells;
+			state.cells.push(nextLine, missingCells);
+		}
 		if (nextLine === startLine + 2) tbodyTok = state.pushK(K_TBODY_OPEN, 1, startLine + 2, 0);
 		state.setCol(state.pushK(K_TR_OPEN, 1, nextLine, nextLine + 1), nextLine);
 		for (let i = 0; i < columnCount; i++) {
@@ -1749,14 +1777,16 @@ export class BlockParser {
 	 * The block structure of `src`, which must already be normalized (S0: no BOM, `\n` line ends), as
 	 * markdown-it's `md.block.parse` would tokenize it. `startLine` begins the parse part-way down, which
 	 * is exact at a line where every container is closed (just after a top-level thematic break). With a `recorder`
-	 * it is a DETAIL parse, which also records what a token adapter needs (`Recorder`, detail.ts).
+	 * it is a DETAIL parse, which also records what a token adapter needs (`Recorder`, detail.ts). `cellBudget` is the
+	 * table cell budget the parse starts with (markdown-it's `env.tableCellBudget`, when the caller's env holds one).
 	 */
-	parse(src: string, startLine = 0, recorder?: (state: RecordingState) => Recorder): BlockTape {
+	parse(src: string, startLine = 0, recorder?: (state: RecordingState) => Recorder, cellBudget = TABLE_CELL_BUDGET): BlockTape {
 		const state = new State(src, this);
+		state.cellBudget = cellBudget;
 		if (recorder) state.rec = recorder(state);
 		if (src) this.tokenize(state, startLine, state.lineMax);
 		const n = state.lineMax + 1;
-		return { src, kinds: this.kinds, tape: state.tape.slice(0, state.n * STRIDE), length: state.n, lines: state.lineMax, bMarks: state.bMarks.slice(0, n), eMarks: state.eMarks.slice(0, n), side: state.side, forward: state.forward, memoAt: state.memoAt, detail: state.rec?.done() };
+		return { src, kinds: this.kinds, tape: state.tape.slice(0, state.n * STRIDE), length: state.n, lines: state.lineMax, bMarks: state.bMarks.slice(0, n), eMarks: state.eMarks.slice(0, n), side: state.side, forward: state.forward, memoAt: state.memoAt, cells: state.cells, capAt: state.capAt, detail: state.rec?.done() };
 	}
 
 	/**
@@ -1766,10 +1796,11 @@ export class BlockParser {
 	 * it stopped (false: it ran to the end of the input). The scratch index is left as the parse found it,
 	 * so the caller can copy the lines it needs out of it.
 	 */
-	parseFrom(src: string, lines: number, from: number, stop: (line: number) => boolean): { tape: Int32Array; length: number; stopped: boolean; side: BlockTape['side']; forward: readonly number[]; memoAt: number } {
+	parseFrom(src: string, lines: number, from: number, stop: (line: number) => boolean, cellBudget = TABLE_CELL_BUDGET): { tape: Int32Array; length: number; stopped: boolean; side: BlockTape['side']; forward: readonly number[]; memoAt: number; cells: readonly number[]; capAt: number } {
 		const state = new State(src, this, { bMarks: scratch.bMarks, eMarks: scratch.eMarks, lines, from });
 		state.stop = stop;
+		state.cellBudget = cellBudget;
 		if (src) this.tokenize(state, from, state.lineMax);
-		return { tape: state.tape.slice(0, state.n * STRIDE), length: state.n, stopped: state.stopped, side: state.side, forward: state.forward, memoAt: state.memoAt };
+		return { tape: state.tape.slice(0, state.n * STRIDE), length: state.n, stopped: state.stopped, side: state.side, forward: state.forward, memoAt: state.memoAt, cells: state.cells, capAt: state.capAt };
 	}
 }

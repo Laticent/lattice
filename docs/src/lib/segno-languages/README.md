@@ -15,15 +15,19 @@ It is stages S0, S1 and S2 of the Segno deck pipeline
 
 - **S0, ingest.** Strip a leading BOM and fold `\r\n` and a lone `\r` to `\n`. Nothing else, and no later
   stage normalizes again.
-- **S1, the block pass.** markdown-it 14.3.3's block rules, ported rule for rule onto a lean state that writes
+- **S1, the block pass.** markdown-it 14.3.4's block rules, ported rule for rule onto a lean state that writes
   a flat tape of integers instead of `Token` objects and computes no `content` strings. The structure matches
   markdown-it token for token (type, level, nesting, line map, `hidden`), which is the fidelity bar the owner
   set (D3): the corpus, a fuzz over CommonMark's rule surface and the 652 CommonMark 0.31.2 spec examples
   agree with markdown-it on every token.
-- **S2, the inline pass.** markdown-it 14.3.3's inline rules and post-processing (the delimiter resolver that pairs
+- **S2, the inline pass.** markdown-it 14.3.4's inline rules and post-processing (the delimiter resolver that pairs
   emphasis and strikethrough), ported the same way onto a tape of inline records, one leaf at a time and on first
   read. Held to markdown-it field for field through the token adapter (`lib/core/model-tokens.mjs`): the corpus, a
-  seeded fuzz over the inline rule surface in every leaf context, and the 652 spec examples.
+  seeded fuzz over the inline rule surface in every leaf context, and the 652 spec examples. One inline rule reads
+  the whole document, not one leaf: markdown-it's reference budget, which stops reference links from expanding a
+  document past 100,000 characters of hrefs and titles. A caller that parses every leaf in order passes one
+  (`ReferenceBudget`), as the token adapter does. A lazy per-leaf reader such as the editor passes none, so on such
+  a document it reads the over-budget references as links where markdown-it renders text.
 
 ## `./css`
 
