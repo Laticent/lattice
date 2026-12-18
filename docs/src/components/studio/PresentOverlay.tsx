@@ -1295,25 +1295,29 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const readerRef = React.useRef(reader);
 	readerRef.current = reader;
 	// The other half of the navigation gap (togglePresentation): registered after `useReadAloud`, so
-	// the reader is already rebuilt for the record it sees. A read that started on the slide it was
-	// for clears the claim; a newer record landing with the deck still meant to play, and nothing else about to start it
-	// (the autoplay hand-off, a beat), is the torn-down Play, started again on the slide now up.
+	// the reader is already rebuilt for the record it sees. The claim names the record the Play was for
+	// AND the track the reader held when it was pressed. A read running on that track, on the slide it
+	// was for, clears it. A newer record (another slide), or a rebuilt track (the same slide's text
+	// changed: a projection landing in the frame before the click commits), with the deck still meant
+	// to play and nothing else about to start it (the autoplay hand-off, a beat), is the torn-down Play,
+	// started again on what is up now.
 	const narrationIdxRef = React.useRef(narration.idx);
 	narrationIdxRef.current = narration.idx;
-	const playForRef = React.useRef<number | null>(null);
+	const playForRef = React.useRef<{ idx: number; track: typeof reader.track } | null>(null);
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
-		if (!autoplayRef.current || (reader.playing && narration.idx === want && want === clamped)) {
+		const same = narration.idx === want.idx && reader.track === want.track;
+		if (!autoplayRef.current || (reader.playing && same && want.idx === clamped)) {
 			playForRef.current = null;
 			return;
 		}
 		// `reader.playing` can still be the torn-down read's on the commit the new record lands
 		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
-		if (narration.idx === want || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		if (same || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
 		playForRef.current = null;
 		readerRef.current.play();
-	}, [narration, clamped, reader.playing]);
+	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
@@ -2101,9 +2105,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
 			// record (and the reader rebuilt for it), and a click can even run before the move commits at
 			// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
-			// tears down without a finish: no caption, the button back on Play. So remember which record
-			// this Play was for; the effect after the reader replays it if a newer record lands first (#904).
-			playForRef.current = narrationIdxRef.current;
+			// tears down without a finish: no caption, the button back on Play. The same happens on ONE
+			// slide when its projection lands a frame before the click: the swap's new text commits with
+			// the Play and rebuilds the reader under it. So remember which record and which track this
+			// Play was for; the effect after the reader replays it if either is replaced first (#904).
+			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track };
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
