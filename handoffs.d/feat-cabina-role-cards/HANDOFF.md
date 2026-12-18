@@ -12,7 +12,7 @@ tags:
   - plan:issue-4058
 line: cabina-k4
 state: working
-updated: 2026-12-18T22:01:02Z
+updated: 2026-12-18T22:02:24Z
 budget: "1 agent run (Opus): one checker, maker-checker; it grades the card too (plan option B)"
 goal: K4 role cards + drift gate
 waits_on: CI on
