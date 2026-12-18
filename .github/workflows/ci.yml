@@ -129,9 +129,9 @@ permissions:
 #     already downloaded, 2026-12-18), with headroom for the crate download and the apt install on a runner.
 #     Re-derive it from real PR runs.
 #
-#   desktop-build-native (added 2026-12-18): pull requests that touch desktop/ only, not in the sample above. Cap 30m
-#     is ~3x an estimate of ~10 min on Windows (~5 on macOS), scaled from desktop-build's 2m29s job (1m27s of it
-#     cargo). Re-derive it from real PR runs.
+#   desktop-build-native (added 2026-12-18): pull requests that touch desktop/ only, not in the sample above. Cap 15m
+#     is 5x the first real runs (PR #4320): Windows 3m00s (2m36s of it cargo), macOS 2m21s (1m55s cargo). The extra
+#     headroom is for a cold crate download or a slow runner. Re-derive it from more runs.
 #
 #   player-webkit (added 2026-09-29, PR #2494): not in the sample above. Cap 12m is
 #     ~3.4x an estimate of ~3.5 min, built from measured parts rather than a run:
@@ -1630,9 +1630,8 @@ jobs:
           - os: windows-2025
             label: Windows
     runs-on: ${{ matrix.os }}
-    # Estimated from the Linux job (2m29s, 1m27s of it cargo): about 5 min on macOS and 10 on Windows, where Rust
-    # compiles slowest. Re-derive both from real runs.
-    timeout-minutes: 30
+    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis.
+    timeout-minutes: 15
     name: desktop build (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4

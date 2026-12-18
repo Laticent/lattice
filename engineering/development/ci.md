@@ -131,7 +131,7 @@ run), 29m11s and 11m04s — every one of them `unit (node 24)`, every one ending
 hours is the exposure an uncancelled wedge would reach, not a bill the repo has paid.
 Caps: `changes` 5 · `lint` 10 · `unit` 15 · `integration` 25 per leg (raised 25 -> 45 on
 2026-10-05, cut to 25 with the four-way shard on 2026-10-09; `ci.yml` has both) · `golden-diff` 25 ·
-`docs-build` 20 · `studio-smoke` 15 · `player-webkit` 12 · `studio-journeys` 15 · `desktop-build` 20 · `desktop-build-native` 30 · `ci` 5 (`docs-test`, added 2026-11-12, is 20). `studio-smoke` was raised to
+`docs-build` 20 · `studio-smoke` 15 · `player-webkit` 12 · `studio-journeys` 15 · `desktop-build` 20 · `desktop-build-native` 15 · `ci` 5 (`docs-test`, added 2026-11-12, is 20). `studio-smoke` was raised to
 20 on 2026-10-22 (#2822).
 
 **When a job nears its cap, cut its time; do not raise the cap** (owner, 2026-11-12). By
