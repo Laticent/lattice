@@ -10,11 +10,11 @@ tags:
   - line:cabina-core
   - origin:command-center
   - plan:issue-4058
-line: feat-cabina-role-cards
+line: cabina-k4
 state: working
-updated: 2026-12-18T17:59:07Z
+updated: 2026-12-18T18:01:21Z
 budget: "1 agent run (Opus): one checker, maker-checker; it grades the card too (plan option B)"
-goal: "K4 of #4058, role cards as cabina core plus Lattice overlay with a drift gate; CC under 30k, worker under 10k"
+goal: K4 role cards + drift gate
 waits_on: CI on
 unblocks: none
 ---
@@ -29,7 +29,7 @@ None.
 1. **P1 · grade the card**
    - why: #28, the owner's word decides the merge
    - where: PR #4336
-   - done when: the 🚦 card is posted at the head sha and `card ready #4336 <sha>` is sent to the command center
+   - done when: 🚦 card posted at head; card ready sent
    - evidence: the checker's grade on the card
    - verify: `npm run queue:precheck` exits 0 after `npm run handoff -- close`
 2. **P2 · drive CI green on #4336**
