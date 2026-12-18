@@ -26,9 +26,6 @@ on:
         description: Print what would be dropped; push nothing
         type: boolean
         default: false
-  # TEMPORARY proof trigger: runs the real prune from this PR branch before merge. Removed before the card.
-  push:
-    branches: [claude/ci-images]
 
 permissions:
   contents: read
