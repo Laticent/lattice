@@ -57,16 +57,17 @@ trust:
     description: How Lattice handles untrusted content and secrets, as numbered requirements, each with what keeps it true.
     intro: |
       Lattice cleans what a deck or plugin brings before it reaches a page, keeps keys out of
-      reach, and ships a strict content security policy on the website. Each guarantee below is a
+      reach, and ships a content security policy on its website pages. Each guarantee below is a
       numbered requirement. Click an ID for its tests and the record that set it.
     categories: [NFR-SEC]
   - slug: accessibility
     title: Accessibility
-    description: What Lattice guarantees readers with disabilities, in decks, the Studio and the website, and where a gap remains.
+    description: What Lattice guarantees readers with disabilities, in exported decks, palettes, charts and the website, and where a gap remains.
     intro: |
       Lattice checks its exported decks, its palettes, its charts and its website for readers
-      with disabilities. Each guarantee below is a numbered requirement. Click an ID for its tests
-      and the record that set it. Where a check is missing or only reports, the requirement says so.
+      with disabilities. The Studio has no accessibility requirement of its own yet. Each guarantee
+      below is a numbered requirement. Click an ID for its tests and the record that set it. Where
+      a check is missing or only reports, the requirement says so.
     categories: [NFR-A11Y]
   - slug: support
     title: Support

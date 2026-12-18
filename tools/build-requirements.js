@@ -480,7 +480,8 @@ function trustPage(t, io = realFs, g = graded(io)) {
     .filter(([n]) => n)
     .map(([n, label]) => `${n} ${label}`)
     .join(', ');
-  const L = ['---', `title: ${t.title}`, `description: ${t.description}`, '---', '', HEADER, ''];
+  // Quoted, so a colon or a leading quote in the YAML text can't break the front matter.
+  const L = ['---', `title: ${JSON.stringify(t.title)}`, `description: ${JSON.stringify(t.description)}`, '---', '', HEADER, ''];
   L.push(t.intro.trim(), '');
   L.push(`${rs.length} requirements: ${tally}. [How to read the labels](${REQ_PAGE}#how-to-read-this-page).`, '');
   const many = cats.length > 1;
@@ -593,6 +594,16 @@ if (require.main === module) {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, source);
       if (!silent) console.log(`[build-requirements] wrote ${rel}`);
+    }
+  }
+  // A Trust page the YAML no longer lists is stale too: the sidebar would keep showing it.
+  const made = new Set(pages().map(([file]) => at(file)));
+  const dir = at(TRUST_DIR);
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    const out = path.join(dir, f);
+    if (f.endsWith('.md') && !made.has(out)) {
+      console.error(`[build-requirements] STALE: ${path.relative(ROOT, out)} has no \`trust:\` entry in ${SRC}; delete it or add the entry.`);
+      stale++;
     }
   }
   if (stale) process.exit(1);

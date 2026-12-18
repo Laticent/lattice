@@ -26,6 +26,9 @@ test('every committed Trust page matches its YAML, and each is a page the sideba
     assert.equal(fs.readFileSync(file, 'utf8'), source, `stale ${path.basename(file)}: run \`npm run build\` and commit it`);
     assert.ok(sidebar.includes(`slug: 'trust/${path.basename(file, '.md')}'`), `${path.basename(file)} is not in the sidebar`);
   }
+  // And the reverse: every Trust slug in the sidebar is a page the YAML generates.
+  const listed = [...sidebar.matchAll(/slug: 'trust\/([a-z-]+)'/g)].map((m) => `${m[1]}.md`);
+  assert.deepEqual(listed, trust.map(([f]) => path.basename(f)));
 });
 
 test('the Accessibility page says the five accessibility palettes have no dark side checked yet', () => {
@@ -321,6 +324,11 @@ test('the CLI exits 1 under --check when any one page is stale, and 0 when all a
     write(null);
     const fresh = run();
     assert.equal(fresh.status, 0, fresh.stderr);
+    // A page the YAML no longer lists is an orphan the sidebar would still show.
+    fs.writeFileSync(path.join(dir, 'trust', 'orphan.md'), '# orphan\n');
+    const orphan = run();
+    assert.equal(orphan.status, 1);
+    assert.match(orphan.stderr, /STALE: .*orphan\.md has no `trust:` entry/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -426,6 +434,7 @@ test('a Trust page links each ID to its entry, and names what is missing only fo
   assert.match(page, /\[FR-AUTH-001\]\(\/reference\/requirements\/#fr-auth-001\)/);
   assert.match(page, /\[FR-AUTH-002\]\(\/reference\/requirements\/#fr-auth-002\)/);
   assert.match(page, /2 requirements: 1 Gated, 1 Documented\./);
+  assert.match(page, /^title: "Authoring"$/m);
   assert.match(page, /Value:\*\* Under 105\.11 ms/);
   assert.equal((page.match(/What is missing/g) || []).length, 1);
   assert.match(page, /What is missing:\*\* No test yet\./);
