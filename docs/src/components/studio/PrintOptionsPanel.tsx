@@ -11,9 +11,9 @@
 // Print/Download with the same settings reuses it instead of building it again.
 //
 // PRINT IS PLATFORM-BEST:
-//   · DESKTOP honors CSS `@page`, so Print prints the crisp VECTOR deck through a hidden
-//     HTML iframe (a reliable dialog — a PDF-in-iframe won't auto-print in Chrome). This
-//     needs NO PDF at all, so desktop Print is one instant tap.
+//   · DESKTOP builds the designed PDF on the handout grid and opens it in one tap: a tab in
+//     a browser (a download if blocked), the system viewer in the desktop app. No hidden
+//     frame prints an HTML page any more (#4138, owner 2026-12-15).
 //   · iOS ignores `@page` + forbids scripted printing, so Print needs the real PDF handed to
 //     the OS for the native Print / AirPrint. Two hard constraints collide: the rasterizer
 //     only runs in a FOREGROUND tab (opening a tab backgrounds the opener and freezes it),
@@ -189,8 +189,8 @@ export function PrintOptionsPanel({
 	mode: 'light' | 'dark';
 	extraTheme?: ExtraTheme;
 	extraCss?: string;
-	/** The Share sheet keeps this panel mounted between shows (its preview pool and print frame
-	 *  are documents WebKit never frees) and bumps this on each show. A new value puts the paper,
+	/** The Share sheet keeps this panel mounted between shows (its preview pool holds documents
+	 *  WebKit never frees) and bumps this on each show. A new value puts the paper,
 	 *  layout, color and page back to their defaults, as the remount on every open used to. */
 	resetKey?: number;
 	/** False while the Share sheet hides this panel (closed, or on another view). A print or an
@@ -227,9 +227,9 @@ export function PrintOptionsPanel({
 	// click reuses it when the key still matches, else rebuilds. Cleared implicitly by the
 	// key check when any setting changes.
 	const [builtPdf, setBuiltPdf] = React.useState<{ render: DeckRender; paper: Paper; orientation: Orient; layout: Layout; notes: boolean; file: string; url: string; blob: Blob } | null>(null);
-	// Platform is stable per device; decide the print path once. `pdfPrint`: this browser cannot be trusted to print the
-	// hidden print frame (it prints the Studio instead, one page), so Print builds the real PDF and opens THAT
-	// (download.js `needsPdfToPrint`; 2026-06-14-deck-print-styling.md). iOS is one of them, and keeps its own words.
+	// Platform is stable per device; decide the print path once. Every browser prints the built PDF (#4138). `pdfPrint`:
+	// this browser must build it on one tap and hand it over on a second (download.js `needsPdfToPrint`;
+	// 2026-06-14-deck-print-styling.md). iOS is one of them, and keeps its own words.
 	const ios = React.useMemo(() => isIOSLike(), []);
 	const pdfPrint = React.useMemo(() => needsPdfToPrint(), []);
 
@@ -647,7 +647,7 @@ export function PrintOptionsPanel({
 					{rendering || building === 'download' ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
 					{building === 'download' ? status || 'Building PDF…' : rendering ? 'Rendering…' : 'Download PDF'}
 				</button>
-				<p className="pod-plat"><span className="pod-dot">●</span> {ios ? 'On iPhone: tap Print to prepare, then Open — the share sheet opens; tap Print.' : pdfPrint ? 'Print prepares the PDF; then Open PDF to print it from there.' : 'Opens the print dialog on desktop.'}</p>
+				<p className="pod-plat"><span className="pod-dot">●</span> {ios ? 'On iPhone: tap Print to prepare, then Open — the share sheet opens; tap Print.' : pdfPrint ? 'Print prepares the PDF; then Open PDF to print it from there.' : 'Print builds the PDF and opens it, ready to print.'}</p>
 			</div>
 		</div>
 	);
