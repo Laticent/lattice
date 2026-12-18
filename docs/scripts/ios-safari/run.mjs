@@ -41,6 +41,8 @@ const WD = process.env.WEBDRIVER_URL || 'http://localhost:4444';
 const BASE = process.env.STUDIO_URL || 'http://localhost:4321';
 const UDID = process.env.SIM_UDID;
 const LABEL = process.env.SIM_LABEL || 'iOS';
+// Read up here, before the top-level await below runs the probe: a const declared lower down is not yet initialized then.
+const RELOAD_WITHOUT_SW = process.env.PRESENT_RELOAD_WITHOUT_SW === '1';
 const OUT = process.env.ARTIFACT_DIR || path.join(process.cwd(), 'ios-safari-artifacts');
 const PROBE = process.env.PROBE || 'studio';
 const ROOT = path.resolve(here, '..', '..', '..');
@@ -1215,10 +1217,9 @@ async function turnSimulatorSideways(id) {
  * diagnostics name what is stuck, and are reported, never judged:
  *   - reloadStallReport: after a failed reload, every resource the document references that has no performance entry yet
  *     (a request still in flight never gets one), the navigation's timings, and the service worker's state.
- *   - PRESENT_RELOAD_WITHOUT_SW=1: unregister the service worker before the reload, so the run says whether the reload
+ *   - PRESENT_RELOAD_WITHOUT_SW=1 (RELOAD_WITHOUT_SW, at the top): unregister the service worker before the reload, so the run says whether the reload
  *     stalls without it.
  */
-const RELOAD_WITHOUT_SW = process.env.PRESENT_RELOAD_WITHOUT_SW === '1';
 async function reloadStallReport(id) {
 	const script = `
 		const names = new Set(performance.getEntriesByType('resource').map((e) => e.name));
