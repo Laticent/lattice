@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, closeLibrary, connect, deckText, ID, indexHas, seedDeck, stubGoogle, test, type } from './drive-fixture';
-import { deckSwitcher, expectNotice, gotoStudio, pressNotice } from './studio-fixture';
+import { CADENCE, closeLibrary, connect, deckText, ID, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { deckSwitcher, expectNotice, pressNotice } from './studio-fixture';
 import { vaultRecords } from './vault-index';
 
 // AN UNDO WHILE ANOTHER DEVICE DELETES THE SAME DECK (the #4203 review's P2, docs/src/lib/drive-sync/README.md §Deletes),
@@ -56,11 +56,7 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	await expectNotice(a, 'Version saved');
 	await a.keyboard.press('Escape');
 
-	const b = await devices.b.newPage();
-	await gotoStudio(b);
-	await connect(b);
-	await closeLibrary(b);
-	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	const b = await secondDevice(devices);
 
 	// A's time stands still from just before its delete to its Undo. Paused BEFORE the delete, a few seconds ahead so the
 	// target is never in the past however slow the runner, and the delete's purge timer counts from the frozen time.

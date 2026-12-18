@@ -28,6 +28,13 @@ const text = async (path: string) => (await vault.read(path)).text();
 const exists = async (path: string) => (await vault.list(path.slice(0, path.lastIndexOf('/')))).some((e) => e.path === path);
 
 /** The pre-slice-3 shape: an index and one JSON-encoded key per edited deck. */
+/** The shelf holds deck A as written, and an edit on top of it lands in its deck.md. */
+async function savesOnTopOfDeckA(): Promise<void> {
+	expect(loadSource('deck-a')).toBe(deckA);
+	expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
+	await deckVaultSettled();
+	expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+}
 function seedLegacy() {
 	mem.set(INDEX, JSON.stringify([{ id: 'deck-a', title: 'Alpha', builtin: false }, { id: 'deck-b', title: 'Beta', builtin: false }]));
 	mem.set(SRC_PREFIX + 'deck-a', JSON.stringify(deckA));
@@ -415,10 +422,7 @@ describe('the guard: a save before the shelf has the deck (storage desk must-fix
 		expect(await text(deckPath('deck-a'))).toBe(deckA);
 		await decksReady();
 		expect(deckLoaded('deck-a')).toBe(true);
-		expect(loadSource('deck-a')).toBe(deckA);
-		expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
-		await deckVaultSettled();
-		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+		await savesOnTopOfDeckA();
 	});
 	it('the boot deck is loaded from its cache before the vault is read', async () => {
 		seedLegacy();
@@ -1142,10 +1146,7 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(await text(deckPath('deck-a'))).toBe(deckA);
 		reload();
 		await decksReady();
-		expect(loadSource('deck-a')).toBe(deckA);
-		expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
-		await deckVaultSettled();
-		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+		await savesOnTopOfDeckA();
 	});
 	it('a restore that stops partway on a damaged update loses no line: the deck is written whole from this copy', async () => {
 		const { dv, realRestore } = await stagedWithDamagedUpdate();
