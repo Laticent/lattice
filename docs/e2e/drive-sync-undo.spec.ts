@@ -31,6 +31,8 @@ function pausedSteps(page: Page) {
 		return true;
 	};
 }
+const deckMdOnDrive = (drive: ReturnType<typeof fakeDrive>) =>
+	new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
 const trashed = async (page: Page) => (await vaultRecords(page)).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
 
 /** A saves a version, deletes the deck and holds its Undo; B, which has the deck, deletes it too; A's pull takes its files
@@ -96,8 +98,7 @@ test.describe('an Undo while another device deletes the same deck @crosswidth @w
 		await a.keyboard.press('Escape');
 
 		await type(a, '\n- after the Undo');
-		const md = () => new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
-		await expect.poll(md, CADENCE).toContain('- after the Undo');
+		await expect.poll(() => deckMdOnDrive(drive), CADENCE).toContain('- after the Undo');
 		expect(drive.transportErrors).toEqual([]);
 	});
 
@@ -120,7 +121,6 @@ test.describe('an Undo while another device deletes the same deck @crosswidth @w
 		await expectNotice(a, '“Synced deck” is back as a new copy.', CADENCE);
 		await expect.poll(() => deckText(a), CADENCE).toContain('- first line');
 		await type(a, '\n- after the Undo');
-		const md = () => new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
-		await expect.poll(md, CADENCE).toContain('- after the Undo');
+		await expect.poll(() => deckMdOnDrive(drive), CADENCE).toContain('- after the Undo');
 	});
 });

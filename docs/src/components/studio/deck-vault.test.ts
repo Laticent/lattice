@@ -1095,6 +1095,26 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(await exists(deckPath('deck-a'))).toBe(false);
 		return { before, dv };
 	}
+	/** deck-a with an edit promoted to an update file, staged for delete, removed by sync; the update file's bytes are
+	 *  damaged, so its restore is refused after deck.md and the base came back. The caller puts `realRestore` back. */
+	async function stagedWithDamagedUpdate() {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		expect(saveSource('deck-a', `${deckA}- upd\n`)).toBe(true);
+		await deckVaultSettled();
+		const dv = (await shelfEngine()) as DeckVault;
+		await dv.promoteAll(); // the edit becomes an update file, as a save does after 4 s
+		expect((await vault.list('.lattice/decks/deck-a', { recursive: true })).some((e) => e.path.includes('/updates/'))).toBe(true);
+		stageDeckDelete('deck-a');
+		await dv.syncHooks().remove('deck-a');
+		const realRestore = vault.restore.bind(vault);
+		vault.restore = (async (p: string) => {
+			if (p.includes('/updates/')) throw Object.assign(new Error('vault: the bytes are missing'), { code: 'damaged' });
+			return realRestore(p);
+		}) as never;
+		return { dv, realRestore };
+	}
 	it('brings the deck back from the Trash with its history, even when a save follows at once', async () => {
 		const { before, dv } = await staged();
 		expect(restoreDeckDelete('deck-a')).toBe(true);
@@ -1128,22 +1148,7 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
 	});
 	it('a restore that stops partway on a damaged update loses no line: the deck is written whole from this copy', async () => {
-		seedLegacy();
-		await moveDecksIntoVault({ pack: pack('x') });
-		await decksReady();
-		expect(saveSource('deck-a', `${deckA}- upd\n`)).toBe(true);
-		await deckVaultSettled();
-		const dv = (await shelfEngine()) as DeckVault;
-		await dv.promoteAll(); // the edit becomes an update file, as a save does after 4 s
-		expect((await vault.list('.lattice/decks/deck-a', { recursive: true })).some((e) => e.path.includes('/updates/'))).toBe(true);
-		stageDeckDelete('deck-a');
-		await dv.syncHooks().remove('deck-a');
-		// The update file's bytes are damaged: its restore is refused after deck.md and the base came back.
-		const realRestore = vault.restore.bind(vault);
-		vault.restore = (async (p: string) => {
-			if (p.includes('/updates/')) throw Object.assign(new Error('vault: the bytes are missing'), { code: 'damaged' });
-			return realRestore(p);
-		}) as never;
+		const { dv, realRestore } = await stagedWithDamagedUpdate();
 		// What other tabs hear: deck.md must never read as removed while the deck is listed (the checker's R3).
 		const removed: string[] = [];
 		const stop = vault.watch((changes) => {
@@ -1166,22 +1171,9 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- upd\n- typed\n`);
 	});
 	it('a line only this browser holds survives a restore that stopped partway (the checker\'s R4)', async () => {
-		seedLegacy();
-		await moveDecksIntoVault({ pack: pack('x') });
-		await decksReady();
-		expect(saveSource('deck-a', `${deckA}- upd\n`)).toBe(true);
-		await deckVaultSettled();
-		const dv = (await shelfEngine()) as DeckVault;
-		await dv.promoteAll();
-		stageDeckDelete('deck-a');
-		await dv.syncHooks().remove('deck-a');
+		const { realRestore } = await stagedWithDamagedUpdate();
 		// This browser's copy is ahead of the deck.md that comes back: its last save never reached the vault.
 		(shelfInternals.shelf.get('deck-a') as { text: string }).text = `${deckA}- upd\n- extra\n`;
-		const realRestore = vault.restore.bind(vault);
-		vault.restore = (async (p: string) => {
-			if (p.includes('/updates/')) throw Object.assign(new Error('vault: the bytes are missing'), { code: 'damaged' });
-			return realRestore(p);
-		}) as never;
 		try {
 			expect(restoreDeckDelete('deck-a')).toBe(true);
 			await deckVaultSettled();
