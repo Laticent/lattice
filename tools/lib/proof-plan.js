@@ -10,6 +10,8 @@
  */
 
 const { spawnSync } = require('node:child_process');
+// One forward scan; an unclosed `<!--` hides the rest, as GitHub renders a PR body.
+const { withoutComments } = require('../../lib/export/marp-bundle-html');
 
 /**
  * PRs opened before this rule carry no plan: their cards get a warning, not a refusal. Every PR opened
@@ -62,23 +64,6 @@ function cells(line) {
   }
   if (cell.trim()) out.push(cell.trim());
   return out;
-}
-
-/**
- * The text with every HTML comment cut, scanning left to right: an unclosed `<!--` hides the rest of
- * the body, as it does on GitHub, so no plan can hide in a comment.
- */
-function withoutComments(text) {
-  let out = '';
-  let at = 0;
-  for (;;) {
-    const open = text.indexOf('<!--', at);
-    if (open < 0) return out + text.slice(at);
-    out += text.slice(at, open);
-    const close = text.indexOf('-->', open + 4);
-    if (close < 0) return out;
-    at = close + 3;
-  }
 }
 
 /** The body as GitHub shows it: HTML comments and fenced code blocks hold no plan. */
