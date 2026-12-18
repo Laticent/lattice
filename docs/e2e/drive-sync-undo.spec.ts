@@ -60,12 +60,17 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	await closeLibrary(b);
 	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
 
-	// A deletes, and holds the Undo: from here A's time stands still.
+	// A's time stands still from just before its delete to its Undo. Paused BEFORE the delete, a few seconds ahead so the
+	// target is never in the past however slow the runner, and the delete's purge timer counts from the frozen time.
+	await a.clock.pauseAt((await a.evaluate(() => Date.now())) + 3_000);
+	const step = pausedSteps(a);
 	await deckSwitcher(a).click();
 	await a.locator('button[aria-label="Delete Synced deck"]').dispatchEvent('click');
 	await expectNotice(a, /^Deleted “Synced deck”/);
 	if (await a.getByRole('menu').count()) await a.keyboard.press('Escape');
-	await a.clock.pauseAt((await a.evaluate(() => Date.now())) + 50);
+	// The delete moves A to the next deck partly on timers and frames, which the paused clock holds: let that switch
+	// finish (the editor shows another deck), as it does within moments for a person, before anything else happens.
+	expect(await step(async () => !((await deckText(a)) ?? '- first line').includes('- first line'))).toBe(true);
 
 	// B deletes the same deck; its Undo window ends in real time and its tombstone reaches Drive.
 	await deckSwitcher(b).click();
@@ -75,7 +80,6 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	await expect.poll(() => live(`.lattice/deleted/${ID}.json`), CADENCE).toBe(true);
 
 	// A pulls (focus polls at once), its paused time stepped on until its vault holds the deck in the Trash.
-	const step = pausedSteps(a);
 	await a.evaluate(() => window.dispatchEvent(new Event('focus')));
 	expect(await step(async () => (await trashed(a)).includes(DECK_MD)), 'A pulled B’s delete while its Undo was open').toBe(true);
 	return { a, b, drive, live, step };
