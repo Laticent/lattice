@@ -2436,3 +2436,20 @@ never turn "passed in headless" into "works on iOS."
   (Marionette console capture, #4194). Firefox 159-161 and an ESR without that change still can, about one write in
   three with the `<head>` kept clear; Playwright's Firefox is 159, so `console-quiet.spec.ts` lets that one line through.
 - **Removable when** — every Firefox the Studio supports, Playwright's included, is 162 or later.
+
+## A docked panel shrinks, or a divider drag freezes, after a pane's `collapsible` flag flips
+
+- **Symptom** — two ways. (1) Chat docked at 320px drops to 280px the moment the editor or preview becomes collapsible
+  or stops being so. (2) Mid-drag, a pane that just opened from the rail stops following the pointer and sticks at its
+  minimum (300px in the Studio).
+- **Cause** — `react-resizable-panels` 4.12 re-registers a panel, and with it the whole group, whenever a panel's
+  `collapsible` prop changes. The group then re-lays itself out from its stored layout, which can be stale, so a pane
+  that the dock had shrunk jumps back. Re-registering during a drag also loses the library's drag state.
+- **Fix** — flip the flag only through `setCollapsible` in `docs/src/components/ui/use-resizable-split.ts`. It reads
+  `groupRef.getLayout()` first, flips under `flushSync`, and puts the layout back if the group moved it. A flip that
+  falls during a drag waits for the drag's end (`closeAfterDragRef`, flushed on the layout change, on `pointercancel`
+  and on the next `pointerdown`). Guards: `docs/e2e/divider-never-collapses.spec.ts` (the rail drag and the cancelled
+  touch rail drag) and `docs/e2e/studio-dock-sizing.spec.ts`.
+- **Triggered by** — any new code that toggles `collapsible` on a `ResizablePanel`, or a library upgrade.
+- **Removable when** — the library keeps a panel registered across a `collapsible` change; re-test both specs on the
+  upgrade.
