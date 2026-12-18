@@ -1,6 +1,7 @@
 
 import json, re, sys, os
 from html.parser import HTMLParser
+from urllib.parse import urlsplit
 pages = json.load(open('/workspace/audit/data/pages.json'))
 DIST = '/workspace/lattice/docs/dist'
 class P(HTMLParser):
@@ -18,6 +19,10 @@ class P(HTMLParser):
     def handle_data(s, d):
         if s.cur: s.cur[1] += d
         if s.inbtn: s.btxt += d
+def is_github(href):
+    # Match the parsed host, not a substring of the whole URL.
+    host = urlsplit(href).hostname or ''
+    return host == 'github.com' or host.endswith('.github.com')
 fam = {}
 for p in pages:
     if p['redirect'] or p['family'] in ('internal', 'home', 'app'): continue
@@ -28,7 +33,7 @@ for p in pages:
     d['n'] += 1
     st = [l for l in ps.links if re.search(r'(^|/)studio/', l[0])]
     pg = [l for l in ps.links if re.search(r'(^|/)playground/', l[0]) and 'playground/v/' not in l[0]]
-    gh = [l for l in ps.links if 'github.com' in l[0]]
+    gh = [l for l in ps.links if is_github(l[0])]
     d['studio'] += len(st); d['playground'] += len(pg); d['github'] += len(gh)
     d['pagesStudio'] += 1 if st else 0; d['pagesPlayground'] += 1 if pg else 0; d['pagesGithub'] += 1 if gh else 0
     for l in st + pg:
