@@ -1147,3 +1147,21 @@ the code, a late success beats `full` and takes the hint down (`fsChanged`); no 
 It fails with the unbounded waits, and passes 30/30 with them bounded (5 repeats, 4 workers, under load, alongside the
 declined-press cells). Whether this is what hung on the iPad is UNVERIFIED until the iOS Simulator suite runs on
 this change, and a real iPad stays UNVERIFIED after that.
+
+### 15.6 The tap lands on a layer of its own (2026-12-18)
+
+iOS Simulator run 50370335681 got past §15.5: both full-screen requests were rejected at once, the console's ask
+arrived, and the hint went up. The probe then tapped with the hint still up, with the click listener and
+`cursor:pointer` on the root. The touch ended after 388 ms, and no click followed. That run cannot say whether iOS
+read the 388 ms hold as a long press or did not count the root as clickable. iOS is known not to count a
+document-level listener when it decides whether a tap sends a click.
+
+So the hint now puts a transparent layer over the whole Stage (`div[data-stage-tap]`, under the hint pill), with its
+own click listener and `cursor:pointer`, and takes it away with the hint. While it is up, a click anywhere on the Stage
+is the full-screen request; swipes, keys, wheel and double-click still reach their window listeners, and the rail is
+covered for those 20 s. The probe also polls for the console's notice instead of reading it once after a fixed wait;
+in that run the single read found nothing, so the probe pressed again and its first tap came about 17 s into the
+hint's 20 s. Proof: the declined-press cells check that the tap layer exists and reads `cursor:pointer` with the
+pointer idle; with the root listener instead they fail ("no tap layer"). They pass 30/30 at 5 repeats, 4 workers,
+under load. Whether a tap on the layer sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on
+this change, and on a real iPad after that.

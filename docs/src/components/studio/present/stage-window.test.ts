@@ -146,9 +146,11 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).toContain('data-stage-ask');
 		// The request rides the CLICK, on the root (iPadOS gives touchend no activation, run 50331446485), and the root reads
 		// as clickable while the hint is up; the hint never stays: full screen or 20 s removes it.
-		expect(doc).toContain('root.addEventListener("click",go,true)');
-		expect(doc).toContain('root.style.cursor="pointer"');
-		// The idle rule that hides the pointer skips the asking root, or `cursor:none!important` would win over it.
+		// A tap layer, not the root: iOS sends a tap's click only over an element it reads as clickable (§15.6).
+		expect(doc).toContain('pad.addEventListener("click",go)');
+		expect(doc).toContain('cursor:pointer');
+		expect(doc).not.toContain('root.addEventListener("click",go,true)');
+		// The idle rule that hides the pointer skips the asking Stage's tap layer, or `cursor:none!important` would win over it.
 		expect(doc).toContain('root.setAttribute("data-stage-asking","")');
 		// Each property is saved and restored alone: a WebKit without unprefixed `userSelect` would otherwise get "undefined".
 		expect(doc).toContain('root.style.webkitUserSelect=ask.w;root.style.userSelect=ask.u');

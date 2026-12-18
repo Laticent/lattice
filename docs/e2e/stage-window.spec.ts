@@ -308,11 +308,12 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await expect(ask).toHaveText('Tap or click to fill the screen');
 	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
 	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
-	// The asking root reads as clickable even once the pointer has gone idle: iOS sends a tap's click only over something
+	// The tap layer reads as clickable even once the pointer has gone idle: iOS sends a tap's click only over something
 	// clickable, and the idle rule's `cursor:none!important` would otherwise win. FALSIFIABLE: without the exemption, `none`.
 	expect(await stage.evaluate(() => {
 		document.documentElement.classList.add('latt-idle');
-		return getComputedStyle(document.documentElement).cursor;
+		const pad = document.querySelector('[data-stage-tap]');
+		return pad ? getComputedStyle(pad).cursor : 'no tap layer';
 	})).toBe('pointer');
 	// A second press while the hint is up keeps it up and beats `ask` again, so the console repeats its notice.
 	// FALSIFIABLE: a Stage that ignores a press while it is already asking sends nothing, and this count stays 0.

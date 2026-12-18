@@ -1731,15 +1731,20 @@ async function runPresentFillStageProbe(id) {
 		await switchTo(consoleHandle);
 		r.button = await call('latticeFillButton(30000)');
 		// Pressed until the console shows it took: its notice (the hint path) or aria-pressed (filled). The console waits up
-		// to 2.5 s for the Stage's answer before its notice, so each check allows 3.5 s.
+		// to 2.5 s for the Stage's answer before its notice, so each check polls 15 times, 250 ms apart (longer on a slow simulator).
 		// What the console showed when the press took is kept at once: run 49173675993 saw it take, and then the simulator
 		// stopped answering (a screenshot timed out, WebDriver dropped) before anything was recorded.
 		const fillPress = await press('Fill Stage', async () => {
-			await sleep(3500);
-			const n = await call('latticeFillNotice()');
-			const b = await call('latticeFillButton(1000)');
-			r.fillTook = { notice: n.text, pressed: b.pressed };
-			return /Tap or click the Stage/.test(n.text) || b.pressed;
+			// POLLED, not one read after a fixed wait: the console's notice can be gone again by then (run 50370335681 read
+			// none after 3.5 s, pressed again, and spent the hint's 20 s before its first tap).
+			for (let waited = 0; waited <= 3500; waited += 250) {
+				const n = await call('latticeFillNotice()');
+				const b = await call('latticeFillButton(1000)');
+				r.fillTook = { notice: n.text, pressed: b.pressed };
+				if (/Tap or click the Stage/.test(n.text) || b.pressed) return true;
+				await sleep(250);
+			}
+			return false;
 		});
 		console.log(`${LABEL}: when Fill Stage took, the console showed ${JSON.stringify(r.fillTook)}`);
 		r.notice = { text: r.fillTook?.notice || '' };
