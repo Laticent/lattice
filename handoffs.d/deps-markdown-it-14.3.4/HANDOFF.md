@@ -9,7 +9,7 @@ tags: []
 line: markdown-it-14-3-4
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T23:10:02Z
+updated: 2026-12-18T23:21:14Z
 budget: 1 agent run (Opus)
 goal: markdown-it 14.3.4 everywhere, its parse changes ported
 waits_on: none
@@ -17,19 +17,19 @@ unblocks: Dependabot PR 4346
 ---
 
 ## Where it stands
-cd8c10ee ports all four 14.3.4 changes; 1ddcff90 applies the checker's fixes (segmentsOf now linear, live-author-html.js html_re copy, small-budget splice fuzz, wording). npm test green; repeat-green 9 concurrent runs. Draft PR 4353. Left: bundle allowance, docs-build, card.
+Ported and reviewed (cd8c10ee, 1ddcff90); eager growth declared (8ba64ea7, +459 B studio and playground). Docs build still fails on two non-eager ceilings: getting-started engineJsGz 128 B over, studio lintCoreGz 163 B over. Asked the owner (decision card on PR 4353, ask sent to the command center).
 
 ## Open questions
-- Does the owner's "export changes STOP for my sign-off" apply? Exported bytes change only for edge inputs (U+00A0 in a tag, tables past 100k autocompleted cells, references past the budget); the corpus renders identically.
+- Raise the two ceilings (recommended), find the bytes elsewhere, or stay on 14.3.3.
 
 ## Next steps, in order
-1. **P1 · Declare the bundle growth**
-   - why: docs-build fails on studio and playground eagerJsGz
-   - where: docs/route-budget.d/4353-markdown-it-14-3-4.md
-   - done when: CI docs-build is green
-   - evidence: measure-route-base.sh numbers
+1. **P1 · Act on the owner's ceiling answer**
+   - why: docs-build is red until the ceilings fit
+   - where: a raise PR naming PR 4353, or byte cuts
+   - done when: CI docs-build is green on PR 4353
+   - evidence: route-check numbers
    - verify: the CI check
-2. **P2 · Card flow, then tell the deps desk**
+2. **P2 · Ready the PR, card flow, tell the deps desk**
    - why: PR 4346 needs a fresh head after merge
    - where: PR 4353
    - done when: card posted, desk told
