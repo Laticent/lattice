@@ -684,14 +684,13 @@ where it had one.
 | waits on an owner decision | 13 | kept; 4140-p1 is a live defect: `npx lefthook validate` fails on `pre-push-disabled` |
 | kept | 88 | still open and correctly described; three `where` paths updated (2357-p2, 2456-p3 mermaid, 2533-p3) |
 
-**Two leftovers are now tracked:**
+**Two leftovers now have notes:**
 
 - `3523-p1-ios-whole-run-recorders`: #3523 closed on 12-12 and handed its whole-run recorders to a fresh PR after
   1.0, for the 📱 devices desk. Nothing held that brief. `3304-p2` now points at the new note.
-- The #4108 typed bare-stop question: #4108 merged with one question open, whether a typed stop that names no PR
-  counts only in a merge context. Its session is archived. The question went to the owner again through the
-  command center on 2026-12-18, with #4211 and #4237 as new context. The owner answered (below), and #4294 builds
-  the answer, so it needs no note.
+- `4108-p2-typed-bare-stop-merge-context`: #4108 merged with one question open, whether a typed stop that names no
+  PR counts only in a merge context. Its session is archived. The question went to the owner again through the
+  command center on 2026-12-18, with #4211 and #4237 as new context.
 
 **Stale facts the checkers found in kept notes:** 2343-p3's capacity numbers (the ceilings are now 6, 2, 3 and 6),
 2361-p2's spender count (10, not 9), 2361-p3's `status: proposed` count (150, not 148), and 2385-p2's group syntax
@@ -714,8 +713,8 @@ both fields, 16 miss the swimlane). No issue carries `go:dispatch`, so the desk 
 
 **Owner answers (2026-12-18, via the command center):**
 
-- Event `a062120f-1c6d-4772-9296-4818dddedd8b`, "A: merge context + reader (Recommended)": the bare-stop rule for
-  #4108's open question. #4294 builds it.
+- Event `a062120f-1c6d-4772-9296-4818dddedd8b`, "A: merge context + reader (Recommended)": the bare-stop rule in
+  `4108-p2`. A build session owns it.
 - Event `4a2645c7-130f-4c92-8a75-c38e3754c51a`, yes to all four board actions:
   - #4264 and #4273 now carry `priority:medium`. The desk applied both.
   - The `model:opus` label: auto mode refused the delete in the desk's session. The command center put the
