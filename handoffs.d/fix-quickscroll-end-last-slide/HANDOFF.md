@@ -11,11 +11,11 @@ tags:
   - claim:quick-scroll-editor-end
   - desk:jank
   - origin:desk-jank
-line: fix-quickscroll-end-last-slide
+line: quickscroll-editor-end
 state: working
-updated: 2026-12-18T05:21:02Z
+updated: 2026-12-18T05:22:57Z
 budget: 0 agent runs (Opus)
-goal: QuickScroll Jump to bottom lands the top of the last slide at the pane top in Source and Compose, guarded by e2e and unit tests
+goal: Jump to bottom lands on the last slide top, Source and Compose
 waits_on: none
 unblocks: none
 ---
