@@ -110,7 +110,7 @@ export type GovernanceStats = {
 	totalBytes: number;
 };
 
-/** One read of every category's stat line, for the Privacy & Data tab on open. */
+/** One read of every category's stat line, for Settings › Storage and backup on open. */
 export async function loadGovernanceStats(): Promise<GovernanceStats> {
 	// The Decks row counts checkpoints from the IndexedDB cache, so it must be filled first.
 	// A failed read leaves the stats approximate (the decks this page opened), as they were before a
@@ -176,14 +176,24 @@ export async function clearDecksAndTheirPhotos(): Promise<void> {
 	} catch {
 		/* the shelf could not be read: the decks are cleared, and the Library row will still list the photos */
 	}
+	// A clear frees storage, so the deleted decks do not wait out their 7 days in the vault's Trash.
+	await (await import('./media-vault')).emptyVaultTrash();
 }
 
 export async function clearLibraryAssets(): Promise<void> {
-	const all = await listAssets();
-	await Promise.all(all.map((a: { id: string }) => deleteAsset(a.id)));
-	// A save that died between its file and its row leaves a file no row names (media-store `saveMedia`). Clearing
-	// the Library means every photo, so the media folders are emptied too, not only the files rows name.
-	await (await import('./media-vault')).clearMediaFolders();
+	const mv = await import('./media-vault');
+	try {
+		const all = await listAssets();
+		await Promise.all(all.map((a: { id: string }) => deleteAsset(a.id)));
+		// A save that died between its file and its row leaves a file no row names (media-store `saveMedia`). Clearing
+		// the Library means every photo, so the media folders are emptied too, not only the files rows name.
+		await mv.clearMediaFolders();
+		(await import('./library-staged-delete')).clearStagedShelf(); // nothing left for an Undo to bring back
+		(await import('./library-drafts')).clearDrafts(); // no record left to hold an unsaved draft
+	} finally {
+		// A clear frees storage, so what it deleted does not wait out 7 days in the vault's Trash, even when one delete failed.
+		await mv.emptyVaultTrash();
+	}
 }
 
 export async function clearDownloadedModels(): Promise<void> {
@@ -206,7 +216,8 @@ export type ClearEverythingResult = { succeeded: string[]; failed: string[] };
 
 /**
  * Delete everything Privacy & Data manages in one go — decks, Library, the
- * OpenRouter connection, downloaded models, the site cache, and narration audio. Preferences
+ * OpenRouter connection, downloaded models, the site cache, narration audio, and
+ * ⌘K's saved deck index. Preferences
  * (language, handle style, validation toggles, onboarding flag…) are left as-is.
  *
  * Decks clear synchronously and unconditionally first — that step never fails
@@ -271,8 +282,14 @@ export async function clearEverything(): Promise<ClearEverythingResult> {
 		// The move's backup holds a copy of every deck and photo: clearing everything has to reach it.
 		['backup', () => import('./media-vault-move').then((m) => m.deletePreMoveBackup())],
 		['retired', clearRetiredDrawingBoardData],
+		// ⌘K's deck index holds every word and title of every deck (lib/deck-search-client.ts).
+		['search', () => import('@/lib/deck-search-client').then((m) => m.clearDeckSearchIndex())],
 	];
 	const results = await Promise.allSettled(tasks.map(([, fn]) => fn()));
+	// Then the vault's Trash, as its own step once every clear above has settled: "everything" leaves no week of deleted
+	// decks and photos behind, and a failure here is reported, never hidden behind a library error.
+	tasks.push(['trash', () => import('./media-vault').then((m) => m.emptyVaultTrash())]);
+	results.push(...(await Promise.allSettled([tasks[tasks.length - 1][1]()])));
 	// Decks are cleared synchronously except their checkpoints and chats, which live in IndexedDB.
 	const decksCleared = (await lastCheckpointClear()) && (await lastChatClear()) && (await historiesCleared);
 	const succeeded = decksCleared ? ['decks'] : [];

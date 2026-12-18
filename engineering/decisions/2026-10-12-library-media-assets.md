@@ -126,7 +126,26 @@ opens the native picker with Photo Library, Take Photo or Video, and Choose File
 shows its file dialog and a drag-and-drop onto the Library accepts the same types
 (`library-drop.test.ts` is the existing harness).
 
-- **Photos are re-encoded on import.** JPEG and HEIC always go through a canvas: capped to a
+- **One picture policy (amended 2026-12-13, the owner's ruling of 2026-12-12, #3581). This supersedes the next
+  paragraph's 0.88 and its GIF sentence; that paragraph is kept as the history.** A JPEG that arrives without a
+  person's choice of format (a web import, the chat's intake, which call `importImage` with no format) or with the
+  dialog's JPEG choice is written at the source's own quality (lastra `jpegQuality`, read from its quantization
+  table), never above 90 (`JPEG_QUALITY_CAP`). At its own size, an UPRIGHT photo keeps its cleaned original instead
+  when that is smaller, so a photo is never made bigger; a turned one takes the re-encode, which bakes the turn in.
+  The cleaner keeps only the turn, so a phone's GPS goes either way. HEIC and AVIF have no readable JPEG quality and are
+  written at 90. "Keep original" still keeps the file as it is. **GIF is refused** (`gifRefusal`), before it decodes;
+  a GIF already in a Library or a backup is kept (restore does not call the importer). **The quality is measured, not
+  trusted** (`encodeAtMostQuality`): Safari encodes through ImageIO, whose 0 to 1 setting is not the libjpeg scale, and
+  an iPad simulator (iPadOS Safari 26.5) wrote tables that read q96 for 0.9 (harness run 49165753972 on #4153). The
+  importer reads each JPEG it writes back with `jpegQuality` and, only when it reads high, searches the setting down to
+  the highest that reads at or under the target; the same simulator then stored a q98 import at exactly q90. Chromium
+  and Firefox read back exact (q1 to q100) and encode once. The probe is `docs/scripts/ios-safari/import-quality-probe.js`
+  (`PROBE=import-quality`, run on the warm macOS harness). **PNG is not offered for camera photos** (the owner, iPhone,
+  2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG): when every picked file is a JPEG by its bytes or a HEIC by the browser's type or its name (`pngGainsNothing`; no
+  byte sniff reads HEIC),
+  the dialog shows PNG disabled, with "No sharper than the original" and the measured cost, the way it shows WebP in a
+  browser that cannot write it. A PNG, AVIF or WebP in the batch keeps PNG on offer: those can be see-through.
+- **Photos are re-encoded on import (before 2026-12-13).** JPEG and HEIC always go through a canvas: capped to a
   2560 px long edge, written as JPEG at quality 0.88, record marked `original: false`. The
   re-encode is what removes the phone's GPS and EXIF from the stored bytes, and it bakes the EXIF
   rotation into the pixels so a portrait photo is not stored sideways. A 12-megapixel phone photo
@@ -174,9 +193,9 @@ the import's own encoder (`media-import.ts` `measureFormats`, a sample of up to 
 | Choice | Stores | Cost |
 |---|---|---|
 | Keep original (default since 2026-11-13) | the file's pixels and type, metadata cut (`media-scrub.ts`), no resize; HEIC and AVIF become JPEG | largest |
-| JPEG (the default until 2026-11-13) | lossy q0.88, long edge at most 2560 px, transparency painted white | |
-| WebP | lossy q0.82, same cap, transparency kept; hidden where the browser cannot write WebP | about two thirds of JPEG |
-| PNG | lossless, same cap; a PNG already under the cap is kept as it is | several times JPEG for a photograph |
+| JPEG (the default until 2026-11-13) | lossy at the source's own quality, at most 90 (q0.88 before 2026-12-13); a JPEG at its own size keeps its cleaned original when smaller; long edge at most 2560 px, transparency painted white | |
+| WebP | lossy q0.82, same cap, transparency kept; shown disabled ("Not in this browser") where the browser cannot write WebP | about two thirds of JPEG |
+| PNG | lossless, same cap; a PNG already under the cap is kept as it is; shown disabled ("No gain for photos") when every picked file is a camera photo (2026-12-14) | several times JPEG for a photograph |
 
 PNG is offered but not recommended for photographs: on a photo-like test image PNG was 5.1 MB at 1920 px and 8.3 MB at 2560 px
 against 0.9 and 1.3 MB for JPEG (synthetic proxy, `python3` + PIL; no real photos were reachable). The last choice is remembered.

@@ -133,7 +133,7 @@ describe('a failed request says why, instead of an empty reply', () => {
 		expect(isToolRefusal('OpenAI error 400: {"error":{"message":"Function tools with reasoning_effort are not supported for gpt-6.1-terra in /v1/chat/completions."}}')).toBe(true);
 		expect(isToolRefusal('OpenRouter error 401: User not found')).toBe(false);
 		expect(isToolRefusal('OpenRouter error 404: No endpoints found for some/retired-model.')).toBe(false);
-		expect(describeModelError('OpenRouter error 401: User not found')).toMatch(/reconnect in Workspace/);
+		expect(describeModelError('OpenRouter error 401: User not found')).toMatch(/reconnect in Settings › OpenRouter/);
 		// Billing under other statuses: Anthropic 400, OpenAI 429. The key works; never "rejected" or "pick another model".
 		expect(describeModelError('Anthropic error 400: {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}')).toMatch(/Anthropic account is out of credits or quota — add billing in Anthropic's settings/);
 		expect(describeModelError('OpenAI error 429: {"error":{"message":"You exceeded your current quota, please check your plan and billing details.","code":"insufficient_quota"}}')).toMatch(/OpenAI account is out of credits or quota/);

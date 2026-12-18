@@ -98,7 +98,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: undo surviv
 	// Two Studio paints and an IndexedDB round trip: more than the 60 s default on a loaded runner.
 	test.describe.configure({ timeout: 120_000 });
 
-	test('edit, reload, ⌘Z: the edit before the reload is undone', async ({ page }) => {
+	test('edit, reload, ⌘Z: the edit before the reload is undone @journey-3', async ({ page }) => {
 		const after = await editAndStore(page, ' MARK');
 		await reload(page);
 		await expect.poll(() => editorDoc(page)).toBe(after);
@@ -107,7 +107,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: undo surviv
 		await expect(announced(page)).toHaveText(/^Undid: Typing/);
 	});
 
-	test('a page killed between the source write and the history write: one "Unsaved changes" step', async ({ page }) => {
+	test('a page killed between the source write and the history write: one "Unsaved changes" step @journey-5', async ({ page }) => {
 		const first = await editAndStore(page, ' ONE');
 		// From here Filo's IndexedDB writes fail, as if the tab died before they ran: the Studio's
 		// synchronous source write still lands, Filo's does not (including the pagehide flush).

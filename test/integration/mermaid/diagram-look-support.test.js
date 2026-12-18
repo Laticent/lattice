@@ -157,14 +157,19 @@ describe('which families honor look: handDrawn', { skip: skipWithoutChrome(CHROM
 // reaches C4 only through `c4Colors` (init-directive.js) and the relationship labels need the CSS
 // re-center in mermaid.styles.css. Both lean on Mermaid internals; this arm fails the day either
 // moves (red-team and inversion review of #3051).
+// `c4Colors` sends TOKENS (`var(--cat-N-pale)`), not the resolved hex, so a box keeps following the
+// slide's scheme under the player's dark toggle (#4083, engineering/decisions/2026-12-12-a11y-dark-side.md).
+// The hex in PALETTE only gates which keys go out; the box must carry the token.
 describe('C4 keeps the deck palette and still needs the label re-center', { skip: skipWithoutChrome(CHROME) }, () => {
   const C4 = 'C4Context\n  Person(u, "User")\n  System(s, "Ledger")\n  Rel(u, s, "reads")';
   const PALETTE = { fontSize: '14px', fillType0: '#ABCDEF', fillType1: '#FEDCBA', primaryBorderColor: '#123456' };
   test('a C4 box carries the palette fill, not Mermaid\'s stock navy', () => {
     const [r] = render(false, [C4], PALETTE);
     assert.ok(r.ok, 'the C4 fixture renders');
-    assert.match(r.svg, /c4-person[\s\S]*?fill:#ABCDEF/i, 'the person box takes fillType0');
-    assert.match(r.svg, /c4-system[\s\S]*?fill:#FEDCBA/i, 'the system box takes fillType1');
+    // `(?:(?!c4-)…)` stops a match at the next C4 element, so another box's fill cannot satisfy it.
+    assert.match(r.svg, /c4-person"(?:(?!c4-)[\s\S])*?fill:var\(--cat-1-pale\)/, 'the person box takes fillType0\'s token');
+    assert.match(r.svg, /c4-system"(?:(?!c4-)[\s\S])*?fill:var\(--cat-2-pale\)/, 'the system box takes fillType1\'s token');
+    assert.doesNotMatch(r.svg, /#ABCDEF|#FEDCBA/i, 'no baked palette hex: a box frozen at one scheme breaks the dark toggle');
     assert.doesNotMatch(r.svg, /#08427B/i, 'no stock C4 navy survives');
   });
   test('Mermaid still places a relationship label past its line\'s midpoint (the CSS cancels that)', () => {

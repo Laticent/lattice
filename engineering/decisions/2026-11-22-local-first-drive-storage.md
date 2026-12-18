@@ -329,7 +329,8 @@ interface Vault {
   read(path: string): Promise<Blob>;              // a file-backed handle where the host allows
   write(path: string, data: Blob | string, meta?: Meta): Promise<Entry>;
   move(from: string, to: string): Promise<Entry>;
-  remove(path: string): Promise<void>;            // a tombstone, so sync can carry the delete
+  remove(path: string): Promise<void>;            // a tombstone, so sync can carry the delete; it holds the bytes 7 days
+  restore(path: string): Promise<Entry>;          // back from the Trash (added 2026-12-14)
   watch(fn: (changes: Change[]) => void): () => void;
 }
 ```
@@ -347,6 +348,11 @@ interface Vault {
 - **Quota and eviction.** OPFS shares the origin's quota and its eviction rules with IndexedDB. The Studio already
   calls `navigator.storage.persist()`. With sync on, eviction becomes a re-download. Without sync, the backup nudge
   stays.
+- **The Trash** (owner, 2026-12-14: "7 days"; built on the storage line, #3581). A delete keeps the file's bytes for 7
+  days, so it can be restored, then purges them, oldest first. Under quota pressure the oldest go first, before any
+  write fails. A restore after the delete reached Drive brings the file back on every device, as a deck edited after
+  another device deleted it does (§6.3). The Trash list is a later slice. Rules: `docs/src/lib/vault/README.md`
+  §The Trash.
 - **Where OPFS is refused** (measured in spike #3443). Linux WebKit refuses OPFS in an ephemeral context:
   `getDirectory()` throws `UnknownError`. In a persistent context, all three write paths pass (main-thread
   `createWritable`, worker `createSyncAccessHandle`, worker `createWritable`), as they do in Chromium and Firefox in
@@ -410,9 +416,16 @@ spends up to about 400. From those two ends:
 These are estimates from the design's rates, not measurements. Slice 0 measures what each call costs on a test
 project, and slice 6 counts the units an hour of editing spends.
 
+**Amended 2026-12-14 (S6c, the sync recovery point; the owner on #3581, comments 7686051132 and 7686093471: "my biggest
+fear is data loss and RPO", "no one should refresh to see the change between studio instances").** A used, visible tab
+polls every 10 s, not 60 s; idle (5 minutes) and hidden are unchanged. A hidden or closing tab sends its edits at once.
+Measured cost, one device for an hour on the fake Drive: 36,000 to 112,000 units (600 to 1,900 a minute), not the 150 to
+400 a minute below, so the per-project estimates below fall about 3 to 6 times (`docs/src/lib/drive-sync/README.md`
+§Measured).
+
 **Required in slice 6, so usage stays low before Google ever refuses** (the owner's ruling, 2026-11-22):
 
-- **Idle polling slows down.** The engine polls every 60 s only while the tab is visible and was used in the last
+- **Idle polling slows down.** The engine polls every 60 s (10 s since S6c, above) only while the tab is visible and was used in the last
   5 minutes. After that it polls every 5 minutes, and a hidden tab does not poll. Focus and a local write still
   trigger an immediate poll.
 - **Large media downloads on open.** On a second device, an image or video over 5 MB arrives as its metadata and a
@@ -497,7 +510,9 @@ Lattice/
   `pendingDs`. An update made against a base with new history (for example, `.lattice/` rebuilt from `deck.md`) sits
   pending without an error and without changing the text. When anything is left pending, the engine falls back to
   the three-way text merge, which recovered every edit in the spike.
-- **At most one update file per journal drain**, and no more than one a minute.
+- **At most one update file per journal drain**, and no more than one a minute. (Amended 2026-12-14, S6c: one per tab
+  per deck every 4 s, made 4 s after the oldest edit in it, so an edit is in Drive about 5 s after its save; compaction
+  absorbs the extra files. §6.3's amendment has the cost.)
 - **`seq` is assigned under a Web Lock**, so two tabs never write the same `<device-id>-<seq>`. A backup never includes
   the device id.
 - **`index.json` becomes per-device files** (§6.1).
@@ -560,6 +575,10 @@ yet." So there is no copy-verify-keep machinery.
    first, the sync merges as it would on any other day.
 
 The pre-paint deck list (localStorage) is rebuilt from the vault after the move, so the first paint does not slow down.
+
+**The Trash's undo** (2026-12-14) is the code revert alone: it adds a field to tombstones, not a schema change (the
+database stays at version 1, so no tab open on an older release breaks). Older code ignores `purgeAt`, and its sweeps
+free the Trash's bytes, which is the behavior from before the Trash.
 
 **Undo is a move-back, not a revert** (owner's answer on #3582, 2026-11-27). Slice 2 also ships the way back:
 `MEDIA_DIRECTION = 'rows'` makes the Studio put every moved photo back in its row at boot and save new ones there. So

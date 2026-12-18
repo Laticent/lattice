@@ -4,6 +4,8 @@
 // Positions are RENDERED slides in the full deck: the strip's affordances exist only on the full view, where a
 // strip's place is the deck's place.
 
+import type { StripSlide } from './index';
+
 export type StripActionId = 'new-after' | 'new-before' | 'duplicate' | 'move-before' | 'move-after' | 'hide' | 'delete';
 
 export interface StripMenuItem {
@@ -102,3 +104,6 @@ export function stripShortcutRows(mac: boolean): { keys: string[]; does: string 
 		{ keys: ['Shift+F10'], does: 'Open the slide menu' },
 	];
 }
+
+/** Two strip slides are the same slide: same unit, same part. */
+export const sameSlide = (a: StripSlide | null | undefined, b: StripSlide | null | undefined): boolean => !!a && !!b && a.unit === b.unit && a.part === b.part;

@@ -155,11 +155,11 @@ if (desktop) {
 	check(guestClosed, 'the guest\'s Present closed when the host\'s did');
 }
 
-// 5. Setup is shown, never opened.
-await host.locator('button[aria-label="Workspace settings"]').first().click();
+// 5. Settings is shown, never opened. ⌘, (Ctrl+,) opens it at every width; there is no header gear since 2026-12-12.
+await host.keyboard.press('ControlOrMeta+Comma');
 if (desktop) {
-	const setupLine = await until(guest, () => /in Setup/.test(document.body.innerText), null);
-	check(setupLine, 'the guest\'s Live panel says the host is in Setup');
+	const setupLine = await until(guest, () => /in Settings/.test(document.body.innerText), null);
+	check(setupLine, 'the guest\'s Live panel says the host is in Settings');
 }
 const guestWorkspace = await guest.evaluate(() => !!document.querySelector('[role="dialog"]'));
 check(!guestWorkspace, 'the guest\'s own workspace settings did not open');

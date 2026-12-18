@@ -160,7 +160,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.ok(doc.includes(String(THEME_CANON).trim()), 'THEME_CANON missing or altered');
 		assert.ok(doc.includes(String(COMPONENT_CANON).trim()), 'COMPONENT_CANON missing or altered');
 		// FINISH_SYSTEM is deliberately NOT shipped: it lives in mastro.ts, which
-		// imports fuse.js and react from the docs workspace, and loading that in a
+		// imports minisearch and react from the docs workspace, and loading that in a
 		// root-only `npm ci` broke the whole install. The kit must SAY so rather than
 		// leave a reader wondering why three of four canons are here.
 		assert.match(

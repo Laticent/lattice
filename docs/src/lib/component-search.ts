@@ -12,9 +12,9 @@
 //      author wants to SAY rather than the component's name ("who owns what",
 //      "where do users drop off"). See intent-search.ts for why this is a
 //      stemmer and not a 1 MB language model.
-//   3. FUZZY — Fuse, for the single-token misspelling the other two miss
+//   3. FUZZY — MiniSearch, for the misspelling the other two miss
 //      ("tabel", "radr").
-import Fuse from 'fuse.js';
+import MiniSearch from 'minisearch';
 import { buildIntentIndex, confidenceFor, type IntentIndex, scoreIntent } from './intent-search';
 
 export type CatalogItem = {
@@ -89,27 +89,57 @@ export function matchReason(hit: RankedHit, q: string): MatchReason | null {
 
 /** Both indexes an island needs, built once per mount and reused across keystrokes.
  *  Cheap enough to build eagerly: 61 short documents, a couple of milliseconds. */
-export type SearchIndex = { fuse: Fuse<CatalogItem>; intent: IntentIndex };
+export type SearchIndex = { fuzzy: FuzzyIndex; intent: IntentIndex };
 
 export function makeSearchIndex(items: CatalogItem[]): SearchIndex {
-	return { fuse: makeFuse(items), intent: buildIntentIndex(items) };
+	return { fuzzy: makeFuzzy(items), intent: buildIntentIndex(items) };
 }
 
-/** Build the Fuse index once per island mount; reused across keystrokes. */
-export function makeFuse(items: CatalogItem[]): Fuse<CatalogItem> {
-	return new Fuse(items, {
-		keys: [
-			{ name: 'name', weight: 0.55 },
-			{ name: 'tags', weight: 0.22 },
-			{ name: 'variants', weight: 0.13 },
-			{ name: 'familyLabel', weight: 0.05 },
-			{ name: 'description', weight: 0.05 },
-		],
-		threshold: 0.3,
-		ignoreLocation: true,
-		minMatchCharLength: 3,
-		includeScore: true,
+/** The spelling pass: MiniSearch over the catalog, the library the search bake-off picked
+ *  (engineering/decisions/2026-12-12-search-library-bakeoff.md). Every term must match (AND), so a hit
+ *  spells the whole query rather than one stray word. A term matches as a prefix, within one edit (two
+ *  from eight letters), or with one adjacent pair swapped: Levenshtein counts "tabel" -> "table" as two
+ *  edits, and a budget wide enough to forgive that also let "budget" find `bullet`. A swapped variant
+ *  still gets the prefix and edit budget, so this is a little looser than `isNameTypo` below, which decides. Terms under 3 letters are dropped, as Fuse's
+ *  `minMatchCharLength: 3` did. Ids are positions: an author's component may share a name. */
+export type FuzzyIndex = { search: (q: string) => CatalogItem[] };
+
+const swaps = (t: string): string[] => {
+	const out = [t];
+	for (let i = 0; i + 1 < t.length; i++) if (t[i] !== t[i + 1]) out.push(t.slice(0, i) + t[i + 1] + t[i] + t.slice(i + 2));
+	return out;
+};
+
+export function makeFuzzy(items: CatalogItem[]): FuzzyIndex {
+	const ms = new MiniSearch<{ id: number } & Record<string, string | number>>({
+		fields: ['name', 'tags', 'variants', 'familyLabel', 'description'],
+		searchOptions: {
+			boost: { name: 5.5, tags: 2.2, variants: 1.3, familyLabel: 0.5, description: 0.5 },
+			prefix: true,
+			fuzzy: (term: string) => (term.length >= 8 ? 2 : 1),
+		},
 	});
+	ms.addAll(
+		items.map((it, id) => ({
+			id,
+			name: it.name.replace(/-/g, ' '),
+			tags: it.tags.join(' '),
+			variants: (it.variants ?? []).join(' '),
+			familyLabel: it.familyLabel,
+			description: it.description,
+		})),
+	);
+	return {
+		search: (q) => {
+			const terms = q
+				.toLowerCase()
+				.split(/[^\p{L}\p{N}]+/u)
+				.filter((t) => t.length >= 3);
+			if (!terms.length) return [];
+			const query = { combineWith: 'AND' as const, queries: terms.map((t) => ({ combineWith: 'OR' as const, queries: swaps(t) })) };
+			return ms.search(query).map((r) => items[r.id as number]);
+		},
+	};
 }
 
 /** How a hit was found — surfaces use it to decide whether a match strength is
@@ -220,22 +250,14 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 	// returned `compare-code`. Space-separated misspelled names measured 74.6% against the
 	// pre-change 90.9%, and people type hyphenated names with spaces.
 	//
-	// The bar is set where Fuse's own score separates the two populations, measured rather
-	// than guessed: a misspelled NAME scores 0.33–0.44 (`cards gid` → cards-grid 0.437,
-	// and `compare tabel` → compare-table 0.357 when that was still the name — the
-	// rename to `table` puts those two 8 edits apart, so that exemplar no longer
-	// reproduces and is kept only as the measurement it was), while a described INTENT either returns
-	// nothing at all ("who owns what on the team") or scores past 0.9 ("a bulleted list" →
-	// list 0.972). 0.5 sits in the empty middle. One search, reused below — running Fuse
-	// twice per keystroke doubled the cost on the long-paste path.
-	// Only attempted for a query SHORT enough to be a name. No component name is longer than
-	// this, so a longer query cannot be a misspelling of one — and Fuse is the expensive pass
-	// on long input: running it unconditionally first put prose queries back to 43.8 ms from
-	// 4.0 ms, undoing the speedup the intent pass exists to provide.
+	// Every AND hit is a candidate: each query term matched within its edit budget, so a hit spells the whole
+	// query. (Under Fuse a score bar did this job; every hit under its 0.3 threshold already passed that bar.)
+	// One search, reused below: running it twice per keystroke doubled the cost on the long-paste path.
+	// Only attempted for a query SHORT enough to be a name. No component name is longer than this, so a longer
+	// query cannot be a misspelling of one, and the spelling pass is the expensive one on long input.
 	const NAME_LENGTH_CEILING = 40;
-	const STRONG_FUZZY = 0.5;
-	const fuzzyHits = q.length <= NAME_LENGTH_CEILING ? index.fuse.search(q) : null;
-	const strong = (fuzzyHits ?? []).filter((r) => (r.score ?? 1) <= STRONG_FUZZY);
+	const fuzzyHits = q.length <= NAME_LENGTH_CEILING ? index.fuzzy.search(q) : null;
+	const strong = fuzzyHits ?? [];
 	// ...but only a misspelled NAME wins outright (owner's iPhone, 2026-11-23). A confident fuzzy hit on any other
 	// field is a spelling neighbor, not a meaning: "science" found the name `scene`, "grade" found compare-code by a
 	// field that merely spells close to it, "data" found policy-recommendation. When the best fuzzy hit is not within
@@ -249,12 +271,12 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 		if (Math.abs(n.length - spaced.length) > 1) return false;
 		return slips(spaced, n) <= (spaced.length <= 5 ? 1 : 2);
 	};
-	if (strong.length && isNameTypo(strong[0].item.name)) return strong.map((r) => ({ item: r.item, via: 'fuzzy' as const, match: null }));
+	if (strong.length && isNameTypo(strong[0].name)) return strong.map((item) => ({ item, via: 'fuzzy' as const, match: null }));
 	if (strong.length && opts.intent !== false) {
 		const meaning = intentHits(items, index, q);
 		if (meaning.length) return meaning;
 	}
-	if (strong.length) return strong.map((r) => ({ item: r.item, via: 'fuzzy' as const, match: null }));
+	if (strong.length) return strong.map((item) => ({ item, via: 'fuzzy' as const, match: null }));
 
 	const intentPass = (): RankedHit[] => {
 		if (opts.intent === false) return [];
@@ -275,7 +297,7 @@ export function searchHits(items: CatalogItem[], index: SearchIndex, q: string, 
 		}
 		return out;
 	};
-	const fuzzyPass = (): RankedHit[] => (fuzzyHits ?? index.fuse.search(q)).map((r) => ({ item: r.item, via: 'fuzzy' as const, match: null }));
+	const fuzzyPass = (): RankedHit[] => (fuzzyHits ?? index.fuzzy.search(q)).map((item) => ({ item, via: 'fuzzy' as const, match: null }));
 
 	// Meaning first, spelling as the fallback, for every query. A lone word used to try spelling first so a misspelled
 	// name would win; that case is caught above now (a CONFIDENT fuzzy hit on a name), and what reached this line was a

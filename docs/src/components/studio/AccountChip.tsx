@@ -7,7 +7,9 @@ import { Tip } from '@/components/ui/tooltip';
 import { joinBase } from '@/lib/base-url.mjs';
 import { type AccountState, driveAccount, type Person } from '@/lib/drive-auth/account';
 import { cn } from '@/lib/utils';
+import { driveSync, type StudioSync, savedAt, wireDriveSync } from './drive-sync';
 import { initials } from './live/live-model';
+import { savedLine } from './storage-copy';
 
 // The Library's account chip (design §7 and §4.2 of engineering/decisions/2026-11-22-local-first-drive-storage.md;
 // slice 5). Its own module, loaded only when the Drive flag is on, so no one else pays for it. It shows who is
@@ -20,6 +22,31 @@ export const DRIVE_PRIVACY_HREF = joinBase(import.meta.env.BASE_URL || '/', 'pri
 function useAccount(): AccountState {
 	const a = driveAccount();
 	return React.useSyncExternalStore(a.subscribe, a.get, a.get);
+}
+
+function useSync(): StudioSync {
+	return React.useSyncExternalStore(driveSync.subscribe, driveSync.get, driveSync.get);
+}
+
+/** What the chip says about sync once the account is connected (§6.3, an honest "Synced"; §9.1 copy). */
+export const SYNC_WORDS: Record<StudioSync['phase'], string> = {
+	off: 'Connected to Google Drive',
+	syncing: 'Syncing…',
+	synced: 'Synced to Google Drive',
+	paused: 'Sync paused · tap to resume',
+	mismatch: 'Choose an account',
+	offline: 'Offline · your changes are saved here',
+	quota: 'Google Drive is full · sync stopped',
+	'folder-missing': 'The Lattice folder in Drive is missing or in the trash',
+	'update-required': 'A newer Lattice wrote your Drive folder · reload to keep syncing',
+	error: 'Sync hit a problem · it will try again',
+};
+
+/** The sync line for a connected account: another tab's sync, or this tab's engine, with what is left to send. */
+export function syncLine(s: StudioSync): string {
+	if (!s.leader && s.phase === 'syncing') return 'Syncing in another Lattice tab';
+	const base = SYNC_WORDS[s.phase];
+	return s.phase === 'syncing' && s.pending > 0 ? `${base} ${s.pending} to send` : base;
 }
 
 /** A person's photo, or their initials when there is none. The photo is a `data:` URL kept here, never Google's. */
@@ -131,7 +158,9 @@ function MismatchDialog({ state }: { state: AccountState }) {
 export function AccountChip({ open, labelClass }: { open: boolean; labelClass: string }) {
 	const a = driveAccount();
 	const state = useAccount();
+	const sync = useSync();
 	const [consent, setConsent] = React.useState(false);
+	React.useEffect(wireDriveSync, []);
 	React.useEffect(() => {
 		if (!open) return;
 		// Opening the Library never renews (the quiet pause): it only loads Google's script, so the tap on the
@@ -162,6 +191,9 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 	}
 
 	const paused = state.phase === 'paused';
+	const words = state.phase === 'connected' ? syncLine(sync) : PHASE_WORDS[state.phase];
+	const saved = savedLine(sync.leader ? (sync.savedAt ?? savedAt()) : savedAt(), state.phase, sync.phase);
+	const trouble = state.phase === 'connected' && (sync.phase === 'quota' || sync.phase === 'folder-missing' || sync.phase === 'update-required' || sync.phase === 'error' || sync.phase === 'offline');
 	return (
 		<>
 			{/* Not modal: a modal menu turns off pointer events on the page as it opens on pointerdown, so the click
@@ -174,16 +206,17 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 						// Paused, the label widens the chip only where the header shows button words; elsewhere it
 						// stays the 32px circle, the dot and the outline saying "paused".
 						className={cn('shrink-0 rounded-full', paused && 'w-auto min-w-8 gap-1.5 px-1')}
-						aria-label={`${account.name || 'Google account'}: ${PHASE_WORDS[state.phase]}`}
+						aria-label={`${account.name || 'Google account'}: ${words}`}
 						data-drive-chip
 						data-drive-phase={state.phase}
+						data-sync-phase={sync.phase}
 						// The chip is a storage action (ruling 9, amended): a paused sign-in renews here, and only on a tap.
 						onClick={() => void a.renew()}
 					>
 						<span className="relative shrink-0">
 							<AccountAvatar person={account} size={paused ? 20 : 24} />
-							{(paused || state.phase === 'connecting') && (
-								<span aria-hidden className={cn('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[var(--bg)]', paused ? 'bg-[var(--warn)]' : 'bg-[var(--accent)]')} data-drive-dot />
+							{(paused || trouble || state.phase === 'connecting' || (state.phase === 'connected' && sync.phase === 'syncing')) && (
+								<span aria-hidden className={cn('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[var(--bg)]', paused || trouble ? 'bg-[var(--warn)]' : 'bg-[var(--accent)]')} data-drive-dot />
 							)}
 						</span>
 						{paused && (
@@ -201,14 +234,29 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 								{account.name || 'Google account'}
 							</span>
 							<span className="text-[11.5px] leading-snug text-muted-foreground" data-drive-status>
-								{state.error ?? PHASE_WORDS[state.phase]}
+								{state.error ?? words}
 							</span>
+							{saved && (
+								<span className="text-[11.5px] leading-snug text-muted-foreground" data-drive-saved>
+									{saved}
+								</span>
+							)}
 						</span>
 					</DropdownMenuLabel>
 					<DropdownMenuSeparator />
 					{paused && (
-						<DropdownMenuItem onSelect={() => void a.renew()} data-drive-resume>
+						<DropdownMenuItem onSelect={() => void driveSync.syncNow()} data-drive-resume>
 							Resume sync
+						</DropdownMenuItem>
+					)}
+					{state.phase === 'connected' && sync.leader && sync.phase !== 'folder-missing' && sync.phase !== 'update-required' && (
+						<DropdownMenuItem onSelect={() => void driveSync.syncNow()} data-drive-sync-now>
+							Sync now
+						</DropdownMenuItem>
+					)}
+					{state.phase === 'connected' && sync.phase === 'folder-missing' && (
+						<DropdownMenuItem onSelect={() => void driveSync.recreateFolder()} data-drive-recreate>
+							Make a new Lattice folder
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem asChild>

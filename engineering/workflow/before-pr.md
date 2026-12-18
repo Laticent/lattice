@@ -4,7 +4,7 @@
 
 - Small, focused units. One logical change per commit.
 - Message format: `area(scope): short summary` — follow `git log` for the established pattern.
-- If a fix is non-obvious, add a gotcha **before** committing, and link it from the commit message. Write it as a `##` entry in the matching `engineering/gotchas/<topic>.md`, and nothing else: the symptom index is generated into `dist/engineering/gotchas.md` on install, and `engineering/gotchas.md` is the hand-written guide, where an entry would never be listed (`gotchas:index:check` refuses one). **Keep the heading to a scannable symptom**: it is rendered twice per index row (link label, then slugged again as the anchor), so a character there costs two, and a heading over `ROW_CAP` (280 characters of row, in `tools/build-gotchas-index.js`) makes `npm run gotchas:index:check`, and so `build:check`, refuse and name the entry (the plain write only warns). Put the detail in the entry body, where nobody pays for it until they open the topic file.
+- If a fix is non-obvious, add a gotcha **before** committing, and link it from the commit message. Write it as a `##` entry in the matching `engineering/gotchas/<topic>.md`, nowhere else: the symptom index is generated into `dist/engineering/gotchas.md` on install, and an entry in the hand-written `engineering/gotchas.md` is never listed (`gotchas:index:check` refuses one). **Keep the heading to a scannable symptom**: each index row renders it twice (label and anchor), and a row over `ROW_CAP` (280 characters, `tools/build-gotchas-index.js`) makes `npm run gotchas:index:check`, and so `build:check`, refuse and name the entry (the plain write only warns). Detail goes in the body.
 - Gallery edits and feature decks: look at the render locally (`npm run preview -- <deck>`), and commit only the markdown. CI shows the before/after on the PR, and the nightly bless commits the PDFs to `main`.
 
 ## Changelog entries — one file per PR (`.changeset/`)
@@ -21,22 +21,18 @@ hand. Never edit a `CHANGELOG.md`.** This is HARD RULE #10; the full contract
 changeset for `@laticent/lattice` with the bump its category always picked. A
 fragment cannot name a library, so a library change needs a changeset.
 
-**Why one file per PR, in one measurement.** The old `CHANGELOG.md` `## Unreleased`
-was one shared region every PR appended to at the top, so two PRs in flight always
-edited the same lines. Under a merge queue that is not a conflict you resolve once
-— it is an **ejection**, and an ejection **silently clears auto-merge**, so the PR
-goes green again and merges nothing. Shipping five PRs in one evening produced
-**seven ejections, every one a `MERGE_CONFLICT` on `CHANGELOG.md`**:
+**Why one file per PR, in one measurement.** Every PR appended to the old shared
+`## Unreleased`, so two in flight always edited the same lines; under a merge queue
+that is an **ejection**, which **silently clears auto-merge**. Five PRs in one
+evening produced **seven ejections, every one a `MERGE_CONFLICT` on `CHANGELOG.md`**:
 
 | PR | ejections | what landed in the gap |
 |---|---|---|
 | #1566 | 6 | 3 sibling PRs, 3 unrelated (#1568, #1573, #1561/#1580) |
 | #1560 | 1 | a sibling |
 
-Every resolution was the same mechanical "keep both entries"; #1566 needed six
-cycles across about four hours for a change whose content stopped moving after
-the second. Two PRs never write the same changeset file, so the conflict cannot
-occur.
+Each fix was a mechanical "keep both"; #1566 took six cycles over about four
+hours. Two PRs never write the same changeset file, so the conflict cannot occur.
 
 **The release consumes them.** Release (prepare) runs `tools/release.js
 --prepare`: it converts the pending fragments, runs `changeset version` (which
@@ -46,11 +42,10 @@ concurrency group. `npx changeset status --verbose` previews the bumps at any
 time. The first release, 1.0.0, bumps nothing and archives what is pending; see
 `RELEASE.md`.
 
-**Nothing regenerates a `CHANGELOG.md` per PR, on purpose.** Assembling at build
-time would make it a generated-from-*everything* committed artifact byte-gated
-by `build:check` — which is the *other* merge-queue hazard (#1594, and #1547
-before it). That trades a visible conflict for a silent ejection, which is
-strictly worse.
+**Nothing regenerates a `CHANGELOG.md` per PR, on purpose**: built at build time it
+would be a generated-from-*everything* artifact byte-gated by `build:check`, the
+*other* merge-queue hazard (#1594, #1547), trading a visible conflict for a silent
+ejection.
 
 ## Before opening a PR
 
@@ -77,12 +72,10 @@ strictly worse.
      The build is deterministic, so `npm run build:check` on a **clean** tree
      is the real proof HEAD is fresh (uncommitted-but-rebuilt files mask a
      stale HEAD).
-   - **`CHANGELOG.md` `## Unreleased`** used to conflict on every rebase.
-     It no longer should: entries are per-PR changesets (see § Changelog entries
-     below), and the root `CHANGELOG.md` is an index that takes no entries. If
-     you still hit one — an older branch that edited a changelog, or a
-     changeset or fragment two branches genuinely named the same — resolve by
-     **keeping both** entries, never picking a side.
+   - **`CHANGELOG.md` `## Unreleased`** should no longer conflict: entries are
+     per-PR changesets (§ Changelog entries) and the root `CHANGELOG.md` takes no
+     entries. If you still hit one (an older branch, or two branches naming one
+     changeset or fragment), **keep both** entries, never pick a side.
    - A PDF conflict should not happen any more: pull requests do not commit
      PDFs, and only the nightly bless writes them. If an older branch still
      carries one, take `main`'s copy (`git checkout origin/main -- <file>`)

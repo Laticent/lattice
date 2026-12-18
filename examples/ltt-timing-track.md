@@ -20,7 +20,7 @@ The exported deck plays from the same timing file that video export will read.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Holds read off the page} -->
 
 <!-- @say{Slide one speaks at once. Every later slide waits one hold when it arrives. The deck carries that hold now, so the player no longer reads it off the page.} -->
 
@@ -60,7 +60,7 @@ The exported deck plays from the same timing file that video export will read.
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Clips that stop narration} -->
 
 <!-- @say{A clip that will not decode no longer stops the deck. It shows its caption, holds for its estimate and moves on, exactly like a sentence with no clip.} -->
 

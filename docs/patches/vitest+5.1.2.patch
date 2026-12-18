@@ -1,0 +1,18 @@
+diff --git a/node_modules/vitest/dist/chunks/index.C7Nn66Gy.js b/node_modules/vitest/dist/chunks/index.C7Nn66Gy.js
+index c1f16ae..8f29245 100644
+--- a/node_modules/vitest/dist/chunks/index.C7Nn66Gy.js
++++ b/node_modules/vitest/dist/chunks/index.C7Nn66Gy.js
+@@ -1543,9 +1543,11 @@ function createJSDOMCompatURL(utils) {
+ // jsdom keeps Blob bytes on an internal "impl" object and exposes no synchronous
+ // public way to read them, so this reaches into its generated bindings
+ function createBlobImplGetter(window) {
+-	const _require = createRequire(import.meta.url);
++	// Resolve from the jsdom copy `import('jsdom')` loaded (its lib/api.js): a bare "jsdom/lib/..." id that copy lacks
++	// climbs node_modules to ANOTHER jsdom, whose implForWrapper knows none of this window's blobs
++	const _require = createRequire(createRequire(import.meta.url).resolve("jsdom"));
+ 	// jsdom 28.1 moved the generated bindings; jsdom has no "exports" map, so both subpaths resolve
+-	for (const id of ["jsdom/lib/generated/idl/utils.js", "jsdom/lib/jsdom/living/generated/utils.js"]) try {
++	for (const id of ["./generated/idl/utils.js", "./jsdom/living/generated/utils.js"]) try {
+ 		const { implForWrapper } = _require(id);
+ 		if (typeof implForWrapper === "function") return implForWrapper;
+ 	} catch {}

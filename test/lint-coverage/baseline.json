@@ -23,18 +23,6 @@
       "class": "generated"
     },
     {
-      "path": "lib/export/anima-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/guide-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/speech-projection-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
       "path": "lib/plugins/function-plot/vendor/function-plot.js",
       "class": "vendor"
     },
@@ -500,6 +488,10 @@
     },
     {
       "path": "lib/use-cases/list_assets/list_assets.validate.mjs",
+      "class": "generated"
+    },
+    {
+      "path": "lib/use-cases/suggest_feedback/suggest_feedback.validate.mjs",
       "class": "generated"
     },
     {

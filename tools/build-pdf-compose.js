@@ -12,7 +12,7 @@
  * them as one script. Chrome's own `page.pdf()` is no longer the writer — only the place
  * the slides are laid out, and the comparison oracle behind `--chrome-pdf`.
  *
- * WHY dist/ AND NOT A COMMITTED STRING (unlike the speech-projection bundle): pdf-lib,
+ * WHY dist/ AND NOT A STRING UNDER lib/ (like the speech-projection bundle): pdf-lib,
  * fontkit and the WOFF2 decoder make this ~1.7 MB, too large to commit. dist/ ships in
  * the npm package and is rebuilt by `npm run build`; a missing bundle makes the CLI fall
  * back to `page.pdf()` and say so.

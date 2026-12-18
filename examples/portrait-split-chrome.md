@@ -16,7 +16,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read, title=Head of Product · month five} -->
 
 
 > It made us unable to pretend we had not known.
@@ -28,7 +28,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote mirror, footer=Confidential · board pre-read} -->
+<!-- @meta{layout=split-panel, class=pullquote mirror, footer=Confidential · board pre-read, title=Head of Product · month five} -->
 
 
 > It made us unable to pretend we had not known.
@@ -40,7 +40,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read, title=Head of Product · Pilot Team 3 · month five} -->
 
 
 > The framework did not make us smarter. It made us unable to pretend we had not known.
@@ -56,7 +56,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote mirror, footer=Confidential · board pre-read} -->
+<!-- @meta{layout=split-panel, class=pullquote mirror, footer=Confidential · board pre-read, title=Head of Product · Pilot Team 3 · month five} -->
 
 
 > The framework did not make us smarter. It made us unable to pretend we had not known.
@@ -72,7 +72,7 @@ In portrait the panels stack. The footer now takes the ink of the field it lands
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read · do not forward outside the org} -->
+<!-- @meta{layout=split-panel, class=pullquote, footer=Confidential · board pre-read · do not forward outside the org, title=Split-panel · portrait · long footer} -->
 
 
 > A long footer holds one line and stops before the page marks.

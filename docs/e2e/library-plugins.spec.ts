@@ -46,7 +46,6 @@ test('importing a plugin clears the unknown-plugin warning a deck got before it,
 	await expect(page.locator('.cm-lintRange-warning')).toHaveCount(0, { timeout: 15_000 });
 	// And the other way: removing the plugin makes the deck's list wrong again.
 	await page.locator('[data-library-plugin="gantt-plugin"]').getByRole('button', { name: /^Delete / }).click();
-	await page.getByRole('button', { name: /^Confirm delete / }).click();
 	await expect(page.locator('[data-library-plugin]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.cm-lintRange-warning').first()).toBeVisible({ timeout: 15_000 });
@@ -68,11 +67,13 @@ for (const [label, width, height] of [
 		await page.setViewportSize({ width, height });
 		await openLibrary(page, width);
 		const tabs = page.getByRole('tablist', { name: 'Library sections' });
-		// A phone's sheet is still settling (and the keyboard may be up): click until the pill is the selected one.
-		const pick = (name: string) => expect(async () => {
+		// On a phone the Library is a sheet, and a press made while it still slides in can land where a pill used to be. The
+		// sheet says when it has stopped moving (ui/sheet.tsx `data-settled`), so each pill takes ONE press.
+		if (width < 700) await expect(page.locator('[data-slot="sheet-content"][data-state="open"]').filter({ has: tabs })).toHaveAttribute('data-settled', '');
+		const pick = async (name: string) => {
 			await tabs.getByRole('tab', { name, exact: true }).click();
-			await expect(tabs.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 1500 });
-		}).toPass({ timeout: 15_000 });
+			await expect(tabs.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
+		};
 		// Nothing installed yet: the pill is there, and says so in its own words.
 		await pick('Plugins');
 		await expect(page.getByText('No plugins yet')).toBeVisible();
@@ -118,7 +119,6 @@ for (const [label, width, height] of [
 		// Remove.
 		await pick('Plugins');
 		await card.getByRole('button', { name: /^Delete / }).click();
-		await page.getByRole('button', { name: /^Confirm delete / }).click();
 		await expect(card).toHaveCount(0);
 		await expect(page.getByText('No plugins yet')).toBeVisible();
 	});

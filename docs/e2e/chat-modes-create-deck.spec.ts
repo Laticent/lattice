@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { checkpointLabels, expect, expectNotice, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { checkpointLabels, expect, expectNotice, gotoStudio, openChatAtWidth, test, waitForStudioPaint } from './studio-fixture';
 
 // THE CHAT'S MODES AND create_deck, ON THE REAL SURFACE (engineering/decisions/2026-11-06-skills-tools-and-chat-reach.md §4–§5).
 //
@@ -143,11 +143,13 @@ test('Talk: the request carries no tool that changes anything, and the prompt sa
 	expect(system).toContain('MODE — Talk');
 	// Talk is the workspace's choice: it survives a reload.
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openChatAtWidth(page, 1440);
 	await expect(page.getByRole('button', { name: /^Chat mode: Talk\./ })).toBeVisible();
 	// Auto never does: it lasts for the visit only.
 	await setMode(page, 'Auto');
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await openChatAtWidth(page, 1440);
 	await expect(page.getByRole('button', { name: /^Chat mode: Review\./ })).toBeVisible();
 });

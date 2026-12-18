@@ -1,7 +1,7 @@
 // Natural-language intent → component, ranked, on this device.
 //
 // WHY THIS EXISTS. The shipped catalog search (component-search.ts) is lexical:
-// a precise substring pass, then Fuse for misspellings. That is exactly right
+// a precise substring pass, then a spelling pass (Fuse then; MiniSearch since 2026-12-12). That is exactly right
 // for "I know the name" ("legal", "radar", "table") and it is why the
 // substring pass stays in front of this one. It is useless for "I know what I
 // want to SAY": measured over 61 components, the shipped ranker answers a

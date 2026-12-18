@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // EVERY DESCRIPTION SAYS SOMETHING, AND EVERY DIALOG HAS A NAME.
 //
@@ -79,7 +79,7 @@ test.describe('descriptions a screen reader hears', () => {
 		// The surfaces that open from the chrome: whichever of these this width shows. At least three must
 		// open, or the loop proves nothing (every launcher renamed would pass on the at-rest check alone).
 		let opened = 0;
-		for (const name of ['Menu', 'Toggle Coach', 'Toggle Chat', 'Settings', 'Reshape slide', 'Version history', 'Send feedback', 'Share', 'Workspace settings']) {
+		for (const name of ['Menu', 'Toggle Coach', 'Toggle Chat', 'Slide & deck', 'Reshape slide', 'Version history', 'Send feedback', 'Share', 'Settings']) {
 			if (!(await open(page, name))) continue;
 			opened += 1;
 			bad.push(...(await audit(cdp, `with "${name}" open`)));
@@ -140,7 +140,7 @@ test.describe('descriptions a screen reader hears', () => {
 		const bad = options.map((n) => (problem(n) ? `"${n.name}": "${n.desc}" ${problem(n)}` : null)).filter(Boolean);
 		expect(bad, bad.join('\n')).toEqual([]);
 		expect(nodes.some((n) => n.role === 'combobox' && n.name === 'Command palette'), 'the search field has a name').toBe(true);
-		// Lesson rows and documentation hits (Pagefind) render only on a query; check them too.
+		// Lesson rows and documentation hits render only on a query; check them too.
 		await dialog.getByRole('combobox').fill('chart');
 		await expect(dialog.locator('[data-lesson]').first()).toBeVisible();
 		const typed = (await axNodes(cdp)).filter((n) => n.role === 'option');
@@ -151,10 +151,10 @@ test.describe('descriptions a screen reader hears', () => {
 
 	test('@crosswidth a destructive confirm is an alertdialog that reads its warning', async ({ page }) => {
 		// The exemption from "named, not described": a confirmation's text IS the question, and only its
-		// buttons follow (ui/dialog.tsx `alert`). Workspace › Data › Delete everything is the costliest one.
+		// buttons follow (ui/dialog.tsx `alert`). Settings › Storage and backup › Delete everything is the costliest one.
 		await gotoStudio(page);
-		await page.getByRole('button', { name: 'Workspace settings', exact: true }).filter({ visible: true }).first().click();
-		await page.getByRole('tab', { name: 'Data', exact: true }).click();
+		await openSettings(page);
+		await settingsSection(page, 'Storage and backup');
 		await page.getByRole('button', { name: /^Delete everything/ }).click();
 		await expect(page.getByRole('alertdialog')).toBeVisible();
 		const cdp = await page.context().newCDPSession(page);

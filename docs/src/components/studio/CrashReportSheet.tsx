@@ -197,7 +197,7 @@ export function CrashReportSheet({
 						    issue is visible here first, or the invitation to review it is a
 						    fiction. */}
 						<PanelSection label="What gets shared">
-							<dl className="space-y-1 rounded-lg border border-border bg-card p-2 text-[11.5px]">
+							<dl className="m-0 space-y-1 rounded-lg border border-border bg-card p-2 text-[11.5px]">
 								{[['Page', report.record.page], ['Browser', report.record.ua], ...Object.entries(report.record.context)].map(([k, v]) =>
 									v ? (
 										<div key={k} className="flex gap-2">
@@ -217,7 +217,7 @@ export function CrashReportSheet({
 								    cut at "reading 'sli" with the rest behind a horizontal scroll nobody
 								    discovers inside an already-scrolling sheet. `break-words` rather than
 								    `break-all` so a path breaks at its separators instead of mid-token. */}
-								<pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2 text-[11px] leading-relaxed text-muted-foreground">
+								<pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2 text-[11px] leading-relaxed text-muted-foreground">
 									{report.record.lastError.message}
 									{report.record.lastError.stack ? `\n${report.record.lastError.stack}` : ''}
 								</pre>

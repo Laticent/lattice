@@ -24,9 +24,11 @@ import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
 import { Compartment, EditorSelection, EditorState, StateEffect, Transaction } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, scrollPastEnd } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
+import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
 import { EDITOR_GRAMMARS } from '../../../lib/plugins/editor-grammars.generated.mjs';
 import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } from '../lib/editor-chrome.js';
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
+import { guardFireOnce, onceDiagnostics } from '../lib/fire-once.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
 import { latticeAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
@@ -482,12 +484,18 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// or its findings land on the wrong slide. The Studio does this through plugin-admission.ts;
 	// that module imports this bundle eagerly, so the Playground editor, which loads it lazily, does
 	// the same here. On the default set the admission is null and nothing is off.
+	// BOTH COPIES, as plugin-admission.ts switches both: the lint bundle's parser numbers the findings,
+	// and this page's own copy is the one `findingsToDiagnostics` maps those numbers to lines with
+	// (`chunkStartLines`, through the slide-boundary kernel). With only the lint's copy switched, a
+	// finding on the slide after a `---` inside `$$` was numbered with math off and mapped with it on,
+	// and its underline fell onto the next slide's first line as a zero-width mark.
 	const followAdmission = (src) => {
 		const off = deckPluginsOffFor(src, globalThis.window?.LatticePlayground?.pluginAdmission, authoringCore.PLUGIN_NAMES || []);
 		const key = off.join(',');
 		if (key === offApplied) return;
 		offApplied = key;
 		authoringCore.setBoundaryPluginsOff(off);
+		setBoundaryPluginsOff(off);
 	};
 	// NOT WHILE HIDDEN. Explore and a phone's preview pane hide the editor with `display: none`
 	// (playground.css), and a lint there loaded the 279 KB lint core and linted the draft in one
@@ -529,7 +537,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 		} catch {
 			return [];
 		}
-		return findingsToDiagnostics(view.state.doc, findings, {
+		// Every card's fix fires once, however it is pressed (lib/fire-once.js).
+		return onceDiagnostics(findingsToDiagnostics(view.state.doc, findings, {
 			// Quick fix for the autofixable footguns — lint-core computes the rewrite,
 			// applied as one undoable change (which re-renders + re-lints).
 			onFix: (v, f) => {
@@ -553,7 +562,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 						if (res.text !== cur && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: res.text } });
 					});
 			},
-		});
+		}));
 	};
 	// Fix-all command (Alt-Shift-F) — apply every autofixable finding in the deck
 	// in one undoable pass, via the SAME lint-core the panel's "Fix all" uses.
@@ -682,6 +691,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	/** The module's plugin once this editor has it, and the range the host last asked for (the latest request wins). */
 	let bandPlugin = null;
 	let bandWanted = null;
+	// Every lint fix button in this page fires once (fire-once.js), the same guard the Studio's editor installs.
+	guardFireOnce(parent.ownerDocument);
 	const view = new EditorView({
 		parent,
 		state: EditorState.create({

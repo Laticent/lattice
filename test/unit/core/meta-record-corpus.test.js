@@ -114,7 +114,8 @@ describe('scanMetaSource ≡ the engine, over the committed corpus, for every ap
     // 3 since 2026-11-09: examples/focus.md left the set when `_focusSteps` stopped copying its slide, and the
     // mark-agreement fixture test/integration/invariants/mark-agreement/fixtures/split-headings.md joined it.
     assert.equal(skipped, 3, 'the boundary-divergence set should stay at the `split: headings` decks');
-    assert.equal(paneSplit, 1, 'and the pane-split set at examples/image-pane-story.md');
+    // 2 since 2026-12-14: test/fixtures/facts/decks/panes-media-hidden.md (the deck facts fixtures) joined the corpus.
+    assert.equal(paneSplit, 2, 'and the pane-split set at examples/image-pane-story.md and the deck facts panes fixture');
     assert.ok(compared > 400, `expected 400+ comparable decks, compared ${compared}`);
     assert.deepEqual(wrong, []);
   });

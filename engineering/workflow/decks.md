@@ -7,17 +7,12 @@ Per-component prose lives in `lib/components/<name>/<name>.manifest.json`
 and is rendered into `<name>.gallery.pdf` per component.
 
 **The isolation rule reaches the two HAND-CURATED decks below, and only
-those.** The third top-level deck, `examples/data-viz-gallery.md`, is
-GENERATED from the live chart + math manifest set by
-`tools/build-showcase-galleries.js`, and
-`test/unit/tools/showcase-galleries.test.js` blocks every PR on it matching
-what the generator composes. So a new chart component **must** land in that
-deck in the same change that adds the component — holding it back for a
-post-review graduation commit turns CI red, which is the opposite of what
-HARD RULE #8 asks for. Regenerate with `npm run build:showcase-galleries`;
-never hand-edit it. This paragraph exists because the section said "three
-decks", listed two, and never said the third was generated — which read as
-a HARD RULE #8 violation in a PR that was correct.
+those.** The third, `examples/data-viz-gallery.md`, is GENERATED from the live
+chart + math manifests by `tools/build-showcase-galleries.js`, and
+`test/unit/tools/showcase-galleries.test.js` blocks every PR on it matching the
+generator. So a new chart component **must** land in that deck in the same
+change (a later graduation commit turns CI red, the opposite of HARD RULE #8).
+Regenerate with `npm run build:showcase-galleries`; never hand-edit it.
 
 **Regression baseline** — page counts asserted in CI (each test file
 inlines its expected count; the 58 per-component galleries derive
@@ -40,28 +35,24 @@ asserted (but still long-running and shared):
 ## Feature decks
 
 **Every branch whose change a human can SEE ON A SLIDE ships a per-feature
-demo deck.** This is how reviewers see the work: a small, focused PDF on the
-branch, linked directly from the PR body. The trigger is the rendered
-surface, not the word "feature" — a layout, modifier, token, theme or chart
-change owes one; tooling, infra, export plumbing and docs work that renders
-no new or changed slide surface does not, and owes its evidence in the PR
-body instead (HARD RULE #9). It is independent of all six long-running
-decks listed above.
+demo deck** (HARD RULE #9): a small, focused deck reviewers open from the PR
+body. The trigger is the rendered surface, not the word "feature": a layout,
+modifier, token, theme or chart change owes one; tooling, infra, export
+plumbing and docs work that renders no new or changed slide surface owes its
+evidence in the PR body instead. It is independent of the six long-running
+decks.
 
-**Feature/fix content is isolated to the feature deck until merge.** Do
-not add new slides, new modifiers, or new copy into any of the six
-long-running decks while the feature is in development — the
-regression baseline would churn (page counts, parity tests) on every
-iteration, and the editorial decks would lose their hand-curated
-coherence. The long-running decks pick up the new layout in a separate
-"graduation" commit after the feature has been reviewed and approved.
+**Feature/fix content is isolated to the feature deck until merge.** No new
+slides, modifiers or copy in any of the six long-running decks during
+development: the baseline would churn (page counts, parity tests) every
+iteration and the editorial decks would lose their coherence. They pick up the
+layout in a separate "graduation" commit after review and approval.
 
 ### Authoring
 
-*These steps are for a branch that owes a deck by the trigger above. A branch
-that renders no new or changed slide surface skips this section entirely and
-carries its evidence in the PR body instead — the before/after numbers, the
-measured table, the arm that proves the thing can fail.*
+*For a branch that owes a deck. One that renders no new or changed slide
+surface skips this and carries its evidence in the PR body: before/after
+numbers, the measured table, the arm that proves it can fail.*
 
 1. Create `examples/<feature-slug>.md`. The slug matches the branch noun
    (e.g. branch `feat/legal-layouts` → `examples/legal-layouts.md`,
@@ -95,27 +86,21 @@ commits it to `main` after the merge
 
 ### Iteration cycle
 
-Feature decks are built to iterate fast. Three rules keep the cycle
-from churning:
+Three rules keep the cycle from churning:
 
-**Design before code.** When a design decision is open ("rethink the
-pill," "what glyphs make sense?"), write the model first: name the
-axes you're working on, list the candidate moves, recommend one.
-Confirm direction in a single round trip before touching CSS. This
-avoids the "ship → critique → re-ship" loop that ends up costing
-three or more build cycles to land what could be done in one.
+**Design before code.** With a design decision open ("rethink the pill"),
+write the model first: the axes, the candidate moves, one recommendation.
+Confirm direction in one round trip before touching CSS, not "ship →
+critique → re-ship" over three or more build cycles.
 
-**Bundle adjacent decisions.** When one design move depends on two
-or three downstream picks, surface all of them in one
-`AskUserQuestion`, not sequentially as each becomes evident. A
-bundled question costs one round trip; three sequential ones cost
+**Bundle adjacent decisions.** When one move depends on two or three
+downstream picks, ask them all in one `AskUserQuestion`: one round trip, not
 three build cycles.
 
-**Atomic commits per design decision.** One thematic change (e.g.
-"swap pill placement to meta-on-the-right") ships in one commit that
-covers CSS + transforms + examples + docs together. The commit is
-the unit of "this design move." Smaller mechanical splits (a typo in
-a `<name>.docs.md` after the design ships) get their own commit.
+**Atomic commits per design decision.** One thematic change ("swap pill
+placement to meta-on-the-right") is one commit covering CSS, transforms,
+examples and docs. A later mechanical fix (a typo in a `<name>.docs.md`) gets
+its own commit.
 
 ### Share — during dev, `SendUserFile`; at PR end, the raw URL
 
@@ -130,9 +115,8 @@ for every change. The preview tool auto-detects scope from
 | **L2** | per-component CSS or transform | every deck using the component |
 | **L3** | shared CSS, engine, theme | all decks; top 5 diffs surfaced |
 
-Output is a list of file paths (PDFs + per-page diff PNGs). The
-agent reads the list and `SendUserFile`s each one. The user reviews
-the bytes directly in chat — no commit, no push, no remote round-trip.
+It prints file paths (PDFs and per-page diff PNGs); `SendUserFile` each
+one, and the user reviews them in chat with no commit or push.
 
 ```
 edit source  →  npm run preview [-- <deck>]  →  SendUserFile <files>
@@ -144,24 +128,23 @@ auto-reloads). For VS Code users, the marp-vscode preview pane is the
 fastest inner loop — no preview tool needed.
 
 **No PDF in a pull request.** The nightly bless bot
-(`.github/workflows/golden-bless.yml`) is the one writer of committed
-PDFs: it re-renders every golden that drifted on `main`, renders the
-first PDF of a deck or gallery merged without one, and opens one PR that
-merges itself; a golden that breaks the page-shape invariant is held and
-named in the digest and as a yellow run annotation every night, and the night stays green; a golden the check cannot vouch for
-is held and turns the night red (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`;
-the owner's decision of 2026-11-29). A pull request shows its visual change through
-golden-diff's rendered before/after, and links the PDF of any new deck.
-The pre-commit hook that used to render and stage PDFs is gone; for a
-local look, `node tools/build-staged-pdfs.js <deck.md>` renders without
-staging, and `npm run preview` shows the slides. Put any PDF it writes
-back (`git checkout -- '*.pdf'`) before committing.
+(`.github/workflows/golden-bless.yml`) is the one writer of committed PDFs: it
+re-renders every golden that drifted on `main`, renders the first PDF of a deck
+or gallery merged without one, and opens one self-merging PR. A golden that
+breaks the page-shape invariant is held and named in the digest and as a yellow
+annotation every night, and the night stays green; one the check cannot vouch
+for is held and turns the night red
+(`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`; the
+owner's decision of 2026-11-29). A PR shows its change through golden-diff's
+before/after and links any new deck's PDF. For a local look,
+`node tools/build-staged-pdfs.js <deck.md>` renders without staging (the old
+staging pre-commit hook is gone) and `npm run preview` shows the slides; put
+any PDF it writes back (`git checkout -- '*.pdf'`) before committing.
 
-**At PR end, paste the link to the rendered PDF** on its own line, plain
-text, last paragraph of the reply — for external reviewers who don't have
-the `SendUserFile` deliverable in their feed. It is the "New on this PR,
-rendered by CI" link in the PR's golden-diff comment (the PDF is not on
-the branch: pull requests do not commit PDFs).
+**At PR end, paste the link to the rendered PDF** on its own line, plain text,
+last paragraph of the reply, for reviewers without the `SendUserFile` feed: the
+"New on this PR, rendered by CI" link in the golden-diff comment (the PDF is not
+on the branch).
 
 Use `raw.githubusercontent.com`, never `github.com/.../blob/...`
 (lower-fidelity web preview) or `github.com/.../raw/...`
@@ -191,30 +174,22 @@ lowercased, with every non-alphanumeric character replaced by `-`, then
 points at the branch's latest preview and refreshes on every push.
 `lattice-docs-5ji` is the project's fixed preview host.
 
-The 28-character truncation is the part that bites, and this doc got it wrong
-until #1292: `claude/default-slide-layout-1292-j05qci` sanitizes to
-`claude-default-slide-layout-1292-j05qci` (39 chars), and Cloudflare served it
-at `claude-default-slide-layout` (27) — so the link built from the un-truncated
-name 404s. The example this section used to carry,
-`claude/live-preview-l2eb0c` → `claude-live-preview-l2eb0c`, is 26 characters
-and therefore never revealed it. **The `docs-preview` bot comments the real
-alias on the PR within a minute or two — read it from there rather than
-deriving it, and fix the body if they disagree.**
+The 28-character truncation bites (#1292): `claude/default-slide-layout-1292-j05qci`
+sanitizes to 39 characters, Cloudflare served it at `claude-default-slide-layout`
+(27), and the un-truncated link 404s. **The `docs-preview` bot comments the real
+alias on the PR within a minute or two: read it from there rather than deriving
+it, and fix the body if they disagree.**
 
 - The URL **404s until the first preview build finishes** (~1–2 min).
   That is expected timing, not a broken link — it resolves once
   Cloudflare deploys.
-- The DNS-label limit (63) is NOT the binding constraint — Cloudflare's own
-  28-character branch-alias cap is, and it applies long before 63. Truncate as
-  above, or take the alias from the `docs-preview` bot comment.
+- The binding limit is Cloudflare's 28-character alias cap, not the DNS label's 63.
 - The per-deployment URL (`<random-hash>.lattice-docs-5ji.pages.dev`) is
   **not** predictable — always use the branch alias, never the hash.
 
 ### When the deck retires
 
-Feature decks live on the branch. They are not deleted when the branch
-merges — they stay in `examples/` as a permanent record of what each
-feature looked like at ship time, and as ready-made source for the
-gallery editor to fold into the long-running decks if the layout
-graduates from "new" to "documented". Treat them like
-`chart-family-experiment.md` and `image-concepts.md`.
+Feature decks are not deleted at merge: they stay in `examples/` as the record
+of each feature at ship time and as source for folding into the long-running
+decks when a layout graduates. Treat them like `chart-family-experiment.md` and
+`image-concepts.md`.

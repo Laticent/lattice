@@ -148,7 +148,7 @@ Each pair starts as a last carved to one foot.
 
 ---
 
-<!-- @meta{layout=big-number, class=claim-bleed} -->
+<!-- @meta{layout=big-number, class=claim-bleed, title="Big number, claim-bleed"} -->
 
 `Big number, claim-bleed`
 

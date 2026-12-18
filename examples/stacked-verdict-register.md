@@ -19,7 +19,7 @@ In a narrow pane the verdict grid goes to one column. Its cards now sit where `a
 ## By default the stack sits as a centered band.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=verdict-grid} -->
+<!-- @meta{pane=verdict-grid, title=Three paths} -->
 
 - Path A · Spreadsheet
   - [x] Speed
@@ -30,7 +30,7 @@ In a narrow pane the verdict grid goes to one column. Its cards now sit where `a
   - [x] Audit
   - Fits our controls. This is the pick.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Centered band} -->
 
 A 35% pane is too narrow for two cards a row, so the grid stacks. Each card keeps its content height and the band sits in the middle of the pane. Before this fix every card stretched to fill the pane, whatever the register said.
 
@@ -41,7 +41,7 @@ A 35% pane is too narrow for two cards a row, so the grid stacks. Each card keep
 ## Fill shares the height among the cards.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=verdict-grid align-fill} -->
+<!-- @meta{pane=verdict-grid align-fill, title=Three paths} -->
 
 - Path A · Spreadsheet
   - [x] Speed
@@ -52,7 +52,7 @@ A 35% pane is too narrow for two cards a row, so the grid stacks. Each card keep
   - [x] Audit
   - Fits our controls. This is the pick.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Fill} -->
 
 Under `align-fill` each card grows to an equal share of the pane, and its content sits centered inside it. This is the one register that fills, and before the fix a pane never applied it: the pane set two of the register's four values.
 
@@ -63,7 +63,7 @@ Under `align-fill` each card grows to an equal share of the pane, and its conten
 ## Top puts the stack under the pane's top edge.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=verdict-grid align-top} -->
+<!-- @meta{pane=verdict-grid align-top, title=Three paths} -->
 
 - Path A · Spreadsheet
   - [x] Speed
@@ -74,7 +74,7 @@ Under `align-fill` each card grows to an equal share of the pane, and its conten
   - [x] Audit
   - Fits our controls. This is the pick.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Top} -->
 
 Under `align-top` the cards keep their content height and start at the top of the pane. The spare height collects below the last card.
 
@@ -85,7 +85,7 @@ Under `align-top` the cards keep their content height and start at the top of th
 ## Spread puts the spare between the cards.
 
 <!-- @meta{layout=columns, class=ratio-35-65} -->
-<!-- @meta{pane=verdict-grid align-spread} -->
+<!-- @meta{pane=verdict-grid align-spread, title=Three paths} -->
 
 - Path A · Spreadsheet
   - [x] Speed
@@ -96,7 +96,7 @@ Under `align-top` the cards keep their content height and start at the top of th
   - [x] Audit
   - Fits our controls. This is the pick.
 
-<!-- @meta{pane=content} -->
+<!-- @meta{pane=content, title=Spread} -->
 
 Under `align-spread` the spare height is shared out as even gaps around the cards, so the two options read as separate decisions rather than one block.
 

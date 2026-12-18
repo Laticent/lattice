@@ -23,8 +23,8 @@ const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 const { countErrors } = require('./count-check');
 const { plainWordsErrors } = require('./plain-words');
-
-const WIDTH = 38;
+// The 🚦 card's one format: layout primitives and heading from the approval core, shared with every reader.
+const { CARD_REPLY, cardHeading, displayWidth, WIDTH, wrap } = require('./cabina/core/card-format.mjs');
 const MAX_FIELD_LINES = 2;
 const MAX_NESTED_LINES = 3;
 
@@ -352,6 +352,10 @@ const SCHEMAS = {
           additionalProperties: false,
           properties: {
             question: str,
+            // The explainer (owner, 2026-12-13): what the owner needs to know first, for a complex idea or
+            // a topic not discussed for 4 hours or more, and what any answer must respect.
+            background: str,
+            constraints: { type: 'array', minItems: 1, maxItems: 3, items: str },
             why: str,
             options: {
               type: 'array',
@@ -549,79 +553,6 @@ const validators = Object.fromEntries(
 );
 
 /** East Asian wide and full-width characters take two columns, like emoji. */
-const WIDE =
-  /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
-
-/** Display columns of a string: emoji take two, a variation selector none. */
-function displayWidth(text) {
-  let n = 0;
-  for (const ch of text) {
-    if (ch === '️') continue;
-    n += WIDE.test(ch) || /\p{Extended_Pictographic}/u.test(ch) ? 2 : 1;
-  }
-  return n;
-}
-
-/** Split `word` so the head fits in `room` columns, preferring a / - _ . boundary. */
-function breakWord(word, room) {
-  let cut = 0;
-  let used = 0;
-  for (const ch of word) {
-    const w = displayWidth(ch);
-    if (used + w > room) break;
-    used += w;
-    cut += ch.length;
-  }
-  const head = word.slice(0, cut);
-  const boundary = head.search(/[/\-_.][^/\-_.]*$/);
-  if (boundary > 0) cut = boundary + 1;
-  if (cut === 0) cut = Math.max(1, [...word][0].length);
-  return [word.slice(0, cut), word.slice(cut)];
-}
-
-/**
- * Greedy word wrap. A word wider than a whole line (a path, a branch name) is
- * broken at the last / - _ . that fits, so nothing overflows the card.
- * Returns the lines, indent included.
- */
-function wrap(text, firstIndent, restIndent) {
-  const lines = [];
-  let line = firstIndent;
-  let empty = true;
-  for (let word of String(text).trim().split(/\s+/)) {
-    for (;;) {
-      const candidate = empty ? line + word : `${line} ${word}`;
-      if (displayWidth(candidate) <= WIDTH) {
-        line = candidate;
-        empty = false;
-        break;
-      }
-      if (!empty && displayWidth(restIndent + word) <= WIDTH) {
-        lines.push(line);
-        line = restIndent + word;
-        break;
-      }
-      // The word needs more than one line: fill what is left, carry the rest.
-      const base = empty ? line : `${line} `;
-      const room = WIDTH - displayWidth(base);
-      if (!empty && room < 8) {
-        lines.push(line);
-        line = restIndent;
-        empty = true;
-        continue;
-      }
-      const [head, rest] = breakWord(word, room);
-      lines.push(base + head);
-      line = restIndent;
-      empty = true;
-      word = rest;
-      if (!rest) break;
-    }
-  }
-  if (!empty || !lines.length) lines.push(line);
-  return lines;
-}
-
 /** Upper-case the first word: `merged, nothing needed` -> `MERGED, nothing needed`. */
 function capFirstWord(text) {
   return String(text).replace(/^[A-Za-z]+/, (w) => w.toUpperCase());
@@ -696,7 +627,9 @@ class Page {
   /** Wrapped lines from `wrap`, with the length and word-width checks. */
   push(lines, where, maxLines, label) {
     if (lines.length > maxLines) {
-      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); split it into two fields`);
+      // A field with no sibling to split into (the explainer's one background) is shortened instead.
+      const fix = label === 'background' ? `shorten it to ${maxLines} lines` : 'split it into two fields';
+      this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); ${fix}`);
     }
     this.lines.push(...lines);
   }
@@ -713,7 +646,7 @@ function header(page, text, reply, field) {
 }
 
 function renderPreMerge(d, page) {
-  header(page, `🚦 Pre-merge — #${d.pr}${d.title ? ` ${d.title}` : ''}`, 'reply: merge | hold', 'title');
+  header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
   page.section('BOTTOM LINE');
   page.field('ask', d.ask || `squash-merge #${d.pr}?`, 'ask');
@@ -725,8 +658,10 @@ function renderPreMerge(d, page) {
   );
   page.field('graded by', d.confidence.graded_by, 'confidence.graded_by');
   // The maker does not grade its own card (workflow/pre-merge-card.md §Pre-merge card, "Who grades").
-  if (/^\s*(self|maker|me|myself|the maker|this session|nobody|none)\s*([,.;:(]|$)/i.test(d.confidence.graded_by)) {
-    page.errors.push('confidence.graded_by: the maker cannot grade its own card; name the checker that did');
+  // The merge tools read only a checker's grade (afk's afkCardReason, tools/merge-eligible.mjs), so the
+  // card refuses any other grader here rather than at merge time (seen on #4190 and #4192).
+  if (!/^checker\b/i.test(String(d.confidence.graded_by).trim())) {
+    page.errors.push('confidence.graded_by: the maker cannot grade its own card; start with "checker" and name the checker that did');
   }
   page.field('raise it', d.raise_it, 'raise_it');
   if (/^\s*(nothing|none|n\/a)\b/i.test(d.raise_it) && d.proof.not_run) {
@@ -772,6 +707,11 @@ function renderPreMerge(d, page) {
     // The base as given: `main` and `origin/main` can differ by a stale local branch.
     page.section(`GROWTH — vs ${d.growth.base}, from git`);
     for (const line of growthLines(d.growth)) page.raw(line, 'growth');
+  }
+  // The merge tools match a card to the PR head by its 7-character sha, so a card naming none is refused.
+  // A sha mixes digits and a-f, so a hex-only word ("defaced") or a plain number does not count.
+  if (!/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/.test(page.lines.join('\n'))) {
+    page.errors.push('the card names no head sha (7+ hex characters); say which head the checker graded, e.g. in proof.ran');
   }
 }
 
@@ -889,7 +829,9 @@ function renderDecision(d, page) {
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
     line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    if (dec.background) line(`background: ${dec.background}`, `${where}.background`, 'background', '    ', '      ', MAX_NESTED_LINES + 1);
     line(`why: ${dec.why}`, `${where}.why`, 'why');
+    for (const [j, c] of (dec.constraints || []).entries()) line(`must: ${c}`, `${where}.constraints[${j}]`, 'constraint');
     const labels = dec.options.map((o) => o.label);
     if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
     if (!labels.includes(dec.recommend)) {

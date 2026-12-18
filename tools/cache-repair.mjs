@@ -197,7 +197,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     count = deleted.length;
     console.log(`deleted ${deleted.length}, failed ${failed.length}`);
     if (structural.length) {
-      console.error(`::error::a freshly saved set already misfits under ${structural.map((b) => `${b}-`).join(', ')}: the set is built wrong, so deleting it cannot help (followups.d/3659-p1-playwright-apt-set-misfits-when-fresh.md)`);
+      console.error(`::error::a freshly saved set already misfits under ${structural.map((b) => `${b}-`).join(', ')}: the set is built wrong, so deleting it cannot help (engineering/gotchas/ci.md; the set-building fix was #3671, dpkg -i --auto-deconfigure in apt-cached.sh)`);
       process.exitCode = 1;
     }
     if (failed.length) {

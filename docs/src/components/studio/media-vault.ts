@@ -8,7 +8,11 @@
 // into memory before every edit. With the bytes in the vault, an edit writes a few hundred bytes of
 // metadata and never touches the photo. And the vault is the folder that sync carries to Drive (slice 6).
 //
-// THE PATH IS THE RECORD'S ID: `Library/Images/<id>.<ext>`, `Library/Videos/<id>.<ext>`. A photo's name can
+// THE PATH IS THE FIRST RECORD'S ID: `Library/Images/<id>.<ext>`, `Library/Videos/<id>.<ext>`. The same bytes saved
+// again under another name reuse that file (media-store `saveMedia`), so one file can back two records, and a delete
+// removes it only with the last record that names it (asset-store `deleteAsset`). NOT ONE REVERT: undoing the reuse must
+// keep that check (`removeMediaFiles`, and the move-back's) for at least a release, or deleting one of two records that
+// share a file takes the other's photo (lib/drive-sync/README.md, "Undoing the one-file piece"). A photo's name can
 // change (a rename keeps the old one as an alias) and its scope can flip, and neither should move bytes. A
 // vault move rewrites only the index (its blobs are content-addressed), so giving the files human names
 // when sync makes the folder visible is a cheap move, not a second migration.
@@ -42,6 +46,8 @@ const EXT: Record<string, string> = {
 };
 
 export const MEDIA_DIRS = { image: 'Library/Images', video: 'Library/Videos' } as const;
+/** Each photo or video's record, for Drive sync to carry to other devices (media-sync.ts): `<dir>/<id>.json`. */
+export const MEDIA_RECORD_DIR = '.lattice/media';
 
 /** Where a media record's bytes live in the vault. */
 export function mediaPath(id: string, kind: 'image' | 'video', mime: string): string {
@@ -68,11 +74,12 @@ export async function vaultBlob(path: string, mime: string): Promise<Blob | null
 	}
 }
 
-/** Remove a media file. A missing file or vault is not an error: the record is going either way. */
-export async function removeVaultFile(path: string): Promise<void> {
+/** Remove a media file. A missing file or vault is not an error: the record is going either way. It goes to the vault's
+ *  Trash for 7 days, unless `trash: false` (a file no record ever named, such as a save that failed). */
+export async function removeVaultFile(path: string, options: { trash?: boolean } = {}): Promise<void> {
 	const v = await studioVault();
 	if (!v) return;
-	await v.remove(path).catch((err) => {
+	await v.remove(path, options).catch((err) => {
 		if (codeOf(err) !== 'not-found') throw err;
 	});
 }
@@ -87,11 +94,41 @@ export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise
 	return mediaLocks.request(MEDIA_LOCK, mode, fn);
 }
 
+/** The lock that keeps a save that reuses a file (the same bytes under a second name, media-store `saveMedia`) and a
+ *  delete that removes one (`deleteAsset`) apart, so a delete never takes a file a new record is about to name. */
+const mediaFileLocks = defaultLocks();
+export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
+	return mediaFileLocks.request('lattice-media-files', 'exclusive', fn);
+}
+
+/**
+ * A deleted photo's files (asset-store `deleteAsset`, after its row is gone). Its bytes go unless another record still
+ * names them: one file can hold two records' bytes (the same photo added under two names, media-store `saveMedia`).
+ * Checked under the lock a reusing save takes; a failed read of the records keeps the file (a leak, never a broken
+ * photo). `rows` lists the records of its kind. Its record for Drive sync (media-sync.ts) goes too, so the engine moves
+ * Drive's copy to the trash.
+ */
+export async function removeMediaFiles(row: { id: string; vault: string }, rows: () => Promise<readonly { vault?: unknown }[]>): Promise<void> {
+	await withMediaFiles(async () => {
+		const others = await rows().catch(() => null);
+		if (others && !others.some((a) => a.vault === row.vault)) await removeVaultFile(row.vault);
+	});
+	await removeVaultFile(`${MEDIA_RECORD_DIR}/${row.id}.json`);
+}
+
+/** Empty the vault's Trash: every deleted deck and photo still held for its 7 days goes now (lib/vault/README.md, The
+ *  Trash). A Workspace clear frees storage and Delete everything keeps its privacy promise, so each ends with this. */
+export async function emptyVaultTrash(): Promise<void> {
+	const v = await studioVault();
+	if (!v) return;
+	await v.purge({ before: Number.POSITIVE_INFINITY });
+}
+
 /** Remove every file in the media folders, whether or not a row names it: Clear Library and Delete everything. */
 export async function clearMediaFolders(): Promise<void> {
 	const v = await studioVault();
 	if (!v) return;
-	for (const dir of Object.values(MEDIA_DIRS)) {
+	for (const dir of [...Object.values(MEDIA_DIRS), MEDIA_RECORD_DIR]) {
 		for (const e of await v.list(dir).catch(() => [])) await v.remove(e.path).catch(() => {});
 	}
 }

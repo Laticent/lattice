@@ -185,6 +185,42 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     const r = await runNode('-e', [slow], { cpuBudgetMs: 60_000, stallMs: 1500 });
     assert.deepEqual(r, { status: 0, stdout: 'done\n', stderr: '' });
   });
+  // A child waiting on a slow disk uses no CPU, yet it is working: #4162's cold export used 180 ms of CPU in 10 s while it
+  // read its modules and Chromium from a CI runner's disk, and was killed as hung. Disk reads count as progress. The
+  // child reads with `dd iflag=direct`, which bypasses the page cache, so every block is a real disk read (`read_bytes`),
+  // and its CPU floor is set past anything it uses, so only the disk reads can keep it alive. Each `dd` it reaps folds
+  // its reads into the child's own count, so no poll has to catch `dd` running. The blob sits in the repository's
+  // `.scratch/`, which is on a disk: `os.tmpdir()` is tmpfs on some Linux systems, where a read never touches storage.
+  // The stall window is 3 s, 15 times the 200 ms between reads, so a starved Node boot cannot outlast it.
+  const DISK_READER = "const { spawnSync } = require('node:child_process'); let n = 0; const step = () => { const r = spawnSync('dd', ['if=' + process.argv[1], 'of=/dev/null', 'bs=4096', 'count=64', 'skip=' + (n % 32) * 64, 'iflag=direct']); if (r.status !== 0) { console.error(String(r.stderr)); process.exit(2); } if (++n < 25) setTimeout(step, 200); else console.log('done'); }; step();";
+  function diskBlob() {
+    const scratch = path.join(__dirname, '../../../.scratch');
+    fs.mkdirSync(scratch, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(scratch, 'spawn-disk-'));
+    const file = path.join(dir, 'blob');
+    fs.writeFileSync(file, Buffer.alloc(8 * 1024 * 1024, 7));
+    return { file, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  }
+
+  test('a child that only waits on disk reads is never killed, though its CPU stays under the floor', async () => {
+    const blob = diskBlob();
+    try {
+      const r = await runNode('-e', [DISK_READER, blob.file], { cpuBudgetMs: 60_000, stallMs: 3000, stallCpuMs: 60_000, ceilingMs: 30_000 });
+      assert.deepEqual(r, { status: 0, stdout: 'done\n', stderr: '' });
+    } finally {
+      blob.done();
+    }
+  });
+
+  test('failing arm: the same disk reader is called hung when disk reads do not count', async () => {
+    const blob = diskBlob();
+    try {
+      await assert.rejects(runNode('-e', [DISK_READER, blob.file], { cpuBudgetMs: 60_000, stallMs: 3000, stallCpuMs: 60_000, stallReadBytes: Number.POSITIVE_INFINITY, ceilingMs: 30_000 }), /no more than an idle process, and read \d+ KB from disk/);
+    } finally {
+      blob.done();
+    }
+  });
+
   // A child that starts processes (lattice.js starts Chromium) is judged by its whole tree, not by its own CPU alone.
   // Each grandchild below is a plain Node process, so the arms run in a unit job; the real-Chromium arms live in
   // test/integration/export/spawn-progress-chromium.test.js. Every child below is fixed source; what varies (the
@@ -213,6 +249,31 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     let state = 'gone';
     try { state = fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { /* reaped */ }
     assert.ok(state === 'gone' || state === 'Z', `grandchild ${pid} survived its tree's hang (state ${state})`);
+  });
+
+  test('failing arm: a process the watch saw, which left the tree before the hang, is killed too', async () => {
+    // #4147: a Chromium the watch had counted outlived its tree's hang. Here the child starts A in a process group of
+    // its own (as puppeteer starts Chromium); A starts B, which writes its pid, then A waits 2 s (about 100 polls at
+    // 20 ms, so a walk sees B under A) and exits. Init adopts B, so the last walk before the kill no longer finds it.
+    // The stall window is 4 s, so the hang comes after A has gone. Only a kill that remembers every process it saw takes
+    // B down. The pid file is read in `finally`, so B is killed even when the assertion fails another way.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-progress-'));
+    const pidFile = path.join(dir, 'escaped.pid');
+    const b = "require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setInterval(() => {}, 1e9);";
+    const a = "const cp = require('node:child_process'); const fs = require('node:fs'); cp.spawn(process.execPath, ['-e', process.argv[1], process.argv[2]], { stdio: 'ignore' }); const ready = setInterval(() => { if (fs.existsSync(process.argv[2])) { clearInterval(ready); setTimeout(() => process.exit(0), 2000); } }, 20);";
+    const child = "require('node:child_process').spawn(process.execPath, ['-e', process.argv[1], process.argv[2], process.argv[3]], { stdio: 'ignore', detached: true }); setInterval(() => {}, 1e9);";
+    const escapedPid = () => { try { return Number(fs.readFileSync(pidFile, 'utf8')); } catch { return 0; } };
+    try {
+      await assert.rejects(runNode('-e', [child, a, b, pidFile], { stallMs: 4000, pollMs: 20, ceilingMs: 30_000 }), /used no CPU for \d+ s/);
+      const pid = escapedPid();
+      let state = 'gone';
+      try { state = fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { /* reaped */ }
+      assert.ok(state === 'gone' || state === 'Z', `process ${pid}, seen in the tree and then adopted by init, survived the hang (state ${state})`);
+    } finally {
+      const pid = escapedPid();
+      if (pid) try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('the tree count keeps a grandchild\'s work after it exits', async () => {
@@ -244,9 +305,11 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     assert.throws(() => runNodeSync('-e', ['console.error("before"); for (;;) {}'], { cpuBudgetMs: 500, stallMs: 60_000 }), /spun \d+ s of CPU without exiting[\s\S]*--- its stderr ---\nbefore/);
   });
 
-  test('runNodeSync refuses a wall-clock timeout, the F4 shape it replaces, and any option it would drop', () => {
+  test('runNodeSync refuses a wall-clock timeout, the F4 shape it replaces, any option it would drop, and one JSON would flip', () => {
     assert.throws(() => runNodeSync('-e', ['0'], { timeout: 60_000 }), /takes no `timeout`/);
     assert.throws(() => runNodeSync('-e', ['0'], { input: 'x' }), /does not take `input`/);
+    // JSON would carry Infinity to the watcher as null, which reads as 0: the opposite floor.
+    assert.throws(() => runNodeSync('-e', ['0'], { stallReadBytes: Number.POSITIVE_INFINITY }), /finite numbers only .*`stallReadBytes`/);
   });
 
   test('failing arm: a grandchild that holds the pipe after the child exits is killed, and does not hold the test', () => {

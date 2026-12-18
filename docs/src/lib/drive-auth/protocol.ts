@@ -34,9 +34,17 @@ export type Request =
 	| { id: number; op: 'status' }
 	| { id: number; op: 'profile'; photo: boolean }
 	| { id: number; op: 'signout' }
-	| { id: number; op: 'drop' };
+	| { id: number; op: 'drop' }
+	/** One Drive call for sync (slice 6). The worker adds the token; the reply carries status, the headers sync reads and the body. */
+	| { id: number; op: 'drive'; path: string; method: string; headers: [string, string][]; body: ArrayBuffer | string | null };
 
 export type Op = Request['op'];
+
+/** The headers a Drive reply hands back to the page: what sync reads, and nothing that could carry the token. */
+export const DRIVE_REPLY_HEADERS = ['content-type', 'retry-after', 'location', 'range'] as const;
+
+/** A Drive reply, carried across the worker boundary. */
+export type DriveReply = { status: number; headers: [string, string][]; body: ArrayBuffer };
 
 /** Why a call failed. `expired` and `revoked` mean "renew on the next storage click". */
 export type TokenErrorCode = 'no-token' | 'expired' | 'revoked' | 'scope' | 'mismatch' | 'context' | 'network' | 'http' | 'bad-request';

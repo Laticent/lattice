@@ -24,6 +24,12 @@ test('parseGitLog groups files under their commit and drops single-file commits'
   assert.deepEqual(commits[1], { hash: 'ghi789', files: ['lib/a.js', 'lib/c.js', 'lib/d.js'] });
 });
 
+test('parseGitLog skips the commits it is told to (a shallow clone boundary lists the whole tree)', () => {
+  const raw = ['@@boundary', 'lib/a.js', 'lib/b.js', 'lib/c.js', '@@real', 'lib/a.js', 'lib/b.js'].join('\n');
+  const commits = parseGitLog(raw, { include: /.*/, exclude: /^$/, skip: new Set(['boundary']) });
+  assert.deepEqual(commits, [{ hash: 'real', files: ['lib/a.js', 'lib/b.js'] }]);
+});
+
 test('parseGitLog applies include/exclude filters per file', () => {
   const raw = ['@@abc123', 'lib/a.js', 'dist/bundle.js', 'lib/b.js'].join('\n');
   const commits = parseGitLog(raw, { include: /^lib\//, exclude: /^dist\// });

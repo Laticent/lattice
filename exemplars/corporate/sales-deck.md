@@ -42,7 +42,7 @@ A forecast that's wrong by 15% doesn't just dent the quarter. It misprices hirin
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=What forecast error actually costs} -->
 <!-- tier: standard -->
 
 `What forecast error actually costs`

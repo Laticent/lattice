@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
+import { chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
 const OWN = selfOrigins([]).join(' '); // as this run's environment builds it (a PR run in CI adds the preview project)
@@ -47,7 +48,8 @@ describe('policyFor', () => {
 		expect(p).toContain("frame-src 'none'");
 		expect(p).toContain("img-src 'self' https://lattice.style data: blob:");
 		expect(p).toContain("connect-src 'self' https://lattice.style");
-		expect(p).not.toMatch(/https?:\/\/(?!lattice\.style)/);
+		// The one exception, the desktop app's Windows save channel, has its own test below.
+		expect(p.replace(' http://ipc.localhost;', ';')).not.toMatch(/https?:\/\/(?!lattice\.style)/);
 	});
 
 	// Gecko matches an inherited 'self' wrongly for a subresource the service worker answers to a srcdoc
@@ -100,13 +102,14 @@ describe('policyFor', () => {
 });
 
 describe('the desktop app', () => {
-	it('lets every policy page reach the desktop save channel (ipc:) and nothing else of the app', () => {
+	it('lets every policy page reach the desktop save channel and nothing else of the app', () => {
 		const p = policyFor(page(''));
 		const connect = p.match(/connect-src ([^;]*)/)[1].split(' ');
-		expect(connect).toContain('ipc:');
-		expect(connect).not.toContain('http://ipc.localhost');
-		// connect-src only: no other directive names the scheme.
-		expect(p.split('; ').filter((d) => d.includes('ipc:'))).toEqual([expect.stringMatching(/^connect-src /)]);
+		// Linux and macOS (`ipc:`), Windows (`http://ipc.localhost`, WebView2's address for it).
+		expect(connect.slice(-2)).toEqual(['ipc:', 'http://ipc.localhost']);
+		expect(connect).not.toContain('http://tauri.localhost');
+		// connect-src only: no other directive names either address.
+		expect(p.split('; ').filter((d) => d.includes('ipc:') || d.includes('ipc.localhost'))).toEqual([expect.stringMatching(/^connect-src /)]);
 	});
 });
 
@@ -124,6 +127,7 @@ describe('exemption', () => {
 	const reach = (graph) => (roots) => {
 		const origins = new Set();
 		const runtimes = new Set();
+		const sockets = new Set();
 		let frame = false;
 		let evals = false;
 		let sandbox = false;
@@ -133,8 +137,9 @@ describe('exemption', () => {
 			sandbox ||= Boolean(graph[r]?.sandbox);
 			for (const o of graph[r]?.origins ?? []) origins.add(o);
 			for (const u of graph[r]?.runtimes ?? []) runtimes.add(u);
+			for (const o of graph[r]?.sockets ?? []) sockets.add(o);
 		}
-		return { frame, evals, sandbox, origins, runtimes };
+		return { frame, evals, sandbox, origins, runtimes, sockets };
 	};
 	const withApp = page('<script type="module" src="/_astro/app.js"></script>');
 
@@ -204,6 +209,30 @@ describe('exemption', () => {
 		expect(p).toContain('frame-src https://www.tiktok.com');
 		expect(p).not.toContain("frame-src 'none'");
 		expect(p).not.toContain('github.com');
+	});
+	it("puts Live's relays, and only those, in connect-src as wss: origins, read from the list Live joins", () => {
+		// The list Live hands Trystero (live-relays.js) is the list the policy names: one source, so they cannot drift.
+		expect(SOCKET_ORIGINS).toEqual(LIVE_RELAYS);
+		expect(LIVE_RELAYS.length).toBeGreaterThanOrEqual(3);
+		for (const url of LIVE_RELAYS) expect(url).toMatch(/^wss:\/\/[a-z0-9.-]+\.[a-z]{2,}$/);
+		// The scan reads a `wss://` origin out of a chunk, as it reads an `https://` one.
+		const code = `const r=[${LIVE_RELAYS.map((u) => JSON.stringify(u)).join(',')}];new WebSocket(r[0]);`;
+		expect(chunkTraits('live.js', code).sockets).toEqual(LIVE_RELAYS);
+		const { exempt, allow } = classify(withApp, reach({ 'app.js': { sockets: LIVE_RELAYS } }));
+		expect(exempt).toBeNull();
+		expect(allow['connect-src']).toEqual([...LIVE_RELAYS].sort());
+		const p = policyFor(page(''), allow);
+		// The directive's own sources, token by token: each relay exactly, and never the whole scheme (a bare `wss:` would
+		// let any script reach any socket server).
+		const connect = (p.split(';').find((d) => d.trim().startsWith('connect-src ')) ?? '').trim().split(/\s+/);
+		expect(connect).toEqual(expect.arrayContaining(LIVE_RELAYS));
+		expect(connect).not.toContain('wss:');
+		// A page whose code opens no socket gets none.
+		expect(policyFor(page(''), classify(withApp, reach({ 'app.js': {} })).allow)).not.toContain('wss:');
+	});
+	it('fails the build on a WebSocket origin the code opens that is not on the list, inline or loaded', () => {
+		expect(() => classify(withApp, reach({ 'app.js': { sockets: ['wss://relay.stranger.example'] } }))).toThrow(/relay\.stranger\.example.*live-relays\.js/);
+		expect(() => classify(page('<script>new WebSocket("wss://relay.stranger.example")</script>'), reach({}))).toThrow(/relay\.stranger\.example/);
 	});
 	it('lets a page that can open the sandbox shell frame its own origin, and no other page', () => {
 		expect(classify(withApp, reach({ 'app.js': { sandbox: true } })).allow).toEqual({ 'frame-src': ["'self'"] });

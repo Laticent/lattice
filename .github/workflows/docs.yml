@@ -14,6 +14,11 @@ on:
       - 'dist/**'
       - 'themes/**'
       - 'lib/**'
+      # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
+      - 'tools/build-*-core.js'
+      - 'tools/lib/share-esm.js'
+      - 'tools/lib/lastra-closure.js'
+      - 'tools/prepare.js'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -71,9 +76,10 @@ jobs:
         with:
           path: docs
           node-version: 22
-      # A broken search index blocks the deploy (owner's call, 2026-12-12). Starlight runs Pagefind inside
-      # `astro build`; this fails when the index is missing, empty, truncated, or holds fewer pages than
-      # the built pages that carry data-pagefind-body. withastro/action has already uploaded the Pages
+      # A broken search index blocks the deploy (owner's call, 2026-12-12). `npm run build` writes the
+      # MiniSearch index after `astro build` (scripts/build-search-index.mjs); this fails when the index is
+      # missing, empty, truncated, or holds fewer pages than the built pages that carry
+      # data-pagefind-body. withastro/action has already uploaded the Pages
       # artifact, but the deploy job below needs this job green, so nothing publishes.
       - name: Check the search index built whole
         run: npm run check:search-index

@@ -140,6 +140,7 @@ const { fragmentProblems: changelogFragmentProblems } = require('./changelog');
 const { changesetProblems } = require('./changesets');
 const { publishSetProblems } = require('./release-packages');
 const { followupProblems } = require('./followups');
+const { handoffProblems } = require('./handoff');
 // #1595: the contrast floor a token's value must meet, read off its role-based name.
 // One source — the floors live there, not here (reused, not reinvented).
 const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib/tokens/contracts');
@@ -664,8 +665,8 @@ const FACE_TOKENS = ['bg', 'bg-alt', 'text-body', 'text-heading', 'border', 'acc
  *   `:where(:root) { color-scheme: light }`  a zero-specificity DEFAULT. Every base
  *                                           palette ships one; an author override wins.
  *   `:root { color-scheme: dark }`           a PIN. The `-dark` wrappers use this.
- *   `:root { … }` + `:root:root { … }`       a HARD pin, declared at BOTH (a11y-base: color-vision
- *                                           separation is tuned for one canvas).
+ *   `:root { … }` + `:root:root { … }`       a HARD pin, declared at BOTH. No shipped palette has one
+ *                                           now (a11y-base did until 2026-12-12).
  *
  * A pin narrows the palette to one face. A default does not — carbone ships a `dark`
  * default and is dark-only for a different reason: it declares FLAT surface hexes and
@@ -1608,8 +1609,8 @@ const RETIRED_TOKEN_NAMES = new Set(TOKEN_CROSSWALK.map((p) => `--${p.old}`));
  * If a theme ever needs either, this needs a real parser rather than a wider regex.
  *
  * SCOPED TO `--*` PROPERTIES, and the reason is not "custom properties are what we care
- * about". It is that `color-scheme` has a DIFFERENT competitor. `a11y-base` declares its
- * `color-scheme: light` pin at BOTH forms and that pair is permanent: at the document root
+ * about". It is that `color-scheme` has a DIFFERENT competitor. `a11y-base` USED TO declare a
+ * `color-scheme: light` pin at BOTH forms (until 2026-12-12, when it got a dark side): at the document root
  * the thing it must outrank is the deck's own `style:` directive, which the CLI shell emits
  * LAST by construction, so no concat order can help and specificity is the only lever (the
  * CLI's flat sheet keeps `:root:root` as written, and copies only an author's `--*` tokens
@@ -4162,6 +4163,25 @@ function hexInsideVar(css, idx) {
   return depth > 0;
 }
 
+// The shared control layer is the only place a control's look lives (lib/ui/README.md): the owner's
+// "how do we prevent drift if we upgrade radixui?" (2026-12-14). Pure checks in check-control-layer.js.
+function checkControlLayer(errors) {
+  const ccl = require('./check-control-layer.js');
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const problems = [
+    ...ccl.layerProblems({ tokensCss: read('lib/ui/controls.tokens.css'), rulesCss: read('lib/ui/controls.css') }),
+    ...ccl.playerProblems(read('lib/export/player-core.mjs')),
+    ...['button', 'dropdown-menu', 'toolbar'].flatMap((n) => ccl.studioProblems(`docs/src/components/ui/${n}.tsx`, read(`docs/src/components/ui/${n}.tsx`))),
+    ...ccl.tailwindProblems(read('docs/src/styles/tailwind.css')),
+    ...ccl.siteFocusProblems(read('docs/src/styles/native-widgets.css')),
+    ...ccl.radixDocProblems(read('lib/ui/README.md'), Object.fromEntries(
+      fs.readdirSync(path.join(ROOT, 'docs/src/components/ui')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+        .map((f) => [f, read(`docs/src/components/ui/${f}`)]),
+    )),
+  ];
+  for (const p of problems) errors.push(`control layer: ${p}`);
+}
+
 // HARD RULE #3 gate — keep raw hex out of the engine's layout CSS; use `var(--token)`. Budget 0
 // + the SANCTIONED allowlist above; `*.tokens.css` and `var(…)` fallback defaults are exempt.
 function checkHexLiterals(errors) {
@@ -4246,6 +4266,9 @@ function listRepoTextFiles(dir = ROOT, out = []) {
     if (/^examples[/\\].*\.html$/.test(rel)) continue;
     if (e.isDirectory()) {
       if (US_SKIP_DIRS.has(e.name)) continue;
+      // A handoff folder (handoffs.d/<slug>/) is transient: it lives on its work branch, is removed before
+      // merge, and quotes the owner verbatim (an external string, house-style §1). Its README stays in scope.
+      if (/^handoffs\.d\/[^/]+$/.test(rel)) continue;
       // Hidden dirs (.git/.vscode/.claude) are skipped; .github is kept because its
       // workflow and template text is house prose. `.claude/**` was briefly added here
       // for the US-English scan and reverted with it: the only surviving consumer is
@@ -4751,6 +4774,11 @@ function cssRuleBlocks(css, { _depth = 0 } = {}) {
     if (ch === '{') {
       if (depth === 0) { prelude = s.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       depth++;
+    } else if (ch === ';' && depth === 0) {
+      // A top-level statement ends at `;` (`@import 'onyx';`), so the next rule's prelude
+      // starts after it. Without this, `@import 'onyx'; :root` read as one at-rule and the
+      // whole :root block went unscanned.
+      start = i + 1;
     } else if (ch === '}') {
       depth--;
       if (depth === 0) {
@@ -4848,6 +4876,8 @@ function ruleRanges(css, from = 0, out = [], depth = 0) {
     if (ch === '{') {
       if (d === 0) { prelude = css.slice(start, i).trim().replace(/\s+/g, ' '); start = i + 1; }
       d++;
+    } else if (ch === ';' && d === 0) {
+      start = i + 1; // a top-level statement (`@import …;`) ends here; see cssRuleBlocks
     } else if (ch === '}') {
       d--;
       if (d === 0) {
@@ -7643,7 +7673,14 @@ const SANCTIONED_EOL_BOUNDARIES = [
  */
 const SANCTIONED_EOL_NON_BOUNDARIES = [
   {
-    file: 'docs/src/lib/lente/doc.ts',
+    file: 'tools/handoff.js',
+    why: 'reads `handoffs.d/<slug>/HANDOFF.md`, committed text (LF by .gitattributes), and is itself the gate for it: '
+       + '`shapeProblems` REJECTS a CR or a BOM by name, the same shape as tools/changesets.js, so `checkHandoffs` '
+       + 'reports the bytes. `parseHandoff` also strips both before anchoring on `^---`, for its other callers.',
+  },
+
+  {
+    file: 'docs/src/lib/lente/normalize.ts',
     why: 'folds only the PRE-IMAGE of a hash: a Doc\'s revision and each unit\'s fingerprint are SHA-256 over the spine\'s '
        + 'one normalization (2026-11-28-slide-spine-on-segno.md §3, §4), so the same deck hashes the same on every host. '
        + 'The folded text is hashed and dropped; nothing reads it as markdown or writes it back. Lente is zero-dependency '
@@ -8910,6 +8947,12 @@ const SANCTIONED_PURITY_HITS = [
     count: 2,
     justification:
       'the runtime fetches the deck\u2019s OWN markdown to read front matter, in the viewer\u2019s page: the `.md` beside an `.html` (`mdUrl`), or, in VS Code\u2019s Markdown preview, the deck file the preview\u2019s own base URL names, re-read while the preview is visible because a save does not re-render it (`readDeckText`, engineering/decisions/2026-11-03-marp-bundle-live-front-matter.md). The `typeof fetch` guard and the one call in `readDeckText` are the two uses. No stored data or key reaches it (note \u00a74, checked 2026-10-16).',
+  },  {
+    file: 'lib/runtime/runtime-debug.js',
+    name: 'localStorage',
+    count: 1,
+    justification:
+      'READS one key, `lattice-runtime-debug`, as a yes/no switch for the runtime\u2019s diagnostic console lines (the bootstrap breadcrumb, Mermaid\u2019s init OK): a developer sets it in the Studio\u2019s console and every same-origin preview frame reads it. It never writes, reads no other key, and nothing it reads reaches markup, the network or a plugin; a throw reads as off. Owner report 2026-12-14 (Studio console noise); engineering/gotchas/studio-playground.md.',
   },
 ];
 
@@ -11076,7 +11119,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // tools/design-kit-eval.mjs: do the design kit's skills make a model's work better, and does a model pick the right one?
 // Opt-in (OPENROUTER_ALLOW_SPEND=1), prints its plan and ceiling first, stops hard at --max-usd (USD 1 unless set), on demand
 // only, never in CI. The owner approved the first run, USD 2 across Sonnet and Haiku (2026-12-07; 2026-12-02-design-kit.md).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs'];
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs', 'tools/design-kit-eval.mjs', 'tools/cabina/borderline.mjs'];
+// tools/cabina/borderline.mjs: the command center's AI reader for borderline stop words (#4211's follow-up; the owner's go,
+// 2026-12-14). Haiku 5.5 at temperature 0, one short call per borderline sentence (about USD 0.0001), opt-in, --max-usd 0.05.
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
 // stop_probe input; the owner approved both the entry and the input (2026-11-27).
@@ -13786,6 +13831,21 @@ function checkUseCaseValidators(errors, { root = ROOT } = {}) {
   }
 }
 
+/**
+ * A use case's kernel is pure (use-case-layer.md §5.1): every import is a relative path that stays under lib/, so it
+ * cannot pull in node:fs, the network or the Studio. Text matching, deliberately: a kernel is a small file and runs in
+ * every host.
+ */
+function checkKernelPurity(errors, kernelFile, root) {
+  const src = readCssSource(kernelFile);
+  const rel = path.relative(root, kernelFile);
+  for (const [, spec] of src.matchAll(/^\s*(?:import|export)\b[^'";]*?['"]([^'"]+)['"]/gm)) {
+    const inLib = (spec.startsWith('./') || spec.startsWith('../')) && path.resolve(path.dirname(kernelFile), spec).startsWith(path.join(root, 'lib') + path.sep);
+    if (!inLib) errors.push(`${rel}: imports "${spec}". A kernel is pure (use-case-layer.md §5.1): import only relative modules under lib/.`);
+  }
+  if (/\bimport\s*\(/.test(src)) errors.push(`${rel}: a dynamic import. A kernel is pure (use-case-layer.md §5.1): import statically, relative modules under lib/ only.`);
+}
+
 function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY_USE_CASES } = {}) {
   const dir = path.join(root, 'lib', 'use-cases');
   if (!fs.existsSync(dir)) return;
@@ -13814,7 +13874,9 @@ function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY
       continue;
     }
     // A new use case is a manifest PLUS a pure kernel (§2, §5.1), not a handler in a host's closure.
-    if (!fs.existsSync(path.join(dir, ent.name, `${ent.name}.kernel.mjs`))) errors.push(`${rel}: a new use case ships its kernel beside it, ${ent.name}/${ent.name}.kernel.mjs (use-case-layer.md §5.1); a handler inside a host is legacy only.`);
+    const kernelFile = path.join(dir, ent.name, `${ent.name}.kernel.mjs`);
+    if (!fs.existsSync(kernelFile)) errors.push(`${rel}: a new use case ships its kernel beside it, ${ent.name}/${ent.name}.kernel.mjs (use-case-layer.md §5.1); a handler inside a host is legacy only.`);
+    else checkKernelPurity(errors, kernelFile, root);
     for (const [host, text] of Object.entries(m.describe || {})) {
       if (typeof text === 'string' && text.length > USE_CASE_DESCRIBE_MAX) errors.push(`${rel}: describe.${host} is ${text.length} characters; keep it to ${USE_CASE_DESCRIBE_MAX}, with when to use it and when not.`);
     }
@@ -15406,9 +15468,10 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
     // The EMITTED file, flattened through its @import chain — the same reader
     // checkSyntaxContrast uses, so the two cannot disagree about what a palette says.
     const map = catParseTokens(catPaletteSource(theme, new Set(), themesDir));
-    // These palettes are mode-invariant (a11y-base pins color-scheme: light), so
-    // 'light' is the only mode that renders. Asking for it explicitly rather than
-    // looping both keeps the gate honest about what it measured.
+    // One mode is enough: the syntax roles and the panel they sit on (`--code-bg` =
+    // `--bg-inverse`, #000000 from onyx) are flat hex in both schemes, so both modes
+    // measure the same pairs. Asking for 'light' explicitly keeps the gate honest
+    // about what it measured.
     const mode = 'light';
 
     // EVERY ROLE THE PALETTE MUST DECLARE ITSELF. Before #1715 these resolved
@@ -15864,6 +15927,20 @@ function checkChangesets(errors) {
  */
 function checkFollowups(errors) {
   for (const problem of followupProblems()) errors.push(problem);
+}
+
+/**
+ * A handoff folder (`handoffs.d/<slug>/`) lives on its work branch and never reaches `main`
+ * (engineering/decisions/2026-11-23-handoff-folder.md §The build:check rule). The format is defined once,
+ * in tools/handoff.js; this gate only surfaces it. Secrets and size fail everywhere; layout and presence
+ * fail only in the merge queue (`GITHUB_EVENT_NAME=merge_group`); freshness fails under `--check` with full
+ * history. Everything else prints as a notice, so a checkpoint push is never blocked by its own folder.
+ */
+function checkHandoffs(errors, { check = process.argv.includes('--check'), env = process.env, out = process.stderr } = {}) {
+  const { errors: found, notices } = handoffProblems({ check, env });
+  const prefix = env.GITHUB_ACTIONS === 'true' ? '::warning::' : 'notice: ';
+  for (const n of notices) out.write(`${prefix}${n}\n`);
+  for (const e of found) errors.push(e);
 }
 
 // ─── Every spec declares its four parts (spec audit §2, §6 step 5) ───────────────
@@ -16904,6 +16981,7 @@ function run() {
   checkTypographyTokens(errors);
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
+  checkControlLayer(errors);
   checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
@@ -17000,6 +17078,7 @@ function run() {
   checkChangelogFragments(errors);
   checkChangesets(errors);
   checkFollowups(errors);
+  checkHandoffs(errors);
   checkSpecParts(errors);
   checkVerbatimDistCopies(errors);
   checkLockfileOptionalPeers(errors);
@@ -17111,6 +17190,7 @@ module.exports = {
   definedPlaneTokens,
   collectZIndexDeclarations,
   checkCommittedPdfs,
+  checkHandoffs,
   checkNulBytes,
   findNulBytes,
   auditNulBytes,
@@ -17200,6 +17280,7 @@ module.exports = {
   SANCTIONED_MONO_FONTS,
   monoFontFamilies,
   checkMarginDiscipline,
+  checkControlLayer,
   checkImportantBudget,
   countImportant,
   IMPORTANT_BUDGET,

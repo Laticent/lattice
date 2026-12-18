@@ -7,6 +7,11 @@ summary: Print support that survives the boardroom on paper, in colour and B&W, 
 
 ## The "Print drawer" (shipped 2026-07-12) — supersedes the separate Print page
 
+> **Superseded for the print path (2026-12-15, owner, #4138).** Print no longer prints an HTML page through a hidden
+> frame. Every layout (1-up, 2-up, 4-up, each with or without handout notes) builds the designed PDF on the handout
+> grid (`buildHandoutPdf`, `docs/src/components/studio/export/handout-layout.mjs`) and opens it to print: a tab in a
+> browser, the system viewer in the desktop app. The design: https://claude.ai/artifact/684Hu7jHtELvgHZKkqC2ST.
+
 > **Built.** "Print deck" is now a **sub-drawer of the Share sheet** (`PrintOptionsPanel.tsx`),
 > alongside the PDF-export options step — not a separate tab. It carries the same
 > brass-on-navy boardroom look as the page it replaces: a navy preview stage, the white
@@ -80,7 +85,7 @@ recorded via the bench's print re-place tier (`test/benchmark/engine-bench.mjs`,
   control in the Print drawer (1-up / 2-up / 4-up) with a live grid preview; nup=1 is exactly
   `fitSlideOnSheet`. Rides the cached images (placement-only), so switching re-places with no
   re-rasterize.
-- **Speaker-notes handout.** `handoutRegions` bands the slide (top) over its notes; the
+- **Speaker-notes handout.** `handoutRegions` bands the slide (top) over its notes; the *(Superseded 2026-12-14: `handoutRegions` is gone; the handout's layout is `handout-layout.mjs`, #4180.)*
   assembler's handout path draws the note text (jsPDF) from the shared `notesCore` boundary.
   Added as the "Notes" layout. Desktop routes N-up/handout through the PDF (the vector
   one-slide-per-page path can't grid or add a notes band).

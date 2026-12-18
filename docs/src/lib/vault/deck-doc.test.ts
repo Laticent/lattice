@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { adoptOutside, applyLineDiff, clientIdFor, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, lineDiff, loadDoc, localSave, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -260,5 +260,48 @@ describe(`many tabs, random saves from stale bases (seed ${SEED ^ 0x7})`, () => 
 			expect(new Set(texts).size).toBe(1);
 			for (const t of tabs) for (const m of t.inserts) expect(texts[0]).toContain(m);
 		}
+	});
+});
+
+describe('compaction (§6.4): one lossless base, never a pending update', () => {
+	/** A base and three update files: the deck's history as a device holds it. */
+	function history() {
+		const doc = deckDoc(clientIdFor('a'));
+		localSave(doc, '', 'one\n');
+		const base = encodeDoc(doc);
+		const ups: { name: string; bytes: Uint8Array }[] = [];
+		let text = 'one\n';
+		for (const w of ['two', 'three', 'four']) {
+			const sv = Y.encodeStateVector(doc);
+			localSave(doc, text, `${text}${w}\n`);
+			text = `${text}${w}\n`;
+			ups.push({ name: `u-${w}`, bytes: Y.encodeStateAsUpdate(doc, sv) });
+		}
+		return { doc, base, ups, text };
+	}
+
+	it('merges every base and update into one base that holds each of them', () => {
+		const { base, ups, text } = history();
+		const out = compactDoc([base], ups);
+		expect(out.absorbed).toEqual(['u-two', 'u-three', 'u-four']);
+		expect(docText(loadDoc(1, out.base, []).doc)).toBe(text);
+		for (const u of ups) expect(holds([out.base], u.bytes)).toBe(true);
+		expect(holds([out.base], base)).toBe(true);
+	});
+
+	it('leaves out an update that would sit pending, so the base stays a whole document and the file is kept', () => {
+		const { base, ups } = history();
+		// Drop the middle update: the last one depends on it and cannot apply.
+		const out = compactDoc([base], [ups[0], ups[2]]);
+		expect(out.absorbed).toEqual(['u-two']);
+		expect(() => loadDoc(1, out.base, [])).not.toThrow();
+		expect(holds([out.base], ups[2].bytes)).toBe(false);
+		expect(holds([out.base], ups[1].bytes)).toBe(false);
+	});
+
+	it('does not count an update as held when the bases lack it, or when there is no base', () => {
+		const { base, ups } = history();
+		expect(holds([base], ups[0].bytes)).toBe(false);
+		expect(holds([], ups[0].bytes)).toBe(false);
 	});
 });

@@ -24,6 +24,8 @@ export const PHOTO_MAX_BYTES = 64 * 1024;
 const PHOTO_PX = 96;
 
 const ABOUT = /^\/drive\/v3\/about\?/;
+/** The HTTP methods sync uses. */
+const DRIVE_METHODS = new Set(['GET', 'POST', 'PATCH']);
 /** The Drive operations sync uses: files, changes and revisions, plus uploads. Nothing else gets the token. */
 const DRIVE_OPS = /^\/(?:upload\/)?drive\/v3\/(?:files(?:\/generateIds|\/[\w-]+(?:\/revisions(?:\/[\w-]+)?)?)?|changes(?:\/startPageToken)?)(?:\?|$)/;
 
@@ -122,6 +124,9 @@ export class TokenCore {
 	async drive(path: string, init: RequestInit = {}): Promise<Response> {
 		const about = ABOUT.test(path);
 		if (!about && !DRIVE_OPS.test(path)) throw new TokenError('bad-request', `not a Drive operation Lattice uses: ${path.split('?')[0]}`);
+		// Sync reads (GET), creates (POST) and updates or trashes (PATCH). Never DELETE: that skips Drive's 30-day trash (§6.3).
+		const method = (init.method ?? 'GET').toUpperCase();
+		if (!DRIVE_METHODS.has(method)) throw new TokenError('bad-request', `not a Drive method Lattice uses: ${method}`);
 		if (!about && this.validToken() && !this.authorized()) throw new TokenError('mismatch', 'This sign-in is for a different Google account');
 		const token = await this.getAccessToken();
 		const headers = new Headers(init.headers);

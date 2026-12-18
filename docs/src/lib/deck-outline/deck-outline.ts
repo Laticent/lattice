@@ -10,7 +10,8 @@
 // edit touched and each slide's parts are Lente's Lattice adapter (lib/core/lente-host.mjs), which the CLI reaches too
 // (HARD RULE #1); the slide ids, minted, carried through typing and retired, are Lente's (docs/src/lib/lente/doc.ts).
 // A `DeckIndex` is the Fuoco view of one `Doc`: the same units, with Fuoco's numeric revision and `partBase` added.
-// Fuoco holds the ids as opaque keys (`UnitId`, outline.ts), so Lente's `s<n>~<nonce>` crosses as it is.
+// Fuoco holds the ids as opaque keys (`UnitId`, outline.ts), so Lente's `s<n>~<nonce>` crosses as it is, and a typing
+// that removes the focused slide lands where Lente's change record says (`land`, §10.3), not where Fuoco guesses.
 //
 // WHY THIS EXISTS. Before it, each consumer derived its own answer: the markdown pane re-scanned the whole document per
 // caret move, Compose counted ProseMirror nodes, the Playground ran a regex scanner, and none of them saw heading splits
@@ -23,7 +24,7 @@
 // duplicating a slide gives the copy a new one. Parts are addressed as (unit id, ordinal), since a heading split only
 // exists as part of its slide. The test suite holds every incremental result to the full build of the same text.
 
-import type { Change, Doc, DocAdapter } from '@laticent/lente';
+import { type Change, type Doc, type DocAdapter, pages } from '@laticent/lente';
 import { boundaryRulesGeneration } from '../../../../lib/core/boundary-parser.mjs';
 import { deriveFromNearest } from '../../../../lib/core/deck-model.mjs';
 import { type DeckState, deckSourceStats, latticeDocAdapter, openDeck } from '../../../../lib/core/lente-host.mjs';
@@ -97,7 +98,7 @@ export const DECK_KINDS: Kinds = { unit: 'slide', part: 'page' };
 function view(doc: Doc<DeckState>, rev: number, change?: Change): DeckIndex {
 	const st = doc.state;
 	const units = doc.units as readonly Unit[];
-	return { rev, kinds: DECK_KINDS, source: doc.text, bodyStart: st.bodyStart, mode: st.mode, units, partBase: partBaseOf(units), seps: st.seps, rulesGeneration: st.rulesGeneration, model: st.model, doc, ...(change ? { change } : {}) };
+	return { rev, kinds: DECK_KINDS, source: doc.text, bodyStart: st.bodyStart, mode: st.mode, units, partBase: partBaseOf(units), seps: st.seps, rulesGeneration: st.rulesGeneration, model: st.model, doc, ...(change ? { change } : {}), ...(change?.land !== undefined ? { land: change.land } : {}) };
 }
 
 /** Build an index of `source` from nothing: a new Doc, with new ids. `adapter` is the suite's (`makeLatticeDocAdapter`
@@ -137,6 +138,19 @@ export function updateDeckIndex(prev: DeckIndex | null | undefined, next: string
 	// read as stale (found by the checker: caret moves went dead until the next keystroke).
 	return view(doc, prev.source === text ? prev.rev : nextRevision(), change);
 }
+
+/** How many pages the deck renders from its source (Lente's `pages` view, spine §7): every heading split, hidden slides
+ *  left out, a panes slide whole (its split waits for the pane rule, which loads on demand). The count the deck chip and
+ *  the deck list show; a render's own pages (a measured or structural split) can add more. Remembered per Doc. */
+export function deckPageCount(ix: Pick<DeckIndex, 'doc'>): number {
+	let n = pageCounts.get(ix.doc);
+	if (n === undefined) {
+		n = pages(ix.doc).length;
+		pageCounts.set(ix.doc, n);
+	}
+	return n;
+}
+const pageCounts = new WeakMap<Doc<DeckState>, number>();
 
 /** The Lattice deck outliner, for `createFocusHub({ outliner: deckOutliner })`. */
 export const deckOutliner: Outliner<DeckIndex> = {

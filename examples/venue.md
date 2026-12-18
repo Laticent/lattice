@@ -34,7 +34,7 @@ Name where the deck will be seen. The engine sizes the type for the back row.
 
 ---
 
-<!-- @meta{layout=big-number, footer="The equation · angle ≈ 3438 × share of screen height ÷ screen-heights away"} -->
+<!-- @meta{layout=big-number, footer="The equation · angle ≈ 3438 × share of screen height ÷ screen-heights away", title=What decides legibility} -->
 
 
 `What decides legibility`

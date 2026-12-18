@@ -111,9 +111,12 @@ describe('disjoint PRs arm in parallel', () => {
 
 describe('declared dependencies', () => {
   test('waitsOn reads the BATON block of a living comment only', () => {
-    const living = `${core.LIVING_MARKER}\n**🔁 Relay handoff**\n\n\`\`\`\nbaton: held\nwaits on: #3719, #3725\n\`\`\`\n`;
+    const living = `${core.LIVING_MARKER}\n**🔁 Living record**\n\n\`\`\`\nbaton: held\nwaits on: #3719, #3725\n\`\`\`\n`;
     assert.deepEqual(core.waitsOn(living), [3719, 3725]);
     assert.deepEqual(core.waitsOn(living.replace('waits on: #3719, #3725', 'waits on: none')), []);
+    // Only the leading list counts (gap 4): a parenthetical is commentary.
+    assert.deepEqual(core.waitsOn(living.replace('waits on: #3719, #3725', 'waits on: none (#4173 merged)')), []);
+    assert.deepEqual(core.waitsOn(living.replace('waits on: #3719, #3725', 'waits on: #3719 (after #4173)')), [3719]);
     assert.deepEqual(core.waitsOn(`quoted: ${living}`), []);
     assert.deepEqual(core.waitsOn(null), []);
   });

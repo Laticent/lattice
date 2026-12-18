@@ -12,7 +12,7 @@ import { lazyPanel } from './lazy-panel';
 const withAuthoring = <T,>(load: Promise<T>): Promise<T> =>
 	Promise.all([load, import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => m);
 export const sharePanel = lazyPanel('Share', () => withAuthoring(import('./ShareSheet')).then((m) => m.ShareSheet));
-export const workspacePanel = lazyPanel('Workspace settings', () => import('./WorkspaceSheet').then((m) => m.WorkspaceSheet));
+export const workspacePanel = lazyPanel('Settings', () => import('./WorkspaceSheet').then((m) => m.WorkspaceSheet));
 export const slideSettingsPanel = lazyPanel('Slide settings', () => withAuthoring(import('./SlideContext')).then((m) => m.SlideContextBody));
 export const chatPanel = lazyPanel('Chat', () => import('./MastroChat').then((m) => m.MastroChat));
 export const libraryPanel = lazyPanel('The Library', () => import('./Library').then((m) => m.Library));

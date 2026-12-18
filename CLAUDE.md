@@ -31,10 +31,10 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 | green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
 | green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
 | a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
-| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, one PR comment and chat (`workflow/post-merge.md` §Post-merge standup) |
-| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR and in chat (`workflow/decision-card.md` §❓ Decision card) |
+| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, on the PR, a chat line (`workflow/post-merge.md` §Post-merge standup) |
+| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR, a chat line (`workflow/decision-card.md` §❓ Decision card) |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
-| going idle with work pending | **post the 🎯 brief** on the PR and in chat; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
+| going idle with work pending | **post the 🎯 brief** on the PR; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
 
 **Decision filter:** is the next step already dictated by CLAUDE.md / workflow.md? Then do it.
 **SECOND FILTER — is it mine to make?** Stop and put options to me (pros, cons, measured impact, a
@@ -50,8 +50,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 merge through the command center**: I merge a PR by typing `merge #N` (or picking it in the one merge
 question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`;
 `afk` merges every VERY HIGH card graded on its current head until `back`; `revert #N` undoes one; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
-§Merging); authorization covers the head at the time I said it, squash by default. Three bot PR classes auto-merge (backlog
-mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
+§Merging); authorization covers the head at the time I said it, squash by default. Four bot PR classes auto-merge (backlog
+mirror, release, nightly bless, Dependabot per `workflow/automation.md`); none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
 effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
@@ -123,7 +123,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
-- **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `LATTICE_ACTOR`.
+- **#35 — Checkpoint, hand off, and sign.** Checkpoint often, hand off to stop; sign from `LATTICE_ACTOR`.
 - **#36 — Engine CSS is optimized and correct.** 0 css-gate diffs; `!important` only with proof it is the sole option; A/B for speed. *(partly gated)*
 
 ---

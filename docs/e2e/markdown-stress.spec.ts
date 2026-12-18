@@ -820,21 +820,21 @@ test('the inline Quick fix applies the repair its underline promised', async ({ 
 	await setDeck(page, '<!-- @meta{class=kpii} -->\n\n# One\n');
 	const marker = page.locator('.cm-lint-marker').first();
 	await marker.waitFor();
-	// Take the action from the finding this test is about (`unknown-class`), never `.first()`: a lint popup keeps the
-	// findings it opened with, so hover again until the popup shows it, waiting on the finding, not on a duration
-	// (HARD RULE #32).
+	// Take the action from the finding this test is about (`unknown-class`), never `.first()`.
 	const action = page.locator('.cm-tooltip-lint .cm-diagnostic', { hasText: 'unknown-class' }).locator('.cm-diagnosticAction');
 	// Move away and wait for an open popup to close first: it covers the marker, and a hover that lands on it keeps it open.
 	// Away means the editor's far corner, not the page's: the gutter popup closes on a mouse move it sees inside the
 	// editor, and a pointer that leaves the editor sends it none.
 	const editor = page.locator('.cm-editor').first();
-	await expect(async () => {
-		const box = await editor.boundingBox();
-		if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-		await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0, { timeout: 2_000 });
-		await marker.hover({ timeout: 2_000 });
-		await expect(action).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 30_000 });
+	// A lint popup keeps the findings it opened with, so a hover before the pass on THIS text answered could show an older
+	// set. The editor stamps the length of the text its last pass linted (Editor.tsx `data-linted-chars`): wait for this
+	// document's answer, clear any open popup, then hover ONCE.
+	await expect(editor).toHaveAttribute('data-linted-chars', String((await editorDoc(page)).length), { timeout: 30_000 });
+	const box = await editor.boundingBox();
+	if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+	await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0);
+	await marker.hover();
+	await expect(action).toBeVisible();
 	expect(await action.textContent(), 'the action must name the component it will write').toContain('kpi');
 	await action.click();
 	await expect
@@ -852,13 +852,15 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 	await marker.waitFor();
 	const action = page.locator('.cm-tooltip-lint .cm-diagnostic', { hasText: 'legacy-directive-comment' }).locator('.cm-diagnosticAction');
 	const editor = page.locator('.cm-editor').first();
-	await expect(async () => {
-		const box = await editor.boundingBox();
-		if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-		await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0, { timeout: 2_000 });
-		await marker.hover({ timeout: 2_000 });
-		await expect(action).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 30_000 });
+	// A lint popup keeps the findings it opened with, so a hover before the pass on THIS text answered could show an older
+	// set. The editor stamps the length of the text its last pass linted (Editor.tsx `data-linted-chars`): wait for this
+	// document's answer, clear any open popup, then hover ONCE.
+	await expect(editor).toHaveAttribute('data-linted-chars', String((await editorDoc(page)).length), { timeout: 30_000 });
+	const box = await editor.boundingBox();
+	if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+	await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0);
+	await marker.hover();
+	await expect(action).toBeVisible();
 	await action.click();
 	await expect
 		.poll(() => editorDoc(page), { message: 'the Quick fix did not migrate the old comment' })

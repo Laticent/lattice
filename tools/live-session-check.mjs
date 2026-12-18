@@ -126,6 +126,16 @@ log(`guest admitted and bound after ${Date.now() - tOpen} ms from opening the li
 log(`network path (guest's connections): ${JSON.stringify(await pathsOf(guest))}`);
 await guest.waitForTimeout(1500);
 
+// The Studio opens in Compose; the typing steps drive the Markdown source editor, so each page switches to it after
+// it loads (here, and again after every reload or new page below).
+const toSource = async (page) => {
+	if (await page.locator('.cm-content').first().isVisible()) return;
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await page.locator('.cm-content').first().waitFor({ timeout: 15000 });
+};
+await toSource(host);
+await toSource(guest);
+
 // Guest types in the editor; the host must see it.
 const gEditor = guest.locator('.cm-content').first();
 await gEditor.click();
@@ -329,9 +339,9 @@ if (process.argv.includes('--hifi')) {
   const heard = (secs) => guest.evaluate(async (t) => {
     const el = document.querySelector('audio[data-live-audio]'); const ctx = new AudioContext({ sampleRate: 48000 });
     const an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0; ctx.createMediaStreamSource(el.srcObject).connect(an);
-    const bins = new Float32Array(an.frequencyBinCount); const hz = (b) => (b * 48000) / an.fftSize; let tone = -200, floor = 0, n = 0, k = 0;
+    const bins = new Float32Array(an.frequencyBinCount); const hz = (b) => (b * 48000) / an.fftSize; let tone = -200, floor = 0, k = 0;
     const end = Date.now() + t * 1000;
-    while (Date.now() < end) { an.getFloatFrequencyData(bins); let peak = -200, sum = 0, c = 0; for (let b = 0; b < bins.length; b++) { const f = hz(b); if (f >= 13900 && f <= 14100) peak = Math.max(peak, bins[b]); if (f >= 18000 && f <= 20000) { sum += Math.max(-140, bins[b]); c++; } } tone = Math.max(tone, peak); floor += sum / c; k++; await new Promise((r) => setTimeout(r, 100)); n++; }
+    while (Date.now() < end) { an.getFloatFrequencyData(bins); let peak = -200, sum = 0, c = 0; for (let b = 0; b < bins.length; b++) { const f = hz(b); if (f >= 13900 && f <= 14100) peak = Math.max(peak, bins[b]); if (f >= 18000 && f <= 20000) { sum += Math.max(-140, bins[b]); c++; } } tone = Math.max(tone, peak); floor += sum / c; k++; await new Promise((r) => setTimeout(r, 100)); }
     await ctx.close(); return { toneDb: +tone.toFixed(1), floorDb: +(floor / k).toFixed(1) };
   }, secs);
   // The popover stays open after a tap and animates out on close, so these ENSURE a settled state rather than toggling.
@@ -400,25 +410,31 @@ await host.waitForSelector('button[aria-label="Admit Chen"]', { timeout: 30000 }
 await host.locator('button[aria-label="Admit Chen"]').click();
 await guest2.waitForSelector('[data-live-pill]', { timeout: 30000 });
 log('second guest in');
+await toSource(guest2);
 // No secret at rest: the link's secret must not appear in either browser's storage (CodeQL).
 const secret = link.split('#live=')[1].split('.')[1];
 const leaks = async (page) => page.evaluate((sec) => [localStorage, sessionStorage].some((st) => Object.keys(st).some((k) => (st.getItem(k) ?? '').includes(sec))), secret);
 log(`secret in storage: host=${await leaks(host)} guest=${await leaks(guest2)}`);
 if ((await leaks(host)) || (await leaks(guest2))) throw new Error('the link secret is stored in the clear');
 const tReload = Date.now();
-await host.reload({ waitUntil: 'networkidle' });
+// `load`, not `networkidle`: a tab that resumes a live session keeps fetching, so a 500 ms quiet period may never come
+// (2026-12-14, on the built Studio: the reload timed out at 30 s while the session had already resumed). The waits after
+// each reload name what the step needs.
+await host.reload({ waitUntil: 'load' });
 await host.waitForSelector('[data-live-pill]', { timeout: 60000 });
 await host.waitForFunction(() => document.querySelector('[data-live-pill] button')?.getAttribute('aria-label')?.includes('Chen'), null, { timeout: 60000 });
 log(`host reloaded and the session resumed with Chen in, after ${Date.now() - tReload} ms`);
+await toSource(host);
 await host.locator('.cm-content').first().click();
 await host.keyboard.press('Control+Home');
 await host.keyboard.type('<!-- after reload -->\n');
 await guest2.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('after reload'), null, { timeout: 20000 });
 log('guest sees the reloaded host typing');
 const tGuestReload = Date.now();
-await guest2.reload({ waitUntil: 'networkidle' });
+await guest2.reload({ waitUntil: 'load' });
 await guest2.waitForSelector('[data-live-pill]', { timeout: 60000 });
 log(`guest reloaded and rejoined without a knock, after ${Date.now() - tGuestReload} ms`);
+await toSource(guest2);
 // Regency: the host's network drops (its connections close, and no new one can form), so Chen, the
 // heir, hosts; a line is written meanwhile; the network comes back and the host takes the session
 // back, with the line.
@@ -463,6 +479,7 @@ await guest3.getByRole('button', { name: 'Ask to join' }).click();
 await guest2.waitForSelector('button[aria-label="Admit Dana"]', { timeout: 30000 });
 await guest2.locator('button[aria-label="Admit Dana"]').click();
 await guest3.waitForSelector('[data-live-pill]', { timeout: 30000 });
+await toSource(guest3);
 await guest2.locator('.cm-content').first().click();
 await guest2.keyboard.press('Control+Home');
 await guest2.keyboard.type('<!-- Chen hosting -->\n');

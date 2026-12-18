@@ -48,6 +48,13 @@ in the top bar (it is not shown on a phone-width screen):
 | **Write** | "Write — editor + preview" | Editor beside the live preview |
 | **Craft** | "Craft — every panel" | Adds the activity rail and docked panels |
 
+The top bar holds the deck switcher, the dial, search, **Present**, **Share** and the
+**☰ menu**. The ☰ menu is one list at every width, most-used first: Deck (Library, Version
+history, Reader views, Live), Help (Show me, Keyboard shortcuts, Send feedback), and a footer
+with Settings and a one-tap light / dark pair. The theme is chosen in Settings › Appearance.
+On a tablet a Tools group (Slide & deck, Chat, Coach) leads it; on a phone the bottom bar's
+"Deck" button (named "Slide & deck") opens the slide and deck settings.
+
 The dial is saved and only moves when you move it. ⌘. (Ctrl+.) quiets the
 screen to Write for this session without changing the saved stop; Esc clears
 it. Opening a Craft-only panel from Read or Write raises the screen to Craft
@@ -73,6 +80,7 @@ Studio remembers which one the author picked.
 | **Preview** | beside the editor | The rendered slide. Overflow shows as a ring. |
 | **Slide strip** | the row of slide thumbnails | Every slide as a thumbnail; move, duplicate, delete. |
 | **Command palette** | ⌘K / Ctrl+K | Search and run any Studio verb. |
+| **Deleted** | the deck switcher's "Deleted" row, the Library's Deleted button, or the Deleted tab of Version history | Every deck and photo you deleted, kept 7 days, newest first, with when it went and the days left. Restore brings it back, with Undo: a deck returns to the end of your shelf with its text, its edit history and the photos kept to it (not its saved versions or chat); a photo whose deck is gone returns to the whole Library. Delete now ends it at once, after one question. A photo whose name another photo took since asks you to rename that one first. Themes and components have only their Undo. |
 
 **The activity rail** (Craft) opens one panel at a time:
 
@@ -85,7 +93,7 @@ Studio remembers which one the author picked.
 | Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
 | Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
-| Setup | "Workspace settings" | Studio-wide settings, including "Backup & restore". |
+| Settings | "Settings" | Settings (also ⌘, or Ctrl+,, and the last row of the ☰ menu): a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
 when they would do something):
@@ -97,7 +105,7 @@ when they would do something):
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
 - Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Foundry — Theme & Component Studio", "Workspace settings",
+  "Foundry — Theme & Component Studio", "Settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 
@@ -186,6 +194,17 @@ wheel or a swipe, and `f` or a double-click for full screen.
    still waits for Apply). A message sent before a model is connected waits, and the chat
    answers it once one is. From Review, one press of the mode button reaches
    Talk and two reach Auto.
+
+   **Anything typed starting with `/` is an action, not a message.** Typing `/`,
+   or pressing the `/` button on the composer bar, opens one menu at every width.
+   Typing filters it, the arrow keys move, Enter or Tab picks, and a tap picks.
+   The **Ask Mastro** rows (`/tighten`, `/critique`, `/notes`, `/fact-check`,
+   `/shorten`, `/summary`) fill the box with an instruction and never send: you
+   read it, edit it and press Send. The **Studio** rows run at once: every ⌘K
+   verb has a name (`/present`, `/pdf`, `/settings`, `/feedback`…), and only
+   the verbs that would do something right now are listed. A `/name` that matches
+   no action is never sent. Start with `//` to send a message that begins with
+   `/`, or press Esc to close the menu and send the text as typed.
 5. **Change the look**: the Deck panel, or ask the chat. See the `restyle-deck` skill.
 6. **Present**: ⌘K → "Present".
 7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Lattice" if
@@ -241,12 +260,13 @@ allows is each manifest's `tier`.
 | `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
+| `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
 
 When the Library holds photos or videos, it also gets `list_assets`,
 `view_asset` and `caption_asset`. It can draw a diagram, math, a plot or one
 sample slide in its reply without touching the deck.
 
-**What the chat cannot do**: open or import a file, export, share, present,
+**What the chat cannot do** (the model; your own `/` actions can): open or import a file, export, share, present,
 change Studio or workspace settings, move the posture dial, or create a deck
 without the author's confirm. In Talk mode it
 changes nothing; in Review mode its edits wait for the author's Apply; only in
@@ -345,8 +365,8 @@ We recommend Denver, where a third of the waitlist lives.
    would act: "Fix all issues" needs a fixable finding, "Format code blocks"
    needs a code fence, "Delete slide" needs more than one slide.
 4. **Treating browser storage as safe.** It is best-effort; back up.
-5. **Confusing the light/dark toggle with the deck's color mode.** The toggle
-   changes the Studio's display; the Deck panel's Color mode writes the deck.
+5. **Confusing light / dark with the deck's color mode.** The ☰ menu footer's light / dark
+   pair changes the Studio's display; the Deck panel's Color mode writes the deck.
 6. **Asking the chat to do something only a control can.** Import, export,
    present and settings are the author's clicks.
 

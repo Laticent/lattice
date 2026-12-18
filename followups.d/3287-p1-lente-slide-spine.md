@@ -31,6 +31,11 @@ where     — Existing parts to gather behind it: `docs/src/lib/deck-outline/` (
             edit ops (engineering/decisions/2026-11-17-use-case-layer.md §5.2, §10 step 0), which
             names what it needs from the spine: addressing, atomic applyOps that owns index-keyed
             fix-ups, and refusal of human-gated fields.
+status    — narrowed 2026-12-13 (backlog pass 3): the design note and the owner round are done
+            (`engineering/decisions/2026-11-28-slide-spine-on-segno.md`: all four forks settled), and the slices
+            landed in #4071, #4077 and #4119. Left: `docs/src/lib/deck-lint.ts` `splitSlides` still cuts the deck
+            itself; the tools/ scripts are `4119-p3-tools-own-deck-cutters.md`; the splitter count and the
+            lint/render/narration agreement test (the evidence below) are not written yet. The build line is #4063.
 done when — A design note settles three forks with the owner in one round: (1) where it lives, given
             the CLI needs it too (HARD RULE #1), so likely Lente's core moved to `lib/`; (2) whether
             slide ids are written into the file or stay in memory for the session (recommended:

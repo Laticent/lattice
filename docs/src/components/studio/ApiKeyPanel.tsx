@@ -1,4 +1,4 @@
-import { Cpu, KeyRound, Loader2, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cpu, KeyRound, Loader2, Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { lastKeyRefusal, outOfCreditAt } from '@/lib/model-retired.js';
 import { readImageSelection, readVoiceSelection } from '@/lib/model-selection.js';
@@ -13,6 +13,8 @@ import type { CloudProvider, MastroStatus } from './mastro';
 // direct providers, in the provider registry's order.
 const ORDER: CloudProvider[] = ['openrouter', 'gemini', 'anthropic', 'openai'];
 const hintFor = (p: CloudProvider) => (p === 'openrouter' ? openRouterKeyHint() : providerKeyHint(p));
+/** The key providers the Settings › Other providers list shows, in the registry's order. */
+export const KEY_PROVIDERS: CloudProvider[] = ['gemini', 'anthropic', 'openai'];
 
 const btn = 'rounded-md border border-border px-2.5 py-1 text-[12px] font-semibold text-[var(--accent)] disabled:opacity-60';
 
@@ -33,7 +35,7 @@ function usageLine(uses: string[]): string | null {
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /**
- * Workspace › AI › Connections: where the Studio can reach models
+ * Settings › OpenRouter and Other providers: where the Studio can reach models
  * (engineering/decisions/2026-11-08-studio-ai-routes-ux.md §1; key handling:
  * 2026-11-06-studio-byok-key-lifecycle.md §7). OpenRouter first, one connection with two ways in
  * (sign in, or paste a key); then the author's own provider keys; then this device. Each row says
@@ -45,7 +47,21 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-dig
  * through lib/openrouter-key.js. Removing a key leaves the selections in place, reading "needs
  * its connection".
  */
-export function ApiKeyPanel({ status, onConnect, connecting = false }: { status: MastroStatus; onConnect?: () => void; connecting?: boolean }) {
+export function ApiKeyPanel({
+	status,
+	onConnect,
+	connecting = false,
+	providers = ORDER,
+	device = true,
+}: {
+	status: MastroStatus;
+	onConnect?: () => void;
+	connecting?: boolean;
+	/** Which routes to list: Settings shows OpenRouter on its own section and one key provider at a time. */
+	providers?: CloudProvider[];
+	/** Show the This device row. */
+	device?: boolean;
+}) {
 	// Re-read on every status change (a save, a remove, a rejection fires db-model-changed).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: status is the refresh trigger
 	const hints = React.useMemo(() => Object.fromEntries(ORDER.map((p) => [p, hintFor(p)])) as Record<CloudProvider, string | null>, [status]);
@@ -73,11 +89,11 @@ export function ApiKeyPanel({ status, onConnect, connecting = false }: { status:
 	// (every hint reads null until then) closes the field by itself. A row's Add / Replace / Keep
 	// sets it explicitly; a save or a remove hands it back to the derivation.
 	const [editing, setEditing] = React.useState<CloudProvider | null | undefined>(undefined);
-	const open = editing === undefined ? (none ? 'openrouter' : null) : editing;
+	const open = editing === undefined ? (none && providers.includes('openrouter') ? 'openrouter' : null) : editing;
 
 	return (
 		<ul className="flex flex-col gap-1.5" aria-label="Providers">
-			{ORDER.map((p) => (
+			{providers.map((p) => (
 				<ProviderRow
 					key={p}
 					provider={p}
@@ -92,6 +108,7 @@ export function ApiKeyPanel({ status, onConnect, connecting = false }: { status:
 					connecting={connecting}
 				/>
 			))}
+			{device ? (
 			<li data-testid="provider-row-device" className={cn('flex items-center gap-3 rounded-xl border px-3 py-2.5', chatOnDevice || voiceProvider === 'kokoro' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 				<span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
 					<Cpu className="size-4" />
@@ -103,7 +120,70 @@ export function ApiKeyPanel({ status, onConnect, connecting = false }: { status:
 					</span>
 				</span>
 			</li>
+			) : null}
 		</ul>
+	);
+}
+
+/**
+ * Settings › Other providers: the list, then one provider (master-detail). Each row names the
+ * provider and its state; opening one shows that provider's row alone, with its key field, so a
+ * person reads one provider at a time instead of a column of four (2026-12-12-studio-settings-ia.md §3).
+ */
+export function OtherProviders({ status }: { status: MastroStatus }) {
+	const [open, setOpen] = React.useState<CloudProvider | 'device' | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: status is the refresh trigger
+	const hints = React.useMemo(() => Object.fromEntries(KEY_PROVIDERS.map((p) => [p, hintFor(p)])) as Record<CloudProvider, string | null>, [status]);
+	if (open) {
+		return (
+			<div className="flex flex-col gap-3">
+				<button type="button" onClick={() => setOpen(null)} aria-label="Back to Other providers" className="inline-flex self-start items-center gap-0.5 text-[12px] font-semibold text-[var(--accent)]">
+					<ChevronLeft aria-hidden="true" className="size-3.5" />
+					Other providers
+				</button>
+				{open === 'device' ? (
+					<>
+						<p className="text-[12px] leading-relaxed text-muted-foreground">Models that run in this browser: free and private, and nothing leaves the device. Pick one as the chat or voice model under Models; the first use downloads it.</p>
+						<ApiKeyPanel status={status} providers={[]} device />
+					</>
+				) : (
+					<ApiKeyPanel status={status} providers={[open]} device={false} />
+				)}
+			</div>
+		);
+	}
+	const row = 'flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text-[13px] font-medium text-[var(--text-heading)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]';
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1.5">
+			<div className="text-[11px] font-semibold text-muted-foreground">Your own keys</div>
+			<ul className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Your own keys">
+				{KEY_PROVIDERS.map((p) => (
+					<li key={p} className="border-b border-border last:border-b-0">
+						<button type="button" onClick={() => setOpen(p)} data-testid={`provider-open-${p}`} className={row}>
+							<KeyRound aria-hidden="true" className="size-4 shrink-0 text-[var(--accent)]" />
+							<span className="min-w-0 flex-1">{KEY_PROVIDER_INFO[p].label}</span>
+							<span className="shrink-0 text-[11.5px] text-muted-foreground">{hints[p] ? `Key ${hints[p]}` : 'No key'}</span>
+							<ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+						</button>
+					</li>
+				))}
+			</ul>
+			</div>
+			<div className="flex flex-col gap-1.5">
+			<div className="text-[11px] font-semibold text-muted-foreground">This device</div>
+			<ul className="overflow-hidden rounded-xl border border-border bg-card" aria-label="This device">
+				<li>
+					<button type="button" onClick={() => setOpen('device')} data-testid="provider-open-device" className={row}>
+						<Cpu aria-hidden="true" className="size-4 shrink-0 text-[var(--accent)]" />
+						<span className="min-w-0 flex-1">On-device models</span>
+						<span className="shrink-0 text-[11.5px] text-muted-foreground">Free, no key</span>
+						<ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+					</button>
+				</li>
+			</ul>
+			</div>
+		</div>
 	);
 }
 
@@ -181,7 +261,7 @@ function ProviderRow({
 	return (
 		<li data-testid={`provider-row-${provider}`} className={cn('rounded-xl border px-3 py-2.5', inUse && !rejected ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
 			{/* Wraps the buttons onto their own line on a phone rather than squeezing the name. */}
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			<div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
 				<span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
 					<KeyRound className="size-4" />
 				</span>
@@ -189,7 +269,7 @@ function ProviderRow({
 					<span className="block text-[13px] font-semibold text-[var(--text-heading)]">{info.label}</span>
 					<span data-testid={`provider-row-${provider}-line`} className={cn('block text-[11px]', warn ? 'text-[var(--fail)]' : 'text-muted-foreground')}>{line}</span>
 				</span>
-				<span className="ml-auto flex shrink-0 gap-1.5">
+				<span className="flex shrink-0 gap-1.5">
 					{hint ? (
 						<>
 							{creditAt != null ? (
@@ -209,7 +289,9 @@ function ProviderRow({
 					) : (
 						<>
 							{onConnect ? (
-								<button type="button" onClick={onConnect} disabled={connecting} aria-label="Sign in with OpenRouter" className={cn(btn, 'inline-flex items-center gap-1.5')}>
+								// The one primary action on a fresh workspace (2026-11-08-studio-ai-routes-ux.md §3, First run):
+								// filled, so it reads first; pasting a key stays beside it for the bring-your-own-key author.
+								<button type="button" onClick={onConnect} disabled={connecting} aria-label="Sign in with OpenRouter" className={cn(btn, 'inline-flex items-center gap-1.5 border-transparent bg-primary text-primary-foreground')}>
 									<Sparkles className="size-3.5" />
 									{connecting ? 'Opening…' : 'Sign in'}
 								</button>
@@ -230,11 +312,11 @@ function ProviderRow({
 			</div>
 
 			{editing ? (
-				<div className="mt-2.5">
+				<div className="flex flex-col gap-1.5 pt-2.5">
 					<label htmlFor={inputId} className="text-[12px] font-semibold text-[var(--text-heading)]">
 						{info.label} API key
 					</label>
-					<div className="mt-1.5 flex gap-2">
+					<div className="flex gap-2">
 						<input
 							id={inputId}
 							type="password"
@@ -264,11 +346,11 @@ function ProviderRow({
 						</button>
 					</div>
 					{error ? (
-						<p role="alert" className="mt-1.5 text-[11px] text-[var(--fail)]">
+						<p role="alert" className="text-[11px] text-[var(--fail)]">
 							{error}
 						</p>
 					) : null}
-					<p id={`${inputId}-help`} className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+					<p id={`${inputId}-help`} className="pt-0.5 text-[11px] leading-relaxed text-muted-foreground">
 						Create a key at{' '}
 						<a href={info.keysUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent)]">
 							{info.keysHost}
@@ -278,7 +360,7 @@ function ProviderRow({
 						{provider === 'openrouter' ? ' Have a gift link? Paste the whole link here.' : ''}
 					</p>
 					{hint ? (
-						<button type="button" onClick={close} className="mt-1 text-[11px] font-semibold text-[var(--accent)]">
+						<button type="button" onClick={close} className="self-start text-[11px] font-semibold text-[var(--accent)]">
 							Keep the current key
 						</button>
 					) : null}

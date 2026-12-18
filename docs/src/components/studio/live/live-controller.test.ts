@@ -1044,6 +1044,27 @@ describe('LiveController: the session look', () => {
 		d.dispose();
 	});
 
+	it('a host that reloads right after an admission keeps the member: the admission is sealed at once, not a second late', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: the host's private save state.
+		const hp = h as any;
+		const { g } = await guestOf(h, 'Amina');
+		// The reload comes once the admission is sealed. The fake clock is held meanwhile, so the save's one-second
+		// debounce cannot fire: only a save started on the admission itself can be sealed, and a `pagehide` writes only the
+		// last save already sealed. WebCrypto seals on real time, so wait for the new blob on real time, bounded; without
+		// that save it never comes, and the reload below brings the session back without Amina.
+		const before = hp.lastSealed;
+		for (let i = 0; i < 200 && hp.lastSealed === before; i++) await realSleep(10); // flaky-ok: a bounded poll for the seal, real time only
+		h.flushSave();
+		h.dispose();
+		const reloaded = new Made(shell().host, deps('host-deck'));
+		await reloaded.resume();
+		await until(() => reloaded.view().status === 'live', reloaded, g);
+		await eventually(() => reloaded.view().people.some((p) => p.name === 'Amina') || reloaded.view().waiting.length > 0, reloaded, g);
+		expect(reloaded.view().waiting, 'Amina walked back in, without knocking').toHaveLength(0);
+		expect(reloaded.view().people.some((p) => p.name === 'Amina')).toBe(true);
+	});
+
 	it('a host that reloads keeps the look it froze, not its palette now', async () => {
 		const { h } = await hostSession({ theme: 'indaco', mode: 'dark' });
 		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
@@ -1647,9 +1668,9 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const push = () => lead.flush();
 		const atOf = () => g.view().people.find((p) => p.role === 'host');
 		lead.set('shown', 'setup');
-		lead.set('setupTab', 'AI');
+		lead.set('setupTab', 'models');
 		push();
-		await until(() => atOf()?.at === 'in Setup · AI', h, g);
+		await until(() => atOf()?.at === 'in Settings · Models', h, g);
 		// Seen without a counter, so the first change is news.
 		await drain(h, g);
 		lead.set('changed', { what: 'theme', n: 1 });

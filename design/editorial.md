@@ -7,13 +7,70 @@ you where to put text. This file tells you how it should sound.
 **Scope: words ON a slide.** For the words we write *about* the work — chat
 replies, issues, PR bodies, changelog fragments, docs, code comments — the
 contract is [engineering/house-style.md](../engineering/house-style.md)
-(HARD RULE #30). The two agree on voice and disagree on shape: a slide header is
+(HARD RULE #30). The two agree on voice and disagree on shape: a slide title is
 a complete sentence, an issue title is not.
+One exception sits at the end: the words on Studio's own buttons
+([Studio buttons that commit](#studio-buttons-that-commit)).
 
-## Headers are complete sentences
+## One title per slide, one heading per pane
 
-Every H2 (`## ...`) is a complete declarative sentence. Not a noun phrase,
-not a fragment, not a question.
+These are the words for the parts of a slide, in the docs and in the Studio. Use no others.
+
+| Word | What it is | Written as |
+|---|---|---|
+| **title** | The slide's one sentence: the claim the slide makes. Every slide has exactly one. | `##` (or `#`) |
+| **heading** | A pane's short tag: what the pane holds. Every pane has one. A slide has one title and any number of pane headings. | `###` in a pane |
+| **eyebrow** | A short tag above the title: where the slide sits in the argument. | `` `Context` `` above the title |
+| **deck title** | The document's name: the file, the browser tab, the PDF's title. | `title:` in front matter |
+
+The Studio says "title" and "heading" only: never "name", and never "title" for a pane's heading.
+Compose tags a pane's `###` "Heading", and the `title-missing` messages say "heading" for a pane.
+
+**Every slide and every pane has one, even when it is not drawn.** A few components have no title
+slot (today a quote and a big number: no `h1` or `h2` in their manifest's slots), any slide may leave
+its `##` out, and a pane may have no `###`. Then the title
+or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
+`<!-- @meta{pane=chart, title=…} -->`) and nothing on the slide changes. The outline and a lens
+read it (`lib/core/slide-title.mjs`, through `lib/core/lente-host.mjs`), and so does the lint. A
+slide's not-shown title is also its accessible name: the engine writes it as the slide's
+`aria-label`, so a screen reader announces it, and the player's article heads the slide with it. A
+pane's not-shown heading names the pane in the outline and the lint only. The front-matter `title:`
+names the deck, never a slide. The PDF does not carry
+it yet: it has no per-slide bookmarks. The `no-title`
+modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
+page, so screen readers still read it.
+
+**Lattice fills it in; the author can change it.** We don't control what an author types, and we
+don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
+words, by a fixed rule with no AI: the eyebrow, else the component's own label (a quote's
+attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
+six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
+offer is a starting point: it is often a label, not a sentence. It is skipped when it runs past
+eight words or repeats another title. Then the last step names the component and where it sits
+("Quote · slide 7", "Chart · slide 3, pane 2"), so an offer always exists. A pane slide's own title
+never comes from its panes' words: those are the panes' headings.
+
+**A person confirms a title only when a lens needs it.** A lens addresses a slide, and its panes,
+by title, so a slide in a lens (`lens=` in its record) warns until its title and its panes'
+headings are confirmed: drawn, or typed into the record (`title-missing`). Elsewhere the suggestion
+stands in, and nothing warns.
+
+**Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
+heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
+one would take, never in a menu: menus hold choices (a layout, a look), and words are written where
+they belong. In Compose, a slide whose component has no title slot shows a field there, in the pane
+heading's frame, dashed and labeled "Title · not shown", filled with the offer and marked
+"Suggested" until you type. Any other slide takes its title as a typed `##`, so it shows no field
+unless it already holds a recorded title.
+
+A slide's title is its own heading, above its panes: a pane's `###` is that pane's heading, never the
+slide's title (`lib/core/slide-title.mjs`).
+
+## Titles are complete sentences
+
+Every title (`## ...`) is a complete declarative sentence. Not a noun phrase,
+not a fragment, not a question. A pane heading is the exception: it is a short
+tag, five words or fewer, not a sentence.
 
 ```md
 ## The scoring policy is signed by the calibration loop.  ← yes
@@ -190,3 +247,20 @@ demonstrate real-deck usage, a different job. These rules bind `manifest.json`
 The mechanical gates live in `test/unit/components/gallery-contract.test.js`
 (the named `VOICE_DEBT` / `VOICE_EXEMPT` ledger) and `validate()` (total
 `variantDocs` coverage of `variants[]`).
+
+## Studio buttons that commit
+
+One rule for the words on Studio's own buttons, outside the slide (owner, 2026-12-14; the audit and its sources are in
+[`2026-12-14-studio-action-semantics.md`](../engineering/decisions/2026-12-14-studio-action-semantics.md)):
+
+> If Undo can take it back, apply it live and close with **Done**; a tap outside, or Back on a phone, does the same. Escape cancels: in a
+> panel it takes back everything since the panel opened, as one step, and the note "Changes discarded." offers **Undo**;
+> in a field you edit in place, a line of slide text or a title, it puts the old text back. If it writes where Undo
+> cannot reach, stage it with **Cancel** and **Save** (or the action's own verb). Leaving that form, Back included, keeps what you typed
+> as a draft ("Unsaved draft from 3:42", with **Discard**), and nothing asks "Discard changes?"; a secret is never kept.
+> An AI suggestion gets **Apply** and **Discard**, then **Undo**. A delete happens at once with **Undo** on the toast;
+> only what cannot be undone asks first, with a button named for the act. Never OK, Yes or "Sure?".
+
+Escape revised by the owner (#4212). Back on a phone keeps, like a tap outside (the owner, 2026-12-15): a stray edge
+swipe must never cost work. The
+[Pentimento page](../docs/src/content/docs/pentimento.md) tells readers the same rule.

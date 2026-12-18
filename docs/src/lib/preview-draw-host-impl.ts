@@ -22,7 +22,7 @@ import { DRAW_HOST_ADAPTERS, DRAW_OUTPUTS } from '../../../lib/plugins/draw-host
 import { DRAW_KINDS } from '../../../lib/plugins/draw-kinds.generated.mjs';
 import { createDrawHost } from './code-packages/draw-host';
 import { engineBase, sameOriginAsset } from './engine-base';
-import { drawKindIsDown, markDrawKindDown } from './preview-draw-host';
+import { drawKindIsDown, markDrawKindDown } from './preview-draw-kinds';
 import { sanitizeDiagramSvg } from './sanitize-diagram-svg.js';
 import { sanitizeSlideHtml } from './sanitize-slide-html.js';
 

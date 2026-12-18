@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { pageSettler } from './barriers';
+import { BASE_URL } from './storage-pin';
 import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 
 // THE STRICT CSP HOLDS ON THE PAGES THAT CARRY IT (#3207, stage 1; docs/scripts/csp.mjs).
@@ -11,8 +12,8 @@ import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 // that admits nothing else. What no build step can see is code that builds a script or a
 // style AT RUN TIME, or loads something from another origin. The browser reports each of
 // those as a `securitypolicyviolation` event, and this spec fails on any. It also drives the
-// two features a policy most easily breaks while they still look fine: the search (Pagefind
-// loads a module and WebAssembly, and CommandMenu swallows a load failure into "no doc
+// two features a policy most easily breaks while they still look fine: the search (⌘K loads a
+// module and fetches the index, and CommandMenu swallows a load failure into "no doc
 // results") and the palette/mode controls (their label rules were a runtime <style> until
 // this change).
 //
@@ -123,7 +124,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko search, the palette
 	expect(new Set(labels.current)).toEqual(new Set(['inline']));
 	expect(labels.others).toEqual(['none']);
 
-	// Search: a real Pagefind hit, not merely an open dialog. The signal it can open: the island
+	// Search: a real search hit, not merely an open dialog. The signal it can open: the island
 	// that holds the search button has hydrated (Astro removes `ssr` on mount). A click before
 	// that lands on the server-rendered button, opens nothing, and failed 1 run in 10.
 	await expect(page.locator('.site-header astro-island:has(button[aria-label^="Search"])').first()).not.toHaveAttribute('ssr');
@@ -283,12 +284,42 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko every control on the libra
 			);
 		});
 	});
+	// A press can start work that outlives the network and the idle main thread: Calco's "Write" packs a zip in
+	// chunks, then saves it through a download link. A `goto` made while that save was still coming lost the race on
+	// Gecko, "Navigation to /libraries/cartiglio/ is interrupted by another navigation to the same URL" (3 runs in 8 at
+	// --workers=8, 2026-12-14): the download link landed mid-navigation. So a page is settled only when no region says it
+	// is mid-update (`aria-busy`, which Calco holds from the click until it hands the file to `downloadBlob`), every
+	// download link the page clicked has reached Playwright as a download, and a quiet period added no new link. The last
+	// part is for iPhone: `downloadBlob` there loads a chunk first, so the link comes after `aria-busy` has cleared.
+	let downloadsSeen = 0;
+	let downloadsSeenAtLoad = 0; // the in-page count starts again with each document
+	page.on('download', () => downloadsSeen++);
+	await page.addInitScript(() => {
+		const w = window as unknown as { __downloadsStarted: number };
+		w.__downloadsStarted = 0;
+		document.addEventListener('click', (e) => {
+			if ((e.target as Element | null)?.closest?.('a[download]')) w.__downloadsStarted++;
+		}, true);
+	});
 	/** No request in flight and the main thread idle, twice in a row (barriers.ts `pageSettler`). */
-	const settle = pageSettler(page);
+	const quiet = pageSettler(page);
+	const startedOnPage = () => page.evaluate(() => (window as unknown as { __downloadsStarted: number }).__downloadsStarted);
+	const settle = async () => {
+		await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+		// Each pass needs a new download link to repeat, so the loop ends.
+		for (let started = await startedOnPage(); ; ) {
+			await expect.poll(() => downloadsSeen, { message: 'every download the page started reached Playwright' }).toBeGreaterThanOrEqual(downloadsSeenAtLoad + started);
+			await quiet();
+			const now = await startedOnPage();
+			if (now === started) break;
+			started = now;
+		}
+	};
 
 	const pressedOn: Record<string, number> = {};
 	for (const route of demos) {
 		await page.goto(route, { waitUntil: 'load' });
+		downloadsSeenAtLoad = downloadsSeen;
 		await settle();
 		// One fixed list per page, taken before anything is pressed: re-querying by index while
 		// clicks show and hide controls would skip some and press others twice.
@@ -424,9 +455,21 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 // worker answered, so on the second page a visitor opened it refused the frame's own runtime, agents
 // file and theme fonts, and the preview fell back to the default serif (measured 2026-11-19; Chromium
 // and WebKit were clean). csp.mjs names the site's own origins beside `'self'`, which Gecko matches.
+//
+// SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://lattice.style alone;
+// served from localhost, Gecko under the worker refuses the frame's own lattice-runtime.js, the preview's font gate never
+// opens, and this cell used to spend its 30 s poll on that instead of saying it (2 runs in 2 on a full build, none in 12
+// on `build:e2e`, 2026-12-14). That is the page as a Gecko visitor would meet it on a mis-named deploy, so it fails, but
+// up front and by name: `build:e2e` names `http://localhost:*`, the way a deploy names its own origin.
 test.describe('under the service worker', () => {
 	test.use({ serviceWorkers: 'allow' });
 	test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the preview pages load with no violation once the service worker controls them', async ({ page }) => {
+		const scriptSrc = /script-src ([^;]*)/.exec(fs.readFileSync(path.join(DIST, 'components', 'chart', 'bar', 'index.html'), 'utf8'))?.[1].split(' ') ?? [];
+		const served = new URL(BASE_URL);
+		expect(
+			scriptSrc.filter((o) => o === served.origin || o === `${served.protocol}//${served.hostname}:*`),
+			`dist/'s policy names ${scriptSrc.filter((o) => /^https?:/.test(o)).join(' ')}, not ${served.origin}, where it is served: build it with \`npm run build:e2e\``,
+		).toHaveLength(1);
 		const violations = await watchViolations(page);
 		await page.goto('/getting-started/');
 		// A page is controlled only from the navigation after the worker activates, so wait for it, then walk.
@@ -441,8 +484,13 @@ test.describe('under the service worker', () => {
 			// Wait on the font gate's own signal, not on network idle: the worker keeps the network busy
 			// (it revalidates in the background), and `networkidle` timed out under --workers=4. A refused
 			// face is reported when it is fetched, which is before the gate settles.
+			// A refusal already seen ends the wait too: a refused runtime leaves the gate shut, and the assertion below then
+			// names what was refused, at once, instead of a 30 s poll saying only that the gate never opened.
 			await expect
-				.poll(() => Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean)), { timeout: 30_000 })
+				.poll(async () => {
+					if ((await violations()).length) return true;
+					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
+				}, { message: `${route}: a preview frame's font gate opened, or something was refused`, timeout: 30_000 })
 				.toBe(true);
 			expect(await violations(), route).toEqual([]);
 		}

@@ -70,27 +70,53 @@ saw; a push after approval needs a new ask.
 ## The card
 
 ```text
-Pre-merge: #N <title>
+🚦 Pre-merge — #N <title>
 reply: merge | hold
 
-ask          squash-merge #N?
-pick         MERGE: <one reason>
-confidence   HIGH, limited by: Evidence
-graded by    checker run <id or link>
-raise it     drive the export on a real printer
-raised       1 round: MEDIUM to HIGH (drove WebKit 390px)
-ceiling      why: no printer here / takes: one print / who: human
+BOTTOM LINE
+  ask
+    squash-merge #N?
+  pick
+    MERGE: <one reason>
+  confidence
+    HIGH · limited by: evidence
+  graded by
+    checker run <id or link>
+  raise it
+    drive the export on a real printer
+  raised
+    1 round: MEDIUM to HIGH
+  head
+    <first 7 characters of the head>
+  ceiling why
+    no printer here
+  ceiling takes
+    one print
+  ceiling who
+    human
 
-verified     <surface>: <artifact link>, ...
-tested by    <suites and counts>
-unverified   <surface>: <why>
-left behind  <follow-ups with links, or none>
-fence        <protected paths touched, and the human's approval line, or none>
+PROOF
+  verified
+    <surface>: <artifact link>; ...
+  tested by
+    <suites and counts>
+  unverified
+    <surface>: <why>
+
+RISK
+  left behind
+    <follow-ups with links, or none>
+  fence
+    <protected paths touched, and the
+    human's approval line, or none>
 ```
 
+Every tool reads this one format: a label on its own line, indented 2 spaces, its value on the lines
+below, indented 4, no line wider than 38 columns. `scripts/card-format.mjs` writes and parses it.
+
 `node <plugin>/scripts/card.mjs card.json` renders and validates this from a JSON file of the facts
-(`pr`, `title`, `confidence`, `limited_by`, `graded_by`, `raise_it`, `raised`, `ceiling`, `verified`,
-`tested_by`, `unverified`, `left_behind`, `fence_ask`). It refuses an invented level, a self-grade, a
+(`pr`, `title`, `head`, `confidence`, `limited_by`, `graded_by`, `raise_it`, `raised`, `ceiling`, `verified`,
+`tested_by`, `unverified`, `left_behind`, `fence_ask`). It refuses a missing head, an invented level, a self-grade, a
 grader that is a bare name, `raised: none` below `very high`, more than two rounds, a ceiling on a
 `very high` card, and a protected path touched without an approval line.
 

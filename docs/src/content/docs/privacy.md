@@ -9,12 +9,12 @@ everything that sends something out, and when.
 | Feature | What leaves your device | Who gets it |
 |---|---|---|
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
-| Google Drive | Files Lattice creates there | Google |
+| Google Drive (not offered yet) | Files Lattice creates there | Google |
 | Cloud AI or voice | The text it works on | The provider you chose |
 | On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
 | A web picture in a deck | A request for the picture | The site that hosts it |
 | A video in a deck | A request for the player | YouTube, Vimeo, Instagram or TikTok |
-| Crash report | Only what you post | GitHub, under your account |
+| Crash report or feedback | Only what you post, and the error log only if you attach it | GitHub, under your account |
 | Gift link | Nothing | No one |
 
 Everything else (writing, rendering, exporting) happens in your browser and sends nothing.
@@ -38,7 +38,9 @@ your IP address must stay private, use a VPN, or stay out of Live sessions.
 
 ## Google Drive: what Lattice keeps
 
-Drive is off until you connect it from the Library. Your browser talks to Google directly.
+**Drive sync is not offered yet.** It is still being tested, so it is off for everyone and the
+Studio offers no way to connect it. This section says what will happen once it is on and you
+connect Drive from the Library. Your browser will talk to Google directly.
 
 - **Lattice sees only the files it creates in your Drive.** It cannot list, open or change anything
   else there.
@@ -47,6 +49,9 @@ Drive is off until you connect it from the Library. Your browser talks to Google
   when you last signed in. Your Google sign-in is held in memory only and lasts about an hour.
 - **Your photo stays on this device.** Your name fills in the "Your name" field for Live sessions,
   and you can change it there.
+- **Your name can go into a deck.** It is offered in a deck's **Settings ▸ General ▸ Author** field
+  when that field is empty, and goes in only if you press Enter. It then travels with the deck, and
+  every export carries it in the file's details. Disconnect does not remove it; clear the field.
 - **Backups you download** never include your sign-in, name, photo or email address.
 
 After 7 days without using Drive, or when you choose Disconnect in the Library's account menu, this
@@ -83,12 +88,16 @@ your IP address and which file was asked for. Your text never leaves your device
 online. The copy holds the pages you opened and the site's code, styles and fonts, plus any model you
 downloaded. It holds none of your decks and no sign-in address. Clearing this site's data removes it.
 
+## The error log
+
+The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log, and it travels only in the GitHub issue you post yourself.
+
 ## Where this comes from
 
 - The wording on the Live start card and the lobby, which link here:
   `docs/src/components/studio/live/LivePanel.tsx` and `LiveLobby.tsx`.
 - The connection itself: `docs/src/lib/tavola/adapters/trystero.ts` (Trystero over Nostr relays),
-  and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
+  `docs/src/components/studio/live/live-relays.js`, the five public relays it uses, and `docs/src/components/studio/live/live-ice.ts`, which lists no TURN server.
 - The design and its review: `engineering/decisions/2026-10-06-studio-live-collaboration.md`, §12.
 - Google Drive: the sign-in and the token worker, `docs/src/lib/drive-auth/` (`token-core.ts` makes
   every Drive call, and `account-store.ts` is everything kept in this browser), and the account
@@ -106,4 +115,5 @@ downloaded. It holds none of your decks and no sign-in address. Clearing this si
 - The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
 - Every outside site the website's code can call, with the reason for each:
   `ORIGIN_DIRECTIVES` in `docs/scripts/csp.mjs`. Video players: `docs/src/playground/video-overlay.js`.
-  Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`.
+  Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
+  `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.

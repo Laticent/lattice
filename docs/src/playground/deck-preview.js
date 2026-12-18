@@ -47,7 +47,6 @@ import { AGENTS_MARK, agentTag, frameAgentsUrl } from '../../../lib/core/frame-a
 import {
 	buildPrintCss,
 	fitSlideOnSheet,
-	handoutRegions,
 	nUpCells,
 	nUpGrid,
 	PRINT_SAFE_PX,
@@ -134,7 +133,7 @@ const LIGHT_BG = '#e7e7ea';
 // export) and this browser module share ONE source of truth (HARD RULE #1). Re-exported
 // here so every existing importer (the Print drawer, drawing-board-export.js, the tests)
 // keeps its import path unchanged.
-export { buildPrintCss, fitSlideOnSheet, handoutRegions, nUpCells, nUpGrid, PRINT_SAFE_PX, PRINT_SHEETS, resolvePrintSheet };
+export { buildPrintCss, fitSlideOnSheet, nUpCells, nUpGrid, PRINT_SAFE_PX, PRINT_SHEETS, resolvePrintSheet };
 
 /**
  * The text of the frame document's ONE layout `<style>` (`#lattice-doc`): the letterbox, the

@@ -41,7 +41,7 @@ Our compostable lines win on performance, but they're heavy and bulky to ship. T
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Why exporting won't work} -->
 <!-- tier: standard -->
 
 `Why exporting won't work`

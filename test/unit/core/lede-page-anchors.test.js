@@ -5,6 +5,8 @@
  * on a cover, and the rest takes a page after it on the same canvas. Rendered through the real engine.
  *
  *   CLOSING   eyebrow and `h2` stay; the message moves; the classes name both pages
+ *   CLOSING QR a `qr` closing's code and its documented after-heading eyebrow stay on the cover with the heading;
+ *             only the message moves (closing-QR audit, 2026-12-15)
  *   TOPIC     a source line AFTER the heading is content, so it moves with the claim (only a code-only paragraph
  *             before the heading is the eyebrow; a title's eyebrow may follow its `#`, so title keeps that reading)
  *   OTHERWISE a plain closing reaches `lede-page` through `split.otherwise`; an `index` closing keeps cover-paginate
@@ -12,7 +14,8 @@
  *   TITLE     a title splits exactly as before (byte-identical to `title-lede`)
  *
  * FALSIFIABLE: without the h2 fallback CLOSING declines; keeping the source's berths on the cover gives it two sets; with the title's eyebrow reading for every anchor TOPIC
- * leaves the source line on the cover; without the `otherwise` branch OTHERWISE declines.
+ * leaves the source line on the cover; without the `otherwise` branch OTHERWISE declines; without `isQr` CLOSING QR
+ * moves the code to the lede page; without the closing's after-heading eyebrow reading it moves the eyebrow too.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,6 +49,20 @@ test('CLOSING: the eyebrow and heading keep the cover, and the message takes the
   assert.match(s.inner, /data-lattice-berth/, 'the rendered slide carries berths, or this proves nothing');
   assert.doesNotMatch(cover, /data-lattice-berth/);
   assert.doesNotMatch(lede, /data-lattice-berth/);
+});
+
+test('CLOSING QR: the code and the eyebrow written after the heading keep the cover; the message moves', () => {
+  const s = slideOf('closing qr', '## Leave a scannable takeaway.\n\n`Closing note`\n\nThe message, which is long.\n\n- https://example.com/qr-test\n- Scan for the notes `caption`');
+  assert.match(s.inner, /class="qr-figure"/, 'the rendered slide carries the code, or this proves nothing');
+  const parts = carouselize(s.openTag, s.inner, { strategy: 'lede-page', atSeam: true }, 1, 'closing');
+  assert.equal(parts.length, 2, JSON.stringify(parts));
+  const [cover, lede] = parts;
+  assert.match(cover, /<h2[^>]*>Leave a scannable takeaway\.<\/h2>/);
+  assert.match(cover, /class="qr-figure"/);
+  assert.match(cover, /Scan for the notes/);
+  assert.match(cover, /Closing note/);
+  assert.doesNotMatch(lede, /qr-figure|Closing note/);
+  assert.match(lede, /The message/);
 });
 
 test('TOPIC: a source line after the heading moves with the claim; the eyebrow before it stays', () => {

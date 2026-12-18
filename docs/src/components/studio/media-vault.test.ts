@@ -5,30 +5,17 @@
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bytes, photo } from '@/test/library-media';
 import { clearLibraryAssets } from './governance';
 import { openDB, reqAsPromise } from './library/asset-db.js';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { renameMedia } from './media-edit';
-import { LIBRARY_SCOPE, listMedia, type NewMedia, saveMedia, setMediaCaption, setMediaScope } from './media-store';
+import { LIBRARY_SCOPE, listMedia, saveMedia, setMediaCaption, setMediaScope } from './media-store';
 import { MEDIA_DIRECTION_KEY, mediaPath, studioVault } from './media-vault';
 import { ATTEMPT_RESET_KEY, BACKUP_PATH, deletePreMoveBackup, forgiveAttemptOnLeave, HUNG_MOVE_MS, MAX_DEAD_ATTEMPTS, MAX_MOVE_BYTES, MOVE_BACK_LEFT_KEY, moveMediaIntoVault, moveMediaOutOfVault, preMoveBackup, settleMediaStorage } from './media-vault-move';
 import { packMedia } from './workspace-media';
 
 // Node has no localStorage; the move's crash-loop guard keeps one mark there.
-if (typeof localStorage === 'undefined') {
-	const m = new Map<string, string>();
-	(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
-		getItem: (k) => m.get(k) ?? null,
-		setItem: (k, v) => void m.set(k, String(v)),
-		removeItem: (k) => void m.delete(k),
-	};
-}
-
-const bytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255);
-const photo = (name: string, b: Uint8Array): NewMedia => ({
-	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([b as BlobPart], { type: 'image/png' }), mime: 'image/png',
-	bytes: b.length, width: 4, height: 4, sourceName: `${name}.png`, original: true,
-});
 const raw = async (id: string) => (await reqAsPromise((await openDB()).transaction('assets').objectStore('assets').get(id))) as Record<string, unknown> | undefined;
 const put = async (row: Record<string, unknown>) => {
 	const t = (await openDB()).transaction('assets', 'readwrite');
@@ -430,3 +417,51 @@ describe('the move-back: the undo path', () => {
 		expect(await vaultFiles()).toEqual([]);
 	});
 });
+
+describe('one file, many names (the Drive sync follow-on: the same bytes upload once)', () => {
+	it('stores the same photo added under two names once; both records read it', async () => {
+		const b = bytes(1024, 9);
+		const one = await saveMedia(photo('hero', b), 5);
+		const two = await saveMedia(photo('hero-copy', b), 6);
+		expect(await vaultFiles()).toEqual([one.vault]);
+		expect(two.vault).toBe(one.vault);
+		for (const m of await listMedia()) expect(new Uint8Array(await m.blob.arrayBuffer())).toEqual(b);
+	});
+
+	it('keeps the file while another record names it, and removes it with the last one', async () => {
+		const b = bytes(512, 4);
+		const one = await saveMedia(photo('hero', b), 5);
+		const two = await saveMedia(photo('hero-copy', b), 6);
+		await deleteAsset(one.id);
+		expect(await vaultFiles()).toEqual([two.vault]);
+		const [left] = await listMedia();
+		expect(new Uint8Array(await left.blob.arrayBuffer())).toEqual(b);
+		await deleteAsset(two.id);
+		expect(await vaultFiles()).toEqual([]);
+	});
+
+	it('stores different bytes of the same size as two files', async () => {
+		await saveMedia(photo('a', bytes(256, 1)), 5);
+		await saveMedia(photo('b', bytes(256, 2)), 6);
+		expect((await vaultFiles()).length).toBe(2);
+	});
+
+	it('a refused second name leaves the shared file alone', async () => {
+		const b = bytes(128, 3);
+		const one = await saveMedia(photo('hero', b), 5);
+		await expect(saveMedia(photo('hero', b), 6)).rejects.toThrow(/already another saved/);
+		expect(await vaultFiles()).toEqual([one.vault]);
+		expect(new Uint8Array(await (await listMedia())[0].blob.arrayBuffer())).toEqual(b);
+	});
+
+	it('the move-back gives both records their bytes before it removes the file', async () => {
+		const b = bytes(300, 6);
+		await saveMedia(photo('hero', b), 5);
+		await saveMedia(photo('hero-copy', b), 6);
+		const report = await moveMediaOutOfVault();
+		expect(report.movedBack).toBe(2);
+		expect(await vaultFiles()).toEqual([]);
+		for (const m of await listMedia()) expect(new Uint8Array(await m.blob.arrayBuffer())).toEqual(b);
+	});
+});
+

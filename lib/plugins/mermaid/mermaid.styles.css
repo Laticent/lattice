@@ -747,6 +747,24 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .pieCircle:nth-of-type(12n+11) { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; }
 :is(section, figure) .pieCircle:nth-of-type(12n)    { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; }
 
+/* The pie's KEY swatches take the same slot fill as their wedges. Mermaid writes each swatch's color
+ * into its inline style as a literal (`fill: rgb(…)`), resolved at bake time, so a key baked on a
+ * light slide stayed light under the player's dark toggle while its wedges flipped, and the key's
+ * lightness order ran opposite to the slices'. `!important` here outranks that inline literal.
+ * `:nth-child(… of .legend)` counts only the key rows: the slices `<g>` precedes them. */
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+1 of .legend) rect { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--cat-1-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+2 of .legend) rect { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--cat-2-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+3 of .legend) rect { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--cat-3-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+4 of .legend) rect { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--cat-4-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+5 of .legend) rect { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--cat-5-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+6 of .legend) rect { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--cat-6-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+7 of .legend) rect { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; stroke: var(--cat-7-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+8 of .legend) rect { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; stroke: var(--cat-8-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+9 of .legend) rect { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; stroke: var(--cat-9-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+10 of .legend) rect { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; stroke: var(--cat-10-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+11 of .legend) rect { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; stroke: var(--cat-11-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n of .legend) rect { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; stroke: var(--cat-12-pale) !important; }
+
 /* ── GITGRAPH ARROW FILLS ──
  * Mermaid's gitgraph emits .arrow0..N with a "stroke" declaration but no
  * "fill". SVG paths default fill to black when not specified, so the

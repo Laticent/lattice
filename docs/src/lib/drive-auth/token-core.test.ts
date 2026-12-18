@@ -118,6 +118,19 @@ describe('TokenCore', () => {
 		expect(core.status().valid).toBe(false);
 	});
 
+	it('refuses DELETE: sync trashes, and a page script cannot skip Drive’s 30-day trash through the worker', async () => {
+		const { drive, dev, core } = setup();
+		core.adopt(drive.token(), 3599, DRIVE_FILE_SCOPE);
+		await core.profile({ photo: false });
+		const id = drive.web().create({ name: 'x.md', data: 'x' });
+		drive.web().grant(id);
+		expect(await code(core.drive(`/drive/v3/files/${id}`, { method: 'DELETE' }))).toBe('bad-request');
+		expect(await code(core.drive(`/drive/v3/files/${id}`, { method: 'PUT' }))).toBe('bad-request');
+		expect(drive.files().some((f) => f.id === id && !f.trashed)).toBe(true);
+		expect(drive.calls.filter((c) => c.device === dev.name && c.method === 'DELETE')).toHaveLength(0);
+		expect((await core.drive(`/drive/v3/files/${id}?fields=id`)).status).toBe(200);
+	});
+
 	it('forgets the token at its expiry, less the margin, and says expired rather than not connected', async () => {
 		const { drive, core } = setup();
 		expect(await code(core.getAccessToken())).toBe('no-token');

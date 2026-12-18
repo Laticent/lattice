@@ -1,4 +1,4 @@
-import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Upload, Video as VideoIcon } from 'lucide-react';
+import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Trash2, Upload, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -7,7 +7,7 @@ import { PanelSearchButton, PanelSearchRow } from '@/components/ui/panel-actions
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Tip } from '@/components/ui/tooltip';
 import { driveFlagOn } from '@/lib/drive-auth/account-store';
-import { notify } from '@/lib/notify';
+import { ACTION_DURATION, notify, notifyAction } from '@/lib/notify';
 import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -16,32 +16,33 @@ import { AssetVersionsDialog, type VersionedAsset } from './AssetVersions';
 import { createAgentAssets } from './agent-assets-browser';
 import { componentZipName, finishZipName, packBundle, packComponent, packFinish, packTheme, themeZipName, unpackBundle } from './asset-bundle';
 import type { BackupBusy } from './BackupRestore';
-import { deleteStudioComponent, listStudioComponents, type StudioComponent } from './component-library';
-import { DeleteBtn } from './delete-btn';
+import { listStudioComponents, type StudioComponent } from './component-library';
+import { TrashBtn } from './delete-btn';
 import { downloadBlob, saveReportsItself } from './download';
 import { generateSwatch } from './finish-generate';
-import { deleteStudioFinish, listStudioFinishes, type StudioFinish } from './finish-library';
+import { listStudioFinishes, type StudioFinish } from './finish-library';
 import type { ImportRefusal } from './import-gate';
 import { listAllAssetVersions, pruneOrphanVersions } from './library/asset-history.js';
 import { listAssets } from './library/asset-store.js';
 import { deckIdsOf, landingAfterSave } from './library-decks';
+import { deleteShelfRecord, restoreShelfDelete, type ShelfKind, stagedShelfIds, stageShelfDelete, takeShelfDelete } from './library-staged-delete';
 import { MediaCard } from './MediaCard';
 import { decksUsingRecord, removeMediaAlias, updateMediaDetails } from './media-edit';
 import { classifyMedia, importVideo, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
 import { importPhotoBatch } from './media-import-batch';
-import { deleteMedia, LIBRARY_SCOPE, listMedia, MEDIA_REFUSAL_PREFIX, type MediaRecord, namesOf, saveMedia, setMediaScope, visibleMedia } from './media-store';
+import { LIBRARY_SCOPE, listMedia, MEDIA_REFUSAL_PREFIX, type MediaRecord, namesOf, onMediaSynced, saveMedia, setMediaScope, visibleMedia } from './media-store';
 import { MOTION_PALETTE_STYLE } from './motion/palette-fallback';
 import { PhotoFormatDialog } from './PhotoFormatDialog';
 import { LIBRARY_HEADER, LIBRARY_KINDS, LIBRARY_OVERFLOW, LIBRARY_SECTIONS, type LibraryFilter, type LibrarySection, libraryIconOnly, sectionFilter, sectionOf } from './panel-shells';
-import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
+import { listStudioPlugins, type StudioPluginRecord } from './plugin-library';
 import { formatBytes, REF_DOC_ACCEPT } from './reference-doc';
-import { deleteRefDoc, listRefDocs, migrateLegacyRefDocs, type RefDocRecord, refDocBlob, refDocDeckFile, saveRefDoc } from './reference-doc-store';
-import { deleteStudioScene, listStudioScenes, type StudioScene } from './scene-library';
+import { listRefDocs, migrateLegacyRefDocs, type RefDocRecord, refDocBlob, refDocDeckFile, saveRefDoc } from './reference-doc-store';
+import { listStudioScenes, type StudioScene } from './scene-library';
 import { renderThemeShowcase } from './share-export';
 import { listShippedScenes, type ShippedScene, shippedDrawing } from './shipped-scenes';
 import { askToKeepStorage } from './storage-durability';
 import { loadDeckList, loadSource, saveCheckpointDurably, saveSource } from './studio-store';
-import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
+import { listStudioThemes, type StudioTheme } from './theme-library';
 
 // The detail dialog (and the shadcn parts only it uses) loads the first time a photo is opened, not with the Library: most visits never open one.
 // Backup and restore (design §7) loads the first time it is opened, for the same reason.
@@ -244,7 +245,19 @@ function FilterRow({ icon, label, desc, count, on, onPick }: { icon: React.React
 	);
 }
 
-export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onChanged }: {
+/** The header's Deleted button, shown when the shell can open the Deleted tab. */
+function DeletedButton({ onOpen }: { onOpen?: () => void }) {
+	if (!onOpen) return null;
+	return (
+		<Tip label="Deleted photos and decks, kept for 7 days">
+			<Button variant="outline" size="icon-sm" className="shrink-0" onClick={onOpen} aria-label="Deleted">
+				<Trash2 className="size-3.5" />
+			</Button>
+		</Tip>
+	);
+}
+
+export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	/** Desktop-Craft: render as a docked left column (plain div, no Sheet portal). Compact: omit →
@@ -264,9 +277,11 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	activeDeckId?: string | null;
 	/** The open deck's CURRENT markdown. The "used in N decks" count reads it live, so it follows what is typed beside the panel; every other deck is read from storage when the panel loads. */
 	activeDeckSource?: string;
-	onApplyTheme: (name: string) => void;
-	onApplyFinish: (name: string) => void;
-	onInsert: (skeleton: string, name: string) => void;
+	/** `label`: the name the toast says; the Studio's toast carries Undo. */
+	onApplyTheme: (name: string, label?: string) => void;
+	onApplyFinish: (name: string, label?: string) => void;
+	/** `toast`: what the Studio's toast says, with Undo. */
+	onInsert: (skeleton: string, name: string, toast?: string) => void;
 	/** Reopen a saved asset in Foundry for editing — one per kind. Optional so a host
 	 *  that has no Foundry mount (there is only one) simply does not show the control.
 	 *
@@ -284,6 +299,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	 *  path "Import deck…" takes, so a deck opened from here meets the same reader and the same gates. Without it the
 	 *  card shows no such action. */
 	onOpenDeck?: (file: File) => void;
+	/** Open the version-history sheet on its Deleted tab: photos and decks in the vault's Trash. */
+	onOpenDeleted?: () => void;
 	onChanged: () => void;
 	/** Replace the open deck's markdown (the shell owns it live). Used when a photo's decks are rewritten to its new name. */
 	onReplaceSource: (source: string) => void;
@@ -324,7 +341,6 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	const searchShown = searchOpen || query !== '';
 	const [sel, setSel] = React.useState<Set<string>>(new Set());
 	const [busy, setBusy] = React.useState<string | null>(null);
-	const [armed, setArmed] = React.useState<string | null>(null);
 	// assetId → how many earlier versions it has. Read as ONE sweep of the history
 	// store rather than a query per card, so a shelf of forty assets is one read.
 	const [versionCounts, setVersionCounts] = React.useState<Record<string, number>>({});
@@ -379,14 +395,19 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		// Decks are sorted from files before anything paints, so a Markdown deck never shows under Files for a frame first.
 		const docsAndDecks = listRefDocs().then(async (d) => ({ d, ids: await deckIdsOf(d) }));
 		Promise.all([listStudioThemes(), listStudioComponents(), listStudioFinishes(), docsAndDecks, listStudioScenes(), listMedia(), listStudioPlugins()]).then(([t, c, f, { d, ids }, m, md, pl]) => {
-			setThemes(t);
-			setComponents(c);
-			setFinishes(f);
-			setDocs(d);
+			// A record whose delete is still inside its Undo window stays in its store but is off the shelf.
+			const off = (kind: ShelfKind) => {
+				const ids = stagedShelfIds(kind);
+				return <T extends { id: string }>(rows: T[]) => (ids.size ? rows.filter((r) => !ids.has(r.id)) : rows);
+			};
+			setThemes(off('theme')(t));
+			setComponents(off('component')(c));
+			setFinishes(off('finish')(f));
+			setDocs(off('refdoc')(d));
 			setDeckIds(ids);
-			setScenes(m);
-			setMedia(md);
-			setPlugins(pl);
+			setScenes(off('scene')(m));
+			setMedia(off('media')(md));
+			setPlugins(off('plugin')(pl));
 			readOtherSources();
 			// Version counts, and the orphan net, in the same pass.
 			//
@@ -419,6 +440,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				.catch(() => setVersionCounts({}));
 		});
 	}, [readOtherSources]);
+	// Photos another device sent through Drive sync arrive while the drawer is open: list them (media-sync.ts).
+	React.useEffect(() => (open ? onMediaSynced(() => listMedia().then(setMedia)) : undefined), [open]);
 	// Load (and refresh) whenever the drawer opens; honor a requested initial tab
 	// (the picker's "Manage in Library" link opens straight to Files).
 	React.useEffect(() => {
@@ -431,7 +454,6 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			if (initialFilter) setFilter(initialFilter);
 		} else {
 			setSel(new Set());
-			setArmed(null);
 		}
 	}, [open, reload, initialFilter]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs once per request; `open` and `initialFilter` are read, not watched.
@@ -530,21 +552,6 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	// which is where the panel actually sits. 18rem is the same idiom the status
 	// breakdown below already uses, at the width the measurement asks for.
 	const shareLabel = cn(docked ? 'hidden @[18rem]:inline' : 'inline');
-	// AND THE ARMED DELETE'S WORD, for the same width and a sharper reason.
-	//
-	// `DeleteBtn` swaps its icon-only button for a wider "Sure?", which at the panel's
-	// 240px minimum pushed the row 21-23px past the card. The first fix hid Share while
-	// armed to free the width, and that was WORSE than the clip: the confirm then grew
-	// onto the coordinates Share had occupied one frame earlier, so a mis-click on Delete
-	// followed by a click where Share had just been DELETED THE ASSET. Measured — the
-	// element at Share's former centre was the confirm, and one click removed the record
-	// and its version history.
-	//
-	// So nothing moves now. Below 18rem the confirm keeps the idle button's box and drops
-	// only its word, which means the row never reflows, no safe control is displaced, and
-	// the width problem is gone rather than relocated. The state still reads as armed:
-	// the button turns red and its accessible name changes to "Confirm delete <name>".
-	const confirmLabel = cn(docked ? 'hidden @[18rem]:inline' : 'inline');
 
 	// A card's metadata line: the facts, then the way into this asset's earlier versions.
 	//
@@ -596,7 +603,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		}
 	}
 	function removeDoc(d: RefDocRecord) {
-		deleteRefDoc(d.id).then(() => { reload(); notify(`Deleted ${d.name}.`); });
+		deleteFromShelf('refdoc', d.id, d.name);
 	}
 	// A reference file and a deck share one shelf: a deck lands as its slide text and speaker notes, and keeps its
 	// file for "Open as deck" (library-deck-ref.ts). Per FILE, so one broken deck names itself and the rest still land.
@@ -716,17 +723,39 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			setBusy(null);
 		}
 	}
+	// One tap deletes, and the toast's Undo brings it back (design/editorial.md §Studio buttons that commit): the record
+	// leaves the shelf now and stays in its store until the window ends (library-staged-delete.ts), so a photo a deck
+	// uses needs no question first. The toast says what the delete will cost instead.
+	function deleteFromShelf(kind: ShelfKind, id: string, name: string, description?: string) {
+		stageShelfDelete(kind, id);
+		reload();
+		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the record.
+		const purge = window.setTimeout(() => {
+			if (!takeShelfDelete(kind, id)) return;
+			deleteShelfRecord(kind, id)
+				.then(() => {
+					reload();
+					onChanged(); // the open deck, the theme list and the plugin vocabulary forget it now
+				})
+				.catch(() => {
+					restoreShelfDelete(kind, id);
+					reload();
+					notify(`Could not delete ${name}.`, { tone: 'error' });
+				});
+		}, ACTION_DURATION + 1000);
+		notifyAction(`Deleted ${name}.`, {
+			description,
+			label: 'Undo',
+			onClick: () => {
+				window.clearTimeout(purge);
+				if (restoreShelfDelete(kind, id)) reload();
+				else notify(`${name} was already deleted.`, { tone: 'error' });
+			},
+		});
+	}
 	function removeMedia(a: MediaRecord) {
 		const used = mediaUse[a.name] || 0;
-		// A photo a deck names is not deleted on a stray double tap: say what it will cost first.
-		if (used > 0 && !window.confirm(`${used} deck${used === 1 ? '' : 's'} use “${a.name}”. Delete it anyway? ${used === 1 ? 'That deck' : 'Those decks'} will show a placeholder.`)) return;
-		deleteMedia(a.id)
-			.then(() => {
-				reload();
-				onChanged();
-				notify(`Deleted ${a.name}.`);
-			})
-			.catch(() => notify(`Could not delete ${a.name}. Try again.`, { tone: 'error' }));
+		deleteFromShelf('media', a.id, a.name, used > 0 ? `${used} deck${used === 1 ? '' : 's'} will show a placeholder.` : undefined);
 	}
 	// The photo whose detail dialog is open. Held by id and read from `media`, so a save shows at once.
 	const [detailId, setDetailId] = React.useState<string | null>(null);
@@ -825,13 +854,13 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			case 'ok':
 				return { text: r.text, ...(r.name ? { name: r.name } : {}) };
 			case 'offline':
-				return { note: 'Set an image reader in Workspace › AI to get suggestions (it follows your chat model unless you chose one). Until then you can type them.' };
+				return { note: 'Set an image reader in Settings › Models to get suggestions (it follows your chat model unless you chose one). Until then you can type them.' };
 			case 'novision':
-				return { note: "Your image reader can't read images. Choose another in Workspace › AI › Image reader, or type a description." };
+				return { note: "Your image reader can't read images. Choose another in Settings › Models, or type a description." };
 			case 'blocked':
 				return { note: r.note };
 			case 'short':
-				return { note: 'The image reader ran out of room before it answered. Try Quick under Image reader in Workspace › AI, or choose another image reader.' };
+				return { note: 'The image reader ran out of room before it answered. Try Quick under Image reader in Settings › Models, or choose another image reader.' };
 			default:
 				return { note: 'No suggestion came back. Try again, or type one.' };
 		}
@@ -1057,23 +1086,23 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	};
 
 	function removeTheme(t: StudioTheme) {
-		deleteStudioTheme(t.id).then(() => { reload(); onChanged(); notify(`Deleted ${t.label}.`); });
+		deleteFromShelf('theme', t.id, t.label);
 	}
 	function removeComponent(c: StudioComponent) {
-		deleteStudioComponent(c.id).then(() => { reload(); onChanged(); notify(`Deleted .${c.name}.`); });
+		deleteFromShelf('component', c.id, `.${c.name}`);
 	}
 	function removeFinish(f: StudioFinish) {
-		deleteStudioFinish(f.id).then(() => { reload(); onChanged(); notify(`Deleted ${f.label}.`); });
+		deleteFromShelf('finish', f.id, f.label);
 	}
 	// Closes the retired faculty's actual defect: `deleteStudioScene` shipped with ZERO callers, so a
 	// saved scene could not be seen, edited, deleted or placed from any UI — a shelf with no door.
 	function removePlugin(p: StudioPluginRecord) {
 		// Through the shell (`onChanged` re-reads its plugin list), so the lint vocabulary and the code door forget it too. Its approval stays in this
 		// browser, pinned to code that is gone.
-		deleteStudioPlugin(p.id).then(() => { reload(); onChanged(); notify(`Removed ${p.title}.`); });
+		deleteFromShelf('plugin', p.id, p.title);
 	}
 	function removeScene(m: StudioScene) {
-		deleteStudioScene(m.id).then(() => { reload(); onChanged(); notify(`Deleted ${m.label}.`); });
+		deleteFromShelf('scene', m.id, m.label);
 	}
 	// LOADED ON THE CLICK, not with the route. Insert is a user gesture, and everything the skeleton
 	// reaches — the slide writer and the instancing that gives each copy its own ids — is dead weight
@@ -1090,9 +1119,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		}
 		const { slideSkeleton } = await import('./motion/skeleton');
 		const md = slideSkeleton({ label: m.label, description: m.description, art: m.art, spec: m.spec });
-		onInsert(md, m.name);
+		onInsert(md, m.name, `Inserted “${m.label}”.`);
 		onOpenChange(false);
-		notify(`Inserted “${m.label}”.`);
 	}
 	// A shipped scene inserts through the same writer. A `built` scene has no line-art, so its
 	// still is the drawing: `reinstance` leaves unstamped markup alone and `labelArt` names it.
@@ -1100,9 +1128,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		const art = shippedDrawing(m);
 		if (!art) return;
 		const { slideSkeleton } = await import('./motion/skeleton');
-		onInsert(slideSkeleton({ label: m.label, description: m.description, art, spec: m.spec }), m.name);
+		onInsert(slideSkeleton({ label: m.label, description: m.description, art, spec: m.spec }), m.name, `Inserted “${m.label}”.`);
 		onOpenChange(false);
-		notify(`Inserted “${m.label}”.`);
 	}
 
 	const selCount = sel.size;
@@ -1139,6 +1166,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					{/* Backup and Restore, the escape hatch, one tap from where your things are kept (design §7). The same
 					    controls as Workspace settings (BackupRestore.tsx), in a Dialog. */}
 					<Tip label="Back up or restore your whole workspace"><Button variant="outline" size="icon-sm" className="shrink-0" onClick={() => setBackupOpen(true)} aria-label="Backup and restore"><LifeBuoy className="size-3.5" /></Button></Tip>
+					{/* Deleted photos and decks wait 7 days in the vault's Trash; this opens them in the version-history sheet. */}
+					<DeletedButton onOpen={onOpenDeleted} />
 					{/* ONE import, the same on every tab. The kind of file decides where it goes; the person only
 					    chooses files. No `accept` (a list grays out a `.lattice` on iOS; see `classifyDropped`) and no
 					    `capture` (a `capture` skips the choice and opens the camera). */}
@@ -1192,13 +1221,13 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{t.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Theme</span>{importedTag(t.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
 						{metaLine(<>{t.name} · {t.essentials ? `${Object.keys(t.essentials).length} essentials` : 'theme'} · AA</>, { id: t.id, label: t.label })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onApplyTheme(t.name); notify(`Applied ${t.label}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
+							<button type="button" onClick={() => onApplyTheme(t.name, t.label)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{/* Icon-only, like Share: the row is already tight at mobile. This is
 							    the ONLY way back into a saved theme — Foundry had no seed at all,
 							    so a theme could be made and never reopened. */}
 							{onEditTheme && <button type="button" onClick={() => { onEditTheme(t); onOpenChange(false); }} aria-label={`Edit ${t.label}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareTheme(t)} aria-label={`Share ${t.label}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
-							<DeleteBtn labelClass={confirmLabel} armed={armed === k} onArm={() => setArmed(k)} onConfirm={() => { setArmed(null); removeTheme(t); }} onCancel={() => setArmed(null)} label={t.label} />
+							<TrashBtn onClick={() => removeTheme(t)} label={t.label} />
 						</div>
 					</div>
 				</div>
@@ -1215,13 +1244,13 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">.{c.name}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--text-muted)_30%,transparent)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--text-muted)]">Component</span>{importedTag(c.origin)}</div>
 						{metaLine(<>{c.bucket || 'local'} · scoped · palette-blind</>, { id: c.id, label: `.${c.name}` })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onInsert(c.skeleton, c.name); notify(`Inserted .${c.name}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
+							<button type="button" onClick={() => onInsert(c.skeleton, c.name, `Inserted .${c.name}.`)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
 							{/* Icon-only and in the same slot as the theme card's, so the row reads
 							    the same way whichever kind you are looking at. Four controls is what
 							    the theme card already ships at 390px; this is the fourth, not a fifth. */}
 							{onEditComponent && <button type="button" onClick={() => { onEditComponent(c); onOpenChange(false); }} aria-label={`Edit .${c.name}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareComponent(c)} aria-label={`Share .${c.name}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
-							<DeleteBtn labelClass={confirmLabel} armed={armed === k} onArm={() => setArmed(k)} onConfirm={() => { setArmed(null); removeComponent(c); }} onCancel={() => setArmed(null)} label={`.${c.name}`} />
+							<TrashBtn onClick={() => removeComponent(c)} label={`.${c.name}`} />
 						</div>
 					</div>
 				</div>
@@ -1242,10 +1271,10 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">{f.label}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--accent)]">Finish</span>{importedTag(f.origin)}{active && <span className="ml-auto font-mono text-[9px] uppercase text-[var(--accent)]">Active</span>}</div>
 						{metaLine(<>{f.name} · layered · palette-blind</>, { id: f.id, label: f.label })}
 						<div className="mt-2.5 flex items-center gap-1.5">
-							<button type="button" onClick={() => { onApplyFinish(f.name); notify(`Applied ${f.label}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
+							<button type="button" onClick={() => onApplyFinish(f.name, f.label)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{onEditFinish && <button type="button" onClick={() => { onEditFinish(f); onOpenChange(false); }} aria-label={`Edit ${f.label}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareFinish(f)} aria-label={`Share ${f.label}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
-							<DeleteBtn labelClass={confirmLabel} armed={armed === k} onArm={() => setArmed(k)} onConfirm={() => { setArmed(null); removeFinish(f); }} onCancel={() => setArmed(null)} label={f.label} />
+							<TrashBtn onClick={() => removeFinish(f)} label={f.label} />
 						</div>
 					</div>
 				</div>
@@ -1270,7 +1299,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="mt-2.5 flex items-center gap-1.5">
 							<button type="button" onClick={() => insertScene(m)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
 							{onEditMotion && <button type="button" onClick={() => { onEditMotion(m); onOpenChange(false); }} aria-label={`Edit ${m.label}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
-							<DeleteBtn labelClass={confirmLabel} armed={armed === k} onArm={() => setArmed(k)} onConfirm={() => { setArmed(null); removeScene(m); }} onCancel={() => setArmed(null)} label={m.label} />
+							<TrashBtn onClick={() => removeScene(m)} label={m.label} />
 						</div>
 					</div>
 				</div>
@@ -1296,7 +1325,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					<p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{approved ? (listed ? 'Drawn in this deck.' : <>Add <code className="font-mono text-[10.5px]">{p.name}</code> to a deck's <code className="font-mono text-[10.5px]">plugins:</code> list to use it.</>) : listed ? 'Tap Approve in the notice above the preview.' : <>It asks when a deck uses it: list <code className="font-mono text-[10.5px]">{p.name}</code> in a deck's <code className="font-mono text-[10.5px]">plugins:</code>, then Approve.</>}</p>
 					<div className="mt-2.5 flex items-center gap-1.5">
 						<span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-muted-foreground">{p.name}</span>
-						<DeleteBtn labelClass={confirmLabel} armed={armed === k} onArm={() => setArmed(k)} onConfirm={() => { setArmed(null); removePlugin(p); }} onCancel={() => setArmed(null)} label={p.title} />
+						<TrashBtn onClick={() => removePlugin(p)} label={p.title} />
 					</div>
 				</div>
 			</div>
@@ -1304,7 +1333,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	};
 
 	const renderMedia = (a: MediaRecord) => (
-			<MediaCard key={`media:${a.id}`} m={a} fresh={isFresh(a.addedAt)} activeDeckId={activeDeckId} usedIn={mediaUse[a.name] || 0} usedElsewhere={usedElsewhere[a.name] || 0} armed={armed === `media:${a.id}`} confirmLabel={confirmLabel} onArm={() => setArmed(`media:${a.id}`)} onCancel={() => setArmed(null)} onDelete={() => { setArmed(null); removeMedia(a); }} onScope={(s) => moveMedia(a, s)} onOpen={(opener) => { openerRef.current = opener; setDetailId(a.id); }} />
+			<MediaCard key={`media:${a.id}`} m={a} fresh={isFresh(a.addedAt)} activeDeckId={activeDeckId} usedIn={mediaUse[a.name] || 0} usedElsewhere={usedElsewhere[a.name] || 0} onDelete={() => removeMedia(a)} onScope={(s) => moveMedia(a, s)} onOpen={(opener) => { openerRef.current = opener; setDetailId(a.id); }} />
 	);
 
 	const renderDoc = (d: RefDocRecord) => (
@@ -1319,7 +1348,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					)}
 					<div className="mt-2.5 flex items-center gap-1.5">
 						<button type="button" onClick={() => downloadDoc(d)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1.5 text-[11.5px] font-semibold text-foreground"><Download className="size-3.5" />Download</button>
-						<DeleteBtn labelClass={confirmLabel} armed={armed === `refdoc:${d.id}`} onArm={() => setArmed(`refdoc:${d.id}`)} onConfirm={() => { setArmed(null); removeDoc(d); }} onCancel={() => setArmed(null)} label={d.name} />
+						<TrashBtn onClick={() => removeDoc(d)} label={d.name} />
 					</div>
 				</div>
 			</div>

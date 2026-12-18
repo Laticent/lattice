@@ -30,10 +30,10 @@
  * `test:integration:nightly` runs, because three engines and 20 vectors cost minutes a run.
  * integration-nightly.yml installs Playwright's WebKit and Firefox and sets LATTICE_PLAYWRIGHT.
  *
- * ENGINES: Chromium always (puppeteer). WebKit and Firefox when LATTICE_PLAYWRIGHT points at a
- * Playwright install (docs/node_modules/playwright), as player-no-js.test.js does; an engine that
- * cannot start FAILS the harness test, never passes. Locally:
- *   LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright node --test test/integration/export-nightly/npm-plugin-export-check.test.js
+ * ENGINES: Chromium always (puppeteer). WebKit and Firefox through LATTICE_PLAYWRIGHT, else the docs copy
+ * (docs/node_modules/playwright); an engine that cannot start FAILS the harness test, never passes. Off CI,
+ * the e2e installer installs WebKit and Firefox for the docs copy when they are missing, so locally it is just:
+ *   node --test test/integration/export-nightly/npm-plugin-export-check.test.js
  */
 
 const { test, describe, before, after } = require('node:test');
@@ -41,6 +41,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const { openListener } = require('../../helpers/request-log');
 
@@ -150,6 +151,31 @@ const MAY_MISS = { chromium: [], webkit: ['prefetch', 'blanklink'], firefox: ['p
  */
 const GECKO_PREFS = { 'media.peerconnection.ice.loopback': true };
 
+const DOCS_PLAYWRIGHT = path.join(ROOT, 'docs', 'node_modules', 'playwright');
+
+/** The Playwright that launches WebKit and Firefox: LATTICE_PLAYWRIGHT (CI), else the docs copy, else none. */
+function playwrightPath() {
+  return process.env.LATTICE_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
+}
+
+/**
+ * Why WebKit and Firefox cannot run, when installing them failed; null when they can. A missing browser is
+ * installed, never a reason a cell did not run (HARD RULE #33): off CI the e2e suite's installer
+ * (docs/scripts/e2e-ensure-browsers.mjs) installs what the docs copy of Playwright lacks, and on CI, where
+ * integration-nightly.yml installs them, it only checks. A failure fails those engines' cells, not Chromium's.
+ */
+let pwEnginesError = null;
+before(async () => {
+  if (path.resolve(playwrightPath() || '') !== DOCS_PLAYWRIGHT) return; // another copy: its owner installs its browsers
+  try {
+    // Inside the try: a docs install that cannot load the installer fails WebKit and Firefox, never Chromium.
+    const { ensureEngines } = await import(pathToFileURL(path.join(ROOT, 'docs', 'scripts', 'e2e-ensure-browsers.mjs')).href);
+    await ensureEngines(['webkit', 'firefox'], '[export-check]');
+  } catch (e) {
+    pwEnginesError = e.message;
+  }
+});
+
 /** The engines this run can reach: name → launch. */
 function engines() {
   const list = [
@@ -162,8 +188,7 @@ function engines() {
       },
     },
   ];
-  let pw = process.env.LATTICE_PLAYWRIGHT;
-  if (!pw && fs.existsSync(path.join(ROOT, 'docs', 'node_modules', 'playwright'))) pw = path.join(ROOT, 'docs', 'node_modules', 'playwright');
+  const pw = playwrightPath();
   for (const name of ['webkit', 'firefox']) {
     list.push({
       name,
@@ -321,6 +346,7 @@ function cell(eng, kind) {
       key,
       (async () => {
         if (eng.needs) throw new Error(`UNVERIFIED: ${eng.name} is not reachable (${eng.needs})`);
+        if (eng.name !== 'chromium' && pwEnginesError) throw new Error(pwEnginesError);
         const control = await reached(eng, built[kind].control);
         const real = await reached(eng, built[kind].file, { witness: built[kind].control });
         return { control, real };

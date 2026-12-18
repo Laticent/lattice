@@ -1,5 +1,5 @@
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
-import { expect, gotoStudio, noticeTexts, openSection, test } from './studio-fixture';
+import { expect, gotoStudio, noticeTexts, openSettings, settingsSection, test } from './studio-fixture';
 
 /**
  * The crash report, on a real browser.
@@ -16,7 +16,7 @@ import { expect, gotoStudio, noticeTexts, openSection, test } from './studio-fix
  * most was the browser unloading a tab that had been sitting in the background —
  * which is not a crash. What a real phone showed was a crash notice on returning
  * to an idle tab, over and over. So the report is now a place the author GOES
- * (Workspace → General → Crash reports), and these specs drive that route. The
+ * (Settings → Advanced → Error log), and these specs drive that route. The
  * presentation contract moved with it, onto the panel a human actually reads.
  *
  * These specs are the committed form of throwaway harnesses that caught real
@@ -95,9 +95,9 @@ async function allowRecording(page: Parameters<typeof gotoStudio>[0]) {
 
 /** Open the Workspace sheet — the header control, at every width. */
 async function openWorkspace(page: Parameters<typeof gotoStudio>[0]) {
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'General');
+	await openSettings(page);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Advanced');
 }
 
 /**
@@ -125,7 +125,7 @@ async function expectReportIsOffered(page: Parameters<typeof gotoStudio>[0]) {
  * stand in for).
  */
 async function expectReportReadsWell(page: Parameters<typeof gotoStudio>[0]) {
-	await page.getByRole('dialog', { name: /Workspace/ }).getByRole('button', { name: 'View', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'View', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: /Crash report/ });
 	await expect(sheet).toBeVisible();
 	await expect(sheet.getByText(/stopped unexpectedly|unloaded this tab|reclaimed this tab/)).toBeVisible();
@@ -262,7 +262,7 @@ test('a crash report is offered in Workspace and says what to try', async ({ pag
 	await expectReportReadsWell(page);
 });
 
-test('the crash report reads correctly on WebKit at phone size @webkit-phone', async ({ page }) => {
+test('@phone-smoke the crash report reads correctly on WebKit at phone size @webkit-phone', async ({ page }) => {
 	await seedCrash(page);
 	await allowRecording(page);
 	await gotoStudio(page);
@@ -361,7 +361,7 @@ test('records nothing until the workspace switch is on, on WebKit @webkit-phone'
 	expect(state.tabMirror, 'the tab mirror was claimed with recording off').toBeNull();
 
 	await openWorkspace(page);
-	await page.getByRole('switch', { name: /Record what the Studio was doing/ }).click();
+	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
 			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),
@@ -387,7 +387,7 @@ test('a clean session is never reported as a crash', async ({ page }) => {
 	// The switch is the group's standing state; the reports row appears only when
 	// there is something to report. Both are asserted, so this reds on a clean boot
 	// reported as a crash AND on the control itself disappearing.
-	await expect(page.getByRole('switch', { name: /Record what the Studio was doing/ })).toBeVisible();
+	await expect(page.getByRole('switch', { name: /Keep an error log on this device/ })).toBeVisible();
 	await expect(page.getByText(/session(s)? ended unexpectedly/)).toHaveCount(0);
 });
 
@@ -418,7 +418,7 @@ test('records nothing until the workspace switch is on', async ({ page }) => {
 
 	// Now turn it on through the real control, and it starts without a reload.
 	await openWorkspace(page);
-	await page.getByRole('switch', { name: /Record what the Studio was doing/ }).click();
+	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
 			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),
@@ -577,4 +577,37 @@ test('a tab that missed a wipe writes nothing back when it becomes visible @cros
 	expect(result.before).toBeGreaterThan(0);
 	expect(result.after).toEqual([]);
 	expect(result.stored.join('')).not.toContain('"Deck"');
+});
+
+/**
+ * COPY LOG, on a real browser's clipboard, on every engine. The log covers a session that closed CLEANLY, which no
+ * crash report shows: the caught-and-survived error is exactly the one a person needs to pass on.
+ *
+ * The real `writeText` runs everywhere, and the "copied" notice only follows its promise resolving (a refused write
+ * shows an error notice instead), so the notice proves the engine accepted the write. What was written is read back
+ * from the clipboard where Playwright can grant the read (Chromium); elsewhere a pass-through wrapper records the
+ * argument on its way to the real call, so the same text assertions hold on WebKit and Gecko.
+ */
+test('Copy log puts a cleanly closed session and its error on the clipboard, and says so @crosswidth @webkit-phone @gecko', async ({ page, context, browserName }) => {
+	if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	const clean = { ...staleCrashRecord('clean-copy', 120_000), closed: true, errorGroups: [{ message: 'TypeError: caught and survived', n: 2, firstT: 1_900, lastT: 4_200, source: 'console.error' }] };
+	await page.addInitScript((rec) => {
+		if (!localStorage.getItem('lattice-studio-session-clean-copy')) localStorage.setItem('lattice-studio-session-clean-copy', JSON.stringify(rec));
+		// Pass-through: record what was handed to the clipboard, then make the real call and return its promise.
+		const clip = navigator.clipboard;
+		const real = clip?.writeText?.bind(clip);
+		if (real) clip.writeText = (text: string) => (((window as unknown as { __copied?: string }).__copied = text), real(text));
+	}, clean);
+	await allowRecording(page);
+	await gotoStudio(page);
+	await openWorkspace(page);
+	await page.getByRole('button', { name: 'Copy log' }).click();
+	await expect.poll(() => noticeTexts(page)).toContain('Error log copied.');
+	expect((await noticeTexts(page)).some((t) => t.startsWith("Couldn't copy the log")), 'the clipboard refused the write').toBe(false);
+	const copied = browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : await page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '');
+	expect(copied).toContain('Lattice Studio error log');
+	expect(copied).toMatch(/×2 TypeError: caught and survived \[console\.error\] \+1\.9s to \+4\.2s/);
+	expect(copied).toContain('closed cleanly');
+	// The record's context names the deck; the log never prints it.
+	expect(copied).not.toContain('The Seven Steps');
 });

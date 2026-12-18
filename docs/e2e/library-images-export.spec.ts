@@ -227,12 +227,11 @@ onEveryEngine('@smoke a photo deleted before export is named in a notice and dra
 	await expect(page.locator('[data-media-card="soon-gone"]')).toBeVisible();
 	await setEditorContent(page, '# Gone\n\n![A green probe](asset:soon-gone)\n');
 	await expect(page.locator('[aria-label="Live deck preview"] iframe.live').contentFrame().locator('img[alt="A green probe"]').first()).toHaveAttribute('src', /^blob:/, { timeout: 30_000 });
-	// The deck uses it, so the delete asks once more.
-	page.on('dialog', (d) => void d.accept());
+	// One tap deletes; the photo is gone for good when the toast's Undo window ends, which the preview shows.
 	const card = page.locator('[data-media-card="soon-gone"]');
 	await card.getByRole('button', { name: 'Delete soon-gone' }).click();
-	await card.getByRole('button', { name: /Confirm delete soon-gone/ }).click();
 	await expect(card).toHaveCount(0);
+	await expect(page.locator('[aria-label="Live deck preview"] iframe.live').contentFrame().locator('img[alt="A green probe"]').first()).toHaveAttribute('src', /^data:image\/svg\+xml/, { timeout: 30_000 });
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	const path = await download(page, 'webpage');

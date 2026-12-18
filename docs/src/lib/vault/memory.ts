@@ -3,7 +3,7 @@
  * no durable storage. Each store is a plain object, so a test can keep the stores, drop the vault, and
  * open a new vault over them: that is a restart, and the startup scan runs again.
  */
-import { type BlobStore, type IndexStore, memoryLocks } from './backing';
+import { type BlobStore, dueInTrash, holds, type IndexStore, memoryLocks } from './backing';
 import { type OpenOptions, openVault } from './core';
 import type { JournalRecord, Rec, VaultHandle } from './types';
 
@@ -66,8 +66,11 @@ export function memoryIndex(): MemoryIndexStore {
 		},
 		async refs(sha) {
 			let n = 0;
-			for (const r of records.values()) if (!r.deleted && r.sha256 === sha) n++;
+			for (const r of records.values()) if (holds(r) && r.sha256 === sha) n++;
 			return n;
+		},
+		async purgeable(before, limit) {
+			return dueInTrash([...records.values()], before, limit).map(clone);
 		},
 		async journal(after) {
 			return log.filter((j) => j.seq > after).map(clone);

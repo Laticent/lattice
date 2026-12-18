@@ -259,11 +259,11 @@ const CELLS_OFF = 0.064;
 type Likeness = { cells: number; color: number; previewColor: number };
 
 /** How a tile's poster compares with the preview's picture of the same slide (see the note above). */
-async function posterVersusPreview(page: Page, unit: number): Promise<Likeness> {
-	const chart = ['line', 'waterfall', 'funnel'][unit];
+async function posterVersusPreview(page: Page, unit: number, titles = CHART_TITLES, names = ['line', 'waterfall', 'funnel']): Promise<Likeness> {
+	const chart = names[unit];
 	const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice > section').first();
 	await page.locator(`${RAIL} button[data-unit="${unit}"]`).click();
-	await expect(slide.locator('h2')).toContainText(CHART_TITLES[unit]);
+	await expect(slide.locator('h2')).toContainText(titles[unit]);
 	const shot = await slide.screenshot({ animations: 'disabled' });
 	const got = await page.evaluate(
 		async ({ b64, unit, check }) => {
@@ -326,6 +326,40 @@ test('@crosswidth chart posters look like their slide, in light', async ({ page 
 test('@crosswidth chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
 test('@webkit-phone on WebKit, chart posters look like their slide, in light', async ({ page }) => chartPostersLookLikeTheSlide(page, 'light'));
 test('@webkit-phone on WebKit, chart posters look like their slide, in dark', async ({ page }) => chartPostersLookLikeTheSlide(page, 'dark'));
+
+// ── LAYOUT POSTERS KEEP THEIR PAPER ──────────────────────────────────────────────────────────────────────────────
+// The Studio frame links the engine sheet as a `blob:`, and the camera used to rebuild it from Chrome's read-back of its
+// rules. Chrome reads back a shorthand that holds a `var()` and is followed by one of its own longhands as empty longhands,
+// so the slide's own background was lost: a content slide's poster came out black while the slide showed its paper. The
+// chart posters above kept their color, which is why it shipped (engineering/gotchas/export.md). The camera now reads
+// the blob's own text. The oracle is again the live preview, through the cells check: a black poster on a light paper
+// moves nearly every cell. Three content slides of the layout gallery's theme, where it was seen.
+const PROSE_TITLES = ['The window for differentiation is narrowing', 'Switching costs are rising in every segment', 'Release cycles have halved since 2024'];
+const proseSlide = (title: string) =>
+	`<!-- @meta{layout=content} -->\n\n\`Context · Competitive Dynamics\`\n\n## ${title}.\n\nThree converging forces have reduced the average durable advantage window from 36 months to under 14. Teams that cannot split signal from noise inside that window miss the timing.`;
+const proseDeck = (mode: 'light' | 'dark') => `---\ntheme: mustard\ncolor-mode: ${mode}\n---\n\n${PROSE_TITLES.map(proseSlide).join('\n\n---\n\n')}`;
+
+async function layoutPostersKeepTheirPaper(page: Page, mode: 'light' | 'dark') {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await gotoStudio(page);
+	const phone = (page.viewportSize()?.width ?? 1440) < 600;
+	if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
+	await setEditorContent(page, proseDeck(mode));
+	if (phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await page.getByRole('button', { name: 'Slide map' }).click();
+	await expect
+		.poll(() => page.evaluate(() => [0, 1, 2].every((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !!i && i.complete && i.naturalWidth > 0; })), { timeout: 40_000 })
+		.toBe(true);
+	const names = ['first', 'second', 'third'];
+	const got: Likeness[] = [];
+	for (const unit of [0, 1, 2]) got.push(await posterVersusPreview(page, unit, PROSE_TITLES, names));
+	const said = got.map((g, i) => `${names[i]} cells ${g.cells.toFixed(3)}`).join('; ');
+	test.info().annotations.push({ type: 'layout-posters', description: `${mode}: ${said}` });
+	expect(got.map((g, i) => ({ slide: names[i], like: g.cells <= CELLS_OFF })), `layout posters that do not look like their slide (${mode}: ${said})`).toEqual(names.map((slide) => ({ slide, like: true })));
+}
+test('@crosswidth layout posters keep their slide\'s paper, in light', async ({ page }) => layoutPostersKeepTheirPaper(page, 'light'));
+test('@webkit-phone on WebKit, layout posters keep their slide\'s paper, in light', async ({ page }) => layoutPostersKeepTheirPaper(page, 'light'));
 
 // ── A POSTER SHOWS WHAT THE SLIDE SHOWS ─────────────────────────────────────────────────────────────────────────────
 // The camera reads a picture through the Studio's reader, which takes same-origin, `blob:` and `data:` addresses only

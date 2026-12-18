@@ -66,7 +66,7 @@ const REQUIRED = [
 	// glyph in the shipped HTML is the proof that path still runs. If <StudioChromeSkeleton>
 	// silently stopped rendering (a bad import, a client directive added by mistake), the bands
 	// above would still be present and empty — this is what catches that.
-	['real lucide glyphs', /lucide-moon/],
+	['real lucide glyphs', /lucide-play\b/], // the Present button's glyph (the moon left the header on 2026-12-12)
 	['real shadcn buttons', /data-slot="button"/],
 ];
 

@@ -82,8 +82,8 @@ check('live-but-empty: does NOT blame the network for a real answer', !/Couldn't
 // ── finding 2: the Workspace TTS panel on a slow-but-working catalog ─────────────────────────
 // The regression was that the 6s bound handed this panel `[]` and its `if (models) return`
 // guard made that final, so a catalog arriving at 7s never reached the voice roster.
-// At 393px, where the Workspace settings trigger is a first-class header button. The desktop
-// header reaches it another way in this build; the component and the code path are the same.
+// At 393px. Settings opens with ⌘, (Ctrl+,) at every width; the ☰ menu's Settings row is the same
+// component and code path.
 const ctx = await browser.newContext({ viewport: { width: 393, height: 851 } });
 await ctx.addInitScript((k) => { try { localStorage.setItem('lattice-db-or-key', k); } catch {} }, KEY);
 await ctx.route(CATALOG, async (route) => {
@@ -92,7 +92,8 @@ await ctx.route(CATALOG, async (route) => {
 });
 const page = await ctx.newPage();
 await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-await page.getByRole('button', { name: 'Workspace settings' }).first().click({ timeout: 60000 });
+await page.getByRole('button', { name: /^(Menu|More controls)$/ }).first().waitFor({ timeout: 60000 });
+await page.keyboard.press('ControlOrMeta+Comma'); // opens Settings at every width (2026-12-12)
 await page.waitForTimeout(12000);
 const ws = await page.evaluate(() => document.body.innerText);
 check('slow catalog: the Workspace voice roster still populates', /Kokoro/.test(ws) && !/hasn't published a voice list/i.test(ws), /Kokoro/.test(ws) ? 'model named' : 'model NOT named');

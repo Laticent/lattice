@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('a drafted deck exports to a PDF artifact', async ({ page }) => {
+test('a drafted deck exports to a PDF artifact @journey-8', async ({ page }) => {
 	// The download is the artifact; the notice is the app's own claim. Require BOTH
 	// so a fabricated notice or a stray download can't pass alone.
 	const download = page.waitForEvent('download', { timeout: 60_000 });

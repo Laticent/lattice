@@ -1,6 +1,6 @@
 // The photo import loop, shared by the Library (Library.tsx `importPicked`) and the photo picker
 // (PhotoPicker.tsx), so a photo added from either lands through the same checks: classify, decode and
-// re-encode to the chosen format, name it against the shelf and against its own batch, save it.
+// re-encode to the chosen format (none: the importer's picture policy), name it against the shelf and against its own batch, save it.
 // A failure costs that file, never the batch. followups.d/2846-p3.
 
 import { classifyMedia, importImage, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
@@ -18,7 +18,7 @@ export interface PhotoBatchResult {
 }
 
 /** `webSource`: for a picture imported from another site, the address it came from (MediaRecord `webSource`). */
-export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat, opts: { webSource?: (file: File) => string | undefined } = {}): Promise<PhotoBatchResult> {
+export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat | undefined, opts: { webSource?: (file: File) => string | undefined } = {}): Promise<PhotoBatchResult> {
 	const taken = new Set((await listMedia()).flatMap(namesOf));
 	const out: PhotoBatchResult = { saved: [], renamed: [], failed: [], described: 0 };
 	for (const file of files) {

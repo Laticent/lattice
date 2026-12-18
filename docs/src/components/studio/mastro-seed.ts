@@ -1,5 +1,5 @@
 // mastro-seed.ts — the AI status a surface paints on its first frame, split from mastro.ts so the shell can
-// seed it at startup without loading the model layer (fuse.js, the reference docs, the AI helpers; #3644).
+// seed it at startup without loading the model layer (MiniSearch, the reference docs, the AI helpers; #3644).
 import { readChatSelection } from '../../lib/model-selection.js';
 import { providerKeyState } from '../../lib/openrouter-key.js';
 import type { ChatReadiness, CloudProvider, MastroStatus } from './mastro';

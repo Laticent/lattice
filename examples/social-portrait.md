@@ -15,7 +15,7 @@ Native 4:5 portrait — the most real estate the Instagram and Facebook feed all
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=Why it matters} -->
 
 `Why it matters`
 
@@ -51,7 +51,7 @@ Set the `size:` directive in the front matter and the layouts adapt to the talle
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=Laticent field notes} -->
 
 > The best deck is the one that meets your audience where they already are — and right now, that's a phone held upright.
 

@@ -14,7 +14,7 @@ Each layout says what you write for it, and `lint:deck` holds every slide to tha
 
 ---
 
-<!-- @meta{layout=quote, footer=quote · only the paragraph right after the quote is the credit} -->
+<!-- @meta{layout=quote, footer=quote · only the paragraph right after the quote is the credit, title="the quote layout, stating its own rule"} -->
 
 
 > A quotation earns the whole slide, or it does not belong on one.

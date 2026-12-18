@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 /**
  * The command center's shortcut words: `node tools/cc-query.mjs <word> [args] --snapshot <file>`.
  * Every answer is printed by tools/cc-query-core.mjs from one snapshot; this wrapper only fills the
@@ -27,12 +31,10 @@
  * Exit: 0 printed (an unknown word included: its answer is the list) · 2 bad arguments or snapshot ·
  * 3 GitHub could not be read.
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pushedAtOf } from './arm-batch.mjs';
-import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
+import { newestCardOf } from './cabina/core/card-read.mjs';
+import { answer, armedAt, boot, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord, unseenHolders } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
@@ -41,7 +43,7 @@ const require = createRequire(import.meta.url);
 const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
@@ -105,7 +107,7 @@ async function prFacts(reader, repo, n) {
     reader.pages(`repos/${repo}/pulls/${n}/commits`),
     loginOf(reader),
   ]);
-  const card = comments.filter((c) => new RegExp(`🚦 Pre-merge — #${n}\\b`).test(c.body || '')).pop();
+  const card = newestCardOf(comments, n);
   const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   // The newest 🗺️ plan card, for the oracle's stale-plan check.
   const plan = comments.filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
@@ -291,6 +293,13 @@ async function main() {
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
   if (o.github && o.boot) await withArmFacts(snap, o, reader);
+  // A read stopped early may have missed a PR's holder created long ago: refuse, naming each read.
+  const unseen = o.boot ? unseenHolders(snap) : [];
+  if (unseen.length) {
+    console.error('cc:boot: not booted. The session read stopped at an all-archived page, and these baton holders are on no page read:');
+    for (const u of unseen) console.error(`  - #${u.pr}: get_session(${u.session}) and add its summaries line (\`id|ARCHIVED|COMPLETED|\` if a page read showed it archived; \`id|GONE||\` if get_session says not found), then run cc:boot again`);
+    process.exit(2);
+  }
   withAsked(snap, o);
   withSamples(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);

@@ -38,7 +38,7 @@ We pay for the servers and we pay an engineer to keep them running. Queries that
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The hidden cost} -->
 <!-- tier: standard -->
 
 `The hidden cost`

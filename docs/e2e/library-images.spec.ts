@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { jpegQuality } from '../src/lib/lastra/read';
 import { motionSettled } from './barriers';
 import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture';
@@ -199,7 +200,9 @@ for (const vw of WIDTHS) {
 		expect(spoofed, 'positive control: the input carried Exif').toEqual([true]);
 		await expect(page.locator('[data-media-card="spoof"]')).toBeVisible();
 		const spoof = (await storedMedia(page)).find((r) => r.name === 'spoof');
-		expect(spoof, 'stored as the JPEG it is, re-encoded').toMatchObject({ mime: 'image/jpeg', original: false });
+		// Stored as the JPEG it is: re-encoded, or its own bytes cleaned when those are smaller (the picture policy).
+		// Either way the EXIF is gone, which is the point.
+		expect(spoof, 'stored as the JPEG it is').toMatchObject({ mime: 'image/jpeg' });
 		expect(spoof?.hasExif, 'the stored bytes carry no EXIF').toBe(false);
 		await page.screenshot({ path: testInfo.outputPath(`images-tab-${width}.png`) });
 	});
@@ -232,20 +235,19 @@ for (const vw of WIDTHS) {
 		rows = await storedMedia(page);
 		expect(rows[0]).toMatchObject({ name: 'team', scope: 'library' });
 
-		// Two-tap delete.
+		// One tap: the card leaves at once, and the record goes when the toast's Undo window ends.
 		await del.click();
-		await card.getByRole('button', { name: /Confirm delete team/ }).click();
 		await expect(page.locator('[data-media-card="team"]')).toHaveCount(0);
-		expect(await storedMedia(page)).toHaveLength(0);
+		await expect.poll(() => storedMedia(page), { timeout: 20_000 }).toHaveLength(0);
 		await page.screenshot({ path: testInfo.outputPath(`images-scope-${width}.png`) });
 	});
 	});
 }
 
-// PNG, WebP and GIF are kept as given, but their metadata blocks are cut out (`@laticent/lastra` `cleanerFor`). A byte
+// PNG and WebP are kept as given, but their metadata blocks are cut out (`@laticent/lastra` `cleanerFor`). A byte
 // scrub must leave a picture the browser still decodes, so this drives the real importer and then asks the
-// real decoder, on every engine.
-test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks lose them and still decode @webkit-tablet @gecko', async ({ page }) => {
+// real decoder, on every engine. A GIF is refused, by name, and stored nowhere (the owner's picture policy, 2026-12-12).
+test('@smoke a PNG with an eXIf GPS chunk loses it and still decodes, and a GIF is refused @webkit-tablet @gecko', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -315,7 +317,9 @@ test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks 
 	expect([before.pngHadMark, before.gifHadMark], 'positive control: both inputs carried the marker').toEqual([true, true]);
 	await expect(page.locator('[data-media-card="rotated-png"]')).toBeVisible({ timeout: 30_000 });
 	await expect(page.locator('[data-media-card="marked-png"]')).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-media-card="marked-gif"]')).toBeVisible({ timeout: 30_000 });
+	// The GIF is refused by name, with a way forward, and no card appears for it.
+	await expectNotice(page, /Marked GIF\.gif is a GIF, which the Library doesn't take/, { timeout: 30_000 });
+	await expect(page.locator('[data-media-card="marked-gif"]')).toHaveCount(0);
 	const after = await page.evaluate(async (mark) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
 			const r = indexedDB.open('lattice-workbench');
@@ -350,13 +354,72 @@ test('@smoke a PNG with an eXIf GPS chunk and a GIF with comment and XMP blocks 
 	// `original: true` and a smaller file than the input prove the BYTE scrubber ran, not a canvas re-encode
 	// (which would also drop the marker, and would mark the record resized).
 	expect(after['marked-png']).toMatchObject({ mime: 'image/png', marked: false, decodes: true, original: true });
-	expect(after['marked-gif']).toMatchObject({ mime: 'image/gif', marked: false, decodes: true, original: true });
+	expect(after['marked-gif'], 'a refused GIF is stored nowhere').toBeUndefined();
 	// The rotation survives the scrub as an orientation-only chunk, so the browser shows the stored picture at the
 	// same size it showed the original (a dropped tag would turn 48x64 into 64x48 in a browser that applies it).
 	expect(after['rotated-png']).toMatchObject({ marked: false, decodes: true, original: true });
 	expect(after['rotated-png'].shown, 'displayed size, before vs after').toEqual(await page.evaluate(() => (window as unknown as { __rotatedShown: number[] }).__rotatedShown));
 	expect(after['marked-png'].bytes).toBeLessThan(before.pngLength);
-	expect(after['marked-gif'].bytes).toBeLessThan(before.gifLength);
+});
+
+// ONE PICTURE POLICY (the owner, 2026-12-12): a JPEG is written at its own quality, never above 90, and at its own size
+// its cleaned original is kept when that is smaller. A photo saved loose (q98) comes out at 90 and smaller; one saved
+// tight (q60) is never raised to 90 or made bigger. The oracle is the stored bytes' quantization table (lastra
+// `jpegQuality`), read on the test's side. Chromium's encoder writes libjpeg's tables, so the input qualities are exact.
+test('a JPEG is stored at its own quality, never above 90, and never bigger than it came', async ({ page }) => {
+	test.slow();
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await openLibraryImages(page, 1440);
+	const before = await page.evaluate(async () => {
+		const cv = document.createElement('canvas');
+		cv.width = 640;
+		cv.height = 480;
+		const g = cv.getContext('2d') as CanvasRenderingContext2D;
+		// A photo-like field: smooth gradients with fine detail, so quality moves the byte count.
+		for (let y = 0; y < 480; y += 4) for (let x = 0; x < 640; x += 4) {
+			g.fillStyle = `rgb(${(x * 0.4 + Math.sin(y / 9) * 40 + 80) | 0},${(y * 0.45 + Math.cos(x / 13) * 30 + 60) | 0},${((x + y) * 0.2 + ((x * y) % 17) * 3) | 0})`;
+			g.fillRect(x, y, 4, 4);
+		}
+		const at = async (q: number) => new Uint8Array(await (await new Promise<Blob>((r) => cv.toBlob((b) => r(b as Blob), 'image/jpeg', q))).arrayBuffer());
+		const loose = await at(0.98);
+		const tight = await at(0.6);
+		const dt = new DataTransfer();
+		dt.items.add(new File([loose as BlobPart], 'Loose.jpg', { type: 'image/jpeg' }));
+		dt.items.add(new File([tight as BlobPart], 'Tight.jpg', { type: 'image/jpeg' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		return { loose: [...loose], tight: [...tight] };
+	});
+	await confirmPhotoFormat(page, 'JPEG');
+	await expect(page.locator('[data-media-card="loose"]')).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator('[data-media-card="tight"]')).toBeVisible({ timeout: 30_000 });
+	const stored = await page.evaluate(async () => {
+		const db: IDBDatabase = await new Promise((res, rej) => {
+			const r = indexedDB.open('lattice-workbench');
+			r.onsuccess = () => res(r.result);
+			r.onerror = () => rej(r.error);
+		});
+		const rows: { name: string; mime: string; original: boolean }[] = await new Promise((res) => {
+			const r = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
+			r.onsuccess = () => res(r.result);
+		});
+		const out: Record<string, { mime: string; original: boolean; bytes: number[] }> = {};
+		for (const row of rows) {
+			const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+			out[row.name] = { mime: row.mime, original: row.original, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
+		}
+		return out;
+	});
+	const q = (b: number[]) => jpegQuality(new Uint8Array(b));
+	expect([q(before.loose), q(before.tight)], 'positive control: the inputs are q98 and q60').toEqual([98, 60]);
+	expect(stored.loose.mime).toBe('image/jpeg');
+	expect(q(stored.loose.bytes), 'a loose JPEG comes down to the cap').toBe(90);
+	expect(stored.loose.bytes.length).toBeLessThan(before.loose.length);
+	expect(stored.tight.mime).toBe('image/jpeg');
+	expect(q(stored.tight.bytes), 'a tight JPEG is never raised').toBe(60);
+	expect(stored.tight.bytes.length, 'and never made bigger').toBeLessThanOrEqual(before.tight.length);
 });
 
 // THE PERSON CHOOSES THE FORMAT, with sizes measured on their own files and what each choice means beside it.
@@ -401,23 +464,85 @@ for (const engine of [' @gecko', ' @webkit-tablet']) test(`@smoke adding a photo
 	expect(await storedMedia(page)).toHaveLength(0);
 	// Every option shows a measured size, never a placeholder, once the encoders have run.
 	const size = (f: string) => dialog.locator(`[data-format-size="${f}"]`);
-	for (const f of ['original', 'jpeg', 'png']) await expect(size(f)).toContainText(/MB|KB/, { timeout: 60_000 });
+	for (const f of ['original', 'jpeg']) await expect(size(f)).toContainText(/MB|KB/, { timeout: 60_000 });
 	const mb = async (f: string) => {
 		const m = /([\d.]+)\s*(MB|KB)/.exec((await size(f).innerText()) || '');
 		return m ? Number(m[1]) * (m[2] === 'MB' ? 1_000_000 : 1_000) : Number.NaN;
 	};
-	const [orig, jpeg, png] = [await mb('original'), await mb('jpeg'), await mb('png')];
-	// The claim the dialog makes in words: PNG is much bigger than JPEG for a photograph.
-	expect(png, `PNG (${png}) is larger than JPEG (${jpeg})`).toBeGreaterThan(jpeg * 2);
+	const [orig, jpeg] = [await mb('original'), await mb('jpeg')];
 	expect(orig).toBeGreaterThan(0);
 	await expect(dialog.getByText('Smallest', { exact: true })).toBeVisible();
-	await dialog.getByRole('radio', { name: 'PNG' }).click();
+	// PNG for a camera photo keeps every JPEG artifact at several times the bytes, so it is offered disabled, with the
+	// reason and the measured cost (the owner, iPhone, 2026-12-14).
+	const png = dialog.getByRole('radio', { name: 'PNG' });
+	await expect(png).toBeDisabled();
+	await expect(size('png')).toHaveText('No gain for photos');
+	await expect(png).toContainText(/No sharper than the original, and about [\d.]+× the size/, { timeout: 60_000 });
+	await dialog.getByRole('radio', { name: 'JPEG' }).click();
+	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
+	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/jpeg');
+	const stored = (await storedMedia(page))[0];
+	// The size shown for JPEG is the size stored, within the measurement's own rounding.
+	expect(Math.abs(stored.bytes - jpeg) / jpeg).toBeLessThan(0.1);
+});
+
+// A REMEMBERED PNG IS NOT A CHOICE FOR PHOTOS, AND NOT FORGOTTEN BY THEM. Last time the person stored a screenshot as PNG;
+// now they add a camera photo. The dialog opens on the default instead of the greyed PNG, stores that, and leaves the
+// remembered PNG for the next screenshot (the grader of #4153, 2026-12-14).
+test('a remembered PNG falls back to the default for a photo and is still remembered after', async ({ page }) => {
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.evaluate(() => localStorage.setItem('lattice-photo-format', 'png'));
+	await openLibraryImages(page, 1440);
+	await page.evaluate(async () => {
+		const c = document.createElement('canvas');
+		c.width = 800;
+		c.height = 600;
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		g.fillStyle = '#26466d';
+		g.fillRect(0, 0, 800, 600);
+		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/jpeg', 0.9));
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], 'Bay.jpg', { type: 'image/jpeg' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	const dialog = page.getByRole('dialog', { name: /Add 1 photo/ });
+	await expect(dialog.getByRole('radio', { name: 'PNG' })).toBeDisabled();
+	await expect(dialog.getByRole('radio', { name: 'Keep original' })).toHaveAttribute('aria-checked', 'true');
+	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
+	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/jpeg');
+	expect(await page.evaluate(() => localStorage.getItem('lattice-photo-format')), 'the remembered PNG is kept for the next screenshot').toBe('png');
+});
+
+// PNG STAYS ON OFFER WHERE IT KEEPS SOMETHING: a PNG (a screenshot, a logo, anything see-through) can be stored as PNG.
+for (const engine of [' @gecko', ' @webkit-tablet']) test(`a PNG picture keeps PNG on offer and stores it as PNG${engine}`, async ({ page }) => {
+	await gotoStudio(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await openLibraryImages(page, 1440);
+	await page.evaluate(async () => {
+		const c = document.createElement('canvas');
+		c.width = 900;
+		c.height = 600;
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		g.fillStyle = '#2b7a5a';
+		g.fillRect(0, 0, 900, 600);
+		g.clearRect(300, 200, 300, 200);
+		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
+		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
+		input.files = dt.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	const dialog = page.getByRole('dialog', { name: /Add 1 photo/ });
+	await expect(dialog.locator('[data-format-size="png"]')).toContainText(/MB|KB/, { timeout: 60_000 });
+	const png = dialog.getByRole('radio', { name: 'PNG' });
+	await expect(png).toBeEnabled();
+	await png.click();
 	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
 	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/png');
-	const stored = (await storedMedia(page))[0];
-	expect(stored.original, 'a JPEG converted to PNG is no longer the camera file').toBe(false);
-	// The size shown for PNG is the size stored, within the measurement's own rounding.
-	expect(Math.abs(stored.bytes - png) / png).toBeLessThan(0.1);
 });
 
 // THE DIALOG HOLDS ITS PLACE WHILE THE SIZES LAND. The dialog is centered on both axes, and each option's size, bar

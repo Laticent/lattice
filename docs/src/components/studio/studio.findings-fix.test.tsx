@@ -142,7 +142,7 @@ describe('Studio — per-finding AI fix', () => {
 		expect(screen.getByText(/new tightened line/)).toBeInTheDocument();
 		await user.click(apply);
 		expect(applySpy).toHaveBeenCalled();
-		await waitForNotice(/Fix applied/);
+		await waitForNotice(/Applied the fix\./);
 	});
 
 	it('cycles progress in the pill while drafting, then splits into Apply / Discard', async () => {
@@ -173,7 +173,7 @@ describe('Studio — per-finding AI fix', () => {
 		setup();
 		expect(await screen.findByText('1 to address')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Fix ≈/ })).not.toBeInTheDocument();
-		expect(screen.getByText(/Connect a model in Workspace to fix these with AI/)).toBeInTheDocument();
+		expect(screen.getByText(/Connect a model in Settings to fix these with AI/)).toBeInTheDocument();
 	});
 });
 

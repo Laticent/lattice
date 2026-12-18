@@ -42,10 +42,16 @@
 /** `slides`: the deck's rendered slide count when the version was saved, so the Version history row
  *  need not parse every version to show it. Absent on versions saved before it existed, and dropped
  *  from a restored backup (`importStudioState`), so the row then counts from `source`. */
-export type Checkpoint = { id: string; ts: number; label: string; source: string; slides?: number };
+export type Checkpoint = { id: string; ts: number; label: string; source: string; slides?: number; pinned?: true };
 
 export const SNAP_PREFIX = 'lattice-studio-snap-'; // + deckId → Checkpoint[] (legacy localStorage key; exported for the storage-overlay drift test)
 export const SNAP_CAP = 25; // keep the most recent N per deck
+/** The newest SNAP_CAP versions, plus every PINNED one: the "Before the Drive edit" version a review of an outside
+ *  edit saves (outside-review.ts, §6.4 of the local-first storage design: "it never falls out of the 25-version cap"). */
+export function capped(newest: Checkpoint[]): Checkpoint[] {
+	let kept = 0;
+	return newest.filter((c) => c.pinned || kept++ < SNAP_CAP);
+}
 
 const DB_NAME = 'lattice-studio-versions';
 const DB_VERSION = 1;
@@ -232,7 +238,7 @@ function editDeck(store: IDBObjectStore, { watch, guard }: Tx, deckId: string, e
 	watch(all);
 	all.onsuccess = guard(() => {
 		const before = newestFirst((all.result as Rec[]).map(strip));
-		const after = newestFirst(edit(before)).slice(0, SNAP_CAP);
+		const after = capped(newestFirst(edit(before)));
 		const keep = new Set(after.map((c) => c.id));
 		for (const c of before) if (!keep.has(c.id)) watch(store.delete([deckId, c.id]));
 		const prev = new Map(before.map((c) => [c.id, c]));
@@ -325,7 +331,7 @@ function change(deckId: string, optimistic: Checkpoint[], edit: (list: Checkpoin
 	if (backend === 'local') {
 		// Read-modify-write against localStorage itself, as the Studio always did, so two
 		// tabs see each other's versions.
-		const next = newestFirst(edit(lsRead(deckId) ?? [])).slice(0, SNAP_CAP);
+		const next = capped(newestFirst(edit(lsRead(deckId) ?? [])));
 		const err = lsWrite(deckId, next);
 		if (err) {
 			report({ deckId, error: err, kind: 'save' });
@@ -335,7 +341,7 @@ function change(deckId: string, optimistic: Checkpoint[], edit: (list: Checkpoin
 		return Promise.resolve(true);
 	}
 	void hydrateDeckCheckpoints(deckId);
-	if (optimistic.length) cache.set(deckId, optimistic.slice(0, SNAP_CAP));
+	if (optimistic.length) cache.set(deckId, capped(optimistic));
 	else cache.delete(deckId);
 	inflight.set(deckId, (inflight.get(deckId) ?? 0) + 1);
 	const gen = generation;
@@ -348,7 +354,7 @@ function change(deckId: string, optimistic: Checkpoint[], edit: (list: Checkpoin
 						// A deck whose legacy list has not migrated yet (a change made before its own read
 						// landed) keeps showing that list; its migration commits it after this change.
 						const legacy = lsRead(deckId);
-						const shown = legacy ? newestFirst([...final, ...legacy.filter((c) => !final.some((f) => f.id === c.id))]).slice(0, SNAP_CAP) : final;
+						const shown = legacy ? capped(newestFirst([...final, ...legacy.filter((c) => !final.some((f) => f.id === c.id))])) : final;
 						if (shown.length) cache.set(deckId, shown);
 						else cache.delete(deckId);
 						// The view showed the optimistic list; the committed one can hold more (versions the
@@ -375,7 +381,7 @@ function change(deckId: string, optimistic: Checkpoint[], edit: (list: Checkpoin
 						const failed = fallBackToLocal();
 						if (failed.has(deckId)) return false;
 						const stored = lsRead(deckId) ?? [];
-						const again = newestFirst(edit(stored)).slice(0, SNAP_CAP);
+						const again = capped(newestFirst(edit(stored)));
 						return again.length === stored.length && again.every((c) => stored.some((s) => s.id === c.id && s.source === c.source && s.label === c.label));
 					}
 					report({ deckId, error, kind: 'save' });
@@ -635,13 +641,13 @@ function adopt(stored: Rec[], legacyIds: string[], dropped: (id: string) => bool
 	for (const [id, list] of byDeck) {
 		// A deck with a change in flight takes the list that change commits, which is newer.
 		if (inflight.has(id) || dropped(id)) continue;
-		cache.set(id, newestFirst(list).slice(0, SNAP_CAP));
+		cache.set(id, capped(newestFirst(list)));
 	}
 	for (const id of legacyIds) {
 		if (dropped(id)) continue;
 		const legacy = lsRead(id) ?? [];
 		const merge = (list: Checkpoint[]) => [...list, ...legacy.filter((c) => !list.some((l) => l.id === c.id))];
-		cache.set(id, newestFirst(merge(cache.get(id) ?? [])).slice(0, SNAP_CAP));
+		cache.set(id, capped(newestFirst(merge(cache.get(id) ?? []))));
 		// Delete the legacy key only once its versions are committed to IndexedDB.
 		track(
 			tx('readwrite', (s, h) => editDeck(s, h, id, merge)).then(
@@ -660,7 +666,7 @@ function fallBackToLocal(): Set<string> {
 	backend = 'local';
 	for (const [id, list] of cache) {
 		const legacy = lsRead(id) ?? [];
-		const err = lsWrite(id, newestFirst([...list, ...legacy.filter((c) => !list.some((l) => l.id === c.id))]).slice(0, SNAP_CAP));
+		const err = lsWrite(id, capped(newestFirst([...list, ...legacy.filter((c) => !list.some((l) => l.id === c.id))])));
 		if (err) {
 			failed.add(id);
 			report({ deckId: id, error: err, kind: 'save' });

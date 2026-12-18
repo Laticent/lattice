@@ -1003,7 +1003,7 @@ Run the exercise in pairs for five minutes, then take one answer per mission.} -
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=A team describing its transfer tests} -->
 
 > We run Playwright against staging to check transfers.
 
@@ -1048,7 +1048,7 @@ Mission decides the classification. Fidelity decides whether the evidence is goo
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title=A team describing its security test} -->
 
 > We fuzz a transfer endpoint against staging.
 

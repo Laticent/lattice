@@ -171,3 +171,22 @@ jobs:
           # With a merge queue, --auto queues the PR the moment `ci` is green.
           # Idempotent: re-enabling on an already-auto-merging PR is a no-op.
           gh pr merge "$SYNC_BRANCH" --auto --squash
+
+  # Starts the Dependabot armer once a day (owner, 2026-12-15, on #4254's ❓ card: "From the nightly").
+  # dependabot-arm.yml's own `schedule` made no run in its first 5 slots, while this nightly fires every day.
+  # A dispatch from the built-in token does start a run (workflow_dispatch is the exception to the rule that
+  # GITHUB_TOKEN events start no workflow), so this job needs neither AUTOMATION_PAT nor the automation
+  # environment; the armer reads the token in its own job. Separate from `mirror`, so a red mirror does not
+  # hold the armer back, and the reverse.
+  start-dependency-armer:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # create a workflow_dispatch event
+    steps:
+      - name: Start the Dependabot armer on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run dependabot-arm.yml --repo "$REPO" --ref main

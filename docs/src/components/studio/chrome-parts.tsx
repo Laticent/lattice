@@ -446,7 +446,7 @@ export function ActivityRail({
 			<BarIcon label="Deck scope" hint="Deck settings — the whole deck" caption="Deck" active={state.settings === 'deck'} recent={state.recent === 'deck'} onClick={() => onSettings('deck')}><SlidersHorizontal className="size-[18px]" /></BarIcon>
 			<span className="flex-1" />
 			<Separator className="my-1 w-6" />
-			<BarIcon label="Workspace settings" hint="Workspace settings" caption="Setup" onClick={onWorkspace}><SettingsCog className="size-[18px]" /></BarIcon>
+			<BarIcon label="Settings" hint="Settings" caption="Settings" onClick={onWorkspace}><SettingsCog className="size-[18px]" /></BarIcon>
 			{/* The account chip. Fixed chrome, not deck content: the initials are a constant in
 			    this file, so the shell draws exactly what the app draws. */}
 			<span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--bg-inverse)] text-[12px] font-bold text-white">SA</span>

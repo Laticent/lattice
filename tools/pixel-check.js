@@ -119,6 +119,10 @@ function snapshot(label, decks) {
   return results;
 }
 
+// The PNG compare (`pngDiff`) lives in tools/lib/png-diff.js so a test can load it without this file's
+// renderer chain (tools/preview.js reaches ES-module engine code a test runner's loader may refuse).
+const { pngDiff } = require('./lib/png-diff.js');
+
 // Rasterize two PDFs page-by-page (pdftoppm 72dpi) and pixel-diff each page
 // with ImageMagick `compare -metric AE`. The metric is changed-pixel COUNT.
 //
@@ -368,6 +372,20 @@ function parseDecks(argv) {
 
 function main(argv) {
   const [cmd, ...rest] = argv;
+  if (cmd === 'png') {
+    // Positional paths are what is left once each `--flag value` pair is taken out, so flags go anywhere.
+    const VALUED = new Set(['--tolerance', '--diff']);
+    const [a, b] = rest.filter((x, i) => !x.startsWith('--') && !VALUED.has(rest[i - 1]));
+    if (!a || !b) {
+      process.stderr.write('usage: pixel-check png <a.png> <b.png> [--tolerance N] [--diff out.png]\n');
+      return 2;
+    }
+    const opt = (k) => { const i = rest.indexOf(k); return i === -1 ? undefined : rest[i + 1]; };
+    const r = pngDiff(a, b, { tolerance: Number(opt('--tolerance') || 0), diffPng: opt('--diff') });
+    process.stdout.write(`${r.pixels < 0 ? r.note : `${r.pixels} of ${r.total} pixels differ`}\n`);
+    return r.pixels === 0 ? 0 : 1;
+  }
+
   ensureChrome();
 
   if (cmd === 'snapshot') {
@@ -411,10 +429,11 @@ function main(argv) {
     '  pixel-check diff <label> [--decks a,b,c] [--json]',
     '  pixel-check clean [<label>]',
     '  pixel-check ls',
+    '  pixel-check png <a.png> <b.png> [--tolerance N] [--diff out.png]',
   ].join('\n') + '\n');
   return 2;
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { snapshot, diff, clean, ls, pixelDiff, montageTriptych, pngsToPdf, keepMontageError };
+module.exports = { snapshot, diff, clean, ls, pixelDiff, pngDiff, montageTriptych, pngsToPdf, keepMontageError };

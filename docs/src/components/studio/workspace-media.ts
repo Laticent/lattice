@@ -151,7 +151,7 @@ function backupAliases(raw: Partial<MediaRow>): string[] {
 
 /** The description, credit, date and old names a backup row carries, made safe to store. An old name that
  *  another photo already holds is dropped, and the ones kept are added to `claimed` so no later row can take them. */
-function restoredMeta(raw: Partial<MediaRow>, name: string, claimed: Set<string>): Pick<MediaRecord, 'caption' | 'credit' | 'taken' | 'aliases' | 'fileCaption' | 'hadLocation' | 'webSource'> & { dropped: string[] } {
+export function restoredMeta(raw: Partial<MediaRow>, name: string, claimed: Set<string>): Pick<MediaRecord, 'caption' | 'credit' | 'taken' | 'aliases' | 'fileCaption' | 'hadLocation' | 'webSource'> & { dropped: string[] } {
 	const out: Pick<MediaRecord, 'caption' | 'credit' | 'taken' | 'aliases' | 'fileCaption' | 'hadLocation' | 'webSource'> & { dropped: string[] } = { dropped: [] };
 	const caption = typeof raw.caption === 'string' ? cleanLine(raw.caption, 140) : '';
 	if (caption) out.caption = caption;

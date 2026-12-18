@@ -63,7 +63,7 @@ async function main() {
   if (check) {
     const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
     if (current !== out) {
-      console.error('[build-chart-reveal-player] STALE — run `npm run chart-reveal-player:build` and commit lib/export/chart-reveal-player-bundle.generated.mjs');
+      console.error('[build-chart-reveal-player] STALE — run `npm run chart-reveal-player:build` (lib/export/chart-reveal-player-bundle.generated.mjs is built, not committed)');
       process.exit(1);
     }
     if (!silent) console.log('[build-chart-reveal-player] up to date.');

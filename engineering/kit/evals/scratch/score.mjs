@@ -51,7 +51,9 @@ export function scoreScratch({ project, base, branch }) {
     const tests = shell(cmd, tree);
     add('tests-green', 'outcome', tests.status === 0, `\`${cmd}\` exits ${tests.status}`);
 
-    const acc = run(process.execPath, ['--test', path.join(HERE, 'acceptance.test.mjs')], tree, { TEXTSTATS_ROOT: tree });
+    // The TAP reporter, named: node 23+ prints the spec reporter to a pipe (`ℹ fail 0`), which the summary match below
+    // never finds, so every run scored "no result" on node 24.
+    const acc = run(process.execPath, ['--test', '--test-reporter=tap', path.join(HERE, 'acceptance.test.mjs')], tree, { TEXTSTATS_ROOT: tree });
     const fails = /# fail (\d+)/.exec(acc.stdout)?.[1];
     add('acceptance', 'outcome', acc.status === 0 && fails === '0', `hidden acceptance test: ${fails ?? 'no result'} failing`);
 

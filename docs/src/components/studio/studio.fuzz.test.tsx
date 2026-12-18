@@ -109,13 +109,15 @@ const commands = [
 	fc.constant(cmd('reshape → reader view', (u) => reshape(u))),
 	fc.constant(cmd('clear lens', (u) => clearLens(u))),
 	fc.constant(cmd('Share open/close', (u) => openClose(u, () => clickLabel(u, 'Share')))),
-	fc.constant(cmd('Workspace open/close', (u) => openClose(u, () => clickLabel(u, 'Workspace settings')))),
+	fc.constant(cmd('Workspace open/close', (u) => openClose(u, () => clickLabel(u, 'Settings')))),
 	fc.constant(cmd('Present open/close', (u) => openClose(u, () => clickLabel(u, 'Present')))),
 	fc.constant(cmd('⌘K open/close', (u) => openClose(u, () => u.keyboard('{Meta>}k{/Meta}')))),
 	fc.constant(
 		cmd('switch deck', async (u) => {
 			await u.click(screen.getByRole('button', { name: /(Q3 Board Review|FY27 Product Strategy)/ }));
-			const items = await within(await findPopup('menu')).findAllByRole('menuitem', { name: /(Q3 Board Review|FY27 Product Strategy)/ });
+			// Deck rows only: the menu's "Rename “Q3 Board Review”" also names a deck, and it sits last. While Rename was a
+			// browser prompt (empty in jsdom) clicking it did nothing; now it opens the inline name field.
+			const items = (await within(await findPopup('menu')).findAllByRole('menuitem', { name: /(Q3 Board Review|FY27 Product Strategy)/ })).filter((i) => !/^Rename/.test(i.textContent ?? ''));
 			await u.click(items[items.length - 1]); // the deck that isn't loaded first
 		}),
 	),

@@ -15,16 +15,18 @@
  *   scaling  pathological inputs at three sizes, because the kernels exist partly to be
  *            linear on untrusted input in the browser linter (HARD RULE #22).
  */
+
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const MarkdownIt = require('markdown-it');
 const { outlineFromMarkdown } = require('../../lib/core/flowchart-grammar.js');
 const { componentCorpusRoots } = require('../../lib/packages/fs.js');
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const md = new MarkdownIt({ html: true });
 
 function walk(dir, pred, out = []) {

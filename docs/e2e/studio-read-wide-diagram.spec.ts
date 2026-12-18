@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CHROME, gotoStudio, livePreview, setEditorContent } from './studio-fixture';
+import { CHROME, gotoStudio, livePreview, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // A WIDE diagram in the Read pane keeps legible labels and scrolls sideways.
 //
@@ -100,6 +100,7 @@ test('on a phone, Read → Read as an article shows the long diagram at 12px and
 		localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: 'read' }));
 	});
 	await page.reload();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 
 	await page.getByRole('button', { name: CHROME.readArticle }).tap();
 	const figures = page.locator('article.st-read-article figure.lp-diagram');

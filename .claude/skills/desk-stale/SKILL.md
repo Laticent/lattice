@@ -33,7 +33,7 @@ center, not this session.
    - **Revive:** its session is alive. `send_message` it the PR, what its last card said
      was next, and the current check state.
    - **Hand over:** its session is archived or finished, and the work still matters
-     (no merged PR does the same thing). Point a new session at the PR's living handoff
+     (no merged PR does the same thing). Point a new session at the PR's living record
      comment, or draft a 🎯 brief if it has none. The new session continues the same branch
      once `npm run baton -- take <branch>` finds the baton released and claims it (#31,
      `workflow/relay.md` §Relay). A stale PR's session usually never released, and no clock frees

@@ -26,13 +26,37 @@
  * The scan itself hashes each journaled blob once, without the lock (writes go on meanwhile), trusting only bytes this
  * handle read back, and takes the exclusive lock only to mark, through the same `confirm`, and to sweep orphans.
  *
+ * THE TRASH (owner, 2026-12-14: "7 days"). A `remove` leaves a tombstone that HOLDS its blob until `purgeAt`, `graceMs`
+ * after the delete, so `restore` can bring the file back. `refs` counts such a tombstone, so the blob sweep and the scan's
+ * orphan sweep never free its bytes. A purge (the sweep, `purge()`) drops `purgeAt` from due tombstones, oldest first, and
+ * frees each blob nothing else holds, under the exclusive lock. The tombstone itself stays, as before the Trash, so sync
+ * can still carry the delete. A write that storage refuses for quota purges the oldest tombstones and tries again, until
+ * it lands or the Trash is empty: no vault write fails while the Trash holds bytes it could give back.
+ *
  * THE LOCK RULE. Writers hold the `lattice-vault` lock SHARED from their blob `put` to their commit. The
  * scan and the blob sweep hold it EXCLUSIVE, so neither can see a blob between its put and its commit and
  * mistake it for an orphan. Two writers storing the same new blob take a per-blob exclusive lock.
  */
-import { type BlobStore, defaultLocks, type IndexStore, type Locks, type Plan } from './backing';
+import { type BlobStore, defaultLocks, holds, type IndexStore, type Locks, type Plan } from './backing';
 import { kindOf, normalizePath, sha256, toBytes } from './path';
-import { type Change, type Entry, type JournalRecord, type ListOptions, type Meta, type Rec, type RecoveryReport, VaultError, type VaultHandle } from './types';
+import { type Change, type Entry, type JournalRecord, type ListOptions, type Meta, type PurgeOptions, type Rec, type RecoveryReport, type RemoveOptions, VaultError, type VaultHandle } from './types';
+
+/** How long a removed file stays in the Trash before its bytes are purged (owner, 2026-12-14). */
+export const TRASH_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * The least a quota purge frees before it tries the write again. Chromium's OPFS writes reserve quota in chunks: a 1 KB
+ * write through a sync access handle was refused with 600 KB free and accepted with 1.1 MB free (measured 2026-12-14,
+ * Playwright Chromium, `Storage.overrideQuotaForOrigin`), so freeing only the write's own bytes leaves it refused.
+ */
+export const ROOM_FLOOR_BYTES = 1024 * 1024;
+/** How many tombstones one purge pass reads at a time. */
+const PURGE_BATCH = 64;
+
+/** Storage refused a write for space: IndexedDB, OPFS and the worker all name it so (Firefox's legacy name too). */
+export function isQuotaError(err: unknown): boolean {
+	const name = (err as { name?: string } | null)?.name;
+	return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED';
+}
 
 /** A blob read that threw (an I/O error, memory for a large video): not damage, so `settle` marks nothing on it. */
 class ReadFailed extends Error {
@@ -66,11 +90,26 @@ export interface OpenOptions {
 	/** Under `scan: 'later'`, start the scan this long after the open, when the browser is next idle. Omitted: only an
 	 *  explicit `recover()` (or a `trimJournal`) runs it. */
 	readonly scanAfterMs?: number;
+	/** How long a removed file stays in the Trash. Default `TRASH_GRACE_MS` (7 days). */
+	readonly graceMs?: number;
+	/** Sweep the Trash this often, when the browser is idle, while the vault is open. Omitted: only at open (after the
+	 *  startup scan) and on an explicit `purge()`. */
+	readonly purgeEveryMs?: number;
 }
 
 function toEntry(r: Rec): Entry {
 	const e: Entry = { path: r.path, id: r.id, kind: r.kind, bytes: r.bytes, sha256: r.sha256, mtime: r.mtime, revision: r.revision };
-	return r.damaged ? { ...e, damaged: true } : e;
+	const d = r.damaged ? { ...e, damaged: true as const } : e;
+	return r.purgeAt !== undefined ? { ...d, purgeAt: r.purgeAt } : d;
+}
+
+/** A tombstone in the Trash: it still holds its blob, and `restore` can bring it back. */
+const inTrash = (r: Rec | undefined): r is Rec & { deleted: true; purgeAt: number } => !!r && !!r.deleted && r.purgeAt !== undefined;
+
+/** The record without its Trash mark: what a purge leaves, and what a restore starts from. */
+function untrashed(r: Rec): Rec {
+	const { purgeAt: _p, ...rest } = r;
+	return rest;
 }
 
 const isLive = (r: Rec | undefined): r is Rec & { deleted?: undefined } => !!r && !r.deleted;
@@ -87,6 +126,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	const now = opts.now ?? Date.now;
 	const randomId = opts.randomId ?? (() => crypto.randomUUID());
 	const channel = opts.channel ?? null;
+	const graceMs = opts.graceMs ?? TRASH_GRACE_MS;
 	const listeners = new Set<(changes: Change[]) => void>();
 	const doomed = new Set<string>();
 	let sweeping: Promise<void> = Promise.resolve();
@@ -219,6 +259,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	/** Whether a scan has finished since this handle opened (true at once under `scan: 'now'`). */
 	let scannedOnce = false;
 	let scanTimer: ReturnType<typeof setTimeout> | undefined;
+	let purgeTimer: ReturnType<typeof setInterval> | undefined;
 	const recover = (): Promise<RecoveryReport> => {
 		if (scanTimer !== undefined) {
 			clearTimeout(scanTimer);
@@ -282,8 +323,9 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 				}
 			}
 			if (closed) return 0;
-			// Orphans: blobs no live record names. A write that crashed before its commit leaves exactly one.
-			const named = new Set(live.map((r) => r.sha256));
+			// Orphans: blobs no live record and no tombstone in the Trash names. A write that crashed before its commit leaves
+			// exactly one.
+			const named = new Set((await index.under('')).filter(holds).map((r) => r.sha256));
 			let n = 0;
 			for (const name of await blobs.names()) {
 				// Closed mid-sweep: stop before the index refuses us (the checker on 13a4ec61, finding 2).
@@ -322,6 +364,87 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		vault.recovery = report;
 		scannedOnce = true;
 		return report;
+	};
+
+	/**
+	 * Purge tombstones due by `before`, oldest first; with `need`, only until that many bytes have been freed (quota
+	 * pressure). All under the exclusive lock, which every write, move, remove and restore excludes (they hold it shared),
+	 * so what `purgeable` reads is what is there: a tombstone another tab restored, rewrote or purged first is simply not
+	 * in it. A blob is freed only when nothing else holds it (`refs`). Returns how many it purged and the bytes it freed.
+	 */
+	/** Purge one Trash tombstone; the caller holds the exclusive lock. Returns the bytes it freed. */
+	const purgeOne = async (t: Rec): Promise<number> => {
+		let freed = 0;
+		// The bytes go BEFORE the record changes: on a full disk the index may refuse even a put that shrinks a record, and
+		// freeing the space first is what lets it land. `refs` still counts this tombstone, so 1 means nothing else holds
+		// the bytes. A crash in between leaves a tombstone in the Trash naming missing bytes, which `restore` refuses as
+		// `damaged` and the next sweep purges.
+		if ((await index.refs(t.sha256)) <= 1 && (await blobs.get(t.sha256).catch(() => null))) {
+			await blobs.delete(t.sha256);
+			freed = t.bytes;
+			intact.delete(t.sha256);
+		}
+		await index.mark([untrashed(t)]);
+		return freed;
+	};
+	/** Purge the named paths that hold a tombstone in the Trash, whatever their date (a person's "Delete now"). */
+	const purgePaths = (paths: readonly string[]) =>
+		locks.request(VAULT_LOCK, 'exclusive', async () => {
+			let purged = 0;
+			for (const p of paths) {
+				if (closed) break;
+				const t = await index.get(normalizePath(p));
+				if (!inTrash(t)) continue;
+				await purgeOne(t);
+				purged++;
+			}
+			return purged;
+		});
+	const purgeDue = (before: number, need = Number.POSITIVE_INFINITY) =>
+		locks.request(VAULT_LOCK, 'exclusive', async () => {
+			let purged = 0;
+			let freed = 0;
+			for (;;) {
+				if (closed) break;
+				const due = await index.purgeable(before, PURGE_BATCH);
+				if (!due.length) break;
+				for (const t of due) {
+					if (closed || freed >= need) break;
+					freed += await purgeOne(t);
+					purged++;
+				}
+				if (freed >= need || due.length < PURGE_BATCH) break;
+			}
+			return { purged, freed };
+		});
+	let purging: Promise<number> | null = null;
+	/** The Trash sweep: one at a time per handle; another tab's runs under the same exclusive lock. */
+	const sweepTrash = (before?: number): Promise<number> => {
+		if (before !== undefined) return purgeDue(before).then((r) => r.purged);
+		purging ??= purgeDue(now())
+			.then((r) => r.purged)
+			.finally(() => {
+				purging = null;
+			});
+		return purging;
+	};
+	/**
+	 * Run a storage step; when storage refuses it for space, purge the oldest tombstones (the write's bytes, at least
+	 * `ROOM_FLOOR_BYTES`, twice that each round) and run it again, until it lands or the Trash holds nothing more to give back. The step must hold no vault
+	 * lock when it throws, since a purge takes the exclusive one.
+	 */
+	const withRoom = async <T>(bytes: number, step: () => Promise<T>): Promise<T> => {
+		let need = Math.max(ROOM_FLOOR_BYTES, bytes);
+		for (;;) {
+			try {
+				return await step();
+			} catch (err) {
+				if (!isQuotaError(err) || closed) throw err;
+				const { purged } = await purgeDue(Number.POSITIVE_INFINITY, need);
+				if (!purged) throw err;
+				need *= 2;
+			}
+		}
 	};
 
 	const vault: VaultHandle & { recovery: RecoveryReport } = {
@@ -367,7 +490,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			const sha = await sha256(bytes);
 			const kind = meta.kind ?? kindOf(p);
 			let readBack = false;
-			const out = await locks.request(VAULT_LOCK, 'shared', async () => {
+			const out = await withRoom(bytes.byteLength, () => locks.request(VAULT_LOCK, 'shared', async () => {
 				readBack = await store(sha, bytes);
 				try {
 					return await index.apply([p], ([cur]): Plan<{ rec: Rec; old: Rec | undefined; changed: boolean }> => {
@@ -385,13 +508,14 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					release([sha]);
 					throw err;
 				}
-			});
+			}));
 			// `store` found these bytes intact in storage, or wrote them: either way this session's reads may trust them. Only
 			// a read-back counts as intact for the scan; a fresh put is hashed by the next scan, as before.
 			if (readBack) intact.add(sha);
 			pending.delete(sha);
 			if (!out.changed) return toEntry(out.rec);
-			if (isLive(out.old) && out.old.sha256 !== sha) release([out.old.sha256]);
+			// The bytes it replaced: a live file's, or a Trash tombstone's (a write over a deleted path ends its grace).
+			if ((isLive(out.old) || inTrash(out.old)) && out.old.sha256 !== sha) release([out.old.sha256]);
 			const entry = toEntry(out.rec);
 			publish([{ op: 'write', path: p, entry, origin: 'local' }]);
 			return entry;
@@ -406,32 +530,78 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					if (!isLive(src)) throw new VaultError('not-found', `vault: no file at ${a}`);
 					if (isLive(dst)) throw new VaultError('exists', `vault: ${b} already exists`);
 					const t = now();
+					// A move is not a delete: its tombstone goes to no Trash (the moved file holds the bytes).
 					const tomb: Rec = { ...src, mtime: t, revision: src.revision + 1, deleted: true };
 					const { damaged: _d, ...moved } = { ...src, path: b, mtime: t, revision: (dst?.revision ?? 0) + 1 };
 					const rec: Rec = src.damaged ? { ...moved, damaged: true } : moved;
 					return {
 						puts: [tomb, rec],
 						journal: [{ path: b, from: a, id: src.id, op: 'move', baseRevision: src.revision, sha256: src.sha256 }],
-						result: rec,
+						result: { rec, over: dst },
 					};
 				}),
 			);
-			const entry = toEntry(out);
+			// A move onto a deleted path ends that tombstone's grace: its bytes go unless something else holds them.
+			if (inTrash(out.over) && out.over.sha256 !== out.rec.sha256) release([out.over.sha256]);
+			const entry = toEntry(out.rec);
 			publish([{ op: 'move', path: b, from: a, entry, origin: 'local' }]);
 			return entry;
 		},
 
-		async remove(path) {
+		async remove(path, options: RemoveOptions = {}) {
 			const p = normalizePath(path);
-			const old = await locks.request(VAULT_LOCK, 'shared', () =>
+			const keep = options.trash !== false;
+			// A tombstone is a small record, but on a full disk even it can be refused: room is made as for a write.
+			const old = await withRoom(0, () => locks.request(VAULT_LOCK, 'shared', () =>
 				index.apply([p], ([cur]) => {
 					if (!isLive(cur)) throw new VaultError('not-found', `vault: no file at ${p}`);
-					const tomb: Rec = { ...cur, mtime: now(), revision: cur.revision + 1, deleted: true };
+					const t = now();
+					const tomb: Rec = keep ? { ...cur, mtime: t, revision: cur.revision + 1, deleted: true, purgeAt: t + graceMs } : { ...cur, mtime: t, revision: cur.revision + 1, deleted: true };
 					return { puts: [tomb], journal: [{ path: p, id: cur.id, op: 'remove', baseRevision: cur.revision, sha256: null }], result: cur };
 				}),
-			);
-			release([old.sha256]);
+			));
+			// In the Trash the tombstone holds the bytes (`refs` counts it); erased, they go once nothing else names them.
+			if (!keep) release([old.sha256]);
 			publish([{ op: 'remove', path: p, origin: 'local' }]);
+		},
+
+		async restore(path) {
+			const p = normalizePath(path);
+			// Shared, as a write: no purge (exclusive) can free the bytes while they are checked and the record commits.
+			const rec = await locks.request(VAULT_LOCK, 'shared', async () => {
+				const cur = await index.get(p);
+				if (isLive(cur)) throw new VaultError('exists', `vault: ${p} already exists`);
+				if (!inTrash(cur)) throw new VaultError('not-found', `vault: nothing at ${p} to restore`);
+				// The bytes, checked before the file comes back: a restore never brings back a file it cannot read.
+				if (cur.damaged || (await hashStored(cur.sha256)) !== cur.sha256) throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
+				return index.apply([p], ([again]) => {
+					// Changed between the check and the commit (another tab restored, wrote or purged it): refuse, never guess.
+					if (isLive(again)) throw new VaultError('exists', `vault: ${p} already exists`);
+					if (!inTrash(again) || again.sha256 !== cur.sha256 || again.revision !== cur.revision) throw new VaultError('not-found', `vault: nothing at ${p} to restore`);
+					const { deleted: _d, ...live } = untrashed(again);
+					const back: Rec = { ...live, mtime: now(), revision: again.revision + 1 };
+					return { puts: [back], journal: [{ path: p, id: back.id, op: 'write', baseRevision: 0, sha256: back.sha256 }], result: back };
+				});
+			});
+			intact.add(rec.sha256);
+			pending.delete(rec.sha256);
+			const entry = toEntry(rec);
+			publish([{ op: 'write', path: p, entry, origin: 'local' }]);
+			return entry;
+		},
+
+		purge: (options: PurgeOptions = {}) => (options.paths ? purgePaths(options.paths) : sweepTrash(options.before)),
+
+		async readDeleted(path) {
+			const p = normalizePath(path);
+			// Shared, as a read that must not race a purge: the bytes it hands back are the ones the tombstone holds.
+			return locks.request(VAULT_LOCK, 'shared', async () => {
+				const cur = await index.get(p);
+				if (!inTrash(cur)) throw new VaultError('not-found', `vault: nothing at ${p} in the Trash`);
+				const blob = await blobs.get(cur.sha256);
+				if (!blob) throw new VaultError('damaged', `vault: the bytes of ${p} are missing`);
+				return blob;
+			});
 		},
 
 		watch(fn) {
@@ -465,27 +635,38 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			closed = true;
 			if (scanTimer !== undefined) clearTimeout(scanTimer);
 			scanTimer = undefined;
+			if (purgeTimer !== undefined) clearInterval(purgeTimer);
+			purgeTimer = undefined;
 			listeners.clear();
 			channel?.close();
 			index.close();
 			opts.onClose?.();
 		},
 	};
+	const idle = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+	const sweepQuietly = () => {
+		if (!closed) void sweepTrash().catch((err) => console.error('[vault] the Trash sweep failed', err));
+	};
+	if (opts.purgeEveryMs !== undefined) {
+		purgeTimer = setInterval(() => (idle ? idle(sweepQuietly, { timeout: 10_000 }) : sweepQuietly()), opts.purgeEveryMs);
+		(purgeTimer as { unref?: () => void }).unref?.();
+	}
 	if (opts.scan === 'later') {
 		// Read the journal only (no blob): which bytes a read must check until the scan runs.
 		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
 		for (const sha of (await journaledSince(since)).shas) pending.add(sha);
 		if (opts.scanAfterMs !== undefined) {
+			// The startup Trash sweep rides with the later scan, so neither competes with the first slide's reads.
 			const run = () => {
-				if (!closed) void recover().catch((err) => console.error('[vault] the startup scan failed', err));
+				if (!closed) void recover().then(sweepQuietly, (err) => console.error('[vault] the startup scan failed', err));
 			};
-			const idle = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
 			scanTimer = setTimeout(() => (idle ? idle(run, { timeout: 10_000 }) : run()), opts.scanAfterMs);
 			// A Node test process need not wait for it.
 			(scanTimer as { unref?: () => void }).unref?.();
 		}
 	} else {
 		await recover();
+		await sweepTrash();
 	}
 	return vault;
 }

@@ -12,11 +12,10 @@
 //     copy of that parser, so both copies are pointed at the deck's `off` set: with math off, a `---` inside `$$` splits a slide here exactly where
 //     the engine splits it.
 //
-// A THIRD copy is NOT switched: the read-along core (the narrators) inlines the parser since the chart row record's
-// place moved onto one token tracker, and nothing here reaches it, because importing that core would put it on the
-// Studio's startup path. Under a host that narrows plugins, the narrators parse on the default grammar. It matters
-// only for chart rows written inside a `$$` or code-record block, and is tracked in
-// followups.d/2690-p1-chart-model-phase-2-reader.md (round 16).
+// The read-along core (the narrators) holds no copy of its own: since #4165 it imports the page's
+// `lib/core/boundary-parser.mjs` instead of inlining it (tools/build-read-along-core.js), so switching the main copy
+// here switches the parser the narrators use too. In the six `$$` shapes probed against the engine, math admission changed
+// neither the chart's rows nor the narration (followups.d/2690-p1-chart-model-phase-2-reader.md, round 21 (a), retired).
 //
 // On the shipped default set `pluginAdmission` answers null, nothing is off, and this does nothing.
 
@@ -42,7 +41,7 @@ export const PLUGIN_DEFAULTS_EVENT = 'lattice:plugin-defaults';
 // and a string compare.
 let applied = '';
 
-/** Point the main and lint boundary-parser copies at this deck's admission (the narrators' copy is not reachable from here). Call before a source-side read. */
+/** Point the main and lint boundary-parser copies at this deck's admission (the narrators share the main copy). Call before a source-side read. */
 export function followDeckAdmission(deck: string): void {
 	const off = deckPluginsOff(deck);
 	const key = off.join(',');

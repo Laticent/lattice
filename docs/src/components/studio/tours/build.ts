@@ -4,8 +4,8 @@
 import type { Walkthrough } from '../../../lib/vetrina';
 import type { StudioActions } from '../studio-actions';
 import { craft } from './craft';
+import { DEFAULT_TOUR } from './default';
 import { firstLook } from './first-look';
-import { DEFAULT_TOUR } from './index';
 import { present } from './present';
 import { read } from './read';
 import { share } from './share';

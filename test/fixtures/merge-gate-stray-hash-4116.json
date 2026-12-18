@@ -1,0 +1,12 @@
+{
+  "_source": "Command center session, event 20191204-9093-4280-b7cb-91696f78fb27 (typed on iOS, 2026-12-12T19:14:21Z; read with get_event). The text is verbatim; the row is rebuilt in the transcript's shape (origin human). arm-batch armed #4083 and #4115 but refused #4116 and #4108: the stray \"#\" ended the PR list.",
+  "rows": [
+    {
+      "type": "user",
+      "uuid": "20191204-9093-4280-b7cb-91696f78fb27",
+      "timestamp": "2026-12-12T19:14:21.166Z",
+      "origin": { "kind": "human" },
+      "message": { "role": "user", "content": "merge #4083 #4115 # #4116 #4108" }
+    }
+  ]
+}

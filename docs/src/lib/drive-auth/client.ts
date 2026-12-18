@@ -3,7 +3,7 @@
  * module's closure and never exposed, and a promise per call. The page hands the token over once
  * (`adopt`) and then only asks for work; it never gets the token back.
  */
-import type { DriveProfile, Op, Request, Response, TokenErrorCode, TokenStatus } from './protocol';
+import type { DriveProfile, DriveReply, Op, Request, Response, TokenErrorCode, TokenStatus } from './protocol';
 import { TokenError } from './protocol';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: TokenError) => void };
@@ -65,6 +65,18 @@ export const tokenContext = {
 	discard: (token: string) => call<boolean>('discard', { token }),
 	signOut: () => (port ? call<boolean>('signout') : Promise.resolve(true)),
 	drop: () => (port ? call<TokenStatus>('drop') : Promise.resolve<TokenStatus>(NONE)),
+	/**
+	 * One Drive call for sync (slice 6), made by the worker with the token the page never sees. The body is sent as bytes
+	 * or a string, never a Blob (Playwright's WebKit drops a Blob body: vault README, Fake Drive).
+	 */
+	drive: async (path: string, init: RequestInit = {}): Promise<globalThis.Response> => {
+		const headers = [...new Headers(init.headers).entries()];
+		const b = init.body;
+		const body = b == null ? null : typeof b === 'string' ? b : b instanceof ArrayBuffer ? b : ArrayBuffer.isView(b) ? (b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer) : String(b);
+		const r = await call<DriveReply>('drive', { path, method: init.method ?? 'GET', headers, body });
+		// 204 and 304 carry no body by rule; a Response refuses one.
+		return new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status, headers: r.headers });
+	},
 };
 
 /** Tests only: run the context over another transport (a MessageChannel to an in-process core). */

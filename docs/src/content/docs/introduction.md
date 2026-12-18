@@ -13,16 +13,18 @@ before the meeting.
 
 **Lattice is what you build when you want to stop that from happening.**
 
-You write the deck the way you write a memo: a headline and the points
-under it, one slide at a time. For each slide you pick a layout ("split
-panel", "verdict grid", "big number"), and Lattice sets it in your team's
-colors and type. Every deck comes out of the same frame, so every deck
-reads like one team made it.
+You write the deck in **Compose** the way you write a memo: a headline
+and the points under it, one slide at a time. For each slide you pick a
+layout from a menu ("split panel", "verdict grid", "big number"), and
+Lattice handles the design: your team's colors and type and the spacing,
+and it checks each slide as you go. Every deck comes out of the same frame,
+so every deck reads like one team made it.
 
 Start in the [Studio](/studio/). It runs in your browser, with no account
-and nothing to install, and it exports PowerPoint and PDF. Underneath, a
-deck is a plain text file in Markdown, the format GitHub READMEs use, so
-the same deck also builds from a terminal and lives in version control.
+and nothing to install, and it exports PowerPoint and PDF. Underneath,
+every deck is an open plain-text file in Markdown, the format GitHub
+READMEs use. You own it, Git shows what changed, and the same file builds
+from a terminal.
 
 ## See it first
 
@@ -40,8 +42,8 @@ themable in any palette — see the [component reference](/components/).
   Change them once; every deck picks them up on the next build.
 - **Themed diagrams.** Flowcharts and other diagrams render with the
   deck's palette automatically — no per-diagram styling.
-- **Version control.** A deck is text. A normal `git diff` shows what
-  changed between revisions, the way it does for code.
+- **Version control.** Underneath, a deck is text. A normal `git diff`
+  shows what changed between revisions, the way it does for code.
 - **Accessibility built in.** Contrast is WCAG AA across every component.
 - **No account, no telemetry.** Lattice runs in your browser tab, on
   your laptop or in your build system. Fully offline-capable.
@@ -65,8 +67,8 @@ your discipline already uses:
 - **Analysts** — radar, quadrant, KPI, stats, progress, pie, and
   word-cloud components that turn numbers into an argument.
 
-More than seventy components in all — and you reach every one of them with
-the same plain text, never a new tool to learn.
+More than seventy components in all — and you reach every one of them
+from the same layout menu, never a new tool to learn.
 
 ## What changes for…
 
@@ -104,24 +106,28 @@ you need stagecraft. Use Lattice when the deck has to *read* as well as
 it *presents* — board memos, briefing books, regulatory submissions,
 anything that gets emailed and stands on its own.
 
-## Three ways to use it
+## Two ways to use it
 
-- **In your browser.** The [Studio](/studio/) is the first way in:
-  write, pick layouts, present and export, with no sign-up. Your decks
-  stay in that browser, on that device
+- **Lattice Studio, in your browser.** Write in Compose, pick a layout
+  for each slide, refine the deck with Chat and check it with Coach, then
+  present or export. Reader views cut a shorter version of a deck for another
+  audience. No sign-up, nothing to install. Your decks stay in that
+  browser, on that device
   ([where are my decks kept?](/faq/#where-are-my-decks-kept)).
-- **From a terminal.** Install Node.js, write Markdown, run one
-  command, get a PDF. See [Getting started](/getting-started/).
-- **From a desktop app.** **Lattice Studio Desktop** is the editor
-  application (under active development) that wraps the same Lattice
-  engine for people who do not want to touch a terminal.
+  **Lattice Studio Desktop**, the same Studio in a native window, is on
+  its way for teams that want an installed app.
+- **Source, CLI and automation.** Every deck is a plain-text Markdown file
+  you can open in Source view or any editor. Keep it in Git, render it
+  with one command in a build, or let an AI agent write it from the
+  [agent contract](/agents/start.md). See
+  [For developers and CI](/getting-started/#for-developers-and-ci).
 
 ## Where to go next
 
 - [Open the Studio](/studio/) — write your first deck in the browser.
-- [Get started](/getting-started/) — install the command line and render
-  a deck on your machine.
-- [Author decks](/guides/authoring/) — the component catalog and authoring
-  contract.
+- [Get started](/getting-started/) — your first deck in the Studio, or
+  the command line for builds and CI.
+- [Author decks](/guides/authoring/) — how slides, layouts and deck
+  settings work, and the Markdown underneath.
 - [Browse components](/components/) — every component,
   themable in any palette.
