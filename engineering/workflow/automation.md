@@ -116,7 +116,37 @@ off-hours, costs one of each, and the mirror always tolerated a 24h lag. Need it
 dispatch the workflow.
 
 If even that bites, the remaining lever is to retire the mirror from `main` to an orphan artifact
-branch (the `ci-drift-images` idiom), which costs nothing and needs no ruleset change.
+branch, which costs nothing and needs no ruleset change (but every clone of this repository then
+carries it: §CI images below is why the PR images left).
+
+### CI images
+
+**golden-diff's PR images live in the public Laticent/ci-images repository** (command center brief,
+2026-12-18). The `golden-diff` job (`ci.yml`) shows a PR's before/after montages inline in its PR
+comment, which needs a URL GitHub will serve. They used to go to this repository's orphan
+`ci-drift-images` branch: 425 PR folders there made every lattice clone carry about 5 GB.
+
+- **Push.** golden-diff pushes `pr-<N>/<sha>/` to ci-images `main` with the kit-repos App's token
+  (`vars.KIT_REPOS_APP_ID`, `secrets.KIT_REPOS_APP_PRIVATE_KEY`, the App `publish-kits.yml` uses),
+  scoped to ci-images. The job mints the token before `npm ci` and the build, so the App's private key
+  is never in a process while the PR's own code runs; later steps see only the one-hour token. Each
+  push replaces that PR's older folder. A rejected push starts again from a fresh clone, never a
+  merge, so it cannot bring back history the prune dropped.
+- **Fallback.** A fork PR or a Dependabot PR gets no secrets, and a missing App, a failed token or
+  three rejected pushes leave nothing published (a failed token also leaves a warning on the run). The
+  comment then shows the table and points at the
+  `golden-diff-changes` artifact, as before. The `golden-diff-changed` marker the nightly bless reads
+  is unchanged, and leaves out a new PDF that nobody could open.
+- **Weekly prune.** `ci-images-prune.yml` (Sundays, or on dispatch; `dry_run` prints only) drops the
+  folder of every PR that is no longer open (`tools/ci-images-prune.mjs`; each one is confirmed closed
+  with its own read, and one that cannot be read is kept), then squashes `main` into
+  one new root commit and pushes it with a lease on the tip it cloned. A golden-diff push in between
+  fails the lease, and the job starts again from a fresh clone. If the open-PR list cannot be read, it
+  drops nothing.
+- **What it costs.** A merged or closed PR's comment loses its inline images within a week; the
+  artifact keeps them for the artifact retention period. Comments posted before the move point at
+  `ci-drift-images` and lose their images when that branch is deleted. Nothing writes that branch
+  now, so the branch prune lists it.
 
 ### Dependency updates
 
