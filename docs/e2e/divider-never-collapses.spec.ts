@@ -97,7 +97,7 @@ async function check(page: Page, what: string, run: () => Promise<void>): Promis
 // `desktop` and `gecko` take `@gecko`; `webkit-tablet` and `tablet-touch` take their own tags only.
 for (const tag of ['@gecko', '@webkit-tablet']) {
 	// `@smoke` on one engine's copy: the owner met this defect, so the per-PR gate runs it (desktop only).
-	test(`${tag}${tag === '@gecko' ? ' @smoke' : ''} a quick flick past either minimum only resizes, inside the window and past its edge`, async ({ page, browserName }) => {
+	test(`${tag}${tag === '@gecko' ? ' @smoke' : ''} a quick flick past either minimum only resizes, inside the window and past its edge`, async ({ page }) => {
 		await openStudio(page);
 		const vw = page.viewportSize()?.width ?? 1440;
 		// Each flick ends with the pane it pushed AT its minimum: the drag moved the divider, and stopped there.
@@ -106,14 +106,10 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		await check(page, 'flick left', () => drag(page, 54, 2));
 		expect((await widths(page)).editor, 'a flick left leaves the editor at its minimum').toBeLessThanOrEqual(MIN + 3);
 		// Past the window's edge, where the library reads the delta as ±100% once the pointer leaves. Only "never
-		// collapsed" is asserted here. Not in Firefox: Playwright's Firefox does not deliver a mouse move outside the viewport
-		// (the drag ends at its last step inside it), so the case tests nothing there, and the one Firefox process exit this
-		// spec met (1 run in about 165, "Exiting due to channel error", not reproduced in 80 more) was in this test, whose only
-		// unusual input is that move. A hypothesis, not a confirmed cause: the input path is dropped where it proves nothing.
-		if (browserName !== 'firefox') {
-			await check(page, 'flick right past the edge', () => drag(page, vw + 40, 2));
-			await check(page, 'flick left past the edge', () => drag(page, -40, 2));
-		}
+		// collapsed" is asserted here: Playwright's Firefox does not deliver a mouse move outside the viewport, so there the
+		// drag ends at its last step inside it, short of the minimum.
+		await check(page, 'flick right past the edge', () => drag(page, vw + 40, 2));
+		await check(page, 'flick left past the edge', () => drag(page, -40, 2));
 	});
 
 	test(`${tag} a slow drag past either minimum stops at it, with no jump`, async ({ page }) => {
