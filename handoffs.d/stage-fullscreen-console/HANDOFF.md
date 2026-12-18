@@ -11,8 +11,8 @@ tags:
   - pr:4016
 line: stage-fullscreen
 state: working
-checkpoint: 25% (kirk)
-updated: 2026-12-18T15:06:50Z
+checkpoint: 50% (kirk)
+updated: 2026-12-18T22:12:28Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
 waits_on: none
