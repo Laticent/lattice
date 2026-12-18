@@ -88,7 +88,8 @@ a local build needs no key; the release workflow turns it on.
   Windows, in two jobs in `.github/workflows/ci.yml`:
   - `desktop build (Linux)` runs on a pull request that touches `desktop/`, `ci.yml` or the
     apt-cache action;
-  - `desktop-build-native` (macOS and Windows) runs on a pull request that touches `desktop/`.
+  - `desktop build (macOS)` and `desktop build (Windows)` (the `desktop-build-native` job) run on a
+    pull request that touches `desktop/`.
 
   Both are advisory: they report on the PR, block no merge and do not run in the merge queue. A
   change elsewhere, in `docs/` for example, runs neither.
