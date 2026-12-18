@@ -30,48 +30,12 @@ const UNDO_DIAG_CYCLES = 8;
 const UNDO_DECK = ['# Undo on a device', '', 'First slide.', '', '---', '', '# Second', '', 'Second slide.', ''].join('\n');
 
 function undoProbeKit(result) {
-	const step = (name, pass, detail) => {
-		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
-		if (!pass) throw new Error(`${name}: ${detail}`);
-	};
-	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-	const until = async (fn, ms, what) => {
-		const t0 = Date.now();
-		for (;;) {
-			const v = await fn();
-			if (v) return v;
-			if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`);
-			await sleep(100);
-		}
-	};
-	// Not inside an `inert` subtree: the pre-paint skeleton (StudioChromeSkeleton) is inert and draws look-alike buttons
-	// with the same labels that do nothing, so a probe that picks one of them waits forever.
-	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+	// The shared basics (show-editor.js `latticeProbeBasics`). `visible` skips the inert pre-paint skeleton
+	// (StudioChromeSkeleton), whose look-alike buttons do nothing.
+	const { step, sleep, until, visible, deckText, focusEnd } = latticeProbeBasics(result);
 	const button = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(visible);
-	/** The deck text the editor holds: CodeMirror's own document, or the plain textarea's value. */
-	const deckText = () => {
-		const e = document.querySelector('[aria-label="Deck source"]');
-		if (e instanceof HTMLTextAreaElement) return e.value;
-		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
-		return view ? view.state.doc.toString() : (e?.innerText ?? '');
-	};
 	const said = () =>
 		[...document.querySelectorAll('span[role="status"][aria-live="polite"]')].map((s) => s.textContent ?? '').find((t) => /^(Undid|Redid|Nothing)/.test(t)) ?? '';
-	/** Show the editor (a phone shows one pane at a time) and put the caret at the end of the deck. */
-	const focusEnd = async () => {
-		// Re-taps the Markdown source pane every 2 s until the editor shows, never the inert skeleton, and names what the
-		// phone shows on a timeout (show-editor.js, shared with the other Studio probes, #2911).
-		const el = await latticeShowDeckEditor();
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
-		else {
-			const sel = getSelection();
-			sel.selectAllChildren(el);
-			sel.collapseToEnd();
-		}
-		await sleep(50);
-		return el;
-	};
 	/**
 	 * What WebKit's undo depends on, read at one moment: whether its undo and redo commands are enabled, which editor
 	 * element has focus (each element the probe meets gets a number, so a remounted editor shows as a new one), and

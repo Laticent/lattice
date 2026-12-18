@@ -32,5 +32,8 @@ export default defineConfig({
 				viewport: { width: 1440, height: 900 },
 				// A sandbox whose preinstalled browser predates the pinned Playwright points here; CI leaves it unset.
 				launchOptions: process.env.LIVE_CHROMIUM ? { executablePath: process.env.LIVE_CHROMIUM } : {},
-			} }],
+			} },
+		// The weekly device pass (devices-weekly.yml) runs this on a Windows runner, in its installed Edge.
+		{ name: 'live-edge', use: { browserName: 'chromium', channel: 'msedge', viewport: { width: 1440, height: 900 } } },
+	],
 });

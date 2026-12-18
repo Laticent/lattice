@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices, type Project } from '@playwright/test';
 import { shardProjects } from './e2e/shard-plan.mjs';
@@ -77,6 +79,14 @@ const shard = (projects: Project[]): Project[] =>
 			})
 		: projects;
 const RECORD = process.env.E2E_RECORD !== 'off';
+
+/** The spec files under e2e/ that carry a `@journey-<n>` tag (docs/e2e-live/journeys.ts), for the `edge` project. */
+function journeySpecs(): string[] {
+	const dir = fileURLToPath(new URL('./e2e', import.meta.url));
+	return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+		.filter((f) => f.endsWith('.spec.ts') && /@journey-\d/.test(readFileSync(path.join(dir, f), 'utf8')))
+		.map((f) => `**/${f.split(path.sep).join('/')}`);
+}
 
 export default defineConfig({
 	testDir: './e2e',
@@ -182,6 +192,25 @@ export default defineConfig({
 			use: { viewport: { width: 1440, height: 900 } },
 			grepInvert: /@mobile|@player-parity|^(?!.*@crosswidth).*@webkit/,
 		},
+		// THE WEEKLY DEVICE PASS IN EDGE (devices-weekly.yml, suite `studio-journeys-edge-windows`): the specs tagged with a
+		// `devices` journey (docs/e2e-live/journeys.ts: 1-5 and 7-9), in the Edge a Windows runner has installed. Present only
+		// with E2E_EDGE=1, so no Linux run (the nightly, a session's full run) tries to start an Edge it does not have.
+		...(process.env.E2E_EDGE === '1'
+			? [
+					{
+						name: 'edge',
+						use: { channel: 'msedge', viewport: { width: 1440, height: 900 } },
+						grep: /@journey-[1-57-9]\b/,
+						// Edge is desktop Chromium: skip what the `desktop` project skips (a phone-only or WebKit-only spec, like
+						// print-pdf-route.spec.ts, whose own header says desktop Chromium takes the print dialog instead).
+						grepInvert: /@mobile|@player-parity|^(?!.*@crosswidth).*@webkit/,
+						// Load only the spec files that carry a journey tag: on Windows, loading the whole suite trips specs
+						// that build paths from a file URL by hand (run 49459272799, 'D:\\D:\\…'). Found when the
+						// config loads, so a newly tagged spec joins without editing this list.
+						testMatch: journeySpecs(),
+					},
+				]
+			: []),
 		// THE SHIPPED DEFAULT, COMPOSE (engineering/decisions/2026-11-10-compose-first.md §6). Every other project's fixture
 		// stores Source, because the helpers type Markdown, so the mode a new visitor lands in was covered only by the
 		// Compose specs. This one stores no mode: the core Studio specs (smoke, undo and Live, lessons, the pane sync) boot in

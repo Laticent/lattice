@@ -91,6 +91,121 @@ const AssistantBody = React.memo(function AssistantBody({ text, streaming }: { t
 	);
 });
 
+type TurnActions = {
+	apply: (i: number, rows: number[]) => void;
+	undo: (i: number, rows: number[]) => void;
+	discard: (i: number, rows: number[]) => void;
+	restore: (i: number, row: number) => void;
+	preview: (i: number, rows: number[] | null) => void;
+	answer: (i: number, yes: boolean) => void;
+	trace: (i: number) => void;
+	share: (ask: string, answer: string) => void;
+};
+
+/**
+ * ONE TURN OF THE TRANSCRIPT, memoized. Typing in the chat box re-renders the panel on every keystroke, and it used to
+ * re-render every past turn with it: each change card re-judged its rows against the deck (`reconcile`, `applyTarget`)
+ * and redrew its buttons and tooltips. The cost grew with the thread, so the box got slower the longer the author
+ * chatted (owner, 2026-12-18). Every prop here is a value or a stable handler (`TurnActions`), so a keystroke
+ * re-renders no past turn. `source` is '' for a turn without a card, so an edit to the deck skips those too.
+ */
+const TranscriptTurn = React.memo(function TranscriptTurn({ m, i, deckId, source, last, waiting, fresh, cardRef, actionOff, cardOff, previewing, canPreview, listMax, rowNote, shareAsk, shared, actions }: {
+	m: ChatMessage;
+	i: number;
+	deckId: string;
+	source: string;
+	last: boolean;
+	/** The last message waits for a model to be connected. */
+	waiting: boolean;
+	/** Not part of the thread as it was loaded: a card that just arrived animates in. */
+	fresh: boolean;
+	cardRef?: React.Ref<HTMLDivElement>;
+	actionOff: boolean;
+	cardOff: boolean;
+	previewing: number[] | null;
+	canPreview: boolean;
+	listMax?: number;
+	rowNote: { msg: number; row: number; text: string } | null;
+	/** Live: the ask this reply answers, when the turn can be shared; null otherwise. */
+	shareAsk: string | null;
+	shared: boolean;
+	actions: TurnActions;
+}) {
+	return (
+		<>
+					{m.compacted && <CompactedDivider info={m.compacted} />}
+					{m.role === 'user' ? (
+						<div className="flex justify-end">
+							<div className="flex max-w-[92%] flex-col items-end gap-1.5">
+								{m.photos?.length || m.videos?.length ? <MessagePhotos photos={m.photos ?? []} videos={m.videos} deckId={deckId} /> : null}
+								<div className="whitespace-pre-wrap rounded-2xl bg-primary px-3 py-2 text-[12.5px] leading-relaxed text-primary-foreground">{m.content}</div>
+								{/* The last message waits for a model: say so, so it does not look stuck (it was asked again, twice). */}
+								{waiting ? (
+									<span data-chat-waiting className="text-[11px] text-muted-foreground">
+										Waiting for a model. I’ll answer this once one is connected.
+									</span>
+								) : null}
+							</div>
+						</div>
+					) : (
+						<div className="flex flex-col gap-1.5">
+							<div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+								<Sparkles className="size-3 text-[var(--accent)]" /> Mastro
+							</div>
+							<div data-chat-prose className="text-[12.5px] leading-relaxed text-foreground">
+								<AssistantBody text={m.content} streaming={false} />
+							</div>
+							<ChatActivityRow activity={m.activity} hasTrace={!!m.trace} onOpen={() => actions.trace(i)} />
+							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={actionOff} onAnswer={(yes) => actions.answer(i, yes)} /> : null}
+							{m.proposed?.length ? (
+								(() => {
+									const states = reconcile(source, m.proposed, rowStates(m));
+									const live = states.includes('waiting') && last;
+									return (
+										<div ref={cardRef} data-arriving={live && fresh ? '' : undefined} className={cn(live && fresh && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-300 motion-safe:ease-out')}>
+											<ChangeCard
+												edits={m.proposed}
+												states={states}
+												source={source}
+												kind={m.autoApplied ? 'auto' : 'review'}
+												note={m.autoHeld && states.includes('waiting') ? `Auto left this for you to apply: ${m.autoHeld}.` : undefined}
+												onApply={(rows) => actions.apply(i, rows)}
+												onUndo={(rows) => actions.undo(i, rows)}
+												onDiscard={(rows) => actions.discard(i, rows)}
+												onRestore={(row) => actions.restore(i, row)}
+												onPreview={canPreview ? (rows) => actions.preview(i, rows) : undefined}
+												previewing={previewing}
+												listMax={listMax}
+												rowNote={rowNote}
+												disabled={cardOff}
+											/>
+										</div>
+									);
+								})()
+							) : null}
+							{/* Live: a turn reaches the session only when its owner shares it (§5.3). */}
+							{shareAsk !== null ? (
+								shared ? (
+									<span className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground" data-live-shared-turn>
+										<Check className="size-3" /> Shared with the session
+									</span>
+								) : (
+									<button
+										type="button"
+										onClick={() => actions.share(shareAsk, m.content)}
+										className="inline-flex w-fit items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-semibold text-muted-foreground hover:text-[var(--accent)]"
+										data-live-share-turn
+									>
+										<Share2 className="size-3" /> Share with the session
+									</button>
+								)
+							) : null}
+						</div>
+					)}
+							</>
+	);
+});
+
 // THE IN-FLIGHT REPLY LIVES OUTSIDE THE PANEL'S STATE. It used to be `useState<{deck, text}>`, set on every
 // painted frame, so each frame re-rendered the whole panel: the composer, the header, and every past message
 // (re-sanitizing each one). Now the text sits in this tiny store and only `LiveReply` subscribes, so a frame
@@ -1153,6 +1268,29 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		setMessages(next);
 	};
 
+	// THE TRANSCRIPT'S ACTIONS, STABLE. A past turn re-renders only when ITS props change (`TranscriptTurn`), so the handlers it
+	// gets must not be new functions each render. Each one forwards to this render's handler, so a press still reads the
+	// thread and the deck as they are now.
+	const turnRef = React.useRef({ runRows, setRows, previewRows, answerAction, setTraceIdx, onShareTurn, turnKey });
+	turnRef.current = { runRows, setRows, previewRows, answerAction, setTraceIdx, onShareTurn, turnKey };
+	const turnActions = React.useMemo<TurnActions>(
+		() => ({
+			apply: (i, rows) => turnRef.current.runRows(i, rows, false),
+			undo: (i, rows) => turnRef.current.runRows(i, rows, true),
+			discard: (i, rows) => turnRef.current.setRows(i, rows, 'discarded'),
+			restore: (i, row) => turnRef.current.setRows(i, [row], 'waiting'),
+			preview: (i, rows) => turnRef.current.previewRows(i, rows),
+			answer: (i, yes) => void turnRef.current.answerAction(i, yes),
+			trace: (i) => turnRef.current.setTraceIdx(i),
+			share: (ask, answer) => {
+				const t = turnRef.current;
+				t.onShareTurn?.({ ask, answer });
+				setSharedTurns((was) => new Set(was).add(t.turnKey(ask, answer)));
+			},
+		}),
+		[],
+	);
+
 	// One element, two destinations (this panel's own header row, or a host header's actions
 	// slot via a portal) — built once so the two can't drift.
 	const costReadout = <ChatCost onManageModels={onConnect} source={source} grounding={grounding} docs={refDoc.docs} primed={primed} explicitCache={explicitCache} deckId={deckId} messages={messages} compact={{ run: compact, busy: compacting || busy, undo: canUndoCompact ? undoCompaction : null }} />;
@@ -1188,83 +1326,35 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 				<ChatFigureContext.Provider value={figureRender}>
 				<PreviewPool className="space-y-3" baseSlots={4}>
 				{empty && <ChatEmptyCard aiReady={aiReady} mode={mode} />}
-				{messages.map((m, i) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: append-only chat log — index is stable identity.
-					<React.Fragment key={i}>
-					{m.compacted && <CompactedDivider info={m.compacted} />}
-					{m.role === 'user' ? (
-						<div className="flex justify-end">
-							<div className="flex max-w-[92%] flex-col items-end gap-1.5">
-								{m.photos?.length || m.videos?.length ? <MessagePhotos photos={m.photos ?? []} videos={m.videos} deckId={deckId} /> : null}
-								<div className="whitespace-pre-wrap rounded-2xl bg-primary px-3 py-2 text-[12.5px] leading-relaxed text-primary-foreground">{m.content}</div>
-								{/* The last message waits for a model: say so, so it does not look stuck (it was asked again, twice). */}
-								{i === messages.length - 1 && !busy && hasAnswerAfterConnect(deckId) ? (
-									<span data-chat-waiting className="text-[11px] text-muted-foreground">
-										Waiting for a model. I’ll answer this once one is connected.
-									</span>
-								) : null}
-							</div>
-						</div>
-					) : (
-						<div className="flex flex-col gap-1.5">
-							<div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-								<Sparkles className="size-3 text-[var(--accent)]" /> Mastro
-							</div>
-							<div data-chat-prose className="text-[12.5px] leading-relaxed text-foreground">
-								<AssistantBody text={m.content} streaming={false} />
-							</div>
-							<ChatActivityRow activity={m.activity} hasTrace={!!m.trace} onOpen={() => setTraceIdx(i)} />
-							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={busy || compacting || !onCreateDeck} onAnswer={(yes) => void answerAction(i, yes)} /> : null}
-							{m.proposed?.length ? (
-								(() => {
-									const states = reconcile(source, m.proposed, rowStates(m));
-									const live = states.includes('waiting') && i === messages.length - 1;
-									return (
-										<div ref={i === messages.length - 1 ? lastCardRef : undefined} data-arriving={live && !loadedRef.current?.includes(m) ? '' : undefined} className={cn(live && !loadedRef.current?.includes(m) && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-300 motion-safe:ease-out')}>
-											<ChangeCard
-												edits={m.proposed}
-												states={states}
-												source={source}
-												kind={m.autoApplied ? 'auto' : 'review'}
-												note={m.autoHeld && states.includes('waiting') ? `Auto left this for you to apply: ${m.autoHeld}.` : undefined}
-												onApply={(rows) => runRows(i, rows, false)}
-												onUndo={(rows) => runRows(i, rows, true)}
-												onDiscard={(rows) => setRows(i, rows, 'discarded')}
-												onRestore={(row) => setRows(i, [row], 'waiting')}
-												onPreview={onPreview ? (rows) => previewRows(i, rows) : undefined}
-												previewing={previewing?.msg === i ? previewing.rows : null}
-												listMax={cardMax ? Math.max(160, cardMax - 120) : undefined}
-												rowNote={rowNote?.msg === i ? rowNote : null}
-												disabled={compacting || !ready}
-											/>
-										</div>
-									);
-								})()
-							) : null}
-							{/* Live: a turn reaches the session only when its owner shares it (§5.3). */}
-							{onShareTurn && m.content.trim() && messages[i - 1]?.role === 'user' ? (
-								sharedTurns.has(turnKey(messages[i - 1].content, m.content)) ? (
-									<span className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground" data-live-shared-turn>
-										<Check className="size-3" /> Shared with the session
-									</span>
-								) : (
-									<button
-										type="button"
-										onClick={() => {
-											onShareTurn({ ask: messages[i - 1].content, answer: m.content });
-											setSharedTurns((was) => new Set(was).add(turnKey(messages[i - 1].content, m.content)));
-										}}
-										className="inline-flex w-fit items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-semibold text-muted-foreground hover:text-[var(--accent)]"
-										data-live-share-turn
-									>
-										<Share2 className="size-3" /> Share with the session
-									</button>
-								)
-							) : null}
-						</div>
-					)}
-					</React.Fragment>
-				))}
+				{messages.map((m, i) => {
+					const last = i === messages.length - 1;
+					const prev = messages[i - 1];
+					const ask = prev?.role === 'user' ? prev.content : null;
+					return (
+						<TranscriptTurn
+							// biome-ignore lint/suspicious/noArrayIndexKey: append-only chat log — index is stable identity.
+							key={i}
+							m={m}
+							i={i}
+							deckId={deckId}
+							// Only a card reads the deck: a prose turn must not re-render on every edit of the deck either.
+							source={m.proposed?.length ? source : ''}
+							last={last}
+							waiting={last && !busy && hasAnswerAfterConnect(deckId)}
+							fresh={last && !loadedRef.current?.includes(m)}
+							cardRef={last ? lastCardRef : undefined}
+							actionOff={busy || compacting || !onCreateDeck}
+							cardOff={compacting || !ready}
+							previewing={previewing?.msg === i ? previewing.rows : null}
+							canPreview={!!onPreview}
+							listMax={cardMax ? Math.max(160, cardMax - 120) : undefined}
+							rowNote={rowNote?.msg === i ? rowNote : null}
+							shareAsk={onShareTurn && m.content.trim() ? ask : null}
+							shared={ask !== null && sharedTurns.has(turnKey(ask, m.content))}
+							actions={turnActions}
+						/>
+					);
+				})}
 				{traceIdx !== null && messages[traceIdx]?.trace && <ChatTraceDialog trace={messages[traceIdx].trace as NonNullable<ChatMessage['trace']>} usage={messages[traceIdx].usage} renderMarkdown={(t) => <AssistantBody text={t} streaming={false} />} open onOpenChange={(v) => !v && setTraceIdx(null)} />}
 				{live && <LiveReply store={liveStore.current} thoughts={thoughtStore.current} deck={deckId} activity={liveActivity} onGrow={followLive} />}
 				{shownNotice && (

@@ -87,6 +87,8 @@ jobs:
             packages: poppler-utils
           - runs-on: ubuntu-24.04
             packages: zsh
+          - runs-on: ubuntu-24.04
+            packages: libwebkit2gtk-4.1-dev
     steps:
       - uses: actions/checkout@v4
         with:
