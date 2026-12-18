@@ -1001,6 +1001,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		const at = Math.min(ix.units[ix.units.length - 1].start, v.state.doc.length);
 		return v.lineBlockAt(at).top + v.documentTop;
 	}, []);
+	const endFraming = React.useCallback(() => {
+		if (viewRef.current) stopFraming(viewRef.current);
+	}, []);
 	// Navigation from every other pane. `frame` lane: a held key that crosses three slides in one
 	// frame reveals once, the last.
 	React.useEffect(() => {
@@ -1528,7 +1531,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		<>
 			<div ref={hostRef} data-filo-owned="" className={className} style={{ height: '100%', overflow: 'auto' }} />
 			{/* Whichever of the host or `.cm-scroller` scrolls on this engine, the capturing listener finds it. */}
-			<QuickScroll root={hostRef} label="source" endAt={sourceEnd} />
+			{/* A jump is the author's gesture: it ends a rail pick's framing, which would otherwise pull the view back to the
+			    picked slide on the next visual-viewport resize (a keyboard, iOS's toolbar) within its 3 s (followups.d/3677). */}
+			<QuickScroll root={hostRef} label="source" endAt={sourceEnd} onJump={endFraming} />
 		</>
 	);
 });

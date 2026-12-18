@@ -167,10 +167,13 @@ export interface QuickScrollProps {
 	 * editor that measures its lines lazily answers with its latest heights.
 	 */
 	endAt?: () => number | null
+	/** Called when a button is pressed, before the pane moves: the pane's own scroll-keeping (an editor framing a slide it
+	 *  just revealed) stops here, because a jump is the author's gesture, like a wheel on the pane. */
+	onJump?: () => void
 	className?: string
 }
 
-export function QuickScroll({ root, label, endAt, className }: QuickScrollProps) {
+export function QuickScroll({ root, label, endAt, onJump, className }: QuickScrollProps) {
 	const [view, setView] = React.useState<View>(HIDDEN)
 	const target = React.useRef<Target | null>(null)
 	const engaged = React.useRef(false)
@@ -369,6 +372,7 @@ export function QuickScroll({ root, label, endAt, className }: QuickScrollProps)
 		const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 		intent.current = performance.now()
 		clearTimeout(pending.current?.timer)
+		onJump?.()
 		const aim = to === "top" ? 0 : endFor(t)
 		// Already there: no scroll will come to settle a flight, so start none.
 		if (!offTarget(t.el.scrollTop, aim)) {

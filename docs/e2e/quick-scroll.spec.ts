@@ -482,3 +482,47 @@ for (const mode of ['source', 'compose'] as const) {
 		await hidden(control(page, 'bottom'));
 	});
 }
+
+// A rail pick starts Source's framing (Editor.tsx `frameSlide`): for 3 s it scrolls the picked slide's caret back into view
+// whenever the visual viewport resizes (a tablet's keyboard rising, iOS Safari's toolbar collapsing as the page scrolls),
+// until the author takes over with a wheel, a tap or a key ON THE EDITOR. QuickScroll's buttons live in `document.body`, so
+// a press on one is none of those (followups.d/3677). The order that reaches it: the control is already shown, the pointer
+// rests on "Jump to bottom" (which holds it open), a slide is picked on the rail, and the button is pressed. A jump is the
+// author's gesture: it must hold.
+test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a rail pick is not pulled back to the picked slide', async ({ page }) => {
+	await openEditor(page, 'source');
+	const rail = page.locator('nav[aria-label="Slide navigator"] button[data-unit]');
+	test.skip(!(await rail.first().isVisible()), 'no slide rail at this width');
+	const from = await page.evaluate(() => {
+		const el = (window as unknown as PaneWindow).__qsPane('source');
+		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+		el.scrollTop = Math.round(el.scrollHeight / 4);
+		return el.scrollTop;
+	});
+	const down = control(page, 'bottom');
+	await shown(down);
+	await down.hover();
+	// The pick, from the rail, with the pointer still resting on the button: a click() on the rail's own element.
+	await rail.nth(1).evaluate((b) => (b as HTMLElement).click());
+	await expect.poll(() => page.evaluate(() => {
+		const s = document.querySelector('#studio-pane-editor .cm-scroller')?.getBoundingClientRect();
+		const l = [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((e) => e.textContent === '## Heading 2')?.getBoundingClientRect();
+		return !!s && !!l && l.top >= s.top - 1 && l.bottom <= s.bottom + 1;
+	}), 'the pick framed slide 2').toBe(true);
+	await shown(down);
+	await down.click();
+	await expect.poll(() => page.evaluate((start) => {
+		const el = (window as unknown as PaneWindow).__qsPane('source');
+		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
+	}, from)).toBe(true);
+	expect(Math.abs((await lastSlideOffset(page, 'source')).offset ?? Number.POSITIVE_INFINITY), 'landed on the last slide').toBeLessThanOrEqual(TOLERANCE);
+	// The visual viewport resizes, as the browser would, inside the framing's 3 s; read once its check has run (a
+	// measure, then the frame after: three frames).
+	await page.evaluate(() => {
+		window.visualViewport?.dispatchEvent(new Event('resize'));
+		return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+	});
+	const after = await lastSlideOffset(page, 'source');
+	test.info().annotations.push({ type: 'after-resize', description: JSON.stringify(after) });
+	expect(Math.abs(after.offset ?? Number.POSITIVE_INFINITY), `pulled back to scrollTop ${after.scrollTop}`).toBeLessThanOrEqual(TOLERANCE);
+});
