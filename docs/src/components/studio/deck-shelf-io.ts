@@ -16,27 +16,6 @@ function listChanged(removed?: string): boolean {
 
 let engineP: Promise<DeckVault | null> | null = null;
 /** This tab's one deck engine (null with no vault). The move uses it too, so the tab holds one Web Lock slot. */
-declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
-/** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
-/**
- * TEST-ONLY (e2e builds): while a page sets `window.__latticeShelfHold`, the shelf's read stops after the vault is read and
- * before any deck reaches the shelf (`__latticeShelfHeld` says so), and `window.__latticeShelfRelease()` lets it finish.
- * Everything after the hold runs at once, so `decksReady()` settles in the task that releases it: the order
- * drive-sync-undo-switch.spec.ts forces (an Undo whose deck switch has not rendered yet, then the shelf's read settling),
- * which a loaded machine only sometimes gives.
- */
-function shelfHold(): Promise<void> | undefined {
-	const w = window as unknown as { __latticeShelfHold?: boolean; __latticeShelfHeld?: boolean; __latticeShelfRelease?: () => void };
-	if (!w.__latticeShelfHold) return undefined;
-	return new Promise<void>((resolve) => {
-		w.__latticeShelfRelease = () => {
-			w.__latticeShelfHold = false;
-			resolve();
-		};
-		w.__latticeShelfHeld = true;
-	});
-}
 export function shelfEngine(): Promise<DeckVault | null> {
 	engineP ??= (async () => {
 		const [{ studioVault }, { DeckVault: Engine }] = await Promise.all([import('./media-vault'), import('./deck-vault')]);
@@ -299,6 +278,28 @@ function heardDeck(id: string, text: string, from?: string): void {
 	}
 }
 
+declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+/** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below does nothing there and the minifier drops its body. */
+const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+/**
+ * TEST-ONLY (e2e builds): while a page sets `window.__latticeShelfHold`, the shelf's read stops after the vault is read and
+ * before any deck reaches the shelf (`__latticeShelfHeld` says so), and `window.__latticeShelfRelease()` lets it finish.
+ * Everything after the hold runs at once, so `decksReady()` settles in the task that releases it: the order
+ * undo-switch-race.spec.ts forces (an Undo whose deck switch has not rendered yet, then the shelf's read settling),
+ * which a loaded machine only sometimes gives.
+ */
+function shelfHold(): Promise<void> | undefined {
+	if (!E2E_HOOKS) return undefined;
+	const w = window as unknown as { __latticeShelfHold?: boolean; __latticeShelfHeld?: boolean; __latticeShelfRelease?: () => void };
+	if (!w.__latticeShelfHold) return undefined;
+	return new Promise<void>((resolve) => {
+		w.__latticeShelfRelease = () => {
+			w.__latticeShelfHold = false;
+			resolve();
+		};
+		w.__latticeShelfHeld = true;
+	});
+}
 /**
  * Read every vault deck onto the shelf, and rebuild the caches from the vault (design §8): the index's `vault` marks,
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
@@ -388,8 +389,7 @@ export async function hydrate(): Promise<void> {
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
-	const hold = E2E_HOOKS ? shelfHold() : undefined;
-	if (hold) await hold;
+	await shelfHold();
 	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;

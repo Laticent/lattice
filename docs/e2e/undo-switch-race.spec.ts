@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
+import { expect, type Page } from '@playwright/test';
+import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { deckEditorText, onVault, test, type } from './vault-profile';
 
 // AN UNDO WHOSE DECK SWITCH HAS NOT RENDERED WHEN THE SHELF'S READ SETTLES (#4318; a data loss on main before it). Delete
 // the open deck while the shelf has not read the next one: the Studio waits for the shelf before showing that deck
@@ -9,16 +10,17 @@ import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, got
 //
 // The order is forced with the e2e build's shelf hold (deck-shelf-io.ts `shelfHold`): the shelf stops after reading the
 // vault, before any deck reaches it, and the release lets it finish within one task. Every wait is a signal (#32).
+// A persistent profile (vault-profile.ts): WebKit refuses OPFS in an ephemeral context.
 
 const NEXT = { id: 'race-next', title: 'Next deck', text: '# Next deck\n\n- the next deck only\n' };
 const DOOMED = { id: 'race-doomed', title: 'Doomed deck', text: '# Doomed deck\n\n- keep me\n' };
 
 /** Both decks in the vault, NEXT first in the list (the deck a delete of DOOMED moves to), DOOMED open. */
 async function seedTwoVaultDecks(page: Page) {
+	await onVault(page);
 	await gotoStudio(page);
 	await page.evaluate(
 		({ next, doomed }) => {
-			localStorage.setItem('lattice-deck-storage', 'vault');
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([next, doomed].map((d) => ({ id: d.id, title: d.title, builtin: false }))));
 			localStorage.setItem(`lattice-studio-src-${next.id}`, JSON.stringify(next.text));
 			localStorage.setItem(`lattice-studio-src-${doomed.id}`, JSON.stringify(doomed.text));
@@ -42,7 +44,8 @@ async function seedTwoVaultDecks(page: Page) {
 }
 
 test.describe('an Undo while the shelf is still reading the next deck @crosswidth @webkit-phone @gecko', () => {
-	test('the keystroke after the Undo lands in the restored deck, never the next deck’s text', async ({ page }) => {
+	test('the keystroke after the Undo lands in the restored deck, never the next deck’s text', async ({ profile }) => {
+		const page = await profile.newPage();
 		await seedTwoVaultDecks(page);
 		// The next visit holds the shelf's read: the open deck shows from its boot cache, the next deck is not read yet.
 		await page.addInitScript(() => {
@@ -72,7 +75,7 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 		await page.evaluate(() => sessionStorage.removeItem('hold-shelf'));
 
 		await expect.poll(() => deckEditorText(page)).toContain('keep me');
-		await appendToEditor(page, 'Z');
+		await type(page, 'Z');
 		// Saved: the boot cache follows the open deck's saves.
 		await expect
 			.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-boot-src') ?? 'null') as { id?: string; text?: string } | null))
