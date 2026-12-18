@@ -7,13 +7,14 @@ import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
-import { UNSAVED_LS } from './deck-shelf-io';
+import { noticeTexts } from '@/test/notices';
+import { deckUndoSettled, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals } from './studio-store';
+import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -27,6 +28,13 @@ const text = async (path: string) => (await vault.read(path)).text();
 const exists = async (path: string) => (await vault.list(path.slice(0, path.lastIndexOf('/')))).some((e) => e.path === path);
 
 /** The pre-slice-3 shape: an index and one JSON-encoded key per edited deck. */
+/** The shelf holds deck A as written, and an edit on top of it lands in its deck.md. */
+async function savesOnTopOfDeckA(): Promise<void> {
+	expect(loadSource('deck-a')).toBe(deckA);
+	expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
+	await deckVaultSettled();
+	expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+}
 function seedLegacy() {
 	mem.set(INDEX, JSON.stringify([{ id: 'deck-a', title: 'Alpha', builtin: false }, { id: 'deck-b', title: 'Beta', builtin: false }]));
 	mem.set(SRC_PREFIX + 'deck-a', JSON.stringify(deckA));
@@ -414,10 +422,7 @@ describe('the guard: a save before the shelf has the deck (storage desk must-fix
 		expect(await text(deckPath('deck-a'))).toBe(deckA);
 		await decksReady();
 		expect(deckLoaded('deck-a')).toBe(true);
-		expect(loadSource('deck-a')).toBe(deckA);
-		expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
-		await deckVaultSettled();
-		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+		await savesOnTopOfDeckA();
 	});
 	it('the boot deck is loaded from its cache before the vault is read', async () => {
 		seedLegacy();
@@ -1072,6 +1077,143 @@ describe('a delete before the shelf has read the vault (the checker\'s C3)', () 
 		reload();
 		await decksReady();
 		expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-b')).toBe(false);
+	});
+});
+
+describe('Undo of a delete that another device deleted meanwhile (#4203 review, P2)', () => {
+	/** The deck's history: its doc files, by path and bytes. head.json is left out: a save after the Undo rewrites it. */
+	const historyOf = async (id: string) =>
+		(await vault.list(`.lattice/decks/${id}`, { recursive: true })).filter((e) => !e.path.endsWith('/head.json')).map((e) => `${e.path} ${e.sha256}`);
+	async function staged() {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		const before = await historyOf('deck-a');
+		expect(before.some((f) => /base-[0-9a-f]{64}\.yjs /.test(f))).toBe(true);
+		saveCheckpoint('deck-a', deckA, 'Before the trip', 1);
+		expect(stageDeckDelete('deck-a')).toBe(true); // the Undo toast is up
+		// Another device deleted the deck: sync's pull removes its files to the vault's Trash, through the hook the engine
+		// calls (`syncHooks().remove`, DeckVault.syncRemove), while this tab still holds it staged.
+		const dv = (await shelfEngine()) as DeckVault;
+		await dv.syncHooks().remove('deck-a');
+		expect(await exists(deckPath('deck-a'))).toBe(false);
+		return { before, dv };
+	}
+	/** deck-a with an edit promoted to an update file, staged for delete, removed by sync; the update file's bytes are
+	 *  damaged, so its restore is refused after deck.md and the base came back. The caller puts `realRestore` back. */
+	async function stagedWithDamagedUpdate() {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		expect(saveSource('deck-a', `${deckA}- upd\n`)).toBe(true);
+		await deckVaultSettled();
+		const dv = (await shelfEngine()) as DeckVault;
+		await dv.promoteAll(); // the edit becomes an update file, as a save does after 4 s
+		expect((await vault.list('.lattice/decks/deck-a', { recursive: true })).some((e) => e.path.includes('/updates/'))).toBe(true);
+		stageDeckDelete('deck-a');
+		await dv.syncHooks().remove('deck-a');
+		const realRestore = vault.restore.bind(vault);
+		vault.restore = (async (p: string) => {
+			if (p.includes('/updates/')) throw Object.assign(new Error('vault: the bytes are missing'), { code: 'damaged' });
+			return realRestore(p);
+		}) as never;
+		return { dv, realRestore };
+	}
+	it('brings the deck back from the Trash with its history, even when a save follows at once', async () => {
+		const { before, dv } = await staged();
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		// Typed right after the Undo: it must land on the restored history, never as a new deck over it.
+		expect(saveSource('deck-a', `${deckA}- three\n`)).toBe(true);
+		await deckVaultSettled();
+		await deckUndoSettled('deck-a');
+		const after = await historyOf('deck-a');
+		for (const f of before) expect(after).toContain(f); // the old base and updates, byte for byte
+		expect(await dv.trashed('deck-a')).toEqual([]); // nothing of it left in Deleted
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+		expect(await deckUndoSettled('deck-a')).toBe('restored');
+		expect(noticeTexts()).toEqual([]); // nothing to say: everything came back
+		// The Studio's Version history lives apart from the vault files, and the race never touched it.
+		expect(loadCheckpoints('deck-a').map((c) => c.label)).toEqual(['Before the trip']);
+	});
+	it('says what it could not bring back when the Trash no longer holds the files, and keeps this browser\'s copy', async () => {
+		const { dv } = await staged();
+		await vault.purge({ paths: await dv.trashed('deck-a') }); // emptied, or past its 7 days
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		await deckVaultSettled();
+		expect(await deckUndoSettled('deck-a')).toBe('lost');
+		expect(noticeTexts()).toEqual(['“Alpha” is back as a new copy.']);
+		// Written back with no edit, so it survives a reload and syncs again (the checker's M1).
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+		reload();
+		await decksReady();
+		await savesOnTopOfDeckA();
+	});
+	it('a restore that stops partway on a damaged update loses no line: the deck is written whole from this copy', async () => {
+		const { dv, realRestore } = await stagedWithDamagedUpdate();
+		// What other tabs hear: deck.md must never read as removed while the deck is listed (the checker's R3).
+		const removed: string[] = [];
+		const stop = vault.watch((changes) => {
+			for (const c of changes) if (c.op === 'remove') removed.push(c.path);
+		});
+		try {
+			expect(restoreDeckDelete('deck-a')).toBe(true);
+			await deckVaultSettled();
+			expect(await deckUndoSettled('deck-a')).toBe('lost');
+		} finally {
+			vault.restore = realRestore;
+			stop();
+		}
+		expect(removed).not.toContain(deckPath('deck-a'));
+		expect(removed.length).toBeGreaterThan(0); // the doc files that came back went back to the Trash
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- upd\n`);
+		expect(await dv.fullText('deck-a')).toBe(`${deckA}- upd\n`); // the doc holds the line, not only deck.md
+		expect(saveSource('deck-a', `${deckA}- upd\n- typed\n`)).toBe(true);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- upd\n- typed\n`);
+	});
+	it('a line only this browser holds survives a restore that stopped partway (the checker\'s R4)', async () => {
+		const { realRestore } = await stagedWithDamagedUpdate();
+		// This browser's copy is ahead of the deck.md that comes back: its last save never reached the vault.
+		(shelfInternals.shelf.get('deck-a') as { text: string }).text = `${deckA}- upd\n- extra\n`;
+		try {
+			expect(restoreDeckDelete('deck-a')).toBe(true);
+			await deckVaultSettled();
+			expect(await deckUndoSettled('deck-a')).toBe('lost');
+		} finally {
+			vault.restore = realRestore;
+		}
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- upd\n- extra\n`);
+		expect(saveSource('deck-a', `${deckA}- upd\n- extra\n- typed\n`)).toBe(true);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- upd\n- extra\n- typed\n`);
+	});
+	it('an Undo the moment the removal arrives is not deleted by it: the deck, its text and its Version history stay', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		saveCheckpoint('deck-a', deckA, 'Before the trip', 1);
+		stageDeckDelete('deck-a');
+		const dv = (await shelfEngine()) as DeckVault;
+		await dv.syncHooks().remove('deck-a'); // the shelf's watch starts reading the deck now
+		expect(restoreDeckDelete('deck-a')).toBe(true); // before that read settles
+		await deckVaultSettled();
+		await new Promise((r) => setTimeout(r, 0)); // flaky-ok: lets the watch's read settle, a hand-off, not a time
+		expect(JSON.parse(mem.get(INDEX) as string).some((e: { id: string }) => e.id === 'deck-a')).toBe(true);
+		expect(loadSource('deck-a')).toBe(deckA);
+		expect(loadCheckpoints('deck-a').map((c) => c.label)).toEqual(['Before the trip']);
+		expect(await deckUndoSettled('deck-a')).toBe('restored');
+	});
+	it('a plain Undo, with no delete from elsewhere, changes nothing in the vault', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		const before = await historyOf('deck-a');
+		stageDeckDelete('deck-a');
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		await deckVaultSettled();
+		expect(await deckUndoSettled('deck-a')).toBe('kept');
+		expect(await historyOf('deck-a')).toEqual(before);
+		expect(noticeTexts()).toEqual([]);
 	});
 });
 

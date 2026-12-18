@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, chip, closeLibrary, connect, deckText, ID, indexHas, openLibrary, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, chip, closeLibrary, connect, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { deckSwitcher, expectNotice, gotoStudio, livePreview, waitForStudioPaint } from './studio-fixture';
 
 // S6C, THE SYNC RECOVERY POINT, ON THE REAL STUDIO (lib/drive-sync/README.md; the owner's words on #3581, comments
@@ -57,11 +57,7 @@ async function pair(devices: { a: import('@playwright/test').BrowserContext; b: 
 	await connect(a);
 	await closeLibrary(a);
 	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
-	const b = await devices.b.newPage();
-	await gotoStudio(b);
-	await connect(b);
-	await closeLibrary(b);
-	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	const b = await secondDevice(devices);
 	await b.evaluate((id) => localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 })), ID);
 	await b.reload();
 	await waitForStudioPaint(b);

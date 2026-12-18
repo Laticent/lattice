@@ -78,7 +78,7 @@ of its files go to the trash, so a push cut off midway never shows another devic
 skips its own tombstones (`ownTombs`) when the changes feed brings them back. In an open Studio, a deck another device
 deleted leaves the deck list at once; if it was open, the Studio opens the first deck left and says so, unless the
 person typed in it since its last save, in which case the save keeps the deck (a save to a deck with no files writes
-its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A file gone from
+its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A deck this tab has staged for delete (its Undo is still up) when another device's delete arrives loses its files to the vault's Trash like any other; Undo then brings them back from the Trash, history and all, before any later save, and the deck syncs back up (studio-store `restoreDeckDelete`, deck-shelf-io `bringBackDeck`). If the Trash no longer holds them all, whatever came back goes back to the Trash and the deck is written whole from this browser's copy as a new copy, and the Undo says so. A removal decides from the deck list as it was when the removal arrived, so an Undo pressed before its read settles is never deleted by it. A file gone from
 Drive with no tombstone (trashed, moved out of `Lattice/`, a trashed `.lattice/` or `Decks/` folder) is never deleted
 here: a deck's files go up again into fresh folders (a trashed folder is forgotten with everything under it), and a
 Library file goes up again only if it changed here (§6.4: "the delete never spreads to the decks").
