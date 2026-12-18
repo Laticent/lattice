@@ -3078,25 +3078,39 @@ function slideByText(slide: PMNode, at: number, doc: PMNode, caretLine: string):
 	keys.forEach((k, j) => {
 		if (k === key && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
 	});
-	return best >= 0 ? best : mostLinesShared(key, keys, new Set(), caretLine);
+	return best >= 0 ? best : mostLinesShared(key, keys, new Set(), (j) => holdsLine(doc.child(j), caretLine));
 }
 
 /** A slide's own lines, for telling it apart: not blank, and not a directive or comment (`<!-- @meta{…} -->` is on nearly
  *  every slide, so it says nothing about which slide this is). */
 const ownLines = (key: string): string[] => key.split('\n').filter((l) => l.trim() && !l.trim().startsWith('<!--'));
 
+/** Whether `slide` still has a line whose text is `text` (plain text, as the caret's textblock reads: bold, a link or a pill
+ *  change the Markdown, not this). Never for an empty line, which is every empty line. */
+function holdsLine(slide: PMNode, text: string): boolean {
+	if (!text.trim()) return false;
+	let found = false;
+	slide.descendants((n) => {
+		if (found) return false;
+		if (n.isTextblock) {
+			if (n.textContent === text) found = true;
+			return false;
+		}
+		return true;
+	});
+	return found;
+}
+
 /** The index in `keys` of the slide a moved AND rewritten slide became (a heading changed, its body did not), skipping
- *  `taken`: it must still hold the caret's own line (`caretLine`, the text of the caret's textblock) and at least half of the
- *  slide's other lines, and it is the one that shares the most. -1 when none does: then the hub decides, as it did before. */
-function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>, caretLine: string): number {
-	if (!caretLine.trim()) return -1;
+ *  `taken`: it must still hold the caret's own line (`holdsCaretLine`, by plain text) and at least half of the slide's other
+ *  lines, and it is the one that shares the most. -1 when none does: then the hub decides, as it did before. */
+function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>, holdsCaretLine: (j: number) => boolean): number {
 	const lines = new Set(ownLines(key));
 	let best = -1;
 	let most = 0;
 	keys.forEach((k, j) => {
-		if (taken.has(j)) return;
+		if (taken.has(j) || !holdsCaretLine(j)) return;
 		const own = ownLines(k);
-		if (!own.some((l) => l.includes(caretLine))) return;
 		const n = own.filter((l) => lines.has(l)).length;
 		if (n * 2 >= lines.size && n > most) {
 			most = n;
@@ -3130,7 +3144,10 @@ function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number;
 		if (known != null) return known;
 		const key = slideKeyOf(before.child(i));
 		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === key);
-		if (k < 0) k = mostLinesShared(key, newKeys, taken, caretLineIn(i, prevSel));
+		if (k < 0) {
+			const line = caretLineIn(i, prevSel);
+			k = mostLinesShared(key, newKeys, taken, (j) => holdsLine(r.tr.doc.child(r.first + j), line));
+		}
 		if (k >= 0) taken.add(k);
 		else if (hubSlide != null && hubSlide >= r.first && hubSlide < r.first + r.added) k = hubSlide - r.first;
 		else k = Math.min(i - r.first, r.added - 1);

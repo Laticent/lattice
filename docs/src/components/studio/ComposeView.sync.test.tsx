@@ -754,11 +754,11 @@ describe('ComposeView: the full rebuild and the caret\u2019s slide', () => {
 	const SEP = '\n\n---\n\n';
 	const ODD = '\n\n---\n\n\n';
 	afterEach(() => vi.restoreAllMocks());
-	const run = (next: string, hub: number) => {
+	const run = (next: string, hub: number, start = [A, B, C, D].join(SEP)) => {
 		at();
 		let hubSlide = -1;
 		const focusAtMount = (peek?: boolean) => (peek && hubSlide >= 0 ? { slide: hubSlide, line: null } : null);
-		const v = render(<ComposeView source={[A, B, C, D].join(SEP)} onChange={() => {}} focusAtMount={focusAtMount} />);
+		const v = render(<ComposeView source={start} onChange={() => {}} focusAtMount={focusAtMount} />);
 		const view = theView();
 		view.dom.focus();
 		let pos = -1;
@@ -774,6 +774,14 @@ describe('ComposeView: the full rebuild and the caret\u2019s slide', () => {
 	it('a deleted caret slide sends the caret where the hub says, not to a slide that shares a stock line', () => {
 		const $from = run(A + ODD + [B, D].join(SEP), 2);
 		expect($from.index(0), 'the caret went to a slide that only shares "- TODO" and the layout line').toBe(2);
+	});
+
+	it('a moved and renamed slide keeps a caret on a bold line', () => {
+		const BOLD = C.replace('- caret line here', '- **bold** caret line here');
+		// The hub is stale (2): the slide moved to the front.
+		const $from = run(BOLD.replace('# Charlie', '# Charlie renamed') + ODD + [A, B, D].join(SEP), 2, [A, B, BOLD, D].join(SEP));
+		expect($from.index(0), 'a formatted caret line never matched, and the stale hub won').toBe(0);
+		expect($from.parent.textContent).toBe('bold caret line here');
 	});
 
 	it('a rewritten heading keeps the caret on its line in its slide', () => {
