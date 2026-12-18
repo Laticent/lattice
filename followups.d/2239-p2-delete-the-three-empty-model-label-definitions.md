@@ -26,3 +26,5 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open. Half done: `model:sonn
        NOTE      — NOT DOABLE FROM THE CLOUD SANDBOX. No MCP label-delete
                    operation and no gh. This needs a human or a machine with gh.
 ```
+status    — narrowed 2026-12-18 (backlog pass 4): Left: the `model:opus` label still exists on GitHub (checked
+            2026-12-18). Deleting it is shared state, so it is the owner's call.
