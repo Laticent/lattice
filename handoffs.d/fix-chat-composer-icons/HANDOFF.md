@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-chat-input
 state: working
-updated: 2026-12-18T04:47:22Z
+updated: 2026-12-18T06:12:04Z
 budget: 0 agent runs (Opus)
 goal: chat box icons match the Studio's
 waits_on: none
