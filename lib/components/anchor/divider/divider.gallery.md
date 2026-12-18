@@ -33,11 +33,11 @@ Section boundary slide. Dark canvas with a single heading.
 
 ---
 
-<!-- @meta{divider, class=light, footer="light · divider light — Bright canvas, sentence-length waypoint."} -->
+<!-- @meta{divider, class=light, footer="light · divider light — Bright canvas, sentence-length heading; still a section start."} -->
 
 `divider light`
 
-## The light divider trades the dark canvas for a bright, full-sentence waypoint.
+## The light divider opens its section on the bright canvas.
 
 
 ---
@@ -61,7 +61,7 @@ Section boundary slide. Dark canvas with a single heading.
 - More than five per deck
   - Each divider is a hard context switch. Too many dilutes the signal and slows the audience. Group related content under fewer sections instead.
 - Section title that doesn't earn a section
-  - If the next few slides aren't one unit, use the `light` variant. Keep the dark divider for real section starts.
+  - If the next few slides aren't one unit, don't use a divider at all: every divider, light or dark, opens a section that the rail, the agenda and the numbers count. Put the heading on a content slide instead.
 - Header or footer overrides
   - Don't blank them with an empty `header=""` or `footer=""` in the record. A divider keeps the deck's header and footer; drop one with `no-header` / `no-footer`, or all with `silent`.
 

@@ -23,7 +23,7 @@ Marks the start of a major section. Use sparingly — every divider is a context
 
 - **default (no modifier).** A standard mid-deck section start — dark canvas, one heading, no extra chrome.
 - **`numbered`.** The audience needs to know which section they are in — a long, multi-part deck where a running count belongs on the slide itself. `divider` and `divider light` share one series, so mixing them does not restart it.
-- **`light`.** A narrower re-focus within a section rather than a full section start — sits between a dark divider and a run of content slides. Reserve the dark default for genuine section starts.
+- **`light`.** The section should open on the bright canvas instead of the dark panel, with its heading centered at h2 weight. It is a full section start: `light` chooses the divider's look, never whether it opens a section.
 - **`qr`.** The divider itself should carry a scannable link — a resource specific to the section it's opening.
 
 ### Common mistakes
@@ -38,12 +38,12 @@ Marks the start of a major section. Use sparingly — every divider is a context
 - **Major section starts.** Marks the boundary between two themed sections of the deck. The dark canvas is a strong context-switch signal — use it when the audience needs to re-orient.
 - **Sparingly.** A 30-slide deck typically has 3-5 dividers. More becomes navigation noise; the signal weakens if every third slide is a divider.
 - **With an eyebrow.** An inline-code paragraph above the heading stamps a section number or category label. Useful for serialized decks where the audience needs to remember which section they're in.
-- **Light variant for sub-section orientation.** The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight — a lighter context switch for narrowing focus within a section, between a dark divider and the content slides. (Absorbed the standalone `subtopic` component on 2026-06-07.)
+- **Light variant: the same section start on the bright canvas.** The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight. It changes how the divider looks, not what it does: a light divider opens a section like a dark one, and the rail, the agenda and the numbers count it. (Absorbed the standalone `subtopic` component on 2026-06-07.)
 
 ## When NOT to use
 
 - **More than five per deck.** Each divider is a hard context switch. Too many dilutes the signal and slows the audience. Group related content under fewer sections instead.
-- **Section title that doesn't earn a section.** If the next few slides aren't one unit, use the `light` variant. Keep the dark divider for real section starts.
+- **Section title that doesn't earn a section.** If the next few slides aren't one unit, don't use a divider at all: every divider, light or dark, opens a section that the rail, the agenda and the numbers count. Put the heading on a content slide instead.
 - **Header or footer overrides.** Don't blank them with an empty `header=""` or `footer=""` in the record. A divider keeps the deck's header and footer; drop one with `no-header` / `no-footer`, or all with `silent`.
 
 ## Authoring
@@ -87,14 +87,14 @@ Masthead — the running section number over a hairline, top-left.
 
 ### `light` — light
 
-Bright canvas, sentence-length waypoint.
+Bright canvas, sentence-length heading; still a section start.
 
 ```markdown
 <!-- @meta{divider, class=light} -->
 
 `divider light`
 
-## The light divider trades the dark canvas for a bright, full-sentence waypoint.
+## The light divider opens its section on the bright canvas.
 ```
 
 ### `qr` — qr

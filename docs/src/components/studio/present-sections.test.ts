@@ -51,17 +51,17 @@ test('present-sections: the leading cover run before the first divider is a NAME
 	assert.deepEqual(secs[1], { name: 'Body', start: 2, count: 2 });
 });
 
-test('present-sections: a dark multi-class divider is a boundary; `divider light` is NOT', () => {
+test('present-sections: a multi-class divider is a boundary, light or dark (the one rule, section-boundary.mjs)', () => {
 	// A dark `divider` (with any extra modifiers like `numbered`) opens a section…
 	const dark = sectionsFromSlides([slide('title', 'Deck'), slide('divider numbered', 'The model'), slide('', 'x')]);
 	assert.equal(dark.length, 2);
 	assert.equal(dark[1].name, 'The model');
 	assert.equal(dark[1].start, 1);
-	// …but `divider light` is a within-section waypoint (divider.docs.md), never a section start,
-	// so a deck whose only "divider" is a light one stays ONE flat, nameless section.
+	// …and so does `divider light`: `light` and `dark` choose a divider's look, never whether it opens a section
+	// (the owner, 2026-12-18, events 38b5ea5a and 2a27495f; the 2026-11-06 call, section-rail-placement.md).
 	const light = sectionsFromSlides([slide('title', 'Deck'), slide('divider light', 'Narrowing'), slide('', 'x')]);
-	assert.equal(light.length, 1);
-	assert.deepEqual(light[0], { name: '', start: 0, count: 3 });
+	assert.equal(light.length, 2);
+	assert.deepEqual(light[1], { name: 'Narrowing', start: 1, count: 2 });
 });
 
 test('present-sections: a boundary slide with no heading falls back to Section N', () => {
@@ -98,9 +98,9 @@ test('present-sections: sectionNameOf returns the section name (or empty for fla
 });
 
 describe('a slide record is a section break as its `_class` comment is (meta record step 3)', () => {
-	it('reads `{layout=divider}`, and not `{layout=divider, class=light}`', () => {
+	it('reads `{layout=divider}` and `{layout=divider, class=light}` alike', () => {
 		expect(isSectionBoundary('<!-- @meta{layout=divider} -->\n\n## Part two')).toBe(true);
-		expect(isSectionBoundary('<!-- @meta{layout=divider, class=light} -->\n\n## Part two')).toBe(false);
+		expect(isSectionBoundary('<!-- @meta{layout=divider, class=light} -->\n\n## Part two')).toBe(true);
 	});
 });
 
@@ -133,5 +133,5 @@ describe('present-sections: a class set twice', () => {
 
 test('present-sections: a quoted divider opens a section, as the engine reads it', () => {
 	expect(isSectionBoundary('<!-- @meta{layout=divider} -->\n\n# A')).toBe(true);
-	expect(isSectionBoundary("<!-- @meta{layout=divider, class=light} -->\n\n# A")).toBe(false);
+	expect(isSectionBoundary("<!-- @meta{layout=divider, class=light} -->\n\n# A")).toBe(true);
 });
