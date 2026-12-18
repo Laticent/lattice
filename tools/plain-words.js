@@ -60,7 +60,7 @@ function plainWordsErrors(card, list) {
   // `earlier_calls.calls[].said` quotes the owner's own words verbatim (workflow/decision-card.md §Earlier
   // calls), so it is not linted: a paraphrase inside quotation marks would put words in the owner's mouth.
   const fields = fieldStrings(authored)
-    .filter(([at]) => !/\.earlier_calls\.calls\[\d+\]\.said$/.test(at))
+    .filter(([at]) => !/(^|\.)earlier_calls\.calls\[\d+\]\.said$/.test(at))
     .map(([at, s]) => [at, readable(s)]);
   const texts = fields.map(([, t]) => t);
   const allowed = new Set([...(list.acronyms || []), ...(list.codes || [])]);

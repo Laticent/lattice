@@ -961,4 +961,16 @@ test("earlier calls (owner, 2026-12-18, event 2a27495f): a decision quotes the o
   const shorthand = load('decision');
   shorthand.decisions[0].why = 'D3 A, the CC owns it';
   assert.equal(renderCard(shorthand).ok, false, 'shorthand outside a quote is still refused');
+
+  // The 🗺️ plan gate is an ask too: it carries the search, and prints a reversal the same way.
+  const bare = load('plan');
+  delete bare.earlier_calls;
+  assert.equal(renderCard(bare).ok, false, 'a plan with no earlier_calls is refused');
+  const plan = load('plan');
+  plan.earlier_calls.calls = [{ date: '2026-11-06', said: 'D3 A, keep it', where: 'a decision note', reverses: true }];
+  const shown = renderCard(plan);
+  assert.equal(shown.ok, true, shown.errors?.join('\n'));
+  assert.match(shown.lines.join('\n'), /reverses\s+your call of 2026-11-06/);
+  plan.earlier_calls.calls[0].date = '2026-13-01';
+  assert.equal(renderCard(plan).ok, false, 'a plan call with a bad date is refused');
 });

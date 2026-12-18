@@ -62,7 +62,7 @@ This applies to every ask: a ❓ card, a question sent to the command center, th
    still reverse it; the point is that they do it knowingly.
 
 `npm run card` enforces it on every NEED YOU and CAN WAIT item (a default you picked can reverse a call
-too): `earlier_calls` is required, with `searched` (what you grepped) and `calls` (each with `date`,
+too) and on the 🗺️ plan card: `earlier_calls` is required, with `searched` (what you grepped) and `calls` (each with `date`,
 `said` and `where`). Mark a call the recommendation or default would undo with `reverses: true`, and the
 card prints "this reverses your call of <date>". Found nothing? Leave `calls` empty; the card then says
 what you searched, so a reader can tell an empty search from a skipped one. `said` holds the owner's

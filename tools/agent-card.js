@@ -204,6 +204,15 @@ const EARLIER_CALLS = {
   },
 };
 
+/** Each earlier call's date must be a real YYYY-MM-DD day. PURE: pushes into `errors`. */
+function earlierCallDateErrors(ec, where, errors) {
+  ec.calls.forEach((c, j) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || Number.isNaN(dayNumber(c.date))) {
+      errors.push(`${where}.calls[${j}].date: "${c.date}" is not a YYYY-MM-DD date`);
+    }
+  });
+}
+
 const SCHEMAS = {
   'pre-merge': {
     type: 'object',
@@ -501,10 +510,12 @@ const SCHEMAS = {
   },
   plan: {
     type: 'object',
-    required: ['card', 'line', 'what', 'prior_work', 'slices', 'budget'],
+    required: ['card', 'line', 'what', 'prior_work', 'earlier_calls', 'slices', 'budget'],
     additionalProperties: false,
     properties: {
       card: { const: 'plan' },
+      // The plan gate is an ask too (workflow/decision-card.md §Earlier calls; owner, 2026-12-18).
+      earlier_calls: EARLIER_CALLS,
       line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
       ask: str,
       what: str,
@@ -863,10 +874,8 @@ function renderDecision(d, page) {
       line(`your earlier calls: none found; I searched ${ec.searched}`, `${where}.searched`, 'earlier calls', '    ', '      ', MAX_NESTED_LINES + 1);
       return;
     }
+    earlierCallDateErrors(ec, where, page.errors);
     ec.calls.forEach((c, j) => {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || Number.isNaN(dayNumber(c.date))) {
-        page.errors.push(`${where}.calls[${j}].date: "${c.date}" is not a YYYY-MM-DD date`);
-      }
       line(`you said, ${c.date}: "${c.said}"`, `${where}.calls[${j}].said`, 'earlier call', '    ', '      ', MAX_NESTED_LINES + 1);
       line(`in ${c.where}`, `${where}.calls[${j}].where`, 'where', '      ', '      ', MAX_NESTED_LINES);
     });
@@ -1469,6 +1478,13 @@ function renderPlan(d, page, opts = {}) {
     errors.push('prior_work: name the earlier work this line builds on or replaces; run npm run oracle -- prior "<words>" to find it');
   }
   page.field('prior work', d.prior_work, 'prior_work');
+  // The owner's earlier calls on this line (workflow/decision-card.md §Earlier calls).
+  const ec = d.earlier_calls;
+  earlierCallDateErrors(ec, 'earlier_calls', errors);
+  const wide = { maxLines: MAX_NESTED_LINES + 1 };
+  if (!ec.calls.length) page.field('your earlier calls', `none found; I searched ${ec.searched}`, 'earlier_calls.searched', wide);
+  for (const [j, c] of ec.calls.entries()) page.field(`you said, ${c.date}`, `"${c.said}" in ${c.where}`, `earlier_calls.calls[${j}]`, wide);
+  for (const c of ec.calls.filter((x) => x.reverses)) page.field('reverses', `your call of ${c.date}`, 'earlier_calls.reverses');
   for (const [key, label] of [['goal', 'goal'], ['waits_on', 'waits on'], ['unblocks', 'unblocks']]) {
     if (d[key]) page.field(label, d[key], key);
   }
