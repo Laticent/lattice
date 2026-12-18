@@ -84,7 +84,7 @@ import { fileURLToPath } from 'node:url';
  *   askedBetween(rows, a, b)   whether the session asked anything between two times (ms)
  *   activityTimes(rows)        when the session did merge work (a merge question, arm-batch, revert.mjs,
  *                              stop-merges.mjs, gh pr merge, a merge tool) and when it named a PR:
- *                              { merge: [ms…], pr: [ms…] }
+ *                              { merge: [ms…], pr: [ms…], arm: [ms…] } (arm: it queued a merge)
  *   eventIds(rows)             every event id in the record, as a Set
  *
  * What counts as the person (the rule the core relies on): only a turn the harness stamps `human`, a
@@ -147,17 +147,22 @@ function askInput(rows, id) {
 /** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
 const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
 /** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
+/** A command that queues a merge: arm-batch or revert.mjs with --arm, or `gh pr merge`. */
+const ARM_RUN = /\b(?:arm-batch|revert)\.mjs\b[^\n]*\s--arm\b|\bgh\s+pr\s+merge\b/;
 const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
 
 /** What one block of the session's row shows: merge work, and whether it names a PR (see activityTimes). PURE. */
 function blockActivity(c) {
-  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)) };
-  if (c?.type !== 'tool_use') return { merge: false, pr: false };
-  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false };
-  if (c.name === 'Bash') return { merge: MERGE_RUN.test(String(c.input?.command || '')), pr: false };
-  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false };
+  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)), arm: false };
+  if (c?.type !== 'tool_use') return { merge: false, pr: false, arm: false };
+  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false, arm: true };
+  if (c.name === 'Bash') {
+    const cmd = String(c.input?.command || '');
+    return { merge: MERGE_RUN.test(cmd), pr: false, arm: ARM_RUN.test(cmd) };
+  }
+  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false, arm: false };
   const q = JSON.stringify(c.input?.questions || []);
-  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q) };
+  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q), arm: false };
 }
 
 const claudeCode = {
@@ -222,19 +227,22 @@ const claudeCode = {
    *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
    *          a command center names PRs all day.
    *   pr     its words or a question named a PR (#N).
+   *   arm    it queued a merge: arm-batch or revert.mjs with --arm, `gh pr merge`, a GitHub merge tool.
    * One pass over the record. PURE.
    */
   activityTimes(rows) {
     const merge = [];
     const pr = [];
+    const arm = [];
     for (const r of rows) {
       if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
       const at = Date.parse(r.timestamp);
       const seen = r.message.content.map(blockActivity);
       if (seen.some((x) => x.merge)) merge.push(at);
       if (seen.some((x) => x.pr)) pr.push(at);
+      if (seen.some((x) => x.arm)) arm.push(at);
     }
-    return { merge, pr };
+    return { merge, pr, arm };
   },
 
   /** Every event id in the record. PURE. */
@@ -836,6 +844,13 @@ const sentencesOf = (text) => unquoted(clean(text)).split(/[.!](?=\s|$)|\n|\.{2,
  * binds to the head the person saw, and afk to the head its 🚦 card names).
  */
 
+/**
+ * How long a queued merge may still be waiting in the queue: the queue fails an entry whose checks have
+ * not reported in 120 minutes, plus the wait to fill a group and to queue behind one. A bare stop within
+ * it, after the arm and with no outright stop since, counts as a stop.
+ */
+const ARMED_HOURS = 3;
+
 function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHours }) {
   /**
    * Every merge question the session asked (the merge-question tool builds them: "Which PRs should merge?",
@@ -909,6 +924,8 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
   function readBareStops(rows, texts) {
     let seen = null;
     let afk = null;
+    // When the owner last stopped every merge outright: an arm before it is no longer live.
+    let cleared = Number.NEGATIVE_INFINITY;
     texts.forEach((o, i) => {
       if (o.typed) {
         const bare = bareStop(o.text);
@@ -916,20 +933,35 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
           // The session's merge work and PR talk, read once per record and only when a bare stop needs it.
           seen ??= typeof runtime.activityTimes === 'function' ? runtime.activityTimes(rows) : null;
           const afkOn = afk !== null && !(o.msgAt - afk >= afkHours * 3_600_000);
-          if (!inMergeContext(texts, i, seen, afkOn)) o.stop = { ...revocations(o.text), borderline: bare };
+          const armed = Boolean(seen?.arm) && armedLive(seen.arm, cleared, o.msgAt);
+          if (!armed && !inMergeContext(texts, i, seen, afkOn)) o.stop = { ...revocations(o.text), borderline: bare };
         }
         for (const x of sentencesOf(o.text)) {
           if (isAfkWord(x)) afk = o.msgAt;
           else if (isBackWord(x)) afk = null;
         }
       }
+      // A stop of every merge that holds outright (not one held for the reader) clears every arm before it.
+      const r = o.stop || (o.typed ? revocations(o.text) : null);
+      if (r?.all && !r.borderline && !(o.msgAt <= cleared)) cleared = o.msgAt;
     });
+  }
+
+  /**
+   * Whether the session queued a merge (`activityTimes(rows).arm`) that may still be in the queue when
+   * the owner speaks at `at`: within ARMED_HOURS before it and after the owner's last outright stop of
+   * every merge. The gate holds only new arms, so a bare stop then is a stop, and the command center
+   * dequeues (owner, 2026-12-18, raising the card for this rule: "A: make it code"). An arm with no time counts. PURE.
+   */
+  function armedLive(arms, cleared, at) {
+    return arms.some((t) => Number.isNaN(t) || (t > cleared && t <= at && at - t < ARMED_HOURS * 3_600_000));
   }
 
   /**
    * Whether the typed bare stop `texts[i]` was said in a merge context: what came just before it, since
    * the owner's previous words (typed, queued or an answer; none: the start of the record). The shape
-   * measured on 59 real typed owner messages (0 false stops). Any one of these makes it so:
+   * measured on 59 real typed owner messages (0 false stops). A merge the session queued that may still
+   * be waiting (`armedLive`, checked by the caller) makes it so too. Any one of these makes it so:
    *   - `afk` holds (said, no `back` since, within afkHours): the session merges on its own;
    *   - since the owner's previous words, the session asked a merge question or did merge work
    *     (`runtime.activityTimes(rows).merge`: a question offering or asking "merge #N", arm-batch,

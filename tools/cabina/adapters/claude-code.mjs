@@ -15,7 +15,7 @@
  *   askedBetween(rows, a, b)   whether the session asked anything between two times (ms)
  *   activityTimes(rows)        when the session did merge work (a merge question, arm-batch, revert.mjs,
  *                              stop-merges.mjs, gh pr merge, a merge tool) and when it named a PR:
- *                              { merge: [ms…], pr: [ms…] }
+ *                              { merge: [ms…], pr: [ms…], arm: [ms…] } (arm: it queued a merge)
  *   eventIds(rows)             every event id in the record, as a Set
  *
  * What counts as the person (the rule the core relies on): only a turn the harness stamps `human`, a
@@ -79,17 +79,22 @@ function askInput(rows, id) {
 /** A question that offers or asks a merge of a PR: a "merge #N" option, "Merge #N?", "Which PRs should merge?". */
 const MERGE_ASKED = /\bmerge\s+#\d{3,}|Which PRs should merge\?/i;
 /** A command that merges, arms, reverts or dequeues: arm-batch, revert.mjs, stop-merges.mjs, `gh pr merge`. */
+/** A command that queues a merge: arm-batch or revert.mjs with --arm, or `gh pr merge`. */
+const ARM_RUN = /\b(?:arm-batch|revert)\.mjs\b[^\n]*\s--arm\b|\bgh\s+pr\s+merge\b/;
 const MERGE_RUN = /\b(?:arm-batch|revert|stop-merges)\.mjs\b|\bgh\s+pr\s+merge\b/;
 
 /** What one block of the session's row shows: merge work, and whether it names a PR (see activityTimes). PURE. */
 function blockActivity(c) {
-  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)) };
-  if (c?.type !== 'tool_use') return { merge: false, pr: false };
-  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false };
-  if (c.name === 'Bash') return { merge: MERGE_RUN.test(String(c.input?.command || '')), pr: false };
-  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false };
+  if (c?.type === 'text') return { merge: false, pr: /#\d{3,}/.test(String(c.text)), arm: false };
+  if (c?.type !== 'tool_use') return { merge: false, pr: false, arm: false };
+  if (/(?:merge_pull_request|enable_pr_auto_merge)$/.test(String(c.name))) return { merge: true, pr: false, arm: true };
+  if (c.name === 'Bash') {
+    const cmd = String(c.input?.command || '');
+    return { merge: MERGE_RUN.test(cmd), pr: false, arm: ARM_RUN.test(cmd) };
+  }
+  if (c.name !== 'AskUserQuestion') return { merge: false, pr: false, arm: false };
   const q = JSON.stringify(c.input?.questions || []);
-  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q) };
+  return { merge: MERGE_ASKED.test(q), pr: /#\d{3,}/.test(q), arm: false };
 }
 
 export const claudeCode = {
@@ -154,19 +159,22 @@ export const claudeCode = {
    *          stop-merges.mjs or `gh pr merge`, or called a GitHub merge tool. Its prose does not count:
    *          a command center names PRs all day.
    *   pr     its words or a question named a PR (#N).
+   *   arm    it queued a merge: arm-batch or revert.mjs with --arm, `gh pr merge`, a GitHub merge tool.
    * One pass over the record. PURE.
    */
   activityTimes(rows) {
     const merge = [];
     const pr = [];
+    const arm = [];
     for (const r of rows) {
       if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
       const at = Date.parse(r.timestamp);
       const seen = r.message.content.map(blockActivity);
       if (seen.some((x) => x.merge)) merge.push(at);
       if (seen.some((x) => x.pr)) pr.push(at);
+      if (seen.some((x) => x.arm)) arm.push(at);
     }
-    return { merge, pr };
+    return { merge, pr, arm };
   },
 
   /** Every event id in the record. PURE. */

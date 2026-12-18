@@ -88,6 +88,21 @@ test('a stop word buried in other talk counts only right after merge talk; other
   assert.equal(readings([mergeAsk(3811, 1), typed('the docs look fine', 2), said('Thanks.', 3), typed('fix the hold gate', 4)]).get('t4'), 'reader');
 });
 
+test('a bare stop while a queued merge may still be waiting is a stop, so the command center dequeues it', () => {
+  const arm = (min) => tool('Bash', { command: 'node tools/arm-batch.mjs 3810 --arm --word w' }, min);
+  // Armed, then talk about something else: the stop counts (the gate cannot dequeue; the stop row does).
+  assert.equal(readings([typed('merge #3810', 0), arm(1), typed('rename the toolbar', 2), said('Renamed it.', 3), typed('fix the hold gate', 4)]).get('t4'), 'stop');
+  assert.equal(readings([typed('merge #3810', 0), tool('mcp__github__enable_pr_auto_merge', { pullNumber: 3810 }, 1), typed('rename the toolbar', 2), typed('stop!', 4)]).get('t4'), 'stop');
+  // Past ARMED_HOURS, or after an outright stop of every merge, the arm is no longer live.
+  assert.equal(readings([typed('merge #3810', 0), arm(1), typed('rename the toolbar', 2), typed('fix the hold gate', 1 + 180)]).get('t181'), 'reader');
+  assert.equal(readings([typed('merge #3810', 0), arm(1), typed('stop all merges', 2), typed('rename the toolbar', 3), typed('fix the hold gate', 4)]).get('t4'), 'reader');
+  // A bare stop that counted is itself an outright stop: it clears the arm, so the next one is the reader's.
+  const after = readings([arm(1), typed('the docs look fine', 2), typed('fix the hold gate', 3), typed('looks good', 4), typed('hold on, wait', 5)]);
+  assert.deepEqual([after.get('t3'), after.get('t5')], ['stop', 'reader']);
+  // A plan run without --arm queues nothing.
+  assert.equal(readings([typed('rename the toolbar', 0), tool('Bash', { command: 'node tools/arm-batch.mjs 3810' }, 1), typed('the docs look fine', 2), typed('fix the hold gate', 3)]).get('t3'), 'reader');
+});
+
 test('an opening stop also counts after the owner or the session names a PR or a merge', () => {
   assert.equal(readings([typed('what is #3811 about?', 1), typed('hold on, fix the hold gate', 2)]).get('t2'), 'stop', 'the owner named a PR');
   assert.equal(readings([typed('any news?', 1), said('#3811 is green.', 2), typed('hold on', 3)]).get('t3'), 'stop', 'the session named a PR');

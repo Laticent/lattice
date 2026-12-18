@@ -114,6 +114,10 @@
      are never bare (`bareStop` in tools/cabina/core/words.mjs). It counts as the owner's stop when, just
      before it (since the owner's previous words, typed or an answer):
      - `afk` holds; or
+     - the session queued a merge (arm-batch or revert.mjs with `--arm`, `gh pr merge`, a GitHub merge
+       tool) in the last 3 hours and the owner has not stopped every merge outright since: it may still be
+       in the queue, and only a dequeue takes it out (owner, 2026-12-18, "A: make it code"; 3 hours is
+       the queue's 120-minute check timeout plus the wait in line, `ARMED_HOURS`); or
      - the session asked a merge question or did merge work (arm-batch, revert.mjs, stop-merges.mjs, a
        GitHub merge tool); or
      - the owner's previous words approved a merge (`merge #N`, `ship them`, a "merge #N" pick); or
