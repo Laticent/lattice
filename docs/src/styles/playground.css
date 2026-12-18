@@ -165,7 +165,7 @@
      TWO branches: below the MIDPOINT of `collapsedSize` and `minSize` it snaps a collapsible
      pane to the 28px rail; only above it does it clamp to the minimum. A static
      `min-width: 300px` paints 300 where the app is about to show 28 — measured 292px wrong,
-     held ~1.3s, on the share a divider dragged past its minimum leaves behind.
+     held ~1.3s, on a share saved under the minimum (a narrower window can leave one).
    · The rules have to name the panel ids and the a→editor / b→preview mapping, which
      `PG_SPLIT_PANEL_IDS` and the seed own. Generating them there keeps that in one place;
      restating them here was a silent-drift surface with no gate.

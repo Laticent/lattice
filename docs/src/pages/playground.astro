@@ -292,8 +292,8 @@ const pgData = {
 								// below the MIDPOINT of `collapsedSize` and `minSize` snaps to the 28px rail; only above
 								// that midpoint does it clamp to the minimum. Modeling the clamp alone painted a 320px
 								// preview where the app then handed off to a 28px rail — 292px wrong, held ~1.3 seconds,
-								// on the share the divider leaves behind the moment it is dragged past its minimum (the
-								// collapse button's own tooltip advertises that gesture). The Studio's shell learned
+								// on a share saved under the minimum (before 2026-12-18 a drag could leave one; a
+								// narrower window still can). The Studio's shell learned
 								// this first and wrote it down in `preview-rect.ts`; this missed it.
 								//
 								// So the clamp is scoped to the width band where the library actually clamps. The
