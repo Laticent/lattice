@@ -13,7 +13,7 @@ tags:
   - origin:desk-jank
 line: quickscroll-end
 state: working
-updated: 2026-12-18T06:47:37Z
+updated: 2026-12-18T06:55:59Z
 budget: 0 agent runs (Opus)
 goal: Jump to bottom lands on the last slide top, Source and Compose
 waits_on: none
@@ -26,7 +26,7 @@ synthesized visualViewport resize (ceiling: device iPad) and by no code review. 
 found 6 items. All fixed in 22f4c17: a tall last slide (two-stage end), "long" by content, Compose room observers
 written in rAF, the flight's own element, and the rail test's 3 s timer held open. Failing arms are red for the tall
 and rail tests. The reorder arm stayed green on both, so that test was dropped. Repeat and load runs on the new head
-are in progress. Pre-existing reds filo-live:309 and compose-video-panel:17 are red on main and claimed by the flake desk.
+are in progress. The quality gate flagged a test clone; one `pressDown` helper fixed it (No regression vs baseline). Pre-existing reds filo-live:309 and compose-video-panel:17 are red on main and claimed by the flake desk.
 
 ## Open questions
 None.
