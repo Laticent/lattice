@@ -425,11 +425,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** "Navigation timeout of 30000 ms exceeded" from a page built with `setContent`: every run of
   `test/integration/parity/viz-black-render.test.js` on Chromium 153 (the Reading-view page, the second `setContent`
-  on one page), and `web-ref-beacon` under load (sixty host pages at once).
+  on one page), and `web-ref-beacon` under load (sixty host pages at once). Swallowed by a `.catch`, it shows up as
+  pure time instead: the bench's export tier paid the full 60 s per page on slow runners, and perf-nightly's
+  engine-perf job ran past its 45 min limit (runs 50307881866, 50318146841; the head arm took 28 min, not 8).
 - **Cause:** `networkidle0` is a quiet period, 500 ms with no connection, so it is a duration that load can stretch,
-  and on Chromium 153 a second `setContent` on the same page never reported network idle at all.
+  and on Chromium 153 a second `setContent` on the same page never reported network idle at all. On Chrome 158 even
+  a first `setContent` misses it now and then: 1 page in 6 on an idle 4-core sandbox, every page when pinned to one
+  busy core. `networkidle2` misses it too.
 - **Fix:** a document with only inline content waits for `load`; one that does fetch waits on the thing it fetches
-  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`).
+  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`). A `setContent` page cannot take
+  `page-settle.js`'s ledger, which installs through `evaluateOnNewDocument`; follow `load` with the work the page
+  still owes, as the bench's `loadInlinePage` does (fonts, then the deferred graph draws).
 - **Removable when:** never; `networkidle0` stays a duration.
 
 ## On a worker-controlled Studio page, Playwright's Firefox click hangs past its timeout

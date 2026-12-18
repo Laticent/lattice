@@ -1743,6 +1743,48 @@ async function inlineSpanTier(runs = 1) {
 }
 
 // ── export / rasterize tier (lazy puppeteer) ──────────────────────────────────
+// LOAD AN INLINE BENCH PAGE THE WAY THE REAL EXPORT DOES: `load`, then every font, then the deferred graph draws.
+//
+// The three browser tiers below build their page with `setContent` from inline HTML that fetches nothing, and they
+// used to wait on `networkidle0`. That wait is a quiet period, not a signal, and after `setContent` Chromium does not
+// always report it at all (engineering/gotchas/browser-engine.md, "`setContent(…, { waitUntil: 'networkidle0' })`
+// times out on a document that fetches nothing"). Each miss cost the full 60 s timeout, swallowed by a `.catch`.
+// Measured 2026-12-18: on a 4-core sandbox, 1 cycle in 6 stalled; pinned to one busy core, 8 in 8 did. On the
+// nightly's slower runners every cycle stalled, so one export arm took ~26 min instead of ~8, and perf-nightly's
+// engine-perf job ran past its 45 min limit (runs 50307881866 and 50318146841).
+//
+// The steps after `load` are `lattice.js`'s own, inlined because this file is copied into the nightly's base tree,
+// which may predate a shared helper. `load` covers every resource the page holds, the font pass is the
+// CLI's, and the graph flush draws the charts the runtime defers.
+// With these steps the 145 slides of the three export decks screenshot the same pixels as under `networkidle0`,
+// with one exception: the author-mode fit tabs (`.overflow-tab`, `.fixme-tab`: "Overflows", "Likely fix"). The
+// runtime's 800 ms backstop sweep stamps those later. They are review marks, not slide content.
+//
+// A failed wait is LOGGED, not thrown. The tier's shot count stays the guard, as before; the warning makes sure a
+// stall is never silent again.
+async function loadInlinePage(page, html, label) {
+  try {
+    await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
+    await page.evaluate(async () => {
+      try {
+        await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+        await document.fonts.ready;
+      } catch (_e) {
+        /* fonts API unavailable: go on with whatever loaded */
+      }
+      for (const draw of Object.values(document.__latticeGraphFlush || {})) {
+        try {
+          draw();
+        } catch (_e) {
+          /* that chart keeps its placeholder */
+        }
+      }
+    });
+  } catch (e) {
+    console.error(`${label}: the page wait failed (${e.message}); screenshotting what laid out`);
+  }
+}
+
 async function exportTier() {
   const { default: puppeteer } = await import('puppeteer');
   const { execSync } = await import('node:child_process');
@@ -1764,11 +1806,10 @@ async function exportTier() {
     // One full export cycle = render → load → screenshot every slide (what the
     // Drawing Board's html-to-image PDF/PPTX export does, server-side).
     //
-    // It RETURNS THE SHOT COUNT, and that is the whole guard. `setContent` is deliberately
-    // allowed to fail: `networkidle0` over a deck with a slow font or image can time out on a
-    // page that is nevertheless fully laid out, and killing the tier for that would be a false
-    // alarm. But a cycle that then screenshots NOTHING is not slow, it is absent — and absent
-    // reads as an enormous win. `tools/perf-nightly-compare.mjs` says so in its own words and
+    // It RETURNS THE SHOT COUNT, and that is the whole guard. The page wait is deliberately
+    // allowed to fail (`loadInlinePage` warns and carries on): killing the tier for a page that
+    // is nevertheless laid out would be a false alarm. But a cycle that then screenshots NOTHING
+    // is not slow, it is absent — and absent reads as an enormous win. `tools/perf-nightly-compare.mjs` says so in its own words and
     // compensates downstream with a `-90%` WORKLOAD COLLAPSED heuristic, which can only fire
     // where there is a base arm to compare against; a `--bless` would have ratcheted the broken
     // number straight into the committed record with nothing to catch it. So the failure mode
@@ -1777,7 +1818,7 @@ async function exportTier() {
       const out = api.render(d.src, d.theme);
       const page = await browser.newPage();
       await page.setViewport({ width: 1280, height: 720 });
-      await page.setContent(srcdoc(out.html, out.css), { waitUntil: 'networkidle0', timeout: 60000 }).catch(() => {});
+      await loadInlinePage(page, srcdoc(out.html, out.css), `export · ${d.name}`);
       let shots = 0;
       for (const sec of await page.$$('.lattice > section')) {
         await sec.screenshot({ type: 'png' });
@@ -1915,7 +1956,7 @@ async function sweepTier() {
     const rendered = api.render(d.src, d.theme);
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 900 });
-    await page.setContent(srcdoc(rendered.html, rendered.css), { waitUntil: 'networkidle0', timeout: 60000 }).catch(() => {});
+    await loadInlinePage(page, srcdoc(rendered.html, rendered.css), `sweep · ${d.name}`);
     // The runtime's own boot sweep, fonts, and content transforms have to land
     // first — measuring through them would time the boot, not the sweep.
     await new Promise((r) => setTimeout(r, 3000));
@@ -2071,7 +2112,7 @@ async function printTier() {
     const out = api.render(d.src, d.theme);
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
-    await page.setContent(srcdoc(out.html, out.css), { waitUntil: 'networkidle0', timeout: 60000 }).catch(() => {});
+    await loadInlinePage(page, srcdoc(out.html, out.css), `print · ${d.name}`);
     const images = [];
     for (const sec of await page.$$('.lattice > section')) images.push(await sec.screenshot({ type: 'png' }));
     await page.close();
