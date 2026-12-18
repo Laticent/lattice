@@ -5,7 +5,8 @@
  * Node-ESM / bundler consumer `import '@laticent/lente'`.
  *
  *   docs/src/lib/lente/*.ts  (source, docs-side ESM/TS)
- *     →  docs/src/lib/lente/dist/index.mjs   (bundled ESM, esbuild)
+ *     →  docs/src/lib/lente/dist/index.mjs, apply.mjs   (the two entries, esbuild)
+ *     →  docs/src/lib/lente/dist/chunk-<hash>.mjs     (the code both share, once)
  *     →  docs/src/lib/lente/dist/*.d.ts      (declarations, tsc)
  *
  * WHY: Lente's package.json already declares `main` → ./dist/index.mjs
@@ -38,10 +39,16 @@ const { defineLibraryBuild } = require('./lib/build-workspace-lib.js');
 
 defineLibraryBuild({
   name: 'lente',
-  entries: [{ entry: 'index.ts', out: 'index' }],
+  // Two entries, split: `applyOps` (the planner, the result check, the receipts) loads apart from
+  // the index, so a host that only types never loads it, and the Doc's state (its class, id counter
+  // and WeakMaps) lives once, in a chunk both import (followups.d/4119, retired by this split).
+  entries: [
+    { entry: 'index.ts', out: 'index' },
+    { entry: 'apply.ts', out: 'apply' },
+  ],
+  splitting: true,
   target: 'node18',
   // As this library has always built: the node platform and bundler-mode declarations.
   platform: 'node',
   types: { module: 'esnext', moduleResolution: 'bundler', lib: null },
-  outfile: true,
 }).run();
