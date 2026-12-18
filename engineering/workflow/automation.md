@@ -211,8 +211,8 @@ Each listed branch shows its last commit date, a 12-character SHA, its PR and on
 
 **The never-prune list is read from code**, so it cannot go stale: `main`, every protected branch,
 `gh-readonly-queue/*` (the merge queue), and every branch a workflow or composite action
-pushes or checks out by name (`dist-kits`, `ci-drift-images`, `chore/backlog-sync`, `chore/golden-bless`,
-`ci/preview-e2e-screenshots`, `release/*`). A workflow push whose branch the scan cannot name fails the
+pushes or checks out by name (`chore/backlog-sync`, `chore/golden-bless`, `ci/preview-e2e-screenshots`,
+`release/*`, for example). A workflow push whose branch the scan cannot name fails the
 unit test; a branch computed at run time goes in `DYNAMIC_TARGETS` with what it can be. **No name
 protects a branch** (owner, 2026-12-18: the repo has `main` and PR branches): `keep/*`, `evidence/*` and
 the like get a class like any other. **A long-lived branch must be written by a workflow**, or the sweep

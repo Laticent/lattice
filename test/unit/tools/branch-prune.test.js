@@ -44,7 +44,9 @@ test('the scan resolves every branch a workflow pushes, and misses no push', asy
   const raw = rawPushLines();
   assert.equal(scan.pushes, raw.length, `the scan saw ${scan.pushes} pushes, a plain grep ${raw.length}:\n${raw.join('\n')}`);
   const globs = new Set(scan.globs.map((g) => g.glob));
-  for (const b of ['dist-kits', 'ci-drift-images', 'chore/golden-bless', 'chore/backlog-sync', 'ci/preview-e2e-screenshots', 'release/*']) {
+  // Anti-vacuity on branches that live as long as their workflows. `dist-kits` and `ci-drift-images` are
+  // not listed: #4337 and #4339 stop writing them, and the scan then lets the sweep list them.
+  for (const b of ['chore/golden-bless', 'chore/backlog-sync', 'ci/preview-e2e-screenshots', 'release/*']) {
     assert.ok(globs.has(b), `${b} is written by a workflow and must be never-prune`);
   }
 });
