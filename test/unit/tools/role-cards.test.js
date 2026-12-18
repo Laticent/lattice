@@ -91,7 +91,7 @@ describe('the drift gate', () => {
   test('a cited heading that no longer exists fails, and so does an unstamped or orphaned lock entry', () => {
     const dir = tree();
     edit(dir, 'engineering/workflow/communication.md', (t) => t.replace('### Status', '### State'));
-    edit(dir, 'engineering/roles/rules.lock.json', (t) => t.replace('{', '{\n  "engineering/x.md §Gone": "0",'));
+    edit(dir, 'engineering/roles/rules.lock.json', (t) => t.replace(/^\{/, '{\n  "engineering/x.md §Gone": "0",'));
     const p = cards.roleCardProblems(dir);
     assert.ok(p.some((x) => /rule "engineering\/workflow\/communication\.md §Status" names no heading/.test(x)), p.join('\n'));
     assert.ok(p.some((x) => /"engineering\/x\.md §Gone" is cited by no card/.test(x)), p.join('\n'));
@@ -116,6 +116,8 @@ describe('core and overlay', () => {
     assert.deepEqual(card.do[0].body, ['Core step.', 'Run it.']);
     const md = cards.render(card);
     assert.match(md, /\| w \| Core step\. Run it\. \| `x\.md` §B \|/);
+    const escaped = cards.render(cards.combine('r', { ...core, do: [{ id: 'b', when: 'w', do: 'a \\| b' }] }, overlay).card);
+    assert.ok(escaped.includes('| w | a \\\\\\| b Run it. |'), 'a backslash and a pipe in a cell are both escaped');
   });
 
   test('the overlay may not move a core row or change its trigger', () => {

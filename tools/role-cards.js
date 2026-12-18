@@ -137,7 +137,8 @@ const cite = (c) => {
   return p ? `\`${p.file}\` §${p.heading}` : c;
 };
 const pointers = (r) => [...r.rule.map(cite), ...r.see.map((x) => `see ${x}`)].join('; ');
-const cell = (s) => String(s).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|').trim();
+/** One table cell: one line, a backslash and a `|` escaped so neither breaks the row. */
+const cell = (s) => String(s).replace(/\s*\n\s*/g, ' ').replace(/[\\|]/g, '\\$&').trim();
 
 /** The card's markdown. Pure. */
 function render(card) {
