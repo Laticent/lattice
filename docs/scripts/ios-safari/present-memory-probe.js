@@ -104,7 +104,15 @@ async function latticePresentImport(title, slides) {
 	input.files = dt.files;
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 	const t0 = Date.now();
-	await h.until(() => h.heading(h.preview()) === `${title}.` || /Photo \d+\./.test(h.heading(h.preview())), 150000, `the preview to show "${title}"`);
+	try {
+		await h.until(() => h.heading(h.preview()) === `${title}.` || /Photo \d+\./.test(h.heading(h.preview())), 150000, `the preview to show "${title}"`);
+	} catch (e) {
+		// Say what the page shows instead (reported, never judged): the preview's heading and any notice the Studio raised.
+		const notices = [...document.querySelectorAll('[role="alert"], [role="status"], [role="alertdialog"], [role="dialog"]')]
+			.map((n) => n.textContent.trim().replace(/\s+/g, ' '))
+			.filter(Boolean);
+		throw new Error(`${e.message}; the preview shows "${h.heading(h.preview())}"; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
 	result.slides = slides;

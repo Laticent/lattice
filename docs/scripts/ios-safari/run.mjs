@@ -1061,8 +1061,16 @@ async function runPresentMemoryProbe(id) {
 			out.grewMB = all.grew;
 			out.freedMB = all.freed;
 		} catch (e) {
-			out.error = String(e.message || e).slice(0, 300);
+			out.error = String(e.message || e).slice(0, 500);
+			// What the page waits on when an arm stalls (reported, never judged): pending requests and a screenshot.
+			out.stall = await reloadStallReport(id);
+			if (!mac) {
+				try {
+					execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-stall-${name.replace(/\W+/g, '-')}.png`)], { timeout: 30000, stdio: 'ignore' });
+				} catch {}
+			}
 		}
+		if (out.stall) console.log(`${LABEL}: present arm ${name} stalled: ${JSON.stringify(out.stall)}`);
 		console.log(`${LABEL}: present arm ${name}: ${out.error ? `ERROR ${out.error}` : `slide laid out ${out.box} wide, opened in ${out.openMs} ms, steps ${out.stepsMs.join('/')} ms, ${out.grewMB} MB above ${out.baseMB} MB (Present alone ${out.openGrewMB} MB), photos ${out.schemes}, ${out.alive ? 'no reload' : 'THE PAGE RELOADED'}`}`);
 		return out;
 	};
