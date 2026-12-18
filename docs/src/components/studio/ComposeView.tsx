@@ -3006,6 +3006,84 @@ export type ComposeHandle = {
 /** Meta on the transaction that applies another writer's change in place (`applyInPlace`, caret kept). */
 const OUTSIDE = 'csOutside';
 
+/** What the scoped apply did (`scopedApply`): whether it placed the text, the flash it painted, and the budget e2e's measures. */
+type ScopedApply = { applied: boolean; spec: FlashSpec | null; work: number; did: { scanned: number; removed: number; added: number } | null };
+
+/** Record a User Timing entry, where the browser has User Timing. */
+function measure(record: () => void): void {
+	try {
+		record();
+	} catch {
+		// No User Timing: nothing to record.
+	}
+}
+
+/** Paint what a change changed, in the same transaction: a second, doc-less dispatch re-rendered the whole view again,
+ *  measured at 38-57 ms in WebKit on the 134 KB deck. */
+function flashInto(before: PMNode, tr: Transaction): FlashSpec | null {
+	try {
+		const spec = diffFlash(before, tr.doc);
+		if (spec) tr.setMeta(flashKey, { flash: spec });
+		return spec;
+	} catch (e) {
+		console.error('[compose] change flash', e);
+		return null;
+	}
+}
+
+/** THE CARET GOES WHERE THE CHANGE WAS (a Filo undo, Filo note §3.4). Replacing the slide the caret was in would otherwise
+ *  map it to the slide's edge, and the next keystroke would land there. For one slide replaced by one, the slides' own diff
+ *  says where the change ends. */
+function caretAtChange(before: PMNode, r: { tr: Transaction; first: number; removed: number; added: number }): void {
+	if (r.removed !== 1 || r.added !== 1) return;
+	const end = before.child(r.first).content.findDiffEnd(r.tr.doc.child(r.first).content);
+	if (!end) return;
+	let at = 0;
+	for (let i = 0; i < r.first; i++) at += r.tr.doc.child(i).nodeSize;
+	r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
+}
+
+/**
+ * Mark `r` as another writer's change and place the author's caret in it (#4264): where it was, mapped through the change
+ * (`keptSelection`). A caret in a replaced slide follows THAT slide: the new slide with the same text (a move, a swap), else
+ * the slide the hub follows (`hubSlide`, by identity, as `resyncFrom` reads it), else the same place in the run. Never in a
+ * folded slide's hidden text, the rule a rebuild keeps: the next key would land unseen.
+ */
+function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
+	r.tr.setMeta(OUTSIDE, true);
+	const newKeys: string[] = [];
+	for (let j = 0; j < r.added; j++) newKeys.push(slideKeyOf(r.tr.doc.child(r.first + j)));
+	const taken = new Set<number>();
+	const became = new Map<number, number>();
+	const pick = (i: number): number => {
+		const known = became.get(i);
+		if (known != null) return known;
+		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === slideKeyOf(before.child(i)));
+		if (k >= 0) taken.add(k);
+		else if (hubSlide != null && hubSlide >= r.first && hubSlide < r.first + r.added) k = hubSlide - r.first;
+		else k = Math.min(i - r.first, r.added - 1);
+		became.set(i, k);
+		return k;
+	};
+	const kept = keptSelection(before, r.tr.doc, prevSel, r.first, r.removed, r.added, (p) => r.tr.mapping.map(p), pick);
+	if (kept) r.tr.setSelection(kept);
+	const foldedAt = new Set(restoredSlideOffsets(r.tr.doc, folded));
+	const { $head } = r.tr.selection;
+	if (foldedAt.size && $head.depth >= 1 && foldedAt.has($head.before(1))) r.tr.setSelection(startSelection(r.tr.doc, foldedAt));
+}
+
+/** Where an open marker picker's marker went in `tr`: the same edit when the document did not change or the marker did not
+ *  move, the moved one, or null to close.
+ *  Another writer's change (`OUTSIDE`) and the pill pass after it (`isSilentPass`, which only redraws what is there) move it
+ *  with its marker, while its `[` is still there; any other change is the author's, and closes it. */
+function markerAfter(me: MarkerEdit | null, tr: Transaction, doc: PMNode, prevDoc: PMNode): MarkerEdit | null {
+	if (!me || doc === prevDoc) return me;
+	if (!tr.getMeta(OUTSIDE) && !isSilentPass(tr)) return null;
+	const at = tr.mapping.mapResult(me.pos, 1);
+	if (at.deleted || doc.textBetween(at.pos, Math.min(at.pos + 1, doc.content.size)) !== '[') return null;
+	return at.pos === me.pos ? me : { ...me, pos: at.pos };
+}
+
 /** Whether the caret is in a note's panel inside this editor (its field, or its Remove button). */
 function inNotePanel(view: EditorView): boolean {
 	const el = document.activeElement;
@@ -3917,110 +3995,55 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// caret and selection where they were (`caret: 'keep'`): ProseMirror maps them through the change, so a caret in a slide the
 	// change missed stays exactly put, and one in the slide it changed moves with the text around it (#4264). When the scoped
 	// apply cannot place the text, the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
+	/** The scoped apply itself: one transaction, the flash and the caret in it. `applied` is false when it could not place
+	 *  the text exactly, and the caller then rebuilds. `work` and `did` are the budget e2e's measures. */
+	const scopedApply = (v: EditorView, text: string, history: boolean): ScopedApply => {
+		const out: ScopedApply = { applied: false, spec: null, work: 0, did: null };
+		const base = baselineRef.current;
+		if (!base) return out;
+		// Read before the change: the caret to carry, and the folds to keep by text (`slideKeyOf`; mapping drops a fold
+		// inside a replaced run, as a full rebuild never did).
+		const prevSel = v.state.selection;
+		const folded = collapsedKeys(v.state);
+		const before = v.state.doc;
+		let t = performance.now();
+		const r = historyTransaction(v.state, base, lastEmittedRef.current, text);
+		if (!r) return out;
+		out.did = { scanned: r.scanned, removed: r.removed, added: r.added };
+		out.spec = flashInto(before, r.tr);
+		if (folded.length) r.tr.setMeta(collapseKey, { restore: folded });
+		if (history) caretAtChange(before, r);
+		else placeOutsideCaret(r, before, prevSel, folded, focusAtMountRef.current?.(true)?.slide ?? null);
+		out.work += performance.now() - t;
+		historyCommitRef.current = r.commit;
+		try {
+			v.dispatch(r.tr);
+		} finally {
+			historyCommitRef.current = null;
+		}
+		// Belt and braces: the scoped apply must emit exactly this text; if a deck shape ever defeats it, the full rebuild
+		// shows the right text anyway.
+		t = performance.now();
+		out.applied = !!baselineRef.current && emitDeck(v.state.doc, baselineRef.current) === text;
+		out.work += performance.now() - t;
+		return out;
+	};
+	// APPLY A WHOLE NEW TEXT IN PLACE: only the slides it changed are replaced, in one transaction marked `FILO_HISTORY` (the
+	// Studio already holds the text, so nothing is emitted and no filter refuses it). A Filo undo puts the caret where the change
+	// was (`caret: 'change'`, Filo note §3.4). An outside change, another tab's or an actor's in this one, keeps the author's
+	// caret and selection where they were (`caret: 'keep'`, `placeOutsideCaret`). When the scoped apply cannot place the text,
+	// the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
 	applyInPlaceRef.current = (v: EditorView, text: string, caret: 'change' | 'keep') => {
 		const history = caret === 'change';
 		// A click ProseMirror has not taken in yet is where the author is: read it before the change maps the caret.
 		if (!history) takePendingSelection(v);
-		const prevSel = v.state.selection;
-		// Folds follow their slides by text (`slideKeyOf`), as a full rebuild keeps them: mapping drops a fold inside a replaced run.
-		const folded = collapsedKeys(v.state);
-		const prev = lastEmittedRef.current;
-		const base = baselineRef.current;
-		const before = v.state.doc;
-		let applied = false;
-		let spec: FlashSpec | null = null;
-		// `filo:compose-work` is the history's own work, without ProseMirror's render of the result
-		// (which every edit pays, a keystroke included); the budget e2e reads both measures.
-		let work = 0;
-		// What the apply DID, for the budget e2e: it asserts on this work, and reports the time.
-		let did: { scanned: number; removed: number; added: number } | null = null;
+		let done: ScopedApply | null = null;
 		try {
-			let t = performance.now();
-			const r = base ? historyTransaction(v.state, base, prev, text) : null;
-			if (r) {
-				did = { scanned: r.scanned, removed: r.removed, added: r.added };
-				// The flash rides in the same transaction: a second, doc-less dispatch re-rendered the
-				// whole view again, measured at 38-57 ms in WebKit on the 134 KB deck.
-				try {
-					spec = diffFlash(before, r.tr.doc);
-					if (spec) r.tr.setMeta(flashKey, { flash: spec });
-				} catch (e) {
-					console.error('[compose] change flash', e);
-				}
-				// THE CARET GOES WHERE THE CHANGE WAS (Filo note §3.4). Replacing the slide the caret was in
-				// would otherwise map it to the slide's edge, and the next keystroke would land there. For
-				// one slide replaced by one, the slides' own diff says where the change ends.
-				if (history && r.removed === 1 && r.added === 1) {
-					const oldSlide = before.child(r.first);
-					const newSlide = r.tr.doc.child(r.first);
-					const end = oldSlide.content.findDiffEnd(newSlide.content);
-					if (end) {
-						let at = 0;
-						for (let i = 0; i < r.first; i++) at += r.tr.doc.child(i).nodeSize;
-						r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
-					}
-				}
-				// THE CARET STAYS WHERE THE AUTHOR LEFT IT. Outside the replaced slides the transaction's own mapping keeps it
-				// exactly. Inside one slide replaced by one, map it through the slide's diff, as a relative position would.
-				if (folded.length) r.tr.setMeta(collapseKey, { restore: folded });
-				if (!history) {
-					r.tr.setMeta(OUTSIDE, true);
-					// WHICH new slide a replaced slide became: the same text if it is still there (a move, a swap), else the slide the
-					// hub follows (it follows slides by identity, as `resyncFrom` reads it), else the same place in the run.
-					const hub = focusAtMountRef.current?.(true) ?? null;
-					const newKeys: string[] = [];
-					for (let j = 0; j < r.added; j++) newKeys.push(slideKeyOf(r.tr.doc.child(r.first + j)));
-					const taken = new Set<number>();
-					const became = new Map<number, number>();
-					const pick = (i: number): number => {
-						const known = became.get(i);
-						if (known != null) return known;
-						const key = slideKeyOf(before.child(i));
-						let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === key);
-						if (k >= 0) taken.add(k);
-						else if (hub && hub.slide >= r.first && hub.slide < r.first + r.added) k = hub.slide - r.first;
-						else k = Math.min(i - r.first, r.added - 1);
-						became.set(i, k);
-						return k;
-					};
-					const kept = keptSelection(before, r.tr.doc, prevSel, r.first, r.removed, r.added, (p) => r.tr.mapping.map(p), pick);
-					if (kept) r.tr.setSelection(kept);
-					// Never in a folded slide's hidden text, the rule a rebuild keeps (`resyncFrom`): the next key would land unseen.
-					const foldedAt = new Set(restoredSlideOffsets(r.tr.doc, folded));
-					const { $head } = r.tr.selection;
-					if (foldedAt.size && $head.depth >= 1 && foldedAt.has($head.before(1))) r.tr.setSelection(startSelection(r.tr.doc, foldedAt));
-				}
-				work += performance.now() - t;
-				historyCommitRef.current = r.commit;
-				try {
-					v.dispatch(r.tr);
-				} finally {
-					historyCommitRef.current = null;
-				}
-				// Belt and braces: the scoped apply must emit exactly the undo's text; if a deck shape
-				// ever defeats it, the full rebuild below shows the right text anyway.
-				t = performance.now();
-				applied = !!baselineRef.current && emitDeck(v.state.doc, baselineRef.current) === text;
-				work += performance.now() - t;
-			}
+			done = scopedApply(v, text, history);
 		} catch (e) {
 			console.error(history ? '[compose] history apply' : '[compose] outside apply', e);
 		}
-		if (!applied) {
-			try {
-				// The full rebuild: every slide re-parsed, the whole view re-rendered. The budget e2e
-				// counts this mark and allows none.
-				if (history) performance.mark('filo:compose-resync');
-			} catch {
-				// No User Timing: nothing to record.
-			}
-			try {
-				resyncRef.current?.(v, text);
-			} catch (e) {
-				console.error(history ? '[compose] history resync' : '[compose] resync', e);
-			}
-			return;
-		}
+		if (!done?.applied) return rebuild(v, text, history);
 		lastEmittedRef.current = text;
 		setBlank(isBlankDeck(text));
 		pendingResyncRef.current = null;
@@ -4029,19 +4052,23 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const kernels = kernelsRef.current;
 		const t = performance.now();
 		if (kernels) normalizeDeck(v, kernels, kernels.isLiteralFromSource(text));
-		work += performance.now() - t;
-		try {
-			if (history) performance.measure('filo:compose-work', { start: 0, duration: work, detail: { ...did, deck: text.length } });
-		} catch {
-			// No User Timing: nothing to record.
-		}
-		// The chip that points at an off-screen change reads layout; it waits for the next frame
-		// rather than forcing one inside the undo.
-		const shown = spec;
+		done.work += performance.now() - t;
+		if (history) measure(() => performance.measure('filo:compose-work', { start: 0, duration: done.work, detail: { ...done.did, deck: text.length } }));
+		// The chip that points at an off-screen change reads layout; it waits for the next frame rather than forcing one.
+		const shown = done.spec;
 		if (shown)
 			requestAnimationFrame(() => {
 				if (viewRef.current === v && !v.isDestroyed) setFlashChip(offscreenChip(v, shown));
 			});
+	};
+	/** The full rebuild: every slide re-parsed, the whole view re-rendered. The budget e2e counts its mark and allows none. */
+	const rebuild = (v: EditorView, text: string, history: boolean) => {
+		if (history) measure(() => performance.mark('filo:compose-resync'));
+		try {
+			resyncRef.current?.(v, text);
+		} catch (e) {
+			console.error(history ? '[compose] history resync' : '[compose] resync', e);
+		}
 	};
 	settleHoldRef.current = () => {
 		const v = viewRef.current;
@@ -4127,14 +4154,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					// The marker picker names a position it read on open: a change of the author's closes it. Another writer's
 					// change (`OUTSIDE`) and the pill pass after it move it with its marker, and close it only when the `[` went.
-					const me = markerEditRef.current;
-					if (me && next.doc !== prevDoc) {
-						// The pill pass after an outside change (`isSilentPass`) only redraws what is there: it moves it too.
-						const at = tr.getMeta(OUTSIDE) || isSilentPass(tr) ? tr.mapping.mapResult(me.pos, 1) : null;
-						if (at && !at.deleted && next.doc.textBetween(at.pos, Math.min(at.pos + 1, next.doc.content.size)) === '[') {
-							if (at.pos !== me.pos) setMarkerEdit({ ...me, pos: at.pos });
-						} else setMarkerEdit(null);
-					}
+					const marker = markerAfter(markerEditRef.current, tr, next.doc, prevDoc);
+					if (marker !== markerEditRef.current) setMarkerEdit(marker);
 					// Guard on the APPLIED doc, NOT `tr.docChanged`: a transaction the structural
 					// guard REJECTS (a keystroke inside a locked slide, or a delete spanning a slide
 					// boundary) still reports `tr.docChanged === true` — but `state.apply` returns the
@@ -4380,11 +4401,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// AN IME COMPOSITION holds it until the composition ends (the trio's inversion; filo-live.spec.ts). The author's edits
 		// in the meantime are MERGED onto it (the emit branch, `applyOnto`), never superseding it: a superseded change was lost,
 		// as the whole deck went back without the other writer's words.
-		if (view.composing) {
-			// The text the editor's document says now, read without moving the emit baseline.
+		// Hold `source` back: `base` is the text the editor's document says now, read without moving the emit baseline.
+		const hold = () => {
 			const b = baselineRef.current;
 			if (!holdRef.current) holdRef.current = { base: b ? emitDeck(view.state.doc, { nodes: [...b.nodes], raws: [...b.raws] }) : lastEmittedRef.current };
 			pendingResyncRef.current = source;
+		};
+		if (view.composing) {
+			hold();
 			// ProseMirror's own `compositionend` handler runs first and flushes the composed text in a microtask, so by this
 			// timeout the composed text has been emitted (and merged) and the view is no longer composing.
 			view.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
@@ -4394,12 +4418,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// caret leaves it (`cs-note-left`, 2026-10-21-compose-point-and-click.md). The note's write is merged onto the held change,
 		// as the IME hold does. Only a person at THIS tab can be writing one: a hidden tab, or a window in the background, keeps
 		// its `activeElement` (#4265).
-		if (personAtTab() && inNotePanel(view)) {
-			const b = baselineRef.current;
-			if (!holdRef.current) holdRef.current = { base: b ? emitDeck(view.state.doc, { nodes: [...b.nodes], raws: [...b.raws] }) : lastEmittedRef.current };
-			pendingResyncRef.current = source;
-			return;
-		}
+		if (personAtTab() && inNotePanel(view)) return hold();
 		applyInPlaceRef.current(view, source, 'keep');
 	}, [source]);
 

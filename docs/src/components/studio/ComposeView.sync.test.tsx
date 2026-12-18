@@ -559,12 +559,14 @@ describe('ComposeView: the empty state when an outside change lands', () => {
 // EVERY VIEW IS LIVE (#4264). An outside change (another tab's edit, an actor's in this one) used to wait while the person
 // typed in Compose, until a blur (D2). A hidden tab, or a window in the background, keeps its focused element, so the wait
 // never ended there (the owner's iPhone, #4257). It now lands at once, in place, with the author's caret and selection kept.
+/** The page as a person sees it: whether the tab is on screen, and whether its window has the focus. */
+const at = (state: { visible: boolean; focused: boolean } = { visible: true, focused: true }) => {
+	vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state.visible ? 'visible' : 'hidden');
+	vi.spyOn(document, 'hasFocus').mockReturnValue(state.focused);
+};
+
 describe('ComposeView: an outside change lands at once, caret kept', () => {
 	const BASE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n---\n\n## Two\n\nthe second slide, where the author types';
-	const at = (state: { visible: boolean; focused: boolean }) => {
-		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state.visible ? 'visible' : 'hidden');
-		vi.spyOn(document, 'hasFocus').mockReturnValue(state.focused);
-	};
 	afterEach(() => vi.restoreAllMocks());
 	/** Put the caret (or a selection) on `word` in the slide at `index`, `from` characters into it. */
 	const caretOn = (view: EditorView, word: string, from = 0, length = 0) => {
@@ -574,6 +576,15 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 		});
 		if (pos < 0) throw new Error(`no ${word}`);
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos, pos + length)));
+	};
+	/** A person at the tab, typing in Compose on `BASE`, with the caret `from` characters into `word`. */
+	const typingIn = (word: string, from: number) => {
+		at();
+		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
+		const view = theView();
+		view.dom.focus();
+		caretOn(view, word, from);
+		return { v, view };
 	};
 	const around = (view: EditorView) => {
 		const { from, to } = view.state.selection;
@@ -613,11 +624,7 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 	});
 
 	it('a change earlier in the caret\u2019s own line moves the caret with its words', () => {
-		at({ visible: true, focused: true });
-		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		const view = theView();
-		view.dom.focus();
-		caretOn(view, 'author types', 'author'.length);
+		const { v, view } = typingIn('author types', 'author'.length);
 		expect(around(view).before).toBe('author');
 		v.rerender(<ComposeView source={BASE.replace('the second slide', 'the much improved second slide')} onChange={() => {}} />);
 		expect(view.state.doc.textContent).toContain('much improved');
@@ -625,22 +632,14 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 	});
 
 	it('a change later in the caret\u2019s own line leaves the caret where it is', () => {
-		at({ visible: true, focused: true });
-		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		const view = theView();
-		view.dom.focus();
-		caretOn(view, 'second slide', 'second'.length);
+		const { v, view } = typingIn('second slide', 'second'.length);
 		v.rerender(<ComposeView source={BASE.replace('author types', 'author types and keeps typing')} onChange={() => {}} />);
 		expect(view.state.doc.textContent).toContain('keeps typing');
 		expect(around(view).before).toBe('second');
 	});
 
 	it('a slide added above keeps the caret on its words', () => {
-		at({ visible: true, focused: true });
-		const v = render(<ComposeView source={BASE} onChange={() => {}} />);
-		const view = theView();
-		view.dom.focus();
-		caretOn(view, 'author types', 'author'.length);
+		const { v, view } = typingIn('author types', 'author'.length);
 		v.rerender(<ComposeView source={`## New\n\na slide another tab added\n\n---\n\n${BASE}`} onChange={() => {}} />);
 		expect(view.state.doc.childCount).toBe(3);
 		expect(around(view).before).toBe('author');
@@ -651,23 +650,23 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 // The checker's three on #4264: a change held for a note is never dropped once the note is left; a fold survives another
 // tab moving slides; and the caret follows ITS slide through a move, not the slide that now sits where it was.
 describe('ComposeView: an outside change, held or moved', () => {
-	const at = () => {
-		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
-		vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-	};
 	afterEach(() => vi.restoreAllMocks());
-
-	it('a change held while a note is written lands when the note is left by Escape, and the next key keeps it', async () => {
+	const NOTE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Two\n\nbody two';
+	/** A person writing in slide 1's note when tab B's change to slide 2 arrives. */
+	const writingANote = async () => {
 		at();
-		const NOTE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Two\n\nbody two';
-		const OUT = NOTE.replace('# Two', '# Two from tab B');
 		const onChange = vi.fn();
 		const v = render(<ComposeView source={NOTE} onChange={onChange} />);
 		(v.container.querySelector('.cs-comment') as HTMLElement).click();
 		await Promise.resolve();
 		const field = v.container.querySelector('.cs-comment-field') as HTMLTextAreaElement;
 		field.focus();
-		v.rerender(<ComposeView source={OUT} onChange={onChange} />);
+		v.rerender(<ComposeView source={NOTE.replace('# Two', '# Two from tab B')} onChange={onChange} />);
+		return { field, onChange };
+	};
+
+	it('a change held while a note is written lands when the note is left by Escape, and the next key keeps it', async () => {
+		const { field, onChange } = await writingANote();
 		expect(theView().state.doc.textContent, 'held while the note is written').not.toContain('from tab B');
 		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 		await Promise.resolve();
@@ -679,16 +678,7 @@ describe('ComposeView: an outside change, held or moved', () => {
 	});
 
 	it('a note written while a change is held goes out with that change, not over it', async () => {
-		at();
-		const NOTE = '<!-- @meta{layout=content} -->\n\n# One\n\nbody one\n\n<!-- a plain note. -->\n\n---\n\n<!-- @meta{layout=content} -->\n\n# Two\n\nbody two';
-		const OUT = NOTE.replace('# Two', '# Two from tab B');
-		const onChange = vi.fn();
-		const v = render(<ComposeView source={NOTE} onChange={onChange} />);
-		(v.container.querySelector('.cs-comment') as HTMLElement).click();
-		await Promise.resolve();
-		const field = v.container.querySelector('.cs-comment-field') as HTMLTextAreaElement;
-		field.focus();
-		v.rerender(<ComposeView source={OUT} onChange={onChange} />);
+		const { field, onChange } = await writingANote();
 		fireEvent.change(field, { target: { value: 'a rewritten note.' } });
 		field.blur();
 		await Promise.resolve();
@@ -700,11 +690,14 @@ describe('ComposeView: an outside change, held or moved', () => {
 
 	const THREE = ['## Alpha\n\nalpha body', '## Bravo\n\nwhere the author types', '## Charlie\n\ncharlie body'];
 	const deck = (order: string[]) => order.join('\n\n---\n\n');
-
-	it('a fold stays on its slide when another tab moves it', () => {
+	const mountThree = () => {
 		at();
 		const v = render(<ComposeView source={deck(THREE)} onChange={() => {}} />);
-		const view = theView();
+		return { v, view: theView() };
+	};
+
+	it('a fold stays on its slide when another tab moves it', () => {
+		const { v, view } = mountThree();
 		let charlie = 0;
 		for (let i = 0; i < 2; i++) charlie += view.state.doc.child(i).nodeSize;
 		view.dispatch(view.state.tr.setMeta(collapseKey, { pos: charlie }));
@@ -720,9 +713,7 @@ describe('ComposeView: an outside change, held or moved', () => {
 		['moved to the front', [THREE[1], THREE[0], THREE[2]]],
 	] as const)
 		it(`the caret stays in its own slide when another tab moves that slide (${name})`, () => {
-			at();
-			const v = render(<ComposeView source={deck(THREE)} onChange={() => {}} />);
-			const view = theView();
+			const { v, view } = mountThree();
 			view.dom.focus();
 			let pos = -1;
 			view.state.doc.descendants((n, p) => {
