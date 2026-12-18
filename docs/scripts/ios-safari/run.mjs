@@ -1531,8 +1531,8 @@ async function runPresentKeepaliveProbe(id) {
  * The Fill Stage probe (PROBE=present-fill-stage, #4016): Present's Fill Stage button on an iPad, in real Mobile Safari.
  * The Studio opens Present; a REAL WebDriver click on Stage opens the Stage window (a new tab on iPad); back on the
  * console, a real click on Fill Stage. Then the Stage is read: full screen in one press, or the "Tap or click to fill the
- * screen" hint. On the hint path the probe switches to the Stage and taps it, an element click first and then, if iOS
- * read that as nothing, a WebDriver touch, as the keep-alive probe does. It passes when the Stage ends full screen, the
+ * screen" hint. On the hint path the probe switches to the Stage and taps it, a WebDriver touch first and then, if iOS
+ * read that as nothing, an element click. It passes when the Stage ends full screen, the
  * hint is gone and the console shows Fill Stage pressed. The verdict is present-fill-stage-probe.js `latticeFillChecks`:
  * states reached, never durations (HARD RULE #32). This is the 🚦 card's ceiling for #4016: a simulator, not the
  * owner's iPad, so the card says "iOS Simulator", never "a real iPad" (HARD RULE #23).
@@ -1678,19 +1678,21 @@ async function runPresentFillStageProbe(id) {
 		shot('stage-after-press');
 		const taps = [];
 		if (!r.afterPress.full && r.afterPress.hint) {
+			// A touch first, as a finger taps, and as `press` does: run 49176906522's element click came first, reached the
+			// Stage's tap handler with no activation (iPadOS refused it), and the touch after it landed on a disarmed Stage.
 			let st = r.afterPress;
-			try {
-				await elementClick('document.body');
-				st = await call('latticeFillStageState(5000)');
-				taps.push(st.full ? 'an element click filled it' : 'an element click did not');
-			} catch (e) {
-				taps.push(`an element click failed (${String(e.message).slice(0, 80)})`);
-			}
+			const at = await call('latticeFillStageTapAt()');
+			await touchTap(at.x, at.y);
+			st = await call('latticeFillStageState(5000)');
+			taps.push(st.full ? 'a touch filled it' : 'a touch did not');
 			if (!st.full) {
-				const at = await call('latticeFillStageTapAt()');
-				await touchTap(at.x, at.y);
-				st = await call('latticeFillStageState(5000)');
-				taps.push(st.full ? 'a touch filled it' : 'a touch did not');
+				try {
+					await elementClick('document.body');
+					st = await call('latticeFillStageState(5000)');
+					taps.push(st.full ? 'an element click filled it' : 'an element click did not');
+				} catch (e) {
+					taps.push(`an element click failed (${String(e.message).slice(0, 80)})`);
+				}
 			}
 		}
 		r.taps = taps.join(', then ');

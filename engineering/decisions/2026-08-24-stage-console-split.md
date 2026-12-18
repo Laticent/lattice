@@ -1095,3 +1095,19 @@ An independent review of efa948c found no blocking bug and three small gaps, fix
   request filled the Stage, and a message without `delegate` let it fill too. Firefox refused every variant. The text
   now says "Firefox, and Safari where it refuses". iPad Safari stays UNVERIFIED.
 - **The answer listener now leaves at once** when both `postMessage` forms throw, rather than 1.5 seconds later.
+
+### 15.3 A refused tap keeps the hint armed (2026-12-18)
+
+iOS Simulator run 49176906522 (iPad Pro 13-inch, Safari 26.5) took the hint path as designed: the Stage refused
+the console's request and drew "Tap or click to fill the screen". The probe then tapped the Stage twice, and it never
+filled. The record shows why. The first tap was a WebDriver element click. It reached the Stage's `click` listener,
+which asked for full screen and then **took the hint down**. iPadOS refused that request, because a synthetic click
+carries no activation. The second tap was a real WebDriver touch, and it landed on a Stage with no listener left. It
+selected slide text instead (screenshot `stage-end`).
+
+A presenter can hit the same dead end: one tap that does not count (a scroll, a palm, a tap before the tab is in
+front) used up the only chance. The hint is now taken down only when full screen **starts** (`fsChanged`), not
+on the first tap, so every tap within its 20 seconds asks again. The probe also taps with a touch first, as `press`
+does. Proof: the declined-press cells in `docs/e2e/stage-window.spec.ts` now tap once while still refused and
+require the hint to stay (it goes without the fix), then tap again and fill. iPad Safari stays UNVERIFIED on a real
+device; the iOS Simulator suite is the ceiling here.

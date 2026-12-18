@@ -277,10 +277,14 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	// Stage's attempt on the console's (delegated) click, on every press. The Stage's own tap afterwards is not refused.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
-		const w = window as unknown as { __refuse: boolean };
+		const w = window as unknown as { __refuse: boolean; __refused: number };
 		w.__refuse = true;
+		w.__refused = 0;
 		root.requestFullscreen = function (this: Element, ...a: [FullscreenOptions?]) {
-			if (w.__refuse) return Promise.reject(new TypeError('declined'));
+			if (w.__refuse) {
+				w.__refused++;
+				return Promise.reject(new TypeError('declined'));
+			}
 			return Element.prototype.requestFullscreen.apply(this, a);
 		};
 	});
@@ -304,12 +308,22 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __asks: number }).__asks), { message: 'a second press drew no ask from the Stage' }).toBeGreaterThan(0);
 	await expect(ask).toHaveCount(1);
+	// A tap the browser refuses keeps the hint armed for the next one (iPadOS: a synthetic click carries no activation,
+	// run 49176906522). FALSIFIABLE: a Stage that disarms on the first tap takes the hint down here, and the real tap
+	// below lands on nothing.
+	await stage.bringToFront();
+	const tapStage = () => (touch ? stage.locator('body').tap({ position: { x: 40, y: 40 } }) : stage.locator('body').click({ position: { x: 40, y: 40 } }));
+	await stage.evaluate(() => {
+		(window as unknown as { __refused: number }).__refused = 0; // the presses above were refused too; count only the tap
+	});
+	await tapStage();
+	await expect.poll(() => stage.evaluate(() => (window as unknown as { __refused?: number }).__refused ?? 0), { message: 'the refused tap never reached the request' }).toBeGreaterThan(0);
+	await expect(ask, 'a refused tap took the hint down').toHaveCount(1);
+	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 	await stage.evaluate(() => {
 		(window as unknown as { __refuse: boolean }).__refuse = false;
 	});
-	await stage.bringToFront();
-	if (touch) await stage.locator('body').tap({ position: { x: 40, y: 40 } });
-	else await stage.locator('body').click({ position: { x: 40, y: 40 } });
+	await tapStage();
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
 	// The hint goes the moment full screen starts, and the console shows the state.
 	await expect(ask).toHaveCount(0);
