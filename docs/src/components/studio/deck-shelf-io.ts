@@ -328,16 +328,26 @@ export async function hydrate(): Promise<void> {
 		} catch {
 			// No storage: no Drive either.
 		}
-		// Leaving (S6c): every pending edit becomes an update file now, so the tab that syncs can send it at once, whichever
-		// tab this is. Hidden comes first when a tab closes; pagehide covers a navigation away.
-		const promote = () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {});
-		addEventListener('pagehide', promote);
-		if (typeof document !== 'undefined') {
-			document.addEventListener('visibilitychange', () => {
-				if (document.visibilityState === 'hidden') promote();
-			});
-		}
+		if (typeof document !== 'undefined') promoteOnReturn(document, () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
 	}
+}
+
+/**
+ * Promote this tab's pending edits (they become update files, which Drive sync sends) when the page is SHOWN again, never
+ * as it hides (#4314). A promotion takes the vault's next sequence number, a readwrite transaction on the vault index's
+ * `meta` store. On iOS a page frozen or torn down right after hiding never finished that transaction, and the next Studio
+ * page's vault open, whose first read is of `meta`, waited on it for good (the iPhone present-memory probe, arm 1;
+ * reproduced in Linux WebKit by a second connection holding a readwrite on `meta`). A tab that closes and never comes
+ * back leaves its edits in its pending files, already in the vault, which every tab reads: the tab that syncs adopts
+ * them within a minute (deck-vault `promoteDue`), and with no other tab open the next Studio open does (`me`).
+ * Returns the call that stops listening.
+ */
+export function promoteOnReturn(doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>, promote: () => void): () => void {
+	const onVisibility = () => {
+		if (doc.visibilityState === 'visible') promote();
+	};
+	doc.addEventListener('visibilitychange', onVisibility);
+	return () => doc.removeEventListener('visibilitychange', onVisibility);
 }
 
 /**
