@@ -57,7 +57,11 @@ function explained(code, texts) {
 function plainWordsErrors(card, list) {
   // `growth` and `fence` are read from git by npm run card, not written by the author.
   const { growth, fence, ...authored } = card;
-  const fields = fieldStrings(authored).map(([at, s]) => [at, readable(s)]);
+  // `earlier_calls.calls[].said` quotes the owner's own words verbatim (workflow/decision-card.md §Earlier
+  // calls), so it is not linted: a paraphrase inside quotation marks would put words in the owner's mouth.
+  const fields = fieldStrings(authored)
+    .filter(([at]) => !/\.earlier_calls\.calls\[\d+\]\.said$/.test(at))
+    .map(([at, s]) => [at, readable(s)]);
   const texts = fields.map(([, t]) => t);
   const allowed = new Set([...(list.acronyms || []), ...(list.codes || [])]);
   const listed = new Set(list.words.map((w) => w.term.toLowerCase()));

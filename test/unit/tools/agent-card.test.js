@@ -118,8 +118,9 @@ test('the decision card has no item ids or option letters: plain questions, the 
   const text = lines.join('\n');
   assert.doesNotMatch(text, /\b[DWVQ]\d\b|reply: "|^ {4}[ABC] — /m);
   assert.match(text, /- a YAML source plus a generator\n {6}\(recommended\)/);
-  // A cap, so the card cannot grow back toward the longer lettered shape it replaced.
-  assert.ok(lines.length <= 52, `${lines.length} lines`);
+  // A cap, so the card cannot grow back toward the longer lettered shape it replaced. 60: the example's
+  // earlier calls (owner, 2026-12-18) add 8 lines to the 52 the cap allowed before.
+  assert.ok(lines.length <= 60, `${lines.length} lines`);
 });
 
 test('the continuation card prints the agent count and keeps the standing orders inline', () => {
@@ -914,4 +915,50 @@ test('the explainer (owner, 2026-12-13): a decision may carry background and up 
   delete plain.decisions[0].background;
   delete plain.decisions[0].constraints;
   assert.equal(renderCard(plain).ok, true, 'both stay optional');
+});
+
+test("earlier calls (owner, 2026-12-18, event 2a27495f): a decision quotes the owner's earlier calls, and says when it reverses one", () => {
+  // Locks the owner's rule: a question that skips the search, or hides a reversal, is not a valid card.
+  const missing = load('decision');
+  delete missing.decisions[0].earlier_calls;
+  assert.equal(renderCard(missing).ok, false, 'a decision with no earlier_calls is refused');
+
+  const reversing = load('decision');
+  reversing.decisions[0].earlier_calls.calls[0].reverses = true;
+  const rev = renderCard(reversing);
+  assert.equal(rev.ok, true, rev.errors?.join('\n'));
+  assert.match(rev.lines.join('\n'), /this reverses your call of\s+2026-11-29/);
+
+  const plain = renderCard(load('decision'));
+  assert.equal(plain.ok, true, plain.errors?.join('\n'));
+  assert.match(plain.lines.join('\n'), /you said, 2026-11-29:/);
+  assert.doesNotMatch(plain.lines.join('\n'), /this reverses/, 'no reversal line unless a call is marked');
+
+  const none = load('decision');
+  none.decisions[0].earlier_calls.calls = [];
+  const empty = renderCard(none);
+  assert.equal(empty.ok, true, empty.errors?.join('\n'));
+  assert.match(empty.lines.join('\n'), /your earlier calls: none found;\s+I\s+searched/);
+
+  const noSearch = load('decision');
+  delete noSearch.decisions[0].earlier_calls.searched;
+  assert.equal(renderCard(noSearch).ok, false, 'an earlier_calls with no searched line is refused');
+
+  const badDate = load('decision');
+  badDate.decisions[0].earlier_calls.calls[0].date = '2026-02-30';
+  assert.equal(renderCard(badDate).ok, false, 'a date that does not exist is refused');
+
+  // A default the agent picked can reverse a call too, so CAN WAIT items carry the search as well.
+  const quietDefault = load('decision');
+  delete quietDefault.defaults[0].earlier_calls;
+  assert.equal(renderCard(quietDefault).ok, false, 'a CAN WAIT item with no earlier_calls is refused');
+
+  // The owner's words are quoted verbatim, so the plain-words lint leaves them alone; the rest is still linted.
+  const verbatim = load('decision');
+  verbatim.decisions[0].earlier_calls.calls[0].said = 'D3 A, the CC owns it';
+  const quoted = renderCard(verbatim);
+  assert.equal(quoted.ok, true, quoted.errors?.join('\n'));
+  const shorthand = load('decision');
+  shorthand.decisions[0].why = 'D3 A, the CC owns it';
+  assert.equal(renderCard(shorthand).ok, false, 'shorthand outside a quote is still refused');
 });

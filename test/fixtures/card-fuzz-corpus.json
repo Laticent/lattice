@@ -33,7 +33,7 @@
     },
     {
       "name": "a decision that recommends by letter is refused",
-      "card": { "card": "decision", "subject": "s", "decisions": [{ "question": "q?", "why": "w", "options": [{ "label": "one", "gains": "g", "costs": "c" }, { "label": "two", "gains": "g", "costs": "c" }], "recommend": "A", "because": "b", "default": "d" }] },
+      "card": { "card": "decision", "subject": "s", "decisions": [{ "question": "q?", "why": "w", "earlier_calls": { "searched": "s", "calls": [] }, "options": [{ "label": "one", "gains": "g", "costs": "c" }, { "label": "two", "gains": "g", "costs": "c" }], "recommend": "A", "because": "b", "default": "d" }] },
       "ok": false,
       "error": "\"A\" is not an option label"
     },

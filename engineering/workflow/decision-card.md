@@ -43,6 +43,42 @@ owner (the command center relaying a desk's card included):
 When the owner answers a choice with "I don't understand", ask it again from the
 start, with a new example, rather than rewording it.
 
+### Earlier calls — search before you ask
+
+**Before any question to the owner, find what the owner already decided on that subject** (owner,
+2026-12-18, event `2a27495f-ce15-44a6-acb9-2da4209a0e0e`: "Add the guard"). Why: a question on 12-12
+(`engineering/decisions/2026-12-12-lente-deck-facts.md` §8, question 2) recommended an answer without citing the owner's 11-06 decision on the
+same subject. The owner picked it, the pick quietly reversed the 11-06 call, and #4316 was built on the
+reversal. Nobody saw the conflict, because the question never showed both calls side by side.
+
+This applies to every ask: a ❓ card, a question sent to the command center, the 🗺️ plan gate.
+
+1. **Search.** Grep `engineering/decisions/` and `engineering/owner-profile.md` for the subject's words
+   (and the line's living record or plan issue, where its answers live: `communication.md` §The owner's
+   word, rule 2). Example: `grep -rln -i 'deck facts' engineering/decisions/ engineering/owner-profile.md`.
+2. **Quote each earlier call** in the question, with its date and where it is written.
+3. **Name a reversal plainly.** If the recommendation, or the option the owner is likely to pick,
+   would undo an earlier call, the question says "this reverses your call of <date>". The owner may
+   still reverse it; the point is that they do it knowingly.
+
+`npm run card` enforces it on every NEED YOU and CAN WAIT item (a default you picked can reverse a call
+too): `earlier_calls` is required, with `searched` (what you grepped) and `calls` (each with `date`,
+`said` and `where`). Mark a call the recommendation or default would undo with `reverses: true`, and the
+card prints "this reverses your call of <date>". Found nothing? Leave `calls` empty; the card then says
+what you searched, so a reader can tell an empty search from a skipped one. `said` holds the owner's
+words verbatim, so the plain-words check skips it: never paraphrase inside quotation marks. A QUESTIONS
+item asks for a fact and recommends nothing, so it needs no search. A question sent as plain text,
+outside a card, carries the same lines.
+
+**Lock a rule with a test.** When the owner's answer sets a rule (something that should hold after the
+PR in hand, not a one-off pick), the change that builds it adds a test that fails if the rule is
+reversed. No CI gate checks that such a test exists; this rule is the only check. Name the owner's date
+and event id in the test's name, so a red test points at the call it protects. A later change that
+breaks it then fails CI and has to come back to the owner as "this reverses your call of <date>",
+instead of slipping through as a doc edit. Example: the earlier-calls test in
+`test/unit/tools/agent-card.test.js` locks this section's own rule. A call no code can check (a taste or
+wording call) is written into its decision note with the date, so step 1's search finds it.
+
 ### When to post it
 
 - **Automatically**, whenever a session stops with anything open: parked at the
@@ -83,6 +119,9 @@ A NEED YOU item has, in order:
   discussed the topic for 4 hours or more (owner, 2026-12-13): what they need to know
   first, in up to 4 lines, so the question reads cold. Skip it otherwise.
 - **why**: one line on what is at stake.
+- **earlier calls**: the owner's earlier calls on the subject, each quoted with its date and where it is
+  written, and "this reverses your call of <date>" for one the recommendation would undo; or, when the
+  search found none, what you searched (§Earlier calls).
 - **constraints** (the explainer), up to 3 constraints, each a `must:` line of up to 3 wrapped lines, that any answer has to respect
   ("no new step for the owner"), so each option can be read against them.
 - **two or three options**, one bullet each: the label, what it buys (`gains`) and
@@ -95,8 +134,8 @@ A NEED YOU item has, in order:
 - **default**: what happens if the owner says nothing, and how to undo it.
 - **ref**, optional: the issue, PR or file, for whoever wants to dig.
 
-The other kinds are shorter. CAN WAIT is the question and what you did, with the
-word that changes it (`change`). TO VETO is one line. QUESTIONS is the question and
+The other kinds are shorter. CAN WAIT is the question, the earlier-calls search and what
+you did, with the word that changes it (`change`). TO VETO is one line. QUESTIONS is the question and
 what `yes` and `no` each change. A fourth option on a NEED YOU item means the
 question is too big, so split it into two items.
 
@@ -131,6 +170,11 @@ BOTTOM LINE
 NEED YOU — blocked until answered
   <the question, in plain words?>
     why: <what is at stake>
+    you said, <date>: "<the owner's
+      words>"
+      in <where it is written>
+    this reverses your call of <date>
+      (only when one does)
     - <option> (recommended): <gains>;
       but <costs>
     - <option>: <gains>; but <costs>
