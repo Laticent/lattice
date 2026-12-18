@@ -10,14 +10,16 @@ everything that sends something out, and when.
 |---|---|---|
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
 | Google Drive (not offered yet) | Files Lattice creates there | Google |
-| Cloud AI or voice | The text it works on | The provider you chose |
+| Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
+| Price list for cloud AI | A request with no key and no deck in it | OpenRouter, whichever provider you connected |
 | On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
 | A web picture in a deck | A request for the picture | The site that hosts it |
 | A video in a deck | A request for the player | YouTube, Vimeo, Instagram or TikTok |
-| Crash report or feedback | Only what you post, and the error log only if you attach it | GitHub, under your account |
+| Crash report or feedback | The report, and the error log if you attach it | GitHub, as soon as you click to open the issue |
 | Gift link | Nothing | No one |
+| Lattice Studio Desktop (not released yet) | An update check at each launch | GitHub |
 
-Everything else (writing, rendering, exporting) happens in your browser and sends nothing.
+Everything else (writing, rendering, exporting) happens on your device and sends nothing.
 
 ## Live sessions: who sees your IP address
 
@@ -47,6 +49,8 @@ connect Drive from the Library. Your browser will talk to Google directly.
 - **This browser keeps** your name, a small copy of your profile photo, your Drive account id, your
   email address (only so Google picks the same account next time; never shown or put in a file) and
   when you last signed in. Your Google sign-in is held in memory only and lasts about an hour.
+- **Google's photo server** will get one request for your photo when you connect, without your
+  sign-in. After that, Lattice shows the copy it keeps here.
 - **Your photo stays on this device.** Your name fills in the "Your name" field for Live sessions,
   and you can change it there.
 - **Your name can go into a deck.** It is offered in a deck's **Settings ▸ General ▸ Author** field
@@ -64,8 +68,13 @@ Cloud AI is off until you connect a provider. Your browser then sends each reque
 provider you chose: [OpenRouter](https://openrouter.ai) by default, or OpenAI, Gemini or Anthropic
 if you paste a key from one of them. No Lattice server sits in between.
 
-A request carries your message and the slides it works on. The provider sees that text, your IP
-address and your key, under its own privacy terms. Lattice has no account of its own: "Connect" signs
+A request carries your message and the slides it works on. When the assistant looks at a slide or a
+photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
+and your key, under its own privacy terms.
+
+Once you connect any cloud provider, the Studio fetches OpenRouter's public price list, at most once
+a day, so it can show what a request costs. That request carries no key and no deck, but OpenRouter sees your IP
+address. Lattice has no account of its own: "Connect" signs
 you in to your own OpenRouter account.
 
 ## Your keys
@@ -90,7 +99,9 @@ downloaded. It holds none of your decks and no sign-in address. Clearing this si
 
 ## The error log
 
-The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log, and it travels only in the GitHub issue you post yourself.
+The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log. The report and any attached log travel in the link that opens a
+new GitHub issue, so GitHub receives them when you click, before you choose to post. If you are
+signed in to GitHub, it is your account that posts.
 
 ## Where this comes from
 
@@ -115,5 +126,9 @@ The Studio's error log is off until you turn it on (Settings, Advanced, Error lo
 - The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
 - Every outside site the website's code can call, with the reason for each:
   `ORIGIN_DIRECTIVES` in `docs/scripts/csp.mjs`. Video players: `docs/src/playground/video-overlay.js`.
+- Pictures sent to the AI: `imageTurn` in `docs/src/components/studio/mastro-agent.ts`. The price list:
+  `docs/src/components/studio/ai/mastro-model.js`. The issue link: `docs/src/lib/feedback-issue.ts`.
+- The desktop update check: `docs/src/lib/desktop-update.js` and the `updater` plugin in
+  `desktop/src-tauri/tauri.conf.json`.
   Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
   `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.
