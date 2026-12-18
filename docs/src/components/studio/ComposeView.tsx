@@ -2075,7 +2075,8 @@ function mapThroughDiff(fromSlide: PMNode, toSlide: PMNode, offset: number): num
 function sameLineIn(from: PMNode, to: PMNode, offset: number, near: number): number | null {
 	const $o = from.resolve(offset);
 	const line = $o.parent;
-	if (!line.isTextblock || $o.depth === 0) return null;
+	// An empty line is every empty line: it says nothing about where the caret was.
+	if (!line.isTextblock || $o.depth === 0 || line.content.size === 0) return null;
 	let best: number | null = null;
 	to.descendants((n, pos) => {
 		if (n.isTextblock && n.content.eq(line.content)) {
@@ -3065,9 +3066,9 @@ function caretAtChange(before: PMNode, r: { tr: Transaction; first: number; remo
 	r.tr.setSelection(TextSelection.near(r.tr.doc.resolve(Math.min(at + 1 + end.b, r.tr.doc.content.size)), -1));
 }
 
-/** Where `slide` (once at `at`) is in `doc`: the copy with the same text nearest its old place, else the slide that kept most
- *  of its lines; -1 when none did. */
-function slideByText(slide: PMNode, at: number, doc: PMNode): number {
+/** Where `slide` (once at `at`) is in `doc`: the copy with the same text nearest its old place, else the slide that kept the
+ *  caret's line and most of its others (`mostLinesShared`); -1 when none did. */
+function slideByText(slide: PMNode, at: number, doc: PMNode, caretLine: string): number {
 	const key = slideKeyOf(slide);
 	const keys: string[] = [];
 	doc.forEach((n) => {
@@ -3077,19 +3078,27 @@ function slideByText(slide: PMNode, at: number, doc: PMNode): number {
 	keys.forEach((k, j) => {
 		if (k === key && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
 	});
-	return best >= 0 ? best : mostLinesShared(key, keys, new Set());
+	return best >= 0 ? best : mostLinesShared(key, keys, new Set(), caretLine);
 }
 
-/** The index in `keys` of the slide that shares the most lines with `key` (a slide moved AND rewritten keeps most of its
- *  lines: a heading changed, its body did not), skipping `taken`; -1 when none shares a line. */
-function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>): number {
-	const lines = new Set(key.split('\n').filter((l) => l.trim()));
+/** A slide's own lines, for telling it apart: not blank, and not a directive or comment (`<!-- @meta{…} -->` is on nearly
+ *  every slide, so it says nothing about which slide this is). */
+const ownLines = (key: string): string[] => key.split('\n').filter((l) => l.trim() && !l.trim().startsWith('<!--'));
+
+/** The index in `keys` of the slide a moved AND rewritten slide became (a heading changed, its body did not), skipping
+ *  `taken`: it must still hold the caret's own line (`caretLine`, the text of the caret's textblock) and at least half of the
+ *  slide's other lines, and it is the one that shares the most. -1 when none does: then the hub decides, as it did before. */
+function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>, caretLine: string): number {
+	if (!caretLine.trim()) return -1;
+	const lines = new Set(ownLines(key));
 	let best = -1;
 	let most = 0;
 	keys.forEach((k, j) => {
 		if (taken.has(j)) return;
-		const n = k.split('\n').filter((l) => l.trim() && lines.has(l)).length;
-		if (n > most) {
+		const own = ownLines(k);
+		if (!own.some((l) => l.includes(caretLine))) return;
+		const n = own.filter((l) => lines.has(l)).length;
+		if (n * 2 >= lines.size && n > most) {
 			most = n;
 			best = j;
 		}
@@ -3097,11 +3106,17 @@ function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>
 	return best;
 }
 
+/** The text of the textblock the selection's head (else its anchor) sits in, when that is inside slide `i`; else empty. */
+function caretLineIn(i: number, sel: Selection): string {
+	for (const $p of [sel.$head, sel.$anchor]) if ($p.depth >= 1 && $p.index(0) === i && $p.parent.isTextblock) return $p.parent.textContent;
+	return '';
+}
+
 /**
  * Mark `r` as another writer's change and place the author's caret in it (#4264): where it was, mapped through the change
  * (`keptSelection`). A caret in a replaced slide follows THAT slide: the new slide with the same text (a move, a swap), else
- * the one that kept most of its lines (moved and rewritten), else the slide the hub follows (`hubSlide`), else the same place
- * in the run. Never in a
+ * the one that kept the caret's line and most of its others (moved and rewritten), else the slide the hub follows
+ * (`hubSlide`), else the same place in the run. Never in a
  * folded slide's hidden text, the rule a rebuild keeps: the next key would land unseen.
  */
 function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
@@ -3115,7 +3130,7 @@ function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number;
 		if (known != null) return known;
 		const key = slideKeyOf(before.child(i));
 		let k = newKeys.findIndex((nk, j) => !taken.has(j) && nk === key);
-		if (k < 0) k = mostLinesShared(key, newKeys, taken);
+		if (k < 0) k = mostLinesShared(key, newKeys, taken, caretLineIn(i, prevSel));
 		if (k >= 0) taken.add(k);
 		else if (hubSlide != null && hubSlide >= r.first && hubSlide < r.first + r.added) k = hubSlide - r.first;
 		else k = Math.min(i - r.first, r.added - 1);
@@ -4003,7 +4018,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const hubAt = focusAtMountRef.current?.(true) ?? null;
 		// The caret's own slide by its text first (#4264): the hub follows a slide by identity, and loses it when another
 		// writer moves AND rewrites it; then the slide that kept most of its lines is the one.
-		const byText = oldSlide >= 0 ? slideByText(before.child(oldSlide), oldSlide, doc) : -1;
+		const byText = oldSlide >= 0 ? slideByText(before.child(oldSlide), oldSlide, doc, $from.parent.isTextblock ? $from.parent.textContent : '') : -1;
 		const slide = Math.min(byText >= 0 ? byText : hubAt && hubAt.slide >= 0 ? hubAt.slide : oldSlide, doc.childCount - 1);
 		const sameSlide = byText >= 0 || !(hubAt && hubAt.slide !== oldSlide);
 		const caretLine = sameSlide ? $from.parent.textContent : shownLine(src, hubAt?.line);

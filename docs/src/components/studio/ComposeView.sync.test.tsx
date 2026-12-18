@@ -741,3 +741,45 @@ describe('ComposeView: an outside change, held or moved', () => {
 			expect($head.parent.textContent.slice(0, $head.parentOffset)).toBe('where the author');
 		});
 });
+
+// The checker on #4300, round three: the full rebuild (`resyncFrom`) found a deleted caret slide's "match" by the
+// `<!-- @meta{…} -->` line nearly every slide has, and sent the caret to the top of the deck. Only a slide that kept the
+// caret's own line may win over the hub. A separator respelled (`ODD`) makes the scoped apply give up, so the rebuild runs.
+describe('ComposeView: the full rebuild and the caret\u2019s slide', () => {
+	const S = (t: string, b: string) => `<!-- @meta{layout=content} -->\n\n# ${t}\n\n${b}`;
+	const A = S('Alpha', '- TODO\n- alpha line');
+	const B = S('Bravo', '- bravo line');
+	const C = S('Charlie', '- TODO\n- caret line here');
+	const D = S('Delta', '- delta line');
+	const SEP = '\n\n---\n\n';
+	const ODD = '\n\n---\n\n\n';
+	afterEach(() => vi.restoreAllMocks());
+	const run = (next: string, hub: number) => {
+		at();
+		let hubSlide = -1;
+		const focusAtMount = (peek?: boolean) => (peek && hubSlide >= 0 ? { slide: hubSlide, line: null } : null);
+		const v = render(<ComposeView source={[A, B, C, D].join(SEP)} onChange={() => {}} focusAtMount={focusAtMount} />);
+		const view = theView();
+		view.dom.focus();
+		let pos = -1;
+		view.state.doc.descendants((n, p) => {
+			if (pos < 0 && n.isText && n.text?.includes('caret line here')) pos = p + 'caret'.length;
+		});
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+		hubSlide = hub;
+		v.rerender(<ComposeView source={next} onChange={() => {}} focusAtMount={focusAtMount} />);
+		return view.state.selection.$from;
+	};
+
+	it('a deleted caret slide sends the caret where the hub says, not to a slide that shares a stock line', () => {
+		const $from = run(A + ODD + [B, D].join(SEP), 2);
+		expect($from.index(0), 'the caret went to a slide that only shares "- TODO" and the layout line').toBe(2);
+	});
+
+	it('a rewritten heading keeps the caret on its line in its slide', () => {
+		const $from = run(A + ODD + [B, C.replace('# Charlie', '# Charlie renamed'), D].join(SEP), 2);
+		expect($from.index(0)).toBe(2);
+		expect($from.parent.textContent.slice(0, $from.parentOffset)).toBe('caret');
+	});
+});
+
