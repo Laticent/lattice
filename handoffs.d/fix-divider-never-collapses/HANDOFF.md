@@ -9,7 +9,7 @@ tags: []
 line: split-collapse
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:09:14Z
+updated: 2026-12-18T15:45:03Z
 budget: "5 agent runs (Opus): 2 checkers on #4305, 3 on #4308"
 goal: a pane collapses only when asked
 waits_on: none
@@ -17,12 +17,10 @@ unblocks: none
 ---
 
 ## Where it stands
-#4308 at 874b17e: CI green, every check concluded. A pane is collapsible only while it is collapsed or once asked
-(`canCollapse` in docs/src/components/ui/use-resizable-split.ts, `ResizableSplitPanel` in ui/resizable.tsx). Evidence for
-874b17e: the guard spec 24/24, repeat x10 240/240, load x4 120/120, related specs at 2 workers 203/203. The failing arm
-on main's split files (committed spec) is 23 of 26 red; the Enter case, with the Enter grant removed, is red x3; the
-rail case is red x3 on 9487d73. Windows Firefox (Devices Desk run 50303235980, on 52861e9) passes.
-The checker's regrade of 9487d73 was MEDIUM on the rail freeze, which 874b17e fixes; a regrade of 874b17e is next.
+#4308 at 5f53998. A pane is collapsible only while it is collapsed or once asked. A pane opened under a drag stays
+collapsible until the drag ends: `onLayoutChanged`, a `pointercancel` (the library ignores it), or the next press.
+The checker regraded 874b17e MEDIUM on the cancelled touch rail drag, which 5f53998 fixes (touchCancel case: red on
+874b17e x3, green now; spec 27/27). Next: repeat and load on 5f53998, then the checker's regrade and the card.
 
 ## Open questions
 None.
