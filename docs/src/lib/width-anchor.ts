@@ -3,9 +3,9 @@
  *
  * A narrower pane re-wraps every line above the place you are reading, so the content above it grows, while the
  * scroller keeps its `scrollTop`: what you were reading moves down, often out of view. Browsers' own scroll anchoring
- * (`overflow-anchor`) does not hold it in a contenteditable editor (measured in Compose: a 60-slide deck on slide 41
- * moved 8 → 2316px on a 200px divider drag, Chromium and Gecko). CodeMirror holds its own place; this is the same
- * promise for any other scroller (engineering/jank.md).
+ * (`overflow-anchor`) does not hold it in a contenteditable editor. Measured in Compose: a 60-slide deck on slide 41
+ * moved 8 → 2316px on a 200px divider drag, in Chromium, Gecko and WebKit (Firefox held one narrow-pane case on its
+ * own). CodeMirror holds its own place; this is the same promise for any other scroller (engineering/jank.md).
  *
  * HOW. The anchor is an element and its offset from the scroller's top, taken while the width is steady: on a scroll,
  * on a height change, and when the caller says the place changed (`retake`). When the WIDTH changes, a ResizeObserver
