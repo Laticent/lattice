@@ -1629,11 +1629,14 @@ function renderCard(card, opts = {}) {
     return { ok: false, errors: ['the card must be a YAML mapping'], lines: [], text: '' };
   }
   const errors = schemaErrors(card);
-  for (const s of collectStrings(card)) {
+  // The proof plan is the PR body's, read by npm run card and never printed: the text checks below are
+  // for what the card says (tools/lib/proof-plan.js checks the plan itself).
+  const { proof_plan: _plan, ...printed } = card;
+  for (const s of collectStrings(printed)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
   // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
-  errors.push(...countErrors(collectStrings(card)));
+  errors.push(...countErrors(collectStrings(printed)));
   errors.push(...lookErrors(card));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
