@@ -2,7 +2,7 @@
 // Our copy of Starlight's SidebarSublist (@astrojs/starlight 0.43.2,
 // dist/components/SidebarSublist.astro), used by Sidebar.astro. TWO changes. First, the group caret is an
 // empty <span> painted by CSS (--icon-right-caret in src/styles/chrome-icons.css), not Starlight's
-// <Icon>, which inlined the same 332-byte <svg> into each of the 16 groups on every docs page.
+// <Icon>, which inlined the same 332-byte <svg> into each of the 15 groups on every docs page.
 // Same box (1.25rem), same color (currentColor), same turn when a group opens. Why: the Trust group
 // (#4350) pushed /getting-started/ past its HTML route-budget ceiling, and the owner chose to give the
 // bytes back here rather than raise it (command center event b8bea841, 2026-12-18).
@@ -103,12 +103,14 @@ if (badged) {
 		}
 
 		.caret {
-			/* The size Starlight gave its icon (1.25rem), painted in the text color. */
+			/* The size Starlight gave its icon (1.25rem), painted in the text color. Under forced colors (Windows contrast themes) a browser repaints backgrounds as Canvas, which hid the caret; preserve-parent-color keeps currentColor at the label's forced color, as the inline SVG had. -webkit-mask: Chromium before 120 (our floor is 111) knows only the prefixed form. */
 			display: inline-block;
 			width: 1.25rem;
 			height: 1.25rem;
 			background-color: currentColor;
+			-webkit-mask: var(--icon-right-caret) center / contain no-repeat;
 			mask: var(--icon-right-caret) center / contain no-repeat;
+			forced-color-adjust: preserve-parent-color;
 			transition: transform 0.2s ease-in-out;
 			flex-shrink: 0;
 		}

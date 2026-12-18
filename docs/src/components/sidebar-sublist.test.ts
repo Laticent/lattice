@@ -30,6 +30,10 @@ describe('the docs sidebar list (our copy of Starlight\'s SidebarSublist)', () =
 		expect(ours.slice(ours.indexOf('---', 3))).not.toMatch(/<svg|<Icon\b/);
 		expect(ours).toMatch(/<span class="caret" aria-hidden="true" \/>/);
 		expect(ours).toMatch(/mask: var\(--icon-right-caret\)/);
+		// A background-painted mask vanishes under forced colors unless the caret opts out.
+		expect(ours).toMatch(/\.caret \{[^}]*forced-color-adjust: preserve-parent-color;/);
+		// Chromium before 120 (the browser floor is 111, NFR-COMPAT-002) reads only the prefixed mask.
+		expect(ours).toMatch(/\.caret \{[^}]*-webkit-mask: var\(--icon-right-caret\)/);
 		expect(icons).toMatch(/--icon-right-caret: url\("data:image\/svg\+xml,/);
 	});
 
@@ -40,7 +44,7 @@ describe('the docs sidebar list (our copy of Starlight\'s SidebarSublist)', () =
 		const noBadges = (s: string) => s.replace(/\n\t*\{entry\.badge && \([\s\S]*?\n\t*\)\}/g, '');
 		const restored = body(ours)
 			.replace('<span class="caret" aria-hidden="true" />', '<Icon name="right-caret" class="caret" size="1.25rem" />')
-			.replace(/\n\t\t\t\/\* The size Starlight gave[^\n]*\n(\t\t\t(display|width|height|background-color|mask):[^\n]*\n)+/, '\n');
+			.replace(/\n\t\t\t\/\* The size Starlight gave[^\n]*\n(\t\t\t(display|width|height|background-color|-webkit-mask|mask|forced-color-adjust):[^\n]*\n)+/, '\n');
 		expect(restored).toBe(noBadges(body(upstream)));
 	});
 });
