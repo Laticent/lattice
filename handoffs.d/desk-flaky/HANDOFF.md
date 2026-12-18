@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T16:03:46Z
+updated: 2026-12-18T17:52:38Z
 budget: 5 of 5 fix sessions started 12-18 (owner raised the cap by 1)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -46,6 +46,7 @@ Status at 12:25Z: merged #4283 (3c7598d), #4286 (d9e646b) and #4290 (8b3ebca), w
 - 2026-12-18, command-center event 7ff52165-8af3-42f7-b5eb-844814f4b608: #4314 "Yes, one job (Recommended)". One present-memory macOS job on #4314 after #4296 merges.
 - 2026-12-18, command-center event f5b8dfcd-975c-4f44-bbe9-af2b01a8b350: A, one more present-memory job on #4314 at fc26af5 (Library-read stage marks). The command center relayed it to the iOS session.
 - 2026-12-18, command-center event 751e7056-7e8f-49bd-a82a-00c45db57f6c: A, one more present-memory job on #4314 at c63a73f (vault-open await marks). The command center relayed it to the iOS session.
+- 2026-12-18, event 260d038e-c9df-4e9d-9609-81b2288d53e9 (replaces a1e178b4, which predated the changed options): #4314 arm 1 takes A′+4. metaOnce reads first, the device setup warms at boot, nothing promotes while hidden, and Drive's flush on hide waits until return. This weakens #4203's "sent on leave". One proving device job.
 
 ## Open questions
 None of the desk's own.
