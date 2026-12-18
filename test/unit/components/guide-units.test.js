@@ -14,25 +14,13 @@
  * fails when no mark encloses one whole.
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadAll } = require('../../../lib/components');
-const { ownSections } = require('../../helpers/owned-surfaces');
+const { catalogArray, ownSections } = require('../../helpers/owned-surfaces');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
-const CATALOG = path.join(ROOT, 'docs/src/components/studio/guide-handles.generated.ts');
 
-/** The generated `GUIDE_UNITS` rows, parsed out of the TypeScript module the Guide imports. */
-function catalogUnits() {
-	const src = fs.readFileSync(CATALOG, 'utf8');
-	const at = src.indexOf('export const GUIDE_UNITS');
-	const open = src.indexOf('= [', at) + 2;
-	const close = src.indexOf('\n];', open) + 1;
-	assert.ok(at !== -1 && open > 1 && close > open, `${path.relative(ROOT, CATALOG)} is not the shape this test parses`);
-	return JSON.parse(src.slice(open, close + 1));
-}
+const catalogUnits = () => catalogArray('GUIDE_UNITS');
 
 const declaring = loadAll().filter((m) => Array.isArray(m.guideUnits));
 

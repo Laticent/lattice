@@ -1660,6 +1660,45 @@ function isTransparent(value: string): boolean {
 	});
 }
 
+/** A `::before` a component draws in a marker's place: ABOVE the text (a rail disc) or LEFT of it,
+ *  inside the element's own box (a gutter index). Null when the gaps do not agree with its size. */
+function drawnMarkerBox(box: Box, firstLine: Box, pw: number, ph: number): Box | null {
+	const gapTop = firstLine.top - box.top;
+	const gapLeft = firstLine.left - box.left;
+	// A marker ABOVE the text: the gap over the first line is at least the pseudo's height.
+	if (gapTop >= ph * 0.8) {
+		// Centered or leading? MEASURED, not read off `text-align` — the text can be centered by
+		// its own rule, by the flex container's `align-items`, or by an ancestor, and only the
+		// resulting geometry knows which happened.
+		const centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;
+		return { left: centered ? box.left + (box.width - pw) / 2 : box.left, top: box.top, width: pw, height: ph };
+	}
+	// A marker LEFT of the text, inside the element's own box.
+	if (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };
+	return null;
+}
+
+/** What a `::marker` paints: NOTHING when the list has no marker at all, or blanks it
+ *  (`content: ''`, the legal layouts' rule; Chromium serializes the empty string as `""`), the
+ *  ENGINE's own symbol (`normal`), or a THEME's own text (`.sketch` draws an en dash,
+ *  base.sketch.css), which keeps the list-style-type but not the engine's geometry. */
+function markerPaints(cs: CSSStyleDeclaration, content: string | undefined): 'nothing' | 'engine' | 'theme' {
+	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return 'nothing';
+	if (content === 'none' || content === '""' || content === "''") return 'nothing';
+	return !content || content === 'normal' ? 'engine' : 'theme';
+}
+
+/** An outside `disc`/`circle`/`square` the engine draws, centered where it draws it
+ *  (`OUTSIDE_SYMBOL_CENTER_EM`), not flush against the item: the ring around a bullet goes around
+ *  the bullet. `em` is in painted px; the floor is the glyph rule's, so a dot too small to ring is
+ *  no handle. A theme-drawn marker never comes here: the measured center misses a dash by 9 px. */
+function outsideSymbolBox(box: Box, firstLine: Box, em: number, k: number): Box | null {
+	if (em * MARKER_GLYPH_EM.disc < MARKER_MIN * k) return null;
+	const w = Math.min(em * OUTSIDE_SYMBOL_EM, firstLine.height);
+	const cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;
+	return { left: cx - w / 2, top: firstLine.top + (firstLine.height - w) / 2, width: w, height: w };
+}
+
 /**
  * The LIST MARKER's box — the bullet, the number, the rail disc — in the frame's coordinates.
  *
@@ -1693,39 +1732,13 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 	const drawn = !!before && before.content !== 'none' && before.display !== 'none' && num(before?.width) >= MARKER_MIN && num(before?.height) >= MARKER_MIN;
 	const pw = num(before?.width) * k;
 	const ph = num(before?.height) * k;
-	if (drawn) {
-		const gapTop = firstLine.top - box.top;
-		const gapLeft = firstLine.left - box.left;
-		// A marker ABOVE the text: the gap over the first line is at least the pseudo's height.
-		if (gapTop >= ph * 0.8) {
-			// Centered or leading? MEASURED, not read off `text-align` — the text can be centered by
-			// its own rule, by the flex container's `align-items`, or by an ancestor, and only the
-			// resulting geometry knows which happened.
-			const centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;
-			return { left: centered ? box.left + (box.width - pw) / 2 : box.left, top: box.top, width: pw, height: ph };
-		}
-		// A marker LEFT of the text, inside the element's own box.
-		if (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };
-		return null;
-	}
-	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return null;
+	if (drawn) return drawnMarkerBox(box, firstLine, pw, ph);
 	const markerStyle = styleOf(el, '::marker');
-	// A list that blanks its marker (`::marker { content: '' }`, the legal layouts' rule) draws no dot,
-	// whatever its list-style-type says. Chromium serializes the empty string as `""`.
-	const content = markerStyle?.content;
-	if (content === 'none' || content === '""' || content === "''") return null;
+	const paints = markerPaints(cs, markerStyle?.content);
+	if (paints === 'nothing') return null;
 	const em = (num(markerStyle?.fontSize) || num(cs.fontSize) || 16) * k;
-	// AN OUTSIDE SYMBOL, centered where the engine draws it (`OUTSIDE_SYMBOL_CENTER_EM`), not flush
-	// against the item: the ring around a bullet goes around the bullet. Only the engine's OWN symbol
-	// (`content: normal`): a theme that paints its own marker text keeps the type but not the geometry
-	// (`.sketch` draws an en dash, `base.sketch.css`), and the measured center would miss it by 9 px.
-	if (cs.listStylePosition !== 'inside' && cs.listStyleType in MARKER_GLYPH_EM && (!content || content === 'normal')) {
-		const w = Math.min(em * OUTSIDE_SYMBOL_EM, firstLine.height);
-		// The same floor the glyph rule below keeps: a dot too small to ring is no handle.
-		if (em * MARKER_GLYPH_EM.disc < MARKER_MIN * k) return null;
-		const cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;
-		return { left: cx - w / 2, top: firstLine.top + (firstLine.height - w) / 2, width: w, height: w };
-	}
+	// AN OUTSIDE SYMBOL the engine draws itself is centered where it draws it (`outsideSymbolBox`).
+	if (paints === 'engine' && cs.listStylePosition !== 'inside' && cs.listStyleType in MARKER_GLYPH_EM) return outsideSymbolBox(box, firstLine, em, k);
 	const glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);
 	// `inside` draws the marker in the element's own first line; `outside` draws it in the parent
 	// list's left padding, which is the default and the one every Lattice list uses.
@@ -2178,6 +2191,12 @@ export function guideUnitOf(el: Element | null | undefined): Element | null {
 export function unitParts(unit: Element): Element[] {
 	const parts = [...unit.querySelectorAll('[data-guide-part]')].filter((p) => p.closest('[data-guide-unit]') === unit);
 	return parts.length ? parts : [unit];
+}
+
+/** The unit every element sits in, or null: a scene spanning two stats is not one stat. */
+function sharedUnit(els: readonly Element[]): Element | null {
+	const own = guideUnitOf(els[0]);
+	return own && els.every((e) => guideUnitOf(e) === own) ? own : null;
 }
 
 /** The unit's painted extent: the hull of its parts' own line boxes, never a block's full-width box,
@@ -3358,10 +3377,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	// A unit only when every part of the scene sits in the SAME one: a scene spanning two stats is not one stat.
-	const own = guideUnitOf(el);
-	const shared = own && els.every((e) => guideUnitOf(e) === own) ? own : null;
-	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el), shared);
+	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el), sharedUnit(els));
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);

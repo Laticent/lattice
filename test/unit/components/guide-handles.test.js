@@ -47,28 +47,11 @@ const path = require('node:path');
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadAll } = require('../../../lib/components');
-const { ownSections } = require('../../helpers/owned-surfaces');
+const { catalogArray, ownSections } = require('../../helpers/owned-surfaces');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CATALOG = path.join(ROOT, 'docs/src/components/studio/guide-handles.generated.ts');
 
-/** The generated catalog's rows, read out of the TypeScript module the Guide imports.
- *
- *  Parsed rather than required: the catalog is a `.ts` file because its only consumer is a
- *  TypeScript module, and emitting a second CJS copy just so this test could `require()` one
- *  would put two generated artifacts where one contract belongs. The generator writes the
- *  array with `JSON.stringify`, so the slice between the first `[` and the final `]` is JSON. */
-function catalogRows() {
-	const src = fs.readFileSync(CATALOG, 'utf8');
-	// Anchored on the ASSIGNMENT, not on the name: the type annotation beside it carries its own
-	// `[]`, and anchoring on the name found that one and parsed an empty array as the catalog.
-	const at = src.indexOf('GUIDE_HANDLES');
-	const open = src.indexOf('= [', at) + 2;
-	// The array ends at its own `];`: the gesture catalog (`GUIDE_ARCHETYPES`, `GUIDE_GESTURES`) follows it in the same file.
-	const close = src.indexOf('\n];', open) + 1;
-	assert.ok(at !== -1 && open > 1 && close > open, `${path.relative(ROOT, CATALOG)} is not the shape this test parses`);
-	return JSON.parse(src.slice(open, close + 1));
-}
+const catalogRows = () => catalogArray('GUIDE_HANDLES');
 
 /** Block-level children that end a box's own leading text — `headerRange`'s own list, and the
  *  reason a span-composite part has no header to find. Kept in step with present-guide.ts by

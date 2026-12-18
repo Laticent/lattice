@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { median } from './lib/median.mjs';
 
 // LATTICE_CSS_TRIM=on: the spike measures the export a viewer gets, so it keeps the shipped, trimmed sheet; an
 // inherited `off` would add the whole sheet's rules to every layout it times.
@@ -42,10 +43,6 @@ const DECKS = [
 	{ name: 'system design foundations (large)', file: 'examples/system-design-foundations.md' },
 ];
 
-const median = (xs) => {
-	const s = [...xs].sort((a, b) => a - b);
-	return s.length ? s[Math.floor(s.length / 2)] : null;
-};
 
 function render(deck) {
 	const base = path.join(OUT, path.basename(deck.file, '.md'));

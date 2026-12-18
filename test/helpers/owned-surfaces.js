@@ -50,4 +50,23 @@ function ownSections(m) {
 	return out;
 }
 
-module.exports = { asPortrait, ownedSurfaces, ownSections };
+const CATALOG = path.join(__dirname, '..', '..', 'docs/src/components/studio/guide-handles.generated.ts');
+
+/** One array of the Guide's generated catalog (\`GUIDE_HANDLES\`, \`GUIDE_UNITS\`), read out of the
+ *  TypeScript module the Guide imports.
+ *
+ *  Parsed rather than required: the catalog is a \`.ts\` file because its only consumer is a
+ *  TypeScript module, and emitting a second CJS copy just so a test could \`require()\` one would
+ *  put two generated artifacts where one contract belongs. The generator writes each array with
+ *  \`JSON.stringify\`, so the slice from its \`= [\` to its own \`];\` is JSON. Anchored on the
+ *  ASSIGNMENT, not the name: the type annotation beside it carries its own \`[]\`. */
+function catalogArray(name) {
+	const src = fs.readFileSync(CATALOG, 'utf8');
+	const at = src.indexOf(`export const ${name}`);
+	const open = src.indexOf('= [', at) + 2;
+	const close = src.indexOf('\n];', open) + 1;
+	if (at === -1 || open < 2 || close <= open) throw new Error(`${path.relative(process.cwd(), CATALOG)}: no \`${name}\` array in the shape this helper parses`);
+	return JSON.parse(src.slice(open, close + 1));
+}
+
+module.exports = { asPortrait, catalogArray, ownedSurfaces, ownSections };
