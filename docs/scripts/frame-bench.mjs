@@ -165,16 +165,29 @@ async function oneRun(browser, base, opts) {
 		await page.keyboard.type('x', { delay: 20 });
 		await settle();
 	}
-	// RESTYLE renders: the toolbar's mode button. A theme or mode change keeps the frame box, so the
-	// preview swaps its theme <style> in place. (This step used to flip `data-mode` on the page's
-	// <html>, which the preview never reads, so the heavy regimes were never measured: #1939.)
-	// A missing button (another --url, a renamed hook) skips the step rather than failing the run,
-	// so the check reports the regime as missing and the patch numbers still land.
-	const modeButton = await page.$('[data-demo="mode"]');
-	for (let i = 0; modeButton && i < 3; i++) {
-		await modeButton.click();
-		await settle();
-	}
+	// RESTYLE renders: light / dark through the ☰ menu (the header mode button moved into it on
+	// 2026-12-12). A theme or mode change keeps the frame box, so the preview swaps its theme <style> in
+	// place. (This step used to flip `data-mode` on the page's <html>, which the preview never reads, so
+	// the heavy regimes were never measured: #1939.) A missing menu (another --url, a renamed hook) skips
+	// the step rather than failing the run, so the check reports the regime as missing and the patch
+	// numbers still land.
+	const byText = async (sel, text) => {
+		for (const el of await page.$$(sel)) if ((await el.evaluate((n) => n.textContent?.trim() ?? '')) === text) return el;
+		return null;
+	};
+	const flipMode = async () => {
+		const menu = await page.$('[data-demo="menu"]');
+		if (!menu) return false;
+		await menu.click();
+		const sub = await byText('[role="menuitem"]', 'Light / dark');
+		if (!sub) return false;
+		await sub.click();
+		const pick = await page.waitForSelector('[role="menuitemradio"][aria-checked="false"]', { timeout: 3000 }).catch(() => null);
+		if (!pick) return false;
+		await pick.click();
+		return true;
+	};
+	for (let i = 0; i < 3 && (await flipMode()); i++) await settle();
 	// WRITE renders: a Mermaid fence typed in as one input, then undone, twice. The diagram flag is
 	// part of what the resident frame cannot change in place, so each edit rewrites the whole srcdoc.
 	await page.evaluate(() => document.querySelector('.cm-content')?.focus());

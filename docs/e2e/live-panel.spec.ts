@@ -19,7 +19,7 @@ test.afterAll(async () => {
 });
 const open = (page: import('@playwright/test').Page, query = '') => openPage(page, harness.baseURL, query);
 
-test('@crosswidth @webkit-phone your own row carries the call: join, mute, leave', async ({ page }) => {
+test('@crosswidth @webkit-phone your own row carries the call: join, mute, leave @journey-12', async ({ page }) => {
 	await open(page);
 	// Not on the call yet: Join audio AND the Your audio popover are both on your row (nothing waits for a state).
 	await expect(page.getByRole('button', { name: 'Your audio', exact: true })).toBeVisible();

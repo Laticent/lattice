@@ -342,16 +342,21 @@ function drawsIcons(raw) {
 	return false;
 }
 
+/** The text an export picks its Lattice Symbols slices from, the CLI's own (lib/fonts/symbol-faces.js `exportSymbolText`). */
+export const exportSymbolText = symbolCore.exportSymbolText;
+
 /**
  * The CLI's font block, plus (when `text` is given) the Lattice Symbols and Noto Color Emoji slices that text needs, under the
  * `font-embedding:` policy (lib/core/font-policy.js): `system` leaves that class out, `full` ships every emoji slice.
  * @param {string} [text]  everything the export will show
  * @param {string|{text?: string, emoji?: string}} [fonts]  the deck's `font-embedding:` words
+ * @param {{ symbolText?: string }} [opts]  `symbolText`: the text the symbol slices are picked from, when it is not `text`
+ *   (the Webpage export passes `exportSymbolText`, so it picks what the CLI picks)
  */
-export async function buildFontEmbedCss(text = '', fonts) {
+export async function buildFontEmbedCss(text = '', fonts, { symbolText = text } = {}) {
 	const policy = fontPolicyCore.resolveFontPolicy(fonts);
 	const textBase = policy.text === 'system' ? '' : await buildTextFontCss();
-	const wantSymbols = new Set(policy.text === 'full' ? symbolCore.SYMBOL_SLICES.map((s) => s.file) : symbolCore.symbolSlicesFor(text));
+	const wantSymbols = new Set(policy.text === 'full' ? symbolCore.SYMBOL_SLICES.map((s) => s.file) : symbolCore.symbolSlicesFor(symbolText));
 	const symbols = policy.text === 'system' ? [] : await Promise.all(symbolCore.SYMBOL_SLICES.filter((s) => wantSymbols.has(s.file)).map(symbolSliceRule));
 	const base = textBase + symbols.join('');
 	if (policy.emoji === 'system') return base;

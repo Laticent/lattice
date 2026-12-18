@@ -426,6 +426,10 @@ test('a LONG re-hosted diagram carries its floor and takes focus; a square one, 
 			<div class="masthead-lede"><h2>Down</h2></div>
 			<svg id="m4" aria-roledescription="flowchart-v2" viewBox="0 0 113 976"><g><text>D</text></g></svg>
 		</div></section>`,
+		`<section data-lattice-slide class="content" data-class="content"><div class="cell-stage">
+			<div class="masthead-lede"><h2>Plan</h2></div>
+			<svg id="m5" aria-roledescription="gantt" viewBox="0 0 1152 300" style="--mmd-labels-w: 64.358; --mmd-labels-h: 16.76;"><g><text>E</text></g></svg>
+		</div></section>`,
 	);
 	const { articleHtml } = project(secs);
 	assert.match(
@@ -447,6 +451,9 @@ test('a LONG re-hosted diagram carries its floor and takes focus; a square one, 
 		/<figure class="lp-figure lp-diagram" style="--lp-fig-w:113px;--lp-fig-min-w:96.9px;--lp-fig-ratio:0.1158"><svg id="m4/,
 		'a tall diagram is floored but not focusable',
 	);
+	// Stamped: the floor is 12 px a label, exact. A slide-wide gantt laid out at 17.9 px is 64.358 labels wide, so its
+	// floor is 772.3 px and it fits an 820 px tablet's column; the 12/14 ratio floored it at 987.4 px and it scrolled.
+	assert.match(articleHtml, /--lp-fig-min-w:772\.3px;--lp-fig-ratio:3\.84"><svg id="m5/, 'a stamped diagram floors at 12 px a label');
 	assert.match(articleHtml, /<figure class="lp-figure"><svg id="m2/, 'a zero-width viewBox gets no floor, not a NaN');
 	assert.doesNotMatch(articleHtml, /NaN/);
 	// A chart is token-driven and fills its band — it never carries aria-roledescription,
@@ -2283,4 +2290,17 @@ test('only the image plugin\'s own panel is re-hosted: an author\'s raw panel, h
 	const { articleHtml } = project(await renderedSections('<!-- @meta{layout=image} -->\n\n## Pic\n\nLead.\n\n![bg](https://example.com/a.png)\n'));
 	assert.equal(articleHtml.split('<img').length - 1, 1, 'one picture');
 	assert.match(articleHtml, /<img src="https:\/\/example\.com\/a\.png" alt="bg"/);
+});
+
+test("a slide that draws no heading is headed by its title from the record (the section's aria-label)", () => {
+	// design/editorial.md §One title per slide: a quote draws no title; the engine writes its record's `title=` as the
+	// section's aria-label, and the article heads the slide with it, so the slide has a TOC entry and a name.
+	const secs = sections(
+		`<section data-lattice-slide class="quote form" aria-label="Customer voice"><div class="cell-stage">
+			<blockquote><p>The signal was always there.</p></blockquote><p>— Head of Product</p>
+		</div></section>`,
+		'<section data-lattice-slide class="content form" aria-label="Not this"><div class="cell-stage"><div class="masthead-lede"><h2>Drawn heading</h2></div><p>Body.</p></div></section>',
+	);
+	const { toc } = project(secs);
+	assert.deepEqual(toc.map((t) => t.text), ['Customer voice', 'Drawn heading'], 'the drawn heading still wins where there is one');
 });

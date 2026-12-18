@@ -45,8 +45,7 @@ export const TOURS: TourMeta[] = [
 	{ id: 'first-look', label: 'First look', description: 'The sixty-second version: watch a deck build itself.', dir: 'tour-first-look', posture: 'craft', buildsDeck: true },
 ];
 
-/** The tour the standing entry points (welcome banner, ⋯ menu, ⌘K) launch. */
-export const DEFAULT_TOUR = 'welcome';
+export { DEFAULT_TOUR } from './default';
 
 /** Tours that speak. Starting one builds the narrator inside the click and plays the recorded voice. */
 export const SPOKEN_TOURS: readonly string[] = TOURS.map((t) => t.id);

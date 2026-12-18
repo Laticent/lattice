@@ -1,0 +1,121 @@
+$ claude --version
+2.1.340 (Claude Code)
+
+$ claude plugin validate dist/command-center-kit
+Validating plugin manifest: /home/user/lattice/dist/command-center-kit/.claude-plugin/plugin.json
+
+‼ Found 1 warning:
+
+  > version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+
+Provides:
+
+  > skills: command-center:agent-index
+  > skills: command-center:bootstrap
+  > skills: command-center:branch-and-pr
+  > skills: command-center:command-center
+  > skills: command-center:context-budget
+  > skills: command-center:decision-card
+  > skills: command-center:decision-notes
+  > skills: command-center:fleet
+  > skills: command-center:gates
+  > skills: command-center:gotchas
+  > skills: command-center:handoff
+  > skills: command-center:learn-the-human
+  > skills: command-center:operating-mode
+  > skills: command-center:pre-merge-card
+  > skills: command-center:relay
+  > skills: command-center:retro
+  > skills: command-center:rule-registry
+  > skills: command-center:security-review
+  > skills: command-center:shortcuts
+  > skills: command-center:spec-first
+  > skills: command-center:test-discipline
+  > skills: command-center:verification-ladder
+  > skills: command-center:verify-claims
+  > agents: command-center:blast-radius
+  > agents: command-center:checker
+  > agents: command-center:ci-triage
+  > agents: command-center:contradictions
+  > agents: command-center:docs-auditor
+  > agents: command-center:fact-checker
+  > agents: command-center:intent-checker
+  > agents: command-center:inventory
+  > agents: command-center:inversion
+  > agents: command-center:prose-checker
+  > agents: command-center:red-team
+  > agents: command-center:scout
+  > agents: command-center:seam-census
+  > agents: command-center:security-reviewer
+  > agents: command-center:test-quality-checker
+
+Hosts not read for: skills (23)
+
+Plugin directory checks for /home/user/lattice/dist/command-center-kit. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+‼ Found 1 plugin directory warning:
+
+  > .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+√ Validation passed with warnings
+
+$ claude plugin validate dist/kit-repos/skills
+Validating marketplace manifest: /home/user/lattice/dist/kit-repos/skills/.claude-plugin/marketplace.json
+
+‼ Found 2 warnings:
+
+  > plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  > plugins[1] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+
+√ Validation passed with warnings
+
+$ claude plugin marketplace add ./dist/kit-repos/skills
+Adding marketplace…√ Successfully added marketplace: laticent (declared in user settings)
+
+$ claude plugin install command-center@laticent
+Installing plugin "command-center@laticent"...√ Successfully installed plugin: command-center@laticent (scope: user)
+
+$ claude plugin list
+Installed plugins:
+
+  > command-center@laticent
+    Version: unknown
+    Read from: /home/user/lattice/dist/kit-repos/skills/plugins/command-center
+    Scope: user
+    Status: √ enabled
+
+Built-in plugins:
+
+  > cc-plugin-agents-md@builtin
+    Status: √ enabled
+
+  > cc-plugin-plugin-authoring@builtin
+    Status: √ enabled
+
+  > cc-plugin-privacy@builtin
+    Status: √ enabled
+
+  > cc-plugin-telemetry@builtin
+    Status: √ enabled
+
+
+$ cd <a fresh repo: one commit on main, no remote>
+$ claude -p "Load the command-center plugin's handoff skill. Run the done-check script it names on this repository (the current directory) with --no-fetch, and report the exact command you ran and its exit code. Nothing else." --allowedTools "Bash,Skill,Read" --model haiku
+Command run:
+
+```
+node /home/user/lattice/dist/kit-repos/skills/plugins/command-center/scripts/done-check.mjs --no-fetch
+```
+
+Exit code: **1**
+
+Output:
+```
+done-check: NOT clean
+  - branch main has 1 commit(s) on no remote
+```

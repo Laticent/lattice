@@ -186,6 +186,6 @@ the cheapest possible tell, and it is worth keeping the habit of checking the to
 
 ## 7. How to re-derive any of this
 
-`engineering/development.md` §Context cost carries the method, the per-command table and
+`engineering/development/context-cost.md` §Context cost carries the method, the per-command table and
 the one-liner that counts o200k tokens. The figures move with the tree; quote a commit when
 you publish one.

@@ -5,7 +5,7 @@ import { keymap } from 'prosemirror-keymap';
 import { Mark, type MarkType, type Node as PMNode, type ResolvedPos, Slice } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { search } from 'prosemirror-search';
-import { type Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, TextSelection } from 'prosemirror-state';
+import { type Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { goToNextCell, isInTable, tableEditing } from 'prosemirror-tables';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import * as React from 'react';
@@ -18,11 +18,12 @@ import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
+import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
-import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, type PluginKindEntry, repaintObjects, setPluginKindProvider } from '@/lib/compose/inline-objects';
+import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
 import { insertLineBreak } from '@/lib/compose/line-break-command';
 import { linkAt, linkBlocker, selectedLink, startLink } from '@/lib/compose/link-commands';
 import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
@@ -46,17 +47,20 @@ import { cn } from '@/lib/utils';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import stateMarks from '../../../../lib/core/checks-registry.js';
+import { readMetaField } from '../../../../lib/core/meta-edit.mjs';
 import { CodeControls, FencePicker } from './code-controls';
 import { registerValue } from './deck-preset';
 import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
-import { imageNodeView } from './image-node-view';
+import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
+import type { BeginPanelSession, PanelEditSession } from './panel-session';
 import { mathInlineNodeView, rawBlockNodeView } from './raw-node-view';
 import { blurToDoorbell, undoChord, undoOwner } from './studio-filo';
 import { TableControls } from './table-controls';
+import { loadTitleWriter } from './title-writer';
 import { tourChromeOverlap } from './tour-chrome';
 import { useRailLayout, useVisualViewport } from './use-visual-viewport';
 
@@ -89,15 +93,16 @@ function trimGradient(source: string): string {
 // The Compose editing MODE, on ProseMirror (Option B, one true document), dressed
 // in the Quiet Page: a serif writing surface whose only chrome is a QUIET GRAMMAR
 // GUTTER on the left — Lattice's registers (H1/H2/Eyebrow/Insight/Note), faint at
-// rest, LIT for the block the caret is in, click-to-apply. The empty margin becomes
+// rest, LIT for the block the caret is in, click-to-apply. H1 and H2 are the slide's title (design/editorial.md
+// §One title per slide, one heading per pane). The empty margin becomes
 // the toolbar; restraint stays. One document → selection/copy/undo span slides.
 
 // `fold` is the order the styles move into the More menu when the pane is too narrow for all six: the least used first,
 // counted over the 445 example decks (4,263 slides, 2026-12-07): H2 3148, eyebrow 1798, subtitle 575, H1 574, key
 // insight 178, below-note 64. The CSS (`cs-fmt-fold-N`) hides fold 1 first; see the pill's container queries.
 const REGISTERS: { key: Reg; glyph: string; label: string; mono?: boolean; fold: number }[] = [
-	{ key: 'h1', glyph: 'H1', label: 'Heading', mono: true, fold: 3 },
-	{ key: 'h2', glyph: 'H2', label: 'Section', mono: true, fold: 6 },
+	{ key: 'h1', glyph: 'H1', label: 'Big title', mono: true, fold: 3 },
+	{ key: 'h2', glyph: 'H2', label: 'Title', mono: true, fold: 6 },
 	{ key: 'eyebrow', glyph: '·e·', label: 'Eyebrow', mono: true, fold: 5 },
 	{ key: 'subtitle', glyph: '·s·', label: 'Subtitle', mono: true, fold: 4 },
 	{ key: 'insight', glyph: '❦', label: 'Key insight', fold: 2 },
@@ -639,7 +644,10 @@ function paneBar(view: EditorView, getPos: () => number | undefined, info: { dir
 	const verb = document.createElement('span');
 	verb.className = 'cs-pane-verb';
 	verb.textContent = 'Change';
-	change.append(name, verb);
+	// A space between the two words. Without it the button's text reads "barChange", which no accessible name can
+	// contain, so a speech user who says what they see is not understood (axe `label-content-name-mismatch`, WCAG 2.5.3).
+	// The flex gap draws the space; the text node is for the accessibility tree and is not rendered in a flex box.
+	change.append(name, ' ', verb);
 	change.addEventListener('mousedown', (e) => e.preventDefault());
 	change.addEventListener('click', (e) => {
 		e.preventDefault();
@@ -650,7 +658,7 @@ function paneBar(view: EditorView, getPos: () => number | undefined, info: { dir
 		const add = document.createElement('button');
 		add.type = 'button';
 		add.className = 'cs-pane-add-title';
-		add.textContent = 'Add title';
+		add.textContent = 'Add heading';
 		add.addEventListener('mousedown', (e) => e.preventDefault());
 		add.addEventListener('click', (e) => {
 			e.preventDefault();
@@ -692,7 +700,7 @@ function panePlugin(getOpen: () => ((getPos: () => number | undefined, paneIndex
 						if (pane.marker !== null) decos.push(Decoration.node(at(pane.marker), at(pane.marker) + slide.child(pane.marker).nodeSize, { class: 'cs-pane-marker' }));
 						if (pane.title !== null) {
 							const hidden = pane.mods.includes('no-title');
-							decos.push(Decoration.node(at(pane.title), at(pane.title) + slide.child(pane.title).nodeSize, { class: 'cs-pane-title', 'data-pane-label': hidden ? 'Title · hidden on the slide' : 'Title' }));
+							decos.push(Decoration.node(at(pane.title), at(pane.title) + slide.child(pane.title).nodeSize, { class: 'cs-pane-title', 'data-pane-label': hidden ? 'Heading · hidden on the slide' : 'Heading' }));
 						}
 					}
 				});
@@ -749,6 +757,267 @@ function formatSyncPlugin() {
 	});
 }
 
+// THE LINT CORE, for a slide title's suggestion (the "Title · not shown" field, `titleOf`; lib/authoring/slide-titles.js; the writer is ./title-writer). Loaded on demand, as StudioShell
+// loads ./deck-lint: the core is 256 KB the first slide does not need. Null until it arrives.
+// biome-ignore lint/suspicious/noExplicitAny: the lint core's own CJS shape.
+let titleCore: any = null;
+// biome-ignore lint/suspicious/noExplicitAny: as above.
+let titleCoreLoading: Promise<any> | null = null;
+// The title writer, once the first title written has loaded it (./title-writer).
+let titleWriter: Awaited<ReturnType<typeof loadTitleWriter>> = null;
+const loadTitleCore = () =>
+	(titleCoreLoading ??= import('./deck-lint')
+		.then((m) => m.loadLintCore())
+		.then((c) => {
+			titleCore = c;
+			if (!c) titleCoreLoading = null;
+			return c;
+		})
+		.catch(() => {
+			titleCoreLoading = null;
+			return null;
+		}));
+
+// THE SLIDE'S TITLE WHEN IT IS NOT SHOWN (design/editorial.md §One title per slide, one heading per pane). Every slide has
+// one title. Most draw it: their `##`, edited where it is drawn. A slide that draws none (a quote, a big number, a contact
+// card, a pull quote, any named component) keeps it in its record, `title=`, and Compose shows it in the spot a drawn title would take: a field in
+// the pane heading's own frame (`.cs-pane-title`), dashed because the room never sees it, labeled "Title · not shown". It is
+// edited there, never in a menu (owner, 2026-12-14). A plain `content` slide takes its title as a typed `##` and shows none,
+// so a blank deck's first letter does not move (docs/e2e/compose-empty-deck.spec.ts). A slide with no record title shows the fill rule's suggestion
+// (lib/authoring/slide-titles.js `titleGuess`), marked as one and never written until the author types.
+const slideTitleKey = new PluginKey<DecorationSet>('cs-slide-title');
+/** How long the field waits after the last key before it writes: one write per pause, not one per letter. */
+const TITLE_PAUSE_MS = 500;
+
+// WHICH COMPONENTS DRAW NO TITLE, read from the catalog the Studio fetches (`paneCatalog`): a component draws one when a slot
+// of its manifest is the slide's `h1` or `h2` (columns, image, contact, title, every chart kind). Today that leaves `quote`
+// and `big-number`. Empty until the catalog arrives, so no field shows before then. Module scoped, like `composeHistory`:
+// only one Compose is ever mounted.
+const titleless: { names: ReadonlySet<string> } = { names: new Set() };
+const SLIDE_HEADING_SLOT = /^\s*h[12](?:\s*,\s*h[1-6])*\s*$/;
+/** The components of `catalog` that draw no slide title. */
+export function titlelessComponents(catalog: readonly PaneCatalogRow[]): Set<string> {
+	const out = new Set<string>();
+	for (const c of catalog) {
+		if (!c.name) continue;
+		const slots = Array.isArray(c.slots) ? c.slots : Object.values(c.slots || {});
+		if (!slots.some((slot) => SLIDE_HEADING_SLOT.test(String(slot?.selector ?? '')))) out.add(c.name);
+	}
+	return out;
+}
+// The slide whose title field has focus: its field stays while the author edits, even once the words are cleared.
+const titleEditing: { index: number | null } = { index: null };
+
+/** Whether `slide` draws a title of its own: a heading above its panes (a pane's `###` is that pane's heading). */
+function drawsTitle(slide: PMNode): boolean {
+	const info = slidePanes(slide);
+	const end = info ? Math.min(...info.panes.map((p) => p.marker ?? p.anchor)) : slide.childCount;
+	let found = false;
+	for (let i = 0; i < end && !found; i++) {
+		slide.child(i).descendants((n) => {
+			if (n.type.name === 'heading') found = true;
+			return !found;
+		});
+		if (slide.child(i).type.name === 'heading') found = true;
+	}
+	return found;
+}
+
+/** The index of the slide's own title among its top-level blocks: its first `#` or `##` above its panes, or -1. */
+function ownTitleChild(slide: PMNode): number {
+	const info = slidePanes(slide);
+	const end = info ? Math.min(...info.panes.map((p) => p.marker ?? p.anchor)) : slide.childCount;
+	for (let i = 0; i < end; i++) {
+		const n = slide.child(i);
+		if (n.type.name === 'heading' && Number(n.attrs.level) <= 2) return i;
+	}
+	return -1;
+}
+
+/** Whether `slide` holds anything but empty lines: an empty slide (a blank deck's first) shows no title field. */
+const hasContent = (slide: PMNode) => {
+	let any = false;
+	slide.forEach((n) => {
+		if (!(n.type.name === 'paragraph' && n.content.size === 0)) any = true;
+	});
+	return any;
+};
+
+/** The slide's recorded title (`title=` in its record), '' when it has none. */
+const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
+
+/** The fill rule's suggestion for `slide`, slide number `n`, or null while the lint core loads (it is 256 KB). */
+function suggestedTitle(slide: PMNode, n: number): string | null {
+	if (!titleCore) return null;
+	const layout = slideComponent(slide);
+	// A pane slide's suggestion comes from its own text above the panes, never a pane's (lib/authoring/slide-titles.js).
+	const info = slidePanes(slide);
+	let text = slide;
+	if (info) {
+		const end = Math.min(...info.panes.map((p) => p.marker ?? p.anchor));
+		let size = 0;
+		for (let i = 0; i < end; i++) size += slide.child(i).nodeSize;
+		text = slide.copy(slide.content.cut(0, size));
+	}
+	return titleCore.titleGuess(serializeSlideNode(text), { layout, fallback: titleCore.titleFallback?.(layout, n) ?? null }) || null;
+}
+
+/** Write `title` into slide `index`'s record ('' takes it out), one history step. False when nothing changed. */
+async function writeSlideTitle(view: EditorView, indexOf: number | (() => number), title: string): Promise<boolean> {
+	// The writer (./slide-title-edit.mjs) loads on the first write, then the slide is found and read: a slide moved meanwhile
+	// is still the one written, and nothing stale is written back.
+	const writer = titleWriter ?? (titleWriter = await loadTitleWriter());
+	const index = typeof indexOf === 'function' ? indexOf() : indexOf;
+	if (!writer || view.isDestroyed || index < 0 || index >= view.state.doc.childCount) return false;
+	const node = view.state.doc.child(index);
+	if (layoutBlocker(node)) return false;
+	const directives = writer.retitleDirectives((node.attrs.directives as string[]) || [], title);
+	if (!directives) return false;
+	let pos = 0;
+	for (let i = 0; i < index; i++) pos += view.state.doc.child(i).nodeSize;
+	view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, directives }).setMeta(STEP_LABEL, 'Slide title'));
+	return true;
+}
+
+type TitleField = HTMLElement & { refresh?: () => void };
+
+function slideTitleField(view: EditorView, getPos: () => number | undefined): TitleField {
+	const box: TitleField = document.createElement('div');
+	box.className = 'cs-slide-title';
+	box.contentEditable = 'false';
+	const id = `cs-slide-title-${Math.random().toString(36).slice(2, 9)}`;
+	const label = document.createElement('label');
+	label.className = 'cs-slide-title-label';
+	label.htmlFor = id;
+	label.textContent = 'Title · not shown';
+	const input = document.createElement('input');
+	input.type = 'text';
+	input.id = id;
+	input.className = 'cs-slide-title-input';
+	input.placeholder = "Write the slide's point as a sentence";
+	input.spellcheck = true;
+	input.setAttribute('aria-describedby', `${id}-note`);
+	const tag = document.createElement('span');
+	tag.className = 'cs-slide-title-tag';
+	tag.textContent = 'Suggested';
+	const note = document.createElement('span');
+	note.id = `${id}-note`;
+	note.className = 'sr-only';
+	note.textContent = 'Not on the slide. The outline and a lens read it.';
+	box.append(label, input, tag, note);
+
+	const indexOf = () => {
+		const at = getPos();
+		return at === undefined ? -1 : view.state.doc.resolve(at).index(0);
+	};
+	const slideAt = (i: number) => (i >= 0 && i < view.state.doc.childCount ? view.state.doc.child(i) : null);
+	// What the field shows: the recorded title, else the suggestion (marked, and never written until the author types).
+	let recorded = '';
+	let shown: PMNode | null = null;
+	let shownAt = -1;
+	const show = () => {
+		const i = indexOf();
+		const slide = slideAt(i);
+		if (!slide) return;
+		shown = slide;
+		shownAt = i;
+		recorded = recordedTitle(slide);
+		const guess = recorded ? null : suggestedTitle(slide, i + 1);
+		input.value = recorded || guess || '';
+		box.toggleAttribute('data-guess', !recorded && !!guess);
+		if (!recorded && !guess && !titleCore) void loadTitleCore().then(() => box.isConnected && document.activeElement !== input && show());
+	};
+	// Every transaction asks; only a field whose slide changed, or moved (the last step names its number), reads it again.
+	box.refresh = () => {
+		if (document.activeElement === input) {
+			titleEditing.index = indexOf();
+			return;
+		}
+		const i = indexOf();
+		if (i !== shownAt || slideAt(i) !== shown) show();
+	};
+	let pause: ReturnType<typeof setTimeout> | null = null;
+	let atFocus = '';
+	const write = () => {
+		if (pause) clearTimeout(pause);
+		pause = null;
+		if (box.hasAttribute('data-guess')) return;
+		const words = input.value.replace(/\s+/g, ' ').trim();
+		if (words === recorded) return;
+		recorded = words;
+		void writeSlideTitle(view, indexOf, words);
+	};
+	input.addEventListener('focus', () => {
+		atFocus = recorded;
+		titleEditing.index = indexOf();
+	});
+	input.addEventListener('input', () => {
+		box.removeAttribute('data-guess');
+		if (pause) clearTimeout(pause);
+		pause = setTimeout(write, TITLE_PAUSE_MS);
+	});
+	input.addEventListener('blur', () => {
+		write();
+		titleEditing.index = null;
+		show();
+		// A field kept only for the edit (its words cleared on a slide that draws a title) leaves now.
+		if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(slideTitleKey, 'blur'));
+	});
+	input.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			input.blur();
+		} else if (e.key === 'Escape') {
+			// Escape puts back what the field held when it took focus.
+			e.preventDefault();
+			e.stopPropagation();
+			if (pause) clearTimeout(pause);
+			pause = null;
+			input.value = atFocus;
+			box.removeAttribute('data-guess');
+			write();
+			input.blur();
+		}
+	});
+	show();
+	return box;
+}
+
+function slideTitlePlugin() {
+	return new Plugin({
+		key: slideTitleKey,
+		props: {
+			decorations(state) {
+				const decos: Decoration[] = [];
+				state.doc.forEach((slide, slidePos, index) => {
+					// A drawn title is boxed and labeled "Title", as a pane's `###` is boxed and labeled "Heading": one look for both.
+					const own = ownTitleChild(slide);
+					if (own >= 0) {
+						let pos = slidePos + 1;
+						for (let i = 0; i < own; i++) pos += slide.child(i).nodeSize;
+						decos.push(Decoration.node(pos, pos + slide.child(own).nodeSize, { class: 'cs-slide-heading', 'data-pane-label': 'Title' }));
+					}
+					if (slide.attrs.locked || layoutBlocker(slide) || drawsTitle(slide) || !hasContent(slide)) return;
+					// A slide whose component draws a title takes it as a typed `##`, in place, and shows no field unless it already
+					// holds a recorded title, or the author is editing that title now. So a blank deck's first letter moves nothing
+					// (docs/e2e/compose-empty-deck.spec.ts), and clearing the words keeps the field under the caret.
+					if (!titleless.names.has(slideComponent(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
+					decos.push(Decoration.widget(slidePos + 1, (view, getPos) => slideTitleField(view, getPos), { side: -1, key: 'slide-title', stopEvent: () => true, ignoreSelection: true }));
+				});
+				return DecorationSet.create(state.doc, decos);
+			},
+		},
+		view() {
+			return {
+				// A write, an Undo or an outside edit changes the record: every field the author is not typing in shows it again.
+				update(view) {
+					for (const el of view.dom.querySelectorAll<TitleField>('.cs-slide-title')) el.refresh?.();
+				},
+			};
+		},
+	});
+}
+
 class SlideView {
 	dom: HTMLElement;
 	contentDOM: HTMLElement;
@@ -758,7 +1027,6 @@ class SlideView {
 	// The six style buttons, built once per activation and only toggled after (`syncChips`), and the More menu's slot.
 	private chips: HTMLElement | null = null;
 	readonly moreSlot: HTMLElement;
-	private pill: HTMLElement;
 	private dangerGroup: HTMLElement;
 	private deleteBtn: HTMLButtonElement;
 	private confirmTimer = 0;
@@ -814,6 +1082,8 @@ class SlideView {
 		private describeDelete?: (index: number) => string,
 		// The layout button's opener (LayoutMenu.tsx, via StudioShell): the slide, and the button to anchor the menu to.
 		private openLayout?: (getPos: () => number | undefined, anchor: HTMLElement) => void,
+		// Others are in a Live session, so a delete asks first (`askBeforeDelete`), read lazily like the rest.
+		private askFirst?: () => boolean,
 	) {
 		this.node = node;
 		this.locked = !!node.attrs.locked;
@@ -840,7 +1110,7 @@ class SlideView {
 		this.collapseBtn = this.btn('Collapse slide', 'chevron-down', () => this.toggleCollapse(), 'cs-sc-cap');
 		this.dangerGroup = document.createElement('div');
 		this.dangerGroup.className = 'cs-sb-danger';
-		this.deleteBtn = this.btn('Delete slide', 'trash-2', () => this.askDelete(), 'cs-sc-cap cs-sc-delete');
+		this.deleteBtn = this.btn('Delete slide', 'trash-2', () => (this.askFirst?.() ? this.askDelete() : this.remove()), 'cs-sc-cap cs-sc-delete');
 		this.dangerGroup.append(this.deleteBtn);
 		line.append(this.collapseBtn, this.dangerGroup);
 
@@ -848,7 +1118,6 @@ class SlideView {
 		// context-sensitive Format group, a divider (grouping), then insert · settings. Rounded-rect
 		// shape marks it as the content register; the active slide's pill blooms a soft accent halo.
 		const pill = document.createElement('div');
-		this.pill = pill;
 		pill.className = 'cs-sb-pill';
 		pill.setAttribute('role', 'toolbar');
 		pill.setAttribute('aria-label', 'Slide formatting');
@@ -1083,7 +1352,7 @@ class SlideView {
 	 * deck each time. The neighbor that slid into the deleted slide's place is the slide a
 	 * reader is now looking at, so that is where the caret belongs.
 	 */
-	private commit(nodes: PMNode[], fallbackIndex?: number) {
+	private commit(nodes: PMNode[], fallbackIndex?: number, step?: { label: string; undo: string }) {
 		const { state } = this.view;
 		// Preserve the caret's slide across the full-doc rebuild. The delete cap now acts on NON-active
 		// slides too, so deleting a slide OTHER than the caret's must not fling the caret to doc start
@@ -1111,7 +1380,8 @@ class SlideView {
 				tr.setSelection(noteSafe(tr.doc, Selection.near(tr.doc.resolve(Math.min(off + 1, tr.doc.content.size)))));
 			}
 		}
-		this.view.dispatch(tr);
+		// A step of its own, with the words its Undo toast shows (`UNDO_NOTE`, read where the change is emitted).
+		this.view.dispatch(step ? closeFiloGroup(tr).setMeta(STEP_LABEL, step.label).setMeta(UNDO_NOTE, step.undo) : tr);
 		this.view.focus();
 	}
 	private insertBelow() {
@@ -1122,8 +1392,10 @@ class SlideView {
 		nodes.splice(i + 1, 0, blank);
 		this.commit(nodes);
 	}
-	// Two-step delete: the button asks in place (like the app's other delete actions), auto-cancels.
-	// Works on a LOCKED slide too — removing a whole slide is a structural `slideOp` (waved through
+	// One tap deletes and the toast offers Undo (design/editorial.md §Studio buttons that commit): Filo records the delete
+	// as one step, so a question first would be a second safety net. It asks in place only while other people are in a
+	// Live session (`askFirst`), as the slide strip does: their view changes too, and an Undo after they have typed may no
+	// longer apply. Works on a LOCKED slide too — removing a whole slide is a structural `slideOp` (waved through
 	// by the structural guard), not a content round-trip, so it's safe even for a slide Compose can't
 	// otherwise edit. (Guarding it here would leave a dead trash button and drop a capability the
 	// pre-divider bar had.)
@@ -1152,8 +1424,10 @@ class SlideView {
 		if (nodes.length <= 1) return; // a deck always keeps at least one slide
 		const i = this.index();
 		if (i < 0) return;
+		// The toast says what went: a block whose headings split it takes every slide it renders (§12 item 2).
+		const what = this.describeDelete?.(i) || 'this slide';
 		nodes.splice(i, 1);
-		this.commit(nodes, i);
+		this.commit(nodes, i, { label: 'Delete slide', undo: `Deleted ${what}.` });
 	}
 	/** One layout button: the slide's component name and a chevron. The quiet copy (`ghost`) on an inactive slide
 	 *  first makes its slide the active one, then opens the menu from the pill's button, so the menu always has one anchor. */
@@ -1366,7 +1640,7 @@ export type ChipAnchor = { getBoundingClientRect: () => DOMRect; contextElement?
 function liveChip(view: EditorView | null, pos: number | undefined): HTMLElement | null {
 	if (!view || typeof pos !== 'number') return null;
 	const node = view.state.doc.nodeAt(pos);
-	if (!node || node.type.name !== 'code_block') return null;
+	if (node?.type.name !== 'code_block') return null;
 	const dom = view.nodeDOM(pos) as HTMLElement | null;
 	return (dom?.querySelector?.('.cs-code-chip') as HTMLElement | null) ?? null;
 }
@@ -1700,7 +1974,12 @@ function ghostCaretPlugin(): Plugin {
 			// standing where the text had been, and nothing clipped it to the editor (owner, 2026-11-15). Inside the host it
 			// scrolls with the text natively, is clipped by the host's overflow, and a ResizeObserver re-measures it whenever
 			// the column's width or the text's flow changes, after layout and before paint, so it never trails a frame.
+			// A frame asked for just before the editor goes away still runs; it must find the editor gone, not read a page that may be
+			// gone with it (`view.hasFocus` reads the document: a torn-down test page threw "Cannot read properties of undefined").
+			let gone = false;
+			let frame = 0;
 			const place = () => {
+				if (gone) return;
 				const sel = view.state.selection;
 				if (!host || view.hasFocus() || !(sel instanceof TextSelection) || !sel.empty) {
 					el.style.display = 'none';
@@ -1721,7 +2000,10 @@ function ghostCaretPlugin(): Plugin {
 					el.style.display = 'none';
 				}
 			};
-			const later = () => requestAnimationFrame(place);
+			const later = () => {
+				cancelAnimationFrame(frame);
+				frame = requestAnimationFrame(place);
+			};
 			view.dom.addEventListener('focus', place);
 			view.dom.addEventListener('blur', later);
 			const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
@@ -1734,6 +2016,8 @@ function ghostCaretPlugin(): Plugin {
 			return {
 				update: place,
 				destroy() {
+					gone = true;
+					cancelAnimationFrame(frame);
 					view.dom.removeEventListener('focus', place);
 					view.dom.removeEventListener('blur', later);
 					ro?.disconnect();
@@ -2344,22 +2628,31 @@ const CARET_HOLD_MS = 700;
  * the words, or the start of an empty note. The author's own selection is never touched: their first pointer or key in the field ends it.
  */
 function holdCaret(field: HTMLTextAreaElement, at: number): void {
+	// The field's own document, not the global one: the hold can outlive the editor that opened it, and its last step must not reach a
+	// page that is gone (a test torn down inside the hold threw from this timer: "document is not defined", docs-test on #4038).
+	const doc = field.ownerDocument;
 	const until = Date.now() + CARET_HOLD_MS;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let held = true;
 	const restore = () => {
 		if (Date.now() > until) return stop();
-		if (document.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
+		if (doc.activeElement === field && field.selectionStart !== field.selectionEnd) field.setSelectionRange(at, at);
 	};
+	// Ends the hold once, whichever comes first: the author's pointer or key, or the time running out.
 	const stop = () => {
-		document.removeEventListener('selectionchange', restore);
+		if (!held) return;
+		held = false;
+		clearTimeout(timer);
+		doc.removeEventListener('selectionchange', restore);
 		field.removeEventListener('select', restore);
 		field.removeEventListener('pointerdown', stop);
 		field.removeEventListener('keydown', stop);
 	};
-	document.addEventListener('selectionchange', restore);
+	doc.addEventListener('selectionchange', restore);
 	field.addEventListener('select', restore);
 	field.addEventListener('pointerdown', stop);
 	field.addEventListener('keydown', stop);
-	setTimeout(stop, CARET_HOLD_MS);
+	timer = setTimeout(stop, CARET_HOLD_MS);
 }
 
 function notesRowButtons(view: EditorView, getPos: () => number | undefined, missing: readonly NoteKind[]): HTMLElement {
@@ -2466,11 +2759,15 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// A refused pane-merging edit says why, as one status pill (lib/notify.ts), rather than doing nothing.
 		paneMarkerGuard((reason) => notify(reason)),
 		panePlugin(getPaneOpen),
+		slideTitlePlugin(),
 		collapsePlugin(),
 		activeSlidePlugin(),
 		changeFlashPlugin({ onClear: onFlashClear }),
 		stateMarkerPlugin(pointers?.onMarker),
 		...(pointers ? [linkClickPlugin(pointers.onLink)] : []),
+		// A second click within 500 ms at the same screen spot is a double click to prosemirror-view, and where no word is
+		// it selected nothing, so the caret stayed in the slide the first click chose (lib/compose/double-click-caret.ts).
+		doubleClickCaretPlugin(),
 		...(notation ? [inlineObjectsPlugin(notation)] : []),
 		codeHighlightPlugin(),
 		formatSyncPlugin(),
@@ -2547,6 +2844,8 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
  */
 /** A transaction's name in the one undo history (Filo), when it is not "Typing" or "Change pane": Refine's `AI: …`. */
 const STEP_LABEL = 'composeStepLabel';
+/** The toast a step raises with its Undo ("Deleted slide 4."): set by a structural op that acts without asking. */
+const UNDO_NOTE = 'composeUndoNote';
 
 /**
  * The selection Refine may rewrite in Compose: non-empty, inside ONE textblock that is not code, on a slide Compose
@@ -2623,6 +2922,14 @@ export type ComposeHandle = {
 	applyLayout: (index: number, choice: { tokens: string[]; skeleton: string | null }) => boolean;
 	/** Put slide `index` back as `layoutOf` read it: the layout menu's Undo, one step for a whole visit. */
 	restoreLayout: (index: number, original: unknown) => boolean;
+	/** Slide `index`'s title as the "Title · not shown" field reads it (design/editorial.md §One title per slide, one heading per
+	 *  pane): whether the slide draws its own heading (then that is its title), the title in its record, and the fill rule's
+	 *  suggestion (the lint core's `titleGuess`, loaded on demand). Null when the slide is gone or locked. For a caller outside
+	 *  the field (a test, the chat); the field itself reads the document. */
+	titleOf: (index: number) => Promise<{ heading: boolean; recorded: string; guess: string | null } | null>;
+	/** Write `title` into slide `index`'s record (`title=`, never drawn), adding a record when it has none, as its own history step.
+	 *  False when nothing changed. */
+	setTitle: (index: number, title: string) => Promise<boolean>;
 	/** The selected text, whatever block it is in ('' when nothing is selected): what ⌘F seeds the find bar with. */
 	selectedText: () => string;
 	/** The find bar's way into Compose (lib/compose/find-target.ts): ProseMirror's search, highlighting in the slides. */
@@ -2637,7 +2944,12 @@ export type ComposeHandle = {
 	afterComposition: (fn: () => void) => void;
 };
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string }) => void; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, live = false, emptyStart = false, onEmpty }, ref) {
+/** Whether a person is at this tab: on screen, with the window focused. A hidden tab keeps its focused element. */
+function personAtTab(): boolean {
+	return document.visibilityState === 'visible' && document.hasFocus();
+}
+
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string) => void; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; live?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, live = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const onChangeRef = React.useRef(onChange);
@@ -3027,6 +3339,29 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			v.dispatch(tr.setMeta(STEP_LABEL, 'Undo layout change'));
 			return true;
 		},
+		async titleOf(index: number) {
+			const read = () => {
+				const v = viewRef.current;
+				if (!v || index < 0 || index >= v.state.doc.childCount) return null;
+				const slide = v.state.doc.child(index);
+				return layoutBlocker(slide) ? null : slide;
+			};
+			const first = read();
+			if (!first) return null;
+			if (drawsTitle(first)) return { heading: true, recorded: '', guess: null };
+			const recorded = recordedTitle(first);
+			if (recorded) return { heading: false, recorded, guess: null };
+			// The suggestion comes from the lint core (lib/authoring/slide-titles.js), the one `lattice lint` prints: read the slide
+			// again once it has loaded, since the author may have typed meanwhile.
+			if (!titleCore) await loadTitleCore();
+			const slide = read();
+			if (!slide) return null;
+			return { heading: false, recorded, guess: suggestedTitle(slide, index + 1) };
+		},
+		async setTitle(index: number, title: string) {
+			const v = viewRef.current;
+			return v ? writeSlideTitle(v, index, title) : false;
+		},
 		applyHistory(text: string) {
 			const v = viewRef.current;
 			if (!v) return;
@@ -3277,6 +3612,39 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const slideBlocksRef = React.useRef(slideBlocks);
 	const describeDeleteRef = React.useRef(describeDelete);
 	describeDeleteRef.current = describeDelete;
+	const askBeforeDeleteRef = React.useRef(askBeforeDelete);
+	askBeforeDeleteRef.current = askBeforeDelete;
+	// A live-edit panel's session: while one is open, every change this view emits is the panel's (origin `panel`), since
+	// the panel holds the focus. The shell's session takes back exactly those on Escape (panel-session.ts).
+	const panelSessionRef = React.useRef(panelSession);
+	panelSessionRef.current = panelSession;
+	const panelOpenRef = React.useRef<{ label: string } | null>(null);
+	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
+	 *  its label and toast words), or nothing for ordinary typing. */
+	const emitMeta = (tr: Transaction): { close?: boolean; label?: string; undo?: string; origin?: string } | undefined => {
+		const open = panelOpenRef.current;
+		if (open) return { label: open.label, origin: 'panel' };
+		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
+	};
+	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
+		const s = panelSessionRef.current?.(label) ?? null;
+		if (!s) return null;
+		const mine = { label };
+		panelOpenRef.current = mine;
+		const end = () => {
+			if (panelOpenRef.current === mine) panelOpenRef.current = null;
+		};
+		return {
+			done: () => {
+				end();
+				s.done();
+			},
+			cancel: () => {
+				end();
+				return s.cancel();
+			},
+		};
+	}, []);
 	slideBlocksRef.current = slideBlocks;
 	// The per-class FENCE map — a `_class` name → the fence language its own grammar
 	// skeleton writes (`diagram` → mermaid, `code` → js). Same build-static route and
@@ -3290,6 +3658,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// What each component needs to find in a pane to keep its text, derived here from the catalog the
 	// Studio fetches after the page (not inlined into it), so its code rides Compose's lazy chunk.
 	const paneNeeds = React.useMemo(() => paneNeedsFrom(paneCatalog || []), [paneCatalog]);
+	// Which components draw no title, for the "Title · not shown" field; the fields are drawn again when the catalog arrives.
+	React.useEffect(() => {
+		titleless.names = titlelessComponents(paneCatalog || []);
+		const v = viewRef.current;
+		if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(slideTitleKey, 'catalog'));
+	}, [paneCatalog]);
 	const paneNeedsRef = React.useRef(paneNeeds);
 	paneNeedsRef.current = paneNeeds;
 	const onOpenPanePickerRef = React.useRef(onOpenPanePicker);
@@ -3373,6 +3747,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const pluginKindsRef = React.useRef<readonly PluginKindEntry[]>([]);
 	pluginKindsRef.current = pluginKinds ?? [];
 	setPluginKindProvider(() => pluginKindsRef.current);
+	setPosterResolver(pictureUrlNow);
 	React.useEffect(() => {
 		const v = viewRef.current;
 		const k = kernelsRef.current;
@@ -3616,7 +3991,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				}),
 				nodeViews: {
 					slide: (node, nodeView, getPos, decorations) =>
-						new SlideView(node, nodeView, getPos as () => number, decorations, (i) => onOpenSlideSettingsRef.current?.(i), () => slideHeadingsRef.current, onInsertBelowRef.current ? (i) => onInsertBelowRef.current?.(i) : undefined, mountIsland, () => slideBlocksRef.current, mountInsert, (i) => describeDeleteRef.current?.(i) ?? 'this slide', onOpenLayoutMenuRef.current ? openLayout : undefined),
+						new SlideView(node, nodeView, getPos as () => number, decorations, (i) => onOpenSlideSettingsRef.current?.(i), () => slideHeadingsRef.current, onInsertBelowRef.current ? (i) => onInsertBelowRef.current?.(i) : undefined, mountIsland, () => slideBlocksRef.current, mountInsert, (i) => describeDeleteRef.current?.(i) ?? 'this slide', onOpenLayoutMenuRef.current ? openLayout : undefined, () => askBeforeDeleteRef.current),
 					comment: (node, nodeView, getPos) => new CommentView(node, nodeView, getPos as () => number | undefined),
 					image: imageNodeView,
 					inline_math: mathInlineNodeView,
@@ -3692,7 +4067,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL) } : undefined);
+								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr));
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
@@ -3701,7 +4076,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 							liveHoldRef.current = null;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL) } : undefined);
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr));
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.
@@ -3905,7 +4280,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				view.dom.addEventListener('compositionend', () => setTimeout(() => settleHoldRef.current(), 0), { once: true });
 				return;
 			}
-		} else if (view.hasFocus() || (document.activeElement instanceof Element && view.dom.contains(document.activeElement) && document.activeElement.closest('.cs-comment-panel'))) {
+		// Only a person at THIS tab can be mid-type. A hidden tab, or a window in the background, keeps its `activeElement`, so
+		// `hasFocus()` stayed true there and another tab's edit waited until a blur that never came: Compose went stale while
+		// every other view showed the edit (the owner's iPhone, #4257). There the change applies at once, caret kept.
+		} else if (personAtTab() && (view.hasFocus() || (document.activeElement instanceof Element && view.dom.contains(document.activeElement) && document.activeElement.closest('.cs-comment-panel')))) {
 			// A note being written is the author mid-type too: its field and its Remove button are inside the editor but are not the editor's own focus.
 			pendingResyncRef.current = source;
 			return;
@@ -3916,6 +4294,28 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			console.error('[compose] resync', e);
 		}
 	}, [source, resyncFrom]);
+
+	// The person left this tab (hidden, or the window lost focus): a change held back while they typed applies now, so
+	// the tab is current when they come back. A live session's IME hold settles on its own (`settleHoldRef`).
+	React.useEffect(() => {
+		const left = () => {
+			if (personAtTab()) return;
+			const v = viewRef.current;
+			const pending = pendingResyncRef.current;
+			if (!v || pending == null || liveHoldRef.current) return;
+			try {
+				resyncRef.current?.(v, pending);
+			} catch (e) {
+				console.error('[compose] resync on leaving the tab', e);
+			}
+		};
+		document.addEventListener('visibilitychange', left);
+		window.addEventListener('blur', left);
+		return () => {
+			document.removeEventListener('visibilitychange', left);
+			window.removeEventListener('blur', left);
+		};
+	}, []);
 
 	// Toggle an inline mark from the floating bar, keeping the selection (the buttons
 	// preventDefault on mousedown so focus never leaves the editor).
@@ -4001,12 +4401,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			    "+ Pill" door. Keyed on the open id so a tap on another object remounts it on that one. */}
 			{objEdit && viewRef.current && kernelsRef.current && (
 				<React.Suspense fallback={null}>
-					<InlineObjectEditorHost key={objEdit.id} view={viewRef.current} kernels={kernelsRef.current} open={objEdit} onClose={closeObjEdit} onOpenLibrary={onOpenLibrary ? () => onOpenLibraryRef.current?.() : undefined} />
+					<InlineObjectEditorHost key={objEdit.id} view={viewRef.current} kernels={kernelsRef.current} open={objEdit} onClose={closeObjEdit} beginSession={beginPanel} onOpenLibrary={onOpenLibrary ? () => onOpenLibraryRef.current?.() : undefined} />
 				</React.Suspense>
 			)}
 			{linkEdit && viewRef.current && (
 				<React.Suspense fallback={null}>
-					<LinkPanel key={linkEdit.id} view={viewRef.current} edit={linkEdit} onClose={closeLink} />
+					<LinkPanel key={linkEdit.id} view={viewRef.current} edit={linkEdit} onClose={closeLink} beginSession={beginPanel} />
 				</React.Suspense>
 			)}
 			{markerEdit && viewRef.current && <MarkerPicker key={markerEdit.id} view={viewRef.current} edit={markerEdit} onClose={closeMarker} />}
@@ -4242,7 +4642,7 @@ function ComposeStyles() {
 			/* Pane slides (panePlugin): a bar opens each pane, and its title reads as a labeled field. */
 			.cs-host .cs-pane-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:1.1em 0 .45em;padding:7px 0 0;border-top:1px solid var(--border,#e4eaf2);user-select:none}
 			.cs-host .cs-pane-where{display:inline-flex;align-items:baseline;gap:7px;font-family:var(--font-mono,ui-monospace,monospace);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a)}
-			.cs-host .cs-pane-share{font-weight:400;letter-spacing:.04em;opacity:.8}
+			.cs-host .cs-pane-share{font-weight:400;letter-spacing:.04em}
 			.cs-host .cs-pane-change{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:26px;padding:2px 10px 2px 9px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg,#fff);color:var(--text-heading,#14243a);cursor:pointer;transition:border-color .12s,background .12s}
 			.cs-host .cs-pane-change:hover:not(:disabled){border-color:var(--accent,#006fa8);background:var(--accent-soft,#eff6fc)}
 			.cs-host .cs-pane-change:focus-visible{outline:2px solid var(--accent,#006fa8);outline-offset:1px}
@@ -4255,7 +4655,18 @@ function ComposeStyles() {
 			/* The marker's own pill: the bar above already names the component in words. */
 			.cs-host .cs-pane-marker{display:none}
 			.cs-host h3.cs-pane-title{position:relative;margin:.1em 0 .5em;padding:17px 10px 6px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-size:1rem}
-			.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			.cs-host .cs-slide-heading{position:relative;padding:19px 10px 8px;border:1px solid var(--border,#e4eaf2);border-radius:6px;background:var(--bg-alt,#f2f5fa)}
+			.cs-host .cs-slide-heading::before,.cs-host h3.cs-pane-title::before{content:attr(data-pane-label);position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			/* A slide's title that is not shown: the pane heading's frame (above), dashed because the room never sees it, with room
+			   above it so it does not sit against the slide's pill menu. */
+			.cs-host .cs-slide-title{position:relative;display:flex;align-items:center;gap:8px;margin:14px 0 .6em;padding:17px 10px 6px;border:1px dashed var(--text-muted,#6b7f9a);border-radius:6px;background:var(--bg-alt,#f2f5fa);font-family:var(--font-sans,system-ui,sans-serif)}
+			.cs-host .cs-slide-title-label{position:absolute;top:4px;left:10px;font-family:var(--font-mono,ui-monospace,monospace);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted,#6b7f9a);pointer-events:none}
+			.cs-host .cs-slide-title-input{flex:1;min-width:0;padding:0;border:0;outline:0;background:transparent;color:var(--text-heading,inherit);font:inherit;font-size:1rem;font-weight:600;line-height:1.35}
+			.cs-host .cs-slide-title-input::placeholder{color:var(--text-muted,#6b7f9a);font-weight:500}
+			.cs-host .cs-slide-title:focus-within{border-color:var(--accent,#2563eb)}
+			.cs-host .cs-slide-title[data-guess] .cs-slide-title-input{color:var(--text-muted,#6b7f9a)}
+			.cs-host .cs-slide-title-tag{display:none;flex:none;padding:1px 8px;border-radius:999px;background:var(--accent-soft,#e8efff);color:var(--accent,#2563eb);font-size:10px;font-weight:600}
+			.cs-host .cs-slide-title[data-guess] .cs-slide-title-tag{display:inline-block}
 			/* eyebrow / subtitle: an inline-code-only paragraph reads as a mono label */
 			/* The kicker: a line that is one code span. The caret drawn outside the box (lib/compose/code-edge.ts) and ProseMirror's
 			   separator and trailing break after it are not content, so they do not end the match (:only-child would). */
@@ -4299,6 +4710,9 @@ function ComposeStyles() {
 			   (lib/compose/pill-sheet.ts). One atom: a tap selects it and opens its editor. Until the
 			   pill sheet is ready it shows its source in the code face, still one tappable thing. */
 			.cs-npill{display:inline-block;vertical-align:baseline;user-select:none;-webkit-user-select:none}
+			/* A video is a block on the slide: its figure sits on its own line, on a stage zoomed to the column (mediaStage). */
+			.cs-npill.cs-npill-media,.cs-npill-media .cs-npill-btn{display:block}
+			.cs-npill-media .cs-npill-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 			.cs-npill-btn{all:unset;display:inline-block;cursor:pointer;vertical-align:baseline;border-radius:6px;-webkit-tap-highlight-color:transparent}
 			.cs-npill-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-npill-text code{padding:0 .3em;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg-alt,#f2f5fa);font-size:.9em}

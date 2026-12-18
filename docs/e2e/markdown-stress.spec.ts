@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
+import { slideClassDirectives } from '../../lib/core/class-directive-scan.mjs';
+import paneSpec from '../../lib/core/pane-spec.js';
 import { usedComponents } from '../src/lib/deck-lint';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
-import { expect, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
+import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
 
 /**
  * THE MARKDOWN PANE — the stress tier.
@@ -404,7 +406,7 @@ async function persistedActiveDeck(page: Page): Promise<string> {
 
 /** Deck `id`'s saved source, decoded, or `null` when it has no saved row. A test that knows the deck it means asks
  *  for it by id: `persistedActiveDeck` follows `lattice-studio-active`, which a new EMPTY deck does not move (it is saved
- *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups.d/3853-p2-empty-new-deck-lost-on-reload.md),
+ *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups 3853-p2, done and closed 2026-12-11),
  *  and it reads a missing row as `''`, which is also what an empty deck stores. */
 async function deckRow(page: Page, id: string): Promise<string | null> {
 	const raw = await page.evaluate((deckId) => window.localStorage.getItem(`lattice-studio-src-${deckId}`), id);
@@ -540,22 +542,8 @@ async function railClick(page: Page, index: number): Promise<void> {
 async function revealEditor(page: Page): Promise<void> {
 	const editor = page.locator(EDITOR).first();
 	if (await editor.isVisible().catch(() => false)) return;
-	// NOT-YET-PAINTED IS NOT HIDDEN. This runs after a reload as well as after the first
-	// navigation, and at desktop the pane is briefly absent while the island hydrates — read
-	// too eagerly, that looks exactly like a narrow layout keeping it behind its toggle. Wait
-	// for it before concluding anything; the guard below is about a pane that never arrives.
-	// (Caught by the guard itself, on its first run: two reload-based oracles went red.)
-	if (
-		await editor
-			.waitFor({ state: 'visible', timeout: 5_000 })
-			.then(() => true)
-			.catch(() => false)
-	)
-		return;
-	// A HIDDEN PANE IS ONLY EXPECTED WHERE THE STUDIO ACTUALLY HIDES ONE. Anywhere else,
-	// reaching this line means something hid the editor — and quietly clicking it back would
-	// REPAIR a regression and let every oracle in this file pass over the top. That is the
-	// hazard this whole helper introduces, so it fails loudly instead.
+	// WHERE DOES THIS LAYOUT PUT THE SOURCE? Decided first, from the same triad `use-breakpoint.ts` uses, because the two
+	// answers need different waits.
 	//
 	// THE THRESHOLD IS 700, NOT 1100, and getting that wrong is how this guard shipped inert
 	// across its most important width. `use-breakpoint.ts` puts the single swappable pane at
@@ -565,16 +553,36 @@ async function revealEditor(page: Page): Promise<void> {
 	// repaired it — 820 being exactly the width this file now claims 10/10 for.
 	//
 	// A LANDSCAPE PHONE is the other legitimate case, and it is not width-based: wide (667–932)
-	// but short, where the Studio locks to a full-bleed preview with no editor at all so the
-	// software keyboard has nowhere to bury the caret. Same triad `use-breakpoint.ts` uses.
+	// but short, where the Studio locks to a full-bleed preview with no editor at all (the editor
+	// pane UNMOUNTS), so the software keyboard has nowhere to bury the caret.
 	const width = page.viewportSize()?.width ?? 0;
 	const landscapePhone = await page.evaluate(() =>
 		window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)').matches,
 	);
-	expect(
-		width < 700 || landscapePhone,
-		`the deck source is not on screen at ${width}px, a width where the Studio shows it`,
-	).toBe(true);
+	if (width >= 700 && !landscapePhone) {
+		// THE STUDIO SHOWS THE SOURCE HERE, so the only question is when it arrives. After a reload the Source editor is
+		// a lazy chunk (`StudioShell` `React.lazy`), and under four workers it took longer than the 5 s this helper used to
+		// give it, which read exactly like a hidden pane (Flake Desk, 2026-12-09: "the deck source is not on screen at
+		// 1440px"). Measured: an Editor chunk held 7 s reproduces that message every time. So the wait is on the PANE:
+		// `#studio-pane-editor` mounts with the island and shows a skeleton while the chunk loads.
+		//
+		// A HIDDEN PANE HERE IS A REGRESSION. Quietly clicking it back would REPAIR it and let every oracle in this file
+		// pass over the top, so it fails loudly instead.
+		const pane = page.locator('#studio-pane-editor');
+		await pane.waitFor({ state: 'attached', timeout: FIRST_PAINT_TIMEOUT });
+		expect(await pane.isVisible(), `the deck source is not on screen at ${width}px, a width where the Studio shows it`).toBe(true);
+		await expect(editor, 'the editor pane is on screen, but the deck source never loaded into it').toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
+		return;
+	}
+	// A NARROW LAYOUT may keep the source behind its toggle, but not-yet-painted is still not hidden: wait a beat for a
+	// pane that is already the one shown before reaching for the toggle. (Unchanged from before the desktop fix above.)
+	if (
+		await editor
+			.waitFor({ state: 'visible', timeout: 5_000 })
+			.then(() => true)
+			.catch(() => false)
+	)
+		return;
 	const toggle = page.getByRole('button', { name: 'Markdown source', exact: true }).first();
 	if (!(await toggle.count())) return;
 	await toggle.click();
@@ -812,21 +820,21 @@ test('the inline Quick fix applies the repair its underline promised', async ({ 
 	await setDeck(page, '<!-- @meta{class=kpii} -->\n\n# One\n');
 	const marker = page.locator('.cm-lint-marker').first();
 	await marker.waitFor();
-	// Take the action from the finding this test is about (`unknown-class`), never `.first()`: a lint popup keeps the
-	// findings it opened with, so hover again until the popup shows it, waiting on the finding, not on a duration
-	// (HARD RULE #32).
+	// Take the action from the finding this test is about (`unknown-class`), never `.first()`.
 	const action = page.locator('.cm-tooltip-lint .cm-diagnostic', { hasText: 'unknown-class' }).locator('.cm-diagnosticAction');
 	// Move away and wait for an open popup to close first: it covers the marker, and a hover that lands on it keeps it open.
 	// Away means the editor's far corner, not the page's: the gutter popup closes on a mouse move it sees inside the
 	// editor, and a pointer that leaves the editor sends it none.
 	const editor = page.locator('.cm-editor').first();
-	await expect(async () => {
-		const box = await editor.boundingBox();
-		if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-		await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0, { timeout: 2_000 });
-		await marker.hover({ timeout: 2_000 });
-		await expect(action).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 30_000 });
+	// A lint popup keeps the findings it opened with, so a hover before the pass on THIS text answered could show an older
+	// set. The editor stamps the length of the text its last pass linted (Editor.tsx `data-linted-chars`): wait for this
+	// document's answer, clear any open popup, then hover ONCE.
+	await expect(editor).toHaveAttribute('data-linted-chars', String((await editorDoc(page)).length), { timeout: 30_000 });
+	const box = await editor.boundingBox();
+	if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+	await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0);
+	await marker.hover();
+	await expect(action).toBeVisible();
 	expect(await action.textContent(), 'the action must name the component it will write').toContain('kpi');
 	await action.click();
 	await expect
@@ -844,13 +852,15 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 	await marker.waitFor();
 	const action = page.locator('.cm-tooltip-lint .cm-diagnostic', { hasText: 'legacy-directive-comment' }).locator('.cm-diagnosticAction');
 	const editor = page.locator('.cm-editor').first();
-	await expect(async () => {
-		const box = await editor.boundingBox();
-		if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-		await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0, { timeout: 2_000 });
-		await marker.hover({ timeout: 2_000 });
-		await expect(action).toBeVisible({ timeout: 2_000 });
-	}).toPass({ timeout: 30_000 });
+	// A lint popup keeps the findings it opened with, so a hover before the pass on THIS text answered could show an older
+	// set. The editor stamps the length of the text its last pass linted (Editor.tsx `data-linted-chars`): wait for this
+	// document's answer, clear any open popup, then hover ONCE.
+	await expect(editor).toHaveAttribute('data-linted-chars', String((await editorDoc(page)).length), { timeout: 30_000 });
+	const box = await editor.boundingBox();
+	if (box) await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+	await expect(page.locator('.cm-tooltip-lint')).toHaveCount(0);
+	await marker.hover();
+	await expect(action).toBeVisible();
 	await action.click();
 	await expect
 		.poll(() => editorDoc(page), { message: 'the Quick fix did not migrate the old comment' })
@@ -1103,8 +1113,15 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					if (chunk === undefined) return 'ok'; // the deck moved under us; the next step re-checks
 					if (headingsIn(chunk) > 1) return 'ok'; // the chunk holds more than one engine slide — see above
 					const names = usedComponents(chunk);
+					// A PANE LAYOUT names no component: its panes do (deck-lint `componentOf`). Which classes are
+					// pane layouts is the engine's own rule, `classLayout` (lib/core/pane-spec.js), read here so a
+					// new pane layout needs no edit. The engine paints such a slide as a pane host when its panes
+					// form, and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as
+					// a dropped separator does. Either is the slide's own directive. Since #3893 the Welcome deck
+					// this walk starts from has one, and reading it as "no directive" expected `content`.
+					const pane = paneSpec.classLayout(slideClassDirectives(chunk)[0]?.payload ?? '');
 					// No honored directive → the engine's own default, which it spells `content`.
-					const allowed = names.length ? names : ['content'];
+					const allowed = names.length ? names : pane ? ['lat-pane-host', pane.layout] : ['content'];
 					const painted = await paintedClasses(page);
 					if (!painted.length) return 'ok'; // nothing painted yet
 					invariant2Ran++;

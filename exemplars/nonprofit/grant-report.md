@@ -64,7 +64,7 @@ The Hartwell Foundation's $750,000 grant ran July 2024 through June 2026. It fun
 
 ---
 
-<!-- @meta{layout=quote} -->
+<!-- @meta{layout=quote, title="Renata Avilés, 2025 graduate, Bridgeway Healthcare Career Track"} -->
 <!-- tier: standard -->
 
 > I was cleaning offices at night. Bridgeway got me certified in fourteen weeks. Now I'm a CNA at Miami Valley making twenty-four an hour — with benefits.
@@ -73,7 +73,7 @@ The Hartwell Foundation's $750,000 grant ran July 2024 through June 2026. It fun
 
 ---
 
-<!-- @meta{layout=big-number} -->
+<!-- @meta{layout=big-number, title=The wage story behind the placements} -->
 <!-- tier: standard -->
 
 `The wage story behind the placements`

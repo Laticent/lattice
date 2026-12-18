@@ -310,6 +310,15 @@ describe('preview font gate — the injection order at every call site', () => {
 			// deletion it exists to prevent.
 			waiter: 'frameHasPainted(fr) && facesReady(fr, host)',
 			what: 'the landing islands / specimens, revealed by the PARENT in scaleFrame',
+			// NOT <head> since #4194, and what the <head> rule below protects still holds. The parent reads the flag
+			// only once `.lattice` exists (`frameHasPainted`), and the gate is a parser-blocking `<script src>` (no
+			// async, no defer) emitted AHEAD of the slide markup, so a document that has `.lattice` has always run
+			// the gate. It moved out of <head> because a `<script src>` there held this document render-blocked
+			// while the Studio's ResizeObservers flushed the frame tree, and Firefox 159-161 forced its layout and
+			// warned on every write (single-slide-render.ts `srcdoc`).
+			gateTag: "agentTag(frameAgentsUrl(runtimeUrl), 'fontgate', {}, n) +",
+			slide: '\n\t\t\thtml;\n',
+			painted: "querySelector('.lattice')",
 		},
 	];
 	const AGENTS = fs.readFileSync(path.join(ROOT, 'lib/core/frame-agents.mjs'), 'utf8');
@@ -336,6 +345,27 @@ describe('preview font gate — the injection order at every call site', () => {
 				assert.ok(marker !== -1 && runtime !== -1, `${site.file} no longer writes ${site.after} or its runtime tag — the document shape changed`);
 				assert.ok(marker < gate, `${site.file} emits the fontgate tag before ${site.after}, so isOpen() reads false while the file loads`);
 				assert.ok(gate < runtime, `${site.file} emits the fontgate tag after the runtime`);
+			});
+			continue;
+		}
+		if (site.slide) {
+			it(`${site.file} emits the gate ahead of the slide, before anything reads the flag`, () => {
+				const src = fs.readFileSync(path.join(ROOT, site.file), 'utf8');
+				const gate = src.indexOf(site.gateTag);
+				const slide = src.indexOf(site.slide);
+				assert.ok(gate !== -1, `${site.file} no longer emits the gate as a plain parser-blocking tag (${site.gateTag})`);
+				assert.ok(slide !== -1, `${site.file} no longer appends the slide markup where this test looks for it`);
+				assert.ok(
+					gate < slide,
+					`${site.file} emits the fontgate agent after the slide markup. The parent reveals once \`.lattice\` exists, so ` +
+						'a gate parsed after it reads as "no gate" and the frame reveals early.',
+				);
+				// In frameHasPainted's own body: the call appears elsewhere in the file too, so a file-wide match would pass
+				// with the reveal no longer waiting for the slide.
+				const fn = src.indexOf('function frameHasPainted(');
+				assert.ok(fn !== -1, `${site.file} no longer defines frameHasPainted`);
+				const body = src.slice(fn, src.indexOf('\n}', fn));
+				assert.ok(body.includes(site.painted), `${site.file}: frameHasPainted no longer waits for \`.lattice\``);
 			});
 			continue;
 		}

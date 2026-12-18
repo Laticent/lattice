@@ -2,6 +2,8 @@ import { isLiteDevice } from '@/lib/device-lite.js';
 import { ensureDeviceTier } from '@/lib/device-tier';
 import { pluginLibraryUrls } from '@/lib/ensure-plugin-libraries';
 import typographyCore from '../../../../lib/core/resolve-typography.js';
+import { CAPTURE_FRAME_FILE } from '../../../../lib/export/capture-frame-shell.mjs';
+import { PLAYER_FRAME_FILE } from '../../../../lib/export/player-frame-shell.mjs';
 import emojiFacesCore from '../../../../lib/fonts/emoji-faces.js';
 import iconFacesCore from '../../../../lib/fonts/icon-faces.js';
 import symbolFacesCore from '../../../../lib/fonts/symbol-faces.js';
@@ -81,9 +83,10 @@ export function warmable(loader: () => Promise<unknown>): Warmable {
 // The venue clip notice (#2410) renders in a Suspense with no error boundary of its own, so a
 // failed load reaches the Studio-wide boundary. It is 1.7KB gz, so it warms even under Save-Data.
 const clipNoticeWarm = warmable(() => import('./ClipNotice'));
-// Hide Slide / Show Slide's edit code (StudioShell `opHide` loads it on the click): a few hundred bytes, warmed even
-// under Save-Data so the click still works offline.
-const hideOpsWarm = warmable(() => import('./hide-ops'));
+// The strip's and the palette's slide ops (add, duplicate, delete, move, hide, show) through Lente's `applyOps`
+// (StudioShell `withDeckApply` loads them on the click): about 5 KB gzip, warmed even under Save-Data so the strip still
+// works offline.
+const deckApplyWarm = warmable(() => import('./deck-apply'));
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
@@ -123,6 +126,20 @@ function fontWarmsFor(themeBase: string, after: Promise<unknown>, quiet: () => P
 }
 let diagramLibWarm: Warmable | null = null;
 
+// The export frames' shells, beside the engine: the capture shell (every export, the Read pane, Print) and the player's
+// (the Webpage export). A frame loads each as a NAVIGATION, which the service worker serves network-first and caches
+// only once loaded, so offline, before an export ever ran, the frame got the offline page instead
+// (lib/export/capture-frame-shell.mjs). A fetch from the page lands them in the worker's cache, where the offline
+// navigation's `caches.match` finds them. Under 1 KB each, so they warm even under Save-Data, like the clip notice.
+let shellWarm: { base: string; warm: Warmable } | null = null;
+function shellWarmFor(themeBase: string): Warmable {
+	if (shellWarm?.base === themeBase) return shellWarm.warm;
+	const engine = new URL('../', new URL(themeBase, window.location.href));
+	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	shellWarm = { base: themeBase, warm };
+	return warm;
+}
+
 // The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
 // `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
 // (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
@@ -145,6 +162,27 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 		await Promise.all([...names.map((n) => themes.fetch(n)), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
 	});
 	articleThemeWarm = { base: themeBase, warm };
+	return warm;
+}
+
+// THE CHART KERNELS the deck on screen draws (#3893's Welcome deck, nightly 48636639299). The docs site's ESM engine carries no
+// chart kernels; `render-engine.ts` loads the ones a deck names before it renders (`ensure-charts.ts`). The preview renders
+// only the slide on screen, so a chart on slide 3 is never fetched online, and offline the reading view, which renders the
+// whole deck in this page, threw a ChunkLoadError ("This deck could not be turned into an article"). This loads them the
+// way that render will, through the same loader, so the files land in the service worker's cache. The deck on screen only,
+// like the plugin libraries above: a deck opened later loads its own online. After the first slide, which has loaded the
+// engine and whose own boot these must not compete with. Dynamic imports, for the static-import rule in the header.
+let chartKernelWarm: { source: string; warm: Warmable } | null = null;
+function chartKernelWarmFor(source: string, after: Promise<unknown>): Warmable {
+	if (chartKernelWarm?.source === source) return chartKernelWarm.warm;
+	const warm = warmable(async () => {
+		await after;
+		const PG = window.LatticePlayground;
+		if (!PG) return;
+		const { ensureCalloutLayer, ensureCharts } = await import('@/lib/ensure-charts');
+		await Promise.all([ensureCharts(PG.chartsNeeded?.(source) ?? []), ensureCalloutLayer(PG.calloutsNeeded?.(source) ?? false)]);
+	});
+	chartKernelWarm = { source, warm };
 	return warm;
 }
 
@@ -184,7 +222,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	startTier();
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
-	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and hide-ops
+	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and deck-apply
 	// stay: they are small, and a first edit needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -200,12 +238,13 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
-	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

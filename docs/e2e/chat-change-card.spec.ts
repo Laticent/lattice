@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { checkpointLabels, expect, gotoStudio, openChatAtWidth, persistedSource, setEditorContent, test } from './studio-fixture';
+import { checkpointLabels, expect, gotoStudio, openChatAtWidth, persistedSource, setEditorContent, setMode, test } from './studio-fixture';
 
 // THE CHAT'S CHANGE CARD, ON THE REAL SURFACE (engineering/decisions/2026-11-19-chat-card-apply-undo.md).
 //   · Rows: every slide is decided on its own (Apply, Discard, Undo), in any order; the whole-card actions sit
@@ -83,7 +83,7 @@ async function askForEdits(page: Page, width: number, height: number, dark = fal
 	await setEditorContent(page, DECK);
 	await expect.poll(() => persistedSource(page)).toContain('Old point 4.14');
 	// The Studio's own toggle: it does not follow the system setting, and a phone's chat sheet covers it.
-	if (dark) await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+	if (dark) await setMode(page, 'dark');
 	await page.setViewportSize({ width, height });
 	await openChatAtWidth(page, width);
 	await send(page, 'tighten slides 2 and 3, and add the ask');
@@ -134,7 +134,7 @@ for (const [w, h] of [
 	});
 }
 
-test('rows apply one at a time in any order, each finding its slide by its text @crosswidth', async ({ page }) => {
+test('rows apply one at a time in any order, each finding its slide by its text @crosswidth @journey-11', async ({ page }) => {
 	test.setTimeout(90_000);
 	const { card } = await askForEdits(page, 1440, 900);
 	// The new slide FIRST, then slide 2: the insert must not knock the replace onto the wrong slide.
@@ -186,15 +186,15 @@ test('the card follows ⌘Z: an apply the Studio undid reads as undone, and can 
 	await expect.poll(() => persistedSource(page)).toContain('## Revenue grew');
 });
 
-test('discard keeps the row, and Bring back offers it again', async ({ page }) => {
+test('discard keeps the row, and Undo offers it again', async ({ page }) => {
 	test.setTimeout(90_000);
 	const { card } = await askForEdits(page, 1440, 900);
 	await card.getByRole('button', { name: 'Discard: Slide 3' }).click();
-	await expect(card.getByRole('button', { name: 'Bring back: Slide 3' })).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Undo discard: Slide 3' })).toBeVisible();
 	await card.getByRole('button', { name: 'Apply remaining 2' }).click();
 	await expect.poll(() => persistedSource(page)).toContain('## The ask');
 	expect(await persistedSource(page)).toContain('Old point 3.1 ');
-	await card.getByRole('button', { name: 'Bring back: Slide 3' }).click();
+	await card.getByRole('button', { name: 'Undo discard: Slide 3' }).click();
 	await expect(card.getByRole('button', { name: 'Apply: Slide 3' })).toBeVisible();
 });
 
@@ -286,5 +286,42 @@ for (const dark of [false, true]) {
 		await expect(menu.getByText('Model calls')).toBeVisible();
 		await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 		await page.screenshot({ path: test.info().outputPath(`cost-menu-390-open${dark ? '-dark' : ''}.png`) });
+	});
+}
+
+// A double press does what one press does (the owner, 2026-12-12: no double tap or double click on a fix button). Apply
+// turns into Undo in the same place, so before the card held its buttons through a press (ChangeCard.tsx `act`,
+// `SETTLE_MS`), the second tap of a double tap landed on Undo and took the change back out. Two raw presses at Apply's
+// place, by mouse and by finger: the row must end applied. Undo coming back enabled is the signal the hold is over.
+for (const [label, w, h, touch] of [
+	['by mouse at 1440', 1440, 900, false],
+	['by touch at 390 @webkit-phone', 390, 844, true],
+] as const) {
+	test(`a double press on Apply applies once and does not undo, ${label}`, async ({ page }) => {
+		test.setTimeout(90_000);
+		const { card } = await askForEdits(page, w, h);
+		const press = async (name: string) => {
+			const btn = card.getByRole('button', { name, exact: true });
+			await btn.scrollIntoViewIfNeeded();
+			const b = (await btn.boundingBox())!;
+			const x = b.x + b.width / 2;
+			const y = b.y + b.height / 2;
+			// Raw presses: a locator would wait for the button to be enabled again, which is exactly what the hold stops.
+			if (touch) {
+				await page.touchscreen.tap(x, y);
+				await page.touchscreen.tap(x, y);
+			} else {
+				await page.mouse.dblclick(x, y);
+			}
+		};
+		await press('Apply: Slide 2');
+		await expect(card.getByRole('button', { name: 'Undo: Slide 2' })).toBeEnabled({ timeout: 10_000 });
+		await expect.poll(() => persistedSource(page)).toContain('## Revenue grew');
+		await expect(card.getByRole('button', { name: 'Apply again: Slide 2' })).toHaveCount(0);
+		// The card's own Apply turns into Undo all in its place, the same trap one level up.
+		await press('Apply remaining 2');
+		await expect(card.getByRole('button', { name: 'Undo all' })).toBeEnabled({ timeout: 10_000 });
+		await expect.poll(() => persistedSource(page)).toContain('## The ask');
+		await expect(card.getByText('Applied', { exact: true })).toHaveCount(3);
 	});
 }

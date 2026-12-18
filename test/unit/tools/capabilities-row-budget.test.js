@@ -135,7 +135,9 @@ describe('script descriptions: one file per script', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-root-'));
     try {
       fs.mkdirSync(path.join(root, 'tools', 'script-docs'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'tools', 'lib'));
       fs.copyFileSync(path.join(__dirname, '../../../tools/build-capabilities.js'), path.join(root, 'tools', 'build-capabilities.js'));
+      fs.copyFileSync(path.join(__dirname, '../../../tools/lib/split-index.js'), path.join(root, 'tools', 'lib', 'split-index.js'));
       const run = (scripts) => {
         fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }));
         return spawnSync(process.execPath, ['tools/build-capabilities.js', '--check'], { cwd: root, encoding: 'utf8' });

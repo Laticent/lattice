@@ -5,14 +5,26 @@
 // canvas, encode) and is exercised against a real browser, not jsdom — jsdom has no image
 // decoder, so a test there would only confirm a stub (HARD RULE #23).
 
-import { cleanAsync } from '@laticent/lastra';
+import { cleanAsync, jpegQuality, readImage } from '@laticent/lastra';
 import { type FileMeta, readFileMeta } from './media-exif';
 import { isIsoVideo, MAX_MEDIA_FILE_BYTES, type MediaKind, mediaNameFromFile, type NewMedia, sniffImageMime, sniffVideoMime, uniqueName } from './media-store';
 
 /** The long edge a stored photo is capped to. A slide shows at most ~1920 px wide, so pixels
  *  past this cost storage quota and buy nothing a viewer can see. */
 export const MAX_IMAGE_EDGE = 2560;
-const JPEG_QUALITY = 0.88;
+/** The highest quality a JPEG is saved at, on the libjpeg scale (the owner's picture policy, 2026-12-12). A JPEG is
+ *  re-encoded at its OWN quality when that is lower: saving above the source adds bytes and no detail. */
+export const JPEG_QUALITY_CAP = 90;
+/** The quality a JPEG is written at: the source JPEG's own quality (lastra `jpegQuality`), never above the cap; the cap
+ *  when the source is not a JPEG or its quality cannot be read. */
+export function jpegTargetQuality(sourceQuality: number | null): number {
+	return Math.min(sourceQuality ?? JPEG_QUALITY_CAP, JPEG_QUALITY_CAP);
+}
+/** The Library refuses a GIF (the owner's picture policy, 2026-12-12): animation does not survive an export, and a
+ *  still GIF is better kept as a PNG. Said to the person as is. */
+export function gifRefusal(name: string): string {
+	return `${name} is a GIF, which the Library doesn't take. Save it as a PNG, or as an MP4 video if it moves.`;
+}
 /** Lossy WebP: visually the same as the JPEG above at slide size, at roughly two thirds of the bytes. */
 const WEBP_QUALITY = 0.82;
 
@@ -83,23 +95,25 @@ export type ImagePlan = {
 const JPEG_LIKE = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/heic', 'image/heif', 'image/avif']);
 /** Types stored exactly as given (PNG and WebP only when under the cap). Anything else is re-encoded to
  *  PNG, so the Library only ever holds a type a backup can carry and every browser can draw. */
-const KEEP_AS_IS = new Set(['image/png', 'image/webp', 'image/gif']);
+const KEEP_AS_IS = new Set(['image/png', 'image/webp']);
 /** A vector's raster size: crisp at slide size, never past the cap. */
 const SVG_TARGET_EDGE = 2048;
 
 /**
  * Decide what to do with a decoded image. Policy:
- *   - JPEG-like and HEIC/HEIF are ALWAYS re-encoded to JPEG, capped to MAX_IMAGE_EDGE. That is
- *     where a phone's GPS lives, and a canvas re-encode is what removes it from the bytes
- *     every export would otherwise embed.
+ *   - JPEG-like and HEIC/HEIF are re-encoded to JPEG, capped to MAX_IMAGE_EDGE, at the source's own
+ *     quality and never above JPEG_QUALITY_CAP (`importImage`). A JPEG at its own size then keeps
+ *     its cleaned original instead when that is smaller: the cleaner keeps only the rotation, so a
+ *     phone's GPS goes either way.
  *   - PNG and WebP are re-encoded only when over the cap (they are screenshots and logos;
  *     a lossy pass would hurt, and they rarely carry location). They stay in their format,
  *     so transparency survives.
  *   - AVIF is re-encoded to JPEG like the rest: its metadata sits in a container a byte scrub does not
  *     parse here, and a canvas re-encode removes it. (An AVIF with transparency loses it; rare for photos.)
- *   - PNG, WebP and GIF that are kept are stored with their pixels untouched and their metadata blocks
+ *   - PNG and WebP that are kept are stored with their pixels untouched and their metadata blocks
  *     (EXIF, XMP, text, comments) cut out by the image library's cleaners (`@laticent/lastra` `cleanAsync`, which yields to the page), so animation and transparency survive and
  *     location does not.
+ *   - GIF is refused by `importImage` before it decodes (`gifRefusal`); planned here as PNG, like any type not kept.
  *   - EVERYTHING ELSE (BMP, TIFF, ICO, an unknown `image/*`) is re-encoded to PNG, so a type the
  *     Library does not store never reaches a backup that would have to drop it.
  *   - SVG is rasterized to PNG by `importImage`, never stored: an SVG opened as a document (a
@@ -145,10 +159,63 @@ async function intrinsicSize(file: File): Promise<{ width: number; height: numbe
 	return { width: Math.round(+(w?.[1] ?? 1)) || 1, height: Math.round(+(h?.[1] ?? 1)) || 1 };
 }
 
-function toBlob(canvas: HTMLCanvasElement, mime: string): Promise<Blob> {
+function encodeCanvas(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
 	return new Promise((resolve, reject) => {
-		canvas.toBlob((b) => (b ? resolve(b) : reject(new MediaImportError('The browser could not encode that image.'))), mime, mime === 'image/jpeg' ? JPEG_QUALITY : mime === 'image/webp' ? WEBP_QUALITY : undefined);
+		canvas.toBlob((b) => (b ? resolve(b) : reject(new MediaImportError('The browser could not encode that image.'))), mime, quality);
 	});
+}
+
+/**
+ * A JPEG whose OWN quality, read back from its quantization table (lastra `jpegQuality`), is at most `target` on the
+ * libjpeg scale. A browser's 0 to 1 setting is not that scale everywhere: Safari encodes through ImageIO, and an iPad
+ * simulator wrote tables that read q96 for 0.9 (harness run 49165753972 on #4153). So the setting is measured, not
+ * trusted: one encode at `target`, and only when it reads higher, a binary search down for the highest setting that
+ * reads at or under it (7 steps, the setting to within 0.01). Chromium and Firefox read back exact (q1 to q100), so
+ * they encode once. `encode` takes the 0 to 1 setting; `read` gives the quality, or null when it cannot be read, which
+ * counts as at the target (the old behavior) rather than failing the import.
+ */
+export async function encodeAtMostQuality(encode: (setting: number) => Promise<Blob>, target: number, read: (b: Blob) => Promise<number | null>): Promise<Blob> {
+	const first = await encode(target / 100);
+	const got = await read(first);
+	if (got === null || got <= target) return first;
+	let lo = 0.01;
+	let hi = target / 100;
+	let best: Blob | null = null;
+	for (let i = 0; i < 7; i++) {
+		const mid = (lo + hi) / 2;
+		const b = await encode(mid);
+		const q = await read(b);
+		if (q !== null && q <= target) {
+			best = b;
+			lo = mid;
+		} else hi = mid;
+	}
+	return best ?? encode(lo);
+}
+
+const readQuality = async (b: Blob) => jpegQuality(new Uint8Array(await b.arrayBuffer()));
+
+/** `jpegQ` is the JPEG quality on the libjpeg scale (`jpegTargetQuality`), held there by `encodeAtMostQuality`; a PNG or WebP ignores it. */
+function toBlob(canvas: HTMLCanvasElement, mime: string, jpegQ: number = JPEG_QUALITY_CAP): Promise<Blob> {
+	if (mime === 'image/jpeg') return encodeAtMostQuality((q) => encodeCanvas(canvas, mime, q), jpegQ, readQuality);
+	return encodeCanvas(canvas, mime, mime === 'image/webp' ? WEBP_QUALITY : undefined);
+}
+
+/** A JPEG's re-encode against its own cleaned bytes: the smaller is kept, so a photo already saved tight is never made
+ *  bigger, and one saved loose shrinks. Only at the photo's own size, and only for a photo stored upright: a turned one
+ *  takes the re-encode, which bakes the turn into the pixels, so the chat never sends a model a photo that is upright
+ *  only by its EXIF tag, and no engine can draw the kept file a different way round from the size the record holds. */
+async function smallerOfJpeg(bytes: Uint8Array, reencoded: Blob): Promise<Blob | null> {
+	if ((readImage(bytes)?.orientation ?? 1) !== 1) return null;
+	const cleaned = await cleanAsync('image/jpeg', bytes);
+	return cleaned && cleaned.length <= reencoded.size ? new Blob([cleaned as BlobPart], { type: 'image/jpeg' }) : null;
+}
+
+/** The source's own JPEG quality, read from its quantization table; null for any other type. */
+async function sourceJpegQuality(file: File, mime: string): Promise<{ q: number | null; bytes: Uint8Array | null }> {
+	if (mime !== 'image/jpeg' && mime !== 'image/jpg' && mime !== 'image/pjpeg') return { q: null, bytes: null };
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	return { q: jpegQuality(bytes), bytes };
 }
 
 /**
@@ -210,6 +277,7 @@ type Encoded = { blob: Blob; mime: string; width: number; height: number; origin
  *  dialog shows are the bytes the import writes. */
 async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: PhotoFormat): Promise<Encoded> {
 	const keepable = mime === 'image/jpeg' || KEEP_AS_IS.has(mime);
+	if (mime === 'image/gif') throw new MediaImportError(gifRefusal(file.name));
 	const long = Math.max(bitmap.width, bitmap.height);
 	// A file is kept as it is (metadata cut) when the person asked for the original, or when it is already the
 	// lossless type they asked for and under the cap, since re-encoding it could only grow it.
@@ -235,7 +303,12 @@ async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: P
 		ctx.fillRect(0, 0, width, height);
 	}
 	ctx.drawImage(bitmap, 0, 0, width, height);
-	const blob = await toBlob(canvas, target);
+	const src = target === 'image/jpeg' ? await sourceJpegQuality(file, mime) : { q: null, bytes: null };
+	const blob = await toBlob(canvas, target, jpegTargetQuality(src.q));
+	if (src.bytes && scale === 1) {
+		const kept = await smallerOfJpeg(src.bytes, blob);
+		if (kept) return { blob: kept, mime: 'image/jpeg', width, height, original: true };
+	}
 	return { blob, mime: blob.type || target, width, height, original: false };
 }
 
@@ -245,6 +318,20 @@ const SNIFF_BYTES = 64;
 /** The type the bytes say a file is, as the importer reads it. */
 async function sniffedMime(file: File): Promise<string> {
 	return sniffImageMime(new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())) ?? mimeOf(file);
+}
+
+/** A camera photo: lossy, and never see-through. Re-saved as PNG it keeps every compression artifact exactly and gains
+ *  nothing, at several times the bytes (the owner's iPhone, 2026-12-14: a 2.6 MB JPEG measured 7.1 MB as PNG). AVIF and
+ *  WebP stay out: either can carry transparency, which PNG keeps. */
+const CAMERA_PHOTO = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/heic', 'image/heif']);
+
+/** True when EVERY picked file is a camera photo, so PNG would only make it bigger (the format dialog then offers PNG
+ *  disabled, with the reason). One PNG, screenshot or see-through file in the batch keeps PNG on offer. Reads each file's
+ *  first bytes only. */
+export async function pngGainsNothing(files: File[]): Promise<boolean> {
+	if (!files.length) return false;
+	for (const f of files) if (!CAMERA_PHOTO.has(await sniffedMime(f))) return false;
+	return true;
 }
 
 export type FormatSizes = {
@@ -273,7 +360,7 @@ export async function measureFormats(files: File[], isCanceled: () => boolean = 
 		let bitmap: ImageBitmap | undefined;
 		try {
 			const mime = await sniffedMime(file);
-			if (mime === 'image/svg+xml') {
+			if (mime === 'image/svg+xml' || mime === 'image/gif') {
 				skipped++;
 				continue;
 			}
@@ -306,6 +393,7 @@ export async function importImage(file: File, scope: string, format?: PhotoForma
 	// would otherwise skip the re-encode that removes it.
 	const sniffed = sniffImageMime(new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer()));
 	const mime = sniffed ?? mimeOf(file);
+	if (mime === 'image/gif') throw new MediaImportError(gifRefusal(file.name));
 	if (mime === 'image/svg+xml') {
 		const { blob, width, height } = await rasterizeSvg(file);
 		return { kind: 'image', name: mediaNameFromFile(file.name, 'image'), scope, blob, mime: blob.type || 'image/png', bytes: blob.size, width, height, sourceName: file.name, original: false };
@@ -337,7 +425,14 @@ export async function importImage(file: File, scope: string, format?: PhotoForma
 			ctx.fillRect(0, 0, out.width, out.height);
 		}
 		ctx.drawImage(bitmap, 0, 0, out.width, out.height);
-		const blob = await toBlob(canvas, out.mime);
+		// A JPEG source is written at its own quality, never above the cap; then, at its own size, its cleaned bytes are
+		// kept instead when they are smaller (the picture policy: the chat, a web import, and the dialog's JPEG choice).
+		const src = out.mime === 'image/jpeg' ? await sourceJpegQuality(file, mime) : { q: null, bytes: null };
+		const blob = await toBlob(canvas, out.mime, jpegTargetQuality(src.q));
+		if (src.bytes && !(out.width < bitmap.width || out.height < bitmap.height)) {
+			const kept = await smallerOfJpeg(src.bytes, blob);
+			if (kept) return { kind: 'image', name: mediaNameFromFile(file.name, 'image'), scope, blob: kept, mime: 'image/jpeg', bytes: kept.size, width: bitmap.width, height: bitmap.height, sourceName: file.name, original: true, ...fromFile };
+		}
 		if (blob.size > MAX_MEDIA_FILE_BYTES) throw new MediaImportError(`${file.name} is still ${Math.round(blob.size / 1_048_576)} MB after it was converted; a photo may be at most ${Math.floor(MAX_MEDIA_FILE_BYTES / 1_048_576)} MB.`);
 		// The type the browser actually wrote: an engine without a WebP encoder answers a WebP request with a PNG.
 		return { kind: 'image', name: mediaNameFromFile(file.name, 'image'), scope, blob, mime: blob.type || out.mime, bytes: blob.size, width: out.width, height: out.height, sourceName: file.name, original: false, ...fromFile };

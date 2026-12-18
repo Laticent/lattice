@@ -14,8 +14,9 @@ grep `dist/engineering/codemap.md` first: one line per folder, code part, plugin
 workspace library, with its purpose and layer (no clone? it is on the
 [`dist-kits`](https://github.com/Laticent/lattice/blob/dist-kits/engineering/codemap.md)
 branch). It stops at folders, so grep inside the folder it names. And before building any
-script or tool, **grep** `dist/engineering/capabilities.md` (the generated index of
-every script, tool, and framework) for what you were about to build, then open
+script or tool, **grep** `dist/engineering/capabilities/` (the generated index of
+every script, tool, and framework, one page per purpose; `dist/engineering/capabilities.md`
+lists the pages) for what you were about to build, then open
 the script or tool the row names — its own header is the long form. Extend what
 exists rather than reinvent it; don't read the index top-to-bottom.
 

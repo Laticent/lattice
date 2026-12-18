@@ -292,6 +292,9 @@ export const lintTheme = {
 		// as a separate move rather than a third line of the sentence.
 		paddingBottom: '2px',
 	},
+	// The ink tooltip's reserved room (thin-card-fix.ts `reserveMessage`): an unseen copy of words the message may take, drawn
+	// as generated content so it holds height without joining the tooltip's text (what a reader copies or a test reads).
+	'.cm-tooltip-lint .cm-ink-sizer::before': { content: 'attr(data-words)' },
 	// A backticked span in a lint message (`@say{…}`), drawn as code rather than with
 	// its backticks showing (editor-diagnostics.js `messageNode`).
 	'.cm-tooltip-lint .cm-diagnosticText code': {
@@ -343,6 +346,13 @@ export const lintTheme = {
 	'.cm-tooltip-lint .cm-diagnosticAction:focus-visible': {
 		outline: '2px solid color-mix(in srgb, var(--text-heading) 55%, transparent)',
 		outlineOffset: '2px',
+	},
+	// SPENT: a fix button fires once (fire-once.js) and is disabled after its first press. It dims and drops the halo,
+	// so it reads as done rather than as a button that ignored the tap. After hover and active, which it must override.
+	'.cm-tooltip-lint .cm-diagnosticAction:disabled': {
+		opacity: '0.6',
+		cursor: 'default',
+		boxShadow: 'none',
 	},
 	// Reserved SECONDARY, for an action given `markClass: 'cm-diagnosticAction-quiet'`
 	// — FindingCard's own secondary pill. Nothing sets it today; it exists so a

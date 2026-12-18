@@ -1,12 +1,15 @@
-// captureSlot's last check before it clones a slide: the scroller is still quiet once the capture code has loaded.
+// captureSlot's last check before the camera draws a slide: the scroller is still quiet once the capture code has loaded.
 // studio-map-posters.spec.ts saw a capture start within 250 ms of a scroll (#3045): the pool checked for a quiet
 // scroller, then the capture awaited its imports, and a scroll landed in between.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const toCanvas = vi.fn(async () => {
-	throw new Error('stop after the clone starts: this test is about whether it starts');
-});
-vi.mock('html-to-image', () => ({ toCanvas }));
+// The shared slide camera, stood in: these tests are about whether a capture starts and what it is handed.
+const camera = vi.hoisted(() => ({
+	shoot: vi.fn(async (_section: unknown, _opts: unknown): Promise<HTMLCanvasElement> => {
+		throw new Error('stop after the camera starts: this test is about whether it starts');
+	}),
+}));
+const shoot = camera.shoot;
 // Two vendored faces; a slide drawn in Inter must carry Inter's and not Fraunces'.
 const FACES = "@font-face{font-family:'Inter';font-weight:400;src:url(data:font/woff2;base64,AAA) format('woff2');}@font-face{font-family:'Fraunces';font-weight:700;src:url(data:font/woff2;base64,BBB) format('woff2');}";
 // The builder writes the rules of the families it is asked for; `fonts.fail` makes a face unobtainable.
@@ -21,10 +24,11 @@ vi.mock('../../playground/font-embed.js', () => ({
 			.map((r) => `@font-face${r}`)
 			.join('');
 	},
+	isVendoredFontUrl: (url: string) => url.startsWith('/fonts/'),
 }));
-vi.mock('../../../../lib/core/slide-camera.mjs', () => ({ pseudoContentText: () => '' }));
+vi.mock('../../../../lib/core/slide-camera.mjs', () => ({ pseudoContentText: () => '', captureSlideCanvas: camera.shoot }));
 
-import { captureSlot, facesOf, SCROLLED, slideTextOf } from './pool-capture';
+import { captureSlot, drawnBySlide, facesOf, SCROLLED, slideTextOf } from './pool-capture';
 
 function slot() {
 	const s = document.createElement('div');
@@ -41,14 +45,14 @@ function slot() {
 }
 
 afterEach(() => {
-	toCanvas.mockClear();
+	shoot.mockClear();
 	fonts.fail = false;
 	fonts.asked.length = 0;
 	document.body.replaceChildren();
 });
 
 describe('captureSlot asks once more whether the reader is scrolling, after its code has loaded', () => {
-	it('clones nothing and answers SCROLLED when a scroll landed while it loaded', async () => {
+	it('draws nothing and answers SCROLLED when a scroll landed while it loaded', async () => {
 		let asked = 0;
 		const got = await captureSlot(slot(), () => true, () => {
 			asked++;
@@ -56,30 +60,33 @@ describe('captureSlot asks once more whether the reader is scrolling, after its 
 		});
 		expect(got).toBe(SCROLLED);
 		expect(asked).toBe(1);
-		expect(toCanvas).not.toHaveBeenCalled();
+		expect(shoot).not.toHaveBeenCalled();
 	});
-	it('starts the clone when the scroller is still quiet', async () => {
+	it('starts the camera when the scroller is still quiet', async () => {
 		const got = await captureSlot(slot(), () => true, () => true);
-		expect(toCanvas).toHaveBeenCalledTimes(1);
-		expect(got).toBe(null); // the mocked clone throws, which a capture answers with null
+		expect(shoot).toHaveBeenCalledTimes(1);
+		expect(got).toBe(null); // the stood-in camera throws, which a capture answers with null
 	});
 });
 
 // A poster stays on screen once it exists (StudioMap.tsx), so it is drawn in the slide's own faces, never a fallback:
 // one drawn without them re-wrapped a title and overlapped a dense column.
 describe('a poster carries the slide\'s own fonts, or is not taken', () => {
-	it('asks for the slide\'s families and hands their faces to the clone instead of skipping fonts', async () => {
+	it('asks for the slide\'s families and hands their faces to the camera, with the vendored files it may leave out', async () => {
 		await captureSlot(slot(), () => true, () => true);
 		expect(fonts.asked[0]).toContain('inter');
-		const opts = (toCanvas.mock.calls[0] as unknown as [unknown, { fontEmbedCSS?: string; skipFonts?: boolean }])[1];
-		expect(opts.skipFonts).toBeUndefined();
-		expect(opts.fontEmbedCSS).toContain("font-family:'Inter'");
-		expect(opts.fontEmbedCSS).not.toContain('Fraunces');
+		const opts = (shoot.mock.calls[0] as unknown as [unknown, { fontCss?: string; hostFamilies?: (url: string) => boolean; face?: string; sheet?: string }])[1];
+		expect(opts.face).toBe('screen');
+		expect(opts.sheet, "only the slide's own rules, not the frame's whole sheet (#4067)").toBe('slide');
+		expect(opts.fontCss).toContain("font-family:'Inter'");
+		expect(opts.fontCss).not.toContain('Fraunces');
+		expect(opts.hostFamilies?.('/fonts/inter.woff2')).toBe(true);
+		expect(opts.hostFamilies?.('https://example.com/mine.woff2')).toBe(false);
 	});
 	it('takes no picture when a face cannot be had: a fallback-face poster would be kept for good', async () => {
 		fonts.fail = true;
 		expect(await captureSlot(slot(), () => true, () => true)).toBeNull();
-		expect(toCanvas).not.toHaveBeenCalled();
+		expect(shoot).not.toHaveBeenCalled();
 	});
 	it('reads an icon\'s glyph into the slide\'s text, except on a slide that draws its icons as <svg>', () => {
 		const sec = document.createElement('section');
@@ -130,5 +137,36 @@ describe('a poster carries the slide\'s own fonts, or is not taken', () => {
 			spy.mockRestore();
 			sec.remove();
 		}
+	});
+});
+
+// A poster is kept for good (StudioMap.tsx), so one drawn without a picture the live tile shows (an allowed web picture,
+// which the reader refuses) would be a different slide: no poster, and the live frame keeps drawing it.
+describe('a picture the slide shows and the camera cannot read means no poster', () => {
+	const canvas = () => ({ toBlob: (cb: (b: Blob | null) => void) => cb(new Blob(['x'], { type: 'image/jpeg' })) }) as unknown as HTMLCanvasElement;
+	it('takes no poster when the slide\'s own <img> could not be read', async () => {
+		const s = slot();
+		const section = s.querySelector('iframe')?.contentDocument?.querySelector('section') as HTMLElement;
+		section.insertAdjacentHTML('beforeend', '<img src="https://photos.example.com/a.jpg">');
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			(opts as { onImageError: (u: string) => void }).onImageError('https://photos.example.com/a.jpg');
+			return canvas();
+		});
+		expect(await captureSlot(s, () => true, () => true)).toBeNull();
+	});
+	it('still takes it when the address is only named by the page\'s stylesheet', async () => {
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			(opts as { onImageError: (u: string) => void }).onImageError('https://theme.example.com/unused.png');
+			return canvas();
+		});
+		const got = await captureSlot(slot(), () => true, () => true);
+		expect(got).toBeInstanceOf(Blob);
+	});
+	it('reads the slide\'s pictures from <img>, SVG <image> and inline styles', () => {
+		const sec = document.createElement('section');
+		sec.innerHTML = '<img src="https://a.example.com/1.png"><svg><image href="https://a.example.com/2.png"></image></svg><div style="background-image:url(https://a.example.com/3.png)"></div>';
+		document.body.appendChild(sec);
+		for (const n of [1, 2, 3]) expect(drawnBySlide(sec, `https://a.example.com/${n}.png`)).toBe(true);
+		expect(drawnBySlide(sec, 'https://a.example.com/4.png')).toBe(false);
 	});
 });

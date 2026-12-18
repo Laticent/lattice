@@ -1156,3 +1156,24 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Commits:** #2705 (code plugin), the catalog follow-ups PR (base.finish.css), the
   catalog-followups-2 PR (the nine `.lattice-exporting` arms), catalog-followups-3 (the structural
   guard; `:where(:root)` recorded as dead on purpose).
+
+## A fast-check counterexample on the deck adapter fails in the suite, then passes when you pin it
+
+- **Symptom:** A property test over `buildDeckIndex` / `updateDeckIndex` goes red, and fast-check prints a
+  short shrunk counterexample. You pin it as a fixed case or an fc `examples` entry, and it passes. In #4190
+  the carry-walk failing arm shrank to `<!-- @meta{class=divider, carry} -->\n` plus one `!`. That case
+  failed inside the run and agreed when run on its own.
+- **Cause:** `lib/core/lente-host.mjs` keeps a module-wide settings memo (`settingsMemo`, keyed by slide
+  text, cleared only at `SETTINGS_CAP` or on a plugin-rules change). Earlier runs in the same process fill
+  it. fast-check shrinks inside that warm process, so the shrunk case can rely on what earlier runs left
+  in the memo. The same memo makes a parse-count test fail on a `--repeats` run when it types into a slide
+  an earlier run already typed into.
+- **Mitigation:** Check each counterexample you pin against the broken adapter in a **fresh** process.
+  If it agrees there, build one by hand (#4190 pins
+  `'# A\n\n---\n\n# B\n\n## C\n'` + a carried class at 0). A test that counts parses types into text no
+  earlier run used (`deck-outline.test.ts`, `typingRun`).
+- **Triggered by:** Any fast-check property on the deck adapter. Any `vitest --repeats` run of a
+  test that asserts `indexStats.settingsParses`.
+- **Removable when:** The memo is scoped per Doc rather than per module, or the adapter exposes a reset
+  that tests call.
+- **Commits:** #4190 (the pinned carry case and the `typingRun` title).

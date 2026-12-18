@@ -25,6 +25,7 @@
 // It means the engine and the outliner disagree about the deck, and a map would then misplace
 // tiles, so a test holds both lists empty over the example decks and a reader can still see them.
 
+import { rendered } from '@laticent/lente';
 import { splitSections } from '@laticent/ordito';
 import type { DeckIndex } from './deck-outline';
 import { partCount, partOfFlat, partText } from './fuoco/outline';
@@ -105,9 +106,13 @@ export function slideCountOf(stamps: readonly string[]): number {
  */
 export function buildRenderedIndex(stamps: readonly string[], deck: DeckIndex, perPart?: readonly number[], synthetic = 0): RenderedIndex {
 	const parts = partCount(deck);
-	// Which part owns engine slide j (0-based), and which clone of it that slide is.
+	// Which part owns engine slide j (0-based), and which clone of it that slide is: Lente's `rendered` order, the pages a
+	// render makes from the source, hidden ones included (spine §7, `pageOf`), so a unit the engine renders nothing for (a
+	// leading chunk holding only a link definition) owns no engine slide. Each part repeats as many times as it makes engine
+	// slides on its own (`perPart`).
 	const owner: Array<{ flat: number; copy: number }> = [];
-	for (let flat = 0; flat < parts; flat++) {
+	for (const r of rendered(deck.doc)) {
+		const flat = deck.partBase[deck.doc.indexOf(r.slide)] + r.part;
 		const n = Math.max(0, perPart ? (perPart[flat] ?? 1) : 1);
 		for (let copy = 0; copy < n; copy++) owner.push({ flat, copy });
 	}

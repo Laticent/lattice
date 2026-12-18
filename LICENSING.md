@@ -8,7 +8,7 @@ Copyright 2025-2026 Sharmarke Aden, doing business as Laticent.
 
 ## Apache-2.0: the public libraries
 
-These 14 libraries are licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+These 15 libraries are licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 Each one keeps its own `LICENSE` (the Apache text) and `NOTICE` in its folder, and both ship in
 its npm package.
 
@@ -16,6 +16,7 @@ its npm package.
 |---|---|
 | `@laticent/battuta` | `docs/src/lib/battuta/` |
 | `@laticent/cadenza` | `docs/src/lib/cadenza/` |
+| `@laticent/cartiglio` | `docs/src/lib/cartiglio/` |
 | `@laticent/filo` | `docs/src/lib/filo/` |
 | `@laticent/fuoco` | `docs/src/lib/fuoco/` |
 | `@laticent/lastra` | `docs/src/lib/lastra/` |

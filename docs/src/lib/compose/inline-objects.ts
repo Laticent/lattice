@@ -23,6 +23,7 @@ import { Mark, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
 import { type Command, type EditorState, NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { namedCall } from '../../../../lib/core/named-span.mjs';
+import { sanitizeSlideHtml } from '../sanitize-slide-html.js';
 import { deckSchema } from './deck-doc';
 import { closeFiloGroup, isFiloHistory } from './filo-history';
 import { isObjectSource } from './inline-object';
@@ -159,6 +160,16 @@ export interface InlineKernels {
 		element(doc: Document, text: string): HTMLElement | null;
 		readonly SPEC: SlotSpec;
 	};
+	/** The video plugin's record, `@video{…}` or `>{…}`. Absent in a kernel set from before the video panel. */
+	video?: {
+		read(text: string): { written: Record<string, unknown> } | null;
+		edit(text: string, changes: PluginKindEdit): string | null;
+		/** Why the slide will not draw this record, in the plugin's words, or null when it draws. */
+		problem(text: string): string | null;
+		/** The figure the slide draws, as the plugin's own markup, or null. `resolve` turns `poster=` into a URL this page can show. */
+		figureHtml(text: string, resolve?: (poster: string) => string | null): string | null;
+		readonly SPEC: SlotSpec;
+	};
 	pill: {
 		read(text: string): PillFields | null;
 		edit(text: string, edit: PillEdit): string | null;
@@ -269,13 +280,20 @@ export interface PluginKindFields {
 	readonly written: Readonly<Record<string, unknown>>;
 	/** A kind with no slot: its record between the braces, as written (`Launch, hot` for `@k{Launch, hot}`). The panel edits it as one line. */
 	readonly record?: string;
+	/** Why the slide will not draw the record (a video whose address no provider owns), or absent when it draws. */
+	readonly problem?: string;
+	/**
+	 * The kind's strengths qualify its vocabulary words (`nimbus=40` is the nimbus finish's strength), so the panel shows one
+	 * under the word the record picks. Set by a built-in kind that knows its spec has that shape; an installed plugin's never.
+	 */
+	readonly qualified?: boolean;
 }
 
 /** The edit a slot-less kind takes: the whole record between its braces. A kind with a slot has named parameters instead, so the key cannot collide. */
 export const RECORD_EDIT = 'record';
 
 /** The names the engine already owns (an in-tree kind and its alias): a zip plugin cannot take one, so a span with this name is never a plugin's. */
-const IN_TREE_KINDS = new Set(['pill', 'spark', 'icon', 'avatar', 'check']);
+const IN_TREE_KINDS = new Set(['pill', 'spark', 'icon', 'avatar', 'check', 'video']);
 
 let pluginKindProvider: () => readonly PluginKindEntry[] = () => [];
 
@@ -340,14 +358,57 @@ export const checkKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
 	name: (f) => `Edit check ${String(f.written.answer ?? '')}${f.written.label ? `, ${String(f.written.label)}` : ''}`,
 };
 
+let posterResolver: (poster: string) => string | null = () => null;
+
+/** The Studio hands Compose how to show a `poster=` (a Library photo, a sample, a data URL). Compose fetches nothing from the web. */
+export function setPosterResolver(fn: (poster: string) => string | null): void {
+	posterResolver = fn;
+}
+
+/**
+ * The video plugin's record, `@video{…}` or its sigil `>{…}`. It is drawn as the slide draws it: the plugin's own figure, with
+ * its frame, finish, tone, play badge and provider label, and the poster when it is a picture this page holds (a Library photo,
+ * a sample); otherwise the stand-in a slide draws. The panel is the generic one, drawn from the record's slot.
+ */
+export const videoKind: ObjectKind<PluginKindFields, PluginKindEdit> = {
+	id: 'video',
+	read: (src, k) => {
+		const v = k.video?.read(src);
+		if (!v || !k.video) return null;
+		const problem = k.video.problem(src);
+		return { entry: { plugin: 'video', name: 'video', title: 'video', slot: k.video.SPEC }, written: v.written, qualified: true, ...(problem ? { problem } : {}) };
+	},
+	draw: (doc, src, k) => {
+		const html = k.video?.figureHtml(src, (poster) => posterResolver(poster));
+		if (!html) return null;
+		// The plugin's own figure, through the slide sanitizer before it is parsed (HARD RULE #22), into a detached template.
+		const tpl = doc.createElement('template');
+		tpl.innerHTML = sanitizeSlideHtml(html);
+		const fig = tpl.content.firstElementChild;
+		if (!(fig instanceof HTMLElement)) return null;
+		// In the editor a tap opens the panel: the poster's link goes nowhere and takes no focus.
+		for (const a of fig.querySelectorAll('a')) {
+			a.removeAttribute('href');
+			a.tabIndex = -1;
+		}
+		return fig;
+	},
+	edit: (src, edit, k) => k.video?.edit(src, edit) ?? null,
+	name: (f) => `Edit video${f.written.title ? `, ${String(f.written.title)}` : ''}`,
+};
+
 /** Every SIGIL kind Compose can edit. A new one is one more entry here and one more panel in InlineObjectEditor.tsx.
- *  Two kinds are NOT here, because no sigil opens them: `checkKind` (`@check{…}`) and `pluginKind` (any other `@name{…}`).
+ *  Three kinds are NOT here, because no sigil of this list opens them: `checkKind` (`@check{…}`), `videoKind` (`@video{…}` or `>{…}`)
+ *  and `pluginKind` (any other `@name{…}`).
  *  `kindOf` asks them for a named span, so code that loops over this list alone does not see a check. */
 export const OBJECT_KINDS: readonly ObjectKind[] = [pillKind as ObjectKind, sparkKind as ObjectKind, avatarKind as ObjectKind, iconKind as ObjectKind];
 
 /** Which kind owns `src`, and the fields it reads. Null when none does (the span stays text). */
 export function kindOf(src: string, kernels: InlineKernels): { kind: ObjectKind; fields: unknown } | null {
 	if (!isObjectSource(src)) return null;
+	// A video has two spellings, a name and a sigil, so it is asked before either branch below.
+	const video = videoKind.read(src, kernels);
+	if (video) return { kind: videoKind as ObjectKind, fields: video };
 	// A named span belongs to a plugin's kind or to no one: the in-tree readers parse the sigil forms only.
 	if (src.startsWith('@')) {
 		const check = checkKind.read(src, kernels);
@@ -564,7 +625,7 @@ export function normalizeObjects(state: EditorState, kernels: InlineKernels, dec
 			if (!node.isText || !node.text || !codeMark.isInSet(node.marks)) return;
 			// The sigil first: the cheapest reject, before the kernel is asked anything.
 			const c = node.text.charCodeAt(0);
-			if (c !== 0x7b && c !== 0x7e && c !== 0x21 && c !== 0x5e && c !== 0x40) return;
+			if (c !== 0x7b && c !== 0x7e && c !== 0x21 && c !== 0x5e && c !== 0x40 && c !== 0x3e) return;
 			const to = from + node.nodeSize;
 			if (sparing && sel.from <= to && sel.to >= from) return;
 			if (!kindOf(node.text, kernels)) return;
@@ -957,6 +1018,61 @@ export function inSlideScope(drawn: HTMLElement): HTMLElement {
 	return article;
 }
 
+/** The width a slide is drawn at: a media figure's widths (`cqi`) and its badge and caption (`rem`) are sized against it. */
+const SLIDE_W = 1280;
+
+/**
+ * A media figure (a video) on a stage as wide as a slide, scaled into a box. The figure's widths are a share of the slide
+ * and its badge and words are in `rem`, so drawn at the page's own size they came out far larger than the slide draws them
+ * (the owner's iPhone, 2026-12-09). On the stage every part keeps the slide's proportions. The stage is scaled with a
+ * transform, never `zoom`: WebKit's `zoom` compounds on the stage's `cqi` widths and drew the figure a sixth of its size.
+ * A transform does not move layout, so `fitStage` sizes the box from the stage's layout size (`offsetHeight`), which a
+ * transform leaves alone on every engine.
+ */
+export function mediaStage(drawn: HTMLElement): HTMLElement {
+	const box = document.createElement('div');
+	box.className = 'cs-media-box';
+	box.style.position = 'relative';
+	box.style.overflow = 'hidden';
+	const stage = document.createElement('div');
+	stage.className = 'cs-media-stage';
+	stage.style.inlineSize = `${SLIDE_W}px`;
+	stage.style.containerType = 'inline-size';
+	stage.style.position = 'absolute';
+	stage.style.insetBlockStart = '0';
+	stage.style.insetInlineStart = '0';
+	stage.style.transformOrigin = '0 0';
+	stage.append(drawn);
+	box.append(stage);
+	return box;
+}
+
+/**
+ * Scale a `mediaStage` box's stage by `scale`, shifted `dx` px from the box's start, in a box `width` wide and as tall as the
+ * scaled stage. The
+ * stage's layout height is read, not its drawn one, so the box is right on every engine.
+ */
+export function fitStage(box: HTMLElement, width: number, scale: number, dx = 0): void {
+	const stage = box.firstElementChild as HTMLElement | null;
+	if (!stage) return;
+	stage.style.transform = `translateX(${dx}px) scale(${scale})`;
+	// The stage is out of flow, so the box takes both sizes from here: nothing inside it gives it one.
+	box.style.inlineSize = `${width}px`;
+	box.style.blockSize = `${Math.ceil(stage.offsetHeight * scale)}px`;
+}
+
+/** The figure's layout size on its stage (unscaled), or null before it is laid out. */
+export function figureSize(box: HTMLElement): { w: number; h: number } | null {
+	const fig = box.querySelector('.lat-media') as HTMLElement | null;
+	return fig && fig.offsetWidth > 0 ? { w: fig.offsetWidth, h: fig.offsetHeight } : null;
+}
+
+/** Is `el` a media figure, which is drawn on a stage (`mediaStage`)? */
+export const isMediaFigure = (el: Element): boolean => el.classList.contains('lat-media');
+
+/** The zoom that draws a slide as wide as `width`. */
+export const slideScale = (width: number): number => width / SLIDE_W;
+
 /**
  * The node view: the object drawn as the slide draws it, inside one button. A tap selects the node
  * and opens its editor. Until the pill sheet is ready the button shows the source text, so the
@@ -992,11 +1108,29 @@ class ObjectView implements NodeView {
 		this.paint();
 	}
 
+	/** Keeps a media figure's stage as wide as the editor's text, as the window or the pane changes width. */
+	private resize: ResizeObserver | null = null;
+	private stage: HTMLElement | null = null;
+
+	/** The width text runs in: the block that holds the video (its paragraph), so a stage never pushes the column sideways. */
+	private columnWidth(): number {
+		const block = this.dom.parentElement;
+		const w = block?.clientWidth || this.view.dom.clientWidth;
+		return w > 0 ? w : SLIDE_W / 2;
+	}
+
+	private refit(): void {
+		if (!this.stage?.isConnected) return;
+		const w = this.columnWidth();
+		fitStage(this.stage, w, slideScale(w));
+	}
+
 	paint(): void {
 		const src = this.node.attrs.src as string;
 		const kernels = this.deps.getKernels();
 		const owner = kernels ? kindOf(src, kernels) : null;
 		this.btn.replaceChildren();
+		this.stage = null;
 		this.btn.setAttribute('aria-label', owner ? owner.kind.name(owner.fields) : 'Edit inline object');
 		this.btn.title = 'Edit this one';
 		this.dom.className = 'cs-npill';
@@ -1012,6 +1146,20 @@ class ObjectView implements NodeView {
 			return;
 		}
 		this.dom.classList.add(PILL_SCOPE);
+		if (isMediaFigure(real)) {
+			this.dom.classList.add('cs-npill-media');
+			this.stage = mediaStage(real);
+			this.btn.append(inSlideScope(this.stage));
+			const w = this.columnWidth();
+			fitStage(this.stage, w, slideScale(w));
+			// The first paint runs before the node is in its paragraph: fit again once it is, and on every width change.
+			requestAnimationFrame(() => this.refit());
+			if (!this.resize && typeof ResizeObserver !== 'undefined') {
+				this.resize = new ResizeObserver(() => this.refit());
+				this.resize.observe(this.view.dom);
+			}
+			return;
+		}
 		this.btn.append(inSlideScope(real));
 	}
 
@@ -1035,6 +1183,7 @@ class ObjectView implements NodeView {
 
 	destroy(): void {
 		liveViews.delete(this);
+		this.resize?.disconnect();
 	}
 }
 

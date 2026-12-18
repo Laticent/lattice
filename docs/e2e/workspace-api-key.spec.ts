@@ -1,5 +1,5 @@
 import { storedOpenRouterKey, storedOpenRouterRaw } from './openrouter-key-helper';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // WORKSPACE → AI → PROVIDERS & KEYS: paste an OpenRouter key instead of the one-click sign-in.
 //
@@ -21,15 +21,10 @@ async function mockAuthKey(page: Page, good: string) {
 	});
 }
 
-async function openApiKeyTab(page: Page) {
+async function openApiKeyTab(page: Page, section = 'OpenRouter') {
 	await gotoStudio(page);
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await openSettings(page);
+	await settingsSection(page, section);
 }
 
 test('@smoke @crosswidth @webkit-phone a pasted OpenRouter key is checked, saved and shown masked', async ({ page }) => {
@@ -58,13 +53,9 @@ test('@smoke @crosswidth @webkit-phone a pasted OpenRouter key is checked, saved
 
 	// A reload opens the sealed key again: the Workspace still shows it.
 	await page.reload();
-	const header = page.locator('button[aria-label="Workspace settings"]:visible');
-	if (await header.count()) await header.first().click();
-	else {
-		await page.getByRole('button', { name: /^(Menu|More controls)$/ }).click();
-		await page.getByRole('menuitem', { name: 'Workspace settings' }).click();
-	}
-	await page.getByRole('tab', { name: 'AI' }).click();
+	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
+	await openSettings(page);
+	await settingsSection(page, 'OpenRouter');
 	await expect(page.getByTestId('provider-row-openrouter')).toContainText(`Key …${GOOD.slice(-4)}`);
 
 	// Remove clears it from this browser.
@@ -103,7 +94,7 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 		}
 		await route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":[]}' });
 	});
-	await openApiKeyTab(page);
+	await openApiKeyTab(page, 'Models');
 
 	// Start on-device: the built-in model, selected from the Chat model chooser.
 	const card = page.getByTestId('chat-model-card');
@@ -114,7 +105,8 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 	await expect(card.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(card.getByTestId('chat-model-card-state')).toHaveText('Ready');
 
-	// Replace the key with one carrying a zero-width space and padding.
+	// Replace the key with one carrying a zero-width space and padding (Settings › OpenRouter).
+	await settingsSection(page, 'OpenRouter');
 	await page.getByRole('button', { name: 'Replace' }).click();
 	await page.getByLabel('OpenRouter API key').fill(`  ${CLEAN.slice(0, 10)}\u200B${CLEAN.slice(10)}  `);
 	await page.getByRole('button', { name: 'Check & save' }).click();
@@ -124,7 +116,8 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 	await expect.poll(() => storedOpenRouterRaw(page)).toMatch(/^v1:/);
 	expect(await storedOpenRouterKey(page)).toBe(CLEAN);
 	// Connecting never changes a set selection (2026-11-08-studio-ai-routes-ux.md rule 1): the
-	// author's on-device pick stays the chat model, and the key waits under Connections.
+	// author's on-device pick stays the chat model, and the key waits under OpenRouter.
+	await settingsSection(page, 'Models');
 	await expect(card.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(card.getByTestId('chat-model-card-state')).toHaveText('Ready');
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-chat-selection') || '{}'))).toMatchObject({ source: 'device', provider: 'prompt-api' });

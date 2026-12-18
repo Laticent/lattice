@@ -8,7 +8,7 @@
 
 import { History, type HistoryOptions } from './history.js';
 
-export type { CommitInput, CommitResult, Entry, HistoryOptions, HistoryState, Limits, Mark, Move, StepInfo } from './history.js';
+export type { CancelResult, CommitInput, CommitResult, EditSession, Entry, HistoryOptions, HistoryState, Limits, Mark, Move, StepInfo } from './history.js';
 export { DEFAULT_BYTES, DEFAULT_COALESCE_MS, DEFAULT_ENTRIES, DEFAULT_GROUP_QUIET_MS, History, MAX_ENTRIES } from './history.js';
 export { NARROW_MAX_D, NARROW_MIN, narrowPatch, narrowSnapshot } from './narrow.js';
 export type { Change, Edit, Patch } from './patch.js';

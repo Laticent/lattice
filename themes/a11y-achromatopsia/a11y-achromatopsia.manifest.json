@@ -7,7 +7,8 @@
   "extends": "a11y-base",
   "family": "a11y",
   "modes": [
-    "light"
+    "light",
+    "dark"
   ],
   "order": 0,
   "swatch": "#4D4D4D",

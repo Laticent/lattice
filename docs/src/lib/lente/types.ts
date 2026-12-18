@@ -41,6 +41,24 @@ export interface LensDef {
 	/** Reader-eligibility marker: a CONTENT HASH ("sha256:…") written on human Approve. Absent (or
 	 *  mismatched at read) => a non-`full` lens is never projected to a reader. See ./hash. */
 	approved?: string;
+	/** Which slides, other than by tag (2026-12-11 note §3.2). Absent: today's tag membership. A v2 field. */
+	select?: LensSelect;
+	/** The size and split the lens renders at (§3.3). Absent: the deck's own, RESOLVED at approval. A v2 field. */
+	layout?: LensLayout;
+	/** Composed slides (§3.4), as written: an inline list read by ./compose.ts `parseCompose`. Present, it needs a v2
+	 *  approval, and it makes the lens a cut. */
+	compose?: string;
+}
+
+/** `{ sections: [title…] }`: every slide of the sections those opener titles open (a derived pointer, never an id). */
+export interface LensSelect {
+	sections: string[];
+}
+
+/** The size and the split a lens renders at. The host's own words (Lattice: a `size:` name; `rule` or `headings`). */
+export interface LensLayout {
+	size?: string;
+	split?: string;
 }
 
 export interface LensRegistry {
@@ -100,7 +118,7 @@ export interface Diagnostic {
  *  yields `unavailable`, never a silent full-deck substitution (a scoping lens can be a redaction). */
 export type LensProjection =
 	| { status: 'ok'; pairs: LensSlide[] }
-	| { status: 'unavailable'; reason: 'unknown' | 'unapproved' | 'drifted' | 'empty' | 'hidden' };
+	| { status: 'unavailable'; reason: 'unknown' | 'unapproved' | 'drifted' | 'empty' | 'hidden' | 'broken' };
 
 /** Workspace-supplied lens DEFINITIONS (no membership, no approval — those are always per-deck). */
 export interface WorkspaceLensConfig {

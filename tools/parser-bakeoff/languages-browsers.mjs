@@ -26,6 +26,7 @@
  *         npm run parser:bakeoff:languages:browsers -- [--base <ref>] --page <out.html> [--page-md-mb 8]
  *         npm run parser:bakeoff:languages:browsers -- --drive <page.html>
  */
+
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -33,7 +34,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { languageGrammars } from './languages-grammars.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const ROOT = path.resolve(import.meta.dirname, '../..');
 const require = createRequire(path.join(ROOT, 'package.json'));
 const esbuild = require('esbuild');
 const playwright = require('playwright');

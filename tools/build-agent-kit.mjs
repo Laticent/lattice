@@ -35,7 +35,7 @@
  * byte-for-byte by `test/unit/tools/agent-kit-structure.test.js`.
  *
  * WHAT IT DOES NOT SHIP. The finish generator prompt (FINISH_SYSTEM) is computed
- * inside mastro.ts, which imports `fuse.js` and `react` from the DOCS workspace.
+ * inside mastro.ts, which imports `minisearch` and `react` from the DOCS workspace.
  * Extracting it made a root-only `npm ci` fail — `prepare` runs this build, so the
  * whole install died. `skills/finish.md` teaches the same system more fully and a
  * repo test already reconciles the two, so the kit points there instead. Every
@@ -1123,7 +1123,7 @@ function studioPromptsDoc() {
     '',
     'The finish generator prompt lives in `docs/src/components/studio/mastro.ts` and is',
     'computed from the live finish catalog, so it cannot be read without loading that module —',
-    'which imports `fuse.js` and `react` from the docs workspace. Extracting it made a root-only',
+    'which imports `minisearch` and `react` from the docs workspace. Extracting it made a root-only',
     '`npm ci` fail, so it is deliberately absent rather than shipped through a build step that',
     'breaks installation.',
     '',
@@ -1719,7 +1719,7 @@ function instructionsSolo(cat) {
         '',
         '---',
         '',
-        '<!-- @meta{big-number} -->',
+        '<!-- @meta{big-number, title=Cost of the status quo} -->',
         '',
         '`Cost of the status quo`',
         '',
@@ -2341,7 +2341,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{big-number} -->',
+    '<!-- @meta{big-number, title=Cost of the status quo} -->',
     '',
     '`Cost of the status quo`',
     '',
@@ -2379,7 +2379,7 @@ function starterDeck() {
     '',
     '---',
     '',
-    '<!-- @meta{quote} -->',
+    '<!-- @meta{quote, title=Closing on time} -->',
     '',
     '> We stopped arguing about whose number was right and started closing on time.',
     '',

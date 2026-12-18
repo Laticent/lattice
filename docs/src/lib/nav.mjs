@@ -38,7 +38,7 @@ export function contentNav(url) {
 			label: 'Docs',
 			href: url('overview/'),
 			// Every top-level entry under src/content/docs/ (nav.test.ts holds the list to the folder).
-			match: ['overview', 'introduction', 'principles', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy'],
+			match: ['overview', 'introduction', 'principles', 'pentimento', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy'],
 			desc: 'Guides, the model, the LFM spec',
 		},
 		{ label: 'Components', href: url('components/'), match: ['components'], desc: 'Every layout, live' },
@@ -112,6 +112,7 @@ export function librariesNav(url) {
 		lib(url, 'Ordito', '@laticent/ordito', 'HTML read as a string, ended where a browser would'),
 		lib(url, 'Lastra', '@laticent/lastra', 'Read, clean, resize and re-encode a picture'),
 		lib(url, 'Segno Languages', '@laticent/segno-languages', "A deck's structure, read again only where it changed", 'segno-languages'),
+		lib(url, 'Cartiglio', '@laticent/cartiglio', 'Labels set into a picture, placed where they are true'),
 	];
 }
 

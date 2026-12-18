@@ -2,58 +2,49 @@
 
 ## Automation vs. the main ruleset
 
-The `Main Merge Queue` ruleset (`refs/heads/main`) requires a pull request, the
-merge queue, and a green `ci`, and it grants **no bypass to anyone**. So
-**nothing pushes `main` directly** — not you, not an agent, not a workflow. A
-workflow that tries gets:
+The `Main Merge Queue` ruleset (`refs/heads/main`) requires a pull request, the merge queue and a
+green `ci`, and grants **no bypass to anyone**. So **nothing pushes `main` directly**: not you, not
+an agent, not a workflow. A workflow that tries gets:
 
 ```
 remote: error: GH013: Repository rule violations found for refs/heads/main.
 ```
 
-That is a *settings* verdict, not a race: rebasing and retrying cannot change
-it. This broke every `sync-backlog` run for weeks (#1439). Full reasoning:
+That is a *settings* verdict, not a race: rebasing and retrying cannot change it. It broke every
+`sync-backlog` run for weeks (#1439). Full reasoning:
 `engineering/decisions/2026-08-09-automation-under-the-merge-ruleset.md`.
 
-**The rule has no exceptions, and that is the point.** A workflow that needs to
-change the repo does exactly what you do: pushes a branch, opens a PR, and lets
-the queue land it. Three workflows do this today — `sync-backlog.yml`,
-`release.yml` and `golden-bless.yml` — and what
-makes them feel automatic is not a shortcut past the queue, it is that they also
-switch **auto-merge** on, so the queue merges the PR the moment `ci` is green.
-Same gate, no human. `golden-bless.yml` blesses per golden: a golden that adds,
-removes or resizes a page its source's slide count does not explain is held out of the PR and
-named in the digest and as a yellow run annotation, without turning the night red; a golden the check cannot vouch for is held and
-does turn it red (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`).
+**The rule has no exceptions, and that is the point.** A workflow that changes the repo does what
+you do: pushes a branch, opens a PR, and lets the queue land it. Three do this today
+(`sync-backlog.yml`, `release.yml` and `golden-bless.yml`); they feel automatic because they also
+switch **auto-merge** on, so the queue merges the PR the moment `ci` is green. Same gate, no human.
+`golden-bless.yml` blesses per golden: a golden that adds, removes or resizes a page its source's
+slide count does not explain is held out of the PR and named in the digest and as a yellow run
+annotation, without turning the night red; a golden the check cannot vouch for is held and does
+turn it red (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`).
 
 ### The one thing that makes it possible: `AUTOMATION_PAT`
 
-**GitHub suppresses workflow runs for events raised by the built-in
-`GITHUB_TOKEN`.** It is a loop-breaker, and it is absolute: a PR *opened* with
-the repo token never starts `ci`, and a push that *updates* such a PR never
-re-starts it either. The required check simply never appears, so the PR can
-never merge — it does not fail, it just sits there forever.
+**GitHub suppresses workflow runs for events raised by the built-in `GITHUB_TOKEN`.** The
+loop-breaker is absolute: a PR *opened* with the repo token never starts `ci`, and a push that
+*updates* such a PR never re-starts it. The required check never appears, so the PR never merges;
+it does not fail, it sits there forever.
 
-**What was actually measured here is PARKING, not absence, and the distinction is worth
-carrying.** A bot-attributed push to `chore/backlog-sync` did not produce "no run": run
-`33400075078` exists, concluded `action_required`, and reports `jobs.total_count == 0` —
-created, then left awaiting a manual "Approve and run". Twenty consecutive nights look the
-same. The merge consequence is identical, but two things follow that "suppressed" hides: a
-human with access could have approved any one of them, and an alarm written to detect a
-MISSING run would be looking for the wrong thing.
+**What was measured here is PARKING, not absence.** A bot-attributed push to `chore/backlog-sync`
+produced run `33400075078`: `action_required`, `jobs.total_count == 0`, awaiting a manual "Approve
+and run", for twenty consecutive nights. So a human with access could have approved any one, and an
+alarm must look for a parked run, not a MISSING one.
 
-So every step that raises an event another workflow must see — the branch push,
-the `gh pr create`, and the `gh pr merge --auto` whose merge must in turn
-trigger `release-publish.yml` — runs as **`secrets.AUTOMATION_PAT`**, a
-fine-grained PAT scoped to this repo with **Contents: write** and
-**Pull requests: write**, and nothing else. Both workflows **fail loudly** when
-it is missing rather than opening a PR that can never land.
+So every step that raises an event another workflow must see (the branch push, the
+`gh pr create`, and the `gh pr merge --auto` whose merge must in turn trigger
+`release-publish.yml`) runs as **`secrets.AUTOMATION_PAT`**, a fine-grained PAT scoped to this repo
+with **Contents: write** and **Pull requests: write**, and nothing else. Both workflows **fail
+loudly** when it is missing rather than open a PR that can never land.
 
-**Holding the PAT is not enough — `actions/checkout` will quietly take the
-identity back.** By default it writes the job's `GITHUB_TOKEN` into the
-repository's git config as an `http.https://github.com/.extraheader`
-Authorization header, and **that header overrides the credentials embedded in a
-push URL**. So a step doing everything right —
+**Holding the PAT is not enough — `actions/checkout` will quietly take the identity back.** By
+default it writes the job's `GITHUB_TOKEN` into the repository's git config as an
+`http.https://github.com/.extraheader` Authorization header, and **that header overrides the
+credentials embedded in a push URL**. So a step doing everything right —
 
 ```yaml
 env:
@@ -62,18 +53,14 @@ run: |
   git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/$BRANCH
 ```
 
-— still pushes as `github-actions[bot]`, and the suppression above applies in
-full. **Every job that pushes with its own credentials must check out with
-`persist-credentials: false`.** `test/unit/tools/workflow-push-identity.test.js`
-pins it, with a checked exemption for the two jobs that push from a working tree
-they build themselves in a temp directory, where the extraheader cannot reach.
+— still pushes as `github-actions[bot]`, and the suppression applies in full. **Every job that
+pushes with its own credentials must check out with `persist-credentials: false`.**
+`test/unit/tools/workflow-push-identity.test.js` pins it, with a checked exemption for the two jobs
+that push from a working tree they build in a temp directory, where the extraheader cannot reach.
 
-**This froze the backlog mirror for three weeks and every symptom pointed away
-from the cause.** The workflow was green: it regenerated the file, committed,
-pushed, and exited 0. The PAT was present and demonstrably working — `gh pr
-create` and `gh pr merge` go over REST with it and were attributed correctly.
-Only git operations pick up the extraheader, so the run log showed an identity
-SPLIT rather than a failure:
+**This froze the backlog mirror for three weeks behind green runs.** `gh pr create` and
+`gh pr merge` go over REST with the PAT and were attributed correctly; only git operations pick up
+the extraheader, so the log showed an identity SPLIT, not a failure:
 
 ```
 2026-08-09  saden1               success           a fresh PR — the `opened` path
@@ -83,41 +70,29 @@ SPLIT rather than a failure:
 …           github-actions[bot]  action_required   20 consecutive nights
 ```
 
-A one-night lint failure started it. Until then each night opened a NEW PR, so
-the first event was the `opened` raised over REST by the PAT. The failure left
-the PR open, and from then on every night took the force-push path instead —
-the one that carries the wrong identity. `BACKLOG.md` on `main` froze claiming
-"167 open · 8 need triage" against a live queue of 271, and the one place
-anybody would look was twenty consecutive successes.
+A one-night lint failure left the PR open, so every later night took the force-push path (the
+wrong identity) instead of opening a NEW PR over REST. `BACKLOG.md` on `main` froze at "167 open · 8
+need triage" against a live queue of 271.
 
-**The design's own invariant is what routed it onto the broken path.** "ONE
-branch, ONE open PR, ever" is what turns the second night into a
-`synchronize` — so this workflow worked for exactly as long as it never had to
-update a PR. `release.yml` carried the identical bug and was saved only by
-luck: it cuts a fresh `release/v$V` branch every time, so its first event is
-always an `opened`. The first release needing a second push to an open PR would
-have frozen the same way, on the repo's highest-stakes automation. It now
-carries the flag too.
+**The design's own invariant routed it onto the broken path.** "ONE branch, ONE open PR, ever" turns
+the second night into a `synchronize`. `release.yml` carried the identical bug, saved only because it
+cuts a fresh `release/v$V` branch each time, so its first event is always `opened`; it now carries
+the flag too.
 
-**It is an *environment* secret, not a repo secret — that distinction is the
-security control.** A repo secret is readable by any workflow that runs in the
-repo, including one added on a PR branch; in a repo driven by agents that is a
-live exfiltration path, not a hypothetical one (log masking is defeated by any
-encoding). So the token lives in an environment named **`automation`** whose
-deployment-branch rule admits only `main`, and every job that needs it declares
-`environment: automation`. A job referencing it from any other ref fails
-outright. To exfiltrate the token you would first have to land a malicious
-workflow *on `main`* — loud, reviewable, and through the queue.
+**It is an *environment* secret, not a repo secret — that distinction is the security control.**
+Any workflow in the repo, even one added on a PR branch, can read a repo secret: a live
+exfiltration path in an agent-driven repo (any encoding defeats log masking). So the token lives in an environment named **`automation`** whose deployment-branch rule admits only
+`main`, and every job that needs it declares `environment: automation`; a job referencing it from
+any other ref fails outright. Exfiltrating it needs a malicious workflow landed *on `main`*
+first: loud, reviewable, through the queue.
 
 Two rules for that environment:
 
-- **Never add required reviewers to it.** That is an approval gate, and it would
-  park every unattended run waiting for a click — the exact thing this design
-  exists to avoid. Branch rule only.
-- **Put `NPM_TOKEN` there too.** It is the most dangerous secret the repo will
-  ever hold, and `release-publish.yml` already declares the environment. Repo-
-  and org-level secrets stay readable from a job with an environment, so moving
-  a secret *in* narrows access without breaking anything.
+- **Never add required reviewers to it.** That approval gate would park every unattended run
+  waiting for a click, the exact thing this design avoids. Branch rule only.
+- **Put `NPM_TOKEN` there too.** It is the most dangerous secret the repo will ever hold, and
+  `release-publish.yml` already declares the environment. Repo- and org-level secrets stay readable
+  from a job with an environment, so moving a secret *in* narrows access without breaking anything.
 
 > Rotating or replacing the PAT? Nothing else changes — all three workflows read
 > the same name from the same environment. When it expires the workflows fail
@@ -129,68 +104,86 @@ Two rules for that environment:
 
 ### What this costs, and why the mirror is nightly
 
-Each backlog sync is now a real PR through the real queue. On the PR itself
-`ci`'s `changes` filter skips almost everything (`backlog.d/` matches neither
-`code` nor `docs`, so only the always-on `lint` and `unit` jobs run), but the **merge-queue run deliberately
-skips nothing** — `changes` forces `code` and `docs` true on `merge_group`,
-because that is the final pre-merge gate. So a backlog sync costs roughly one
-full CI run, and adds one more merge every open PR's queue run is tested on top of.
+Each backlog sync is a real PR through the real queue. On the PR, `ci`'s `changes` filter skips
+almost everything (`backlog.d/` matches neither `code` nor `docs`, so only the always-on `lint` and
+`unit` jobs run), but the **merge-queue run deliberately skips nothing**: `changes` forces `code`
+and `docs` true on `merge_group`, the final pre-merge gate. So a sync costs roughly one full CI run
+and adds one more merge every open PR's queue run is tested on top of.
 
-**That price is why the mirror runs on a nightly cron and nothing else.** Under
-the old direct push a sync was free, so it fired on every issue event — up to
-~14 a day. Through the queue that would be ~14 full CI runs and ~14 new `main`
-commits landing during working hours, which is real money and real thrash for a
-generated file. Once a night, off-hours, costs one of each, and the mirror was
-already designed to tolerate a 24h lag (that is how label/assignee drift was
-always reconciled). Need it current before then: dispatch the workflow.
+**That price is why the mirror runs on a nightly cron and nothing else.** Per issue event (up to
+~14 a day) it would cost ~14 full CI runs and ~14 new `main` commits in working hours; once a night,
+off-hours, costs one of each, and the mirror always tolerated a 24h lag. Need it current sooner:
+dispatch the workflow.
 
-If even that ever bites, the remaining lever is to retire the mirror from `main`
-entirely — an orphan artifact branch, the `ci-drift-images` idiom — which costs
-nothing at all and needs no ruleset change either.
+If even that bites, the remaining lever is to retire the mirror from `main` to an orphan artifact
+branch (the `ci-drift-images` idiom), which costs nothing and needs no ruleset change.
 
-### Dependency updates — no auto-merge
+### Dependency updates
 
-**A Dependabot PR merges on the owner's word, like any other PR** (owner, 2026-12-04,
-#3810). A green one joins the command center's merge question and arms through
-`tools/arm-batch.mjs`; majors still get a read before they are offered.
+**Routine bumps never reach the owner** (owner, 2026-12-14, via the command center, picking A on all
+four questions of the dependency-policy audit, https://claude.ai/artifact/KFBMwu1BAnBratVgPQgiqX). The
+audit measured Oct 15 to Dec 14: 65 Dependabot PRs, 10 merged; the weekly patch-and-minor group red
+37 times in 39; 17 session PRs to land bumps by hand, about 26 merge words and 7 sessions spent on it.
 
-`dependabot-auto-merge.yml` used to turn auto-merge on for patch and minor bumps,
-with the built-in `GITHUB_TOKEN`. It never landed a PR. A Dependabot-triggered run
-reads only Dependabot secrets, so it could not use `AUTOMATION_PAT`, and the queue
-never took a PR whose auto-merge `github-actions[bot]` had turned on: #3767 sat armed,
-`clean` and green through a fresh build on 2026-12-04, while a PR armed by a person
-(#3762) queued itself. All 13 Dependabot PRs merged up to then were queued by hand. The
-three workflows above arm with `AUTOMATION_PAT`, which is why they land. The PRs the old
-workflow armed stay armed until the owner says otherwise; `disarm-on-push.yml` leaves
-them alone and disarms every other Dependabot PR on a rebase.
+| Kind | When | How it lands | What reaches the owner |
+|---|---|---|---|
+| Security fix (patch or minor) | When the advisory lands: no schedule, no cooldown | Merges itself on green | A fix still red after 3 days, or one only a major carries |
+| Patch | Monthly, `patch` group, 3-day cooldown | Merges itself on green | Nothing; one line in the monthly digest |
+| Minor | Monthly, `minor` group, 7-day cooldown | Merges itself on green once the deps desk has read its release notes and added `deps:reviewed` | A minor that changes behavior: no label, listed in the digest |
+| `reviewed` group (puppeteer, puppeteer-core, harfbuzzjs, esbuild, dompurify, pdf-lib, @pdf-lib/fontkit, jspdf) | Monthly | Never armed by the bot, security fixes included: exported bytes and the sanitizer stop for the owner (CLAUDE.md quality bar, HARD RULE #22) | One sign-off with dark and light renders of a demo deck |
+| GitHub Actions (`actions` group, minor and patch) | Monthly | Never armed by the bot: an action bump changes CI, which the owner rules on | One merge question a month |
+| Major | No PR: `ignore` `"*"` `version-update:semver-major` | The deps desk writes one breaking-change brief a quarter (Jan, Apr, Jul, Oct); each major the owner picks gets one planned PR | The quarterly pick |
 
-`.github/dependabot.yml` shapes the input side. Patch and minor arrive
-**grouped into one PR per ecosystem per week**; majors arrive individually and
-ungrouped, because a grouped major would either strand the whole group behind a
-review or ride through on the group's coattails. Grouping matters more here than
-in most repos: every merge is a queue entry that re-runs the full `ci` suite and
-that every open PR's queue run is tested on top of, so sixteen ungrouped bumps is sixteen of
-those and one grouped PR is one.
+**The arming.** `.github/workflows/dependabot-arm.yml` arms what
+`tools/dependabot-arm.mjs` allows. The backlog nightly (`sync-backlog.yml`, job `start-dependency-armer`) starts it once a day, because its own 4-hour schedule made no run in its first 5 slots (owner, 2026-12-15); the schedule stays in case GitHub picks it up. The armer reads each open Dependabot PR's head commit (Dependabot's
+`updated-dependencies` block names every dependency's group and update type), refuses anything the
+table keeps for a person, and arms a head only when all its check runs finished without a failure. The
+merge queue then runs the full `ci` on top of `main`. It runs apart from Dependabot's own events, with `AUTOMATION_PAT`, in the `automation` environment that holds it (a job outside it reads the secret as empty),
+because the retired `dependabot-auto-merge.yml` could not: a Dependabot-triggered run reads only
+Dependabot secrets, and the queue never took a PR armed with the built-in token (#3767 sat armed,
+`clean` and green on 2026-12-04 while #3762, armed by a person, queued). A merge it arms is recorded
+under the PAT's account; the owner chose that knowingly. It arms only the head it judged
+(`--match-head-commit`), and each head at most once, leaving a marker comment: a head it armed that has
+auto-merge off again was stopped (the owner's `stop` or `hold`) or is in the queue, and it is never
+re-armed. `disarm-on-push.yml` still disarms a Dependabot PR when its head moves; the new head is judged
+afresh. A `deps:reviewed` label counts only if it was added after the head was committed, so minors
+Dependabot adds after the desk's read wait for a new read. The PRs the old workflow armed stay armed
+until the owner says otherwise.
 
-**One update that needs code turns the whole group red, every week.** A grouped PR fails as a
-unit, so a package whose next minor breaks something (a 0.x API rewrite, a size ceiling) holds
-back every routine bump beside it. Such a package gets an `ignore` entry with
-`update-types: ["version-update:semver-minor"]` and a comment saying why: patches still arrive,
-a major still opens its own PR, and the minor waits for the change that adopts it. The entries
-are the owner's call (#3787: trystero, QuickJS, React, react-resizable-panels, mediabunny,
-@tabler/icons and Biome). The PR that adopts the new version deletes its entry.
+**Grouping.** Every merge is a queue entry that re-runs the full `ci` suite, and every open PR's queue
+run is tested on top of it: sixteen ungrouped bumps cost sixteen; one grouped PR costs one. Patch and
+minor are separate groups because a grouped PR fails as a unit: one minor that needs code held every
+patch beside it red for weeks. A package with both a minor and a patch pending goes into the `minor`
+group, so its patch waits with it. `reviewed` is listed before them because a dependency joins the
+first group it matches.
+
+**A package whose next minor needs code** gets an `ignore` entry with
+`update-types: ["version-update:semver-minor"]` and a comment saying why: patches still arrive, and the
+minor waits for the change that adopts it. The entries are the owner's call (#3787: trystero, QuickJS,
+React, react-resizable-panels, mediabunny, @tabler/icons and Biome). The PR that adopts the new version
+deletes its entry.
+
+**Cooldown** keeps version updates off releases younger than 3 days (patch) or 7 (minor): a pulled or
+compromised release is usually caught in its first days. It lowers that supply-chain risk without
+removing it, which is one reason minors wait for the desk's label. Security updates ignore cooldown.
+
+**Changelog summaries come from Dependabot's own PR body**, which carries each package's release notes,
+changelog excerpt and commits. GitHub Copilot code review was weighed and not used: GitHub's docs do not
+say it fetches release notes, some lockfiles are excluded from it, and it bills about $1.50 a review to
+the organization for a bot's PR.
+
+**One thing to watch:** whether the `"*"` major `ignore` also suppresses a security update whose only
+fix is a major. If it does, that fix still raises a Dependabot alert, and the security desk takes it
+from the alert.
 
 ### Mechanics worth knowing before you automate against this
 
 - **One branch, one open PR.** `sync-backlog.yml` force-pushes a fixed branch
-  (`chore/backlog-sync`) to `main` + 1 commit, so a burst of issue activity
-  updates the PR in flight instead of opening a second one. Force-pushing a
-  queued PR drops it from the queue — correct, since the newer snapshot
-  supersedes it.
-- **Never `cancel-in-progress` on a workflow that opens a PR.** A run killed
-  between "PR opened" and "auto-merge enabled" leaves a PR parked forever with
-  nothing to land it.
-- **Tags are not covered.** The ruleset targets `refs/heads/main`; there is no
-  tag ruleset, so `release-publish.yml` pushing `v<x.y.z>` needs nothing special.
-- **Auto-merge must be enabled on the repo** (Settings → General →
-  *Allow auto-merge*). It is.
+  (`chore/backlog-sync`) to `main` + 1 commit, so a burst of issue activity updates the PR in flight
+  instead of opening a second. Force-pushing a queued PR drops it from the queue, correctly: the
+  newer snapshot supersedes it.
+- **Never `cancel-in-progress` on a workflow that opens a PR.** A run killed between "PR opened" and
+  "auto-merge enabled" leaves a PR parked forever with nothing to land it.
+- **Tags are not covered.** The ruleset targets `refs/heads/main`; with no tag ruleset,
+  `release-publish.yml` pushing `v<x.y.z>` needs nothing special.
+- **Auto-merge must be enabled on the repo** (Settings → General → *Allow auto-merge*). It is.

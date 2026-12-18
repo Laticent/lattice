@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const FONT = fs.readFileSync(path.join(ROOT, 'assets/fonts/jetbrains-400.woff2'));
-const WASM = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm'));
+const WASM = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'));
 
 let compose, write, subsetMod, fontkit, pdfLib;
 test.before(async () => {

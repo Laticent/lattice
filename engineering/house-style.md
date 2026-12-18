@@ -148,7 +148,7 @@ stopping point moves.
 There is a cost argument underneath, and it points the same way. Measured on this
 repo's own sessions, a turn is billed for what ENTERS the conversation plus what the
 model writes, at roughly the same weight for each — the prefix re-sent every turn is
-close to free (`engineering/development.md` §Context cost). So a padded reply is paid
+close to free (`engineering/development/context-cost.md` §Context cost). So a padded reply is paid
 once, in full, on the turn that writes it, and a doc is paid once by whoever opens it.
 That is a reason to cut filler from a reply, never a reason to under-answer: a gate you
 skipped, a caveat you dropped, or a surface you did not verify (HARD RULE #23) is not
@@ -160,6 +160,24 @@ concision, it is an omission.
 
 **Chat reply.** Answer first. Then evidence. Then, only if there is one, the
 open question. If you ran something and it failed, say so and paste the output.
+
+**A message to the owner: three lines.** Every message the owner reads, in a
+session's chat or relayed by the command center, is at most three lines (owner,
+2026-12-13: "i need the human workload to 10X faster"). Line 1 says what the
+owner must do, or "nothing needed". Lines 2-3 carry the one fact that decides
+it. Everything else (evidence, findings, the plan, what was checked) goes on the
+PR, and the message links it. A fenced card (🚦, 📋, 🎯, ❓) is a PR artifact:
+post it there and name it in one line, never paste it into chat. A question the
+owner must answer goes in one `AskUserQuestion` round, each option standing on
+its own. The owner asking for more ("explain", "why?") lifts the limit for that
+reply only. A complex idea, or a topic the owner has not discussed for 4 hours
+or more, goes out as a ❓ item with its explainer (`background` and
+`constraints`, `workflow/decision-card.md` §The shape of one item); asked live,
+the question carries the background and the constraints in one line each.
+Exempt, because a tool reads or prints them whole: the 🔓 Release
+digest (`release all` reads it from the command center's chat,
+`workflow/relay.md`), the one merge question, and shortcut output pasted as
+printed.
 
 **Naming a PR or a session to the owner.** Every time, in every surface the owner
 reads (chat, a relay, a PR or issue comment), a PR goes out as a clickable
@@ -220,6 +238,29 @@ in the sentence. The owner called long toasts an antipattern (2026-12-07), and
 `checkNoticeCopy` in `tools/check-ownership.js` fails a literal message over the
 limit. It cannot see text held in a variable or a `${…}` part, so keep those
 short by hand: a `${…}` that holds a fixed sentence is still a sentence.
+
+---
+
+## Notation — how a record spells its values
+
+A record (`@callout{…}`, `@image{…}`, `@meta{…}`) and a front-matter register are words an
+author types, so one character does one job everywhere. These were habits until the
+image-callouts audit wrote them down (`decisions/2026-12-09-image-callouts.md` §8). A new
+record word follows them; one that cannot says why in its design note.
+
+| Job | Write | Examples |
+|---|---|---|
+| Separate the words of a record | `,` | `@callout{{Peak, tag, c4}}`. A comma inside a value means quotes. |
+| Bind a word to its value | `=` | `focus=3-5`, `side=beside` |
+| Walk into a member | `/` | `for=Q2/North`, `for=Feb 2026/M2` (row, then column) |
+| A range, first to last | `-` | `focus=3-5`, `for=C3-E4` |
+| A list | a space | `focus=3-5 9` |
+| A percentage in a record | a bare number | `nimbus=40`, `duotone=60`, `x=62` |
+| A two-axis position, long form | two words | `row=…, col=…`, `x=62, y=38` |
+| A scheme, an aspect ratio | `:` | `sample:photo-wide.svg`, `16:9` |
+| A dimension in prose | `×` | a 2×2 grid. An identifier keeps its spelling: `matrix-2x2`. |
+
+Never give a character a second job: `:` is not a range, `/` is not a coordinate pair.
 
 ---
 

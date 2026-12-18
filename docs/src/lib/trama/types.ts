@@ -32,6 +32,12 @@ export interface Size {
   h: number;
 }
 
+/** A box's four sides: left, right, top, bottom. */
+export type PortSide = 'L' | 'R' | 'T' | 'B';
+
+/** Per side, the inclusive ranges of offsets from the side's middle where a line may end. */
+export type PortSpans = Partial<Record<PortSide, [number, number][]>>;
+
 /** One node (a shape) in the model the kernel lays out. */
 export interface GraphShape {
   id: string;
@@ -40,6 +46,12 @@ export interface GraphShape {
   parent?: string | null;
   /** The outline kind; `diamond` is met at its tips, `circle` stays round when it grows. */
   shape?: string;
+  /**
+   * Where a line may meet this shape: for each side (`L`, `R`, `T`, `B`), the offsets from that side's middle an end
+   * may sit at, as inclusive ranges (`[[0, 0]]` is the middle only). A side not named takes no end. Unset, any side,
+   * anywhere along it. A shape with `ports: {}` takes no line at all: an obstacle the lines go round.
+   */
+  ports?: PortSpans;
   [extra: string]: unknown;
 }
 
@@ -126,6 +138,23 @@ export interface LayoutOptions {
   ranker?: 'network-simplex' | 'tight-tree' | 'longest-path';
   /** @internal place each shape's center here instead of asking dagre (see `route`). */
   positions?: Record<string, Point>;
+  /**
+   * `route` only: the rectangle every line stays inside, in the positions' own coordinates (a slide's edge). A
+   * candidate with a point outside it is never drawn.
+   */
+  bounds?: Rect;
+  /**
+   * `route` only: rectangles a line may cross but keeps its turns out of (a picture under its callout lines), in the
+   * positions' own coordinates. Each turn inside one costs a little (never worth a detour), and their edges
+   * add lanes, so a line turns just outside instead.
+   */
+  fields?: Rect[];
+  /**
+   * `route` only: the shortest run between two turns that reads as a step, not a stutter (default 12). A shorter one
+   * costs as a stutter does. Lines into small, fixed ends (a callout's number badge) may take a smaller step rather
+   * than a hook round.
+   */
+  jog?: number;
 }
 
 /** A routed line. */

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { pastWindow } from './barriers';
 import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
@@ -156,15 +157,15 @@ const glideDone = async (page: Page) => {
 	await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 	await expect(img.locator('xpath=..')).toHaveCSS('transform', 'none');
 };
-/**
- * Click `at` until the lightbox is gone. A backdrop click inside the first 400 ms of an open is
- * ignored on purpose (the ghost-click guard), so the retry is the behavior under test, not a sleep.
- */
-const clickAway = (page: Page, at: { x: number; y: number }) =>
-	expect(async () => {
-		await page.mouse.click(at.x, at.y);
-		await expect(lightbox(page)).toHaveCount(0, { timeout: 600 });
-	}).toPass({ timeout: 10_000 });
+/** The lightbox's two windows defined by time (lib/core/collage-lightbox.mjs, lib/core/present-transport.mjs). */
+const GHOST_GUARD_MS = 400; // a backdrop close inside the first 400 ms of an open is ignored (the ghost-click guard)
+const WHEEL_COOLDOWN_MS = 480; // createWheelGate's cooldown: a flick inside it is not a step
+/** Once the ghost-click window has passed, ONE click at `at` closes the lightbox. */
+const clickAway = async (page: Page, at: { x: number; y: number }) => {
+	await pastWindow(page, GHOST_GUARD_MS);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toHaveCount(0);
+};
 const caption = (page: Page) => lightbox(page).locator('p').first();
 const counter = (page: Page) => lightbox(page).locator('p').nth(1);
 const slideTitle = (page: Page) => livePreview(page).locator('.lattice h2').first();
@@ -323,10 +324,9 @@ test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a t
 	// A tap on the backdrop closes it too (after the ghost-click window).
 	await page.touchscreen.tap(at.x, at.y);
 	await expect(lightbox(page)).toBeVisible();
-	await expect(async () => {
-		await page.touchscreen.tap(4, 4);
-		await expect(lightbox(page)).toHaveCount(0, { timeout: 600 });
-	}).toPass({ timeout: 10_000 });
+	await pastWindow(page, GHOST_GUARD_MS);
+	await page.touchscreen.tap(4, 4);
+	await expect(lightbox(page)).toHaveCount(0);
 });
 
 // A mouse drag ends in a `click` too. On a `bleed` slide the tiles cover the slide, so without the
@@ -450,12 +450,10 @@ for (const tag of ['', ' @gecko @webkit-tablet']) {
 			for (const deltaY of [120, 120, 300]) img.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
 		}, at);
 		await expect(counter(page)).toHaveText('2 / 4');
-		// Once the cooldown has passed, up is previous. Retry the flick until it lands: the retry IS the
-		// cooldown under test, not a sleep.
-		await expect(async () => {
-			await page.mouse.wheel(0, -120);
-			await expect(counter(page)).toHaveText('1 / 4', { timeout: 300 });
-		}).toPass({ timeout: 10_000 });
+		// Once the cooldown has passed, up is previous: ONE flick steps back.
+		await pastWindow(page, WHEEL_COOLDOWN_MS);
+		await page.mouse.wheel(0, -120);
+		await expect(counter(page)).toHaveText('1 / 4');
 		// A zoom waits until the stepped-to photo has loaded (#3197), and the lightbox says so with
 		// `aria-busy` on the photo's frame: pinch only once it has, or under load the pinch lands while it
 		// loads and is dropped.

@@ -207,7 +207,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(r.stdout, 'SAME');
   });
 
-  // THE SHAPE THE NODE FLOOR EXISTS FOR (engineering/development.md §Node). An ES module imports a CommonJS
+  // THE SHAPE THE NODE FLOOR EXISTS FOR (engineering/development/setup.md §Node). An ES module imports a CommonJS
   // file that requires the package BEFORE it imports the package itself. Node 22.13 and 22.14 throw
   // ERR_REQUIRE_CYCLE_MODULE here; 22.15 and 22.16 hand the CommonJS file `undefined`. The arm above loads in
   // the other order and passes on all of them, so only this one fails below the floor. CI runs this file on

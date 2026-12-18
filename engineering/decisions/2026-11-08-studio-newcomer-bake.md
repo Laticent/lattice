@@ -286,6 +286,36 @@ Measured on this repo's build, 4 cores, desktop, a first visit (12 boots per row
 `playground-bench.mjs studio-handoff` at 1440, 820 and 390 px, light and dark: the bake shows before the engine,
 patches in place, 0 px differ. Settled Studio screenshots at the same six views: 0 px differ before and after.
 
+### The dark twin rides the same sheet (2026-12-09)
+
+A dark first visit still paid for its sheet twice. The dark bake carried it inline (166 KB gzipped), and the engine then
+downloaded `lattice.font-paths.css` and the palettes (162 KB) to compose the same sheet. The dark sheet is the light
+one plus one rule, `article.lattice > :where(section):not([\20 root]){color-scheme:dark}`, the packed form of
+`cuoio-dark`'s `:root { color-scheme: dark; }`; the html differs only in the theme name.
+
+So the engine now serves `cuoio-dark` from the prepared Cuoio sheet with that rule appended (`lib/engine/index.js`
+"THE DARK TWIN"); appended, it is still the last `color-scheme` rule, as in the composed sheet.
+`test/unit/engine/precomposed-preview.test.js` holds every baseline and example deck without panes to the same html, and
+to the same sheet once the mode rule is set aside, against an engine with the three themes registered. The renderer's
+prepared path, its prefetch, `studio-boot.ts` and the head seed take dark too; the renderer keeps one prepared renderer
+per mode. The bake keeps what follows the sheet as `sheet.tail`, so the dark bake names the sheet as well, and the build
+fails if either mode's sheet is not that file.
+
+Measured on this repo's build, desktop, a dark first visit (10 loads unthrottled, 30 on Fast 4G, per arm):
+
+| | before | after |
+|---|---|---|
+| dark bake file | 1440.5 KB | 3.5 KB |
+| wire bytes per visit | 2.758 MB, 306 requests | 2.595 MB, 304 requests |
+| first paint, unthrottled, median | 1424 ms | 1317 ms |
+| first paint, Fast 4G, median / median of the fast mode | 6654 / 6648 ms | 6745 / 6719 ms |
+| `npm run bench`, jargon deck in Cuoio dark as a preview | 103.4 ms composed | 41.2 ms from the prepared sheet |
+
+On Fast 4G the bake paints about 70 ms later. That is parity with light on the same build (fast mode 6708 ms): before,
+a dark visit's engine was still downloading `lattice.font-paths.css` while the bake painted, which left the main thread
+free; now its first live render comes as early as light's. Settled screenshots at 1440, 820 and 390, light and dark: 0
+slide pixels differ (the editor's blinking caret, 2 px wide, differs in one light frame).
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this

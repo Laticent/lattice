@@ -48,7 +48,7 @@ export const LESSON_LINES = {
 	'change-theme': {
 		what: 'A theme sets the colors and type for the whole deck. Your words and layouts stay as they are.',
 		click: 'Click the palette icon to see every theme.',
-		missing: 'On this screen, themes are in the menu at the top right. I’ll switch one for you.',
+		missing: 'Themes are in Settings, under Appearance. I’ll switch one for you.',
 		pick: 'Pick a theme and watch the slides.',
 		done: 'Same slides, new look. Search “theme” to change it again.',
 	},

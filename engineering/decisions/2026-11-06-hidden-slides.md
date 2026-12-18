@@ -69,7 +69,7 @@ says. **An all-hidden deck is an error**: the CLI exits 1 rather than write an e
 | Where the consumer stands | Asks | Code |
 |---|---|---|
 | Rendered HTML or DOM | is the section marked? | `lib/core/hidden-slides.js` `isHiddenSection` / `isHiddenElement` / `withoutHiddenSlides` / `shownOnly` |
-| Slide markdown (Present, the strip, deck ops) | does the source hide it? | `lib/diagnostics/slice-equivalence-core.mjs` `slideSourceHidden` |
+| Slide markdown (Present, the strip, deck ops) | does the source hide it? | `lib/diagnostics/slice-equivalence-core.mjs` `slideSourceHidden`, through `lib/core/slide-hidden.mjs` `slideHidden`, which reads only what the engine reads: a `@meta{hide}` record, never an old `<!-- hide -->` comment the door blanks (2026-12-12; until then it read the old comment too, and called hidden a slide the PDF rendered) |
 
 The source reader parses with the engine's own comment grammar and value rule, and blanks code first, so a
 `<!-- hide -->` shown in a fence does not hide (the engine agrees: a fence's contents are not directives).

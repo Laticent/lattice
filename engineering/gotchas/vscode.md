@@ -134,6 +134,13 @@ to **Disable** and they all run.
 It is not a settings-file key. It is a per-resource memento reached only through
 the command palette: **Markdown: Change Preview Security Settings**.
 
+**The bootstrap breadcrumb still prints here, with no flag.** In a VS Code webview (desktop
+`vscode-webview:`, or code-server and vscode.dev under `…/webview/browser/pre/`) the runtime keeps logging
+`[lattice-runtime] bootstrap {…}` on boot, because there its ABSENCE is the diagnostic: no line means the
+`<script>` never ran. Every other host prints it only behind `lattice-runtime-debug`
+(`lib/runtime/runtime-debug.js`; engineering/gotchas/studio-playground.md). `<html data-lattice-runtime="loaded">`
+answers the same question on every host.
+
 **The four markers, both ways.** This is the entry's own protocol, run as written —
 `cp -r dist/marp-kit <ws>`, open the folder as workspace root, preview
 `Sample-Deck.md` — against VS Code 1.136.1 / marp-vscode 3.6.1 / Chromium 148 /

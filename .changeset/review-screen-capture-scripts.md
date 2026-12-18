@@ -1,0 +1,4 @@
+---
+---
+
+The design kit's `review-screen` skill now does visual QA end to end, in any agent that can run commands. It ships two scripts beside the skill, `scripts/capture.mjs` (Node) and `scripts/capture.py` (Python), which turn a PDF's pages or a web page into PNGs an agent can open: web pages at 1440, 820 and 390px, light and dark, and at 200% zoom; PDF pages rendered from the vector source; no image over 1920px on either side, with a tall page captured in tiles; `--storage` seeds a saved theme before the page loads. `capture doctor` says what the machine can capture and what to install. The skill now lists which agents can run the scripts, and tells agents that cannot run code (chat-only apps such as the Gemini app) to say so and ask the person for screenshots, never to describe a render they did not see.

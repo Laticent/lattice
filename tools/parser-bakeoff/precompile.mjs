@@ -11,13 +11,15 @@
  * imports shared.mjs, so the shipped kernels load inside the timed region for every row,
  * the incumbent's included.
  */
+
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const OUT = new URL('../../node_modules/.cache/parser-bakeoff/', import.meta.url).pathname;
+const OUT = fileURLToPath(new URL('../../node_modules/.cache/parser-bakeoff/', import.meta.url));
 const SHARED = new URL('./shared.mjs', import.meta.url).href;
-const here = (p) => new URL(p, import.meta.url).pathname;
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 export const SHIPPED = ['peggy', 'nearley', 'lezer'];
 

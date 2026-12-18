@@ -7,11 +7,13 @@ severity: medium
 swimlane: engineering/decisions/2026-06-22-the-fit-spine.md
 ---
 
-# Two galleries clip on main after #2377 and #2380, and the overflow baseline now records them
+# The heatmap gallery clips on pages 3 and 4, and the overflow baseline records it
 
 why now   — found by the full `check-overflow-corpus --bless` run in the fit-register PR, not caused by it: `heatmap.gallery.md` pages 3–4 report "⚠ CONTENT CLIPPED" (content lost inside a clipping box) and `list.gallery.md` page 9 reports "⚠ OVERFLOW", on `origin/main` at 73172f3 with no change applied. The ratchet now carries them, so they will not grow silently — but a gallery page that clips is a defect in a shipped specimen.
 where     — lib/plugins/chart-family/kinds/heatmap/ (heatmap.gallery.md p3–4; #2377 changed chart hover/tap targets) and lib/components/inventory/list/ (list.gallery.md p9; #2380 re-laid out list rows).
-done when — both galleries render with no OVERFLOW and no CONTENT CLIPPED line, and `node tools/check-overflow-corpus.js --bless` lowers the baseline by those 3 pages.
+status    — narrowed 2026-12-12 (backlog pass 2): the list half is done. `list.gallery.md` is no longer in
+            test/integration/overflow-baseline.json `decks` (main 0cf9ce4); `heatmap.gallery.md` still is, at [3, 4].
+done when — the heatmap gallery renders with no CONTENT CLIPPED line, and `node tools/check-overflow-corpus.js --bless` removes its [3, 4] entry.
 evidence  — the emulator's own OVERFLOW / CONTENT CLIPPED lines for both galleries, before and after; the rasterized pages via SendUserFile.
 verify    — tier 0 gates, plus a look at the pages; tier 1 checker if the fix touches shared chart CSS.
 

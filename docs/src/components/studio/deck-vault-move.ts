@@ -79,17 +79,24 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
 		await check(BACKUP_TMP);
 		await vault.write(BACKUP_PATH, new Blob([bytes]));
 		await check(BACKUP_PATH);
-		await vault.remove(BACKUP_TMP).catch(() => {});
+		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
 		return true;
 	} catch {
 		// The old zip is untouched: a vault write replaces a file only once its new bytes are stored.
-		await vault.remove(BACKUP_TMP).catch(() => {});
+		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
 		return false;
 	}
 }
 
+/** A move that left any deck in its key says why, once: every such exit is otherwise silent until the next start, so
+ *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
+function warnIfShort(r: DeckMoveReport): DeckMoveReport {
+	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}` : `${r.failed} failed, ${r.moved} moved`}); it tries again next start`);
+	return r;
+}
+
 export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveReport> {
-	return withMediaLock('exclusive', async () => {
+	return withMediaLock<DeckMoveReport>('exclusive', async () => {
 		const report: DeckMoveReport = { backup: 'none', moved: 0, failed: 0 };
 		const vault = await studioVault();
 		if (!vault) return { ...report, stopped: 'no-vault' };
@@ -145,7 +152,7 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 		} finally {
 			stopForgiving();
 		}
-	});
+	}).then(warnIfShort);
 }
 
 export type DeckMoveBackReport = { movedBack: number; left: number };
@@ -168,7 +175,8 @@ export function moveDecksOutOfVault(): Promise<DeckMoveBackReport> {
 					report.left++;
 					continue;
 				}
-				await dv.remove(id);
+				// The deck lives in localStorage again: the vault's copy is erased, not Trashed.
+				await dv.remove(id, { trash: false });
 				report.movedBack++;
 			} catch {
 				report.left++;

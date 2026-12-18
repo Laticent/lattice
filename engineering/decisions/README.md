@@ -64,8 +64,9 @@ under the title (overall status + a stats line) and a per-section
 human roll-up of the section statuses.
 
 **The index is generated, and it is not committed.** `npm run decisions:index`
-reads every note's front-matter and writes **`dist/engineering/decisions.md`**,
-grouped Active / Shipped / Historical. `npm install`, the SessionStart hook and
+reads every note's front-matter and writes a one-screen root page,
+**`dist/engineering/decisions.md`**, and pages of a few thousand tokens under
+`dist/engineering/decisions/`, grouped Active / Shipped / Historical and cut into A–Z runs. `npm install`, the SessionStart hook and
 `npm run build` all write it, so it is there in any working checkout; on GitHub
 it is published to the `dist-kits` branch. `npm run decisions:index:check` is the
 gate: it validates every note's front-matter and row length, and runs inside
@@ -94,7 +95,7 @@ because you pay for the hits, not the haystack.
 
 The index is a **pick-list**: it exists to get you to the right note, and the note
 is where the record lives. At one line per note it is **greppable**:
-`grep -i mermaid dist/engineering/decisions.md` returns a handful of rows rather
+`grep -ri mermaid dist/engineering/decisions/` returns a handful of rows rather
 than paragraphs. Start there, then open the two or three notes it names. Grep is
 the access mode, and it is what the index is budgeted against — per row, not per
 file (`2026-08-17-context-index-tiering.md` §"Amendment").
@@ -122,7 +123,7 @@ it is load-bearing.
 
 ## Finding a note
 
-- **By topic:** `grep -i <topic> dist/engineering/decisions.md`, then open the
+- **By topic:** `grep -ri <topic> dist/engineering/decisions/`, then open the
   notes it names. No `dist/`? Run `npm run decisions:index` (or `npm install`).
 - **By a word in the body:** `grep -rln <term> engineering/decisions/`.
 - **The newest:** `ls engineering/decisions/20*.md | tail`.

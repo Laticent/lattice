@@ -32,7 +32,7 @@ test('every library except Anima, Calco, Cenno, Fluido, Lente and Trama is Apach
   assert.deepEqual(agpl.sort(), STAY_AGPL);
   // An AGPL library ships no NOTICE: a stray Apache NOTICE left in its folder must never be packed.
   for (const dir of agpl) assert.ok(!(read(dir).files || []).includes('NOTICE'), `${dir} lists NOTICE in files`);
-  assert.equal(apache.length, 14);
+  assert.equal(apache.length, 15);
   // stageLicense on an Apache folder only reads, so running it on the real tree changes nothing.
   for (const dir of apache) assert.equal(stageLicense(path.join(ROOT, dir)), null, dir);
 });

@@ -184,7 +184,7 @@ Setting one is the owner's call (`CLAUDE.md` second filter, row 3). The recommen
   reviewing. A repo-wide number set for the common case lands hardest on the uncommon one.
   That is what `2026-09-21` claimed without a number, and it is what the numbers support.
 - **The lever is in the other column.** New context is 82% of the billable proxy. Every point
-  of `engineering/development.md` §Context cost — read sections not files, delegate a big
+  of `engineering/development/context-cost.md` §Context cost — read sections not files, delegate a big
   read, batch calls — acts on the 82%. A thinking cap acts on 6% and is the only lever here
   that can make an answer worse.
 - **The correction did not narrow the margin.** For a 1,024 cap to save even 5% of a
@@ -224,7 +224,7 @@ repo-wide number cannot draw.
 
 ## 8. Re-measuring
 
-The script is in `engineering/development.md` §Re-measuring, which carries it inline with
+The script is in `engineering/development/context-cost.md` §Re-measuring, which carries it inline with
 each trap commented at the point it bites. Point it at one or more
 `~/.claude/projects/**/*.jsonl`, keeping the file inside the repo so it can resolve
 `gpt-tokenizer`.

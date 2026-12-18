@@ -7,34 +7,38 @@
 
 # Lattice Style
 
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Lattice Studio](https://img.shields.io/badge/Open-Lattice%20Studio-8a5a14)](https://lattice.style/studio/)
+
 **Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/lattice`; the command is `lattice`.
 
-A Markdown slide-deck engine for boardroom-quality decks — PDF, HTML, PPTX, ODP, or PNG sets.
+Write a deck like a memo, and Lattice designs every slide. Decks come out boardroom-ready, as PDF,
+PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
-Lattice produces decks where every slide is a deliberate component
-(title, diagram, verdict-grid, and dozens more), all themed through a
-single CSS palette and rendered to your delivery format with no manual
-formatting work. Decks read as ink-on-paper and pass WCAG AA throughout.
+**Start in [Lattice Studio](https://lattice.style/studio/).** It runs in your browser, with no
+account and nothing to install. You write in **Compose**, like a document, and pick each slide's
+layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
+Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
+go. **Chat** uses your own AI account to draft and tighten slides; in Review mode, the default,
+nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
+native window, is built from `desktop/` in this repository and has no public release yet.
 
-You author every slide as plain Markdown — bullet lists, tables, fenced
-code, `$…$` math — and Lattice renders it in the visual vocabulary your
-field expects. Mathematicians and quants get KaTeX with
-Definition/Theorem/Proof cards, derivation chains, and matrix
-decompositions; project leads get gantt charts, kanban boards, and
-roadmaps; engineers and architects get all 25 Mermaid diagram types and
-side-by-side code diffs; lawyers and compliance get statute stacks,
-authority chains, and obligation matrices; analysts get radar, quadrant,
-and KPI components. More than fifty components, one syntax you already
-know — no drawing tools, no boxes, no pasted screenshots.
+Slides read as ink on paper, and every palette passes WCAG AA. Each field gets its own components.
+Mathematicians and quants get KaTeX with Definition/Theorem/Proof cards and derivation chains.
+Project leads get Gantt charts, kanban boards and roadmaps, and engineers get all 25 Mermaid
+diagram types and side-by-side code diffs. Lawyers and compliance teams get statute stacks,
+authority chains and obligation matrices, and analysts get radar, quadrant and KPI components.
+
+**Underneath, every deck is a plain-text Markdown file you own.** The Studio's Source view
+shows it. Git diffs it line by line, and the `lattice` command renders it in a build or CI job,
+as the Studio does. AI agents write it from a short contract
+([`/agents/start.md`](https://lattice.style/agents/start.md)). The rest of this README is that
+developer track: install, render, embed and test.
 
 Lattice Style is the first product of **Laticent**, the project born
 from a refusal to keep fighting the slide tools we all use, one that
 builds deck-quality documents with the discipline of a design system.
-([Read the story](#why-laticent-exists).) Laticent is also the name of the
-desktop app (under development), which runs this same engine, so a deck
-authored from the command line or in the app renders
-identically.
+([Read the story](#why-laticent-exists).)
 
 ## Why Laticent exists
 
@@ -54,7 +58,7 @@ and what the name means — is at
 > (every component, themable in any palette). Built from `docs/`; see
 > [`docs/README.md`](docs/README.md).
 
-## What you get
+## What you get from the command line
 
 - **A renderer.** The `lattice` command emits PDF, PPTX, ODP, and PNG
   sets (plus an HTML sidecar) from the same source — the output extension picks
@@ -72,7 +76,7 @@ and what the name means — is at
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
   [component reference](https://lattice.style/components/).
-- **More than fifty components.** Title, divider, content, diagram, cards-grid,
+- **More than seventy components.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
   Each component has an authoring contract documented in [design/skill.md](design/skill.md).
 - **Mermaid integration.** All 25 renderable Mermaid diagram types are
@@ -219,10 +223,11 @@ name. (An output path with no extension at all still renders the PDF — nothing
 mislabeled when nothing is labeled.) For per-slide JPEG or WebP, render a `.zip`
 with `--image-format jpeg|webp`.
 
-> **PPTX / ODP note.** Slides export as one full-bleed *image* per slide (not
-> editable text/shapes), with speaker notes and alt text carried along. Lattice
-> writes the `.odp` itself, so exporting needs no LibreOffice install. Editable
-> PPTX export (which needs LibreOffice) is not included.
+> **PPTX / ODP note.** By default each slide exports as one full-bleed *image*,
+> with speaker notes and alt text carried along. Add `--editable` to get real
+> text boxes over a picture of the slide with its text removed;
+> charts, diagrams and equations stay in the picture. Lattice writes both files
+> itself, so exporting needs no LibreOffice install.
 
 Pass `--present` to mark the PDF to **open straight into full-screen
 presentation mode** with a subtle cross-fade between slides:
@@ -427,8 +432,8 @@ lattice/
   line each.
 - **Which doc covers what** → the "Read the canonical doc before working in its
   area" table in [`CLAUDE.md`](CLAUDE.md).
-- **Every script/tool that exists** → `dist/engineering/capabilities.md`
-  (generated from `package.json` + `tools/` by `npm install`; not committed).
+- **Every script/tool that exists** → `grep -rni <term> dist/engineering/capabilities/`
+  (`dist/engineering/capabilities.md` lists its pages; generated from `package.json` + `tools/` by `npm install`; not committed).
 - **The component/theme/token catalog** → `dist/docs/components.pick.md` (pick a
   component), `dist/docs/components.json` (the full machine record) and
   [`design/design-system.md`](design/design-system.md). `dist/` is generated —
@@ -466,10 +471,11 @@ publishes tools for crafting deck-quality documents. The repositories
 [github.com/Laticent](https://github.com/Laticent):
 
 - **lattice** — this repo. The deck rendering engine + default palette,
-  and the home of **Lattice Studio Desktop** (Tauri), which will wrap
-  the engine with a markdown editor, live preview, theme picker, and PDF
-  export, for people who don't run `node` from a terminal. The app is not
-  built yet, and it does not get a repository of its own.
+  and the home of **Lattice Studio Desktop** (Tauri, `desktop/`), which
+  wraps the Studio (markdown editor, live preview, theme picker, and PDF,
+  PowerPoint and HTML export) for people who don't run `node` from a
+  terminal. Linux ships first, as a preview; it does not get a repository
+  of its own. Build steps: `desktop/README.md`.
 - **themes** — additional palette packs that can drop into Lattice.
   (Future.)
 

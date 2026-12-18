@@ -129,7 +129,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** `align-items:center` centers the line BOX, but a font's baseline sits asymmetrically inside it — the descender space below the baseline is reserved even for caps/digits that never use it. The magnitude is **font-specific**: JetBrains Mono seats caps badly (caps land ~7px high, mixed-case ~15px high, in a 60px test pill), while the body sans Outfit lands caps ~1px off — imperceptible. `text-box-trim` would trim the box to the cap/baseline edges and fix it for any font, but it shipped unprefixed only in **Chrome 133** (Feb 2025); the puppeteer-cached Chromium that lattice renders with is **131**, where the property is silently ignored (a `text-box-trim` pill is pixel-identical to one without).
 - **Mitigation:** Don't center small caps labels in JetBrains Mono. The universal pill uses the **body sans** (`--pill-font: var(--font-body)`), whose metrics center caps correctly with plain symmetric padding — no optical nudge, no `text-box-trim`. This was the fix for the pill family; it also suits a pill better (a status chip is a label, not code). Measured by rasterising caps pills in both fonts and comparing the ink-gap above vs below. If you must center caps in mono somewhere, either accept the ~7px lean or wait for `text-box-trim`.
 - **Triggered by:** Any small flex-centered caps label set in JetBrains Mono.
-- **Removable when:** The render Chromium reaches ≥133 — then `text-box-trim:trim-both; text-box-edge:cap alphabetic` becomes the general, font-agnostic fix.
+- **Removable when:** The render Chromium reaches ≥133 — then `text-box-trim:trim-both; text-box-edge:cap alphabetic` becomes the general, font-agnostic fix. **Met (2026-12-12):** the render Chrome is 158 (Puppeteer 25). Picture-callout labels and numbers now use `text-box: trim-both cap alphabetic` (`lib/base/base.media.css`, PR #4053): measured on `examples/callout-marks.md`, words (Outfit, Inter) went from up to 2.7px off center to within 0.7px, and digits from about 1.5px high to 0.3px in Outfit and to about 0.7px in Newsreader. The universal pill can move to it next; a browser without `text-box` (Firefox today) keeps line-box centering.
 - **Commits:** The universal-pill branch.
 
 ## A preview's layout jumps once, shortly after it appears
@@ -168,15 +168,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fonts-blocked control silently does nothing and the run reports "clean". (3) Any
   consumer that waited a FIXED BEAT for the reveal is now racing the gate, and every
   element computes to hidden before the reveal — so losing that race prints or captures
-  a blank page. The desktop print path (`printHtmlDoc` in `PrintOptionsPanel.tsx`)
-  waited 450ms and then called `print()`; it now waits on `window.__latticeFontsReady`
-  (bounded), pinned by `print-ready.test.ts`. **Measured, and worth knowing before you
-  hunt this:** the race does not currently bite, because the reveal lands before the
-  frame's `load` event and the beat starts AT `load` — verified by driving the real
-  Share → Print deck → Print with the wait removed and reading `.lattice` inside the
-  print document at the `print()` call (`visible`, faces settled). With faces hung,
-  `load` never fires and nothing prints at all. So this is a latent coupling closed,
-  not a defect observed.
+  a blank page. The Print drawer's old HTML print path waited on `window.__latticeFontsReady` for
+  this reason; it was removed in #4138, when every print became a built PDF.
 - **Triggered by:** Any preview document whose layout depends on text metrics —
   which is most of them. `matrix-grid` was the loudest (#2095 pinned
   `table-layout: fixed` at `wide` to mitigate it for that one component), not the

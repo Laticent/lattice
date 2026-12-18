@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-11-22
 area: infra
 severity: low
-swimlane: engineering/development.md §Studio e2e suite (Playwright) — and running it in the sandbox
+swimlane: engineering/development/docs-site.md §Studio e2e suite (Playwright) — and running it in the sandbox
 deferred: off-path — logged from a session archive sweep; the shard weights are not touched by the PR that records it, and a re-bless wants several scheduled runs, not one
 source: https://github.com/Laticent/lattice/pull/3284
 ---

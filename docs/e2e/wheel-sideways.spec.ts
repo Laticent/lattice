@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { gotoStudio, railButtons, typeDeck } from './studio-fixture';
 
 /**
  * A mouse wheel over a horizontal-only strip scrolls it sideways (docs/src/lib/wheel-sideways.ts): the Studio's
@@ -21,9 +22,20 @@ async function wheelMidStrip(page: Page, strip: Locator) {
 	await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
 }
 
+// The test's own deck, long enough that both strips overflow at every width a project runs. Never the Welcome
+// deck: a strip that scrolls only while a sample deck is long enough fails when the sample is rewritten (#3893 cut it
+// from 7 slides to 6, and the pills stopped overflowing at 1440 px).
+const SLIDES = 40;
+const DECK = Array.from({ length: SLIDES }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n');
+
 async function openStudio(page: Page) {
-	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await expect(page.locator('.cs-host .ProseMirror')).toBeVisible();
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	await expect(railButtons(page)).toHaveCount(SLIDES);
+	// Typing leaves the caret on the last slide, and both strips center the current slide, so they open scrolled to
+	// their right end, where a wheel down has nowhere to go. Start from the first slide, with room to scroll right.
+	await railButtons(page).first().click();
+	await expect(page.getByText(`Slide 1 / ${SLIDES}`, { exact: true })).toBeVisible();
 }
 
 test('@gecko Studio: a mouse wheel over the slide pills scrolls them sideways', async ({ page }) => {

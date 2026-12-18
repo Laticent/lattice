@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { analyze, partOf, isSeam, structureProblems, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
+const { analyze, partOf, isSeam, structureProblems, unreadModules, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY } = require('../../../tools/structure.js');
 
 // Synthetic graphs carry none of the live tree's sanctions, so a run starts with an empty list.
 const run = (g, opts = {}) => analyze(g, { pluginSanctioned: {}, entrySanctioned: {}, requires: new Map(), hostApi: new Map(), ...opts });
@@ -233,6 +233,22 @@ test('a file dependency-cruiser could not read is a problem, not a pass', () => 
   assert.match(structureProblems(run(g)).join('\n'), /read no imports from a file that has some/);
 });
 
+test('a file the cruise does not follow is not unread; a lib/ module with a missed require still is', () => {
+  // A site bundle under docs/src/playground is scanned but not followed (structure.cruise.cjs doNotFollow), so
+  // dependency-cruiser lists it with no edges even though its source imports lib/ modules, as read-along-core does.
+  // The rule reads the source from disk, so the bundle is a real file in the playground, removed afterwards.
+  const rel = `docs/src/playground/unread-${process.pid}.generated.js`;
+  const file = path.join(__dirname, '..', '..', '..', rel);
+  fs.writeFileSync(file, 'import { parseBoundaries } from "../../../lib/core/boundary-parser.mjs";\nexport { parseBoundaries };\n');
+  try {
+    const bundle = { source: rel, dependencies: [] };
+    const door = { source: 'lib/core/boundary-parser.js', dependencies: [] }; // its one require went unlisted
+    assert.deepEqual(unreadModules({ modules: [bundle, door] }), ['lib/core/boundary-parser.js']);
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+});
+
 test('a new folder under docs/src belongs to no part until it is placed on a layer', () => {
   assert.equal(partOf('docs/src/brand-new/x.ts'), null);
   assert.equal(partOf('docs/src/pages/index.astro').name, 'site/pages');
@@ -372,4 +388,32 @@ test('the live manifests: every hostApi entry is a file in its plugin folder', (
   const path = require('node:path');
   const { pluginManifests } = require('../../../tools/structure.js');
   for (const files of pluginManifests().hostApi.values()) for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '../../..', f)), `${f} is listed in hostApi but does not exist`);
+});
+
+// A missing build-made bundle (a `*.generated.*` file git ignores) is an unbuilt checkout, not a moved file: the check
+// still fails and says what to do. Every other unresolved import, a committed generated file included, keeps "moved or
+// misspelled" (owner, 2026-12-12, command center event ca3ab2e7). The .gitignore test is stubbed with the repo's own
+// ignore rules for these paths, so the test runs on the code alone and not on the machine's git (HARD RULE #32).
+test('an unresolved import fails, and names a missing build-made bundle as unbuilt', () => {
+  const { unresolvedProblem } = require('../../../tools/structure.js');
+  const ignored = (target) => /^docs\/src\/playground\/[^/]+\.generated\.js$/.test(target) || ['lib/core/dagre-bundle.generated.js', 'lib/core/callout-browser-bundle.generated.js', 'lib/export/picture-callouts-page.generated.js', 'lib/export/anima-player-bundle.generated.mjs', 'lib/export/chart-reveal-player-bundle.generated.mjs', 'lib/export/guide-player-bundle.generated.mjs', 'lib/export/speech-projection-bundle.generated.mjs'].includes(target);
+  const r = run(graph([['lib/core/a.js', []]]));
+  assert.equal(structureProblems({ ...r, unresolved: ['lib/core/a.js -> ./no-such-file.js'] }).length, 1, 'still one problem per unresolved import');
+  for (const u of [
+    'docs/src/components/studio/export/font-subset-jobs.js -> ../../../playground/player-fonts.generated.js',
+    'docs/src/components/studio/x.ts -> @/playground/player-core.generated.js',
+    'lattice.js -> ./lib/core/dagre-bundle.generated.js',
+    'lib/core/callout.js -> ./callout-browser-bundle.generated.js',
+    'lib/export/x.js -> ./picture-callouts-page.generated.js',
+    // A misspelled bundle name is ignored too (git ignores any name in the folder), so the message names that case.
+    'docs/src/components/studio/x.ts -> @/playground/player-fnts.generated.js',
+  ]) {
+    const p = unresolvedProblem(u, ignored);
+    assert.match(p, /a file the build creates, and this checkout has not built it yet/, u);
+    assert.match(p, /run `npm run build`, then push again; if the build does not create it, the import is misspelled/, u);
+    assert.doesNotMatch(p, /moved or misspelled/, u);
+  }
+  for (const u of ['docs/src/components/studio/x.ts -> ./no-such-file.js', 'docs/src/components/studio/x.ts -> @/playground/editor-typo.js', 'lib/core/a.js -> ./axis-catalog.generated.js', 'lib/core/a.js -> ./b.generated.js']) {
+    assert.match(unresolvedProblem(u, ignored), /^import resolves to no file \(moved or misspelled\): /, u);
+  }
 });

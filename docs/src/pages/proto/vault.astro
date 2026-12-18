@@ -62,6 +62,11 @@
 				readSize: async (path: string) => (await (await ready).read(path)).size,
 				list: async (dir: string) => (await ready).list(dir, { recursive: true }),
 				remove: async (path: string) => (await ready).remove(path),
+				restore: async (path: string) => (await ready).restore(path),
+				purge: async (before: number | null) => (await ready).purge(before === null ? {} : { before }),
+				/** Every record, tombstones included, as `path deleted? purgeAt?`. */
+				listAll: async () =>
+					(await (await ready).list('', { recursive: true, tombstones: true })).map((e) => ({ path: e.path, deleted: !!e.deleted, purgeAt: e.purgeAt ?? null })),
 				move: async (from: string, to: string) => (await ready).move(from, to),
 				journal: async () => (await ready).journal(),
 				deviceId: async () => (await ready).deviceId(),

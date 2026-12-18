@@ -1,4 +1,5 @@
-import { expect, expectNotice, gotoStudio, railButtons, readStorage, test } from './studio-fixture';
+import { DECKS } from '../src/components/studio/decks';
+import { expect, expectNotice, gotoStudio, openShowMe, railButtons, readStorage, test } from './studio-fixture';
 
 // The "Show Me" tour. One tour remains — `first-look`, the showcase; the other four became Studio
 // lessons (lessons.spec.ts, engineering/decisions/2026-10-05-studio-lessons.md). It drives the
@@ -12,12 +13,11 @@ import { expect, expectNotice, gotoStudio, railButtons, readStorage, test } from
 test.describe.configure({ timeout: 180_000 });
 
 const STAGE = '.vetrina-stage';
-const SHOW_ME = 'button[data-demo="show-me"]';
 const FIRST_DECK = 'My First Deck';
 
 /** Open the Show Me menu and launch a tour by id. */
 async function startTour(page: import('@playwright/test').Page, tourId = 'first-look'): Promise<void> {
-	await page.locator(SHOW_ME).click();
+	await openShowMe(page);
 	await page.locator(`[data-tour="${tourId}"]`).first().click();
 }
 
@@ -38,15 +38,14 @@ test('@smoke the Show Me menu lists the tour, and it builds a deck and completes
 	expect(await firstDeckCount(page)).toBe(0); // fresh context — no deck yet
 
 	// The menu offers the narrated course (welcome, read, craft, present, share) and the hands-on first look.
-	await page.locator(SHOW_ME).click();
+	await openShowMe(page);
 	await expect(page.locator('[data-tour]')).toHaveCount(6);
 	for (const id of ['welcome', 'read', 'craft', 'present', 'share', 'first-look']) await expect(page.locator(`[data-tour="${id}"]`)).toBeVisible();
 
-	// Launch it. The stage mounts and the Show Me trigger hides while it runs
-	// (rendered `invisible`, so it stays in the DOM — assert hidden, not removed).
+	// Launch it. The stage mounts. (Show me lives in the ☰ menu since 2026-12-12, which drops the row
+	// while a tour runs: studio-menu.ts.)
 	await page.locator('[data-tour="first-look"]').click();
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect(page.locator(SHOW_ME)).toBeHidden();
 
 	// It drives: mints "My First Deck" and types the three-slide deck into it.
 	await expect.poll(() => railButtons(page).count(), { timeout: 90_000 }).toBe(3);
@@ -60,7 +59,9 @@ test('@smoke the Show Me menu lists the tour, and it builds a deck and completes
 	await expectNotice(page, 'yours to edit');
 	await expect.poll(() => railButtons(page).count()).toBe(3);
 	expect(await firstDeckCount(page)).toBe(1); // persisted, single
-	await expect(page.locator(SHOW_ME)).toBeVisible();
+	// The tours are on offer again once it ends.
+	await openShowMe(page);
+	await expect(page.locator('[data-tour="first-look"]')).toBeVisible();
 });
 
 // The reskin beat and the four-tour smoke loop left with the tours they tested. Changing the theme
@@ -175,9 +176,9 @@ test('a tour puts the visitor’s layout back when it ends', async ({ page }) =>
 	await coach.click();
 	await expect(coach).toHaveAttribute('aria-pressed', 'true');
 	await page.locator('[aria-label^="Slide 3"]').first().click();
-	await expect(page.getByText('Slide 3 / 7')).toBeVisible();
+	await expect(page.getByText(`Slide 3 / ${DECKS[0].slides.length}`)).toBeVisible();
 
-	await page.locator(SHOW_ME).click();
+	await openShowMe(page);
 	await page.locator('[data-tour="present"]').click();
 	await expect(page.locator(STAGE)).toBeVisible();
 	// The tour's own layout: Write, no panel.
@@ -188,5 +189,5 @@ test('a tour puts the visitor’s layout back when it ends', async ({ page }) =>
 	await page.getByRole('button', { name: 'Start building' }).click();
 	await expect(page.getByRole('button', { name: /Craft — every panel/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(coach).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByText('Slide 3 / 7')).toBeVisible();
+	await expect(page.getByText(`Slide 3 / ${DECKS[0].slides.length}`)).toBeVisible();
 });

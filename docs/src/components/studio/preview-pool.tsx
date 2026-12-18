@@ -134,7 +134,7 @@ type Tile = {
 
 /**
  * A still picture of what a slot shows: a JPEG of the slide at the tile's size, or null when the slot moved on to
- * another tile before the capture ran, or the capture failed. Rasterized with html-to-image (the export's route) and
+ * another tile before the capture ran, or the capture failed. Rasterized with the shared slide camera (the export's route) and
  * run only after the pool's scroller has been still for CAPTURE_QUIET_MS and the reader for CAPTURE_INPUT_QUIET_MS, one
  * capture at a time.
  */

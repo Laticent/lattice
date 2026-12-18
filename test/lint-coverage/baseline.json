@@ -7,6 +7,10 @@
       "class": "unparseable"
     },
     {
+      "path": "desktop/package-lock.json",
+      "class": "not-code"
+    },
+    {
       "path": "docs/package-lock.json",
       "class": "not-code"
     },
@@ -16,18 +20,6 @@
     },
     {
       "path": "lib/core/list-text.generated.js",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/anima-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/guide-player-bundle.generated.mjs",
-      "class": "generated"
-    },
-    {
-      "path": "lib/export/speech-projection-bundle.generated.mjs",
       "class": "generated"
     },
     {
@@ -496,6 +488,10 @@
     },
     {
       "path": "lib/use-cases/list_assets/list_assets.validate.mjs",
+      "class": "generated"
+    },
+    {
+      "path": "lib/use-cases/suggest_feedback/suggest_feedback.validate.mjs",
       "class": "generated"
     },
     {

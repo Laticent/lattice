@@ -91,6 +91,102 @@ describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () =>
   });
 });
 
+describe('readHeadApi (status: the line from GitHub\'s compare API, no fetch)', () => {
+  const c = (sha, parents, message, date = '2026-11-22T11:00:00Z') => ({ sha, parents: parents.map((p) => ({ sha: p })), commit: { message, committer: { date } } });
+  const COMPARE = 'repos/Laticent/lattice/compare/main...claude%2Fx?per_page=250';
+  const REF = 'repos/Laticent/lattice/git/ref/heads/claude%2Fx';
+  const NOT_FOUND = () => new relay.RelayError('gh api GET … failed: gh: Not Found (HTTP 404)');
+  // `replies` maps a path to a value or an Error; any other path fails the test.
+  const apiFor = (replies) => (method, p) => {
+    assert.equal(method, 'GET');
+    assert.ok(Object.hasOwn(replies, p), `unexpected GET ${p}`);
+    const r = replies[p];
+    if (r instanceof Error) throw r;
+    return typeof r === 'function' ? r() : r;
+  };
+  const read = (replies, branch = 'claude/x') => relay.readHeadApi(branch, { api: apiFor(replies), refFormat: () => true });
+  const unread = (replies, pattern) => assert.throws(() => read(replies), (e) => e.code === 3 && pattern.test(e.message));
+
+  test('reads the tip, its commit time and the holder by first parents, as readHead does', () => {
+    const commits = [
+      c('a1', ['base'], `work\n\n${trailer(THEM, 'James Tiberius Kirk')}`),
+      c('r1', ['base'], `rescued\n\n${trailer('session_RS09')}`),
+      c('m1', ['a1', 'r1'], 'Merge relay-rescue (no trailer)', '2026-11-22T11:30:00Z'),
+    ];
+    assert.deepEqual(read({ [COMPARE]: { total_commits: 3, commits } }), {
+      exists: true,
+      head: { sha: 'm1', actor: 'James Tiberius Kirk', session: THEM, committedAt: Date.parse('2026-11-22T11:30:00Z') },
+    });
+  });
+  test('a trailer-less merge of a baton claim names the claimer, as readHead does', () => {
+    const claim = `chore(relay): take the baton\n\nClaims x.\n\n${trailer(ME, 'John Luke Picard')}`;
+    const commits = [c('a1', ['base'], `old\n\n${trailer(THEM)}`), c('k1', ['a1'], claim), c('m1', ['a1', 'k1'], "Merge 'origin/x' into x")];
+    assert.equal(read({ [COMPARE]: { total_commits: 3, commits } }).head.session, ME);
+  });
+  // GitHub documents the list as chronological, not topological: a tip with an older date can sort first.
+  test('the tip is found by the graph, not by its place in the list', () => {
+    const commits = [c('t2', ['t1'], `newest\n\n${trailer(ME)}`, '2026-11-01T00:00:00Z'), c('t1', ['base'], `older\n\n${trailer(THEM)}`)];
+    assert.equal(read({ [COMPARE]: { total_commits: 2, commits } }).head.sha, 't2');
+    unread({ [COMPARE]: { total_commits: 2, commits: [c('x1', ['base'], 'a'), c('x2', ['base'], 'b')] } }, /2 tips/);
+  });
+  test('a branch GitHub does not have (compare and the ref both 404): not there, free to start', () => {
+    assert.deepEqual(read({ [COMPARE]: NOT_FOUND(), [REF]: NOT_FOUND() }), { exists: false, head: null });
+  });
+  // The checker's F1: `dist-kits` shares no history with main, so compare 404s while the branch exists,
+  // and readHead reads it as held. Reading it as absent would be a false "free".
+  test('a branch that exists but compare cannot read (no common history) is unread, never free', () => {
+    unread({ [COMPARE]: NOT_FOUND(), [REF]: { ref: 'refs/heads/claude/x', object: { sha: 'abc' } } }, /no common history[\s\S]*--git/);
+    unread({ [COMPARE]: NOT_FOUND(), [REF]: new relay.RelayError('gh api GET … failed: HTTP 502') }, /502/);
+  });
+  test('no commits beyond main: there, with no head', () => {
+    assert.deepEqual(read({ [COMPARE]: { total_commits: 0, commits: [] } }), { exists: true, head: null });
+  });
+  // The dangerous direction is a false "free": anything it cannot read whole is exit 3, never a verdict.
+  test('a reply it cannot read whole fails closed: no list, no total, or fewer commits than counted', () => {
+    for (const reply of [{}, { message: 'x' }, { total_commits: 5 }, { commits: [] }, { total_commits: 5, commits: [] }, { commits: [c('a1', ['base'], `w\n\n${trailer(THEM)}`)] }]) {
+      unread({ [COMPARE]: reply }, /--git/);
+    }
+    unread({ [COMPARE]: { total_commits: 300, commits: [c('a1', ['base'], `w\n\n${trailer(THEM)}`)] } }, /300 commits[\s\S]*--git/);
+  });
+  test('any other API failure is not "gone": it propagates as could-not-check', () => {
+    unread({ [COMPARE]: new relay.RelayError('gh api GET … failed: HTTP 502') }, /502/);
+  });
+  test('a name git rejects as a branch: exit 64, and no call is made', () => {
+    for (const bad of ['..', 'a..b', '-x', 'x/', 'a b', 'a//b', 'x.lock', 'a/.b']) {
+      assert.throws(() => relay.readHeadApi(bad, { api: () => assert.fail('called') }), (e) => e.code === 64, bad);
+    }
+  });
+});
+
+// The checker's F3: every take test injects a reader, so the choice of reader needs its own test.
+describe('headReader (which reader npm run baton uses)', () => {
+  const api = () => assert.fail('not called here');
+  const o = (verb, extra = {}) => ({ verb, fetch: true, git: false, ...extra });
+  test('status reads from the compare API by default', () => {
+    const r = relay.headReader(o('status'), relay.readHead, api);
+    assert.notEqual(r, relay.readHead);
+    assert.equal(typeof r, 'function');
+  });
+  test('take, release, status --git and status --no-fetch keep git', () => {
+    for (const opts of [o('take'), o('release'), o('status', { git: true }), o('status', { fetch: false })]) {
+      assert.equal(relay.headReader(opts, relay.readHead, api), relay.readHead, JSON.stringify(opts));
+    }
+  });
+  test('an injected reader always wins', () => {
+    const mine = () => ({ exists: false, head: null });
+    assert.equal(relay.headReader(o('status'), mine, api), mine);
+  });
+});
+
+describe('parseRescueRefs', () => {
+  // ls-remote's `relay-rescue/claude/*` also matches `relay-rescue/claude/x/<session>`, another branch's.
+  test('lists only this branch\'s rescue refs, not a deeper branch\'s', () => {
+    const ls = ['aaaa\trefs/heads/relay-rescue/claude/session_RA01', 'bbbb\trefs/heads/relay-rescue/claude/x/session_RB02', 'cccc\trefs/heads/relay-rescue/claude/'].join('\n');
+    assert.deepEqual(relay.parseRescueRefs(ls, 'claude'), [{ ref: 'relay-rescue/claude/session_RA01', sha: 'aaaa' }]);
+    assert.deepEqual(relay.parseRescueRefs(ls, 'claude/x'), [{ ref: 'relay-rescue/claude/x/session_RB02', sha: 'bbbb' }]);
+  });
+});
+
 describe('parseLiving', () => {
   const body = relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
   test('reads baton, holder and head from the header it writes', () => {
@@ -780,6 +876,22 @@ describe('npm run baton', () => {
     // the comment names ME but THEM holds the tip: its release and pause are not trusted
     const forged = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'head', TIP.slice(0, 7)), 'pause', 'usage stop at x') };
     assert.doesNotMatch(go(['status', 'claude/x'], { session: THEM, comments: [forged], env: { LATTICE_SESSION: 'session_OT03' } }).text, /paused/);
+  });
+
+  // status reads the line from the compare API (one call, seconds); take keeps git, which it pushes from.
+  test('status, with no reader injected, asks the compare API and never fetches', () => {
+    const { api, calls } = fakeApi();
+    const compare = (method, p, o) =>
+      p.includes('/compare/')
+        ? { total_commits: 1, commits: [{ sha: TIP, parents: [{ sha: 'base' }], commit: { message: `w\n\n${trailer(THEM)}`, committer: { date: '2026-11-22T11:00:00Z' } } }] }
+        : api(method, p, o);
+    const { gitRun, gits } = fakeGitRun();
+    const lines = [];
+    const code = run(['status', 'claude/x'], { env: { LATTICE_SESSION: ME }, api: compare, gitRun, now: T0, out: (x) => lines.push(x), err: (x) => lines.push(x) });
+    assert.equal(code, 1, lines.join('\n'));
+    assert.match(lines.join('\n'), new RegExp(`HELD — held by ${THEM}`));
+    assert.ok(!gits.some((g) => g[0] === 'fetch'), 'status fetched');
+    assert.ok(calls.some((x) => x.p.includes('/pulls?')), 'sanity: the rest of the read still ran');
   });
 
   test('status lists rescue refs waiting on the branch', () => {

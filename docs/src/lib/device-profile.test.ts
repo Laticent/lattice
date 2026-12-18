@@ -11,6 +11,7 @@ import {
 	pinnedTier,
 	REQUIRED_FEATURES,
 	readSignals,
+	readWebglRenderer,
 	runCpuProbe,
 	shortRenderer,
 } from './device-profile';
@@ -217,6 +218,45 @@ describe('readSignals', () => {
 
 	it('no WebGL context is a null renderer', () => {
 		expect(readSignals(env({ webglRenderer: () => null })).renderer).toBeNull();
+	});
+});
+
+describe('readWebglRenderer', () => {
+	// A fake context that records what was asked: the probe must not ask Firefox for the deprecated extension, nor lose
+	// the context there (each logs a warning in Gecko), and must still unmask Chromium and WebKit.
+	function fakeGl(renderer: string, unmasked: string | null) {
+		const asked: string[] = [];
+		let lost = false;
+		const gl = {
+			RENDERER: 0x1f01,
+			getParameter: (p: number) => (p === 0x1f01 ? renderer : p === 0x9246 ? unmasked : null),
+			getExtension: (name: string) => {
+				asked.push(name);
+				if (name === 'WEBGL_debug_renderer_info') return unmasked === null ? null : { UNMASKED_RENDERER_WEBGL: 0x9246 };
+				if (name === 'WEBGL_lose_context') return { loseContext: () => { lost = true; } };
+				return null;
+			},
+		};
+		return { gl, asked, lost: () => lost };
+	}
+
+	it('Firefox: takes RENDERER as is, asks for no extension, loses no context', () => {
+		const f = fakeGl('llvmpipe, or similar', 'llvmpipe, or similar');
+		expect(readWebglRenderer(f.gl)).toBe('llvmpipe, or similar');
+		expect(f.asked).toEqual([]);
+		expect(f.lost()).toBe(false);
+	});
+
+	it('Chromium and WebKit: the mask sends it to the extension, and the context is released', () => {
+		const f = fakeGl('WebKit WebGL', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)');
+		expect(readWebglRenderer(f.gl)).toBe('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)');
+		expect(f.asked).toEqual(['WEBGL_debug_renderer_info', 'WEBGL_lose_context']);
+		expect(f.lost()).toBe(true);
+	});
+
+	it('a masked engine without the extension keeps the mask', () => {
+		const f = fakeGl('WebKit WebGL', null);
+		expect(readWebglRenderer(f.gl)).toBe('WebKit WebGL');
 	});
 });
 

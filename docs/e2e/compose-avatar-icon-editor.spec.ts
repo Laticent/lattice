@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { layoutSettled, motionSettled } from './barriers';
 import { insertVia, openDeckInCompose, savedDeck } from './compose-insert';
 import { expect, studioUndo, test } from './studio-fixture';
 import { witnessTap } from './tap-witness';
@@ -142,12 +143,16 @@ test.describe('compose avatar and icon editors', () => {
 					const frame = stage.closest('[data-slot="popover-content"], [data-slot="sheet-content"]') as HTMLElement;
 					return { room: scroller.scrollHeight - scroller.clientHeight, scrolled: scroller.scrollTop, gap: b.top - s.top, onTop: !!hit && stage.contains(hit), bg: getComputedStyle(stage).backgroundColor, frameBg: getComputedStyle(frame).backgroundColor };
 				});
+			// Read only a panel at rest: the phone sheet slides in for 500ms, and under load the scroll and the read landed
+			// mid-slide, the stage 2px off the top or under the controls (2026-12-15).
+			const PANEL = '[data-slot="popover-content"], [data-slot="sheet-content"]';
+			await motionSettled(page, PANEL);
 			await drawn.evaluate((d) => {
 				let el = d.parentElement as HTMLElement;
 				while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement as HTMLElement;
 				el.scrollTop = el.scrollHeight;
 			});
-			await expect.poll(async () => (await state()).onTop, 'the preview is drawn over the controls, not under them').toBe(true);
+			await layoutSettled(page);
 			const after = await state();
 			expect(after.room, 'the panel has room to scroll at this height').toBeGreaterThan(40);
 			expect(after.scrolled, 'the panel scrolled').toBeGreaterThan(40);
@@ -195,8 +200,13 @@ test.describe('compose avatar and icon editors', () => {
 				return { pos: getComputedStyle(row).position, bottomGap: innerHeight - row.getBoundingClientRect().bottom, onTop: hit === el || el.contains(hit) };
 			});
 		await expect.poll(async () => (await pin()).pos, 'the row is pinned while typing').toBe('fixed');
+		// The claim is about where the row rests, so wait for it to rest there (HARD RULE #32): one read right after the pin
+		// once caught it 8.73px above the line in an 843-test run. Not reproduced (0 of 80 loaded runs) and not `--kb`, which is
+		// whole pixels; whatever moved it settles. The read after the wait checks the line once more, so a row still moving at
+		// that moment fails; a row that leaves the line later is not checked.
+		await expect.poll(async () => Math.abs((await pin()).bottomGap), 'the row sits on the keyboard line (the screen bottom here)').toBeLessThanOrEqual(1);
 		const p = await pin();
-		expect(Math.abs(p.bottomGap), 'the row sits on the keyboard line (the screen bottom here)').toBeLessThanOrEqual(1);
+		expect(Math.abs(p.bottomGap), 'and stays there').toBeLessThanOrEqual(1);
 		expect(p.onTop, 'nothing covers the field').toBe(true);
 		await page.keyboard.press('Tab');
 		await expect.poll(async () => (await pin()).pos, 'and lets go when the author leaves it').not.toBe('fixed');

@@ -64,6 +64,12 @@ const emptyHintField = StateField.define({
 // completion state shows the query running; the answer is "none" when it then settles with no menu.
 const asked = new WeakMap();
 
+/** Whether a key asked for suggestions in this view and is still waiting for the answer (no menu yet, not cancelled).
+ *  Only the opener keys set it, never typing. The Studio re-asks such an ask when it rebuilds the completion (Editor.tsx). */
+export function hasPendingAsk(view) {
+	return asked.has(view);
+}
+
 /** Whether the "No suggestions here" note is up, and at which position (null when it is not). For tests. */
 export function emptyHintAt(state) {
 	return state.field(emptyHintField, false) ?? null;

@@ -99,10 +99,34 @@ function format({ regressions, wins, scored = [], nothingScored = false }) {
   else if (unscored.length) out.push(`fit ratchet: ${unscored.length} cell(s) NOT SCORED that the baseline scores — no verdict for them`);
   if (rose.length) out.push(`fit ratchet: ${rose.length} count(s) ROSE above the baseline`);
   if (!nothingScored && !regressions.length) out.push('fit ratchet: no count rose above the baseline');
-  out.push(...unscored.map(line), ...rose.map(line));
+  // Rises first: a dead nightly leg alone yields ~280 NOT SCORED lines, and the issue body keeps 80.
+  out.push(...rose.map(line), ...unscored.map(line));
   if (wins.length) out.push(`fit ratchet: ${wins.length} count(s) fell; bank them with --bless`, ...wins.map(line));
   if (scored.length) out.push(`fit ratchet: ${scored.length} cell(s) scored for the first time; bless to start tracking them`, ...scored.map((x) => `- ${x.src} at ${x.cell}: clip ${x.now.clip}, unreadable ${x.now.unreadable ?? 0}, lost ${x.now.lost}`));
   return out.join('\n');
+}
+
+/** A baseline with its sources and cells in sorted order, so a re-bless diffs only the counts that moved. */
+function sortBaseline(b) {
+  return Object.fromEntries(Object.keys(b).sort().map((src) => [src, Object.fromEntries(Object.keys(b[src]).sort().map((c) => [c, b[src][c]]))]));
+}
+
+/**
+ * One baseline from the bless files of runs that each scored a disjoint part of the cells (the
+ * nightly's one-leg-per-venue split). A cell two parts both carry is a wiring error, not a
+ * tie to break, so it throws rather than letting one leg's count silently win.
+ */
+function joinBaselines(parts) {
+  const out = {};
+  for (const part of parts) {
+    for (const [src, cells] of Object.entries(part)) {
+      for (const [cell, t] of Object.entries(cells)) {
+        if (out[src]?.[cell] !== undefined) throw new Error(`fit ratchet: ${src} at ${cell} is in more than one bless file`);
+        (out[src] ??= {})[cell] = t;
+      }
+    }
+  }
+  return sortBaseline(out);
 }
 
 /** Exit status for a run: 0 clean, 1 a count rose, 3 not (fully) scored. */
@@ -111,4 +135,4 @@ function exitCode({ regressions, nothingScored }) {
   return regressions.length ? 1 : 0;
 }
 
-module.exports = { tally, compare, format, exitCode, clipsContent, unreadable };
+module.exports = { tally, compare, format, exitCode, clipsContent, unreadable, sortBaseline, joinBaselines };

@@ -144,8 +144,11 @@ async function setupWithCatalog() {
 describe('Studio — every top-bar control responds', () => {
 	it('the palette dropdown applies a Studio theme to the document', async () => {
 		const user = await setup();
-		await user.click(screen.getByRole('button', { name: 'Theme' }));
-		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /burgundy/i }));
+		// The theme is chosen in Settings › Appearance, its one home (2026-12-13). ⌘, (Ctrl+,) opens Settings.
+		fireEvent.keyDown(window, { key: ',', ctrlKey: true });
+		const sheet = within(await screen.findByRole('dialog', { name: /Settings/ }, { timeout: 5000 }));
+		await user.click(await sheet.findByRole('button', { name: /^Appearance/ }));
+		await user.click(await sheet.findByRole('button', { name: /Burgundy/i }));
 		expect(document.documentElement.getAttribute('data-palette')).toBe('burgundy');
 	});
 
@@ -191,15 +194,16 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(editor);
 		await user.paste(`<!-- @meta{layout=title} -->\n\n# ${long}\n\nbody`);
 
-		// The prompt is prefilled with the whole heading, not the 60-char display title.
-		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => `${long} II`);
+		// The inline field is prefilled with the whole heading, not the 60-char display title.
 		await user.click(screen.getByRole('button', { name: new RegExp(long.slice(0, 40)) }));
 		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
-		expect(prompt).toHaveBeenCalledWith(expect.any(String), long);
+		const field = (await screen.findByRole('textbox', { name: 'Deck name' })) as HTMLInputElement;
+		expect(field.value).toBe(long);
+		await user.clear(field);
+		await user.type(field, `${long} II{Enter}`);
 
 		// …and the deck's own heading carries the full new title — nothing lost off the end.
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toContain(`# ${long} II`));
-		prompt.mockRestore();
 	});
 
 	it('the pre-paint MIRROR carries the override — driven through the real save path, not hand-fed', async () => {
@@ -311,18 +315,20 @@ describe('Studio — every top-bar control responds', () => {
 
 		// The switcher trigger carries the override, not the cover heading.
 		const trigger = await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ });
-		const prompt = vi.spyOn(window, 'prompt').mockImplementation(() => 'Board pack — Q4 FY26 (v3)');
 		await user.click(trigger);
 		await user.click(await within(await findPopup('menu')).findByRole('menuitem', { name: /^Rename/ }));
-		// Prefilled with the RAW override, and the prompt says what it is about to rewrite.
-		expect(prompt).toHaveBeenCalledWith(expect.stringMatching(/front matter/), 'Board pack — Q4 FY26 (final)');
+		// Prefilled with the RAW override, and the field says what it is about to rewrite.
+		const field = (await screen.findByRole('textbox', { name: 'Deck name' })) as HTMLInputElement;
+		expect(field.value).toBe('Board pack — Q4 FY26 (final)');
+		expect(field.getAttribute('title')).toMatch(/front matter/);
+		await user.clear(field);
+		await user.type(field, 'Board pack — Q4 FY26 (v3){Enter}');
 
 		await waitFor(() => {
 			const src = screen.getByLabelText('Deck source').textContent ?? '';
 			expect(src).toContain('title: "Board pack — Q4 FY26 (v3)"');
 			expect(src).toContain('# Q4'); // the cover slide is untouched
 		});
-		prompt.mockRestore();
 	});
 
 	it('imports a deck from a .md file (title from its heading)', async () => {
@@ -406,14 +412,14 @@ describe('Studio — every top-bar control responds', () => {
 		// names for one door was the defect; this assertion is what stops it drifting apart again.
 		const addDialog = await findPopup('dialog', { name: 'New slide' });
 		await user.click(within(addDialog).getByRole('button', { name: /Insert Blank/i }));
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		// Duplicate → grows again.
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		// Delete takes one tap: the one undo history can put it back (2026-10-27-slide-structure-strip.md §7). It asks
 		// first only in a Live session with others, which this one is not.
 		await stripAction(user, /^Delete/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 	});
 
 	it('after typing elsewhere the strip’s Undo goes away, and ⌘Z walks back the typing, then the delete (one history)', async () => {
@@ -424,7 +430,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		const before: string = view().state.doc.toString();
 		await stripAction(user, /^Delete/);
-		expect(railCount()).toBe(start - 1);
+		await waitFor(() => expect(railCount()).toBe(start - 1));
 		expect(within(document.querySelector('[data-strip-note]') as HTMLElement).getByRole('button', { name: 'Undo' })).toBeTruthy();
 		// Type at the very end of the deck, in a slide the delete did not touch.
 		const v = view();
@@ -475,7 +481,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		expect(droppedFades, 'the strip-note fade filter matched nothing: its delay or caller changed').toContain(6000);
 		fireEvent.click(within(document.querySelector('[data-strip-note]') as HTMLElement).getByRole('button', { name: 'Undo' }));
 		await waitFor(() => expect(railCount()).toBe(start + 1));
@@ -488,7 +494,7 @@ describe('Studio — every top-bar control responds', () => {
 		const railCount = () => document.querySelector('nav[aria-label="Slide navigator"]')?.querySelectorAll('button[data-unit]').length ?? 0;
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
 		await stripAction(user, /^Move Before/);
 		expect(document.querySelector('[data-strip-note]')?.textContent).toContain('Slide duplicated');
@@ -521,7 +527,7 @@ describe('Studio — every top-bar control responds', () => {
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 2);
+		await waitFor(() => expect(railCount()).toBe(start + 2));
 		// The current slide's pill, looked up each time: an undo re-renders the strip.
 		const rail = () => document.querySelector('nav[aria-label="Slide navigator"] button[data-unit][aria-current="true"]') as HTMLElement;
 		// Each event carries the creation time the test gives it: the Shell judges a pair by `timeStamp` alone, so the
@@ -554,7 +560,7 @@ describe('Studio — every top-bar control responds', () => {
 		const railCount = () => document.querySelector('nav[aria-label="Slide navigator"]')?.querySelectorAll('button[data-unit]').length ?? 0;
 		const start = railCount();
 		await stripAction(user, /^Duplicate/);
-		expect(railCount()).toBe(start + 1);
+		await waitFor(() => expect(railCount()).toBe(start + 1));
 		await stripAction(user, /^Move After/);
 		(document.querySelector('nav[aria-label="Slide navigator"] button[data-unit][aria-current="true"]') as HTMLElement).focus();
 		await user.keyboard('{Control>}z{/Control}');
@@ -709,7 +715,7 @@ describe('Studio — Mastro + editor controls respond', () => {
 		// The user turn is in the thread…
 		expect(await screen.findByText('Tighten slide 1')).toBeInTheDocument();
 		// …and with no model connected the assistant degrades honestly (no fake edit).
-		expect(await screen.findByText(/Choose a chat model in Workspace/i, undefined, { timeout: 6000 })).toBeInTheDocument();
+		expect(await screen.findByText(/Choose a chat model in Settings/i, undefined, { timeout: 6000 })).toBeInTheDocument();
 	});
 
 	it('the deterministic Coach chips work with no model connected', async () => {
@@ -871,8 +877,9 @@ describe('Studio — Inspector controls respond', () => {
 	it('the top-bar control toggles light / dark mode', async () => {
 		const user = await setup();
 		document.documentElement.setAttribute('data-mode', 'light');
-		// The top-bar mode toggle flips the document's data-mode (light-dark() resolves off it).
-		await user.click((await within(await findRegion(REGION.topBar)).findAllByRole('button', { name: 'Switch to dark mode' }))[0]);
+		// Light / dark is the ☰ menu footer's one-tap pair (2026-12-13); it flips the document's data-mode.
+		await user.click(within(await findRegion(REGION.topBar)).getByRole('button', { name: 'More controls' }));
+		await user.click(await within(await findPopup('menu')).findByRole('menuitemradio', { name: 'Dark' }));
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 	});
 

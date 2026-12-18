@@ -37,7 +37,7 @@ const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const LATTICE_CSS_FILE = path.join(ROOT, 'dist', 'lattice.css');
 
-/** Best-effort Chromium path — mirrors tools/screenshot.js. */
+/** Best-effort Chromium path — mirrors tools/lib/resolve-chrome.js. */
 function resolveChrome() {
   if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
   for (const root of [path.join(os.homedir(), '.cache', 'puppeteer', 'chrome'), '/root/.cache/puppeteer/chrome']) {

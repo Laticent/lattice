@@ -9,7 +9,7 @@
 //
 // The model layer (mastro-model.js) supplies the vectors; this module never
 // touches the network or the DOM. When embeddings are unavailable the caller
-// falls back to lexical (fuse.js) ranking — identical UI either way.
+// falls back to lexical (MiniSearch) ranking — identical UI either way.
 
 export function dot(a, b) {
   let s = 0;

@@ -2,7 +2,7 @@
  * Whether handing focus back to `el` can raise a touch screen's software keyboard: `el` is editable
  * text and the pointer is coarse. A dialog or sheet that closes skips the hand-back then, and focus
  * goes to the control that opened it (`focusLauncher`), or stays with the page when that is gone. Opened from Compose, a closing gallery put
- * focus back in the editor after every insert (#3150; followups.d/2927-p18). A mouse has no keyboard to
+ * focus back in the editor after every insert (#3150). A mouse has no keyboard to
  * raise and still gets its caret back, and so does a close made from a hardware keyboard (the last
  * input a key, not a tap). Shared by `PersistentSurface` and `SheetContent`.
  */

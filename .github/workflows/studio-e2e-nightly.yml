@@ -834,7 +834,7 @@ jobs:
           exit 1
 
   # THE TWO HOSTS' PLAYER FILES, BYTE FOR BYTE (engineering/decisions/2026-10-16-player-as-library-audit.md
-  # §11.9). docs/e2e/player-host-parity.spec.ts exports three decks through the Studio's Share →
+  # §11.9). docs/e2e/player-host-parity.spec.ts exports the 27-deck corpus through the Studio's Share →
   # Webpage flow and through the CLI's `--player`, and fails on a one-byte difference. It used to run
   # inside the `e2e` job, whose run step overran its 45 minutes on most recent nights, so the guard
   # was the first thing cut off. Its own job (owner's pick, 2026-10-17; followups.d/2739-p9) means
@@ -845,6 +845,25 @@ jobs:
   player-parity:
     # No `spec` filter, like `security`: it runs on every dispatch, so a hand-run on a branch
     # proves this job as well. Its issue steps file only for `main`.
+    #
+    # TWO PARTS, one runner each. `system-design-foundations` (234 slides) alone takes 4 to 8+
+    # minutes, about ten times a typical deck and six times the slowest other one; in one job with the other 26 it hit the test's limit and
+    # pushed the run to 17.3 of the step's 20 minutes. Owner's call, 2026-12-12 (PR 4075's decision
+    # card): the big deck gets its own part, so it cannot sink the other 26. Each part files its own
+    # rolling issue, so the two never race to open one.
+    name: player-parity (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: corpus
+            decks: ''
+            skip: system-design-foundations
+            title_suffix: ''
+          - part: big deck
+            decks: system-design-foundations
+            skip: ''
+            title_suffix: ' (system-design-foundations)'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -875,6 +894,10 @@ jobs:
 
       # Same shape as the `security` job's run step: keep the STEP green on a spec failure so the
       # alarm always runs, carry the verdict in an output, and time the step out below the job.
+      # PARITY_CORPUS=1 runs the whole 27-deck corpus, not the 5-deck default: four corpus decks
+      # (a11y, auto-split, cover-paginate, xychart-narration) drifted unseen while the nightly ran
+      # five. Owner's call, 2026-12-12 (PR 4055's decision card). The corpus part skips the big deck
+      # (PARITY_SKIP) and the big-deck part names it alone (PARITY_DECKS wins over PARITY_CORPUS).
       - name: Run the host-parity spec on Chromium
         id: parity
         timeout-minutes: 20
@@ -889,12 +912,15 @@ jobs:
         working-directory: docs
         env:
           CI: 'true'
+          PARITY_CORPUS: '1'
+          PARITY_DECKS: ${{ matrix.decks }}
+          PARITY_SKIP: ${{ matrix.skip }}
 
       - name: Upload Playwright report + trace/video artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-player-parity-${{ github.run_id }}
+          name: studio-player-parity-${{ matrix.part == 'big deck' && 'big-deck' || 'corpus' }}-${{ github.run_id }}
           path: |
             docs/playwright-report/**
             docs/test-results/**
@@ -909,7 +935,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TITLE='[studio-player-parity] Studio and CLI player-file parity failing on main'
+          TITLE='[studio-player-parity] Studio and CLI player-file parity failing on main${{ matrix.title_suffix }}'
           REPORT="$GITHUB_WORKSPACE/studio-parity-report.txt"
           BODY="$GITHUB_WORKSPACE/studio-parity-body.md"
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -952,7 +978,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          TITLE='[studio-player-parity] Studio and CLI player-file parity failing on main'
+          TITLE='[studio-player-parity] Studio and CLI player-file parity failing on main${{ matrix.title_suffix }}'
           REPORT="$GITHUB_WORKSPACE/studio-parity-report.txt"
           if [ ! -f "$REPORT" ] || ! grep -qE '[1-9][0-9]* passed' "$REPORT"; then
             echo "No passing tests in the report — nothing was proved; leaving any open thread alone."

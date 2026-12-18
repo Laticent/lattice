@@ -104,13 +104,13 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
   };
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED queue is the point — a paraphrase would test the paraphrase.
   const factory = eval(
-    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, finishSankeySvg, spacePieLegend, exportStage, scheduleRun) {
+    `(function (configureForScope, attachError, pinMermaidTooltip, resetFenceAfterFailure, markFenceDrawn, rememberDrawnScope, diagramFontReady, tagDiagramMotion, bindDiagramFunctions, rememberDiagram, overlongLabelText, overlongMessage, labelDiagramSvg, stampNaturalSize, finishSankeySvg, finishGanttAxis, spacePieLegend, exportStage, scheduleRun) {
        let renderCounter = 0;
 ${block}
        return { beginDiagramRun, enqueueDiagramJob, endDiagramRuns, get queue() { return diagramQueue; } };
      })`,
   );
-  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.finishSankeySvg, deps.spacePieLegend, deps.exportStage, deps.scheduleRun);
+  const q = factory(deps.configureForScope, deps.attachError, deps.pinMermaidTooltip, deps.resetFenceAfterFailure, deps.markFenceDrawn, deps.rememberDrawnScope, deps.diagramFontReady, deps.tagDiagramMotion, deps.bindDiagramFunctions, deps.rememberDiagram, deps.overlongLabelText, deps.overlongMessage, deps.labelDiagramSvg, deps.stampNaturalSize, deps.finishSankeySvg, deps.finishGanttAxis, deps.spacePieLegend, deps.exportStage, deps.scheduleRun);
 
   /** Drive the real kernel over a deck, exactly as the runtime does. */
   const tagOf = new WeakMap();

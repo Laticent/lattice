@@ -48,7 +48,7 @@ export interface StripActions {
 	move: (from: StripSlide, to: number) => void;
 }
 
-export const sameSlide = (a: StripSlide | null | undefined, b: StripSlide | null | undefined): boolean => !!a && !!b && a.unit === b.unit && a.part === b.part;
+export { sameSlide } from './model';
 
 export interface StripGestureOptions {
 	actions: StripActions | undefined;

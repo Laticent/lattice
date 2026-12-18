@@ -15,38 +15,14 @@
 // The NESTED-block writers (`terms:` and the generic child-map writer) went lossless too in #1257: each
 // splices only its own block (`writeFrontMatterBlock`), so the re-emitter they used is gone.
 
-// The engine's copy of the package's fence (@laticent/segno-languages/front-matter), byte for byte the same code: every
-// page that loads this file already carries that copy, so importing the package would ship the fence twice (#3718's
-// route budget, as the CSS reader's hosts hand theirs in: #3596 D3 C, P2).
-import { frontMatterFence } from '../../../lib/core/front-matter-fence.mjs';
+// The leading block, and the BOM it carries, read by the one function every reader shares (lib/core/front-matter-block.mjs,
+// which says where the block starts and ends and why). Lente's Lattice adapter reads the same block (lib/core/lente-host.mjs).
+import { bomOf as bomOfJs, frontMatterBlockMatch } from '../../../lib/core/front-matter-block.mjs';
 
-// The leading block is the ENGINE's block, read by its own fence (@laticent/segno-languages/front-matter, the code
-// lib/core/front-matter-fence.mjs carries): `---`, a line end, anything up to the first `\n---`, then that line's end.
-// So the Studio reads front matter exactly where the engine does: `--- ` with a trailing blank opens no block in either.
-// A leading BOM belongs to the block: the engine drops it before it looks for front matter
-// (S0, lib/core/deck-model.mjs), so `\uFEFF---` opens the deck's settings there, and the Studio
-// reads the same block (followups.d/3042-p3, now closed). Writers keep the BOM where it was.
-//
-// `fmExec` returns `[block, inner]` and `open`, where the inner body starts. `block` runs past the closing `---` and any
-// fully-blank lines after it, so stripping the block leaves the body flush, WITHOUT eating a content line's own leading
-// indentation (each consumed blank line must end in a newline). The writers split the inner body on `\n` alone, so a
-// block whose opening or closing line ends in a lone `\r` (classic Mac line ends) is not read as one here: a writer
-// would put a key on the wrong line. No Lattice deck is written that way; the engine reads that block.
 type FmMatch = [block: string, inner: string] & { open: number };
-const FM_TAIL_RE = /^[ \t]*(?:\r?\n(?:[ \t]*\r?\n)*)?/;
-const loneCr = (text: string, at: number) => text[at] === '\r' && text[at + 1] !== '\n';
-function fmExec(source: string): FmMatch | null {
-	const bom = bomOf(source);
-	const text = bom ? source.slice(bom.length) : source;
-	const f = frontMatterFence(text);
-	if (!f || loneCr(text, 3) || loneCr(text, f.yamlTo)) return null;
-	const end = f.closeEnd + (FM_TAIL_RE.exec(text.slice(f.closeEnd))?.[0].length ?? 0);
-	const m = [bom + text.slice(0, end), text.slice(f.yamlFrom, f.yamlTo)] as FmMatch;
-	m.open = bom.length + f.yamlFrom;
-	return m;
-}
+const fmExec = frontMatterBlockMatch as (source: string) => FmMatch | null;
 /** A leading byte-order mark, or ''. */
-const bomOf = (src: string) => (src.charCodeAt(0) === 0xfeff ? '\uFEFF' : '');
+const bomOf = bomOfJs as (src: string) => string;
 
 /** The raw leading front-matter block (incl. delimiters + trailing newline), or ''. */
 export function frontMatterBlock(source: string): string {

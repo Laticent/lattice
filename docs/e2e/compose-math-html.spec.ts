@@ -26,15 +26,18 @@ const DECK = [
 
 const panel = (page: Page) => page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').last();
 
-/** Close the edit panel and WAIT until it is gone. One Escape is not enough: Firefox sometimes takes the key before the popover
- *  has focus, leaving it open over the paragraph, and the next click on that paragraph lands on the popover and times out
+/** Close the edit panel and WAIT until it is gone. Escape only once the panel reports itself open: Firefox sometimes took the key
+ *  before the popover was ready, leaving it open over the paragraph, and the next click on that paragraph lands on the popover and times out
  *  (the stale panel failed 5 of 24 Firefox runs on prosemirror-view 1.42.1 alone, so the library version was never the cause). */
 async function closePanels(page: Page): Promise<void> {
 	const open = page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]');
-	await expect(async () => {
-		if (await open.count()) await page.keyboard.press('Escape');
-		await expect(open).toHaveCount(0, { timeout: 1_000 });
-	}).toPass({ timeout: 10_000 });
+	if (await open.count()) {
+		// Press once the panel reports itself open (Radix sets `data-state="open"` with its dismiss layer mounted), rather
+		// than pressing until it closes (F9). Radix hears Escape on the document, so where focus sits does not matter.
+		await expect(open.last()).toHaveAttribute('data-state', 'open');
+		await page.keyboard.press('Escape');
+	}
+	await expect(open).toHaveCount(0);
 }
 
 /** Copy what is selected and paste it at the caret. WebKit under Playwright refuses a keyboard or `execCommand` paste (a plain

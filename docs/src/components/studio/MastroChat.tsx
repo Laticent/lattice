@@ -38,6 +38,9 @@ import { PreviewPool } from './preview-pool';
 import { cardMaxHeight, cardScrollTarget } from './proposal-pick';
 import { REF_DOC_ACCEPT } from './reference-doc';
 import { useReferenceDoc } from './reference-doc-ui';
+import { useSlashMenu } from './SlashMenu';
+import { slashItems } from './slash-actions';
+import type { StudioCommand } from './studio-commands';
 import { type ChatMessage, type ChatPhoto, type ChatProposal, type ChatVideo, hasAnswerAfterConnect, loadChat, loadChatDraft, loadChatMode, markAnswerAfterConnect, type StoredChatMode, saveChat, saveChatDraft, saveChatMode, takeAnswerAfterConnect } from './studio-store';
 
 // The Mastro chat (Converse) — a real conversational thread. Replies STREAM in
@@ -225,15 +228,15 @@ export function offlineNotice(r?: ChatReadiness): string {
 		case 'warming':
 			return r.source === 'device' ? 'Your on-device model is still loading. Send again in a moment.' : 'Your API key is still opening. Send again in a moment.';
 		case 'needs-key':
-			return `Connect a model in Workspace → AI: your chat model (${PROVIDER_LABEL[r.provider] ?? r.provider}) needs a key, or pick another model.`;
+			return `Connect a model in Settings › Models: your chat model (${PROVIDER_LABEL[r.provider] ?? r.provider}) needs a key, or pick another model.`;
 		case 'unavailable':
-			return 'Your on-device model is not loaded in this browser. Load it in Workspace → AI, or pick another model.';
+			return 'Your on-device model is not loaded in this browser. Load it in Settings › Models, or pick another model.';
 		case 'unset':
-			return 'Choose a chat model in Workspace → AI: connect OpenRouter or a key, or pick a free on-device model.';
+			return 'Choose a chat model in Settings › Models: connect OpenRouter or a key, or pick a free on-device model.';
 		case 'retired':
-			return `Your chat model was retired and ${PROVIDER_LABEL[r.provider] ?? r.provider} has no newer version of it. Choose another in Workspace → AI.`;
+			return `Your chat model was retired and ${PROVIDER_LABEL[r.provider] ?? r.provider} has no newer version of it. Choose another in Settings › Models.`;
 		default:
-			return 'Connect a model in Workspace → AI and I can answer and edit your deck.';
+			return 'Connect a model in Settings › Models and I can answer and edit your deck.';
 	}
 }
 
@@ -319,7 +322,7 @@ export function __clearPendingNotices() {
 	publishNotices();
 }
 
-export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. */ onCreateDeck?: (title: string, markdown: string) => string | null; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null }) {
+export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn, commands }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. A promise when the Studio must ask first (leaving a live session): it settles once that question is answered. */ onCreateDeck?: (title: string, markdown: string) => string | null | Promise<string | null>; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null; /** The Studio's action list, read when the `/` menu opens or runs a verb (SlashMenu.tsx). A getter: StudioShell builds the list after the chat's JSX. */ commands?: () => readonly StudioCommand[] }) {
 	const [messages, setMessages] = React.useState<ChatMessage[]>(() => loadChat(deckId));
 	// The deck whose stored thread `messages` was loaded from (chat-store.ts reads IndexedDB after the
 	// first render). Until it is this deck, nothing is saved and nothing is sent: the thread on screen
@@ -428,6 +431,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	deckIdRef.current = deckId;
 	const inputRef = React.useRef(input);
 	inputRef.current = input;
+	// THE `/` MENU: anything typed that starts with `/` is an action, never a message (SlashMenu.tsx).
+	const fieldRef = React.useRef<HTMLTextAreaElement | null>(null);
+	const slash = useSlashMenu({ input, deckId, setInput, getItems: () => slashItems(commands?.() ?? []), field: fieldRef });
 	// The Coach's live assessment + the component catalog, read at SEND time rather than
 	// captured in the send closure — the deck is re-assessed on a 400ms debounce, so a
 	// send that fires mid-edit must ground on the newest findings, not the ones that
@@ -737,7 +743,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 					else if (outcome?.applied && !outcome.refusals.length && (await onAutoApply?.(outcome.source))) {
 						reply.applied = true;
 						reply.autoApplied = true;
-						notify('Edit applied (Auto) — restore from History to undo.');
+						// The Studio's toast says so, with Undo (StudioShell `applyChatEditAuto`).
 					} else reply.autoHeld = outcome?.refusals[0] ? `part of it could not be applied: ${outcome.refusals[0]}` : 'the undo point could not be saved, or the deck moved';
 				}
 				commitReply(reply);
@@ -818,7 +824,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	};
 
 	const send = () => {
-		const text = input.trim();
+		// A `/` action runs here and never enters the thread: `/feedback` opens the feedback popup, `/pdf` the PDF export,
+		// and `//x` arrives as the message `/x` (SlashMenu.tsx).
+		const text = slash.resolve(input.trim());
+		if (text === null) return;
 		if (compacting) return;
 		// A photo alone is a message: the model is told what was attached either way.
 		if ((!text && !pendingPhotos.length && !pendingVideos.length) || busy || addingPhotos || !ready) return;
@@ -1110,8 +1119,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// THE CONFIRM FOR AN ACT. Only this press creates the deck; the model queued it and cannot press
 	// it. The conversation follows the author to the new deck: it is saved under the new deck's id
 	// before the shell switches, so the next turn continues the same thread there.
-	const answerAction = (idx: number, yes: boolean) => {
-		if (busy || compacting || !ready) return;
+	// One press at a time: while the Studio asks about leaving a live session, a second press must not make a second deck.
+	const creating = React.useRef(false);
+	const answerAction = async (idx: number, yes: boolean) => {
+		if (busy || compacting || !ready || creating.current) return;
 		const m = messages[idx];
 		if (!m?.action || m.action.state) return;
 		// Once answered the card keeps only what it shows: the Markdown is dropped, so a thread does
@@ -1122,10 +1133,13 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			return;
 		}
 		let id: string | null = null;
+		creating.current = true;
 		try {
-			id = onCreateDeck?.(m.action.title, m.action.markdown) ?? null;
+			id = (await onCreateDeck?.(m.action.title, m.action.markdown)) ?? null;
 		} catch {
 			id = null;
+		} finally {
+			creating.current = false;
 		}
 		if (!id) {
 			raiseNotice(deckId, 'error', 'The new deck could not be created.');
@@ -1200,7 +1214,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 								<AssistantBody text={m.content} streaming={false} />
 							</div>
 							<ChatActivityRow activity={m.activity} hasTrace={!!m.trace} onOpen={() => setTraceIdx(i)} />
-							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={busy || compacting || !onCreateDeck} onAnswer={(yes) => answerAction(i, yes)} /> : null}
+							{isDrawableAction(m.action) ? <ActionConfirm action={m.action} disabled={busy || compacting || !onCreateDeck} onAnswer={(yes) => void answerAction(i, yes)} /> : null}
 							{m.proposed?.length ? (
 								(() => {
 									const states = reconcile(source, m.proposed, rowStates(m));
@@ -1264,7 +1278,8 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 				</ChatFigureContext.Provider>
 			</div>
 
-			<div className="flex flex-col gap-1.5 border-t border-border p-2.5">
+			<div className="relative flex flex-col gap-1.5 border-t border-border p-2.5">
+				{slash.menu}
 				{refDoc.chip}
 				<PhotoStrip photos={pendingPhotos} videos={pendingVideos} onRemoveVideo={removePendingVideo} deckId={deckId} busy={addingPhotos} onRemove={(name) => setPendingPhotos((cur) => cur.filter((p) => p.name !== name))} />
 				{/* LAYOUT. The field takes its own full-width line and the controls sit on a bar under it
@@ -1288,6 +1303,8 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 						// double ring predates this change; the old raw textarea carried `outline-none`
 						// and lost the same way. Fixed here because this is the element being edited.)
 						data-focus-ring="container"
+						ref={fieldRef}
+						{...slash.fieldProps}
 						value={input}
 						onChange={(e) => setInput(e.target.value)}
 						onPaste={(e) => {
@@ -1298,6 +1315,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 							void addPhotos(imgs);
 						}}
 						onKeyDown={(e) => {
+							if (slash.onKeyDown(e)) return;
 							if (e.key === 'Enter' && !e.shiftKey) {
 								e.preventDefault();
 								send();
@@ -1325,6 +1343,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 						onManage={onManageDocs}
 						hasAttachments={refDoc.docs.length > 0 || pendingPhotos.length > 0 || pendingVideos.length > 0}
 					/>
+					{slash.button}
 					<ChatModeButton mode={mode} onChange={setMode} />
 					<button
 						type="button"

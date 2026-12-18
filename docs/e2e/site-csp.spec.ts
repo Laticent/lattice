@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { pageSettler } from './barriers';
+import { BASE_URL } from './storage-pin';
+import { gotoStudio, SHARE_EXPORTS, setEditorContent } from './studio-fixture';
 
 // THE STRICT CSP HOLDS ON THE PAGES THAT CARRY IT (#3207, stage 1; docs/scripts/csp.mjs).
 //
@@ -10,8 +12,8 @@ import { pageSettler } from './barriers';
 // that admits nothing else. What no build step can see is code that builds a script or a
 // style AT RUN TIME, or loads something from another origin. The browser reports each of
 // those as a `securitypolicyviolation` event, and this spec fails on any. It also drives the
-// two features a policy most easily breaks while they still look fine: the search (Pagefind
-// loads a module and WebAssembly, and CommandMenu swallows a load failure into "no doc
+// two features a policy most easily breaks while they still look fine: the search (⌘K loads a
+// module and fetches the index, and CommandMenu swallows a load failure into "no doc
 // results") and the palette/mode controls (their label rules were a runtime <style> until
 // this change).
 //
@@ -84,8 +86,8 @@ async function watchViolations(page: Page) {
 // since stage 2, the pages that build a slide preview: a component page, the function-plot plugin
 // page (its figure draws in the draw host's sandboxed frame, which needs `'unsafe-eval'` the page
 // itself never grants) and the Playground.
-// (Not Cadenza or Suono: their voice code imports a runtime from esm.run, whose own requests no
-// scan of ours can list, so csp.mjs leaves them without a policy.) The landing page is in the
+// (Not Cadenza or Suono: csp.mjs holds them back by name until a change drives their on-device voices
+// under the policy. The Studio is below, driven through its exports.) The landing page is in the
 // every-page cell below, which walks every route that carries the policy.
 const REPRESENTATIVE = ['/getting-started/', '/comparison/', '/features/', '/plugins/math/learn/', '/libraries/lente/', '/offline/', '/components/chart/bar/', '/plugins/function-plot/', '/playground/'];
 
@@ -122,7 +124,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko search, the palette
 	expect(new Set(labels.current)).toEqual(new Set(['inline']));
 	expect(labels.others).toEqual(['none']);
 
-	// Search: a real Pagefind hit, not merely an open dialog. The signal it can open: the island
+	// Search: a real search hit, not merely an open dialog. The signal it can open: the island
 	// that holds the search button has hydrated (Astro removes `ssr` on mount). A click before
 	// that lands on the server-rendered button, opens nothing, and failed 1 run in 10.
 	await expect(page.locator('.site-header astro-island:has(button[aria-label^="Search"])').first()).not.toHaveAttribute('ssr');
@@ -151,20 +153,98 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko search, the palette
 // LOADING IS NOT USING. The first version of this spec only loaded pages, and review found two
 // features a policy broke without a sound: Calco's PPTX export (HarfBuzz builds code from strings
 // through an alias no text search sees; the export hung at "Embedding fonts…") and the voice
-// demos' cloud calls. csp.mjs now exempts both kinds, and these two tests are the run-time guard
-// for what static analysis cannot see.
+// demos' cloud calls. These tests drive the features themselves: they are the run-time guard for
+// what static analysis cannot see.
 
-// Calco is exempt (it evaluates code). This pins the feature itself, so a later change that
-// gives the page a policy, or breaks the export another way, fails here.
+// Calco carries the policy since its font subsetter moved into a same-origin worker, which starts with no policy of its
+// own (docs/src/components/studio/export/font-subset-worker.js; HarfBuzz's woff2 decoder builds code from strings).
+// This pins the feature itself: the fonts really are embedded, under the policy, with nothing refused.
 test('@smoke Calco’s PowerPoint export embeds its fonts', async ({ page }) => {
+	const violations = await watchViolations(page);
 	await page.goto('/libraries/calco/');
-	await expect(page.locator(CSP_META)).toHaveCount(0);
+	await expect(page.locator(CSP_META)).toHaveCount(1);
 	await page.locator('#pptxBtn').click();
 	// The signal is Calco's own status line, written when the file is done ("… · N fonts
 	// embedded · K KB"). Rasterizing and subsetting takes a few seconds on a CI runner.
 	await expect(page.locator('#status')).toContainText(/fonts embedded/, { timeout: 60_000 });
 	const fonts = Number((await page.locator('#status').textContent())?.match(/(\d+) fonts embedded/)?.[1] ?? 0);
 	expect(fonts).toBeGreaterThan(0);
+	expect(await violations()).toEqual([]);
+});
+
+// THE STUDIO, UNDER ITS POLICY (#3581 slice C; engineering/decisions/2026-12-11-studio-csp.md). Each export is where the
+// policy bit before, so each is driven to a FILE and the file is read, because each failure was quiet:
+//   - PDF: the glyph subsetter's woff2 decoder builds code from strings. Refused on the page, every face failed, and
+//     the PDF drew its words as pictures: still a PDF, still "ready". So the file must hold an embedded font program.
+//   - PowerPoint: the same subsetter, for Calco's embedded faces ("Embedding fonts…" hung). The file must embed one.
+//   - Webpage: the prune lays the assembled player out in a frame and probes what its script made. As a srcdoc the frame
+//     inherited the page's policy and the player's script never ran. It now opens through the player frame shell; the
+//     player's own policy must be in the file, the prune must have run (the file is small), and no frame may report a
+//     refusal. That its fonts were subset to the CLI's bytes is test/integration/export/player-host-parity.test.js's.
+// The file is read from the download. An iPhone or iPad user agent saves through the share sheet instead (download.js),
+// which export-filenames.spec.ts drives; here the page is told it is not iOS, so it downloads, on the project's own
+// engine and box.
+const STUDIO_DECK = [
+	'<!-- @meta{layout=title} -->\n\n# Atlas expansion plan\n\n`Growth · FY27`\n\nThree markets, one playbook.',
+	'## Why now\n\n- First\n  - Demand is already there.\n- Second\n  - The platform is ready.',
+].join('\n\n---\n\n');
+
+async function exportedBytes(page: Page, format: 'pdf' | 'pptx' | 'webpage'): Promise<Buffer> {
+	const { row, confirm } = SHARE_EXPORTS[format];
+	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: row }).click();
+	// The editable PowerPoint is the one that embeds fonts (Calco's font host); the picture-only file draws the page.
+	if (format === 'pptx') {
+		const editable = dialog.getByRole('switch', { name: 'Editable text' });
+		if ((await editable.getAttribute('aria-checked')) !== 'true') await editable.click();
+	}
+	const download = page.waitForEvent('download', { timeout: 240_000 });
+	await dialog.getByRole('button', { name: confirm as RegExp }).click();
+	const bytes = fs.readFileSync((await (await download).path()) as string);
+	// The sheet stays open after an export, and while it is open the rest of the Studio is inert.
+	if (await dialog.isVisible()) await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	return bytes;
+}
+
+test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Studio’s PDF, PowerPoint and Webpage exports run under the CSP', async ({ page }) => {
+	test.setTimeout(900_000);
+	const violations = await watchViolations(page);
+	await page.addInitScript(() => {
+		// Not iOS (download.js `isIOSLike`): the export downloads instead of waiting on the share sheet.
+		Object.defineProperty(navigator, 'platform', { configurable: true, get: () => 'Linux x86_64' });
+		Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => navigator.appVersion.replace(/iPhone|iPad|iPod/g, 'X11') });
+	});
+	// Type at desktop width, where the editor is on screen (a phone shows the preview first), then export from the
+	// project's own box.
+	const target = page.viewportSize() ?? { width: 1440, height: 900 };
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoStudio(page);
+	await expect(page.locator(CSP_META)).toHaveCount(1);
+	await setEditorContent(page, STUDIO_DECK);
+	await page.setViewportSize(target);
+
+	// An embedded TrueType program: the subsetter ran. Without it every word is a picture and there is none. Read through
+	// pdf-lib, because the writer packs its objects into compressed object streams.
+	const { PDFDocument, PDFDict, PDFName } = await import('pdf-lib');
+	const pdf = await PDFDocument.load(await exportedBytes(page, 'pdf'));
+	const fontFiles = pdf.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFDict && o.has(PDFName.of('FontFile2'))).length;
+	expect(fontFiles, 'the PDF embeds no font: its words were drawn as pictures').toBeGreaterThan(0);
+
+	const pptx = await exportedBytes(page, 'pptx');
+	const JSZip = (await import('jszip')).default;
+	const zip = await JSZip.loadAsync(pptx);
+	expect(Object.keys(zip.files).filter((f) => /^ppt\/fonts\/.+\.fntdata$/.test(f)).length, 'the PowerPoint embeds no font').toBeGreaterThan(0);
+
+	const html = (await exportedBytes(page, 'webpage')).toString('utf8');
+	expect(html).toMatch(/<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/);
+	expect(html).toContain('Atlas expansion plan');
+	// The prune ran: it probes the player in its frame and drops the visual contract's unused rules, taking the file from
+	// ~1.6 MB toward ~0.4 MB (share-export.ts). A frame that could not open ships the whole player, with no refusal to show.
+	expect(html.length, 'the Webpage export shipped the unpruned player: its frame did not open').toBeLessThan(1_000_000);
+
+	expect(await violations()).toEqual([]);
 });
 
 // Every control on every library demo that carries a policy, pressed once. A demo is a page of
@@ -204,12 +284,42 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko every control on the libra
 			);
 		});
 	});
+	// A press can start work that outlives the network and the idle main thread: Calco's "Write" packs a zip in
+	// chunks, then saves it through a download link. A `goto` made while that save was still coming lost the race on
+	// Gecko, "Navigation to /libraries/cartiglio/ is interrupted by another navigation to the same URL" (3 runs in 8 at
+	// --workers=8, 2026-12-14): the download link landed mid-navigation. So a page is settled only when no region says it
+	// is mid-update (`aria-busy`, which Calco holds from the click until it hands the file to `downloadBlob`), every
+	// download link the page clicked has reached Playwright as a download, and a quiet period added no new link. The last
+	// part is for iPhone: `downloadBlob` there loads a chunk first, so the link comes after `aria-busy` has cleared.
+	let downloadsSeen = 0;
+	let downloadsSeenAtLoad = 0; // the in-page count starts again with each document
+	page.on('download', () => downloadsSeen++);
+	await page.addInitScript(() => {
+		const w = window as unknown as { __downloadsStarted: number };
+		w.__downloadsStarted = 0;
+		document.addEventListener('click', (e) => {
+			if ((e.target as Element | null)?.closest?.('a[download]')) w.__downloadsStarted++;
+		}, true);
+	});
 	/** No request in flight and the main thread idle, twice in a row (barriers.ts `pageSettler`). */
-	const settle = pageSettler(page);
+	const quiet = pageSettler(page);
+	const startedOnPage = () => page.evaluate(() => (window as unknown as { __downloadsStarted: number }).__downloadsStarted);
+	const settle = async () => {
+		await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+		// Each pass needs a new download link to repeat, so the loop ends.
+		for (let started = await startedOnPage(); ; ) {
+			await expect.poll(() => downloadsSeen, { message: 'every download the page started reached Playwright' }).toBeGreaterThanOrEqual(downloadsSeenAtLoad + started);
+			await quiet();
+			const now = await startedOnPage();
+			if (now === started) break;
+			started = now;
+		}
+	};
 
 	const pressedOn: Record<string, number> = {};
 	for (const route of demos) {
 		await page.goto(route, { waitUntil: 'load' });
+		downloadsSeenAtLoad = downloadsSeen;
 		await settle();
 		// One fixed list per page, taken before anything is pressed: re-querying by index while
 		// clicks show and hide controls would skip some and press others twice.
@@ -345,9 +455,21 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 // worker answered, so on the second page a visitor opened it refused the frame's own runtime, agents
 // file and theme fonts, and the preview fell back to the default serif (measured 2026-11-19; Chromium
 // and WebKit were clean). csp.mjs names the site's own origins beside `'self'`, which Gecko matches.
+//
+// SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://lattice.style alone;
+// served from localhost, Gecko under the worker refuses the frame's own lattice-runtime.js, the preview's font gate never
+// opens, and this cell used to spend its 30 s poll on that instead of saying it (2 runs in 2 on a full build, none in 12
+// on `build:e2e`, 2026-12-14). That is the page as a Gecko visitor would meet it on a mis-named deploy, so it fails, but
+// up front and by name: `build:e2e` names `http://localhost:*`, the way a deploy names its own origin.
 test.describe('under the service worker', () => {
 	test.use({ serviceWorkers: 'allow' });
 	test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the preview pages load with no violation once the service worker controls them', async ({ page }) => {
+		const scriptSrc = /script-src ([^;]*)/.exec(fs.readFileSync(path.join(DIST, 'components', 'chart', 'bar', 'index.html'), 'utf8'))?.[1].split(' ') ?? [];
+		const served = new URL(BASE_URL);
+		expect(
+			scriptSrc.filter((o) => o === served.origin || o === `${served.protocol}//${served.hostname}:*`),
+			`dist/'s policy names ${scriptSrc.filter((o) => /^https?:/.test(o)).join(' ')}, not ${served.origin}, where it is served: build it with \`npm run build:e2e\``,
+		).toHaveLength(1);
 		const violations = await watchViolations(page);
 		await page.goto('/getting-started/');
 		// A page is controlled only from the navigation after the worker activates, so wait for it, then walk.
@@ -362,8 +484,13 @@ test.describe('under the service worker', () => {
 			// Wait on the font gate's own signal, not on network idle: the worker keeps the network busy
 			// (it revalidates in the background), and `networkidle` timed out under --workers=4. A refused
 			// face is reported when it is fetched, which is before the gate settles.
+			// A refusal already seen ends the wait too: a refused runtime leaves the gate shut, and the assertion below then
+			// names what was refused, at once, instead of a 30 s poll saying only that the gate never opened.
 			await expect
-				.poll(() => Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean)), { timeout: 30_000 })
+				.poll(async () => {
+					if ((await violations()).length) return true;
+					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
+				}, { message: `${route}: a preview frame's font gate opened, or something was refused`, timeout: 30_000 })
 				.toBe(true);
 			expect(await violations(), route).toEqual([]);
 		}

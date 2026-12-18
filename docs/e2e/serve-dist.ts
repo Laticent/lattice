@@ -62,12 +62,15 @@ export function serveDist(): Promise<{ server: Server; origin: string; hits: str
 	});
 	// Ephemeral port: no collision with the shared preview server or a future
 	// second server-spawning spec; reject (not hang) if listen itself fails.
+	// On `localhost`, never 127.0.0.1: the e2e build's policy names `http://localhost:*` as the site's own origin
+	// (package.json build:e2e; Gecko must see the origin named), and the specs that stand up ANOTHER site listen on
+	// 127.0.0.1, which must stay foreign to the policy. Naming 127.0.0.1 let a stand-in site's pictures load (#4042).
 	return new Promise((resolve, reject) => {
 		server.once('error', reject);
-		server.listen(0, '127.0.0.1', () => {
+		server.listen(0, 'localhost', () => {
 			const address = server.address();
 			if (typeof address === 'string' || address === null) return reject(new Error('no port assigned'));
-			resolve({ server, origin: `http://127.0.0.1:${address.port}`, hits, probes });
+			resolve({ server, origin: `http://localhost:${address.port}`, hits, probes });
 		});
 	});
 }

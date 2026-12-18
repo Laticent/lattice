@@ -101,6 +101,33 @@ const { rewriteCssUrls } = cssTokensLib;
 // Module-level so one gate covers every renderer instance on the page.
 let scaleSuspended = false;
 const scaleTargets = new Map<HTMLElement, () => void>();
+
+// The author grid over every picture (the Studio's "Show callout grid", lib/transformers/picture-callouts.js). Module-
+// level like the scale gate: one switch covers every live frame, and each fit brings a new document in line with it.
+let calloutGridOn = false;
+const gridFrames = new Set<HTMLIFrameElement>();
+type GridWindow = Window & { __latticeCalloutGrid?: (on: boolean) => unknown };
+function syncCalloutGrid(fr: HTMLIFrameElement): void {
+	try {
+		const root = fr.contentDocument?.documentElement;
+		if (!root || root.hasAttribute('data-callout-grid') === calloutGridOn) return;
+		(fr.contentWindow as GridWindow | null)?.__latticeCalloutGrid?.(calloutGridOn);
+	} catch {
+		/* a torn-down frame has no pictures to grid */
+	}
+}
+export function setCalloutGrid(on: boolean): void {
+	calloutGridOn = on;
+	for (const fr of gridFrames) {
+		if (fr.isConnected) syncCalloutGrid(fr);
+		else gridFrames.delete(fr);
+	}
+}
+/** Track a live frame for the grid switch, dropping frames that left the page (thumbnails, pooled frames). */
+function trackGridFrame(fr: HTMLIFrameElement): void {
+	for (const old of gridFrames) if (!old.isConnected) gridFrames.delete(old);
+	gridFrames.add(fr);
+}
 export function suspendScaleObservers(on: boolean): void {
 	scaleSuspended = on;
 	if (on) return;
@@ -264,8 +291,8 @@ export type NewcomerBake = {
 	flags: string;
 	runtimeUrl: string;
 	/** Present when `write.css` was left out because it is the build-composed preview sheet under this theme base
-	 *  (preview-sheet.ts). `takeNewcomerBake` fills it back in; `adoptBake` never sees a bake that still names it. */
-	sheet?: { themeBase: string };
+	 *  (preview-sheet.ts), followed by `tail` (the dark twin's one rule). `takeNewcomerBake` fills it back in. */
+	sheet?: { themeBase: string; tail?: string };
 	write: BakedWrite;
 	host: { frameSig: string; restyleSig: string; frameCss: { extraCss: string; themeCss: string }; shownSlide: { index: number; key: string | null } };
 };
@@ -1366,11 +1393,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
 	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
 	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
-	// PR #3645). What the first render captures is fixed by the `primary` gate (Cuoio, light, no saved theme, so
-	// `ensureTheme` is `themes.ensure('cuoio', 'light')`), and the engine is the page's one LatticePlayground.
-	let preparedRenderer:
-		| Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>
-		| undefined;
+	// PR #3645). One per MODE: the `primary` gate fixes the rest (Cuoio, no saved theme), so what a render captures is
+	// its mode's theme (`cuoio` or the dark twin `cuoio-dark`, which the engine serves from the same sheet) and
+	// `themes.ensure('cuoio', mode)`; the engine is the page's one LatticePlayground.
+	const preparedRenderers: Partial<
+		Record<'light' | 'dark', Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>>
+	> = {};
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1507,13 +1535,14 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	}
 
 	/**
-	 * The three style elements a preview document carries, in cascade order, as markup.
+	 * The three style elements a preview document carries, in cascade order, as markup: `head` is the frame
+	 * box, `body` the engine sheet and the author's CSS, which open <body> (the srcdoc builder says why).
 	 *
 	 * `sheetUrl` non-null → the engine sheet rides a shared `<link>` and only the small frame
 	 * and author halves are inlined. Null → everything inlines, in the same order, which is
 	 * exactly what this builder emitted before the split.
 	 */
-	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): string {
+	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): { head: string; body: string } {
 		const frame = '<style id="lattice-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
 		// The mode element sits right after the link, where the rule it carries stood in the cascade (`splitModeRule`).
 		// Inline, the sheet keeps the rule and the element is empty; the restyle path finds it by id either way.
@@ -1522,7 +1551,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			: '<style id="lattice-sheet">' + styleElementText(css) + '</style><style id="lattice-sheet-mode"></style>';
 		// Keeps the id the RESTYLE path and single-slide-render.cache-keys.test.ts already know.
 		const author = '<style id="lattice-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
-		return frame + sheet + author;
+		return { head: frame, body: sheet + author };
 	}
 
 	// Render the slide at its INTRINSIC `@size` box and scale the iframe ELEMENT
@@ -1540,6 +1569,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const tSanitize = performance.now();
 		html = sanitizeOnce(html);
 		lastSanitizeMs = performance.now() - tSanitize;
+		const styles = styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css, preparedAbsoluteCss));
 		let s =
 			// The theme <style> carries an id so the RESTYLE fast path (renderInto) can find
 			// and swap it in place on a theme/mode change — no srcdoc rewrite, no new realm.
@@ -1559,24 +1589,35 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// Remote-subresource containment, before any content (#1753). A plugin's document stylesheets sit beside the
 			// runtime (lib/plugins/plugin-assets.mjs), so their origin, if remote, joins font-src.
 			previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl), webOrigins: webAllow, blocked: webBlocked, scriptNonce: PREVIEW_SCRIPT_NONCE }) +
-			// THREE elements in cascade order — frame box, then the engine sheet (shared across
+			styles.head +
+			// The diagram library's fetch starts with the document, not after the runtime boots.
+			// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
+			// The preload carries the nonce too: under 'strict-dynamic' a script preload without it is refused.
+			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__latticeDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
+			// <HEAD> HOLDS NOTHING THAT MAKES THE PARSER WAIT: the CSP, the frame box (which hides `.lattice` until the reveal)
+			// and the preload above. The engine sheet's `<link>` and the font gate's `<script src>` open <body> instead.
+			// In <head>, Firefox counts the document as render-blocked until the parser reaches <body>, and the parser sat
+			// there waiting on the sheet and the agent's fetch. Meanwhile the Studio's ResizeObservers make every rendering
+			// step flush layout for the whole frame tree (Gecko `FlushLayoutForWholeBrowsingContextTree`), which forced this
+			// document's layout to start early and logged "Layout was forced before the page was fully loaded" on every
+			// write. Measured in Firefox 159 with a page that has one ResizeObserver and writes this document: 9 of 9
+			// writes warned with the two in <head>, 7 of 9 with only the link moved, 0 of 9 with both in <body>
+			// (#4194). Nothing is shown early: the frame box keeps the content hidden, and the end-of-body scripts
+			// still wait for the sheet, as they wait for any stylesheet the parser met first.
+			'</head><body>' +
+			// THREE elements in cascade order — frame box (in <head>, above), then the engine sheet (shared across
 			// every frame that wants the same bytes), then the author's CSS. Each carries an id so
 			// the RESTYLE fast path below can update it in place without rewriting the srcdoc.
-			styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css, preparedAbsoluteCss)) +
-			// The font gate, in <head> — and here the placement is LOAD-BEARING rather
+			styles.body +
+			// The font gate BEFORE the slide markup — and here the placement is LOAD-BEARING rather
 			// than merely consistent. This document does not reveal itself: the parent
 			// fades the iframe in from `scaleFrame`, which POLLS. `facesReady` decides
 			// "is there a gate in this document?" by whether the flag exists, and
 			// `.lattice` is parsed long before an end-of-body script runs — so with the
 			// agent at the end of <body> the poll read `undefined`, concluded "no gate",
 			// and revealed at 117ms against a settle at ~520ms. Correctly wired, and a
-			// no-op. See lib/core/preview-font-gate.mjs.
+			// no-op. At the top of <body> it is still parsed before `.lattice`. See lib/core/preview-font-gate.mjs.
 			agentTag(frameAgentsUrl(runtimeUrl), 'fontgate', {}, n) +
-			// The diagram library's fetch starts with the document, not after the runtime boots.
-			// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
-			// The preload carries the nonce too: under 'strict-dynamic' a script preload without it is refused.
-			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__latticeDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
-			'</head><body>' +
 			html;
 		// Read off the SANITIZED html above rather than taken as a caller flag the way
 		// `mermaid` is: the marker is on the element the pass draws, so a host cannot
@@ -1798,6 +1839,13 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// Stamped on the frame's root on every fit, so a resize or a new document keeps it.
 			try {
 				fr.contentDocument?.documentElement?.style.setProperty('--slide-edge-k', String(slideEdgeK(w)));
+				trackGridFrame(fr);
+				// The grid's names and lines at a constant SCREEN size: the slide is scaled to fit, so 13 slide pixels can
+				// read as 7. Cartiglio's tokens take the size; the frame's root carries it, as it does the edge.
+				const k = geom.width / w;
+				fr.contentDocument?.documentElement?.style.setProperty('--cartiglio-grid-size', `${(12 * k).toFixed(2)}px`);
+				fr.contentDocument?.documentElement?.style.setProperty('--cartiglio-grid-line-width', `${k.toFixed(3)}px`);
+				syncCalloutGrid(fr);
 			} catch {
 				/* a torn-down or cross-origin frame has no edge to size */
 			}
@@ -1914,9 +1962,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		// The focused preview of a default deck renders from the build-precomposed sheet (renderInto
-		// below), so warm that one file instead of lattice.css and the palette.
-		if (focused && palette === 'cuoio' && (modeOverride ?? mode) === 'light') {
+		// The focused preview of a default deck, light or dark, renders from the build-precomposed sheet
+		// (renderInto below), so warm that one file instead of lattice.css and the palette.
+		if (focused && palette === 'cuoio') {
 			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
 			return;
 		}
@@ -2114,7 +2162,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// fallback-font flash.
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
-		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
+		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light or dark, no
 		// saved theme, no plugin faces to add) renders from one build-composed file instead of
 		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
@@ -2123,7 +2171,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2133,8 +2181,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? (preparedRenderer ??= sheetModule()
-					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme))
+			? (preparedRenderers[mode] ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, mode === 'dark' ? `${palette}-dark` : palette, o), ensureTheme))
 					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])

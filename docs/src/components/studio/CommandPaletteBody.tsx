@@ -67,6 +67,11 @@ export type CommandPaletteProps = {
 	lessons?: readonly LessonMeta[];
 	onLesson?: (id: string) => void;
 	decks: StudioDeck[];
+	/**
+	 * Finds a deck by what is in it (the Studio's deck index, `lib/deck-search-client.ts`). A deck whose content
+	 * matches joins the Switch deck rows with the line that matched under its title. Without it, decks match by title.
+	 */
+	deckSearch?: DeckSearch;
 	palettes: string[];
 	onPickDeck: (d: StudioDeck) => void;
 	onPalette: (p: string) => void;
@@ -80,7 +85,7 @@ export type CommandPaletteProps = {
 };
 
 export function CommandPaletteBody({
-	open, onOpenChange, onRun, commands, lessons, onLesson, decks, palettes, onPickDeck, onPalette,
+	open, onOpenChange, onRun, commands, lessons, onLesson, decks, deckSearch, palettes, onPickDeck, onPalette,
 	onCollapseEditor, onCollapsePreview, onExpandPane, onResetSplit, inline,
 }: CommandPaletteProps) {
 	// The palette is the surface where the keyboard bug was REPORTED: with the keyboard
@@ -203,9 +208,7 @@ export function CommandPaletteBody({
 				)}
 				<CommandSeparator />
 				<CommandGroup heading="Switch deck">
-					{decks.map((d) => (
-						<CommandItem key={d.id} value={d.title} description="Switches the Studio to this deck." onSelect={run(() => onPickDeck(d))}><FileText />{d.title}</CommandItem>
-					))}
+					<DeckRows decks={decks} deckSearch={deckSearch} onPick={(d) => run(() => onPickDeck(d))()} />
 					{commands.filter((c) => c.group === 'deck').map((c) => (
 						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
 					))}
@@ -522,5 +525,61 @@ function LearnGroup({ lessons, onLesson }: { lessons: readonly LessonMeta[]; onL
 				))}
 			</CommandGroup>
 		</div>
+	);
+}
+
+/** A content hit: the deck and the line of it that matched (null when no line holds a matched word). */
+export type DeckHit = { id: string; line: string | null };
+export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
+
+/**
+ * The Switch deck rows. From two letters, each query also asks the deck index, and a deck whose CONTENT matches stays
+ * in the list with the line that matched under its title. Its row's `value` then carries the query, so cmdk scores it
+ * as a match, and the hits render first, in the index's order, so cmdk's stable sort keeps the best content match above
+ * the rest at an equal score.
+ *
+ * A HIT ROW IS REMOUNTED (its key carries the query it answers). The answer comes from a worker, after cmdk filtered
+ * for that query, and cmdk decides a group's visibility and its "No matches" count only when a row mounts or the
+ * search changes: a row whose value merely changed was scored but sat in a hidden group (found by the e2e spec, which
+ * types the moment ⌘K opens). Mounting registers it, so cmdk filters again.
+ * The last hits stay up until the next answer lands, so a row does not blink out between keystrokes.
+ */
+function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; onPick: (d: StudioDeck) => void }) {
+	const search = useCommandState((st) => st.search);
+	const [found, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
+	React.useEffect(() => {
+		const q = search.trim();
+		// Below two letters the index answers nothing; ⌘K's own filter matches titles from the first letter.
+		if (!deckSearch || q.length < 2) {
+			setFound(null);
+			return;
+		}
+		let live = true;
+		void deckSearch.search(q).then((hits) => {
+			if (live) setFound({ q, hits });
+		});
+		return () => {
+			live = false;
+		};
+	}, [search, deckSearch]);
+	const byId = new Map(decks.map((d) => [d.id, d]));
+	const hits = (found?.hits ?? []).filter((h) => byId.has(h.id));
+	const hitIds = new Set(hits.map((h) => h.id));
+	const rows = [...hits.map((h) => ({ d: byId.get(h.id) as StudioDeck, hit: h })), ...decks.filter((d) => !hitIds.has(d.id)).map((d) => ({ d, hit: null as DeckHit | null }))];
+	return (
+		<>
+			{rows.map(({ d, hit }) => {
+				const line = hit?.line ?? null;
+				return (
+					<CommandItem key={hit && found ? `${d.id}\u0000${found.q}` : d.id} data-deck-id={d.id} data-deck-hit={hit ? '' : undefined} value={hit && found ? `${d.title} ${found.q}` : d.title} description="Switches the Studio to this deck." onSelect={() => onPick(d)}>
+						<FileText />
+						<span className="flex min-w-0 flex-col">
+							<span className="truncate">{d.title}</span>
+							{line && <span className="truncate text-xs text-[var(--text-body)]">{line}</span>}
+						</span>
+					</CommandItem>
+				);
+			})}
+		</>
 	);
 }

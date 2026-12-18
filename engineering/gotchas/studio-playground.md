@@ -147,12 +147,12 @@ never turn "passed in headless" into "works on iOS."
   build, run, and screenshot the Astro site.
 - **Cause:** False assumption. The sandbox has Node, the puppeteer-cached
   Chromium (used for the owned engine's PDF rendering), and can serve `astro dev` on
-  localhost. The visual loop is: serve → `tools/screenshot.js <url> <png>` →
+  localhost. The visual loop is: serve → `npm run look -- <url>` →
   view the PNG with the Read tool (renders inline) or `SendUserFile`.
 - **Mitigation:** Documented as a first-class loop in
-  `engineering/development.md` § "Previewing the docs site (Astro) +
+  `engineering/development/docs-site.md` § "Previewing the docs site (Astro) +
   screenshots" and summarized in `CLAUDE.md` § "You CAN see the web app".
-  The reusable tool is `tools/screenshot.js`.
+  The reusable tool is `npm run look` (`engineering/visual-review.md`).
 - **Triggered by:** Any change to `docs/src/**` you want to eyeball.
 - **Removable when:** Never — this is the standing capability, not a
   workaround.
@@ -1894,6 +1894,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — never; a hint opened by focus is read, not hovered.
 - **Commits** — the e2e P1/P2 flake PR of 2026-11-13.
 
+## A launcher's fading hint takes its own sheet's first Escape
+
+- **Symptom** — Escape does not close a sheet the first time; the second Escape does. On the iPad Simulator the Studio suite's sheet-focus probe timed out on the Version history sheet's second open ("timed out waiting for the sheet to close"); Playwright WebKit at 1032 px failed 4 runs in 6, and 9 in 16, with eight running at once.
+- **Cause** — the first sheet's Escape hands focus back to the launcher, so its `Tip` opens (a keyboard focus). The press on the launcher closes the hint, but a closing Radix tooltip stays mounted through its fade-out, and while mounted it is still a dismissable layer. Radix gives Escape only to the topmost layer, and the portaled hint outranks the sheet the press opened, so Escape dismissed the fading hint and the sheet's state never changed. Under load the fade outlived the sheet's open; a keyboard user who presses Enter, then Escape, inside the fade meets the same thing.
+- **Fix** — `Tip` (`docs/src/components/ui/tooltip.tsx`) marks the close a press asks for `data-[state=closed]:animate-none!`, so Presence unmounts the hint in the same commit; the next open fades as usual. A pointer press is marked on its `pointerdown` (capture phase), the event Radix closes an open hint on; marked only on the click, the fade had already started, turning it off mid-way meant `animationend` never came, and the hint stayed mounted and still took Escape (the checker on #4079). The click marks a keyboard press. Only a press on an OPEN hint is marked: a hint Escape or a blur already set fading finishes its fade, because switching the fade off mid-way strands it the same way (the checker's second round). The `!` is needed: `animate-out` comes later in the sheet at the same specificity, so a plain `animate-none` was on the element and the fade still ran (panel.tsx `NO_ENTER` is the open-side twin). Pinned by `tooltip.test.tsx` ("closes at once, with no fade, when its trigger is pressed" and "closes at once on a pointer press too", "lets a hint that is already fading finish").
+- **Triggered by** — a dismissable layer that keeps itself mounted for an exit animation while its trigger opens another layer.
+- **Removable when** — Radix stops counting a closing layer as the topmost one.
+- **Commits** — the sheet-focus fix PR of 2026-12-12.
+
 ## A dialog's description is read after every control inside it
 
 - **Symptom** — on an iPhone, VoiceOver reads each control in a sheet or dialog, its own description, and then the dialog's description again: "Run a command or jump somewhere in the Studio" after every command palette row (owner, PR #3108).
@@ -2373,3 +2382,57 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render
   the controller was fed, not the Studio now.
 - **Removable when** — never.
+
+## The Playground editor shows a gutter mark with no underline, on the next slide, when the host leaves math off
+
+- **Symptom** — with `LatticePlayground.setPluginDefaults([])`, a finding on the slide after a `---` inside `$$` shows only a
+  gutter dot on the first line of the slide after it. `.cm-lintRange` counts 0, because CodeMirror draws a zero-width range as a
+  widget (plugin-admission.spec.ts went red on main from #4071).
+- **Cause** — the lint core (`/playground/esm/lint.js`, its own boundary parser) numbered the slide with math off, but
+  `findingsToDiagnostics` mapped the number to lines through the page bundle's copy of the slide-boundary kernel, still on
+  the default grammar. The Playground editor's `followAdmission` switched only the lint's copy.
+- **Fix** — `followAdmission` switches both copies (`setBoundaryPluginsOff`), as `plugin-admission.ts` does for the Studio (#4150).
+- **To debug one like it** — `lintSource` in `docs/src/playground/editor.js` swallows every error and returns no findings, so
+  a broken lint looks like a clean deck. Import `/playground/esm/lint.js` in a real browser and call `lintCore.lintTextWith`,
+  then read the editor's lint state, not the DOM.
+- **Triggered by** — a reader that parses slide boundaries in a bundle the host's admission does not reach.
+- **Removable when** — one boundary parser serves every bundle on the page.
+
+## The runtime says nothing in the console, and you need its diagnostic lines
+
+- **Symptom** — the Studio's console is clean on a normal session, and you are debugging the runtime: you want the
+  `[lattice-runtime] bootstrap {…}` line (which passes booted, the host URL), the Mermaid `init OK after N theme-wait
+  frame(s)` line, or the give-up line on a document whose fences were all drawn or that had none.
+- **Cause** — the runtime boots on every preview render, so a line that reports no problem used to print dozens of
+  times a session (owner report, 2026-12-14). Those lines are now quiet unless asked. A line about a real problem
+  (a diagram handed back to its source, a theme that never resolved) still prints with no flag.
+- **Fix** — run `localStorage.setItem('lattice-runtime-debug', '1')` in the Studio's console and reload. The preview
+  frames are same-origin `srcdoc` documents, so they read the page's storage and every frame turns it on. Elsewhere,
+  put `data-lattice-runtime-debug` on the document's `<html>`, or set `window.LATTICE_RUNTIME_DEBUG = true` before the
+  runtime's `<script>`. `localStorage.removeItem('lattice-runtime-debug')` turns it off. The switch is
+  `lib/runtime/runtime-debug.js`; `docs/e2e/console-quiet.spec.ts` fails if a prose deck's session logs anything.
+- **Triggered by** — any new `console.log` in code that runs on every boot or render (`lib/runtime`, `lib/plugins`):
+  gate it on `runtimeDebug()`, or make it a `console.warn` that names a real problem.
+- **Removable when** — never.
+
+## Firefox warns "Layout was forced before the page was fully loaded" from `about:srcdoc` on every preview write
+
+- **Symptom** — Firefox 159-161 show `Layout was forced before the page was fully loaded. If stylesheets are not
+  yet loaded this may cause a flash of unstyled content.` with `{file: "about:srcdoc" line: 0}`, once per preview
+  write. No script in the frame reads layout early, and a test page that writes the same document stays quiet.
+- **Cause** — the parent, not the frame. Any `ResizeObserver` on the page (the Studio has many) makes each Gecko
+  rendering step flush layout for the whole frame tree (`FlushLayoutForWholeBrowsingContextTree`). A frame still
+  parsing its `<head>` counts as render-blocked, so that flush forces its layout to start, and Gecko logs the warning.
+  The preview's `<head>` used to hold the engine sheet's `<link>` and the font gate's `<script src>`, so the parser
+  waited there long enough for a rendering step to catch it. Firefox 159, one parent `ResizeObserver`: 9 of 9 writes
+  warned; with both moved to the top of `<body>`, 0 of 9 (#4194).
+- **Fix** — keep a preview document's `<head>` free of anything the parser waits on: no `<link rel="stylesheet">`
+  and no `<script src>`. Put them at the top of `<body>`, ahead of the slide; the frame box style in `<head>` keeps the
+  content hidden until the reveal. `single-slide-render.shared-sheet.test.ts` ("leaves nothing in <head> the parser
+  would wait on") and `docs/e2e/console-quiet.spec.ts` fail if one comes back.
+- **Triggered by** — a new stylesheet, font or agent script added to a preview builder's `<head>`.
+- **Fixed upstream in Firefox 162** — its whole-tree flush skips a document whose layout has not started
+  (`FlushLayoutForSingleDocument`). On real Firefox 162 neither production nor the fixed build logs the line
+  (Marionette console capture, #4194). Firefox 159-161 and an ESR without that change still can, about one write in
+  three with the `<head>` kept clear; Playwright's Firefox is 159, so `console-quiet.spec.ts` lets that one line through.
+- **Removable when** — every Firefox the Studio supports, Playwright's included, is 162 or later.

@@ -1,0 +1,119 @@
+// The slide camera's `sheet: 'slide'` (lib/core/slide-camera.mjs `slideCss`): the rules of the page's sheet that can reach
+// one slide, cut from the source text and copied byte for byte. The picture-level oracle is
+// test/integration/export/slide-camera-slide-sheet.test.js; these hold each rule of the cut, in jsdom.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { JSDOM } = require('jsdom');
+
+// A page with one <style> holding `css` and the slide `slide` inside `.lattice`; the slide is the second section, so a rule
+// for the first one only must be left out.
+function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>') {
+	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="lattice"><section class="title">Cover</section><section class="cards">${slide}</section></div></body></html>`);
+	return dom.window.document.querySelectorAll('.lattice > section')[1];
+}
+const cut = async (css, slide) => {
+	const { slideCss } = await import('../../../lib/core/slide-camera.mjs');
+	return slideCss(pageWith(css, slide));
+};
+
+test('keeps the rules that reach the slide, as written, and leaves out the rest', async () => {
+	// The shorthand with a var() is the case Chrome's cssText loses (`border-top-color: ;`): the cut must keep it as written.
+	const keep = 'section.cards li{border-top:4px solid var(--accent)}';
+	const out = await cut(`${keep}\nsection.title h1{color:red}\n.lattice > section.cards h2{font-size:2em}\n.nowhere{color:blue}`);
+	assert.ok(out.includes(keep), 'a matching rule is copied byte for byte');
+	assert.ok(out.includes('.lattice > section.cards h2{font-size:2em}'));
+	assert.ok(!out.includes('section.title h1'), "another slide's rule is left out");
+	assert.ok(!out.includes('.nowhere'));
+});
+
+test('keeps rules for the ancestors, re-pointed at the camera wrappers like the page sheet', async () => {
+	const out = await cut(':root{--accent:#c33}\nhtml.mode-dark{--paper:#111}\nhtml.mode-light{--paper:#fff}\nbody{margin:0}');
+	assert.ok(out.includes('--accent:#c33'), ':root reaches every slide');
+	assert.ok(out.includes('--paper:#111'), 'the mode on <html> is kept');
+	assert.ok(!out.includes('--paper:#fff'), 'the other mode is not');
+	assert.ok(!/(^|[\s,}])html\.mode-dark/.test(out), '<html> is re-pointed at its wrapper, as pageCss does');
+});
+
+test('matches a pseudo-element rule on its element: the paper, the ribbon and the counters are ::before and ::after', async () => {
+	const out = await cut('section.cards::before{content:"";background:var(--paper)}\nsection.cards li::marker{color:red}\nsection.title::after{content:"x"}\nsection.cards p::first-line{color:blue}');
+	assert.ok(out.includes('section.cards::before'), 'the slide\'s own ::before is kept');
+	assert.ok(out.includes('li::marker'), 'a ::marker of an <li> that is there is kept');
+	assert.ok(!out.includes('section.title::after'), "another slide's pseudo-element is left out");
+	assert.ok(!out.includes('p::first-line'), 'no <p> on the slide');
+});
+
+test('keeps every non-grouping at-rule whole, and a grouping rule with only what it keeps', async () => {
+	const css = [
+		"@font-face{font-family:Outfit;src:url(data:font/woff2;base64,AAA) format('woff2')}",
+		'@keyframes pulse{from{opacity:0}to{opacity:1}}',
+		'@property --k{syntax:"<number>";inherits:true;initial-value:0}',
+		'@layer base, layout;',
+		'@layer base{section.title{color:red}}',
+		'@layer layout{section.cards h2{margin:0}}',
+		'@media (min-width: 10px){section.cards ul{gap:1px} .nowhere{x:y}}',
+		'@media print{.nowhere{x:y}}',
+		'@supports (display:grid){section.cards{display:grid}}',
+	].join('\n');
+	const out = await cut(css);
+	for (const whole of ['@font-face{font-family:Outfit', '@keyframes pulse{from{opacity:0}to{opacity:1}}', '@property --k', '@layer base, layout;']) assert.ok(out.includes(whole), `${whole} is kept whole`);
+	assert.match(out, /@layer base\s*\{\s*\}/, 'an emptied @layer block is kept, empty: a layer sits where it first appears');
+	assert.match(out, /@layer layout\s*\{\s*section\.cards h2\{margin:0\}/);
+	assert.match(out, /@media \(min-width: 10px\)\s*\{\s*section\.cards ul\{gap:1px\}\s*\}/, 'a group keeps only its matching rules');
+	assert.ok(!out.includes('@media print'), 'an emptied @media is left out');
+	assert.match(out, /@supports \(display:grid\)\s*\{\s*section\.cards\{display:grid\}/);
+});
+
+test('reads braces inside strings and url() bodies as text, and a comment inside a selector as nothing', async () => {
+	const css = 'section.cards h2::after{content:"} .nowhere {"}\nsection.cards /* a note { */ li{color:red}\n.x{background:url(a{b}.png)}\nsection.cards ul{gap:2px}';
+	const out = await cut(css);
+	assert.ok(out.includes('content:"} .nowhere {"'), 'the string stays in its rule');
+	assert.ok(out.includes('section.cards /* a note { */ li{color:red}'), 'the rule with a comment in its selector is matched and kept as written');
+	assert.ok(out.includes('section.cards ul{gap:2px}'), 'the rule after them is still found');
+});
+
+test('nested rules travel with their parent', async () => {
+	const out = await cut('section.cards{& h2{color:red} .x &{color:blue}}\nsection.title{& h1{color:green}}');
+	assert.ok(out.includes('section.cards{& h2{color:red} .x &{color:blue}}'));
+	assert.ok(!out.includes('section.title{'));
+});
+
+test('keeps a rule whose selector it cannot read', async () => {
+	const out = await cut('section.cards:unknown-state(1) li{color:red}');
+	assert.ok(out.includes(':unknown-state(1) li{color:red}'));
+});
+
+test('gives the page sheet back (null) for a slide with a <canvas> or <video>, which the picture swaps for an <img>', async () => {
+	assert.equal(await cut('img{width:1px}', '<canvas></canvas>'), null);
+	assert.equal(await cut('img{width:1px}', '<video></video>'), null);
+});
+
+test('the class key skips only a part that names a class no element carries', async () => {
+	const css = [
+		'section.title + section.cards h2{color:red}', // .title is on the slide before: in the document, so matched and kept
+		'section.cards .no-such-class li{color:blue}', // no element carries it: skipped
+		'.no-such-class, section.cards li{color:green}', // one part can match: kept
+		'section.cards:not(.no-such-class) li{color:gold}', // inside :not(), not a key: matched and kept
+	].join('\n');
+	const out = await cut(css);
+	assert.ok(out.includes('section.title + section.cards h2'), "a sibling selector whose class sits on another slide is kept");
+	assert.ok(!out.includes('.no-such-class li{color:blue}'));
+	assert.ok(out.includes('.no-such-class, section.cards li{color:green}'));
+	assert.ok(out.includes(':not(.no-such-class) li{color:gold}'));
+});
+
+test('a class name with a letter outside ASCII gets no key, so its rule is matched and kept', async () => {
+	const out = await cut('section.cards .café h2{color:red}\nsection.résumé h2{color:blue}', '<div class="café"><h2>T</h2></div>');
+	assert.ok(out.includes('.café h2{color:red}'), 'not keyed as `caf`, which no element carries');
+	assert.ok(!out.includes('section.résumé'), 'no element is `résumé`: matched, and left out by the match');
+});
+
+test('a pseudo-element spelled inside a string is not stripped', async () => {
+	const out = await cut('section.cards h2[title="a::before"]{color:red}\nsection.cards h2[title="b"]{color:blue}', '<h2 title="a::before">T</h2>');
+	assert.ok(out.includes('[title="a::before"]{color:red}'));
+	assert.ok(!out.includes('[title="b"]'));
+});
+
+test('keeps a last rule left open at the end of the text, as the browser does', async () => {
+	const out = await cut('section.cards ul{gap:2px}\nsection.cards li{color:red');
+	assert.ok(out.includes('section.cards li{color:red'));
+});

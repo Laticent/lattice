@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import JSZip from 'jszip';
 import type { Notice } from './notices';
-import { expect, expectNotice, gotoStudio, openSection, pressNotice, test } from './studio-fixture';
+import { logPolicyRefusals } from './policy-refusals';
+import { expect, expectNotice, gotoStudio, openSettings, pressNotice, settingsSection, test } from './studio-fixture';
 
 // A WORKSPACE BACKUP FROM SOMEONE ELSE MEETS THE SAME GATES AS A LIBRARY ZIP (HARD RULE #22 +
 // #23; followups.d/2336-p3-packages-trio-followups.md item 12).
@@ -57,22 +58,29 @@ async function hostileBackup(): Promise<Buffer> {
 test('a hostile workspace backup restores everything else and names what it refused @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	test.slow();
 	const hits: string[] = [];
-	await page.route(`**://${BEACON}/**`, (route) => {
+	await page.context().route(`**://${BEACON}/**`, (route) => {
 		hits.push(route.request().url());
 		return route.fulfill({ status: 204, body: '' });
 	});
 
+	// Under the Studio's strict policy (#4042) a request is refused before the route sees it; a refusal that names the
+	// beacon still counts as one.
+	await logPolicyRefusals(page.context(), BEACON, hits);
 	await gotoStudio(page);
-	// CONTROL: the log does see a fetch to the beacon host from this page.
-	await page.evaluate((host) => {
+	// CONTROL: the log does see a fetch to the beacon host. It fires from a blank page in the same
+	// context: the Studio page carries the site's strict policy (#4042), which refuses the request
+	// before the route could see it.
+	const probe = await page.context().newPage();
+	await probe.evaluate((host) => {
 		new Image().src = `https://${host}/control.png`;
 	}, BEACON);
 	await expect.poll(() => hits.length).toBe(1);
+	await probe.close();
 	const control = hits.splice(0);
 
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
-	await expect(page.getByRole('dialog', { name: /Workspace/ })).toBeVisible();
-	await openSection(page, 'Data');
+	await openSettings(page);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	await settingsSection(page, 'Storage and backup');
 	// The restore reloads the Studio 1.1 s after its notice (BackupRestore.tsx), so the wait for
 	// that reload is armed BEFORE the restore starts. Armed after the notice reads below, it missed
 	// the reload under load and hung (3 red in 40 at --workers=4 with CPU burners on main 2ead5e1d). The test's

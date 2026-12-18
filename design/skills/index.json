@@ -44,7 +44,7 @@
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3604
+      "tokens": 3634
     },
     {
       "name": "component-showcase",
@@ -53,7 +53,7 @@
       "description": "Use when writing the gallery slides that teach one component: word budgets per slide form, sized before you render.",
       "kind": "make",
       "studio": false,
-      "tokens": 2138
+      "tokens": 2137
     },
     {
       "name": "component",
@@ -116,7 +116,7 @@
       "description": "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3832
+      "tokens": 3907
     },
     {
       "name": "import",
@@ -134,7 +134,7 @@
       "description": "Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it.",
       "kind": "make",
       "studio": true,
-      "tokens": 4906
+      "tokens": 5962
     },
     {
       "name": "math",
@@ -170,7 +170,7 @@
       "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1434
+      "tokens": 1447
     },
     {
       "name": "speaker-notes",
@@ -188,7 +188,7 @@
       "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 4974
+      "tokens": 5708
     },
     {
       "name": "theme",
@@ -197,7 +197,7 @@
       "description": "Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
       "kind": "make",
       "studio": true,
-      "tokens": 5782
+      "tokens": 5802
     },
     {
       "name": "typography",

@@ -8,13 +8,22 @@
 // kernel's probes run in-process against the frame's document
 // (engineering/decisions/2026-10-16-player-as-library-audit.md §11).
 //
-// It also hands `assemblePlayer` the same `subsetEmbeddedFonts` the CLI uses, so a Studio export
-// glyph-subsets its fonts like a CLI export does (before, every kept face shipped whole).
+// ON A PAGE WITH A POLICY the frame loads the player frame shell and the player is written into it
+// (lib/export/player-frame-shell.mjs): a srcdoc frame inherits the page's policy, which refuses the
+// player's per-deck script, and the probes must see the DOM that script makes, as the CLI's do.
 //
-// The bundle (css-tree, `subset-font`, the woff2 codec) is heavy, so this module loads on
-// demand, only when the author exports a webpage, never on the initial Studio load.
+// It also hands `assemblePlayer` the same `subsetEmbeddedFonts` the CLI uses, so a Studio export
+// glyph-subsets its fonts like a CLI export does (before, every kept face shipped whole). That one
+// runs in the font-subset worker (export/font-subset-worker.js), not here: its woff2 codec builds
+// functions from strings, which the page's policy refuses.
+//
+// The prune bundle (css-tree) is heavy, so this module loads on demand, only when the author
+// exports a webpage, never on the initial Studio load.
+import { engineBase, sameOriginAsset } from '@/lib/engine-base';
 import { writeSrcdoc } from '@/lib/srcdoc-write.js';
-import { prunePlayerHtml, setColorWasm, setSubsetWasm, subsetEmbeddedFonts } from '@/playground/player-prune.generated.js';
+import { prunePlayerHtml } from '@/playground/player-prune.generated.js';
+import { PLAYER_FRAME_FILE, playerPolicyOk } from '../../../../lib/export/player-frame-shell.mjs';
+import { subsetPlayerFonts } from './export/font-subset-pool.js';
 
 export type PruneResult = {
 	html: string;
@@ -31,6 +40,62 @@ export type PruneResult = {
 };
 
 type Probe = (arg: unknown, doc?: Document) => unknown;
+
+/**
+ * Does the page carry a policy its srcdoc frames would inherit? The same test as sandbox-shell.mjs `pageHasPolicy`,
+ * written here rather than imported: importing it split that module out of the draw host's chunk into one of its own,
+ * which the Studio's offline warm-up does not fetch, and the reading view failed offline (studio-warm-offline.spec.ts).
+ */
+const pageHasPolicy = (doc: Document) => !!doc.querySelector('meta[http-equiv="Content-Security-Policy" i]');
+
+/** How long the frame may take to open; on a stall the export ships the full player rather than prune against less. */
+const OPEN_MS = 15000;
+
+/** Settle `true` when `ready` fires, `false` after `ms`. */
+function within(ms: number, ready: (done: () => void) => void): Promise<boolean> {
+	return new Promise<boolean>((res) => {
+		const t = window.setTimeout(() => res(false), ms);
+		ready(() => {
+			window.clearTimeout(t);
+			res(true);
+		});
+	});
+}
+
+/**
+ * Open `html` in `frame`, appended to `host`, laid out with its own script run. Resolves false when it did not open in
+ * time, or when the page has a policy and the document is not one the shell may take (`playerPolicyOk`).
+ */
+async function openPlayerFrame(frame: HTMLIFrameElement, html: string, host: HTMLElement): Promise<boolean> {
+	// No policy on the page (a dev server, a test page): srcdoc inherits nothing, and needs no network.
+	if (!pageHasPolicy(document)) return within(OPEN_MS, (done) => {
+		frame.addEventListener('load', done, { once: true });
+		writeSrcdoc(frame, html, host);
+	});
+	const base = engineBase();
+	const shell = base ? sameOriginAsset(base, PLAYER_FRAME_FILE) : null;
+	if (!shell || !playerPolicyOk(html)) return false;
+	const deadline = Date.now() + OPEN_MS;
+	const shellLoaded = await within(OPEN_MS, (done) => {
+		frame.addEventListener('load', done, { once: true });
+		frame.src = shell.href;
+		host.appendChild(frame);
+	});
+	const doc = frame.contentDocument;
+	if (!shellLoaded || !doc) return false;
+	// `document.open()` drops every listener the document had, and the frame fires no second `load` for a written
+	// document (measured in all three engines), so readiness is the written document's own `readyState`, listened for
+	// after the open.
+	return within(Math.max(0, deadline - Date.now()), (done) => {
+		doc.open();
+		doc.addEventListener('readystatechange', () => {
+			if (doc.readyState === 'complete') done();
+		});
+		doc.write(html);
+		doc.close();
+		if (doc.readyState === 'complete') done();
+	});
+}
 
 /**
  * Prune the assembled player HTML against an offscreen render of itself. Returns the pruned
@@ -53,11 +118,7 @@ export async function prunePlayerInBrowser(playerHtml: string): Promise<PruneRes
 		// On a pathological stall, FAIL SAFE (ship the full player) rather than prune against an
 		// under-rendered frame, as the CLI aborts on a load timeout. srcdoc parses its DOM
 		// synchronously, so this only guards a stuck subresource load, e.g. the base64 fonts.
-		const loaded = await new Promise<boolean>((res) => {
-			const t = window.setTimeout(() => res(false), 15000);
-			frame.addEventListener('load', () => { window.clearTimeout(t); res(true); }, { once: true });
-			writeSrcdoc(frame, html, host);
-		});
+		const loaded = await openPlayerFrame(frame, html, host);
 		const doc = frame.contentDocument;
 		if (!loaded || !doc) {
 			host.remove();
@@ -70,42 +131,11 @@ export async function prunePlayerInBrowser(playerHtml: string): Promise<PruneRes
 	}) as Promise<PruneResult>;
 }
 
-let wasmReady: Promise<void> | null = null;
-let colorWasmReady: Promise<void> | null = null;
-
 /**
- * The `subsetFonts` capability for `assemblePlayer`: the CLI's own subsetter, fed HarfBuzz's
- * wasm from the site's bundle. Any trouble loading it ships the fonts whole, as the CLI does
- * when `subset-font` is not installed.
+ * The `subsetFonts` capability for `assemblePlayer`: the CLI's own subsetter, run in the
+ * font-subset worker. Any trouble there ships the fonts whole, as the CLI does when
+ * `subset-font` is not installed.
  */
-export async function subsetFontsInBrowser(html: string, fonts?: { text: string; emoji: string }): Promise<{ html: string; applied: boolean; saved: number }> {
-	try {
-		wasmReady ||= (async () => {
-			const { default: url } = await import('harfbuzzjs/hb-subset.wasm?url');
-			const res = await fetch(url);
-			if (!res.ok) throw new Error(`hb-subset.wasm: HTTP ${res.status}`);
-			setSubsetWasm(new Uint8Array(await res.arrayBuffer()));
-		})();
-		await wasmReady;
-	} catch {
-		wasmReady = null;
-		return { html, applied: false, saved: 0 };
-	}
-	// The color build (lib/fonts/hb/README.md) cuts the emoji font; fetch it only when the page carries that font and the
-	// policy cuts it, and the browser caches the one fetch.
-	if (fonts?.emoji === 'exact' && /Noto Color Emoji/.test(html)) {
-		try {
-			colorWasmReady ||= (async () => {
-				const { default: url } = await import('../../../../lib/fonts/hb/hb-subset-color.wasm?url');
-				const res = await fetch(url);
-				if (!res.ok) throw new Error(`hb-subset-color.wasm: HTTP ${res.status}`);
-				setColorWasm(new Uint8Array(await res.arrayBuffer()));
-			})();
-			await colorWasmReady;
-		} catch {
-			// Without it the emoji slices ship whole (the cut is skipped per face), never blank.
-			colorWasmReady = null;
-		}
-	}
-	return subsetEmbeddedFonts(html, fonts);
+export function subsetFontsInBrowser(html: string, fonts?: { text: string; emoji: string }): Promise<{ html: string; applied: boolean; saved: number }> {
+	return subsetPlayerFonts(html, fonts);
 }

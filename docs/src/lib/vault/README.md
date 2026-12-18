@@ -15,7 +15,8 @@ await vault.write('Decks/Q3 review.md', text);       // → Entry { path, id, ki
 const blob = await vault.read('Decks/Q3 review.md'); // a file-backed Blob in the browser
 await vault.list('Decks', { recursive: true });
 await vault.move('Decks/Q3 review.md', 'Decks/Q3 final.md'); // keeps the id
-await vault.remove('Decks/Q3 final.md');             // leaves a tombstone, so sync can carry the delete
+await vault.remove('Decks/Q3 final.md');             // a tombstone in the Trash: sync carries the delete, the bytes stay 7 days
+await vault.restore('Decks/Q3 final.md');            // back from the Trash: a new revision, same id and bytes
 const off = vault.watch((changes) => {});            // this tab's changes and other tabs'
 ```
 
@@ -25,11 +26,12 @@ const off = vault.watch((changes) => {});            // this tab's changes and o
 | `read(path)` | The bytes. `not-found` for a missing or removed path, `damaged` for one whose bytes do not match its record (the startup scan, or under `scan: 'later'` the read itself, hashed them). In the browser the Blob is file-backed and read lazily: read or copy it before the path changes, because the old bytes are freed then |
 | `list(dir, { recursive?, tombstones? })` | Files directly in `dir` (or beneath it), sorted by path. `''` is the root |
 | `move(from, to)` | Keeps the id; leaves a tombstone at `from`; refuses (`exists`) when `to` is a live file |
-| `remove(path)` | A tombstone, not a delete |
+| `remove(path, { trash? })` | A tombstone, not a delete. It holds the bytes for 7 days (the Trash) unless `trash: false`, which erases them now |
+| `restore(path)` | Brings a file in the Trash back (§The Trash). `exists` when a live file is there, `not-found` when nothing is in the Trash at `path`, `damaged` when its bytes are gone |
 | `watch(fn)` | Every change, with `origin: 'local'` or `'remote'` (another tab, over a BroadcastChannel) |
 
 `openBrowserVault()` and `openMemoryVault()` return a `VaultHandle`, which adds what the sync engine and
-tests need: `recovery` (the last scan's report), `recover()`, `journal(afterSeq)`, `trimJournal(seq)`,
+tests need: `recovery` (the last scan's report), `recover()`, `purge({ before })`, `journal(afterSeq)`, `trimJournal(seq)`,
 `deviceId()`, `nextSeq()`, `settled()` and `close()`.
 
 **Paths** have one spelling (`normalizePath`): `/`-separated, no leading or trailing slash, NFC, and only
@@ -40,6 +42,90 @@ of a `.md`, `.markdown`, `.txt`, `.css`, `.json`, `.csv`, `.tsv` or `.yaml` path
 is stored with LF line endings and no BOM through `normalizeSourceText`, because the vault is a markdown
 ingest (`engineering/decisions/2026-08-04-line-endings-lf-boundaries.md`). Every other path is stored as
 given, so a string and its bytes always make the same blob.
+
+## The Trash
+
+**A deleted file keeps its bytes for 7 days** (owner, 2026-12-14, the command center: "7 days"), so a deck or photo
+deleted by mistake can come back. The Trash list in the Studio is a later slice; this is the storage under it.
+
+- **A remove holds.** `remove` leaves a tombstone with `purgeAt` = the delete's time + `TRASH_GRACE_MS`, and the
+  tombstone still names its blob. `refs` counts it, so neither the blob sweep nor the startup scan's orphan sweep frees
+  those bytes. `list(dir, { tombstones: true })` shows `purgeAt` on each tombstone in the Trash.
+- **`restore(path)`** brings it back at the same path, with its old id and bytes, as a new revision. It is journaled as a
+  `write` with `baseRevision` 0 (no live file was replaced) and heard as a `write`, so sync and every tab treat it as a
+  file that appeared. It hashes the bytes first and refuses (`damaged`) rather than bring back a file it cannot read, and
+  it never overwrites: a live file at the path is `exists`. A move's tombstone was never deleted, and a purged one holds
+  nothing, so both are `not-found`.
+- **A purge** drops `purgeAt` from each due tombstone, oldest first, and frees each blob nothing else holds. The
+  tombstone stays, as every tombstone did before the Trash, so sync can still carry the delete. It runs under the
+  exclusive vault lock, so two tabs sweeping at once purge each tombstone once and never race a write or a restore. The
+  vault sweeps at open (after the startup scan; under `scan: 'later'`, after that scan), every `purgeEveryMs` when idle
+  (the Studio's shared vault: hourly), and on `purge()`. `purge({ before: Infinity })` empties the Trash.
+- **The Trash is read from the entries store**, filtered to records with a `purgeAt` (`dueInTrash`, `backing.ts`), not
+  from an IndexedDB index. An index needs a database version bump, which fails every tab still open on the release
+  before it (`VersionError` on its next reopen) and which no revert can undo. The sweep runs at open and hourly, under
+  the exclusive lock, over one small record per path.
+- **Quota pressure.** A vault write or remove that storage refuses with `QuotaExceededError` purges the oldest
+  tombstones, the bytes it needs but at least 1 MiB (`ROOM_FLOOR_BYTES`), twice that each round, and tries again.
+  The floor is measured: Chromium's OPFS writes reserve quota in chunks, so a 1 KB write was refused with 600 KB free
+  and accepted with 1.1 MB free. `docs/e2e/vault.spec.ts` drives it on Chromium against a real quota. It fails only once the Trash holds
+  nothing more to give back. A purge frees a blob before it rewrites the tombstone's record, since on a full disk the
+  index can refuse even that. Stores outside the vault (Library rows, checkpoints, chats) share the origin's quota but
+  do not purge; a media save they refuse erases the file it just wrote rather than trash it. No check of
+  `navigator.storage.estimate()` runs first: it is coarse and Safari pads it, while the refusal is exact.
+- **Persistent storage.** The Studio asks the browser to keep this origin's storage at boot and reads the answer
+  (`navigator.storage.persist()`, `components/studio/storage-durability.ts`). The vault adds no ask of its own: it would
+  show Firefox's permission prompt with no gesture behind it, and every caller that trashes runs in the Studio.
+- **What erases at once** (`remove(path, { trash: false })`) is bookkeeping, never a person's delete: the narration
+  cache's evictions; a deck's pending file once promoted, the files a compaction merged (on this device or another), and
+  a closed outside-edit review (`deck-vault.ts`, `drive-sync/engine.ts`); a deck moved back to localStorage; a media file
+  no record ever named; and the moves' copies and backup zips. **A Workspace clear empties the Trash**: Clear decks and
+  Clear Library end with `purge({ before: Infinity })` (`emptyVaultTrash`, `components/studio/media-vault.ts`), even when
+  one of their deletes failed, and Delete everything runs it as its own reported step (`trash`) after every other clear,
+  so it leaves no week of decks and photos behind.
+
+**Restore after sync carried the delete to Drive.** A restore is a write: it never reaches back into Drive's own trash.
+
+- **The delete has not been pushed yet**: the restored file's bytes match what sync last sent, so nothing goes up and
+  Drive never sees a delete.
+- **The delete reached Drive** (deck.md in Drive's trash, `.lattice/deleted/<id>.json` uploaded, other devices removed
+  the deck): sync sends the restored files up as new files, and a deck's upload trashes its Drive tombstone
+  (`drive-sync/engine.ts` `pushOne`). Every other device pulls them, as it would a deck made again with that id, so
+  **the deck comes back everywhere**. This is the same rule as a deck edited after another device deleted it (§6.3,
+  "comes back"). Drive's trash copy is left alone, so nothing is overwritten on either side.
+- **A deck restores as a set, deck.md first.** A deck is `Decks/<id>.md` plus its `.lattice/decks/<id>/` files, and
+  deck.md goes up only once its doc files hold its text, so a restore of deck.md alone waits in the vault rather than send
+  Drive a deck without its history. The Trash list restores deck.md first and stops on `exists`, so no old doc file lands
+  in the folder of a deck made again at that id; then every doc file in the Trash under it (bookkeeping removes erase, so
+  only the delete's files are there). The vault has no multi-path restore: a failure partway leaves the rest in the
+  Trash, where a second restore picks them up.
+- **Something new is at the path** (another device made a deck with that id, and sync brought it here): `exists`. The
+  new file stays, and the old one waits out its 7 days.
+- **Purged**: `not-found`. A purge is local and never reaches Drive, which keeps its own trash for 30 days.
+
+**The Deleted tab** (the owner's pick, 2026-12-14: a Deleted tab beside History, reached from the deck switcher and the
+Library, with Restore and Delete now on each row and no Empty Trash). `components/studio/trash-list.ts` reads it from
+`list(dir, { recursive: true, tombstones: true })`: each tombstone with a `purgeAt` gives `mtime` (when it was deleted)
+and `purgeAt` (the days left). `readDeleted(path)` reads what a Trash tombstone holds, for a deck's title and a photo's
+record; `purge({ paths })` is Delete now. A deck restores through `DeckVault.restore` (deck.md first, then its doc
+files) and the shelf hears it as a synced deck, at the end of the list; the photos kept to it that its delete put in
+the Trash come back with it. A photo restores its file, then its record, then its Library row (`putSyncedRow`); a name
+another photo holds refuses before anything moves, a step that fails puts back what moved, and a photo kept to a deck
+that is not on the shelf comes back to the whole Library. Delete now purges a photo's file only when no other photo in
+the Trash names it (the same picture saved twice shares one file), and refuses when nothing was left to purge. A photo's delete writes its record first
+when none is live (`components/studio/media-trash.ts`), so the Trash can name it without Drive sync. Not in the vault,
+so not in the Trash: a deck still in its localStorage key (before the boot move takes it in), a deck's saved versions
+and chat, and themes and components (their delete has only its Undo). A purge sends no change, so the tab re-reads
+each time it is shown.
+
+**Undo.** The Trash changes no schema: `purgeAt` is one more field on a tombstone, and the database stays at version 1.
+A revert is the code revert alone. Older code ignores `purgeAt`, so its sweeps free the Trash's bytes, which is the
+behavior from before the Trash.
+
+Tests: `trash.test.ts` (the contract over three backings, two tabs sweeping and restoring under one lock, a capped
+store under quota pressure, and a seeded reference model of live files and the Trash) and the two restore tests in
+`drive-sync/engine.test.ts`. Not run on a real browser: OPFS blobs, real Web Locks and a real `QuotaExceededError` are
+covered by fakes here (UNVERIFIED on a device until the Trash list's e2e).
 
 ## How it is built
 
@@ -61,7 +147,8 @@ and never changes after it is written. A write stores the blob first and then co
 its journal line in one transaction. A crash in between leaves an orphan blob and the old record intact; a
 torn write can only tear a blob no committed record names. The **startup scan** hashes the blob of every
 path journaled since it last ran, compares it with the last journaled sha256, marks a mismatch `damaged`,
-and deletes orphans. Two paths with the same bytes share one blob, which is freed when neither names it.
+and deletes orphans. Two paths with the same bytes share one blob, which is freed when neither names it and no
+tombstone in the Trash holds it.
 Under `scan: 'later'` (the shared vault, `shared.ts`, #3644) the vault opens without the scan and runs it `scanAfterMs` later, when
 the browser is idle; until then a read hashes its own bytes first, so no read returns bytes nothing has
 checked (`core.ts`, A LATER SCAN). A blob whose read throws is not marked damaged: the report lists its path
@@ -92,11 +179,12 @@ it becomes an update file when the slot's next holder opens. Layout and save ord
 place on every save, so a file-backed read of `Decks/*.md` must be read at once, never held.
 
 **Narration audio (slice 2b).** Each clip is `Library/Audio/<sha256 of its cache key>.<ext>`; its index (key, size,
-recency, type, and the path) stays in IndexedDB `lattice-narration`. It is a cache: every eviction is a `remove`, so it
+recency, type, and the path) stays in IndexedDB `lattice-narration`. It is a cache: every eviction is a `remove` with `trash: false` (its bytes go at once, never to the Trash), so it
 is the vault's busiest writer of tombstones and journal lines, and nothing trims either until sync does. As built:
 `engineering/decisions/2026-11-30-vault-slice-2b-as-built.md`.
 
-**A file-backed read dies with its file**, which today means a delete (a photo is never rewritten in place).
+**A file-backed read dies with its file**, which today means a purge (a photo is never rewritten in place, and a
+delete keeps the bytes for 7 days).
 Sync's remote overwrites (slice 6) reopen the question of a read grace window.
 
 **The device id** lives in the index's `meta` store, never in a file, so a backup built from `list` and
@@ -117,10 +205,15 @@ would read as every file damaged. `unavailable` otherwise means no IndexedDB at 
 
 ## Tests
 
-`vault.test.ts` runs the contract over five backings (memory; memory blobs with the IndexedDB index; IndexedDB
+`trash.test.ts` holds the Trash (§The Trash). `vault.test.ts` runs the contract over five backings (memory; memory blobs with the IndexedDB index; IndexedDB
 blobs with the IndexedDB index; OPFS blobs through each write path with the IndexedDB index), then the blob
 store's Blob refusal and the recorded choice, then the crash window, the locks, the worker
 client and a seeded model test. `docs/e2e/vault.spec.ts` drives `/proto/vault/` on `desktop`, `webkit-phone` and `gecko`.
+
+**Two traps in vault tests.** An IndexedDB index store's `close()` closes it for every vault opened over it, so a test
+that reopens a vault over the same stores (a restart) opens a second vault without closing the first. And `memoryLocks`
+is first in, first out: an exclusive request (a blob sweep) queued behind a held shared lock blocks every later shared
+request, so a test that pauses a shared holder must not queue a sweep behind it, or it deadlocks itself.
 
 ## Fake Drive
 
@@ -137,6 +230,7 @@ drive.fault({ path: '/upload/', status: 429, retryAfter: 7 });   // scripted, ne
 drive.fault({ network: 'after' });              // the work is done and the reply is lost
 drive.web().update(id, 'edited in Drive');      // the user, in Drive's own UI: not app-made, not counted
 drive.units((c) => c.device === 'a');           // quota units spent (§6.3)
+drive.setProfile('me', { displayName: 'Ada', photoLink: 'https://lh3.googleusercontent.com/a/x' }); // about.get's user
 ```
 
 **What it answers:** `about.get` (needs `fields`, as Drive does), `files.create` (metadata, `media`, `multipart`,

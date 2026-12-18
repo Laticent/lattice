@@ -25,7 +25,7 @@ import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, rename
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
 import { type ComponentMeta, type StudioComponent, saveStudioComponent } from './component-library';
-import { downloadText } from './download';
+import { downloadText, saveReportsItself } from './download';
 import { FinishStudio } from './FinishStudio';
 import type { StudioFinish } from './finish-library';
 import { type Finding, LayoutStudio, STARTER_CSS, STARTER_DESCRIPTION, STARTER_META, STARTER_NAME, STARTER_SKELETON } from './LayoutStudio';
@@ -531,7 +531,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				if (out.description && !themeDesc.trim()) setThemeDesc(out.description);
 				notify(out.audit.ok ? 'Generated a palette; every pair passes AA.' : 'Generated a palette; the audit flags pairs to review.');
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -615,7 +615,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				setCompSimilar(out.similar);
 				notify(`That needs ${out.route === 'dsl' ? 'a first-party build' : `the ${out.route} path`} — ${out.reason}${out.suggestion ? ` (try: ${out.suggestion})` : ''}.`);
 			} else if (out.status === 'offline') {
-				notify('Connect a model in Workspace to use this.');
+				notify('Connect a model in Settings to use this.');
 			} else if (out.status === 'blocked') {
 				notify(out.note);
 			} else {
@@ -674,13 +674,14 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				? renameThemeDirective(derived.css, themeSlug)
 				: serializeTheme(derived.map, { name: themeSlug, label: titleize(themeSlug), description: themeDesc });
 			downloadText(`${themeSlug}.css`, css || '/* theme */', 'text/css');
-			notify(`Exported ${themeSlug}.css — a real theme token set.`);
+			// Where a sheet or dialog stands between the click and the file, it reports the outcome (download.js).
+			if (!saveReportsItself()) notify(`Exported ${themeSlug}.css — a real theme token set.`);
 			return;
 		}
 		const manifest = { name: compName, ...compMeta, ...(compDesc.trim() ? { description: compDesc.trim() } : {}) };
 		const files = scaffoldFiles({ name: compName, css: compCss, skeleton: compSkeleton, manifest }) as Record<string, string>;
 		for (const [fname, text] of Object.entries(files)) downloadText(fname, text, fname.endsWith('.json') ? 'application/json' : fname.endsWith('.css') ? 'text/css' : 'text/markdown');
-		notify(`Exported ${compName}.`);
+		if (!saveReportsItself()) notify(`Exported ${compName}.`);
 	}
 
 	// A NAME ALREADY TAKEN BY A DIFFERENT RECORD, for both tabs. The rule — including the
@@ -1024,7 +1025,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				{facultyToggle}
 				{previewTag}
 				<div className="flex-1" />
-				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact}><Download className="size-4" /><span className="hidden sm:inline">Export</span></Button>
+				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact} aria-label="Export"><Download className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Export</span></Button>
 				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
 					<span className="inline-flex shrink-0"><Button size="sm" disabled={!canSave} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={saveToLibrary}><Check className="size-4" /><span className="hidden sm:inline">{saving ? 'Saving…' : 'Save'}</span></Button></span>
 				</Tip>
@@ -1066,10 +1067,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 									<button type="button" aria-label="Connect a model" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--on-accent,#fff)]"><Cloud className="size-3.5" />Connect<ChevronDown className="size-3" /></button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-60">
-									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Settings</div></div></DropdownMenuItem>
 									<DropdownMenuSeparator />
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Settings…</DropdownMenuItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
@@ -1274,10 +1275,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 									<button type="button" aria-label="Connect a model" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--on-accent,#fff)]"><Cloud className="size-3.5" />Connect<ChevronDown className="size-3" /></button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-60">
-									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Workspace</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => { connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Settings.', { tone: 'error' })); }}><Cloud className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Connect cloud</div><div className="text-[11px] text-muted-foreground">OpenRouter — best quality</div></div></DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}><Sparkles className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Use on-device</div><div className="text-[11px] text-muted-foreground">Runs locally, free — via Settings</div></div></DropdownMenuItem>
 									<DropdownMenuSeparator />
-									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Workspace…</DropdownMenuItem>
+									<DropdownMenuItem onSelect={() => onOpenWorkspace?.()}>Open Settings…</DropdownMenuItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
@@ -1298,7 +1299,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 						    there's a snapshot, so a prompt can't silently eat a hand-tuned draft. */}
 						{compUndo && (
 							<div className="flex items-center">
-								<button type="button" onClick={undoComponent} disabled={compGen === 'working'} aria-label="Undo — restore the previous draft" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40"><RotateCcw className="size-3.5" />Undo last change</button>
+								<button type="button" onClick={undoComponent} disabled={compGen === 'working'} aria-label="Undo — restore the previous draft" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)] disabled:opacity-40"><RotateCcw className="size-3.5" />Undo</button>
 							</div>
 						)}
 						{/* Refine — quick chips + a freeform nudge, both re-prompt with the CURRENT
@@ -1311,7 +1312,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 								))}
 								<div className="flex min-w-0 flex-1 items-center gap-1.5">
 									<input value={compRefine} onChange={(e) => setCompRefine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && compRefine.trim()) runDescribeComponent(compRefine, true); }} disabled={compGen === 'working'} placeholder="or nudge it — e.g. “make the cards bigger”" aria-label="Refine the component" className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-[11.5px] text-[var(--text-heading)] outline-none placeholder:text-muted-foreground focus:border-[var(--accent)] disabled:opacity-50" />
-									<button type="button" disabled={compGen === 'working' || !compRefine.trim()} onClick={() => runDescribeComponent(compRefine, true)} aria-label="Apply refinement" className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:text-[var(--accent)] disabled:opacity-40"><ArrowUp className="size-3.5" /></button>
+									<button type="button" disabled={compGen === 'working' || !compRefine.trim()} onClick={() => runDescribeComponent(compRefine, true)} aria-label="Apply" className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:text-[var(--accent)] disabled:opacity-40"><ArrowUp className="size-3.5" /></button>
 								</div>
 							</div>
 						)}

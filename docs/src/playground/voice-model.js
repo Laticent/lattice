@@ -45,7 +45,9 @@ import { decodeGeminiSpeechOffThread } from './voice-decode-pool.js';
 import { autoParallelFor, parallelCapFor } from './voice-engine-profile.js';
 import { createVoiceScheduler } from './voice-scheduler.js';
 
-const KOKORO_URL = 'https://esm.run/kokoro-js';
+// Pinned: the page's policy admits exactly the package paths it was measured to load
+// (docs/scripts/csp.mjs IMPORTED_RUNTIMES, keyed by this URL; a bump re-measures them).
+const KOKORO_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
 const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 // The two builds the on-device rung can load: full-precision on a usable GPU (~330 MB),
 // else 8-bit on wasm (~80 MB of weights; ~97 MB transferred with the voices, measured).

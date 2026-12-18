@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { insertEntry, insertVia, openInsertMenu } from './compose-insert';
-import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test } from './studio-fixture';
+import { expect, gotoStudio, openStripMenu, persistedSource, railButtons, slideCount, stripAction, test, waitForStudioPaint } from './studio-fixture';
 
 /**
  * COMPOSE — the stress tier.
@@ -250,6 +250,47 @@ test('pasting one slide over another never leaves a slide without a component', 
 	expect(await slideClasses(page)).toHaveLength(before.length); // and no slide was merged away
 });
 
+// ── A second click soon after the first goes where it lands ─────────────────
+// prosemirror-view counts a mousedown within 500 ms and 10 px of the last one, on the SCREEN, as a double click, and
+// its double click selects the word under the pointer. Where no word is (a slide's padding, the gap between blocks) it
+// selected nothing, so the caret stayed in the slide the FIRST click chose and the next words went there. A person
+// meets it with a click, a quick scroll and a click at the same spot; the paste test above met it as two clicks 214 ms
+// apart at one point, each after its slide was scrolled to the middle of the pane (lib/compose/double-click-caret.ts).
+// `Date.now` is frozen in the page for the two clicks, so prosemirror-view sees a double click on every machine, loaded
+// or not, and the test does not depend on how fast the runner is (HARD RULE #32).
+test('a quick second click on another slide puts the caret there, even where no word is', async ({ page }) => {
+	// The left padding of a slide's content, halfway down: inside the slide, outside every text block.
+	const padPoint = async (i: number) => {
+		await slideContent(page, i).scrollIntoViewIfNeeded();
+		const box = await slideContent(page, i).boundingBox();
+		if (!box) throw new Error(`slide ${i} has no box`);
+		return { x: Math.round(box.x + 2), y: Math.round(box.y + box.height / 2) };
+	};
+	const slideAt = (pt: { x: number; y: number }) =>
+		page.evaluate(({ x, y }) => [...document.querySelectorAll('.cs-slide')].findIndex((s) => s.contains(document.elementFromPoint(x, y))), pt);
+
+	const pt = await padPoint(4);
+	await page.evaluate(() => {
+		const w = window as unknown as { __realNow?: () => number };
+		w.__realNow = Date.now;
+		const t = Date.now();
+		Date.now = () => t;
+	});
+	await page.mouse.click(pt.x, pt.y);
+	await expect.poll(() => activeSlide(page), { message: 'the first click did not put the caret in slide 4' }).toBe(4);
+	// Bring slide 1 under the same screen point, then click there again.
+	const box = await slideContent(page, 1).boundingBox();
+	if (!box) throw new Error('slide 1 has no box');
+	await page.mouse.wheel(0, box.y + box.height / 2 - pt.y);
+	await expect.poll(() => slideAt(pt), { message: 'slide 1 never came under the first click point' }).toBe(1);
+	await page.mouse.click(pt.x, pt.y);
+	await page.evaluate(() => {
+		const w = window as unknown as { __realNow?: () => number };
+		if (w.__realNow) Date.now = w.__realNow;
+	});
+	await expect.poll(() => activeSlide(page), { message: 'the second click left the caret in slide 4' }).toBe(1);
+});
+
 // ── A paste may GROW the deck ───────────────────────────────────────────────
 // The structural guard reads the pre-transaction SELECTION to tell a deliberate
 // cross-slide edit from an accidental Backspace-merge at a slide join. Sound for a
@@ -401,7 +442,6 @@ test('deleting the slide you are editing lands on its neighbor, not the last sli
 
 	await caretInto(page, 1);
 	await composeSlide(page, 1).getByRole('button', { name: 'Delete slide' }).click();
-	await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 
 	await expect(railButtons(page)).toHaveCount(n - 1);
 	// The slide that slid into the deleted one's place — NOT `n - 2`, the end of the deck.
@@ -565,6 +605,7 @@ for (const release of ['while open', 'after the close'] as const) {
 			await route.continue();
 		});
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await toCompose(page);
 		const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 		const press = (l: Locator) => (fine ? l.click() : l.tap());
@@ -747,7 +788,6 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 			if (n <= 2) return;
 			await slideContent(page, i).click();
 			await composeSlide(page, i).getByRole('button', { name: 'Delete slide' }).click();
-			await page.getByRole('button', { name: 'Confirm delete slide' }).first().click();
 		},
 		async rail() {
 			// The move controls are legitimately DISABLED at the ends of the deck (earlier on

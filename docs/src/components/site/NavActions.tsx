@@ -41,7 +41,7 @@ export default function NavActions({
 	apps,
 	content,
 	githubUrl,
-	pagefindUrl,
+	searchIndexUrl,
 	homeHref,
 	mobileMenu = true,
 }: {
@@ -50,7 +50,7 @@ export default function NavActions({
 	apps: NavLink[];
 	content: NavLink[];
 	githubUrl: string;
-	pagefindUrl: string;
+	searchIndexUrl: string;
 	homeHref: string;
 	mobileMenu?: boolean;
 }) {
@@ -183,7 +183,7 @@ export default function NavActions({
 				links={links}
 				palettes={palettes}
 				githubUrl={githubUrl}
-				pagefindUrl={pagefindUrl}
+				searchIndexUrl={searchIndexUrl}
 			/>
 			<FeedbackSheet open={feedbackOpen} onOpenChange={setFeedbackOpen} area="Docs site" />
 		</div>

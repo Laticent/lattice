@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createFocusHub, type Focus, type FocusHub, revealOffset, type Scheduler, type Unsafe } from './hub.js';
-import { flatPart, partAt, partCount } from './outline.js';
+import { flatPart, partAt, partCount, type UnitId } from './outline.js';
 import { createTextOutliner } from './text-outline.js';
 
 // The hub is tested on a plain-text outline, the way any host would use it: a unit begins after
@@ -39,6 +39,9 @@ function manualScheduler() {
 	};
 	return s;
 }
+
+/** The ids of the units at these positions, as a host hands a reader lens to `step`. */
+const idsAt = (hub: FocusHub, ...at: number[]): UnitId[] => at.map((i) => hub.outline()!.units[i].id);
 
 const DECK = '# One\n\ntext\n\n---\n\n# Two\n\n## Two b\n\nmore\n\n---\n\n# Three\n\n---\n\n# Four\n';
 
@@ -167,8 +170,25 @@ describe('hub — basics', () => {
 		hub.go('rail', { unitIndex: 0 });
 		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
 		hub.go('shell', { unitIndex: 1 }); // a slide the lens below hides
-		hub.step('keys', 'next', { view: [0, 3] });
+		hub.step('keys', 'next', { only: idsAt(hub, 0, 3) });
 		expect(hub.get().unitIndex).toBe(3);
+	});
+
+	it('a lens step held for a render still lands on the lens\'s slide after an insert above it (ids, not positions)', () => {
+		const hub = createFocusHub({ outliner: OUTLINER, scheduler: manualScheduler() });
+		hub.update(DECK);
+		const only = idsAt(hub, 0, 3); // a reader lens of "One" and "Four"
+		hub.go('rail', { unitIndex: 0 });
+		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
+		hub.step('keys', 'next', { only });
+		expect(hub.get().unitIndex).toBe(3); // on "Four", whose render has not reported
+		hub.step('keys', 'prev', { only }); // held until "Four" renders
+		// A slide is inserted before "Three" while the render is pending: "Three" and "Four" each move one position on.
+		hub.update(DECK.replace('# Three', '# Extra\n\n---\n\n# Three'));
+		hub.pages('preview', { unit: hub.get().unit, part: 0, count: 1, shown: 0, canSplit: true });
+		// By id the held step lands on "One"; by position ([0, 3]) it would have landed on "Three", now at 3.
+		const ol = hub.outline()!;
+		expect(ol.source.slice(ol.units[hub.get().unitIndex].from).trimStart().slice(0, 5)).toBe('# One');
 	});
 
 	it('a waiting step is dropped when its surface goes away', () => {
@@ -206,7 +226,7 @@ describe('hub — basics', () => {
 		hub.step('keys', 'prev');
 		expect([hub.get().unitIndex, hub.get().part]).toEqual([1, 0]);
 		// A reader lens that shows only slides 0 and 3.
-		hub.step('keys', 'next', { view: [0, 3] });
+		hub.step('keys', 'next', { only: idsAt(hub, 0, 3) });
 		expect(hub.get().unitIndex).toBe(3);
 	});
 
@@ -252,6 +272,83 @@ describe('hub — basics', () => {
 		// Slide 2 is now "Four", and the focus is still on slide 2.
 		expect(hub.get().unitIndex).toBe(2);
 		expect(hub.outline()!.source.slice(hub.outline()!.units[2].start).startsWith('# Four')).toBe(true);
+	});
+
+	// Lente decides where a reader lands when its slide goes (the state machine note §10.3); the hub applies it.
+	// The cut takes out one separator, so the slide that opened at it (Four, index 3) is the one removed: this outliner
+	// keeps the first id of a cut run. The span is the editor's own account, so no text diff is involved.
+	const CUT = DECK.replace('# Three\n\n---\n\n', '');
+	const cutAt = DECK.indexOf('---\n\n# Three') + 4;
+	const span = { from: cutAt, toA: cutAt + '\n# Three\n\n---\n'.length, toB: cutAt };
+	const opened = (outliner = OUTLINER) => {
+		const hub = createFocusHub({ outliner, scheduler: manualScheduler() });
+		hub.update(DECK);
+		return { hub, ids: hub.outline()!.units.map((u) => u.id) };
+	};
+	it('a deleted slide lands where the host says (`land`), not where the position falls', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell', land: ids[0] });
+		expect(hub.outline()!.units.map((u) => u.id)).not.toContain(ids[3]);
+		expect(hub.get().unit).toBe(ids[0]);
+		expect(hub.get().unitIndex).toBe(0);
+		expect(hub.get().part).toBe(0);
+	});
+	it('FAILING ARM: with no landing, the same delete falls to the slide now at the old position', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell' });
+		expect(hub.get().unit).toBe(ids[2]);
+	});
+	it('a landing the outline carries counts too, and the call\'s own wins over it', () => {
+		let carry: UnitId | undefined;
+		const outliner: typeof OUTLINER = {
+			update(prev, text, o) {
+				const next = OUTLINER.update(prev, text, o);
+				return next === prev || carry === undefined ? next : { ...next, land: carry };
+			},
+		};
+		const { hub, ids } = opened(outliner);
+		hub.go('rail', { unitIndex: 3 });
+		carry = ids[0];
+		hub.update(CUT, { span, by: 'shell' });
+		expect(hub.get().unit).toBe(ids[0]);
+		carry = undefined;
+		hub.update(DECK);
+		const back = hub.outline()!.units.map((u) => u.id);
+		hub.go('rail', { unitIndex: 3 });
+		carry = back[0];
+		hub.update(CUT, { span, by: 'shell', land: back[1] });
+		expect(hub.get().unit).toBe(back[1]);
+	});
+	it('a caret inside the deleted text moves to the landing slide\'s top', () => {
+		const { hub, ids } = opened();
+		const four = DECK.indexOf('# Four');
+		hub.report('markdown', { head: four + 3 });
+		expect(hub.get().unit).toBe(ids[3]);
+		hub.update(DECK.slice(0, four - 1), { span: { from: four - 1, toA: DECK.length, toB: four - 1 }, by: 'markdown', land: ids[1] });
+		expect(hub.get().unit).toBe(ids[1]);
+		expect(hub.get().head).toBe(hub.outline()!.units[1].start);
+	});
+	it('a caret whose text survived stays with it, whatever the landing says', () => {
+		const { hub, ids } = opened();
+		hub.report('markdown', { head: DECK.indexOf('# Four') + 3 });
+		hub.update(CUT, { span, by: 'markdown', land: ids[1] });
+		expect(hub.outline()!.units.map((u) => u.id)).not.toContain(ids[3]);
+		expect(hub.get().unit).toBe(ids[2]);
+		expect(hub.outline()!.source.slice(hub.get().head!).startsWith('our')).toBe(true);
+	});
+	it('a landing id the outline does not hold falls back to the position', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 3 });
+		hub.update(CUT, { span, by: 'shell', land: 'gone' });
+		expect(hub.get().unit).toBe(ids[2]);
+	});
+	it('a landing never moves a reader whose slide survived', () => {
+		const { hub, ids } = opened();
+		hub.go('rail', { unitIndex: 1 });
+		hub.update(CUT, { span, by: 'shell', land: ids[0] });
+		expect(hub.get().unit).toBe(ids[1]);
 	});
 });
 
@@ -317,7 +414,7 @@ function makeWorld(unsafe?: Unsafe): World {
 	hub.subscribe(
 		(f) => `${f.unit}:${f.part}:${f.page}`,
 		(_v, f) => {
-			const count = f.unit === null ? 1 : (f.unit % 3) + 1;
+			const count = f.unit === null ? 1 : (Number(f.unit) % 3) + 1;
 			hub.pages('preview', { unit: f.unit, part: f.part, count, shown: f.page === null ? 0 : Math.min(f.page, count - 1), canSplit: true });
 		},
 	);
@@ -388,6 +485,7 @@ function run(w: World, op: Op) {
 	if (f.rev !== ix.rev) w.violations.push('focus expressed against an old revision');
 }
 
+const ARM_SEED = 4190;
 const property = (unsafe?: Unsafe) =>
 	fc.property(fc.array(opArb, { minLength: 1, maxLength: 30 }), (ops) => {
 		const w = makeWorld(unsafe);
@@ -404,12 +502,15 @@ describe('hub — model: every pane agrees after every action', () => {
 		fc.assert(property(), { numRuns: Number(process.env.FUOCO_RUNS || 300) });
 	});
 
+	// Each failing arm runs its pinned counterexample (fast-check's shrink) first, then a seeded draw, so it goes red on
+	// run one whatever fast-check draws (#32, #34).
 	it('FAILING ARM: delivering a pane its own moves breaks it', () => {
-		expect(() => fc.assert(property({ deliverOwnOrigin: true }), { numRuns: 300 })).toThrow();
+		expect(() => fc.assert(property({ deliverOwnOrigin: true }), { examples: [[[{ k: 'late' }]]], seed: ARM_SEED, numRuns: 300 })).toThrow();
 	});
 
 	it('FAILING ARM: accepting a stale report breaks agreement', () => {
-		expect(() => fc.assert(property({ acceptStale: true }), { numRuns: 300 })).toThrow();
+		const pinned: Op[] = [{ k: 'type', s: '\n\n---\n\n# New\n' }, { k: 'late' }];
+		expect(() => fc.assert(property({ acceptStale: true }), { examples: [[pinned]], seed: ARM_SEED, numRuns: 300 })).toThrow();
 	});
 
 	it('the outline the model runs on has the parts the cases assume', () => {

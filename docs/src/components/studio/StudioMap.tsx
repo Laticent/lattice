@@ -35,7 +35,7 @@ import { wireOf } from '@/components/map-rail/wireframe';
 import { SlideMenuButton, type StripActions, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { deckDerivedFactsFor, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
@@ -51,7 +51,8 @@ export interface StudioMapProps {
 	/** The chunk indices on show, in order: every chunk, or a reader lens's set. */
 	view: readonly number[];
 	/** Move the focus to a part; the shell's own rail pick (it expands a collapsed preview first). */
-	onPick: (unit: number, section: number, via?: { key: boolean }) => void;
+	/** A pick names the slide by its Lente id, never its position: an id still names the same slide after an edit. */
+	onPick: (unit: UnitId, section: number, via?: { key: boolean }) => void;
 	options: SingleSlideOptions;
 	/** The viewed deck as the main preview renders it, and its front matter. */
 	sample: string;
@@ -89,9 +90,10 @@ const POSTER_BYTES = 8 * 1024 * 1024;
 const STORE = createPosterStore('lattice-studio-posters');
 
 /** The capture's own version, in every poster key. The engine build is already in the key (`options.themeBase`), but the
- *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or html-to-image change what a poster looks
- *  like, so stored posters are retired with it. */
-const POSTER_FORMAT = 2;
+ *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or the slide camera change what a poster
+ *  looks like, so stored posters are retired with it. 3: the slide camera replaced html-to-image, whose posters drew every
+ *  chart black (2026-12-11). */
+const POSTER_FORMAT = 3;
 
 /** A library photo reference anywhere in a slide's inputs, matched as the resolver matches it (case-insensitive). */
 const ASSET = /asset:/i;
@@ -153,9 +155,9 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	const go = React.useCallback(
 		(i: number, via?: { key: boolean }) => {
 			const it = items[Math.max(0, Math.min(items.length - 1, i))];
-			if (it) onPick(it.unit, it.section, via);
+			if (it) onPick(index.units[it.unit].id, it.section, via);
 		},
-		[items, onPick],
+		[items, index, onPick],
 	);
 	const onStep = React.useCallback(
 		(a: RailStep, via?: { key: boolean }) => go(a === 'first' ? 0 : a === 'last' ? items.length - 1 : a === 'next' ? focus + 1 : focus - 1, via),
@@ -303,7 +305,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 		[look, liveCache, textOf, cache, keyOf, posterRev, usesAsset, carriedAt],
 	);
 
-	// A hidden slide (`<!-- hide -->`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
+	// A hidden slide (`@meta{hide}`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
 	// the editor's order, and Present and every export leave it out (2026-11-06-hidden-slides.md). Cached by text.
 	const hiddenByText = React.useRef(new Map<string, boolean>());
 	const hiddenAt = React.useCallback(

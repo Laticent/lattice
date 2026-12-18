@@ -1,18 +1,18 @@
 // THE FOCUS HUB — where the reader's focus is in a document, and who needs to hear that it moved.
 //
-// Every view of one document talks to one hub instead of to each other: a text editor, a rich
+// Every panel of one document talks to one hub instead of to each other: a text editor, a rich
 // editor, an outline or table of contents, a rendered preview, a minimap, a slide rail, a
 // collaborator's cursor, a narration track. Each one does two things:
 //
-//   · it REPORTS facts about itself: "my caret is at offset 812" (`report`), or, for a view
+//   · it REPORTS facts about itself: "my caret is at offset 812" (`report`), or, for a panel
 //     without offsets, "my caret is in unit 4" (`reportUnit`), or "the part I show has 3 pages"
 //     (`pages`), or "the reader clicked this element" (`pick`);
 //   · it REQUESTS moves: "go to unit 7" (`go`), "next" (`step`).
 //
 // The hub resolves each against the document's OUTLINE (./outline.ts — units, parts, stable ids,
-// kept current by an outliner the host chooses) and publishes one `Focus` record. Views choose
+// kept current by an outliner the host chooses) and publishes one `Focus` record. Panels choose
 // the fields they care about with a selector, choose a delivery lane, and hear only when those
-// fields change. Nothing calls into another view.
+// fields change. Nothing calls into another panel.
 //
 // THE GUARANTEES, which are why it exists. The Lattice Studio this was written for kept its
 // panes in step with about eight hand-written loop guards — "last index I published" refs
@@ -21,9 +21,9 @@
 // once (engineering/decisions/2026-10-15-fuoco-focus-sync.md §3). Here they are the hub's:
 //
 //   1. ORIGIN. Every publication names its origin, and a subscriber that names itself in
-//      `ignoreOrigin` never hears its own moves. A view that reveals what another asked for
+//      `ignoreOrigin` never hears its own moves. A panel that reveals what another asked for
 //      reports the caret move that reveal made as `quiet`; it agrees with the focus, so nothing
-//      is published. No view keeps a "last published" ref.
+//      is published. No panel keeps a "last published" ref.
 //   2. REVISION. A report may carry the outline revision it was computed against; a report
 //      against older text is dropped, never applied to newer text.
 //   3. NO RE-ENTRY. A publication made while a delivery runs is queued until it finishes, so a
@@ -33,7 +33,7 @@
 //
 // LANES. `sync` delivers before the call returns (React state through ./react.ts). `frame`
 // delivers once per animation frame, latest value only, so a held key that crosses three units
-// in one frame moves the view once. `idle` delivers when the browser is idle, with a 500 ms
+// in one frame moves the panel once. `idle` delivers when the browser is idle, with a 500 ms
 // ceiling (persistence, presence, analytics).
 //
 // Framework-free, dependency-free, and DOM-free apart from the default scheduler's
@@ -43,7 +43,7 @@ import { diffSpan, type EditSpan, flatPart, mapOffset, type Outline, type Outlin
 
 export type Origin = string;
 
-/** What moved the focus. Views use it to choose a reaction: an editor reveals on `nav` and
+/** What moved the focus. Panels use it to choose a reaction: an editor reveals on `nav` and
  *  `pick`, and leaves its caret alone on `caret`, `edit` and `page` (another page of the same
  *  part moves a preview, not the text). */
 export type Cause = 'caret' | 'nav' | 'page' | 'pick' | 'edit' | 'load' | 'report';
@@ -76,14 +76,14 @@ export interface Focus {
 	/** A page of the part's rendering that navigation asked for, or null to follow the caret.
 	 *  `Infinity` asks for the last page. */
 	readonly page: number | null;
-	/** How many pages the rendering view last reported for this part (1 until it reports). */
+	/** How many pages the rendering panel last reported for this part (1 until it reports). */
 	readonly pages: number;
-	/** The page the rendering view shows, as it last reported (0 until it reports). */
+	/** The page the rendering panel shows, as it last reported (0 until it reports). */
 	readonly shown: number;
-	/** The caret, in absolute source offsets, when a view with offsets reported it. */
+	/** The caret, in absolute source offsets, when a panel with offsets reported it. */
 	readonly head: number | null;
 	readonly anchor: number | null;
-	/** The caret line's text, as the reporting view sees it. */
+	/** The caret line's text, as the reporting panel sees it. */
 	readonly line: string;
 	readonly element: ElementAddr | null;
 	/** The move asked the receiving editor to take keyboard focus, not only to show the place.
@@ -119,9 +119,10 @@ export interface Target {
 export type StepAction = 'next' | 'prev' | 'first' | 'last';
 
 export interface StepOptions {
-	/** The unit indices a filtered view shows, in order; others are skipped. */
-	view?: readonly number[] | null;
-	/** `false` when no paging view is on screen: steps move whole parts and never wait. */
+	/** The ids of the units a filtered reading shows (a reader lens); others are skipped. By id, not by
+	 *  position, so a filter stays right when units move. */
+	only?: readonly UnitId[] | null;
+	/** `false` when no paging panel is on screen: steps move whole parts and never wait. */
 	pages?: boolean;
 	grab?: boolean;
 }
@@ -138,17 +139,19 @@ export interface FocusHub {
 	 *  `span` is the editor's own account of the change (a text diff cannot tell which of two
 	 *  equal-looking edits was made, and stable ids depend on it). `by` names who changed it.
 	 *  `duringRender`: the caller is a React render — a focus the edit moves then reaches `sync`
-	 *  subscribers on a microtask, after the render, never inside it. */
-	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean }): number;
-	/** A view's caret or selection moved. Offsets are absolute in the text of `rev`. `quiet`: the
-	 *  move was not the reader's (a view revealing what another asked for); inside the focused
+	 *  subscribers on a microtask, after the render, never inside it. `land`: where a reader on a unit this change
+	 *  removed should go, decided by the host's document model; it wins over the outline's own `land`, and both win
+	 *  over the hub's fallback (the unit now at the removed one's position). */
+	update(text: string, opts?: { span?: EditSpan; by?: Origin; duringRender?: boolean; land?: UnitId }): number;
+	/** A panel's caret or selection moved. Offsets are absolute in the text of `rev`. `quiet`: the
+	 *  move was not the reader's (a panel revealing what another asked for); inside the focused
 	 *  part it refreshes the caret without publishing, and keeps the page navigation chose. */
 	report(origin: Origin, at: { head: number; anchor?: number; line?: string; rev?: number; quiet?: boolean }): void;
-	/** A view without offsets: its caret is in this unit. Without `part`, a report inside the
-	 *  focused unit keeps the focused part and page — such a view cannot tell parts apart.
-	 *  `quiet`: the view moved itself to follow the focus (a programmatic scroll, the reflow after
+	/** A panel without offsets: its caret is in this unit. Without `part`, a report inside the
+	 *  focused unit keeps the focused part and page — such a panel cannot tell parts apart.
+	 *  `quiet`: the panel moved itself to follow the focus (a programmatic scroll, the reflow after
 	 *  it). A quiet report never publishes and never cancels a pending move: inside the focused
-	 *  unit it refreshes the line silently, and in any other unit it is dropped — a scrolled view
+	 *  unit it refreshes the line silently, and in any other unit it is dropped — a scrolled panel
 	 *  that cannot centre the focused unit (the last one, a tie at a boundary) must not pull the
 	 *  focus to the unit it can centre. */
 	reportUnit(origin: Origin, at: { unitIndex: number; part?: number; line?: string; rev?: number; quiet?: boolean }): void;
@@ -156,13 +159,13 @@ export interface FocusHub {
 	go(origin: Origin, target: Target, opts?: { after?: string }): void;
 	/** Step through pages, then parts, then units — the order a reader pages a document. */
 	step(origin: Origin, action: StepAction, opts?: StepOptions): boolean;
-	/** A rendering view's report after each render: the part it shows has `count` pages and
+	/** A rendering panel's report after each render: the part it shows has `count` pages and
 	 *  shows `shown`. `canSplit`: this document's parts can paginate at all, so a step into a part
 	 *  whose render has not landed waits for it instead of crossing it blind. */
 	pages(origin: Origin, at: { unit: UnitId | null; part: number; count: number; shown: number; canSplit?: boolean }): void;
 	/** The reader picked a rendered element (or null to clear the pick). */
 	pick(origin: Origin, element: ElementAddr | null): void;
-	/** Drop a step waiting for a render: the view it was aimed at went away. */
+	/** Drop a step waiting for a render: the panel it was aimed at went away. */
 	cancelWaiting(): void;
 	subscribe<T>(select: (f: Focus) => T, listener: (value: T, focus: Focus) => void, opts?: SubscribeOptions<T>): () => void;
 	/** Deliver every pending notification now (tests, teardown). */
@@ -235,7 +238,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 	let seq = 0;
 	const subs = new Set<Sub>();
 	const stats: HubStats = { published: 0, delivered: 0, droppedStale: 0, queued: 0 };
-	// The page run the rendering view last reported, for the part it shows.
+	// The page run the rendering panel last reported, for the part it shows.
 	let shownPages: { unit: UnitId | null; part: number; count: number; shown: number; canSplit?: boolean } | null = null;
 	let deferred: { origin: Origin; target: Target; after: string } | null = null;
 	// ONE step may wait for the part just entered to report its pages. One, not a queue: a held
@@ -442,6 +445,68 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 		publish({ origin, cause: 'caret', unit: unit.id, unitIndex: u, part: k, page: null, head: null, anchor: null, line, element: null, grab: false });
 	}
 
+
+	// THE FOCUS AFTER AN EDIT, for `update`. A unit id that survived keeps its place. A deleted one goes where the host's
+	// document model says (`land`, from the call or the outline); a host with no model, or a landing id the outline does
+	// not hold, falls to the unit that now holds the old position.
+	function landing(cur: Outline, land: UnitId | undefined): { u: number; survived: boolean; landed: boolean; part: number } {
+		const u = unitIndexOf(cur, focus.unit as UnitId);
+		if (u >= 0) return { u, survived: true, landed: false, part: focus.part };
+		const want = land ?? cur.land;
+		const l = want === undefined ? -1 : unitIndexOf(cur, want);
+		return { u: l >= 0 ? l : Math.max(0, Math.min(focus.unitIndex, cur.units.length - 1)), survived: false, landed: l >= 0, part: 0 };
+	}
+
+	// Where the caret goes after an edit of span `span` (the old text `prev`, the new `text`), the focus landing on unit `u`.
+	function caretAfter(cur: Outline, prev: Outline | null, text: string, span: EditSpan | null | undefined, at: { u: number; survived: boolean; landed: boolean }): { head: number | null; anchor: number | null } {
+		const head = mapped(focus.head, span, text);
+		const anchor = mapped(focus.anchor, span, text);
+		const was = prev ? prev.units[focus.unitIndex] : undefined;
+		if (!prev || !was || was.id !== focus.unit || head === null) return { head, anchor };
+		const top = cur.units[at.u].start;
+		// A landing the model chose decides where the reader goes when the reader's own text is gone: the edit deleted the
+		// focused unit's whole content. A caret whose text survived (a unit merged into the one above) stays with that text.
+		if (at.landed && span && contentGone(prev, was, span)) return { head: top, anchor: top };
+		// A caret at the TOP of the focused unit, in its leading blank lines or at its first character, is where a panel puts
+		// it to show that unit, not a place the reader typed. When another panel, or a Live peer, adds a unit just before it,
+		// `mapOffset` keeps that caret on the near side of the insertion, inside the NEW unit, which would pull the focus
+		// there though the unit's id says where the reader is. So while the unit SURVIVED (a unit merged away leaves the caret
+		// where the merge put it), a caret that was at its top goes to its new top.
+		if (at.survived && wasAtTop(was) && partAt(cur, head)?.unit !== at.u) return { head: top, anchor: anchor === head ? top : anchor };
+		return { head, anchor };
+	}
+
+	/** An offset of the old text in the new one, past edit `span`; kept as it is without a span. */
+	const mapped = (at: number | null, span: EditSpan | null | undefined, text: string): number | null => (at === null || !span ? at : Math.min(mapOffset(at, span), text.length));
+
+	/** The focused caret sat at the top of unit `was`: in its leading blank lines or at its first character. */
+	const wasAtTop = (was: { from: number; start: number }): boolean => focus.head !== null && focus.head >= was.from && focus.head <= was.start;
+
+	/** The edit `span` deleted all of unit `was`'s content (its trailing blank lines aside). */
+	const contentGone = (prev: Outline, was: { start: number; end: number }, span: EditSpan): boolean => span.from <= was.start && span.toA >= was.start + prev.source.slice(was.start, was.end).trimEnd().length;
+
+	// Publish the focus as `update` re-expresses it, or refresh it silently when nothing a reader sees moved.
+	function refocus(cur: Outline, prev: Outline | null, text: string, o: { span?: EditSpan; land?: UnitId }, by: Origin): void {
+		const at = landing(cur, o.land);
+		if (!cur.units.length) {
+			publish({ ...draftOf(EMPTY), origin: by, cause: 'edit' });
+			return;
+		}
+		const part = Math.min(at.part, cur.units[at.u].parts.length - 1);
+		const span = prev && (o.span ?? diffSpan(prev.source, text));
+		const { head, anchor } = caretAfter(cur, prev, text, span, at);
+		const byCaret = head !== null ? partAt(cur, head) : null;
+		const uu = byCaret ? byCaret.unit : at.u;
+		const pp = byCaret ? byCaret.part : part;
+		const unit = cur.units[uu];
+		if (unit.id !== focus.unit || pp !== focus.part || uu !== focus.unitIndex || head !== focus.head) {
+			publish({ ...draftOf(focus), origin: by, cause: 'edit', unit: unit.id, unitIndex: uu, part: pp, head, anchor });
+		} else {
+			// Same place, same caret: refresh the revision and flat number silently.
+			focus = Object.freeze({ ...focus, rev: cur.rev, flat: flatPart(cur, uu, pp) });
+		}
+	}
+
 	const hub: FocusHub = {
 		get: () => focus,
 		outline: () => ol,
@@ -451,7 +516,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			if (o.duringRender) {
 				inRender = true;
 				try {
-					return hub.update(text, { span: o.span, by: o.by });
+					return hub.update(text, { span: o.span, by: o.by, land: o.land });
 				} finally {
 					inRender = false;
 				}
@@ -460,45 +525,8 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			const prev = ol;
 			ol = outliner.update(ol, text, o.span ? { span: o.span } : undefined);
 			if (ol === prev) return ol.rev;
-			// Re-express the focus against the new text. A unit id that survived keeps its place;
-			// a deleted one falls to the unit that now holds its old position.
-			if (focus.unit !== null) {
-				let u = unitIndexOf(ol, focus.unit);
-				const survived = u >= 0;
-				let part = focus.part;
-				if (u < 0) {
-					u = Math.max(0, Math.min(focus.unitIndex, ol.units.length - 1));
-					part = 0;
-				}
-				if (u >= 0 && ol.units.length) {
-					part = Math.min(part, ol.units[u].parts.length - 1);
-					const span = prev && (o.span ?? diffSpan(prev.source, text));
-					let head = focus.head === null || !span ? focus.head : Math.min(mapOffset(focus.head, span), text.length);
-					let anchor = focus.anchor === null || !span ? focus.anchor : Math.min(mapOffset(focus.anchor, span), text.length);
-					// A caret at the TOP of the focused unit, in its leading blank lines or at its first character, is where a
-					// view puts it to show that unit, not a place the reader typed. When another view, or a Live peer, adds a
-					// unit just before it, `mapOffset` keeps that caret on the near side of the insertion, inside the NEW
-					// unit, which would pull the focus there though the unit's id says where the reader is. So while the
-					// unit SURVIVED (a unit merged away leaves the caret where the merge put it), a caret that was at its top goes to
-					// its new top.
-					const was = prev ? prev.units[focus.unitIndex] : undefined;
-					if (head !== null && survived && was && was.id === focus.unit && focus.head !== null && focus.head >= was.from && focus.head <= was.start && partAt(ol, head)?.unit !== u) {
-						const top = ol.units[u].start;
-						if (anchor === head) anchor = top;
-						head = top;
-					}
-					const byCaret = head !== null ? partAt(ol, head) : null;
-					const uu = byCaret ? byCaret.unit : u;
-					const pp = byCaret ? byCaret.part : part;
-					const unit = ol.units[uu];
-					if (unit.id !== focus.unit || pp !== focus.part || uu !== focus.unitIndex || head !== focus.head) {
-						publish({ ...draftOf(focus), origin: by, cause: 'edit', unit: unit.id, unitIndex: uu, part: pp, head, anchor });
-					} else {
-						// Same place, same caret: refresh the revision and flat number silently.
-						focus = Object.freeze({ ...focus, rev: ol.rev, flat: flatPart(ol, uu, pp) });
-					}
-				} else if (!ol.units.length) publish({ ...draftOf(EMPTY), origin: by, cause: 'edit' });
-			}
+			// Re-express the focus against the new text (`refocus`).
+			if (focus.unit !== null) refocus(ol, prev, text, o, by);
 			if (deferred && deferred.after === text) {
 				const d = deferred;
 				deferred = null;
@@ -509,7 +537,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 
 		report(origin, at) {
 			// The revision and the focus are fixed when the report is MADE: a report queued behind an
-			// edit, or behind another view's move, is stale.
+			// edit, or behind another panel's move, is stale.
 			const r = { ...at, rev: at.rev ?? ol?.rev, basis: focus.seq };
 			if (unsafe.eagerReports) reportNow(origin, r);
 			else guarded(() => reportNow(origin, r));
@@ -533,16 +561,17 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 
 		step(origin, action, o = {}) {
 			if (!ol?.units.length) return false;
-			const allowed = o.view ?? null;
+			const units = ol.units;
+			const allowed = o.only ? new Set<UnitId>(o.only) : null;
 			const paging = o.pages !== false;
 			const grab = o.grab === true;
-			const shown = (u: number) => !allowed || allowed.includes(u);
+			const shown = (u: number) => !allowed || allowed.has(units[u].id);
 			const cur = focus.unitIndex >= 0 ? focus.unitIndex : 0;
 			const k = focus.part;
 			const run = paging && shownPages && shownPages.unit === focus.unit && shownPages.part === k ? shownPages : null;
 			// Just moved to a part whose render has not reported, in a document that can paginate:
 			// wait for it rather than step past pages nobody has counted yet. Only for a unit the
-			// view shows — a rendering view reports what it shows, so a focus on a filtered-out
+			// lens shows — a rendering panel reports what it shows, so a focus on a filtered-out
 			// unit would wait for a report that never comes.
 			if (paging && !run && shownPages?.canSplit && focus.cause === 'nav' && focus.unit !== null && shown(cur)) {
 				waitingStep ??= { origin, action, opts: o };
@@ -557,13 +586,13 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 					return true;
 				}
 			}
-			// Then parts and units, in the viewed order.
+			// Then parts and units, in author order, keeping only the lens's.
 			const order: Array<{ u: number; k: number }> = [];
 			for (let u = 0; u < ol.units.length; u++) if (shown(u)) for (let p = 0; p < ol.units[u].parts.length; p++) order.push({ u, k: p });
 			if (!order.length) return false;
 			const at = order.findIndex((x) => x.u === cur && x.k === k);
-			// The focused unit may be outside the view: then "next" is the first viewed part after
-			// it and "prev" the last one before it.
+			// The focused unit may be outside the lens: then "next" is the first lens part after it
+			// and "prev" the last one before it.
 			const after = at >= 0 ? at + 1 : order.findIndex((x) => x.u > cur || (x.u === cur && x.k > k));
 			const next = after < 0 ? order.length : after;
 			const to = action === 'next' ? next : action === 'prev' ? (at >= 0 ? at : next) - 1 : action === 'first' ? 0 : order.length - 1;

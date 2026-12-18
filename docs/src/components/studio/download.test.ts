@@ -208,6 +208,77 @@ describe('saves that land while a Save toast waits', () => {
 	});
 });
 
+// The direct try (download-ios.js): while the Export tap still counts, the share sheet opens
+// straight away, every save from that tap in one sheet, with no Save toast in between.
+describe('the direct share sheet, while the Export tap still counts', () => {
+	type Raise = { message: string; opts: { onClick: () => void } };
+	async function harness(share: (d: ShareData) => Promise<void>) {
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(UA.firefoxIPhone);
+		Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+		const shared: string[][] = [];
+		Object.assign(navigator, {
+			canShare: () => true,
+			share: vi.fn((d: ShareData) => {
+				shared.push((d.files ?? []).map((f) => f.name));
+				return share(d);
+			}),
+		});
+		const { NOTIFY_ACTION_EVENT } = await import('../../lib/notify');
+		dismissPendingSave();
+		const raises: Raise[] = [];
+		const onRaise = (e: Event) => raises.push((e as CustomEvent).detail);
+		window.addEventListener(NOTIFY_ACTION_EVENT, onRaise);
+		const done = () => {
+			window.removeEventListener(NOTIFY_ACTION_EVENT, onRaise);
+			dismissPendingSave();
+			Reflect.deleteProperty(navigator, 'canShare');
+			Reflect.deleteProperty(navigator, 'share');
+			Reflect.deleteProperty(navigator, 'userActivation');
+		};
+		return { raises, shared, done };
+	}
+
+	it('opens ONE sheet for every file of the tap, with no Save toast and no link', async () => {
+		const h = await harness(async () => {});
+		const saved = vi.fn();
+		for (const n of ['callout.manifest.json', 'callout.styles.css', 'callout.skeleton.md']) downloadText(n, 'x', 'text/plain', { onSaved: saved });
+		await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(3));
+		expect(h.shared).toEqual([['callout.manifest.json', 'callout.styles.css', 'callout.skeleton.md']]);
+		expect(h.raises, 'a Save toast was raised although the sheet opened directly').toEqual([]);
+		expect(clicked).toHaveLength(0);
+		h.done();
+	});
+
+	it('iOS refuses (the tap no longer counts): the files wait behind one Save toast instead', async () => {
+		const refused = Object.assign(new Error('not allowed'), { name: 'NotAllowedError' });
+		const h = await harness(async () => {
+			throw refused;
+		});
+		const saved = vi.fn();
+		for (const n of ['theme.css', 'theme.json']) downloadText(n, 'x', 'text/plain', { onSaved: saved });
+		await vi.waitFor(() => expect(h.raises).toHaveLength(2));
+		expect(h.raises[1].message).toBe('2 files are ready');
+		expect(saved, 'recorded as saved although nothing was handed over').not.toHaveBeenCalled();
+		expect(clicked).toHaveLength(0);
+		h.done();
+	});
+
+	it('the author closes the sheet: no toast, no download, nothing recorded', async () => {
+		const closed = Object.assign(new Error('closed'), { name: 'AbortError' });
+		const h = await harness(async () => {
+			throw closed;
+		});
+		const saved = vi.fn();
+		downloadText('deck.md', '# Hi', 'text/markdown', { onSaved: saved });
+		await vi.waitFor(() => expect(h.shared).toHaveLength(1));
+		await Promise.resolve();
+		expect(h.raises).toEqual([]);
+		expect(clicked).toHaveLength(0);
+		expect(saved).not.toHaveBeenCalled();
+		h.done();
+	});
+});
+
 // The bug lived in five hand-rolled copies of the anchor dance. A sixth would bring it back,
 // so two censuses guard the helper: nothing else names a download, and nothing else makes a
 // `blob:` URL except the known Worker and stylesheet sites, which never reach a download.
@@ -235,9 +306,9 @@ describe('no surface builds its own download link', () => {
 
 	it('makes a blob: URL only in download.js and the known non-download sites', () => {
 		// Each of these feeds a Worker, a <link rel=stylesheet> or an <img src> picture (MediaCard's thumbnail,
-		// revoked on unmount; media-import.ts's decode URL for an <img> that rasterizes an SVG, revoked after the draw; media-urls.ts's name → URL map for `asset:` photos, revoked on delete; ChatPhotos.tsx's `<video src>` for a sent chat clip, made on play and revoked on unmount; StudioMap.tsx's poster `<img src>` for a slide-map tile, revoked when the poster cache evicts it or the map unmounts; preview-image-scale.ts's resize Worker and its preview-sized photo copies, which a preview frame paints as a background `url()` or an `<img src>` and which are revoked when the cache evicts them; the Lastra library page's two `<img src>` previews of the original and the re-encoded picture, each revoked when the next picture replaces it; the vault test harness's one-shot Worker that tears a stored file for docs/e2e/vault.spec.ts, revoked when it finishes), never a saved file. A new site
+		// revoked on unmount; media-import.ts's decode URL for an <img> that rasterizes an SVG, revoked after the draw; media-urls.ts's name → URL map for `asset:` photos, revoked on delete; ChatPhotos.tsx's `<video src>` for a sent chat clip, made on play and revoked on unmount; StudioMap.tsx's poster `<img src>` for a slide-map tile, revoked when the poster cache evicts it or the map unmounts; preview-image-scale.ts's resize Worker and its preview-sized photo copies, which a preview frame paints as a background `url()` or an `<img src>` and which are revoked when the cache evicts them; the Lastra library page's two `<img src>` previews of the original and the re-encoded picture, each revoked when the next picture replaces it; the vault test harness's one-shot Worker that tears a stored file for docs/e2e/vault.spec.ts, revoked when it finishes; Trama's route worker for picture-callout leaders, revoked when the worker stops for good), never a saved file. A new site
 		// that hands its URL to an anchor or window.open belongs in download.js instead.
-		const NOT_DOWNLOADS = ['components/studio/ChatPhotos.tsx', 'components/studio/MediaCard.tsx', 'components/studio/StudioMap.tsx', 'components/studio/ai/mastro-model.js', 'components/studio/media-import.ts', 'components/studio/media-urls.ts', 'lib/trama/dist/index.mjs', 'lib/trama/pipeline.ts', 'lib/preview-image-scale.ts', 'pages/libraries/lastra/index.astro', 'pages/proto/vault.astro', 'playground/single-slide-render.ts'];
+		const NOT_DOWNLOADS = ['components/studio/ChatPhotos.tsx', 'components/studio/MediaCard.tsx', 'components/studio/StudioMap.tsx', 'components/studio/ai/mastro-model.js', 'components/studio/media-import.ts', 'components/studio/media-urls.ts', 'lib/trama/dist/index.mjs', 'lib/trama/pipeline.ts', 'lib/trama/worker.ts', 'lib/preview-image-scale.ts', 'pages/libraries/lastra/index.astro', 'pages/proto/vault.astro', 'playground/single-slide-render.ts'];
 		expect(owners(/createObjectURL\(/)).toEqual(['components/studio/download.js', ...NOT_DOWNLOADS].sort());
 	});
 });

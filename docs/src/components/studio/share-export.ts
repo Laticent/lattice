@@ -11,15 +11,12 @@
 import { splitSections } from '@laticent/ordito';
 import { ensurePluginLibraries } from '@/lib/ensure-plugin-libraries';
 import { mayWantMeasuredSplit } from '@/lib/fit-pack-wanted';
-import { ensureEngine } from '@/lib/load-engine';
 import { offFences, offFencesSentence } from '@/lib/off-fences';
-import type { LatticePlaygroundEngine } from '@/lib/playground-global';
-import { pluginsUsed } from '@/lib/plugin-use';
 import { renderMarkdown } from '@/lib/render-engine';
 import { createThemeFetcher } from '@/lib/theme-fetch';
-import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import { LAZY_LOAD_MS, withinMs } from '@/lib/within-ms';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import deckAuthorCore from '../../../../lib/core/deck-author.js';
 import fontPolicyCore from '../../../../lib/core/font-policy.js';
 import { glossaryEntries, resolveGlossaryMode, withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
 import * as hiddenSlides from '../../../../lib/core/hidden-slides.mjs';
@@ -33,6 +30,7 @@ import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-a
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
+import { assetOpts, buildDeckRender, type DeckRender, type ExtraTheme, ensureReady, ensureTheme, type PG, type StepBound, withoutStampNonce } from './deck-render';
 import { exportSourceFor } from './export/images-override.js';
 import type { StudioFinish } from './finish-library';
 import type { LatticeMedia } from './lattice-file';
@@ -42,52 +40,7 @@ import type { OverflowMarker } from './studio-store';
 import type { StudioTheme } from './theme-library';
 import { MAX_EMBEDDED_MEDIA_BYTES, MAX_LATTICE_MEDIA_BYTES } from './zip-limits';
 
-/**
- * The extra CSS as an export writes it: the code-package stamp's per-page nonce taken out (code-packages/door.ts
- * `STAMP_NONCE`), so the same deck exports the same text after a reload (#3292). The nonce only tells a preview render
- * its own stamp from look-alike text; nothing reads it in an exported file.
- */
-export function withoutStampNonce(css: string): string {
-	return css.replace(/\/\* lattice code packages [0-9a-z]+: /g, '/* lattice code packages: ');
-}
-
-
-// `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
-type PG = LatticePlaygroundEngine;
-
-/** The `render` object the image exporters (exportPdf/exportPptx) consume. */
-export type DeckRender = {
-	html: string;
-	/** 0-based positions of the slides the author hid (`<!-- hide -->`), already removed from `html`. A caller holding a
-	 *  list keyed by slide position drops the same entries (`shownOnly`), so every export leaves a hidden slide out
-	 *  and keeps each comment and note with its own slide (engineering/decisions/2026-11-06-hidden-slides.md). */
-	hidden?: number[];
-	css: string;
-	mode: 'light' | 'dark';
-	geom: { w: number; h: number };
-	runtimeUrl: string;
-	fontCss: string;
-	// No Mermaid URL: the capture frame's runtime loads the diagram library (the Mermaid
-	// plugin's payload) from beside `runtimeUrl` — our own origin, never a third party at
-	// export time (engineering/decisions/2026-09-03-self-hosted-runtime-deps.md).
-	/** Local dagre URL (`<assetBase>lattice-dagre.js`), so a state chart that BRANCHES
-	 *  is laid out rather than falling back to the numbered column. Absent → no tag is
-	 *  injected and the machine renders as a column — a different layout, not a missing
-	 *  one, which is why lib/runtime/index.js says so on the console. Split out of the
-	 *  runtime bundle because inlining it put 25.9 KiB gzipped on every reader of every
-	 *  deck for an engine only a branching machine uses. */
-	dagreUrl?: string;
-	/** Who a clipped slide's marker speaks to in the exported file (lib/core/resolve-overflow-marker.js). Set by the export entry points, never by `buildDeckRender`: the Studio's own measuring and reading views stay on the authoring default. */
-	overflowMarker?: OverflowMarker;
-	/** The engine's FLAT pack (`styles: 'flat'`), wrapper-stripped, with the local component
-	 *  CSS after it. Present only when the caller asked for the flat mode — a host that shows
-	 *  slide content outside a slide (the Reading view). */
-	flatCss?: string;
-	/** Web origins the reader allowed this deck's images to load from (trio follow-up 11),
-	 *  from `SingleSlideOptions.webOrigins`. The capture frame and the print document load
-	 *  those and export every other web image as the placeholder. */
-	webOrigins?: string[];
-};
+export { buildDeckRender, type DeckPhotos, type DeckRender, type ExtraTheme, loadDeckRenderFonts, withoutStampNonce } from './deck-render';
 
 /**
  * How long one step at the start of a Webpage export may wait: loading the engine, the theme, the math faces, the
@@ -140,78 +93,10 @@ export async function exportStep<T>(step: string, work: () => Promise<T>, clock:
 	}
 }
 
-/** The bound `ensureTheme` puts its own waits under: none for the live surfaces, `exportStep` for an export. */
-type StepBound = <T>(step: string, work: () => Promise<T>) => Promise<T>;
-const unbounded: StepBound = (_step, work) => work();
-
-function pg(): PG | undefined {
-	return typeof window !== 'undefined' ? window.LatticePlayground : undefined;
-}
-
-/** Ensure the engine bundle is loaded (no-op once present). */
-async function ensureReady(options: SingleSlideOptions): Promise<PG> {
-	if (!pg() && options.engineUrl) await ensureEngine(options.engineUrl);
-	const PG = pg();
-	if (!PG) throw new Error('engine not ready — try again in a moment');
-	return PG;
-}
-
-/** An in-memory theme (a saved Foundry library theme) — registered, not fetched. */
-export type ExtraTheme = { name: string; css: string };
 /** A saved component the deck uses: its class name and its CSS. */
 export type LocalComponentCss = { name: string; css: string };
 /** The saved Library records a deck uses — what a `.lattice` project carries along. */
 export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[]; finishes: StudioFinish[] };
-
-/**
- * Register the theme to render with and return its name. A saved library theme
- * (`extra`) has no on-disk CSS, so we register the raw CSS into the engine; a
- * built-in palette is fetched (+ its dark companion) by name as before.
- */
-async function ensureTheme(options: SingleSlideOptions, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, source?: string, step: StepBound = unbounded): Promise<string> {
-	const PG = pg();
-	// A plugin's faces (the math plugin's) are stripped from the registered base until something asks for them
-	// (2026-08-17 loading audit §9.6). The EXPORT path composes from that same registered
-	// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('lattice')` — so without
-	// this an exported PDF/PPTX/player could carry math laid out in FALLBACK metrics. That
-	// is a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate,
-	// so it must not depend on a live preview having happened to warm the faces first.
-	// Each plugin's own `detect`, as the render's library gate asks it (plugin-use.ts).
-	const faced = source ? pluginsUsed(source, FACED_PLUGINS) : [];
-	if (faced.length) {
-		// A fetch that FAILS is swallowed, as before (the output falls back); one that never answers ends under the bound.
-		await step('load the math fonts', () => createThemeFetcher(options.themeBase).ensurePluginFaces(faced).catch(() => {}));
-	}
-	if (extra) {
-		// ALWAYS (re-)register so an edited theme re-saved under the same name
-		// exports with the current CSS (addThemes overwrites by name); a hasTheme
-		// guard would silently export the stale theme.
-		if (PG) PG.addThemes([{ name: extra.name, css: extra.css }]);
-		return extra.name;
-	}
-	const themes = createThemeFetcher(options.themeBase);
-	await step('load the theme', () => themes.ensure(palette, mode));
-	return mode === 'dark' && PG?.hasTheme(`${palette}-dark`) ? `${palette}-dark` : palette;
-}
-
-/**
- * The render option that lets an EXPORT show the deck's Library photos: a name → `data:` URI map for
- * the photos `source` names. Empty for a deck that names none, which never loads the registry. A
- * `blob:` URL from the live preview is not usable in a file or a capture frame (media-urls.ts).
- */
-async function assetOpts(source: string): Promise<{ assetUrls?: Record<string, string>; assetAlts?: Record<string, string>; imageSize?: (url: string, ref?: string) => { w: number; h: number } | null }> {
-	if (!/\basset:[a-z0-9]/i.test(source)) return {};
-	try {
-		const { altsFor, dataUrlsFor, ensureAssetImageSize } = await import('./media-urls');
-		const assetUrls = await dataUrlsFor(source);
-		return { assetUrls, assetAlts: await altsFor(source), imageSize: await ensureAssetImageSize() };
-	} catch (e) {
-		// An EMPTY map, not none: with none the Studio's render hook would fill in the preview's `blob:` URLs,
-		// which die with the tab. With an empty map every photo is drawn as the missing-image stand-in.
-		console.warn('lattice: could not read the Library photos for an export', e);
-		return { assetUrls: {} };
-	}
-}
 
 /**
  * Render the FULL deck through the engine and assemble the `render` object the
@@ -222,58 +107,6 @@ async function assetOpts(source: string): Promise<{ assetUrls?: Record<string, s
 export function hiddenAuthoredSlides(source: string): number[] {
 	return splitSlideChunks(stripFrontMatter(source)).chunks.flatMap((md, i) => (slideSourceHidden(md) ? [i] : []));
 }
-
-/**
- * How a full-deck render carries the deck's Library photos (`asset:<name>`).
- *   · `'inline'` (the default) — as `data:` URIs, the bytes in the markup. Every surface that leaves the
- *     tab or is captured needs this: a file (PDF, PowerPoint, images, the webpage player, print) and its
- *     capture frame (`assetOpts`).
- *   · `'live'` — as the Studio's own `blob:` URLs, through the render hook every preview already uses
- *     (asset-render-hook.ts). For a surface that stays in this tab, on this origin, and never writes a
- *     file: the Stage window, the Reading view, the narration script, Mastro's fit check. 18 phone
- *     photos are a 32.8 MB `data:` document and a 0.2 MB `blob:` one; inline, the narration script alone
- *     sanitized all of it each time Present opened (engineering/decisions/2026-11-11-deferred-asset-bytes.md §3).
- */
-export type DeckPhotos = 'inline' | 'live';
-
-export async function buildDeckRender(
-	options: SingleSlideOptions,
-	source: string,
-	palette: string,
-	mode: 'light' | 'dark',
-	extra?: ExtraTheme,
-	extraCss?: string,
-	styles: 'scoped' | 'flat' = 'scoped',
-	photos: DeckPhotos = 'inline',
-): Promise<DeckRender> {
-	const PG = await ensureReady(options);
-	const theme = await ensureTheme(options, palette, mode, extra, source);
-	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}) });
-	const { previewFontFaceCss } = await loadDeckRenderFonts();
-	// Every surface built from this render is a reader's view (an export, the print panel, the Article, narration), so a
-	// hidden slide leaves here, once, off the engine's own mark.
-	const shown = hiddenSlides.withoutHiddenSlides(out.html, splitSections);
-	return {
-		html: shown.html,
-		hidden: shown.hidden,
-		// Saved local-component CSS (extraCss) rides last so the deck's `.<name>`
-		// slides export with their styles — same composition as the live preview.
-		css: out.css + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
-		mode,
-		geom: { w: out.width || 1280, h: out.height || 720 },
-		runtimeUrl: options.runtimeUrl,
-		fontCss: previewFontFaceCss(),
-		dagreUrl: options.dagreUrl,
-		webOrigins: options.webOrigins ?? [],
-		...(out.flatCss !== undefined
-			? { flatCss: unwrapFlatSheet(out.flatCss) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '') }
-			: {}),
-	};
-}
-
-/** `buildDeckRender`'s one on-demand module. Exported so a surface's idle warm-up
- *  (`warmArticleProjection`, `warmNarrationProjection`) fetches it with the rest of its path. */
-export const loadDeckRenderFonts = () => import('@/playground/font-embed.js');
 
 type ExportMod = typeof import('@/components/studio/export/deck-export.js');
 function exporters(): Promise<ExportMod> {
@@ -337,11 +170,11 @@ function linkedSheet(html: string): string {
 	return row ? `<link rel="stylesheet" href="${escAttr(row.styles[0].slice(row.styles[0].lastIndexOf('/') + 1))}">` : '';
 }
 
-function buildSelfContainedDoc(p: { lang: string; title: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
+function buildSelfContainedDoc(p: { lang: string; title: string; author: string; fontCss: string; pluginFacesCss: string; deckStyle: string; a11yDefs: string; slides: string; pluginSheet: string }): string {
 	return `<!DOCTYPE html>
 <html lang="${escAttr(p.lang)}"><head><meta charset="utf-8">
 <title>${escHtml(p.title)}</title>
-<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
+${p.author ? `<meta name="author" content="${escAttr(p.author)}">\n` : ''}<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
 ${p.pluginSheet}
 <style>
 ${p.deckStyle}
@@ -676,7 +509,17 @@ export async function shareHtmlPlayer(
 			import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()),
 		]),
 	);
-	const fontCss = await fontMod.buildFontEmbedCss(`${out.html}\n${getFrontMatter(source, 'title') || ''}`, fontSetting);
+	// The symbol slices come from the CLI's own text (lib/fonts/symbol-faces.js `exportSymbolText`): the slides, the title, the
+	// deck's `style:` CSS and the glyphs its sheet draws on these slides, so a theme's CSS ✓ ships here as it does there.
+	const fmText = (source.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] ?? '';
+	const titleText = getFrontMatter(source, 'title') || '';
+	const symbolText = fontMod.exportSymbolText({
+		slidesHtml: out.html,
+		title: titleText,
+		globalCss: coreMod.exportGlobalCss(fmText, ''),
+		sheetCss: unwrapFlatSheet(out.flatCss ?? out.css),
+	});
+	const fontCss = await fontMod.buildFontEmbedCss(`${out.html}\n${titleText}`, fontSetting, { symbolText });
 	const notesCore = (authoringMod as unknown as { notesCore: NotesCore }).notesCore;
 	const splitSectionsCore = (authoringMod as unknown as { splitSectionsCore: SplitSectionsCore }).splitSectionsCore;
 	// THE FOUR NOTES, LIFTED ONCE, BEFORE ANYTHING TOUCHES THE MARKUP. `@note`, `@say`, `@alt`
@@ -713,7 +556,11 @@ export async function shareHtmlPlayer(
 	onStatus?.('Embedding images…');
 	const { inlineUrlMedia, browserFetchDataUri, describeMissingMedia, sourceHasWebPictures } = await import('../../../../lib/export/inline-url-media.mjs');
 	const mediaCache = new Map();
-	const fetchDataUri = browserFetchDataUri(fetch.bind(globalThis), { ownOrigin: location.origin, followRedirects: embedWebPictures });
+	// Another site's picture comes through the sealed picture frame (lib/packages/image-fetch-shell.mjs): the
+	// Studio's own policy admits no other site, by the owner's ruling (#3581, 2026-12-11). This site's own pictures
+	// still come through the page's fetch.
+	const fetchImpl = embedWebPictures ? (await import('@/lib/web-image-fetch')).framedFetch(location.origin) : fetch.bind(globalThis);
+	const fetchDataUri = browserFetchDataUri(fetchImpl, { ownOrigin: location.origin, followRedirects: embedWebPictures });
 	const withMedia = (html: string) => inlineUrlMedia(html, { baseUrl: document.baseURI, origins: [location.origin], anyWebOrigin: embedWebPictures, fetchDataUri, cache: mediaCache });
 	const media = await withMedia(out.html);
 	const placed = remoteRef.blockWebImages(media.html, []);
@@ -1017,6 +864,8 @@ export async function shareHtmlPlayer(
 	const h = out.height || 720;
 	const lang = getFrontMatter(source, 'lang') || 'en';
 	const title = deckTitle || getFrontMatter(source, 'title') || 'Lattice deck';
+	// The deck's `author:`, read as every host reads it (lib/core/deck-author.js); the player carries it as its author meta.
+	const author = deckAuthorCore.deckAuthor(source);
 	// The browser engine scopes every deck rule to the live-preview wrapper
 	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
 	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
@@ -1039,11 +888,11 @@ export async function shareHtmlPlayer(
 	// engine bundle that predates the `styles` option exporting what it did before.
 	const deckCss = unwrapFlatSheet(out.flatCss ?? out.css);
 	const css = deckCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '');
-	const fmText = (source.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] ?? '';
 	const deckStyle = sanitizeStyleText(coreMod.exportDeckStyleText({ w, h, deckCss: css, globalCss: coreMod.exportGlobalCss(fmText, slides) }));
 	const docHtml = buildSelfContainedDoc({
 		lang,
 		title,
+		author,
 		fontCss,
 		deckStyle,
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),
@@ -1379,7 +1228,16 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 	// Resolves to a DEGRADATION reason when the export shipped something lesser — today,
 	// an image it could not load. The caller folds it into the toast; see ShareSheet.
 	// `embedSource` — the `.lattice` to carry when the author chose "Re-openable in Lattice".
-	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice' }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+}
+
+/** The PDF as a HANDOUT (the export's "Include handout notes"): each slide with its `@handout` words below, as the
+ *  Print drawer's Handout layout prints it (deck-export.js `exportHandoutPdf`). Never a speaker note. */
+export async function shareHandoutPdf(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string): Promise<string | undefined> {
+	const render = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
+	const ex = await exporters();
+	const { loadSettings } = await import('./studio-store');
+	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'lattice', title: getFrontMatter(source, 'title') || undefined }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** PowerPoint (image-slides, full-bleed). Each image's alt text is the slide's
@@ -1390,7 +1248,7 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 export async function sharePptx(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, embedSource?: Uint8Array, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pptx'), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'lattice' }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** LibreOffice (.odp) or an EDITABLE PowerPoint, through Calco (`exportOffice`): one
@@ -1399,7 +1257,7 @@ export async function sharePptx(options: SingleSlideOptions, source: string, nam
 export async function shareOffice(format: 'odp' | 'pptx', options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, editable = false, embedSource?: Uint8Array, stripNotes = false, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, format), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'lattice' }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** Tuning for the image-set (.zip) export — mirrors lib/export/image-set.js's config

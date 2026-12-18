@@ -136,7 +136,7 @@ test('the inline dropdown paints below the header, not clipped inside it', async
  * else would notice if it were removed: the button still renders, still has its name, and
  * the only symptom is that pressing it does nothing.
  */
-test('the open search collapses the row into one menu, and that menu can actually be opened', async ({ page }) => {
+test('@smoke the open search collapses the row into one menu, and that menu can actually be opened', async ({ page }) => {
 	// Closed: the tail is in the row, and the overflow menu closes it. The menu is
 	// PERMANENT as of the width-ladder pass — it is the row's right edge at every width,
 	// and the home for whatever the width has pushed out of the row. It used to appear
@@ -159,12 +159,14 @@ test('the open search collapses the row into one menu, and that menu can actuall
 	await expect(page.getByPlaceholder('Search or run a command…'), 'pressing the row’s own menu must not dismiss the field').toBeVisible();
 
 	// And running something from it leaves the search behind rather than stranding it open.
-	// The light/dark row on purpose: it opens NOTHING, so what is asserted afterwards is the
-	// row restoring, not a modal covering it. (Workspace settings was the first choice and
-	// made this test lie — its dialog marks the row inert, so "Present is not visible" said
-	// nothing about whether the row came back.)
-	await page.getByRole('menuitem', { name: /Switch to (light|dark) mode/ }).click();
+	// The light/dark pair on purpose: it opens NOTHING, so what is asserted afterwards is the
+	// row restoring, not a modal covering it. (Settings was the first choice and made this
+	// test lie: its dialog marks the row inert, so "Present is not visible" said nothing about
+	// whether the row came back.) A mode pick keeps the menu open so the change shows at once
+	// (#4130, StudioMenuBody), so Escape closes the menu before the row is read.
+	await page.getByRole('menuitemradio', { checked: false }).click();
 	await expect(page.getByPlaceholder('Search or run a command…'), 'running a row must close the search, not strand it open behind the result').toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'Present' }), 'closing the search must restore the row').toBeVisible();
 	await expect(page.getByRole('button', { name: CHROME.searchOverflow }), 'the overflow menu is the row’s permanent right edge — it does not come and go').toHaveCount(1);
 });

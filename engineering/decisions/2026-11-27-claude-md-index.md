@@ -63,7 +63,7 @@ boundary is the expensive thing, and "a HARD RULE that a session does not read i
 still hold for some of the text, and the proposal keeps that text resident. Three numbers have moved
 since:
 
-1. **The subagent multiplier.** `engineering/development.md` §Context cost measured a subagent
+1. **The subagent multiplier.** `engineering/development/context-cost.md` §Context cost measured a subagent
    baseline of 30,074 tokens, 44% of it CLAUDE.md. Every agent pays CLAUDE.md again: a checker, a
    census or a `design-competition` track. A session that spawns 5 agents pays it 6 times, about
    98,700 o200k tokens before anyone reads a file. After the change it pays about 22,000.
@@ -140,7 +140,7 @@ themes (`themes/<name>/<name>.css`) supply the tokens.
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before
 non-trivial work in its area, **by section**: `grep -n '^## ' <doc>`, then `sed -n 'A,Bp'`. Ten docs
-it routes to are 14k tokens or more (`engineering/development.md` §Context cost).
+it routes to are 14k tokens or more (`engineering/development/context-cost.md` §Context cost).
 
 ---
 

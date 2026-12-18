@@ -36,17 +36,21 @@ describe('studio-boot', () => {
 		expect(link.getAttribute('as')).toBe('script');
 	});
 
-	it('warms the precomposed preview sheet instead of lattice.css for the default Cuoio light deck (#3644)', async () => {
-		document.documentElement.dataset.palette = 'cuoio';
-		document.documentElement.dataset.mode = 'light';
-		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
-		await import('./studio-boot');
-		expect(preparePreviewCss).toHaveBeenCalledTimes(1);
-		expect(fetchTheme).not.toHaveBeenCalled();
+	it('warms the precomposed preview sheet instead of lattice.css for the default Cuoio deck, light or dark (#3644)', async () => {
+		for (const mode of ['light', 'dark']) {
+			vi.resetModules();
+			preparePreviewCss.mockClear();
+			document.documentElement.dataset.palette = 'cuoio';
+			document.documentElement.dataset.mode = mode;
+			seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
+			await import('./studio-boot');
+			expect(preparePreviewCss, mode).toHaveBeenCalledTimes(1);
+			expect(fetchTheme, mode).not.toHaveBeenCalled();
+		}
 	});
 
-	it('warms lattice.css for any other palette or dark mode', async () => {
-		document.documentElement.dataset.palette = 'cuoio';
+	it('warms lattice.css for any other palette', async () => {
+		document.documentElement.dataset.palette = 'indaco';
 		document.documentElement.dataset.mode = 'dark';
 		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
 		await import('./studio-boot');

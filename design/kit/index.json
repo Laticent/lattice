@@ -76,7 +76,7 @@
       "group": "Review",
       "studio": true,
       "file": "design/kit/skills/review-screen/SKILL.md",
-      "description": "Use before calling any screen, slide, page or component done: look at it rendered at every size and mode you ship, score it on the 10/10 rubric, fix what falls short, and look again."
+      "description": "Use for visual QA before calling any screen, slide, PDF, page or component done: capture it at every size and mode, look, score on the 10/10 rubric, fix, and look again."
     },
     {
       "name": "web-layout",

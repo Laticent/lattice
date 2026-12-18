@@ -7,7 +7,9 @@
  *   node scripts/ios-safari/probe.selftest.mjs
  *   PROBE=undo node scripts/ios-safari/probe.selftest.mjs   # the undo probe: edit, WebKit undo command, reload
  *   PROBE=media-vault node scripts/ios-safari/probe.selftest.mjs    # the Studio's photo move and move-back across two reloads
+ *   PROBE=import-quality node scripts/ios-safari/probe.selftest.mjs   # two JPEGs through the Library's JPEG choice, quality read back
  *   PROBE=chat-storage node scripts/ios-safari/probe.selftest.mjs   # chats move to IndexedDB across a reload; the allowance
+ *   PROBE=narrated-export node scripts/ios-safari/probe.selftest.mjs   # three narrated Webpage exports under load, fake voice
  *   PROBE=font-cache node scripts/ios-safari/probe.selftest.mjs   # the font cache probe, against font-cache-server.mjs
  *   PROBE=codec-support node scripts/ios-safari/probe.selftest.mjs   # the narration codec probe, in Chromium, WebKit and Firefox
  *   PROBE=present-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Present on a photo deck
@@ -18,6 +20,7 @@
  *   PROBE=icon-grid [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # the icon grid on a phone: insert from Source, copy from Preview
  *   PROBE=player-charts node scripts/ios-safari/probe.selftest.mjs   # chart cards in an exported player, opened and closed by taps
  *   PROBE=logo-wall node scripts/ios-safari/probe.selftest.mjs   # a logo wall's first paint: never the unpacked grid
+ *   PROBE=menu-open node scripts/ios-safari/probe.selftest.mjs   # the ☰ menu opened at first render shows Library and stays open
  *   PROBE=gallery-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Add slide reopens rewrite no kept frame
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
@@ -56,6 +59,11 @@ const shapes = [
 ];
 let failed = 0;
 const browser = await webkit.launch();
+// A probe reaches the page the way run.mjs sends it to Mobile Safari: as WebDriver execute-script does, through the
+// automation channel, which the page's CSP does not govern. An inline `addScriptTag` is a page script, and the e2e build's
+// strict CSP (scripts/csp.mjs --self-origin, since #4140) refused every one, so every arm threw before its probe ran. The
+// CSP itself stays on: studio-probe.js checks that the preview frame refuses inline script.
+const inject = (page, source) => page.evaluate(`${source}\n;void 0`);
 const UNDO = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
 const report = (label, file, result) => {
 	console.log(`${label} ${file}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px`);
@@ -78,15 +86,34 @@ if (process.env.PROBE === 'font-cache') {
 			// `since` stamped before it, so the probe's check that nothing fetched a face before the Studio runs here too.
 			const since = Date.now();
 			await page.goto(`${origins[arm]}/__probe/blank`, { waitUntil: 'load' });
-			await page.addScriptTag({ content: SEED });
+			await inject(page, SEED);
 			await page.goto(`${origins[arm]}/studio/`, { waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: FONT });
+			await inject(page, FONT);
 			report(label, `font-cache-probe.js ${arm}`, await page.evaluate(([a, s]) => globalThis.latticeFontCacheProbe(a, s), [arm, since]));
 			await page.close();
 		}
 		await context.close();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'import-quality') {
+	// Two JPEGs through the Library's JPEG choice, read back and judged as run.mjs judges them (import-quality.mjs).
+	const { inputs, bigInput, judge } = await import('./import-quality.mjs');
+	const big = bigInput();
+	const IQ = fs.readFileSync(path.join(here, 'import-quality-probe.js'), 'utf8');
+	for (const { label, options } of shapes) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		const ins = inputs();
+		// Evaluated, not a script tag: the Studio's strict policy refuses an injected <script> (#4042).
+		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))}, ${JSON.stringify({ name: big.name, b64: big.b64 })})`);
+		report(label, 'import-quality-probe.js', judge(result, ins, big));
+		await context.close();
+	}
+	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
 if (process.env.PROBE === 'media-vault') {
@@ -99,7 +126,7 @@ if (process.env.PROBE === 'media-vault') {
 		const load = async (reload) => {
 			if (reload) await page.reload({ waitUntil: 'domcontentloaded' });
 			else await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: MV });
+			await inject(page, MV);
 		};
 		await load(false);
 		const first = await page.evaluate(() => globalThis.latticeMediaVaultProbe());
@@ -118,6 +145,38 @@ if (process.env.PROBE === 'media-vault') {
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
+if (process.env.PROBE === 'narrated-export') {
+	// The narrated export probe, as run.mjs runs it: store the fake key and cloud voice, a real reload, then the setup,
+	// three exports and the totals, each its own call. iPhone-sized only, as the harness runs it.
+	const NE = withEditorHelper(fs.readFileSync(path.join(here, 'narrated-export-probe.js'), 'utf8'));
+	for (const { label, options } of shapes.filter((s) => s.label === 'iPhone-sized')) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+		await inject(page, NE);
+		const first = await page.evaluate(() => globalThis.latticeNarratedExportSeed());
+		report(label, 'narrated-export seed', first);
+		if (first.ok) {
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await inject(page, NE);
+			const setup = await page.evaluate(() => globalThis.latticeNarratedExportSetup());
+			report(label, 'narrated-export setup', setup);
+			if (setup.ok) for (let n = 1; n <= 3; n++) {
+				const started = await page.evaluate((k) => globalThis.latticeNarratedExportRound(k), n);
+				report(label, `narrated-export round ${n}`, started);
+				if (!started.ok) break;
+				const done = await page.evaluate(() => globalThis.latticeNarratedExportAwait());
+				report(label, `narrated-export round ${n} file`, done);
+				if (!done.ok) break;
+			}
+			report(label, 'narrated-export finish', await page.evaluate(() => globalThis.latticeNarratedExportFinish()));
+		}
+		await context.close();
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
 if (process.env.PROBE === 'chat-storage') {
 	// The chat storage probe, as run.mjs runs it: plant the legacy threads, a real reload, then the after-reload half.
 	const CHAT = fs.readFileSync(path.join(here, 'chat-storage-probe.js'), 'utf8');
@@ -126,12 +185,12 @@ if (process.env.PROBE === 'chat-storage') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: CHAT });
+		await inject(page, CHAT);
 		const first = await page.evaluate(() => globalThis.latticeChatStorageProbe());
 		report(label, 'chat-storage-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: CHAT });
+			await inject(page, CHAT);
 			report(label, 'chat-storage-probe.js after reload', await page.evaluate((seed) => globalThis.latticeChatStorageAfterReload(seed), first.seed));
 		}
 		await context.close();
@@ -630,7 +689,7 @@ if (process.env.PROBE === 'empty-deck') {
 		const context = await browser.newContext({ ...options, hasTouch: true });
 		const page = await context.newPage();
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: EMPTY });
+		await inject(page, EMPTY);
 		const steps = [];
 		const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail: String(detail) });
 		let error;
@@ -676,7 +735,7 @@ if (process.env.PROBE === 'gallery-memory') {
 				const page = await context.newPage();
 				await page.addInitScript(SEED);
 				await page.goto(`${base}/studio/?tier=${tier}`, { waitUntil: 'domcontentloaded' });
-				await page.addScriptTag({ content: GALLERY });
+				await inject(page, GALLERY);
 				const installed = await page.evaluate(() => globalThis.latticeGalleryInstall());
 				const arm = { tier, cycles: [], memoryMB: [] };
 				for (let i = 0; i < CYCLES; i++) {
@@ -702,6 +761,24 @@ if (process.env.PROBE === 'gallery-memory') {
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
+if (process.env.PROBE === 'menu-open') {
+	// The ☰ menu opened the moment its live trigger exists, as run.mjs runs it: a fresh page, nothing loaded yet.
+	const MENU = fs.readFileSync(path.join(here, 'menu-open-probe.js'), 'utf8');
+	// The phone has no ☰ (its Menu is a drawer), so the two iPad shapes.
+	for (const { label, options } of shapes.filter((s) => !s.label.startsWith('iPhone'))) {
+		const context = await browser.newContext(options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		await page.goto(`${BASE}/studio/`, { waitUntil: 'commit' });
+		// Evaluated, not added as a script tag: the page's CSP refuses an inline <script>, and a tag waits for the DOM.
+		const r = await page.evaluate(`(async () => { ${MENU}\n return latticeMenuOpenProbe(); })()`);
+		report(label, 'menu-open-probe.js', r);
+		console.log(r.timeline.map((t) => `    ${t}`).join('\n'));
+		await context.close();
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
 if (process.env.PROBE === 'logo-wall') {
 	// The logo wall's first paint, as run.mjs runs it: a fresh page, the probe pastes its deck and steps onto the wall.
 	// Its failing arm is in logo-wall-probe.js's header: it needs a source change and a rebuild, not a page-side knob.
@@ -711,7 +788,7 @@ if (process.env.PROBE === 'logo-wall') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: WALL });
+		await inject(page, WALL);
 		report(label, 'logo-wall-probe.js', await page.evaluate(() => globalThis.latticeLogoWallProbe()));
 		await context.close();
 	}
@@ -725,12 +802,12 @@ if (process.env.PROBE === 'undo') {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: UNDO });
+		await inject(page, UNDO);
 		const first = await page.evaluate(() => globalThis.latticeUndoProbe());
 		report(label, 'undo-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
-			await page.addScriptTag({ content: UNDO });
+			await inject(page, UNDO);
 			report(label, 'undo-probe.js after reload', await page.evaluate(([b, a]) => globalThis.latticeUndoAfterReload(b, a), [first.before, first.after]));
 		}
 		await context.close();
@@ -802,7 +879,7 @@ for (const { label, options } of only(shapes, 'SHAPES', 'label')) {
 		if (HOLD) await page.route(HOLD, () => {});
 		if (!probe.fresh) await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.addScriptTag({ content: probe.source });
+		await inject(page, probe.source);
 		const result = probe.taps ? await tapRunner(page, probe.fn, !!options.hasTouch) : await page.evaluate((fn) => globalThis[fn](), probe.fn);
 		console.log(`${label} ${probe.file}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px`);
 		for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);

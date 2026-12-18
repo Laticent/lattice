@@ -81,13 +81,20 @@ const BARRED_HOSTS = [
 //
 // WHAT IS ACCEPTED, SAID PLAINLY, so nobody has to re-derive it: ALL THREE can
 // execute in the TOP-LEVEL document that holds the user's OpenRouter key in
-// `localStorage`, and all three are UNPINNED (`esm.run/<pkg>` with no version
-// resolves to whatever jsdelivr serves that day) and carry no `integrity` —
-// the same shape as the `mermaid@11` default that 2026-09-03 deleted. The
-// difference is consent and reach, not kind: these load only after a user
-// opts into the AI tier, where mermaid ran on the landing page for everyone.
-// That is a real residual risk, written down rather than closed. The follow-up
-// is in `2026-09-13-esm-run-ai-tier-carve-out.md`.
+// `localStorage`, and they carry no `integrity`. The difference from the
+// `mermaid@11` default that 2026-09-03 deleted is consent and reach, not kind:
+// these load only after a user opts into the AI tier, where mermaid ran on the
+// landing page for everyone. That is a real residual risk, written down rather
+// than closed (`2026-09-13-esm-run-ai-tier-carve-out.md`).
+//
+// PINNED SINCE 2026-12-11 (the Studio's strict CSP, #3581 slice C). They were
+// `esm.run/<pkg>` with no version, whatever jsDelivr served that day. Each is now
+// an exact version imported from jsDelivr directly, and the Studio's policy
+// admits exactly the package paths each was measured to load
+// (docs/scripts/csp.mjs IMPORTED_RUNTIMES, keyed by these URLs), so an injected
+// script from any other package is refused. One path still floats: both
+// transformers bundles import `onnxruntime-common/+esm` with no version
+// (engineering/decisions/2026-12-11-studio-csp.md §4).
 //
 // THE SANCTION IS PER URL, NOT PER FILE, and deliberately: a file-scoped
 // exemption would let a FOURTH package appear inside an already-exempt file
@@ -96,18 +103,18 @@ const BARRED_HOSTS = [
 // `tools/check-ownership.js`.
 const SANCTIONED_CDN_IMPORTS = new Map([
 	[
-		'esm.run/@mlc-ai/web-llm',
+		'cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm',
 		'WebLLM — the opt-in local generation rung of the Studio AI ladder ' +
 			'(mastro-model.js). Main thread, so it shares the origin holding the ' +
 			'OpenRouter key.',
 	],
 	[
-		'esm.run/@huggingface/transformers',
+		'cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm',
 		'Transformers.js — bge-small embeddings for the Studio AI ladder ' +
 			'(mastro-model.js). Main thread, same origin caveat as WebLLM.',
 	],
 	[
-		'esm.run/kokoro-js',
+		'cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm',
 		'Kokoro — the on-device read-aloud voice (voice-model.js). PREFERS a ' +
 			'same-origin module worker (kokoro-worker.js), which cannot read ' +
 			'localStorage; the worker origin is load-bearing because iOS Safari ' +

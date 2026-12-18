@@ -155,7 +155,7 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	// The pill fits the pane: nothing in it is cut off.
 	expect(await bar.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
 	await expect(bar.getByRole('button', { name: 'Key insight' })).toBeHidden();
-	await expect(bar.getByRole('button', { name: 'H2 section' })).toBeVisible();
+	await expect(bar.getByRole('button', { name: 'H2 title' })).toBeVisible();
 	// The caret's style (the key insight) is in the menu, so the More button wears the accent; in the heading, whose H2 shows, it does not.
 	const more = bar.getByRole('button', { name: 'More styles' });
 	const fill = () => more.evaluate((b) => getComputedStyle(b).backgroundColor);
@@ -165,9 +165,9 @@ test('@mobile on a 320px phone the least-used styles fold into a More menu that 
 	await pillAt(page, '> *:nth-child(1) blockquote p');
 	await bar.getByRole('button', { name: 'More styles' }).click();
 	// Each item is named as its button is, glyph first, so a speech user can say what they see (WCAG 2.5.3).
-	await expect(page.getByRole('menuitem', { name: 'H1 heading', exact: true })).toHaveCount(1);
+	await expect(page.getByRole('menuitem', { name: 'H1 big title', exact: true })).toHaveCount(1);
 	const insight = page.getByRole('menuitem', { name: /Key insight/ });
-	await expect(page.getByRole('menuitem')).toHaveText([/Heading/, /Subtitle/, /Key insight/, /Below-note/]);
+	await expect(page.getByRole('menuitem')).toHaveText([/Big title/, /Subtitle/, /Key insight/, /Below-note/]);
 	// The quote is the slide's key insight already: the menu says so, and picking it turns it back into a paragraph.
 	await expect(insight.locator('svg')).toBeVisible();
 	await insight.click();

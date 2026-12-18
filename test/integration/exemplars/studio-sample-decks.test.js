@@ -1,9 +1,10 @@
 /**
  * The Studio's sample decks render with no clipped slide (#3876).
  *
- * The Studio ships three decks a newcomer opens before writing a word (docs/src/components/studio/decks.ts):
- * the welcome deck, "Q3 Board Review" and "FY26 Product Strategy". They showcase the engine, so a clipped
- * slide in one is the product failing in front of its first audience. One did: the Q3 Board kpi slide
+ * The Studio ships four decks a newcomer opens before writing a word (docs/src/components/studio/decks.ts):
+ * the welcome deck, "Q3 Board Review", "FY27 Product Strategy" and "Your first deck, in the Studio.". They
+ * showcase the engine, so a clipped slide in one is the product failing in front of its first audience.
+ * One did: the Q3 Board kpi slide
  * asked for four metrics, an eyebrow and two pills a row, and the export cut its fourth metric off.
  *
  * The overflow corpus sweep (tools/check-overflow-corpus.js) cannot see these decks: they live in a TS

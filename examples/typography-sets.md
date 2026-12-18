@@ -73,7 +73,7 @@ footer: "Four curated sets, one front-matter word"
 
 ---
 
-<!-- @meta{layout=quote, class=typography-festival} -->
+<!-- @meta{layout=quote, class=typography-festival, title="Festival director, Lumen 2027"} -->
 
 > The river was the stage, and for ten nights the city came to the bank to watch.
 

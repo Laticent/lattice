@@ -150,6 +150,18 @@ sparks. The bundle (about 9 KB gzipped) ships only with such a deck; no other pl
 On a touch screen the present stage measures a swipe from where the finger went down to where it last
 moved, never to the pointerup's own point, which Mobile Safari reports as (0, 0). Design and decisions: `engineering/decisions/2026-11-16-cenno-popover-library.md`.
 
+**Reader views travel two ways (#1853, #1854).** `--lens <id>` exports one approved view and nothing else:
+the deck is materialized first (`lib/core/lente-cut.mjs`), so a slide outside the view is in no output, and the
+export refuses an unknown, staged, unapproved, empty or changed view, a deck whose CSS restyles a kept slide once
+others are dropped (the #2053 check, `lib/export/lens-guard.js`, every export), and a render whose page count is
+not the one its slides make (§9.5). `--player --lenses <all|ids>` hands every approved view over in one `.html`
+(the full deck only when named, since `full` is never approved):
+each view is exported as `--lens <id> --player` and the page (`lib/export/lens-handover.js`) holds them as data,
+one sandboxed frame at a time. The page has no bar: it posts the frame its view list, the player draws a View menu in
+its own bar, and a pick comes back by `postMessage` (#4063; the protocol is in `lib/export/README.md`). It hides, it
+does not withhold: the file holds every view in it. Measured on `examples/lens-export.md` (7 slides): two views
+1,228 KB, so each view costs a whole player. Design: `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §5, §9.5, §12.
+
 **The reading article follows the deck's `color-mode:`**, which the slide sections
 carry and `--read` removes with them: `dark`/`light` as declared, `print` as a light
 canvas (a B&W handout is one), `system` as `light dark` so the reader's OS decides, and
@@ -907,8 +919,10 @@ Studio's own modules bundled into Chromium. That covers the packer.
 the CLI's `--player` write identical bytes for one deck, apart from three things the owner ruled out:
 the record's `generatedAt`, its `host` field (`cli` or `studio`), and the policy's script hashes.
 `docs/e2e/player-host-parity.spec.ts` asserts it from markdown in both hosts (nightly, in its own
-`player-parity` job in `studio-e2e-nightly.yml`, which also runs on every dispatch), on a plain deck, a Mermaid deck and a portrait split. `PARITY_CORPUS=1` runs it over the 25 example decks §11.9
-measured (all byte-identical on 2026-10-20), and `PARITY_DECKS=a,b` over a named list: run the corpus before shipping a change to the
+`player-parity` job in `studio-e2e-nightly.yml`, which also runs on every dispatch) over the whole 27-deck corpus: `PARITY_CORPUS=1`, the 25 example decks §11.9
+measured (all byte-identical on 2026-10-20) plus two added since. The job runs in two parts on two runners: the 234-slide
+`system-design-foundations` alone, and the other 26 (`PARITY_SKIP`), so the big deck cannot run the others out of time.
+Without the variable the spec runs five decks, and `PARITY_DECKS=a,b` runs a named list: run the corpus before shipping a change to the
 Studio's bake or to a runtime pass its bake frame runs, because a new runtime stamp is a byte only the Studio's file carries. **The claim is per browser build:** both hosts read computed styles, and two Chromium
 versions spell some computed colors differently, so the spec runs the CLI on the Chromium the suite
 uses, and a Studio export made in Safari or Firefox will differ. **It is also per font

@@ -29,7 +29,7 @@ import { parsePaneMarker } from '../../../../lib/core/meta-door.mjs';
 import { CLASS_VOCAB } from '../../../../lib/core/meta-keys.mjs';
 import { ASPECT_RE, planFencePlugins, scopePluginCss } from '../../../../lib/packages/code-door-fence.mjs';
 import FENCE_DOOR from '../../../../lib/packages/fence-door.generated.json';
-import { CODE_APPROVALS_KEY, getWaits } from './entry';
+import { CODE_APPROVALS_KEY, getWaits } from './shared';
 import { rememberWaits } from './wait-capture';
 
 
@@ -402,7 +402,8 @@ export async function renderWithCodePackages<R extends { html: string }>(PG: Ren
 	// Everything past this point loads only when the Library holds a code package: the kernel,
 	// the sanitizer, the runner and the shipped claim list stay out of the Studio's first load.
 	const { runWithCodePackages } = await import('./door-run');
-	return runWithCodePackages<R>(PG, source, theme, engineOpts, reporting, stamp, handed);
+	const door = { codePackages, isApproved, isPluginApproved, rememberAspect, rememberedAspect, report, studioPlugins };
+	return runWithCodePackages<R>(door, PG, source, theme, engineOpts, reporting, stamp, handed);
 }
 
 /**

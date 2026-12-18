@@ -1,8 +1,8 @@
 # Lattice — agent orientation
 
 Lattice is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
-engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, not
-built yet), will live **in this repository**; it has no repository other than this one.
+engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, `desktop/`), lives
+**in this repository**; it has no repository other than this one.
 
 **We DEVELOP Lattice here; we never CONSUME it.** Measure, test, render and audit only on this repo's
 own install and `npm run build`: never a published package, CDN copy, foreign `dist/` or a stub. If
@@ -13,8 +13,8 @@ themes (`themes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before
-non-trivial work in its area, **by section**: `grep -n '^## ' <doc>`, then `sed -n 'A,Bp'`. Ten docs
-it routes to are 14k tokens or more (`engineering/development.md` §Context cost).
+non-trivial work in its area, **by section**: `grep -n '^## ' <doc>`, then `sed -n 'A,Bp'`. Fourteen docs
+it routes to are 14k tokens or more (`engineering/development/context-cost.md`).
 
 ---
 
@@ -31,10 +31,10 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 | green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
 | green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
 | a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
-| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, one PR comment and chat (`workflow/post-merge.md` §Post-merge standup) |
-| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR and in chat (`workflow/decision-card.md` §❓ Decision card) |
+| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, on the PR, a chat line (`workflow/post-merge.md` §Post-merge standup) |
+| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR, a chat line (`workflow/decision-card.md` §❓ Decision card) |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
-| going idle with work pending | **post the 🎯 brief** on the PR and in chat; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
+| going idle with work pending | **post the 🎯 brief** on the PR; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
 
 **Decision filter:** is the next step already dictated by CLAUDE.md / workflow.md? Then do it.
 **SECOND FILTER — is it mine to make?** Stop and put options to me (pros, cons, measured impact, a
@@ -50,8 +50,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 merge through the command center**: I merge a PR by typing `merge #N` (or picking it in the one merge
 question), or a whole question's PRs with `merge all` / `ship them` / `all`, narrowed by `very high` or `high`;
 `afk` merges every VERY HIGH card graded on its current head until `back`; `revert #N` undoes one; below VERY HIGH it asks once, merge or raise; agent events never approve (`workflow/merging.md`
-§Merging); authorization covers the head at the time I said it, squash by default. Three bot PR classes auto-merge (backlog
-mirror, release, nightly bless); Dependabot PRs merge on my word like any other; none licenses auto-merging your work.
+§Merging); authorization covers the head at the time I said it, squash by default. Four bot PR classes auto-merge (backlog
+mirror, release, nightly bless, Dependabot per `workflow/automation.md`); none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
 effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
@@ -62,10 +62,10 @@ name a PR as `[#N](url) ([session name](url))`.
 ## QUALITY BAR — 10/10 boardroom, or it isn't done
 
 For anything a human sees, "it renders" is the floor; the rubric is
-`engineering/decisions/2026-06-06-layout-audit/`. Rebuild and **look** (`SendUserFile`,
-`tools/rasterize-for-review.sh`, `tools/screenshot.js`), run `tools/pixel-check.js`, fix what's short.
-Large sweeps fan out reviewers (`engineering/visual-review.md`). Website changes need screenshots at
-1440, 820 and 390px (`engineering/development.md`). **Export changes STOP for my sign-off**: a change to
+`engineering/decisions/2026-06-06-layout-audit/`. Rebuild and **look**
+(`npm run look -- <deck|pdf|url>`, then `SendUserFile`), run `tools/pixel-check.js`, fix what's short.
+Visual QA, sweeps included: `engineering/visual-review.md`. Website changes need screenshots at
+1440, 820 and 390px (`engineering/development/docs-site.md`). **Export changes STOP for my sign-off**: a change to
 exported bytes ships dark and light renders of a demo deck to me first.
 
 ## MAKER-CHECKER and MODEL POLICY
@@ -97,7 +97,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#10 — Record every user-visible change in a changeset.** Never edit a `CHANGELOG.md`. *(gated)*
 - **#13 — Commit messages are `area(scope): short summary`**; PRs follow the template.
 - **#14 — A hook failure is a root cause to fix, never a `--no-verify` to skip.**
-- **#15 — Don't reinvent — reuse, for tooling AND UI.** Grep `dist/engineering/capabilities.md` first; extend `docs/src/components/ui/`.
+- **#15 — Don't reinvent — reuse, for tooling AND UI.** Grep `dist/engineering/capabilities/` first; extend `docs/src/components/ui/`.
 - **#16 — Rebase an open PR only when it CONFLICTS with `main`.** `npm run queue:precheck` decides; never on drift, never from a watch.
 - **#17 — One feature = one branch → one PR; never a stacked PR chain.**
 
@@ -123,7 +123,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
-- **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `LATTICE_ACTOR`.
+- **#35 — Checkpoint, hand off, and sign.** Checkpoint often, hand off to stop; sign from `LATTICE_ACTOR`.
 - **#36 — Engine CSS is optimized and correct.** 0 css-gate diffs; `!important` only with proof it is the sole option; A/B for speed. *(partly gated)*
 
 ---
@@ -139,7 +139,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Branching, decks, merge, desks, relay (start a branch: `workflow/relay.md` §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
 | Writing or fixing a test | `engineering/testing.md`, then `engineering/decisions/2026-11-06-flaky-tests.md` |
-| Something behaving strangely | `dist/engineering/gotchas.md` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
+| Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
 | A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
@@ -152,11 +152,11 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
 | One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
-| Existing tools · algorithms we ship | `dist/engineering/capabilities.md` (grep it) · `engineering/science.md` |
-| Quality assessment · the 10/10 rubric · visual sweeps | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
+| Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
+| Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |
 | Vetrina tours · release · Studio succession | `docs/src/lib/vetrina/README.md` + `engineering/decisions/2026-07-05-vetrina-walkthrough-library.md` · `RELEASE.md` · `engineering/decisions/2026-07-03-studio-succession.md` |
-| Investigation notes | `dist/engineering/decisions.md` (grep), or `grep -rln <term> engineering/decisions/` |
+| Investigation notes | grep `dist/engineering/decisions/`, or `grep -rln <term> engineering/decisions/` |
 
 Buckets: anchor, statement, inventory, comparison, progression, evidence, imagery, chart, diagram, math,
 code, legal, connect, layout.

@@ -70,6 +70,7 @@ const PARTS = [
   { part: 'lib/fonts', layer: 0, match: 'lib/fonts/', about: 'Self-hosted fonts: the text, emoji and icon font faces every render path loads, and the subsetter that cuts a color font down to the glyphs a deck uses.' },
   { part: 'lib/finishes', layer: 0, match: 'lib/finishes/', about: 'Finish packages (layered, palette-blind backdrops) and the generator that turns a recipe into finish CSS.' },
   { part: 'lib/exemplars', layer: 0, match: 'lib/exemplars/', about: 'Trims a worked example deck to a tier: short, standard or full.' },
+  { part: 'lib/ui', layer: 0, match: 'lib/ui/', about: 'The one source for how a UI control looks (button, menu, toolbar): palette-blind tokens and plain-CSS rules the Studio and the exported player both read.' },
   { part: 'lib/typography', layer: 0, match: 'lib/typography/', about: 'The `--fs-*` type scale: the coefficient sets and the math that sizes them.' },
   { part: 'lib/motion', layer: 0, match: 'lib/motion/', about: 'Motion packages: the Anima scenes (art, poster, scene spec) an animated slide plays.' },
   // A JSON Schema is a contract both sides read (the component, theme, plugin and package
@@ -250,6 +251,11 @@ const HOST_API_CEILING = 11;
  * More fail; fewer fail too, until the number is lowered to match (an honest change elsewhere that gives
  * a core file its second consumer just lowers it), so a file that left cannot quietly come back.
  * `npm run structure` lists them.
+ *
+ * 35, not 34, since lente-build PR 1 (the owner's choice A, 2026-12-12, in the Lente A session): Lente's Lattice adapter,
+ * lib/core/lente-host.mjs, lives in core so the CLI and the Studio share one file (HARD RULE #1; slide spine §1), and
+ * only the Studio's outliner imports it until PR 2's render readers or PR 4's CLI `--lens` do. The PR that gives it a
+ * second consumer lowers this back to 34.
  */
 const CORE_SINGLE_CONSUMER_CEILING = 34;
 /**
@@ -276,11 +282,25 @@ function partOf(file) {
 // A `createRequire(<repo root>)` specifier (`./lib/…` in a tool) resolves from the root, not the file.
 const rootRelative = (spec) => spec.startsWith('./') && ['', '.js', '.mjs', '.cjs', '.json'].some((ext) => fs.existsSync(path.join(ROOT, spec + ext)));
 
-function cruise() {
+function cruise(fresh = false) {
   const bin = path.join(ROOT, 'node_modules', '.bin', 'depcruise');
   // The cache makes a repeat run about 1.3s instead of about 6.5s (measured on a 4-core sandbox);
   // dependency-cruiser re-reads any file whose content changed, committed or not.
   const cache = path.join(ROOT, 'node_modules', '.cache', 'dependency-cruiser-structure');
+  // It does NOT notice a file that appears where an import used to resolve to nothing: a cached "could not resolve"
+  // outlives the build that writes the file (measured: remove a docs/src/playground bundle, check, rebuild it with its
+  // own builder, check again; the second check still failed, with either cache strategy). So a cached run that reports
+  // an unresolved local import runs once more from an empty cache. A passing run never pays for it.
+  // A first run with no cache is already a full read: re-running it would only read everything twice.
+  // The cache's change detection is git's, and git does not see a gitignored file come or go. So the build-made
+  // bundles present (`*.generated.*` files git ignores, listed by git in about 10 ms) are a key kept beside the cache:
+  // a bundle deleted after a build would otherwise pass from a warm cache, and one written would keep failing.
+  const keyFile = path.join(cache, 'build-made-bundles.txt');
+  const listed = spawnSync('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', 'docs/src/playground', 'lib'], { cwd: ROOT, encoding: 'utf8' });
+  const key = listed.status === 0 ? listed.stdout.split('\n').filter((f) => /\.generated\./.test(f)).sort().join('\n') : null;
+  const keyMoved = key !== null && fs.existsSync(cache) && (!fs.existsSync(keyFile) || fs.readFileSync(keyFile, 'utf8') !== key);
+  if (fresh || keyMoved) fs.rmSync(cache, { recursive: true, force: true });
+  const cached = !fresh && !keyMoved && fs.existsSync(cache);
   const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'lattice.js', 'docs/src', 'tools'], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -289,6 +309,10 @@ function cruise() {
   if (r.error) throw r.error;
   if (!r.stdout) throw new Error(`dependency-cruiser produced no output:\n${r.stderr}`);
   const graph = JSON.parse(r.stdout);
+  if (key !== null && fs.existsSync(cache)) fs.writeFileSync(keyFile, key);
+  // The same test `analyze` applies to `unresolved`, so the tolerated root-relative specifiers in tools/ never trigger it.
+  const unresolvedLocal = graph.modules.some((m) => partOf(m.source) && !/\/dist\//.test(m.source) && m.dependencies.some((d) => d.couldNotResolve && /^(\.{1,2}|@)\//.test(d.module || '') && !d.module.includes('node_modules') && !rootRelative(d.module)));
+  if (unresolvedLocal && cached) return cruise(true);
   graph.unread = unreadModules(graph);
   graph.excludedImports = excludedImports(graph);
   graph.modules.push(...astroModules());
@@ -305,6 +329,10 @@ const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
 // scans: one that exists (a string that merely LOOKS like an import, such as esbuild's `stdin` source,
 // names none) and is not in a tree the cruise config excludes (tests, examples), whose edges it drops.
 const CRUISE_EXCLUDE = require('./structure.cruise.cjs').options.exclude.path.map((re) => new RegExp(re));
+// The files the cruise scans but does not follow (`doNotFollow`, such as the site bundles under docs/src/playground).
+// dependency-cruiser lists one with no edges BY CONFIG, not after a parse error, so the unread-file rule skips it,
+// as it skips `/dist/` and node_modules, which are not followed either.
+const CRUISE_NO_FOLLOW = require('./structure.cruise.cjs').options.doNotFollow.path.map((re) => new RegExp(re));
 const SPEC_EXTS = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.json', '/index.js', '/index.ts'];
 function scannedTarget(from, spec) {
   if (spec.startsWith('@/')) return true;
@@ -322,6 +350,7 @@ function unreadModules(graph) {
   const out = [];
   for (const m of graph.modules) {
     if (m.coreModule || m.couldNotResolve || /node_modules|\/dist\/|\.json$|\.css$/.test(m.source)) continue;
+    if (CRUISE_NO_FOLLOW.some((re) => re.test(m.source))) continue;
     if (m.dependencies.some((d) => !d.coreModule && !/node_modules/.test(d.resolved || ''))) continue;
     let src;
     try {
@@ -757,6 +786,24 @@ function insideParts(edges, files) {
 }
 
 /** Everything --check fails on, as one message per problem; [] when the structure holds. */
+// An unresolved import into a file the build makes and git never saves (a `*.generated.*` path .gitignore covers: the
+// site's docs/src/playground bundles, and lib/'s dagre, callout-browser and picture-callouts-page bundles) is a checkout
+// that has not been built since the file was added, not a moved file. It still fails, and says what to do: a vague
+// "moved or misspelled" sent a session chasing an import path that was right (owner, 2026-12-12, command center event
+// ca3ab2e7). A committed generated file (lib/core/axis-catalog.generated.js) keeps the old message: if it is missing,
+// it moved. `u` is `importer -> specifier`, the specifier relative to the importer or `@/` (docs/src/). git runs only
+// here, on a check that is already failing; without git the old message stands.
+const gitIgnores = (file) => spawnSync('git', ['check-ignore', '-q', file], { cwd: ROOT }).status === 0;
+// `ignored` is the .gitignore test, passed in by the unit test so it runs on the code alone, not on the machine's git.
+// git ignores any name in an ignored folder, a misspelled one too, so the message names that case as well.
+function unresolvedProblem(u, ignored = gitIgnores) {
+  const [from, spec] = u.split(' -> ');
+  const target = spec?.startsWith('@/') ? path.posix.join('docs/src', spec.slice(2)) : spec ? path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)) : '';
+  if (/\.generated\./.test(target) && ignored(target))
+    return `import resolves to a file the build creates, and this checkout has not built it yet: ${u}\n      run \`npm run build\`, then push again; if the build does not create it, the import is misspelled`;
+  return `import resolves to no file (moved or misspelled): ${u}`;
+}
+
 function structureProblems(result) {
   const problems = [];
   for (const l of result.loops) problems.push(`part loop: ${l.members.join(' <-> ')}${l.cut.length ? `\n      cut one of:\n        ${l.cut.join('\n        ')}` : ''}`);
@@ -783,7 +830,7 @@ function structureProblems(result) {
   for (const e of result.selfImports || []) problems.push(`imports the repository by its package name, which the gate cannot follow; import it by path: ${e}`);
   for (const e of result.excludedImports || []) problems.push(`imports a file the gate does not read (tests, examples and other excluded trees hide their edges; only tools/ may): ${e}`);
   for (const f of result.unmapped) problems.push(`file belongs to no part (add it to PARTS in tools/structure.js): ${f}`);
-  for (const u of result.unresolved || []) problems.push(`import resolves to no file (moved or misspelled): ${u}`);
+  for (const u of result.unresolved || []) problems.push(unresolvedProblem(u));
   for (const f of result.unread) problems.push(`dependency-cruiser read no imports from a file that has some (a parse error hides its edges): ${f}`);
   return problems;
 }
@@ -796,7 +843,7 @@ function printTable(result) {
   }
 }
 
-module.exports = { PARTS, SANCTIONED_UPWARD, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY, HOST_TOOL_LAYER, HOST_API_CEILING, CORE_SINGLE_CONSUMER_CEILING, pluginManifests, pluginRequires, partOf, isSeam, analyze, structureProblems, cruise, astroModules, unreadModules };
+module.exports = { unresolvedProblem, PARTS, SANCTIONED_UPWARD, SANCTIONED_PLUGIN_REACH, SANCTIONED_PLUGIN_ENTRY, HOST_TOOL_LAYER, HOST_API_CEILING, CORE_SINGLE_CONSUMER_CEILING, pluginManifests, pluginRequires, partOf, isSeam, analyze, structureProblems, cruise, astroModules, unreadModules };
 
 if (require.main === module) {
   const args = new Set(process.argv.slice(2));

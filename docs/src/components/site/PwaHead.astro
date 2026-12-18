@@ -23,6 +23,15 @@
 // by a preview session would otherwise keep serving stale-while-revalidate
 // assets under the dev server. See engineering/gotchas.md.
 const prod = import.meta.env.PROD;
+// No service worker inside the Lattice Studio desktop app (the `__TAURI_INTERNALS__` check below): it
+// bundles every asset, and its tauri:// origin is not one a service worker can register on. The note
+// lives here, not in the inline script, because every byte of that script ships in every page's HTML
+// (the Studio's htmlRaw sits at its route-budget ceiling).
+// The script also captures Chromium's install prompt EARLY (it can fire before any island
+// hydrates) and parks it for the Studio's "Install app" entry (WorkspaceSheet → General).
+// preventDefault also suppresses the browser's own mini-infobar — we present install
+// ourselves, where the app is. See engineering/decisions/2026-07-03-pwa-studio-identity.md.
+// Once installed, `appinstalled` clears the parked prompt so the UI flips to "installed".
 ---
 
 <link rel="manifest" href="/site.webmanifest" />
@@ -32,22 +41,16 @@ const prod = import.meta.env.PROD;
 {
 	prod ? (
 		<script is:inline>
-			if ('serviceWorker' in navigator) {
+			if ('serviceWorker' in navigator && !window.__TAURI_INTERNALS__) {
 				addEventListener('load', function () {
 					navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
 				});
 			}
-			// Capture Chromium's install prompt EARLY (it can fire before any
-			// island hydrates) and park it for the Studio's "Install app" entry
-			// (WorkspaceSheet → General). preventDefault also suppresses the
-			// browser's own mini-infobar — we present install ourselves, where
-			// the app is. See engineering/decisions/2026-07-03-pwa-studio-identity.md.
 			addEventListener('beforeinstallprompt', function (e) {
 				e.preventDefault();
 				window.__latticeInstallPrompt = e;
 				window.dispatchEvent(new CustomEvent('lattice:can-install'));
 			});
-			// Once installed, clear the parked prompt so UI flips to "installed".
 			addEventListener('appinstalled', function () {
 				window.__latticeInstallPrompt = null;
 				window.dispatchEvent(new CustomEvent('lattice:can-install'));

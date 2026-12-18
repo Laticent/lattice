@@ -1,7 +1,7 @@
 {
   "name": "@laticent/lente",
   "version": "0.1.0",
-  "description": "Deterministic, human-approved reader lenses — project one deck at several honest altitudes (full / brief / ask / story / evidence) without editing the source. Framework-free, zero-dependency, no DOM.",
+  "description": "The deck's state machine: one Doc per open document, with stable unit ids, and deterministic, human-approved reader lenses that project it at several honest altitudes without editing the source. Framework-free, zero-dependency, no DOM.",
   "license": "AGPL-3.0-only",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {

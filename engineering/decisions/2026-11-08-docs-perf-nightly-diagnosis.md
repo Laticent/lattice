@@ -38,7 +38,8 @@ nights with no code change at all.
 `docs/scripts/perf-regression.mjs` checks the score's `floor: 0.5` before the noise band. Mobile /studio/ sits near 0.40
 and /playground/ near 0.45–0.50, so on those pages any drop, even 0.01, files a regression. Those two pages account for
 both red score rows on 11-07. `followups.d/3034-p5-perf-floor-trips-on-noise.md` already records this, and it is waiting
-on the owner because it changes what the alarm means.
+on the owner because it changes what the alarm means. (Closed 2026-12-11: the week of 11-09 to 11-15 filed no drop
+inside the noise band.)
 
 Three gate changes follow from this. None of them raises a budget:
 

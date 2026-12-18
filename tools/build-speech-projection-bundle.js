@@ -99,7 +99,7 @@ async function main() {
   if (check) {
     const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
     if (current !== out) {
-      console.error('[build-speech-projection-bundle] STALE — run `npm run speech-projection:build` and commit lib/export/speech-projection-bundle.generated.mjs');
+      console.error('[build-speech-projection-bundle] STALE — run `npm run speech-projection:build` (lib/export/speech-projection-bundle.generated.mjs is built, not committed)');
       process.exit(1);
     }
     if (!silent) console.log('[build-speech-projection-bundle] up to date.');

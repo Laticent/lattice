@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, test, waitForStudioPaint } from './studio-fixture';
 
 // A MESSAGE SENT BEFORE A MODEL IS CONNECTED IS ANSWERED ONCE ONE IS (the answer-after-connect mark in docs/src/components/studio/studio-store.ts).
 // Seen by the owner on an iPhone (PR #3317): "hi" with no model connected sent them to connect one; OpenRouter's
@@ -43,7 +43,7 @@ for (const [w, h] of [
 		// Wait for the turn to END, on its own visible signal: the chat's notice naming what to connect. (Waiting for "a
 		// dialog that mentions a model" matched the phone's chat sheet itself, so the test stored the key and reloaded
 		// before the turn had finished, and the waiting message was never marked: a race in the test, not the Studio.)
-		await expect(page.getByText(/Connect a model in Workspace|Choose a chat model in Workspace/).first()).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByText(/Connect a model in Settings|Choose a chat model in Settings/).first()).toBeVisible({ timeout: 30_000 });
 		expect(calls()).toBe(0);
 		// The waiting message says it waits, so it does not look stuck (the owner asked again when it did).
 		await expect(page.getByText(/Waiting for a model/)).toBeVisible();
@@ -54,6 +54,10 @@ for (const [w, h] of [
 			localStorage.setItem('lattice-db-dedup', 'off');
 		});
 		await page.reload();
+		// Wait for the Studio to boot again before touching it, as `gotoStudio` does. `reload` returns at the load event,
+		// seconds before the island hydrates; under load the Chat click landed mid-boot, never completed, and timed out
+		// at 15 s with the chat still "Loading Chat…" (webkit-phone, 1 in 40 at 5 workers; F3 in the flaky-tests note).
+		await waitForStudioPaint(page);
 		await openChatAtWidth(page, w);
 		// The waiting "hi" is answered without being asked again, and the thread holds it once.
 		await expect(page.getByText(REPLY)).toBeVisible({ timeout: 30_000 });

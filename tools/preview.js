@@ -25,6 +25,7 @@
  *   npm run preview -- --full            override → L3 (rebuild all)
  *   npm run preview -- --json            machine-readable output
  *   npm run preview:watch -- <deck>      chokidar watch (desktop)
+ *   npm run preview -- <deck> --grid     draw the A1–H8 callout grid over every picture
  *
  * Output JSON shape (when --json):
  *   {
@@ -249,6 +250,9 @@ function detectScope(changes, override) {
   };
 }
 
+/** `--grid`: every build passes `--grid` to the CLI (the author grid `@callout{for=…}` names). */
+let GRID = false;
+
 function buildDeck(deck) {
   const src = path.join(ROOT, 'examples', `${deck}.md`);
   const out = path.join(ROOT, 'examples', `${deck}.pdf`);
@@ -258,7 +262,7 @@ function buildDeck(deck) {
   const t0 = Date.now();
   const r = spawnSync(
     process.execPath,
-    [EMULATOR, src, out, '-q', '--size', 'deck'],
+    [EMULATOR, src, out, '-q', '--size', 'deck', ...(GRID ? ['--grid'] : [])],
     { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } }
   );
   const took = Date.now() - t0;
@@ -537,6 +541,7 @@ function watchMode(deck) {
 }
 
 async function main(argv) {
+  GRID = argv.includes('--grid');
   const json = argv.includes('--json');
   const full = argv.includes('--full');
   const watch = argv.includes('--watch');

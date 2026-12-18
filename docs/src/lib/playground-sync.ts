@@ -43,13 +43,13 @@
 // rules above run under a fake in a unit test (playground-sync.test.ts).
 
 import { deckFrame, deckTitleEnd } from './deck-outline/deck-frame';
-import { centeredAt, createScrollMap, maxScroll, type ScrollMap, sectionAt, type ViewLayout } from './fuoco/align';
+import { centeredAt, createScrollMap, maxScroll, type PanelLayout, type ScrollMap, sectionAt } from './fuoco/align';
 import type { FocusHub } from './fuoco/hub';
 import { partCount, partOfFlat } from './fuoco/outline';
 import { flatOfPage, pageOfFlat, type RenderedIndex } from './rendered-index';
 
 /** A view's measurements and where it is scrolled. */
-export type ScrolledLayout = ViewLayout & { scroll: number };
+export type ScrolledLayout = PanelLayout & { scroll: number };
 
 /** What the sync asks of the editor. A subset of `EditorAdapter` (components/playground/EditorHost.tsx). */
 export interface SyncEditor {

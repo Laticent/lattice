@@ -3,7 +3,9 @@
  * The Laticent design kit — Lattice's design language as Claude Code skills.
  * engineering/decisions/2026-12-02-design-kit.md is the design model.
  *
- * Sources: `design/kit/src/<name>.md`. Each is a short, rule-dense skill with `name` and
+ * Sources: `design/kit/src/<name>.md`, plus an optional `design/kit/src/<name>/` folder of files the
+ * skill bundles (review-screen's `scripts/`), copied verbatim beside the skill in dist/design-kit/.
+ * Each skill is short and rule-dense, with `name` and
  * `description` front matter, plus directives this tool resolves from the canonical docs and code,
  * so the numbers in a skill cannot drift from the engine:
  *
@@ -17,6 +19,7 @@
  *                                           the medium-neutral plane it implements (design-space)
  *   <!-- kit:web-radius -->                 the --radius-* scale in rem, from lib/base/base.tokens.css
  *   <!-- kit:counterexamples --a --b -->    tokens the skill names as WRONG names; prints nothing
+ *   <!-- kit:flags --a --b -->              command-line flags the skill names, not tokens; prints nothing
  *
  * Outputs:
  *
@@ -221,7 +224,7 @@ export function resolveDirectives(body, name) {
     if (kind === 'web-space') return webSpaceTable();
     if (kind === 'web-z') return webZTable();
     if (kind === 'web-radius') return webRadiusTable();
-    if (kind === 'counterexamples') return '';
+    if (kind === 'counterexamples' || kind === 'flags') return '';
     if (kind === 'include') {
       const [file, heading] = String(arg).split('#');
       if (!file || !heading) throw new Error(`${name}: kit:include needs <path>#<heading>`);
@@ -239,7 +242,9 @@ function validate(name, meta, body, tokens, counter) {
   else if (meta.description.length > DESCRIPTION_MAX) problems.push(`description is ${meta.description.length} chars (max ${DESCRIPTION_MAX})`);
   if (!GROUPS[name.split('-')[0]]) problems.push(`name must start with ${Object.keys(GROUPS).join('- or ')}-`);
   for (const m of body.matchAll(/`([a-z][\w./-]*\.(?:md|js|mjs|css|json))`/g)) {
-    if (m[1].includes('/') && !fs.existsSync(path.join(ROOT, m[1]))) problems.push(`cites missing file ${m[1]}`);
+    // A path is the repo's, or one of the files the skill bundles (`scripts/capture.mjs`).
+    const cited = [path.join(ROOT, m[1]), path.join(SRC_DIR, name, m[1])];
+    if (m[1].includes('/') && !cited.some((p) => fs.existsSync(p))) problems.push(`cites missing file ${m[1]}`);
   }
   for (const m of body.matchAll(/`(--[a-z0-9-]+)`/g)) {
     const t = m[1];
@@ -335,7 +340,7 @@ export function assembleKit() {
     .map((f) => {
       const name = f.slice(0, -3);
       const { meta, body } = parseFrontMatter(lf(fs.readFileSync(path.join(SRC_DIR, f), 'utf8')));
-      const counter = new Set([...body.matchAll(/<!--\s*kit:counterexamples\s+([^>]*?)\s*-->/g)].flatMap((m) => m[1].split(/\s+/)));
+      const counter = new Set([...body.matchAll(/<!--\s*kit:(?:counterexamples|flags)\s+([^>]*?)\s*-->/g)].flatMap((m) => m[1].split(/\s+/)));
       const assembled = resolveDirectives(body, name).replace(/\n{3,}/g, '\n\n');
       validate(name, meta, assembled, tokens, counter);
       return { name, group: GROUPS[name.split('-')[0]], description: meta.description, text: skillFile(meta, assembled, `design/kit/src/${f}`) };
@@ -430,6 +435,17 @@ function pluginManifests() {
   return { manifest, marketplace };
 }
 
+/** The files a skill bundles: every file under design/kit/src/<name>/, as paths relative to it. */
+export function bundledFiles(name) {
+  const dir = path.join(SRC_DIR, name);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.startsWith('.') && !e.name.endsWith('.pyc'))
+    .map((e) => path.relative(dir, path.join(e.parentPath ?? e.path, e.name)).split(path.sep).join('/'))
+    .sort();
+}
+
 function writeFile(abs, body) {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, body);
@@ -468,7 +484,15 @@ function main(argv) {
 
   const { manifest, marketplace } = pluginManifests();
   fs.rmSync(DIST, { recursive: true, force: true });
-  for (const s of kit.skills) writeFile(path.join(DIST, 'skills', s.name, 'SKILL.md'), s.text);
+  for (const s of kit.skills) {
+    writeFile(path.join(DIST, 'skills', s.name, 'SKILL.md'), s.text);
+    for (const rel of bundledFiles(s.name)) {
+      const to = path.join(DIST, 'skills', s.name, rel);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(path.join(SRC_DIR, s.name, rel), to);
+      fs.chmodSync(to, fs.statSync(path.join(SRC_DIR, s.name, rel)).mode);
+    }
+  }
   writeFile(path.join(DIST, '.claude-plugin', 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   writeFile(path.join(DIST, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`);
   writeFile(path.join(DIST, 'tokens.css'), kit.starter);

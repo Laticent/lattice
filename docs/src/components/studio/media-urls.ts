@@ -13,7 +13,7 @@
 
 import { samplesBaseFor } from '@/lib/samples-base';
 import type { AssetChoice } from './editor-complete';
-import { hydrate, listMediaRows, type MediaRecord, type MediaRow, namesOf, readable, visibleMedia } from './media-store';
+import { hydrate, listMediaRows, type MediaRecord, type MediaRow, namesOf, onMediaSynced, readable, visibleMedia } from './media-store';
 
 const urlById = new Map<string, string>();
 // The visible assets' bytes by name, kept beside the URLs so an export can read them as `data:` URIs.
@@ -40,6 +40,13 @@ let activeDeckId: string | null = null;
 let rev = 0;
 let loaded: Promise<void> | null = null;
 const listeners = new Set<() => void>();
+
+// Photos another device sent (Drive sync, media-sync.ts): read the rows again, and re-render even when no name changed,
+// because a photo's bytes may have arrived for a name the map already had without a picture.
+onMediaSynced(() => {
+	metaSig = '';
+	void refreshAssetUrls();
+});
 
 const signature = (m: Record<string, string>) => Object.keys(m).sort().map((k) => `${k}=${m[k]}`).join('|');
 
@@ -127,6 +134,8 @@ async function loadBytes(names: Iterable<string>): Promise<void> {
 		if (!job) {
 			const id = row.id;
 			job = hydrate(row)
+				// A deck that uses a big photo another device sent fetches it from Drive (§6.3; media-remote.ts).
+				.then((rec) => (rec.blob.size === 0 ? import('./media-remote').then((r) => r.withBytes(rec)) : rec))
 				.then((rec) => {
 					// Kept only for a record still on the visible shelf. One deleted, or moved out of view by a deck switch or a
 					// scope flip, while it loaded is not kept at all: keeping its bytes without a URL left it drawn as the

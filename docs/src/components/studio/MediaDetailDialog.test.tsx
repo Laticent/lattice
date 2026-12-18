@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generatedName, MediaDetailDialog } from './MediaDetailDialog';
 import type { MediaRecord } from './media-store';
@@ -174,5 +175,69 @@ describe('a slow Suggest', () => {
 		await act(async () => s.resolve({ note: 'Connect your account.' }));
 		expect(screen.getByText('Connect your account.')).toBeTruthy();
 		expect(field('Description').value).toBe('');
+	});
+});
+
+// AN UNSAVED DRAFT SURVIVES WALKING AWAY (design/editorial.md §Studio buttons that commit; library-drafts.ts). Escape, a tap
+// outside and the close button keep what was typed; Cancel throws it away; Save clears it. Nothing asks "Discard changes?".
+describe('the unsaved draft', () => {
+	function Stateful({ m, onSave = async () => null }: { m: MediaRecord; onSave?: (c: object) => Promise<string | null> }) {
+		const [open, setOpen] = React.useState(true);
+		return (
+			<>
+				<button type="button" onClick={() => setOpen(true)}>reopen</button>
+				<MediaDetailDialog m={m} open={open} onOpenChange={setOpen} usedIn={0} aliasUse={{}} onSave={onSave} onRemoveAlias={async () => null} onUseNewName={async () => null} onSuggest={async () => ({ note: 'n' })} />
+			</>
+		);
+	}
+	const reopen = () => fireEvent.click(screen.getByText('reopen'));
+	const pressEscape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+	afterEach(() => localStorage.clear());
+
+	it('Escape keeps the typed credit, and reopening shows it with the draft note', async () => {
+		render(<Stateful m={rec('a')} />);
+		fireEvent.change(field('Credit'), { target: { value: 'Ann' } });
+		pressEscape();
+		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
+		expect(screen.queryByText(/Discard changes/)).toBeNull();
+		reopen();
+		await waitFor(() => expect(field('Credit').value).toBe('Ann'));
+		expect(screen.getByText(/Unsaved draft from/)).toBeTruthy();
+	});
+
+	it('Discard puts the record back and clears the note', async () => {
+		render(<Stateful m={rec('a')} />);
+		fireEvent.change(field('Credit'), { target: { value: 'Ann' } });
+		pressEscape();
+		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
+		reopen();
+		await waitFor(() => expect(field('Credit').value).toBe('Ann'));
+		fireEvent.click(screen.getByText('Discard'));
+		expect(field('Credit').value).toBe('');
+		expect(screen.queryByText(/Unsaved draft from/)).toBeNull();
+	});
+
+	it('Cancel throws the typing away: no draft on reopen', async () => {
+		render(<Stateful m={rec('a')} />);
+		fireEvent.change(field('Credit'), { target: { value: 'Ann' } });
+		fireEvent.click(screen.getByText('Cancel'));
+		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
+		reopen();
+		await waitFor(() => expect(field('Credit').value).toBe(''));
+		expect(screen.queryByText(/Unsaved draft from/)).toBeNull();
+	});
+
+	it('Save clears the draft', async () => {
+		render(<Stateful m={rec('a')} />);
+		fireEvent.change(field('Credit'), { target: { value: 'Ann' } });
+		pressEscape();
+		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
+		reopen();
+		await waitFor(() => expect(field('Credit').value).toBe('Ann'));
+		await act(async () => {
+			fireEvent.click(screen.getByText('Save'));
+		});
+		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
+		expect(localStorage.getItem('lattice-library-drafts')).toBeNull();
 	});
 });

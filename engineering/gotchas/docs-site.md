@@ -61,6 +61,38 @@ inheritance. `docs/src/playground/frame-agents.test.ts` fails `buildSrcdoc` or t
 writes an inline script; `e2e/site-csp.spec.ts` reads refusals from every frame and from the
 console, which is what covers the single-slide builder.
 
+## The Studio's on-device chat or voice stops loading after a runtime bump (CSP package paths)
+
+**Symptom.** After a change to `WEBLLM_URL`, `TRANSFORMERS_URL` or `KOKORO_URL`, the Studio's local model or
+on-device voice never finishes loading on the built site; the console shows `Refused to load the script
+'https://cdn.jsdelivr.net/npm/…'` or a refused `connect-src`. `csp.test.mjs` fails first if the URL in the code and
+the table disagree.
+
+**Cause.** A runtime bump re-measures the CSP paths. The Studio's policy admits the on-device runtimes by PINNED
+package path, never by jsDelivr's host (which serves any package): `docs/scripts/csp.mjs` `IMPORTED_RUNTIMES`, keyed by
+the exact import URL. Each pinned bundle imports its dependencies at versions of its own (onnxruntime-web, phonemizer,
+an older transformers.js under kokoro-js), so a new version brings new paths the policy does not name.
+
+**Fix.** Load the new version the way the Studio does with every request logged, workers included, and write the
+script and fetch paths it reached into `IMPORTED_RUNTIMES` (the harness and the 2026-12-11 measurement:
+`engineering/decisions/2026-12-11-studio-csp.md` §4). Update the sanctioned URL in
+`test/unit/docs/no-cdn-runtime.test.js` and the kokoro stubs in the e2e specs (`fake-kokoro.ts`).
+
+## An export quietly loses its live text or fonts on a page with the strict CSP
+
+**Symptom.** Under the policy a Studio export still says "ready", but the PDF draws its words as pictures, the editable
+PowerPoint is one picture per slide with no embedded font, or the Webpage file is ~3 MB instead of ~0.4 MB.
+
+**Cause.** Each fallback is a catch that was written for a bad input and now swallows a refusal: a font the subsetter
+cannot decode goes to the picture (`compose.mjs`), a capture `fetch` that fails exports the slide as a picture, a prune
+frame that cannot open ships the whole player. The policy refuses string evaluation on the page (the WOFF2 decoders),
+`fetch` outside `connect-src`, and inline script in a `srcdoc` frame.
+
+**Fix.** Subsetting runs in the font-subset worker (`studio/export/font-subset-pool.js`), never on the page; the prune
+frame opens through the player frame shell (`lib/export/player-frame-shell.mjs`); `connect-src` admits `data:` and
+`blob:`. `e2e/site-csp.spec.ts` reads the exported FILES (an embedded font program in the PDF, `ppt/fonts/` in the
+PowerPoint, the Webpage's size), because none of these fails with a refusal the page can see.
+
 ## Firefox only: a preview falls back to the default serif on the SECOND page a visitor opens
 
 **Symptom.** In Firefox, a slide preview on a docs page with the strict CSP renders in the default
@@ -80,6 +112,12 @@ worker blocked, 0 with the origin named).
 `--self-origin=` for a local build, which `build:e2e` passes). Any cell that checks a preview under the policy should also run with
 `test.use({ serviceWorkers: 'allow' })`, after one navigation: `site-csp.spec.ts` "under the service
 worker" is the guard, and it is red without the named origins.
+
+**The same refusal from a build made for another origin.** `npm run build` names
+`https://lattice.style` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
+Gecko cell meets this refusal for real, and it used to show only as a 30 s timeout on the font gate.
+It now fails at once: "dist/'s policy names https://lattice.style, not http://localhost:4321 … build
+it with `npm run build:e2e`" (2026-12-14). Run the e2e on `build:e2e`, as CI does.
 
 ## `build:check` fails: "embeds a `<style>` element but does not call `sanitizeStyleText`" (HARD RULE #22)
 
@@ -639,3 +677,43 @@ owe nothing here. See
 - **Found:** 2026-12-07, while counting Mermaid passes. Not an Astro bump: the guard is in every 7.x we
   have installed (7.4.7 before #3787, 7.4.14 after). The clone's history is too shallow to show when the
   draw frame first met it.
+
+## A docs test throws "Vitest cannot read the bytes of a jsdom Blob" on `URL.createObjectURL`
+
+- **Symptom:** under vitest 5, every docs test that makes an object URL from a `Blob` (a photo tile, a
+  poster, a backup download) fails with `TypeError: Vitest cannot read the bytes of a jsdom Blob`, or
+  times out waiting for a URL that never arrives (#4092: 23 tests in five Studio files).
+- **Cause:** vitest 5 swaps the global `URL` for one whose `createObjectURL` copies a jsdom `Blob` into a
+  Node `Blob`. To read the bytes it requires `jsdom/lib/generated/idl/utils.js` by bare id (jsdom ≥ 28.1)
+  before `jsdom/lib/jsdom/living/generated/utils.js`. The docs run jsdom 25, so the first id is missing
+  from `docs/node_modules`; Node climbs to the repository root's jsdom 29 and returns ITS
+  `implForWrapper`, which knows nothing of the docs copy's blobs.
+- **Fix:** `docs/patches/vitest+5.1.2.patch` resolves both ids from the jsdom copy vitest loaded. Its row
+  in `docs/patches/README.md` says when to drop it.
+- **To check by hand:** `cd docs && node -p "require('module').createRequire(require.resolve('vitest/package.json')).resolve('jsdom/lib/generated/idl/utils.js')"`
+  prints a path under the ROOT `node_modules`: the trap is still there, and only the patch keeps it shut.
+- **Found:** 2026-12-13, upgrading the docs to vitest 5.1.2.
+
+## docs-test passes every file, then fails on "EnvironmentTeardownError: Cannot load … after the environment was torn down"
+
+- **Symptom:** every docs test file passes, then the run fails on one unhandled rejection: `Cannot load
+  '<module>' imported from <importer> after the environment was torn down`, blamed on the file that was running
+  (run 49179197683: `assess-kernel.js` from `coach-core.ts`, blamed on
+  `studio.catalog-after-first-slide.test.tsx`, which ejected #4153 from the merge queue).
+- **Cause:** a lazy `import()` the test started but never waited for. At the end of a file, vitest's worker
+  (`execute` in `vitest/dist/chunks/init.*.js`) awaits the RPC calls pending at that moment (`rpcDone()`), then
+  rejects every call still pending. A module fetch sent in that gap is rejected, and vitest names it a teardown
+  error. The Studio starts many such imports once its first slide shows (`first-slide.ts`): the editors' warm-up,
+  the Coach assessment (400 ms), the Compose lint pass (1 s), the panel warm-ups. A test that opens the gate starts
+  them all. The gap is a few event-loop turns wide, so it fails rarely, and only on a loaded runner.
+- **Fix:** wait for the work you start, then drain the rest: a signal for what the test needs (the Coach stamps
+  `data-assessed-chars` on `[data-studio-root]`), then `unmount()` (it cancels the timers not yet fired), then
+  `await vi.dynamicImportSettled()`, which waits until no module is still loading. Never
+  `dangerouslyIgnoreUnhandledErrors` or an `onUnhandledError` filter.
+  Every file now does that last step itself: `docs/vitest.setup.ts` drains in an `afterAll`, so a
+  file can no longer end mid-import. A test still waits for its own signal.
+- **To check by hand:** product code's `console` output is not shown in these runs; log with
+  `process.getBuiltinModule('fs').appendFileSync(…)`. An arm that holds an import must use Node's
+  `timers.setTimeout`, because jsdom's timers stop at teardown. A fixed delay rarely hits the gap: show the leak
+  as "the test ended before the held import landed" instead.
+- **Found:** 2026-12-14, #4168; shared drain added the same day.

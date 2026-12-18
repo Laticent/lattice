@@ -126,9 +126,15 @@ export function setLensTagCarrier(next: LensTagCarrier | null): void {
 /** Parse the include/exclude tokens off a slide's lens tag (the installed carrier's). `id`/`+id`
  *  include; `-id` exclude. A tag shown inside a code fence (documentation) is ignored. */
 export function parseSlideTags(slideSrc: string): SlideTags {
+	return parseTagsWith(carrier, slideSrc);
+}
+
+/** `parseSlideTags` through a carrier the caller holds, not the installed one. A `Doc` reads tags this way, through
+ *  its adapter's carrier (./doc.ts), so two hosts in one process can keep different carriers. */
+export function parseTagsWith(using: LensTagCarrier, slideSrc: string): SlideTags {
 	const include = new Set<string>();
 	const exclude = new Set<string>();
-	const found = carrier.read(slideSrc);
+	const found = using.read(slideSrc);
 	if (found) {
 		for (const tok of found.split(/\s+/).filter(Boolean)) {
 			if (tok.startsWith('-')) exclude.add(tok.slice(1));

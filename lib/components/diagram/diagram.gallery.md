@@ -146,6 +146,7 @@ classDiagram
 
 ```mermaid
 erDiagram
+  direction LR
   TEAM ||--o{ SIGNAL : "emits"
   SIGNAL ||--|| SCORE : "scored as"
   SCORE ||--o{ DECISION : "resolves to"

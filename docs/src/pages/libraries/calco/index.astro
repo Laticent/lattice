@@ -334,6 +334,9 @@ const faces = previewFontFaceCss();
 			async function download(format: 'odp' | 'pptx') {
 				const btns = [$<HTMLButtonElement>('#odpBtn'), $<HTMLButtonElement>('#pptxBtn')];
 				btns.forEach((b) => { b.disabled = true; });
+				// The status region says it is mid-update until the file goes to downloadBlob, set before the first await so it
+				// holds from the click on. A screen reader waits for the final line; site-csp.spec.ts waits for it before it leaves.
+				statusEl.setAttribute('aria-busy', 'true');
 				try {
 					if (lifted) setLift(false);
 					await document.fonts.ready;
@@ -361,6 +364,7 @@ const faces = previewFontFaceCss();
 					statusEl.textContent = `Could not write the file: ${(e as Error)?.message || e}`;
 				} finally {
 					btns.forEach((b) => { b.disabled = false; });
+					statusEl.removeAttribute('aria-busy');
 				}
 			}
 			$('#odpBtn').addEventListener('click', () => download('odp'));

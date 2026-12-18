@@ -9,13 +9,16 @@
 # across a reload, and measures the localStorage allowance (chat-storage-probe.js), against the site in both simulators. PROBE=font-cache checks that the Studio's warmed fonts are read from Safari's
 # cache, against font-cache-server.mjs on two ports (font-cache-probe.js). PROBE=present-memory imports a deck of eighteen phone
 # photos into the Studio, opens Present and steps it, reading the WebKit footprint (present-memory.mjs). PROBE=codec-support decodes and round-trips the narration codec fixtures on a blank page (codec-probe.js).
+# PROBE=menu-open opens the ☰ menu the moment its trigger is live on a first visit, on the iPad, and keeps a timeline (menu-open-probe.js).
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-fill-stage opens the Stage from Present on an iPad, presses Fill Stage and taps the Stage if asked (present-fill-stage-probe.js).
 # PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
-# and captures the device screen (office-capture.mjs). Run from the repo root after `npm ci` and `npm run build` (the
+# and captures the device screen (office-capture.mjs). PROBE=narrated-export exports a 30-slide deck as a narrated Webpage
+# three times on the loaded runner, against a fake voice in the page, never OpenRouter (narrated-export-probe.js, PR 4085;
+# run through the warm harness, not a registered suite). Run from the repo root after `npm ci` and `npm run build` (the
 # platform-suites job does both).
 #
 # The simulator recipe is the one that is known to work on hosted runners (aletheia-works/formicarium#129):
@@ -158,6 +161,8 @@ families='iPad iPhone'
 # The focus-sync probe needs the Playground's two-pane layout (wider than 820 px): the iPad Pro 13-inch, in portrait,
 # is 1032 px wide, and a phone is never wide enough, so it runs on that iPad alone.
 [ "$PROBE" = focus-sync ] && families='iPad'
+# The menu-open probe (menu-open-probe.js) opens the tablet and desktop ☰, which the phone does not have: the iPad alone.
+[ "$PROBE" = menu-open ] && families='iPad'
 # The office probe stands in for the owner's iPhone (Preview, opened from Files): the iPhone alone, to fit the job.
 [ "$PROBE" = office ] && families='iPhone'
 # The Present memory probe stands in for the owner's iPhone, where Present on a deck of photos reloaded the tab (#3148).

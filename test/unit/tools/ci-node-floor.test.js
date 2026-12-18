@@ -2,7 +2,7 @@
  * CI runs the real-install test on the exact Node version `engines.node` promises.
  *
  * Why: every other CI leg pins `node-version: 22`, the newest 22.x, so a floor stated too low passes
- * CI unseen. Node 22.13 to 22.16 mishandle the package's ES entry (engineering/development.md §Node).
+ * CI unseen. Node 22.13 to 22.16 mishandle the package's ES entry (engineering/development/setup.md §Node).
  * The owner approved one step for this on 2026-11-30: shard 2 of `ci.yml`'s integration job switches
  * to the floor and re-runs test/integration/export/installed-package.test.js.
  *

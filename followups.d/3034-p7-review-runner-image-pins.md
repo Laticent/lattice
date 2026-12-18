@@ -4,7 +4,7 @@ priority: P7
 recorded: 2026-11-05
 area: infra
 severity: low
-swimlane: engineering/development.md § Platform suites
+swimlane: engineering/development/platform-suites.md § Platform suites
 deferred: blocked — a review is due each quarter, and GitHub's runner-image retirement notices set the deadline
 ---
 

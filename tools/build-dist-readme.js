@@ -81,10 +81,11 @@ const GROUPS = [
     purpose:
       'The contributor indexes — `capabilities.md` (every npm script, tool and framework), '
       + '`codemap.md` (what lives where: every folder, code part, plugin and workspace library), '
-      + '`decisions.md` (one row per decision note) and `gotchas.md` (one row per gotcha). Each is '
-      + 'generated and never committed, so two PRs that each add an item never touch the same file '
+      + '`decisions.md` (one row per decision note) and `gotchas.md` (one row per gotcha). `capabilities.md`, '
+      + '`decisions.md` and `gotchas.md` are one-screen roots that list pages in `capabilities/`, `decisions/` '
+      + 'and `gotchas/`, which hold the rows. Each is generated and never committed, so two PRs that each add an item never touch the same file '
       + '(engineering/decisions/2026-10-09-generated-indexes-uncommitted.md).',
-    consume: '`grep` them in a repo checkout. Not in the npm package: their links point into `engineering/`. Also published on the `dist-kits` branch.',
+    consume: '`grep -r` them in a repo checkout. Not in the npm package: their links point into `engineering/`. Also published on the `dist-kits` branch.',
   },
   {
     prefix: 'agent-kit/',

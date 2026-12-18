@@ -6,19 +6,16 @@ import { CHROME, expect, gotoStudio, livePreview, setEditorContent, test } from 
 
 // ── The Reading view loads nothing from the web the reader did not allow (HARD RULE #22) ─────
 //
-// Read · Article renders the deck in the Studio's OWN page, which has no content-security policy,
-// so `blockWebImages` and `blockWebCss` (lib/core/remote-ref.js) are the only wall there. Every
-// spelling in test/fixtures/web-ref-beacons.js once fetched past them; the integration tier
-// proves the functions' output in a bare page, and this spec proves the real surface, with a real
-// loopback server standing in for the tracker (a network log, not a claim about a string):
+// Read · Article renders the deck in the Studio's OWN page. `blockWebImages` and `blockWebCss` (lib/core/remote-ref.js)
+// rewrite every web reference to a placeholder there, and since #3581 slice C the page's strict policy refuses every
+// other site's picture as well (docs/scripts/csp.mjs). Every spelling in test/fixtures/web-ref-beacons.js once fetched
+// past the rewrite; the integration tier proves the functions' output in a bare page, and this spec proves the real
+// surface, with a real loopback server standing in for the tracker (a network log, not a claim about a string):
 //
 //   1. BLOCKED: the reader has allowed nothing, and the server sees no request.
-//   2. CONTROL: after "Load … from 127.0.0.1", the same Reading view DOES fetch, so the empty log
-//      above is a refusal, not a probe that cannot see.
-//
-// Not every spelling reaches this page: markdown-it escapes a tag CommonMark does not read as
-// HTML, and the sanitizer drops what it forbids. The control's log names the spellings that do,
-// so the run says what it proved rather than counting a payload that never arrived as a pass.
+//   2. CONTROL: "Import … from 127.0.0.1" DOES reach the server (the import fetches the control picture once, through
+//      the sealed picture frame), so the empty log above is a refusal, not a probe that cannot see. The log then names
+//      what else reached it from the Reading view: with the page's policy, nothing should.
 
 test.describe.configure({ timeout: 300_000 });
 
@@ -76,14 +73,17 @@ const readingViewRefusesTheWeb = async ({ page }: { page: import('@playwright/te
 		expect(blocked, `the Reading view fetched with nothing allowed: ${blocked.join(', ')}`).toEqual([]);
 
 		// 2. CONTROL. A fresh Studio: the article stays open across a posture change, and the
-		// notice that offers "Load" lives in the editor's view.
+		// notice that offers "Import" lives in the editor's view.
 		await gotoStudio(page);
 		await setEditorContent(page, deck);
 		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
-		await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
-		await expect(notice).toHaveAttribute('data-state', 'loaded');
+		await notice.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
+		// The import fetches every picture from the site once (that is the control); what the Reading view fetches
+		// after it is counted from here.
+		await expect(notice).toHaveAttribute('data-state', 'loaded', { timeout: 120_000 });
+		expect(hits.includes('control-image.png'), 'the control fetched nothing, so the blocked arm proves nothing').toBe(true);
+		const imported = hits.length;
 		await openArticle();
-		await expect.poll(() => hits.includes('control-image.png'), { message: 'the control fetched nothing, so the blocked arm proves nothing', timeout: 30_000 }).toBe(true);
 		// The rest of the article's fetches, for the report below: once every image in the article has settled
 		// (loaded or failed). Not `networkidle`, which waits for 500 ms of quiet, a guess about time.
 		await expect
@@ -92,7 +92,7 @@ const readingViewRefusesTheWeb = async ({ page }: { page: import('@playwright/te
 				timeout: 30_000,
 			})
 			.toBe(true);
-		const loaded = [...new Set(hits)].sort();
+		const loaded = [...new Set(hits.slice(imported))].sort();
 		const reached = payloads.map((p) => p.name).filter((n) => loaded.includes(n));
 		const absent = payloads.map((p) => p.name).filter((n) => !loaded.includes(n));
 		test.info().annotations.push({ type: 'reached the Reading view', description: `${reached.length}: ${reached.join(', ')}` });
@@ -135,7 +135,7 @@ const diagramLinkNavigatesOnClick = async ({ page }: { page: import('@playwright
 		const notice = page.locator('[data-slot="web-images"]');
 		// The link's address is a web reference, so the diagram is held back until it is allowed.
 		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 60_000 });
-		await notice.getByRole('button', { name: /^Load \d+ images? from/ }).click();
+		await notice.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
 		await expect(notice).toHaveAttribute('data-state', 'loaded');
 		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
 		await page.getByRole('button', { name: CHROME.readArticle }).click();

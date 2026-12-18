@@ -144,7 +144,7 @@ function close() {
 
 // Called (from a preview iframe's link guard) with the tapped poster anchor.
 // Returns true if we're handling it (a player mounted, or an async TikTok resolve
-// is in flight), false if the provider isn't embeddable (→ the guard opens a tab).
+// is in flight), false if the provider isn't embeddable or the host can't play one (→ the guard opens a tab).
 //
 // A CENTERED LIGHTBOX, not a tiny player pinned over the poster: on mobile the
 // poster's rect is small, so a pinned player gave the controls at a size too small
@@ -154,6 +154,7 @@ function play(poster) {
 	try {
 		// The guard in the frame already checks, but the frame is page code: ask again here, in the parent, before an embed is built.
 		if (!ownPoster(poster)) return false;
+		if (!playsEmbeddedVideo()) return false;
 		const href = poster?.getAttribute ? poster.getAttribute('href') : null;
 		const direct = embedSrc(href); // YouTube/Vimeo: id is in the URL (sync)
 		if (!direct && !isTikTok(href)) return false; // not embeddable → guard opens the tab
@@ -336,6 +337,22 @@ function play(poster) {
 	} catch (_e) {
 		return false;
 	}
+}
+
+/**
+ * Can this host play a provider's embedded player? Not in the Lattice Studio desktop app: it is
+ * served from `tauri://localhost`, so YouTube's player gets no web Referer and refuses to play
+ * (error 153), and Vimeo's player opens frames of its own that the app's navigation lock sends to
+ * the browser as stray tabs. There `play` declines, and the caller opens the video's page in a
+ * tab, which the app hands to the default browser. Measured in the Linux app, 2026-12-12.
+ *
+ * This reads the app's marker itself rather than importing `isDesktop` from `lib/host.js`: the
+ * import would put host.js in every route's eager bundle for one property read. A unit test holds
+ * the two to the same answer.
+ * @returns {boolean}
+ */
+export function playsEmbeddedVideo() {
+	return typeof window === 'undefined' || !window.__TAURI_INTERNALS__;
 }
 
 /** The poster anchor under `el` when it belongs to the video plugin's own figure (not a plugin's drawing), else null. */

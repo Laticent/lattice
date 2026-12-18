@@ -5,10 +5,10 @@ import { chunkLoadMessage, isChunkLoadError } from '@/lib/chunk-load';
 import { deckColorMode } from '@/lib/deck-theme';
 import { notify } from '@/lib/notify';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
-import { splitSlides } from '../../lib/deck-lint';
-import { mergeClassTokens, stripFrontMatter } from '../../lib/front-matter';
+import { buildDeckIndex } from '../../lib/deck-outline';
+import { mergeClassTokens } from '../../lib/front-matter';
 import { deckFilename } from './decks';
-import { dismissPendingSave, iosNeedsShareSheet, lastDownloadBytes } from './download';
+import { dismissPendingSave, lastDownloadBytes, saveReportsItself } from './download';
 import { ExportOptionsPanel } from './ExportOptionsPanel';
 import { buildCommentAnnotations, type ExportOptions } from './export-options';
 import { ImageSetOptionsPanel } from './ImageSetOptionsPanel';
@@ -16,7 +16,7 @@ import { LatticeOptionsPanel } from './LatticeOptionsPanel';
 import { SHEET_EXIT_MS } from './lazy-panel';
 import { MarpOptionsPanel } from './MarpOptionsPanel';
 import { PrintOptionsPanel } from './PrintOptionsPanel';
-import { type DeckPackages, embeddableLattice, type ImageSetOptions, shareCaptions, shareHtmlPlayer, shareImageSet, shareLattice, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
+import { type DeckPackages, embeddableLattice, type ImageSetOptions, shareCaptions, shareHandoutPdf, shareHtmlPlayer, shareImageSet, shareLattice, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
 import { SHARE_HEADER, SHARE_MENU, ShareRow, type ShareRowId } from './share-menu';
 import { loadSettings, type OverflowMarker } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
@@ -175,7 +175,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 					}
 				}
 				if (degraded) notify(`${label} ready — but ${degraded}.`, { duration: DEGRADED_TOAST_MS });
-				else if (!iosNeedsShareSheet()) notify(lastDownloadBytes() ? `${label} ready (${fileSize(lastDownloadBytes())}).` : `${label} ready.`);
+				else if (!saveReportsItself()) notify(lastDownloadBytes() ? `${label} ready (${fileSize(lastDownloadBytes())}).` : `${label} ready.`);
 			} catch (e) {
 				// Every share row funnels through here, and each one lazy-imports its exporter.
 				// A stale tab or a dropped connection failed BEFORE the export began, so echoing
@@ -188,7 +188,13 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				// covered it (bottom-center then; bottom-right covers the sheet's rows too, measured at 1024-1440): on a 390-wide phone the toast overlapped the Download button and a
 				// press on it missed for the toast's whole dwell; at 820 it cut the label to
 				// "ownload webpage" (PR 3559). Only this message moves; every other toast keeps its place.
-				else notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { position: 'top-center', tone: 'error' });
+				// The toast is gone in seconds and a trace cannot read it, so a failure also goes to the
+				// console, which a trace records: a Webpage export that failed in assembly was seen only as
+				// a download that never came, for 240 s (share-narration-rate-limit.spec.ts, 2026-12-12).
+				else {
+					console.error(`[share] ${label} export failed:`, e);
+					notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { position: 'top-center', tone: 'error' });
+				}
 			} finally {
 				setBusy(null);
 				setProgress(null);
@@ -199,10 +205,10 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 
 	const name = deckFilename(deckTitle).replace(/\.md$/, '');
 
-	// The deck's rendered slide count — the rail's basis (front matter stripped), so a
-	// comment's anchor can be bounded to a slide that still exists (the panel count then
-	// matches exactly what the export embeds).
-	const slideCount = React.useMemo(() => splitSlides(stripFrontMatter(source)).length, [source]);
+	// The deck's WRITTEN slides (Lente's `written` view: the Doc's units, hidden ones included), the space a comment is
+	// anchored in (slide-comments.ts, by written-slide number), so an anchor is bounded to a slide that still exists. Not
+	// the page count: a heading split or a hidden slide moves that, and a comment's number does not move with it.
+	const slideCount = React.useMemo(() => buildDeckIndex(source).units.length, [source]);
 
 	// PDF export from the options step: build the comment sticky-note payload from
 	// the chosen scope (only when the author opted in), then run the shared export.
@@ -214,6 +220,12 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 		// what is missing from it, because the progress line it was announced on is gone
 		// by then.
 		run('pdf', 'PDF', async (onStatus, onDegraded) => {
+			// A handout: each slide with its `@handout` words, as the Print drawer's Handout layout prints it.
+			if (opts.handoutNotes) {
+				const reason = await shareHandoutPdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss);
+				if (reason) onDegraded(reason);
+				return;
+			}
 			const embed = await embedPayload(opts);
 			const reason = await sharePdf(options, artifactSource, name, palette, mode, extraTheme, onStatus, extraCss, annotations, embed?.bytes, opts.steps);
 			const both = [reason, embed?.note].filter(Boolean).join('; ');
@@ -376,7 +388,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 					) : (
 						SHARE_MENU.map((section) => (
 								<PanelSection key={section.label} label={section.label}>
-									<p className="text-xs text-muted-foreground">{section.blurb}</p>
+									<p className="m-0 text-xs text-muted-foreground">{section.blurb}</p>
 									{section.rows.map((r) => (
 										<ShareRow key={r.id} demo={`share-${r.id}`} icon={r.icon} title={r.title} desc={r.desc} dev={r.dev} busy={act[r.id].busy} status={act[r.id].progress ? progress : undefined} onClick={act[r.id].onClick} />
 									))}

@@ -12,7 +12,7 @@
  * them as one script. Chrome's own `page.pdf()` is no longer the writer — only the place
  * the slides are laid out, and the comparison oracle behind `--chrome-pdf`.
  *
- * WHY dist/ AND NOT A COMMITTED STRING (unlike the speech-projection bundle): pdf-lib,
+ * WHY dist/ AND NOT A STRING UNDER lib/ (like the speech-projection bundle): pdf-lib,
  * fontkit and the WOFF2 decoder make this ~1.7 MB, too large to commit. dist/ ships in
  * the npm package and is rebuilt by `npm run build`; a missing bundle makes the CLI fall
  * back to `page.pdf()` and say so.
@@ -25,10 +25,14 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
 const ENTRY = path.join(ROOT, 'lib', 'core', 'pdf-compose', '.bundle-entry.tmp.mjs');
+// The CLI's page has no policy, so its glyph subsetter runs in the page, built from the HarfBuzz wasm lattice.js hands in
+// (`host.harfbuzzWasm`). compose.mjs takes the subsetter from its host, because the Studio's must run in a worker.
 const ENTRY_SRC = `
-import { composeDeckPdf, makeHtmlToImageCamera } from './compose.mjs';
+import { composeDeckPdf as compose, makeHtmlToImageCamera } from './compose.mjs';
+import { createFontSubsetter } from './font-subset.mjs';
 import { captureSlide, captureSlideCanvas, encodeCanvas } from '../slide-camera.mjs';
 import { toCanvas, toJpeg, getFontEmbedCSS } from 'html-to-image';
+const composeDeckPdf = (sections, host) => compose(sections, { subsetter: () => createFontSubsetter(host.harfbuzzWasm), ...host });
 globalThis.LatticePdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
 `;
 

@@ -35,6 +35,8 @@
  *  12. authoring-core bundle   tools/build-authoring-core.js  (docs site Mastro/Coach core)
  *   -  skill index           tools/skill-index.js (design/skills/index.json, README table, .claude/skills)
  *   -  design kit            tools/build-design-kit.mjs (design/kit/skills, design/kit/index.json, dist/design-kit)
+ *   -  command-center kit    tools/build-command-center-kit.mjs (validates engineering/kit, writes dist/command-center-kit)
+ *   -  owner merge gate      tools/build-merge-gate.mjs (inlines tools/cabina into .claude/hooks/owner-merge-gate.mjs)
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
  *  13a. code map              tools/build-codemap.js (dist/engineering/codemap.md)
  *  13b. third-party licenses  tools/build-third-party-licenses.js (dist/THIRD-PARTY-LICENSES.txt)
@@ -93,7 +95,7 @@ const STEPS = [
   // Segno, the grammar engine (2026-09-28-segno-unified-inline-notation.md). FIRST, and in the
   // FOREGROUND: since Segno phase 2 every inline-code directive in lib/core is read through
   // `@laticent/segno` — the stage catalog compiles the manifests' slot specs with it, and the
-  // runtime, the emulator, authoring-core and the committed guide-player bundle inline it
+  // runtime, the emulator, authoring-core and the guide-player bundle inline it
   // (chart-values.js reads every number through it). Its generated notation parser is
   // committed source, so it is a PR-owned step of its own that runs first; the dist step only
   // verifies it is fresh and writes nothing outside dist/.
@@ -109,6 +111,10 @@ const STEPS = [
   // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
   // loads lib/core.
   { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
+  // Lente, the deck's state machine (2026-12-11-lente-deck-state-machine.md): lib/core/lente-host.mjs imports
+  // `@laticent/lente`, and the deck outliner reaches it from every editor, so it builds in the FOREGROUND, before anything
+  // that loads lib/core.
+  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   // Mosaico, the box-packing library (2026-10-16-mosaico-layout-library.md). FOREGROUND and this
   // early because the collage transform requires `@laticent/mosaico` at load time, so any step
   // that loads the component transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
@@ -117,6 +123,11 @@ const STEPS = [
   // layout's shape (lib/core/image-dimensions.js, which the transformer registry loads) requires `@laticent/lastra`,
   // and the PDF writer, player-core and CLI bundles inline it through the export spine.
   { label: 'Lastra library dist (ESM + .d.ts)', script: 'build-lastra-lib.js', uncommitted: true },
+  // Cartiglio, callouts on pictures (2026-12-09-image-callouts.md §9). FOREGROUND and early for the same reason: the
+  // picture-callouts kernel requires `@laticent/cartiglio/address` and the runtime pass `@laticent/cartiglio`. The
+  // export page has no modules, so the placer is then bundled as an IIFE string from that dist.
+  { label: 'Cartiglio library dist (ESM + .d.ts)', script: 'build-cartiglio-lib.js', uncommitted: true },
+  { label: 'Cartiglio export-page bundle', script: 'build-cartiglio-bundle.js', uncommitted: true },
   // Fluido, the fit-policy core (2026-10-27-fluid-layout-library.md). FOREGROUND and early for the
   // same reason: the split kernels require `@laticent/fluido` at load time.
   { label: 'Fluido library dist (ESM + .d.ts)', script: 'build-fluido-lib.js', uncommitted: true },
@@ -183,6 +194,12 @@ const STEPS = [
   // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
   // dist/design-kit (published to dist-kits:design/). --check gates only the committed half.
   { label: 'design kit (design/kit/skills, dist/design-kit)', script: 'build-design-kit.mjs' },
+  // The command-center kit: engineering/kit (the agentic process as a project-agnostic plugin) →
+  // dist/command-center-kit. --check validates the source: no leaks of this repo, budgets, links.
+  { label: 'command-center kit (engineering/kit, dist/command-center-kit)', script: 'build-command-center-kit.mjs' },
+  // The owner merge gate: one committed file inlined from the Cabina approval core and its two adapters
+  // (tools/cabina/), because the hook runs it alone from origin/main. --check fails on a stale gate (cabina-core K2).
+  { label: 'owner merge gate (.claude/hooks/owner-merge-gate.mjs, from tools/cabina)', script: 'build-merge-gate.mjs' },
   { label: 'chart dispatch registry (lib/plugins/chart-family/kinds)', script: 'build-chart-registry.js' },
   // Also ahead of the bundles: lib/export/image-set.js and lib/authoring/scorecard.js
   // `require()` this catalog and both are inlined by esbuild, and three docs-site
@@ -205,20 +222,24 @@ const STEPS = [
   // it contains. One build could not converge when an anima source changed — and
   // nothing caught it, because dist/ is gitignored and `build:check
   // --exclude-uncommitted` skips the emulator by design.
-  { label: 'anima-player bundle (engine export)', script: 'build-anima-player.js' },
+  { label: 'anima-player bundle (engine export)', script: 'build-anima-player.js', uncommitted: true },
   // The chart reveal (Cenno + the shared chart model) for the exported player, injected only when a deck
   // carries a chart detail (engineering/decisions/2026-11-16-cenno-popover-library.md §7). Like the Anima
-  // bundle above, player-core imports the committed string, so it builds before anything that bundles it.
-  { label: 'chart-reveal player bundle (engine export)', script: 'build-chart-reveal-player.js' },
+  // bundle above, player-core imports the generated string, so it builds before anything that bundles it.
+  { label: 'chart-reveal player bundle (engine export)', script: 'build-chart-reveal-player.js', uncommitted: true },
+  // The shared control layer's player copy (lib/ui/README.md). COMMITTED, unlike the bundles around it: a short
+  // multi-line JSON module with no inlined dependencies, so it neither conflicts nor goes stale on a Dependabot
+  // bump. player-core imports it, so it builds before anything that bundles player-core.
+  { label: 'control layer (lib/ui, Studio + player)', script: 'build-controls.js' },
   // The Guide for narrated exports, ahead of the emulator for the anima bundle's reason: the
   // emulator's graph reaches lib/export/player-core.mjs, which imports this generated file. It
   // reads SOURCES, never the background library dists, so it has no join to wait on.
-  { label: 'guide-player bundle (engine export)', script: 'build-guide-player.js' },
+  { label: 'guide-player bundle (engine export)', script: 'build-guide-player.js', uncommitted: true },
   // Ahead of the emulator bundle for the same reason as the two above: the emulator
   // dynamic-imports lib/export/speech-projection-bundle.generated.mjs (the caption
   // projection it evaluates inside its own Chromium page), so esbuild inlines it at
   // bundle time and a stale file would be baked into dist/lattice.js.
-  { label: 'speech-projection bundle (engine export)', script: 'build-speech-projection-bundle.js' },
+  { label: 'speech-projection bundle (engine export)', script: 'build-speech-projection-bundle.js', uncommitted: true },
   // Trama, the graph-chart library (2026-09-27-trama-graph-chart-library.md). FOREGROUND and
   // ahead of the runtime and the emulator, which both bundle `@laticent/trama` from this
   // dist/: as a background step it would be joined only at player-core, far too late.
@@ -239,6 +260,9 @@ const STEPS = [
   { label: 'concepts catalog (dist/docs/concepts.json)', script: 'build-concepts.js', uncommitted: true },
   { label: 'landing tokens (docs site)', script: 'build-landing-tokens.js' },
   { label: 'spec pages (docs site)', script: 'build-spec-docs.js' },
+  // The requirements page, from engineering/requirements/requirements.yml (issue #4109). `--check`
+  // also validates every cited path, test name, gate script and baseline key, so it can't drift.
+  { label: 'requirements page (docs site)', script: 'build-requirements.js' },
   { label: 'playground bundle (docs site)', script: 'build-playground.js', uncommitted: true },
   { label: 'katex-provider bundle (docs site)', script: 'build-katex-provider.js', uncommitted: true },
   // Each plugin's data as its own on-demand script (lattice-plugin-<name>.js), split out of the
@@ -282,9 +306,6 @@ const STEPS = [
   // Cenno has no byte budget; its README carries a per-module size table instead, kept current here.
   { label: 'Cenno size table (README)', script: 'build-cenno-sizes.js' },
   { label: 'Filo library dist (ESM + .d.ts)', script: 'build-filo-lib.js', uncommitted: true },
-  // Lente has no root consumer today, but its package.json promises ./dist/index.mjs
-  // and it is a workspace member, so it must build like its siblings or publish breaks.
-  { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   { label: 'Suono library dist (ESM + .d.ts)', script: 'build-suono-lib.js', uncommitted: true },
   // Tavola is a browser library (the Studio's live collaboration); nothing at the root
   // requires it, but it publishes ./dist like its siblings, so it builds like them.
@@ -303,6 +324,9 @@ const STEPS = [
   // `@laticent/squadra/runtime` checks written to verified.generated.json. AFTER the Squadra dist and the
   // stage catalog: it loads both, and lint's vocabulary reads the generated pane and venue tables.
   { label: 'deck lint ruleset stamps (lib/authoring/rules/verified.generated.json)', script: 'build-squadra-stamps.js' },
+  // The deck facts lockfile (engineering/decisions/2026-12-12-lente-deck-facts.md §3.3): every fact name in
+  // lib/core/deck-facts.mjs locked with its tier and type; --check refuses a dropped or re-typed name that is not retired.
+  { label: 'deck facts lockfile (lib/core/deck-facts.lock.json)', script: 'build-deck-facts-lock.js' },
   // THE THREE INDEXES — `uncommitted` + `validates`. Each is generated from a folder of
   // one-file-per-item sources (tools/ headers + package.json scripts, the decision notes,
   // the gotcha topic files) into dist/engineering/, and none is committed: a committed index is a
@@ -372,7 +396,6 @@ const BACKGROUND_LABELS = new Set([
   'Battuta library dist (ESM + .d.ts)',
   'Cadenza library dist (ESM + .d.ts)',
   'Vetrina library dist (ESM + .d.ts)',
-  'Lente library dist (ESM + .d.ts)',
   'Suono library dist (ESM + .d.ts)',
 ]);
 
@@ -501,15 +524,24 @@ async function main(argv) {
   // depend on a COMMITTED step's output being freshly generated, because the
   // bootstrap skips those. Today that holds — build-player-core.js AND
   // build-cli.js both need build-anima-player.js's
-  // lib/export/anima-player-bundle.generated.mjs, and that file is committed, so a
-  // checkout always has it. If a dependency of an uncommitted step is ever moved out
-  // of git, bootstrap it here too.
+  // lib/export/anima-player-bundle.generated.mjs, and since 2026-12-14 that step is
+  // itself uncommitted (with the chart-reveal, guide and speech-projection bundles). The bootstrap
+  // builds it, in step order, ahead of both, whenever one of GUARD_INPUTS is missing, and the four
+  // bundles are listed there for exactly that. If a dependency of an uncommitted
+  // step is ever moved out of git, bootstrap it here too.
   // Segno's dist too: the guard loads lint-core, which reads every inline-code directive
   // through `@laticent/segno/read` and `@laticent/segno/values` (Segno phase 2), so without
   // them the guard dies on a require. Every entry lib/ requires is listed, not just the
   // barrel: a tree built before an entry existed has index.mjs and lacks the new one.
   const GUARD_INPUTS = [
     'dist/lattice.css',
+    // The four export player bundles (built, not committed since 2026-12-14). A pull or checkout that untracks
+    // them deletes them from a tree whose dist/ is already built, and the guard's mark-identity census lists two
+    // of them, so without these entries the guard fails before any step could rebuild them.
+    'lib/export/anima-player-bundle.generated.mjs',
+    'lib/export/chart-reveal-player-bundle.generated.mjs',
+    'lib/export/guide-player-bundle.generated.mjs',
+    'lib/export/speech-projection-bundle.generated.mjs',
     'docs/src/playground/player-core.generated.js',
     'docs/src/lib/segno/dist/index.mjs',
     'docs/src/lib/segno/dist/read.mjs',
@@ -519,6 +551,9 @@ async function main(argv) {
     'docs/src/lib/mosaico/dist/index.mjs',
     // …and the image layout's shape reads picture headers through `@laticent/lastra` (2026-11-13-image-library.md).
     'docs/src/lib/lastra/dist/index.mjs',
+    // …and picture callouts read addresses through `@laticent/cartiglio/address` (2026-12-09-image-callouts.md).
+    'docs/src/lib/cartiglio/dist/index.mjs',
+    'docs/src/lib/cartiglio/dist/address.mjs',
     // …and the split kernels require `@laticent/fluido` (2026-10-27-fluid-layout-library.md).
     'docs/src/lib/fluido/dist/index.mjs',
     // …and lint-core's fix path requires `@laticent/squadra/driver` (2026-10-26-squadra-lint-library.md).
@@ -561,7 +596,7 @@ async function main(argv) {
   // regenerates the copy the arm is complaining about. Blocked in both modes, a drifted
   // kit is unfixable: the guard aborts the build that would fix it, which is exactly what
   // happened the first time this arm was wired in. Every other arm is mode-blind — traced:
-  // check-ownership.js reads `process.argv` in exactly two places, `--json` and this arm's
+  // check-ownership.js reads `process.argv` in exactly three places, `--json`, checkHandoffs' default and this arm's
   // default — and
   // ignores the flag; the PREFLIGHT gates below stay plain, as their own comment says.
   if (!runStep(GUARD, check)) {

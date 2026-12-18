@@ -1,0 +1,2 @@
+studio: +2048
+The Settings sidebar ships its map (13 sections, their groups and search words) and the shared frame in the Studio's first chunk, so the loading frame draws the same list as the real sheet and nothing moves when it loads. CI measured +1908; declared at the 2048 the owner's plan approved (https://github.com/Laticent/lattice/pull/4082#issuecomment-7645620274). The sheet itself still loads only when opened.

@@ -41,6 +41,11 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
     rule: 'web-image',
     why: 'its "clickable task" slides show Mermaid `click` links to a web page; the renderer counts a diagram address as a web reference, so the warning that says so is the point (security spine S2)',
   },
+  {
+    file: 'examples/slide-titles.md',
+    rule: 'title-missing',
+    why: 'the demo deck for slide and pane titles (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4): its untitled big number, quote and pane show the warning, its guess and the Studio\'s title field with Done, so the warning is the point',
+  },
   // `empty-section` (two dividers in a row) became a warning on 2026-11-08
   // (engineering/decisions/2026-11-08-anchor-chrome.md). These decks stack dividers on purpose:
   {

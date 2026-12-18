@@ -2123,6 +2123,121 @@
      "--shadow": "0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35)"
     }
    }
+  },
+  "cartiglio": {
+   "roles": {
+    "primary": [
+     "#6e401f",
+     "#fbc3a0"
+    ],
+    "accent": [
+     "#3d6b4a",
+     "#9fd8ad"
+    ],
+    "ring": [
+     "#2a1608",
+     "#2a1608"
+    ],
+    "halo": [
+     "#f6f3ec",
+     "#121012"
+    ],
+    "wm": [
+     "#2a1d14",
+     "#f1e6dc"
+    ]
+   },
+   "mark": [
+    [
+     "pri",
+     [
+      [
+       "stroke",
+       "@primary"
+      ]
+     ]
+    ],
+    [
+     "warm",
+     [
+      [
+       "stroke",
+       "@accent"
+      ]
+     ]
+    ],
+    [
+     "hub",
+     [
+      [
+       "fill",
+       "@primary"
+      ]
+     ]
+    ],
+    [
+     "ring",
+     [
+      [
+       "stroke",
+       "@ring"
+      ]
+     ]
+    ],
+    [
+     "halo",
+     [
+      [
+       "fill",
+       "@halo"
+      ]
+     ]
+    ],
+    [
+     "wm",
+     [
+      [
+       "fill",
+       "@wm"
+      ]
+     ]
+    ]
+   ],
+   "page": {
+    "light": {
+     "--paper": "#f6f3ee",
+     "--stage": "#ede6dc",
+     "--ink": "@wm",
+     "--muted": "#6a5d52",
+     "--line": "#ddd3c6",
+     "--accent": "#6e401f",
+     "--glow": "#2f5a3b",
+     "--glow-bg": "#e6f1e8",
+     "--panel": "#fbf9f5",
+     "--tile": "#f2e3d6",
+     "--tile-ink": "#4a2a12",
+     "--mark-warm": "@accent",
+     "--ring": "@ring",
+     "--shadow": "0 1px 2px rgba(42,29,20,.06), 0 8px 24px rgba(42,29,20,.06)"
+    },
+    "dark": {
+     "--paper": "#141110",
+     "--stage": "#1c1816",
+     "--ink": "@wm",
+     "--muted": "#a8998c",
+     "--line": "#332a24",
+     "--accent": "@primary",
+     "--accent-ink": "#2a1608",
+     "--glow": "@accent",
+     "--glow-bg": "#16291c",
+     "--panel": "#191513",
+     "--tile": "#3a281c",
+     "--tile-ink": "#fbe3d2",
+     "--mark-warm": "@accent",
+     "--ring": "@ring",
+     "--shadow": "0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35)"
+    }
+   }
   }
  }
 }

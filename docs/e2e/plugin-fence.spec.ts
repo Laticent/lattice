@@ -181,7 +181,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await setEditorContent(page, `${LISTED}\n![control](${origin}/control.png)\n`);
 			const web = page.locator('[data-slot="web-images"]');
 			await expect(web).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
-			await web.getByRole('button', { name: /^Load \d+ images? from/ }).click();
+			await web.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
 			await expect.poll(() => hits.filter((h) => h === '/control.png').length, { timeout: 30_000 }).toBeGreaterThan(0);
 			expect(hits.filter((h) => h !== '/control.png'), 'only the control reached the server').toEqual([]);
 		} finally {

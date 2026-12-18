@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { caretSettled, editorFocusSettled, expect, gotoStudio, persistedSource, pressSettled, setEditorContent, studioRedo, studioUndo, test } from './studio-fixture';
+import { caretSettled, editorFocusSettled, expect, expectNotice, gotoStudio, persistedSource, pressNotice, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -254,6 +254,47 @@ test.describe('compose pill editor', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
 	});
 
+	// The editor is live, so Escape is its cancel (Pentimento §4, owner's Escape rule, 2026-12-14): every pick it made is
+	// taken back as one step, the note says "Changes discarded", and Undo brings the picks back.
+	test('@crosswidth Escape takes back every pick the editor made, and Undo brings them back @gecko @webkit-tablet @webkit-phone', async ({ page }) => {
+		await openDeckInCompose(page);
+		await chip(page, 'SHIPPED').click();
+		// A popover at desktop width, a sheet at phone width: Escape cancels in both.
+		const panel = page.locator('[data-slot="popover-content"], [data-slot="sheet-content"]').first();
+		await expect(panel).toBeVisible();
+		await panel.getByRole('radio', { name: 'Color 5' }).click();
+		await panel.getByRole('radio', { name: 'Size: Large' }).click();
+		const picked = DECK.replace('`{SHIPPED, c2}`', '`{SHIPPED, c5, lg}`');
+		await expect.poll(() => savedDeck(page)).toBe(picked);
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeHidden();
+		await expect.poll(() => savedDeck(page), 'Escape takes both picks back').toBe(DECK);
+		await expectNotice(page, 'Changes discarded.');
+		await pressNotice(page, 'Changes discarded.');
+		await expect.poll(() => savedDeck(page), 'Undo brings them back').toBe(picked);
+	});
+
+	// BACK ON A PHONE KEEPS, like a tap outside (the owner, 2026-12-15; design/editorial.md §Studio buttons that commit): the
+	// back gesture closes the sheet with its picks in the deck, and the Studio stays. `goBack()` drives the history move the
+	// iOS edge swipe maps onto; the swipe itself is an OS input Playwright cannot make.
+	test('@mobile @webkit-phone Back closes the editor sheet and keeps its picks', async ({ page }) => {
+		test.skip((page.viewportSize()?.width ?? 1440) >= 700, 'the back gesture is a phone surface');
+		await openDeckInCompose(page);
+		await chip(page, 'SHIPPED').click();
+		const panel = page.locator('[data-slot="sheet-content"]').first();
+		await expect(panel).toBeVisible();
+		// The sheet owns a history entry once its level registers (docs/src/lib/overlay-back.ts publishes the depth).
+		await expect.poll(() => page.locator('html').getAttribute('data-overlay-back')).toMatch(/^[1-9]/);
+		await panel.getByRole('radio', { name: 'Color 5' }).click();
+		const picked = DECK.replace('`{SHIPPED, c2}`', '`{SHIPPED, c5}`');
+		await expect.poll(() => savedDeck(page)).toBe(picked);
+		await page.goBack();
+		await expect(panel).toBeHidden();
+		expect(new URL(page.url()).pathname).toMatch(/\/studio\/?$/);
+		await expect.poll(() => savedDeck(page), 'Back keeps the pick').toBe(picked);
+		await expect(page.getByText('Changes discarded.')).toHaveCount(0);
+	});
+
 	test('copying a pill to another slide pastes the exact span, drawn', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await openDeckInCompose(page);
@@ -294,7 +335,7 @@ test.describe('compose pill editor', () => {
 		const before = await fills();
 		expect(before.compose).toBe(before.preview);
 		// The real toggle, not an attribute: the pill's tokens are `light-dark()`, which resolve from the page's color scheme.
-		await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+		await setMode(page, 'dark');
 		// The preview frame switches a moment after the page; Compose must catch up with it, not stay light.
 		await expect.poll(async () => (await fills()).preview, { timeout: 8000 }).not.toBe(before.preview);
 		await expect.poll(async () => {
@@ -313,6 +354,7 @@ test.describe('compose pill editor', () => {
 		await expect.poll(() => savedDeck(page)).toContain('`{SHIPPED, c2}` `{Status}`');
 		await editor(page).getByRole('button', { name: 'Done' }).click();
 		await page.reload();
+		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 		await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
 		await page.locator('.cs-host .ProseMirror').waitFor();
 		await expect(chip(page, 'Status')).toHaveCount(1);

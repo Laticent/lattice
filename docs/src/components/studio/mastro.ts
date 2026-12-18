@@ -2,7 +2,7 @@
 // + a ramp strategy via askMessages; deriveTheme fans it into the full ~80-token
 // contract (AA-repaired both modes); auditBoth confirms. The model never authors
 // the derived tokens — so the delivered palette is always AA-clean.
-import Fuse from 'fuse.js';
+import MiniSearch from 'minisearch';
 import * as React from 'react';
 import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
 import { requestSlideFix } from '@/components/studio/ai/mastro-fix.js';
@@ -957,10 +957,13 @@ type DedupCatalog = { name: string; bucket?: string; description?: string; purpo
 // (`name` recurs on slots; using it would skew the vector). §5.
 const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description || ''} ${c.purpose || ''} ${(Array.isArray(c.tags) ? c.tags : []).join(' ')}`.trim();
 
+/** Words too common to say anything about a layout (the dedup fallback drops them). */
+const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'that', 'this', 'its']);
+
 /**
  * Dedup ranking (§5), best signal first: (1) bge-small EMBEDDINGS — embed the
  * request + each component's docstring and cosine-rank (the real semantic signal);
- * (2) the SHIPPED fuse.js lexical path when the embedder is unavailable
+ * (2) the shipped MiniSearch lexical path when the embedder is unavailable
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
@@ -985,10 +988,18 @@ async function dedupComponents(prompt: string, catalog: DedupCatalog, model: Mas
 	} catch {
 		/* embedder unavailable — fall through to lexical */
 	}
-	// 2. The shipped fuse.js lexical path.
+	// 2. The shipped MiniSearch lexical path (2026-12-12-search-library-bakeoff.md). The request is prose, so
+	// any term may match (OR) and BM25 ranks; the score is relative to the best hit, 0–1, as Fuse's was.
 	try {
-		const fuse = new Fuse(catalog, { keys: ['name', 'description', 'tags'], threshold: 0.4, ignoreLocation: true });
-		const hits = fuse.search(prompt, { limit }).map((r) => toSimilar(r.item, 1 - (r.score ?? 0)));
+		const ms = new MiniSearch<{ id: number; name: string; description: string; tags: string }>({
+			fields: ['name', 'description', 'tags'],
+			// Words under 3 letters and a few fillers are dropped: "a" and "and" otherwise matched `q-and-a`.
+			searchOptions: { boost: { name: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: (t: string) => (t.length >= 3 && !FILLER.has(t.toLowerCase()) ? t.toLowerCase() : null) },
+		});
+		ms.addAll(catalog.map((c, id) => ({ id, name: c.name.replace(/-/g, ' '), description: c.description || '', tags: (Array.isArray(c.tags) ? c.tags : []).join(' ') })));
+		const found = ms.search(prompt).slice(0, limit);
+		const top = found[0]?.score || 1;
+		const hits = found.map((r) => toSimilar(catalog[r.id as number], r.score / top));
 		if (hits.length) return hits;
 	} catch {
 		/* fall through to the pure floor */
@@ -1173,7 +1184,7 @@ export async function generateComponent(
 		if (blk) return { status: 'blocked', note: blk };
 	}
 	// Dedup-first (§5/§8): unless the author turned it off, rank the request against
-	// the catalog (embeddings → fuse → lexical), surface near neighbors, and hand
+	// the catalog (embeddings → MiniSearch → lexical), surface near neighbors, and hand
 	// them to the model as reuse hints.
 	const similar = readDedupEnabled() ? await dedupComponents(prompt, catalog, model) : [];
 	// Ground in the user's reference doc (#640) — prepended to the user turn as
@@ -1884,7 +1895,7 @@ export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | u
 // breach the self-cap, so a single large request can't overshoot. Returns a note, or null.
 export async function cloudBudgetBlock(model: MastroModel, promptText: string, extraTokens = 0, maxOut = CHAT_OUTPUT_EST, extraUsd = 0, priceModelId?: string, route?: string): Promise<string | null> {
 	const s = mastroSpend();
-	if (s.status.blocked) return 'Budget cap reached — raise it in Workspace → Spend, or switch tier.';
+	if (s.status.blocked) return 'Budget cap reached — raise it in Settings › Spend and limits, or switch tier.';
 	if (s.mode === 'stop' && s.cap > 0) {
 		// The hard stop prices THIS call's ceiling — its job is to refuse a call that could
 		// overshoot, so it assumes the reply runs to the end. `maxOut` defaults to the shared
@@ -1904,11 +1915,11 @@ export async function cloudBudgetBlock(model: MastroModel, promptText: string, e
 		// cost and can cap the key on its server; a direct key has neither, so our estimate is the
 		// only limit, and a model we cannot price would be recorded as $0 and never trip the cap.
 		if (!price && (route ?? model.activeProvider?.() ?? 'openrouter') !== 'openrouter') {
-			return 'This model has no price we can look up, so your hard-stop cap cannot hold it. Pick a priced model in Workspace → AI, or set the cap to Warn.';
+			return 'This model has no price we can look up, so your hard-stop cap cannot hold it. Pick a priced model in Settings › Models, or set the cap to Warn.';
 		}
 		const est = estimateUsd(promptText, price, maxOut, extraTokens, extraUsd);
 		if (est != null && s.session + est > s.cap) {
-			return `Estimated ~$${est.toFixed(2)} — that would exceed your $${s.cap.toFixed(2)} cap. Raise it in Workspace → Spend, pick a cheaper model, or switch to On-device (free).`;
+			return `Estimated ~$${est.toFixed(2)} — that would exceed your $${s.cap.toFixed(2)} cap. Raise it in Settings › Spend and limits, pick a cheaper model, or switch to On-device (free).`;
 		}
 	}
 	return null;
@@ -2219,13 +2230,39 @@ export async function mastroAccount(): Promise<ORAccount | null> {
 	}
 }
 
-/** Start the OpenRouter one-click OAuth (PKCE) — navigates to the auth page. */
-export async function connectOpenRouter(): Promise<void> {
+/** The event a sign-in that finished WITHOUT a page load reports on (the desktop app's sign-in
+ *  window); its detail is the `AuthResume`. A web sign-in reports through the next page load
+ *  instead (`resumePendingAuth`), and StudioShell answers both the same way. */
+export const AUTH_RESULT_EVENT = 'lattice:openrouter-auth';
+
+/** Start the OpenRouter one-click OAuth (PKCE). On the web this navigates to the auth page and
+ *  resolves `false` (the page is leaving). In the desktop app the sign-in runs in its own window
+ *  (lib/sign-in.js); this resolves `true` once it has finished, with the result on
+ *  `AUTH_RESULT_EVENT`, or `true` at once when a sign-in window is already open. */
+export async function connectOpenRouter(): Promise<boolean> {
 	const m = await mastroModel();
 	if (!m) throw new Error('AI model unavailable in this environment.');
 	const callback = location.href.split('?')[0];
-	const url = await m.beginOpenRouterAuth(callback);
-	if (url) location.href = url;
+	// Loaded on the click, off the startup bundle. If the chunk cannot load (a stale tab after a deploy),
+	// sign in the web way, as before the desktop app existed: the app bundles every chunk, so only
+	// the web can land here.
+	const signIn = await import('@/lib/sign-in.js').then((mod) => mod.signIn, () => null);
+	if (!signIn) {
+		const url = await m.beginOpenRouterAuth(callback);
+		if (url) location.href = url;
+		return false;
+	}
+	const done = await signIn((cb) => m.beginOpenRouterAuth(cb), callback);
+	if (done.kind === 'navigated') return false;
+	// A sign-in window is already open; it answers when it closes. Report nothing, clear nothing.
+	if (done.kind === 'busy') return true;
+	let result: AuthResume = { status: 'none' };
+	if (done.kind === 'returned') result = await finishAuthReturn(new URL(done.url).searchParams, false);
+	// Closed before the callback: drop the PKCE verifier, so a later page load cannot mistake
+	// a stray ?code= for this sign-in.
+	else m.clearPendingOpenRouterAuth?.();
+	window.dispatchEvent(new CustomEvent(AUTH_RESULT_EVENT, { detail: result }));
+	return true;
 }
 
 /**
@@ -2260,6 +2297,15 @@ export function resumePendingAuth(): Promise<AuthResume> {
 
 async function resumeOnce(): Promise<AuthResume> {
 	const params = new URLSearchParams(location.search);
+	if (!params.get('code') && !params.get('error')) return { status: 'none' };
+	return finishAuthReturn(params, true);
+}
+
+/** Finish a sign-in from the parameters the service sent back. `inPage` is true for the web's
+ *  return (the code is in THIS page's URL, which is scrubbed and can be reloaded) and false for
+ *  the desktop sign-in window (the code never touched this page's URL, so a reload cannot
+ *  replay it and the only retry is a new sign-in). */
+async function finishAuthReturn(params: URLSearchParams, inPage: boolean): Promise<AuthResume> {
 	const code = params.get('code');
 	const error = params.get('error');
 	if (!code && !error) return { status: 'none' };
@@ -2281,10 +2327,13 @@ async function resumeOnce(): Promise<AuthResume> {
 		const refused = !!status || /returned no key/.test(errorText(e));
 		// OpenRouter never answered: the code is unspent and the adapter kept the verifier, so
 		// leave the code in the URL and let a reload finish the sign-in.
-		if (!refused) return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then reload.', retry: 'reload' };
+		if (!refused) {
+			if (!inPage) return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then try again.', retry: 'connect' };
+			return { status: 'failed', note: 'Could not reach OpenRouter to finish signing in — check the connection, then reload.', retry: 'reload' };
+		}
 		// OpenRouter refused: the code is single-use and the adapter already dropped the
 		// verifier, so scrub the code too, and a reload cannot replay a dead exchange.
-		history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
+		if (inPage) history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
 		return { status: 'failed', note: `OpenRouter did not connect${status ? ` (error ${status})` : ''} — the sign-in came back without a key.`, retry: 'connect' };
 	}
 	// Scrub ONLY the OAuth code, and carry `history.state` through.
@@ -2303,7 +2352,7 @@ async function resumeOnce(): Promise<AuthResume> {
 	// `location.href.split('?')[0]`, so the query is gone before the redirect and `?code=…` is
 	// all that ever comes back. Rebuilding from URLSearchParams costs nothing and stops the
 	// next parameter anyone adds from being collateral, but it fixes no observed bug today.
-	history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
+	if (inPage) history.replaceState(history.state, '', scrubOAuthCode(location.pathname, location.search, location.hash));
 	return { status: 'connected' };
 }
 

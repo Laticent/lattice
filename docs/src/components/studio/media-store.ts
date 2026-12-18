@@ -30,6 +30,25 @@ export type MediaKind = 'image' | 'video';
 /** `'library'` — every deck — or the id of the one deck that owns the asset. */
 export type MediaScope = string;
 export const LIBRARY_SCOPE: MediaScope = 'library';
+/** Photos arrived from another device through Drive sync (media-sync.ts): a window event in the tab that syncs, and a
+ *  BroadcastChannel of the same name for the others. The shelf and the deck's photo map read the rows again. */
+export const MEDIA_SYNCED_EVENT = 'lattice:media-synced';
+/** Call `fn` whenever photos arrive from another device, in this tab or another. Returns the way to stop. */
+export function onMediaSynced(fn: () => void): () => void {
+	if (typeof window === 'undefined') return () => {};
+	window.addEventListener(MEDIA_SYNCED_EVENT, fn);
+	let ch: BroadcastChannel | null = null;
+	try {
+		ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
+		ch.onmessage = fn;
+	} catch {
+		ch = null;
+	}
+	return () => {
+		window.removeEventListener(MEDIA_SYNCED_EVENT, fn);
+		ch?.close();
+	};
+}
 /** The most one photo may be, on import and on restore. The two must agree, or a photo the Library
  *  accepted would be one a backup could never bring back (workspace-media.ts). Shared with the CLI (lib/packages/limits.js). */
 export const MAX_MEDIA_FILE_BYTES: number = limits.MAX_MEDIA_FILE_BYTES;
@@ -54,6 +73,9 @@ export type MediaRecord = {
 	/** Video only: a small JPEG data URL of an early frame. A string, not a Blob, because it is a few KB and
 	 *  a string stores in every engine, including a Safari private window that refuses a Blob. */
 	poster?: string;
+	/** Image only, and only on a record another device sent (`media-sync.ts`): a small JPEG data URL of a photo too big to
+	 *  download until it is opened (§6.3, big media on open), so the shelf can show it while its bytes stay in Drive. */
+	thumb?: string;
 	/** A one-line description of what the picture shows, written by the chat the first time it
 	 *  looked at the photo (agent-assets.ts). Tied to this record's bytes: replacing a photo is
 	 *  delete-and-add, which makes a new record and so drops the caption. Optional and never
@@ -73,6 +95,10 @@ export type MediaRecord = {
 	/** The file carried a GPS location when it was added. Only the fact is kept; the location was removed from the
 	 *  stored bytes and is not stored anywhere. */
 	hadLocation?: true;
+	/** The web address the picture was imported from (web-image-import.ts): it came from ANOTHER SITE, through the
+	 *  sealed picture frame, re-encoded. Kept so the Library can say so and credit the site. Absent on a photo the
+	 *  person added from their own device. */
+	webSource?: string;
 	addedAt: number;
 	/** Where the bytes live in the storage vault. Set on every photo saved where the vault opens; `blob` is
 	 *  then read from that file. Absent on a row that holds its own bytes. */
@@ -173,28 +199,35 @@ export async function saveMedia(input: NewMedia, addedAt: number): Promise<Media
 	}
 	const id = newId();
 	const roomless = () => new Error(`${MEDIA_REFUSAL_PREFIX} this browser has no room left to store photos or videos. Delete some photos, videos or other saved items and try again.`);
-	const { mediaDirection, mediaPath, removeVaultFile, studioVault } = await mediaVault();
+	const { mediaDirection, mediaPath, removeVaultFile, studioVault, withMediaFiles } = await mediaVault();
 	// On the way back (`mediaDirection() === 'rows'`, the undo path) a new photo is saved in its row as before slice 2.
 	const vault = mediaDirection() === 'vault' ? await studioVault() : null;
 	if (vault) {
 		// Bytes first, then the row. A tab that dies between the two leaks one file no row names (nothing sweeps
 		// such files: media-vault-move.ts says why); a refused row (a name clash) deletes its file here.
-		const path = mediaPath(id, input.kind, input.mime);
-		let entryId: string;
-		try {
-			entryId = (await vault.write(path, input.blob)).id;
-		} catch (err) {
-			if (isQuota(err)) throw roomless();
-			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
-		}
-		try {
-			return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
-		} catch (err) {
-			await removeVaultFile(path).catch(() => {});
-			if (isRefusal(err)) throw err;
-			if (isQuota(err)) throw roomless();
-			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
-		}
+		// ONE FILE, MANY NAMES: the same bytes already in the Library (the same photo added twice, under two names) are
+		// not stored again; the new record names the file that holds them, so sync uploads them once. Under the media
+		// files lock, so a delete never removes that file between this check and the row (`deleteAsset`).
+		return withMediaFiles(async () => {
+			const twin = await sameBytes(vault, input.kind, input.mime, input.blob);
+			const path = twin?.path ?? mediaPath(id, input.kind, input.mime);
+			let entryId: string;
+			try {
+				entryId = twin?.id ?? (await vault.write(path, input.blob)).id;
+			} catch (err) {
+				if (isQuota(err)) throw roomless();
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+			}
+			try {
+				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
+			} catch (err) {
+				// No record ever named it, and a quota refusal is often why: erased at once, never held in the Trash.
+				if (!twin) await removeVaultFile(path, { trash: false }).catch(() => {});
+				if (isRefusal(err)) throw err;
+				if (isQuota(err)) throw roomless();
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+			}
+		});
 	}
 	try {
 		return await putMedia(input, id, addedAt, 'blob');
@@ -217,6 +250,25 @@ export async function saveMedia(input: NewMedia, addedAt: number): Promise<Media
 			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. A private window often cannot; open Lattice in a normal window and try again.`);
 		}
 	}
+}
+
+/** A vault file in this kind's media folder, of this type, that a record names and that holds exactly these bytes. */
+async function sameBytes(vault: { list(dir: string): Promise<readonly { path: string; id: string; sha256: string; bytes: number; deleted?: true; damaged?: true }[]> }, kind: MediaKind, mime: string, blob: Blob): Promise<{ path: string; id: string } | null> {
+	const { MEDIA_DIRS, mediaPath } = await mediaVault();
+	const ext = mediaPath('x', kind, mime).slice(mediaPath('x', kind, mime).lastIndexOf('.'));
+	const files = (await vault.list(MEDIA_DIRS[kind]).catch(() => [])).filter((e) => !e.deleted && !e.damaged && e.bytes === blob.size && e.path.endsWith(ext));
+	if (!files.length) return null;
+	const named = new Set((await listMediaRows()).map((r) => r.vault).filter(Boolean));
+	const live = files.filter((e) => named.has(e.path));
+	if (!live.length) return null;
+	const sha = await sha256Hex(new Uint8Array(await blob.arrayBuffer()));
+	const hit = live.find((e) => e.sha256 === sha);
+	return hit ? { path: hit.path, id: hit.id } : null;
+}
+
+async function sha256Hex(b: Uint8Array): Promise<string> {
+	const d = await crypto.subtle.digest('SHA-256', b as BufferSource);
+	return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
 const isRefusal = (e: unknown): boolean => e instanceof Error && e.message.startsWith(MEDIA_REFUSAL_PREFIX);
@@ -317,6 +369,50 @@ export async function listMediaRows(): Promise<MediaRow[]> {
 	} catch {
 		return [];
 	}
+}
+
+/**
+ * A record another device sent (`media-sync.ts`, already checked there), put on this shelf. ONE NAME, ONE ASSET holds
+ * here too: a record whose name or alias another record already holds is refused ('clash') and this shelf is left as
+ * it was, because a deck here already means that name. A record already here keeps whatever bytes it has and takes
+ * the sent details. The check and the write share one readwrite transaction (`putMedia`).
+ */
+export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' | 'same' | 'clash'> {
+	const db = await openDB();
+	return new Promise((resolve, reject) => {
+		const t = db.transaction(ASSET_STORE, 'readwrite');
+		const store = t.objectStore(ASSET_STORE);
+		let out: 'added' | 'updated' | 'same' | 'clash' = 'same';
+		t.oncomplete = () => resolve(out);
+		t.onabort = () => (out === 'clash' ? resolve(out) : reject(t.error || new Error('putSyncedRow: rolled back')));
+		t.onerror = () => reject(t.error || new Error('putSyncedRow: failed'));
+		const found: MediaRow[] = [];
+		const read = (i: number) => {
+			const req = store.index('kind').getAll(KINDS[i]);
+			req.onsuccess = () => {
+				found.push(...(req.result as MediaRow[]));
+				if (i + 1 < KINDS.length) return read(i + 1);
+				const mine = found.find((r) => r.id === row.id);
+				if (found.some((r) => r.id !== row.id && namesOf(r).some((n) => namesOf(row).includes(n)))) {
+					out = 'clash';
+					t.abort();
+					return;
+				}
+				if (!mine) {
+					out = 'added';
+					store.put(row);
+					return;
+				}
+				// The bytes stay as this device holds them (a row, or a vault file with its own entry id).
+				const { blob, data, vault, vaultId } = mine;
+				const next: MediaRow = { ...row, ...(blob ? { blob } : {}), ...(data ? { data } : {}), ...(vault ? { vault } : {}), ...(vaultId ? { vaultId } : {}) };
+				if (!blob && !data && !vault && row.vault) next.vault = row.vault;
+				out = 'updated';
+				store.put(next);
+			};
+		};
+		read(0);
+	});
 }
 
 /** Every saved image and video, newest first. IndexedDB unavailable → an empty shelf. */

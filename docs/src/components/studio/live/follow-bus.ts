@@ -17,7 +17,7 @@ import { settingLabelEntries } from '../../../lib/setting-label';
  * when a row is added without joining this list, so a new row either rings for a follower or is left out on purpose.
  */
 export const FOCUS_ROWS = [
-	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal',
+	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal', 'author',
 	'align-vertical', 'backdrop', 'backdrop-mask', 'backdrop-strength', 'canvas', 'card-lift', 'card-spectrum',
 	'card-spectrum-edge', 'card-spectrum-weight', 'card-tag', 'card-tag-align', 'card-tag-color',
 	'card-tag-placement', 'card-tag-size', 'chart-finish', 'claim', 'class', 'clean-slide', 'color-mode',
@@ -69,7 +69,7 @@ export type LocalValues = {
 	present: PresentPlace;
 	/** The settings row with focus. A place, never a value: what is typed or picked there stays private. */
 	focus: string;
-	/** The workspace settings sheet ("Setup") is open, and its tab. Shown to others, never applied (it holds a person's own keys and data). */
+	/** The Settings sheet is open, and its section. Shown to others, never applied (it holds a person's own keys and data). */
 	shown: 'setup';
 	setupTab: string;
 	/** The last settings row this person changed, with a counter so each change is seen. Row name only, never the value. */

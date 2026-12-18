@@ -1,0 +1,236 @@
+{
+  "catalog": 1,
+  "catalogHash": "1aea0d4da036fd04956f9d6e9f4946efd7b7457f6342fa01b5ab9ad4fd8c0e69",
+  "deck": {
+    "deck.size": {
+      "value": {
+        "declared": null,
+        "effective": {
+          "name": "hd",
+          "width": 1280,
+          "height": 720,
+          "family": "wide"
+        }
+      }
+    },
+    "deck.colorMode": {
+      "value": {
+        "declared": null,
+        "effective": null
+      }
+    },
+    "deck.theme": {
+      "value": {
+        "declared": null,
+        "effective": null
+      }
+    },
+    "deck.lang": {
+      "value": {
+        "declared": null,
+        "effective": "en"
+      }
+    },
+    "deck.lenses": {
+      "absent": true
+    },
+    "deck.plugins": {
+      "absent": true
+    }
+  },
+  "derived": {
+    "slides.written": {
+      "value": 2
+    },
+    "slides.shown": {
+      "value": 2
+    },
+    "pages.written": {
+      "value": 2
+    },
+    "pages.shown": {
+      "value": 2
+    },
+    "words.written": {
+      "value": 9
+    },
+    "words.shown": {
+      "value": 9
+    },
+    "components": {
+      "value": [
+        "content"
+      ]
+    },
+    "has.closing": {
+      "value": false
+    },
+    "has.title": {
+      "value": false
+    },
+    "has.agenda": {
+      "value": false
+    },
+    "media": {
+      "value": []
+    },
+    "fences": {
+      "value": []
+    },
+    "plugins": {
+      "value": []
+    },
+    "sections": {
+      "value": [
+        {
+          "title": null,
+          "slides": 2
+        }
+      ]
+    },
+    "talkMinutes": {
+      "value": 0.1,
+      "estimate": true
+    }
+  },
+  "slides": [
+    {
+      "n": 1,
+      "classWords": {
+        "value": []
+      },
+      "title": {
+        "value": "One heading"
+      },
+      "words": {
+        "value": 5
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": []
+      },
+      "component": {
+        "value": "content"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": []
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "content"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    },
+    {
+      "n": 2,
+      "classWords": {
+        "value": []
+      },
+      "title": {
+        "value": "Second slide"
+      },
+      "words": {
+        "value": 4
+      },
+      "media": {
+        "value": []
+      },
+      "notes": {
+        "value": {}
+      },
+      "fences": {
+        "value": []
+      },
+      "records": {
+        "value": []
+      },
+      "component": {
+        "value": "content"
+      },
+      "variant": {
+        "value": []
+      },
+      "modifiers": {
+        "value": []
+      },
+      "unrecognized": {
+        "value": []
+      },
+      "hidden": {
+        "value": false
+      },
+      "lens": {
+        "value": []
+      },
+      "plugins": {
+        "value": []
+      },
+      "tokens": {
+        "value": {
+          "c": [
+            "content"
+          ],
+          "a": [],
+          "t": [
+            "article",
+            "div",
+            "em",
+            "h1",
+            "h2",
+            "p",
+            "section",
+            "span",
+            "strong"
+          ],
+          "i": [],
+          "panes": []
+        }
+      },
+      "panes": {
+        "value": []
+      }
+    }
+  ]
+}

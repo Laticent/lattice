@@ -5,7 +5,7 @@
 // closes — so an author who opened Share while the ~80 MB load ran got an audio switch that
 // stayed disabled after the voice was ready, and an export with no sound in it.
 //
-// WHAT IS STUBBED, AND WHY ONLY THAT. The model module (`https://esm.run/kokoro-js`) is
+// WHAT IS STUBBED, AND WHY ONLY THAT. The model module (`https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm`) is
 // replaced by a tiny ESM file whose `generate()` returns a short tone, because CI cannot fetch
 // 80 MB of weights on every PR. Everything the defect lives in stays real: the same-origin
 // Kokoro worker, the rung's `ready()` and its `db-voice-changed` event, the Workspace, the
@@ -14,7 +14,7 @@
 // ready — the order the old mount-time read could not survive.
 import * as fs from 'node:fs';
 import { fakeKokoroModule, kokoroWaiting, releaseFakeKokoro, unblockKokoroWorker } from './fake-kokoro';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, openSettings, setEditorContent, settingsSection, test } from './studio-fixture';
 
 test.setTimeout(180_000);
 
@@ -46,7 +46,7 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 			/* not present — nothing to remove */
 		}
 	});
-	await context.route('https://esm.run/kokoro-js', (route) =>
+	await context.route('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', (route) =>
 		route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }),
 	);
 	const workers: string[] = [];
@@ -68,9 +68,11 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 	await setEditorContent(page, DECK);
 
 	// Start the on-device load, then leave the Workspace while it runs.
-	await page.getByRole('button', { name: 'Workspace settings', exact: true }).first().click();
+	await openSettings(page);
 	const ws = page.getByRole('dialog').last();
-	// The voice is its own selection (model spine): choose the on-device engine in Voice model.
+	// The voice is its own selection (model spine), in Settings › Models since the sidebar (#4082): with no cloud key the
+	// window opens on OpenRouter, so go to Models, then choose the on-device engine in Voice model.
+	await settingsSection(page, 'Models');
 	await ws.getByTestId('voice-model-card').getByRole('button', { name: /Change/ }).click();
 	await ws.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
 	await ws.getByRole('button', { name: /Get ~80MB|^Load$/ }).click();

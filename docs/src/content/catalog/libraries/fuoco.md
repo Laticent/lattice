@@ -2,12 +2,12 @@
 kind: library
 name: Fuoco
 order: 9
-promise: Every view of a document agrees on where the reader is.
-intro: An editor, an outline, a preview and a minimap all show one document, and each needs to know where the reader is. Fuoco gives them one place to say it. Each view reports what it knows and asks for moves; the others hear only the changes they care about, and none of them calls another.
+promise: Every panel showing a document agrees on where the reader is.
+intro: An editor, an outline, a preview and a minimap all show one document, and each needs to know where the reader is. Fuoco gives them one place to say it. Each panel reports what it knows and asks for moves; the others hear only the changes they care about, and none of them calls another.
 group: Showing and reading
 inLattice: Keeps the Studio's editor, slide rail and preview on the same slide.
 mark: /fuoco-mark.svg
-useWhen: Your app shows one document in more than one view — source and preview, a page and its outline, a player and its transcript — and the views keep drifting out of step.
+useWhen: Your app shows one document in more than one panel — source and preview, a page and its outline, a player and its transcript — and the panels keep drifting out of step.
 facts:
   - { k: Package, v: '@laticent/fuoco' }
   - { k: Status, v: Coming to npm with Lattice 1.0 }
@@ -31,22 +31,22 @@ reference:
 
 ## The problem
 
-You're writing in an editor with a live preview beside it and an outline down the side. Move the caret, and the preview should show that section and the outline should light it. Click the outline, and the editor should jump there. Each view has to know where the reader is.
+You're writing in an editor with a live preview beside it and an outline down the side. Move the caret, and the preview should show that section and the outline should light it. Click the outline, and the editor should jump there. Each panel has to know where the reader is.
 
-The usual way is to wire the views to each other: the editor tells the preview, the preview tells the outline, the outline tells the editor. That works for two views and gets worse with each one you add:
+The usual way is to wire the panels to each other: the editor tells the preview, the preview tells the outline, the outline tells the editor. That works for two panels and gets worse with each one you add:
 
 - **Echoes.** The editor moves the preview, the preview reports its new position, and the editor moves again — sometimes to the wrong place.
-- **Late answers.** A view finishes working out where the reader is just after the text changed, and moves everyone to a spot that no longer exists.
+- **Late answers.** A panel finishes working out where the reader is just after the text changed, and moves everyone to a spot that no longer exists.
 - **Timers as glue.** "Insert a section, then go to it" waits one animation frame and hopes the text has arrived. Sometimes it hasn't.
-- **Copies of the truth.** Each view keeps its own idea of "the current section", and the copies drift. Lattice's editor had about nine copies of the current slide and eight hand-written guards against echoes, and something broke whenever an unrelated change touched them.
+- **Copies of the truth.** Each panel keeps its own idea of "the current section", and the copies drift. Lattice's editor had about nine copies of the current slide and eight hand-written guards against echoes, and something broke whenever an unrelated change touched them.
 
 ## The idea
 
-- **One hub holds the focus.** Where the reader is — which section, which part of it, which page of the preview, where the caret is — lives in one place. Views don't talk to each other.
-- **Report, ask, hear.** A view **reports** facts ("my caret is here"), **asks** for moves ("go to section 3"), and **hears** the changes it subscribed to. Every change carries who made it, so a view never hears its own move.
+- **One hub holds the focus.** Where the reader is — which section, which part of it, which page of the preview, where the caret is — lives in one place. Panels don't talk to each other.
+- **Report, ask, hear.** A panel **reports** facts ("my caret is here"), **asks** for moves ("go to section 3"), and **hears** the changes it subscribed to. Every change carries who made it, so a panel never hears its own move.
 - **Each answer is stamped.** A report says which version of the text it was worked out against. One that arrives after the text changed is dropped instead of applied to the wrong text.
 - **It knows nothing about your document.** You give it an **outliner**: a function that cuts your text into units (sections, slides, functions, cues) and parts. Fuoco ships one for plain text and Markdown; a slide deck, a notebook or a code file brings its own.
-- **Delivered at the right moment.** Pick a lane per subscription: `sync` for state, `frame` for drawing (a held key that crosses three sections in one frame moves a view once), `idle` for saving.
+- **Delivered at the right moment.** Pick a lane per subscription: `sync` for state, `frame` for drawing (a held key that crosses three sections in one frame moves a panel once), `idle` for saving.
 
 ## How to use it
 
@@ -90,9 +90,9 @@ const flat = useFocus(hub, (f) => f.flat);
 | Call | What it does |
 | --- | --- |
 | `update(text, { span? })` | Hands the hub the current text; equal text does nothing |
-| `report(view, { head })` | A view's caret moved |
-| `go(view, target, { after? })` | Move to a unit, a part or a page; with `after`, wait for exactly that text first |
-| `step(view, 'next')` | Next page, then next part, then next unit |
+| `report(panel, { head })` | A panel's caret moved |
+| `go(panel, target, { after? })` | Move to a unit, a part or a page; with `after`, wait for exactly that text first |
+| `step(panel, 'next')` | Next page, then next part, then next unit |
 | `subscribe(pick, listener, { lane?, ignoreOrigin? })` | Hear changes to one value, on one lane |
 | `createTextOutliner(byHeadings(…))` | The outliner for Markdown; `byPattern` and `byBlankLines` cover cues and paragraphs |
 
@@ -100,7 +100,7 @@ Fuoco guarantees these, and its tests check each one against a deliberately brok
 
 | Guarantee | How |
 | --- | --- |
-| A view never hears its own move | Every change names the view that made it |
+| A panel never hears its own move | Every change names the panel that made it |
 | A late answer moves no one | A report carries the text version it was worked out against |
 | Nothing re-enters | A change made while others are being told is queued until they're done |
 | No timers | `go(…, { after })` waits for exactly the text it names |
@@ -113,7 +113,7 @@ Fuoco guarantees these, and its tests check each one against a deliberately brok
 - **Media and transcripts**: a player, a transcript and a chapter list, with timed cues as the units.
 - **Code tools**: a file, its symbol outline and a minimap, with functions and classes as the units.
 - **Notebooks**: cells as units and their outputs as parts.
-- **Following someone**: a collaborator's cursor is one more view reporting to the hub — follow it, or don't, with nothing new to wire.
+- **Following someone**: a collaborator's cursor reports to the hub like one more panel — follow it, or don't, with nothing new to wire.
 
 ## How Lattice uses it
 
@@ -132,6 +132,6 @@ About 16 ms is the floor: one frame of the screen. The Lattice engine and its co
 ## What it doesn't do
 
 - **It doesn't parse your document for you** beyond plain text and Markdown headings. A format of your own needs an outliner, and the built-in one re-reads the whole text on each change — fine into the hundreds of kilobytes, but a very large document wants its own.
-- **It doesn't move anything on screen.** It tells each view where to be; scrolling the editor or highlighting the outline is the view's job.
+- **It doesn't move anything on screen.** It tells each panel where to be; scrolling the editor or highlighting the outline is the panel's job.
 - **It doesn't save or share the focus.** It holds where one reader is, in one tab. Remembering it, or showing it to others, is your app's job — the `idle` lane is the place to do it.
 - **It's one hub per document.** Two documents side by side get two hubs, and Fuoco won't relate a place in one to a place in the other.

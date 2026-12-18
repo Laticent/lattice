@@ -225,8 +225,22 @@ OPTIONS
                           generated narration.
                           Orthogonal to --strip-notes — a speaker note is never a
                           narration source, so neither flag can leak the other's channel
+      --lens ID           Export one approved reader view and nothing else: the
+                          other slides are left out of the file. Refuses an
+                          unapproved or changed view, and a deck whose CSS would
+                          restyle a kept slide once the others are gone. Notes and
+                          say lines are removed
+      --lens-notes        With --lens, keep notes and say lines (the presenter's copy)
+      --lenses IDS        With --player and a .html output: one file with every approved
+                          view (all) or the ids named, behind a view picker. The full
+                          deck goes only when named: --lenses full,board
       --notes-icon        Show a clickable sticky-note icon on each slide with
                           a note (default: notes are embedded but hidden)
+      --grid              Draw the A1-H8 grid over every picture, the cells
+                          @callout{for=...} names, so a render shows which cell
+                          is C3. Every output rendered with it carries the grid
+                          (PDF, images, PowerPoint, the player): leave it off for
+                          a deck you ship
       --fluid             Emit the .html as the opt-in fluid-box VIEWER: each
                           slide fills the viewport and reflows to portrait on a
                           phone (swipe between slides), with a toggle back to the
@@ -570,62 +584,41 @@ if (process.argv[2] === '__complete') {
   process.exit(0);
 }
 
-// `lattice packages …` — the package store (lib/cli/packages.js). Dispatched BEFORE the render
-// argv parsing, which would otherwise read `packages` as a source file and `--type` as an
-// unknown option. The subcommand owns its own --help.
+// The subcommands that run their own script: each is dispatched BEFORE the render argv parsing, which would otherwise read
+// the verb as a source file and its flags as unknown options. Each subcommand owns its own --help.
 //
-// It runs as a CHILD process, and that is what makes the dispatch possible here: everything
-// below is top-level code, so an async `main()` started in-process would race the argv parse,
-// which exits on an unknown option. `spawnSync` blocks until the child is done, and we exit
-// with its code before the render path runs. The cost is one Node startup (~40 ms).
-if (process.argv[2] === 'packages') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/packages.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice video <export.html>` — a narrated HTML export to MP4 + .vtt (lib/export/video-cli.mjs).
-// Dispatched as a child for the same reason as `packages` above; the subcommand owns its --help.
-if (process.argv[2] === 'video') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/export/video-cli.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice fmt <deck.md>` — pretty-print a deck's code blocks in place (lib/authoring/code-format/fmt-cli.mjs).
-// Dispatched as a child for the same reason as `packages` above; the subcommand owns its --help.
-if (process.argv[2] === 'fmt') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/authoring/code-format/fmt-cli.mjs'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice migrate meta <deck.md>` — directive comments rewritten as slide records (lib/cli/migrate-meta.mjs,
-// engineering/decisions/2026-10-17-meta-record.md §9 step 5). `lattice migrate notes <deck.md>` — old-form notes
-// rewritten as the four notes (lib/cli/migrate-notes.mjs, engineering/decisions/2026-11-20-four-notes.md). Dispatched
-// as a child for the same reason as `packages`.
-if (process.argv[2] === 'migrate') {
-  const tool = process.argv[3] === 'notes' ? 'migrate-notes.mjs' : 'migrate-meta.mjs';
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli', tool), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice lint [--fix] [--strict] [--json] <deck.md…>` — the deck linter, the same one this repo runs as
-// `npm run lint:deck` (lib/cli/lint-deck.js), so a deck written against an old spelling migrates in one command
-// (`lint --fix`; the 2026-11 key renames, engineering/decisions/2026-11-21-plain-english-key-renames.md). Dispatched
-// as a child for the same reason as `packages`.
-if (process.argv[2] === 'lint') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
-  if (r.error) console.error(`error: ${r.error.message}`);
-  process.exit(r.status ?? 1);
-}
-
-// `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
-// repository (lib/cli/layouts.js, which shares lib/components/catalog.js with `npm run new:slide`;
-// the portable-skills plan, #3832, slice S3). Dispatched as a child for the same reason as `packages`.
-if (process.argv[2] === 'layouts') {
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/layouts.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
+// Each runs as a CHILD process, and that is what makes the dispatch possible here: everything below is top-level code, so
+// an async `main()` started in-process would race the argv parse, which exits on an unknown option. `spawnSync` blocks
+// until the child is done, and we exit with its code before the render path runs. The cost is one Node startup (~40 ms).
+const CHILD_COMMANDS = {
+  // `lattice packages …` — the package store.
+  packages: 'lib/cli/packages.js',
+  // `lattice video <export.html>` — a narrated HTML export to MP4 + .vtt.
+  video: 'lib/export/video-cli.mjs',
+  // `lattice fmt <deck.md>` — pretty-print a deck's code blocks in place.
+  fmt: 'lib/authoring/code-format/fmt-cli.mjs',
+  // `lattice migrate meta <deck.md>` — directive comments rewritten as slide records
+  // (engineering/decisions/2026-10-17-meta-record.md §9 step 5). `lattice migrate notes <deck.md>` — old-form notes
+  // rewritten as the four notes (engineering/decisions/2026-11-20-four-notes.md).
+  migrate: (args) => (args[0] === 'notes' ? 'lib/cli/migrate-notes.mjs' : 'lib/cli/migrate-meta.mjs'),
+  // `lattice lint [--fix] [--strict] [--json] <deck.md…>` — the deck linter, the same one this repo runs as
+  // `npm run lint:deck`, so a deck written against an old spelling migrates in one command (`lint --fix`; the 2026-11 key
+  // renames, engineering/decisions/2026-11-21-plain-english-key-renames.md).
+  lint: 'lib/cli/lint-deck.js',
+  // `lattice layouts [list] | skeleton <name> | docs <name>` — the layout catalog for an author with no clone of this
+  // repository (it shares lib/components/catalog.js with `npm run new:slide`; the portable-skills plan, #3832, slice S3).
+  layouts: 'lib/cli/layouts.js',
+  // `lattice facts <deck.md> [--json]` — every fact Lente knows about a deck, under its catalog version
+  // (engineering/decisions/2026-12-12-lente-deck-facts.md §3 rule 7).
+  facts: 'lib/cli/facts.mjs',
+  // `lattice css <deck.md> [-o out.css] [--fonts]` — the exact CSS one deck uses, from the plain `.html` export's own
+  // prune (the deck facts note §5).
+  css: 'lib/cli/css.mjs',
+};
+if (Object.hasOwn(CHILD_COMMANDS, process.argv[2])) {
+  const args = process.argv.slice(3);
+  const script = CHILD_COMMANDS[process.argv[2]];
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, typeof script === 'function' ? script(args) : script), ...args], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
 }
@@ -713,6 +706,13 @@ function parseArgs(argv) {
 }
 
 const { flags, positional } = parseArgs(process.argv.slice(2));
+// `--lens <id>` sends a copy outside the room: speaker notes and say lines go with everything else private, through the
+// one audited strip below (`--strip-notes`, `--strip-say`), unless `--lens-notes` asks for the presenter's copy
+// (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2).
+if (flags.lens && !flags['lens-notes']) {
+  flags['strip-notes'] = true;
+  flags['strip-say'] = true;
+}
 
 // THE PLUGINS THIS RUN SWITCHES OFF — one list, handed to BOTH the engine and the plugins' CLI
 // bakes (plugin-system phase D: the bake used to get none, so a plugin the engine switched off
@@ -989,6 +989,9 @@ const {
 // false-positive warning on every deck that uses that feature.
 const ENGINE_SCRIPT_OPEN = `<script ${ENGINE_SCRIPT_ATTR}>`;
 const NOTES_ICON = !!flags['notes-icon'];
+// --grid: the A1–H8 grid `@callout{for=…}` names, drawn over every picture (picture-callouts-place.js drawGrids), so an
+// author can read a cell's name off a render. An authoring aid: never on by default.
+const CALLOUT_GRID = !!flags.grid;
 const EMBED_SOURCE = !!flags['embed-source'];
 // `--reopenable`: carry the deck's `.lattice` inside the PDF / PPTX, the payload the Studio's
 // "Re-openable in Lattice" switch embeds, so the file imports through the Studio's Import deck
@@ -1218,7 +1221,136 @@ function readFileOrDie(p, label) {
   }
 }
 
-const mdRaw = readFileOrDie(mdFile, 'source markdown');
+if (flags.lenses) handOverExport();
+/**
+ * `--player --lenses <all|ids>` (#1854; the state machine note §5.1): one `.html` holding every approved reader view,
+ * or the ids named, behind a view picker. Lente's `handOver` decides which lenses go (only reader-eligible ones; the
+ * rest are named and left out). Each goes through this same CLI as `--lens <id> --player`, so each is its own
+ * materialized document, passes the #2053 check and the page rule on its own, and drops notes as `--lens` does; a lens
+ * that fails stops the whole file. lib/export/lens-handover.js wraps the players. Exits when done.
+ */
+function handOverExport() {
+  handOverPreflight();
+  const { handOver, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const doc = openDoc(latticeCutAdapter, readFileOrDie(mdFile, 'source markdown'));
+  const ids = handOverIds(doc);
+  if (!ids.length) handOverFail('the deck has no reader view of its own to hand over (name `full` to send the whole deck)');
+  const plan = handOver(doc, ids);
+  for (const l of plan.left) console.warn(`  left out: view "${l.id}" (${l.reason === 'unknown' ? 'no such view' : l.reason})`);
+  if (!plan.lenses.length) handOverFail('no view named is approved and current');
+  const lenses = exportEachLens(plan.lenses);
+  const { handOverHtml } = require('./lib/export/lens-handover.js');
+  const { directives } = require('./lib/engine/directives').parseFrontMatter(doc.text);
+  const html = handOverHtml({ title: String(directives.title || path.basename(outFile, '.html')), lang: String(directives.lang || 'en'), lenses });
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  fs.writeFileSync(outFile, html);
+  if (!QUIET) reportHandOver(lenses, html);
+  process.exit(0);
+}
+
+/** What `--lenses` needs before it reads the deck: no `--lens`, a player written to `.html`, a Markdown deck file. */
+function handOverPreflight() {
+  if (flags.lens) handOverFail('it cannot be combined with --lens (one view) — pick one');
+  if (!flags.player || !String(outFile || '').toLowerCase().endsWith('.html')) handOverFail('it builds a player: add --player and write a .html file');
+  if (!mdFile || mdFile === '-' || LATTICE_INPUT) handOverFail('it reads a Markdown deck file');
+}
+
+function handOverFail(why) {
+  console.error(`error: --lenses: nothing exported, because ${why}.`);
+  process.exit(1);
+}
+
+/** The views `--lenses` names. `all` is every view an author approved; `full`, the whole deck, is never approved, so it
+ *  goes only when named (`--lenses full,board`): a file meant for "the approved views" must not carry every slide. */
+function handOverIds(doc) {
+  if (String(flags.lenses).trim() === 'all') return doc.registry.lenses.filter((l) => l.id !== 'full').map((l) => l.id);
+  return String(flags.lenses).split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** Each view through this CLI, `--lens <id>`, into a scratch file; every other argument is passed as given. */
+function exportEachLens(planLenses) {
+  const os = require('node:os');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lenses-'));
+  let lenses = null;
+  let failure = null;
+  try {
+    lenses = planLenses.map((lens) => exportOneLens(lens, path.join(scratch, `${lens.id}.html`)));
+  } catch (e) {
+    failure = e;
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  // Exit only once the scratch folder is gone: process.exit inside the try would skip the finally.
+  if (failure) handOverFail(failure.message);
+  return lenses;
+}
+
+function exportOneLens(lens, out) {
+  const { spawnSync } = require('node:child_process');
+  const r = spawnSync(process.execPath, [__filename, ...lensChildArgs(out), '--lens', lens.id, '--quiet'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr || '');
+    throw new Error(`view "${lens.id}" did not export (above)`);
+  }
+  return { id: lens.id, label: lens.label, html: fs.readFileSync(out, 'utf8') };
+}
+
+/** This run's arguments for one view's child export: `--lenses` dropped, the output pointed at `out`. */
+function lensChildArgs(out) {
+  const args = process.argv.slice(2);
+  const childArgs = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--lenses') { i++; continue; }
+    if (a.startsWith('--lenses=')) continue;
+    if (a === outFile) childArgs.push(out);
+    else if (a === `--output=${outFile}` || a === `-o=${outFile}`) childArgs.push(`--output=${out}`);
+    else childArgs.push(a);
+  }
+  return childArgs;
+}
+
+function reportHandOver(lenses, html) {
+  for (const l of lenses) console.log(`  view "${l.id}": ${(Buffer.byteLength(l.html) / 1024).toFixed(0)} KB`);
+  console.log(`HTML: ${outFile} · ${lenses.length} view(s) · ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
+  console.log('  Each view is its own document, but the file holds every view in it: anyone who has the file can read them all.');
+}
+
+// Under `--lens`: the deck as written and the lens's deck, for the #2053 check (`checkLensStyle`).
+let LENS_DECKS = null;
+const mdRaw = lensSource(readFileOrDie(mdFile, 'source markdown'));
+/**
+ * `--lens <id>`: the deck holding that one approved lens and nothing else (#1853; the state machine note §5.2). Every
+ * later step reads this text, so a slide outside the lens is in no output, not merely hidden. A lens that is unknown,
+ * staged, unapproved, empty or changed since approval refuses the export with its reason (fail closed).
+ */
+function lensSource(src) {
+  if (!flags.lens) return src;
+  if (OUT_FORMAT === 'lattice') {
+    // A `.lattice` runs no browser, so the #2053 check cannot run, and every export runs it (owner ruling): refuse.
+    console.error(`error: --lens ${flags.lens}: nothing exported, because a .lattice is the deck itself and a reader view leaves it as a PDF, PowerPoint, HTML or image export. Export the whole deck to .lattice without --lens.`);
+    process.exit(1);
+  }
+  const { materialize, openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));
+  if (r.ok) {
+    if (!QUIET) console.log(`  lens "${flags.lens}": ${r.members.length} slide(s) kept; everything else is left out of the file`);
+    LENS_DECKS = { full: src, cut: r.text };
+    return r.text;
+  }
+  const why = {
+    unknown: 'the deck has no lens with that id (its front matter names them under `lenses:`)',
+    hidden: 'the lens is staged (`hidden: true`), so it is not offered to readers',
+    unapproved: 'the lens has never been approved; open it in the Studio\'s Lenses panel, preview it and approve it',
+    empty: 'the lens has no slide a reader would see',
+    drifted: 'the deck changed since the lens was approved; preview and approve it again',
+    broken: `the lens could not be cut out cleanly${r.detail ? ` (${r.detail})` : ''}; please report the deck`,
+  }[r.reason];
+  console.error(`error: --lens ${flags.lens}: nothing exported, because ${why}.`);
+  process.exit(1);
+}
 // PRINT canvas is stamped by `--print` OR by an image set's `--image-mode print`
 // (one `color-mode: print` path, so the whole set renders the B&W-safe handout).
 // The source transform lives in the kernel (lib/core/resolve-color-mode.js) so it
@@ -1405,8 +1537,20 @@ const { usedHydrators, hydrateScript, settleBarrierScript, settleBudget, payload
 const { bakeDeck } = require('./lib/plugins/host-bake');
 const { SETTLE_FONTS_SRC } = require('./lib/core/font-settle');
 const { EQUALIZE_CARD_TAGS_SRC } = require('./lib/core/card-tag-equalize');
-const { SETTLE_RUN_PLACEMENT_SRC } = require('./lib/core/run-placement');
-const { LIFT_COVER_TEXT_SRC } = require('./lib/core/cover-lift');
+// The layout passes an export bakes, one ordered list with the Studio's Webpage export (lib/core/export-layout-passes.js).
+const { EXPORT_LAYOUT_PASSES_SRC } = require('./lib/core/export-layout-passes');
+// The picture callouts the page has not placed yet, placed now: the count of lists that changed, as the passes beside it
+// count (the inline script usually got there first, and then this writes nothing). A list whose leaders a worker is
+// routing (`data-routing`) is placed again by its answer, so it is left to it (awaitPictureRouting waits for it).
+const PLACE_PICTURE_CALLOUTS_SRC = `function (doc) {
+  var P = globalThis.__latticePictureCallouts;
+  if (!P) return 0;
+  var q = 'ol.picture-callouts:not([data-placed]):not([data-routing])';
+  var before = doc.querySelectorAll(q).length;
+  if (!before) return 0;
+  P.placeAll(doc);
+  return before - doc.querySelectorAll(q).length;
+}`;
 const { ROUGH_INK_STRUCTURES, pathsForPlan } = require('./lib/core/rough-ink');
 const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough-ink-dom');
 // HARD RULE #22, STYLESHEET channel. Every `<style>` this file writes carries CALLER CSS
@@ -2306,7 +2450,7 @@ if (OUT_FORMAT === 'lattice') {
   const plural = (k) => `${k} photo${k === 1 ? '' : 's'}`;
   reportPhotosLeftOut(carry, limits.MAX_LATTICE_MEDIA_BYTES, 'the .lattice');
   const { directives: fm } = require('./lib/engine/directives').parseFrontMatter(mdRaw);
-  const heading = (mdRaw.replace(/```[\s\S]*?```/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+  const heading = firstShownHeading(require('./lib/engine/directives').parseFrontMatter(mdRaw).body);
   const title = LATTICE_INPUT?.title || String(fm.title || heading || path.basename(outFile).replace(/\.[^.]+$/, '') || 'Lattice deck').replace(/\s+/g, ' ').trim().slice(0, 120);
   warnThemeDoesNotTravel('.lattice');
   // From a `.lattice`, the deck exactly as the file held it; otherwise as the CLI read it. Under `--strip-notes` /
@@ -2325,7 +2469,8 @@ if (OUT_FORMAT === 'lattice') {
       title,
       // Review comments are review data, not the deck: under a privacy strip they stay out, as `--reopenable` leaves
       // them out of the copy it embeds. Otherwise a `.lattice` input's comments go back out with it.
-      comments: STRIPPING ? [] : (LATTICE_INPUT?.comments ?? []),
+      // `--lens` carries no review comments either: a comment may sit on a slide the lens leaves out.
+      comments: STRIPPING || flags.lens ? [] : (LATTICE_INPUT?.comments ?? []),
       now: resolveEpoch() * 1000,
       packages,
       ...(carry.rows.length ? { media: { index: JSON.stringify(carry.rows, null, 2), files: carry.paths } } : {}),
@@ -2606,6 +2751,7 @@ const AUTOSPLIT_APPLIES = AUTOSPLIT && require('./lib/engine/structural-split').
 // Markdown shortcut; Marp's `![bg]` is not read since 2026-11-13) + wrapImageText (HTML post-pass) to fold the prose into
 // `.image-text` beside it. See engineSlides().
 const bgImage            = require('./lib/core/bg-image');
+const pictureCallouts    = require('./lib/core/picture-callouts');
 const collageStamp       = require('./lib/transformers/collage-stamp');
 const logoWallPack       = require('./lib/core/logo-wall-pack');
 
@@ -2786,7 +2932,9 @@ function engineSlides(deckSource = rawMd) {
     // engine's basic-mode render doesn't: wrap half-canvas prose in
     // `.image-text`, and inject the contrast scrim for full/contain image
     // layouts (after the lattice-bg so it darkens the image, not the text).
-    let s = bgImage.wrapImageText(sec.replace(/^<section\b/i, `<section data-lattice-slide="${i + 1}"`));
+    // A picture's callouts lift first (lib/core/picture-callouts.js), the same kernel the engine's applyImageStructure
+    // calls; it is idempotent, so a section the engine already lifted is left alone.
+    let s = bgImage.wrapImageText(pictureCallouts.applyPictureCallouts(sec.replace(/^<section\b/i, `<section data-lattice-slide="${i + 1}"`)));
     // Adaptive image: stamp the photo's intrinsic aspect bucket, then resolve the
     // composition (bucket × data-orientation, or an explicit author class) so CSS
     // keys the whole layout off a single `[data-img-composition]` attribute.
@@ -2998,7 +3146,7 @@ function attachmentCut() {
 const slides = STRIP_NOTES || STRIP_SAY ? strippedSlidesOrAuthored() : slidesAsAuthored;
 // EVERY SLIDE HIDDEN: there is nothing to export, and the writers below would ship an empty file with exit 0.
 if (!slides.length && slidesAsAuthored.hiddenSections?.length) {
-  console.error(`error: every slide in this deck is hidden (\`<!-- hide -->\`), so there is nothing to export. Show at least one slide.`);
+  console.error(`error: every slide in this deck is hidden (\`@meta{hide}\`), so there is nothing to export. Show at least one slide.`);
   process.exit(1);
 }
 const slideNotes = notesCore.extractSlideNotes(slides);
@@ -3322,10 +3470,16 @@ const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
 // The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
 const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
-const sheetGlyphs = require('./lib/fonts/symbol-faces.js').sheetGlyphText(`${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`, deckSlidesHtml);
 // The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
 // sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
-const symbolText = `${highlightedSlides.join('\n')}\n${frontMatterValue(fm, 'title') || ''}\n${exportGlobalCss(fm, '')}\n${sheetGlyphs}`;
+// One function for both hosts: the Studio's Webpage export builds the same text (lib/fonts/symbol-faces.js `exportSymbolText`).
+const symbolText = require('./lib/fonts/symbol-faces.js').exportSymbolText({
+  slidesHtml: highlightedSlides.join('\n'),
+  title: frontMatterValue(fm, 'title') || '',
+  globalCss: exportGlobalCss(fm, ''),
+  sheetCss: `${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`,
+  classHtml: deckSlidesHtml,
+});
 const symbolCss = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : symbolFaceCss(PKG_ROOT, symbolText, { all: FONT_POLICY.text === 'full' });
 const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts.replace(/<\/style>$/, () => `${symbolCss}</style>`);
 const docFonts = !extraFontCss
@@ -3473,6 +3627,23 @@ if (hasFlowchart) {
   }
 }
 
+// A picture's callouts (lib/core/picture-callouts.js): the page's placer, embedded only when a slide has some, so every
+// other export stays the size it was. It places once fonts are ready, and again on `resize`: a reader's resize (a trusted
+// event) places once, from an animation frame callback in the same rendering update, after the frame's other resize
+// listeners have moved things; a resize this file
+// dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
+// were stamped into each model from the file before the page loaded (stampPictureCalloutsForExport).
+let pictureCalloutsScript = '';
+const HAS_PICTURE_CALLOUTS = highlightedSlides.some((s) => s.includes('class="picture-callouts"'));
+if (CALLOUT_GRID || HAS_PICTURE_CALLOUTS) {
+  try {
+    const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
+    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__latticePictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
+  } catch (_e) {
+    console.warn('  ⚠ the picture-callout placer is not built (run npm run build) — callouts on pictures export as a list a reader hears but cannot see.');
+  }
+}
+
 // ── Document accessibility metadata (WCAG 2.4.2 title, 3.1.1 language) ─────────
 // An exported HTML/PDF shell with no <title> and no lang is a tracked a11y gap
 // (semantic-html-accessibility.md G1/G2): a screen reader can't announce the deck's
@@ -3485,19 +3656,16 @@ const { parseFrontMatter: parseFm } = require('./lib/engine/directives');
 const { directives: deckFm, body: deckBody } = parseFm(rawMd);
 const cleanTitle = (t) => String(t == null ? '' : t).replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const deckLang = (String(deckFm.lang || '').match(/^[A-Za-z][\w-]*/) || ['en'])[0];
-// The first heading of the first SHOWN slide: a hidden slide is in no export, so it names none (the second checker's
-// finding — a hidden title slide named the player's <title> and the PDF's metadata).
-const shownBody = (() => {
-  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
-  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
-  return splitSlideChunks(deckBody).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
-})();
-const firstHeading = (shownBody.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
+const firstHeading = firstShownHeading(deckBody);
 const deckTitle =
   cleanTitle(deckFm.title) ||
   cleanTitle(firstHeading) ||
   path.basename(outFile).replace(/\.[^.]+$/, '') ||
   'Lattice deck';
+// Who wrote the deck, from front-matter `author:` (the Studio offers the signed-in Google name). It is
+// metadata only: the HTML author meta, the PDF's /Author and the office files' creator, never a slide.
+// Empty when the deck names nobody, and then no export carries the field at all.
+const deckAuthor = require('./lib/core/deck-author').normalizeAuthor(deckFm.author);
 
 // ── HTML document ─────────────────────────────────────────────────────────────
 // The page's single deck `<style>`, assembled as ONE string so the whole element body
@@ -3547,7 +3715,7 @@ const a11yTextureDefs = texturePatternDefs(
 const htmlDoc = `<!DOCTYPE html>
 <html lang="${escapeAttr(deckLang)}"><head><meta charset="utf-8">
 <title>${escapeHtml(deckTitle)}</title>
-${docFonts}
+${deckAuthor ? `<meta name="author" content="${escapeAttr(deckAuthor)}">\n` : ''}${docFonts}
 ${katexCssTag}
 <style>
 ${deckStyle}
@@ -3560,6 +3728,7 @@ ${deckSlidesHtml}
 ${pluginHydrateScript}
 ${stateChartScript}
 ${flowchartScript}
+${pictureCalloutsScript}
 ${ENGINE_SCRIPT_OPEN}
 /* Overflow watcher — tags any section whose content exceeds the slide
    frame with class "overflow" so lattice.css can draw the red warning ring.
@@ -3856,6 +4025,8 @@ function loadPuppeteer() {
 }
 const puppeteer = loadPuppeteer();
 const { guard, isTargetGone } = require('./lib/engine/render-guard');
+// Every Chrome this run starts closes in at most 15 s, then its process group is killed (lib/core/close-chrome.js).
+const { closeChrome } = require('./lib/core/close-chrome.js');
 // Per-call watchdog: shorter than any sane outer CI timeout, longer than any
 // legit single render op (goto/evaluate/pdf). A true crash is caught by the
 // `disconnected` race in ms; this only backstops a SILENT wedge. Override with
@@ -3921,18 +4092,69 @@ async function renderExport({ hardened }) {
   const closeBrowser = async () => {
     if (closed) return;
     closed = true;
-    try {
-      await guard(null, () => browser.close(), 'browser close', 15000);
-    } catch (_e) {
-      try { browser.process()?.kill('SIGKILL'); } catch (_e2) { /* already gone */ }
-    }
+    await closeChrome(browser);
   };
 
   try {
+    if (LENS_DECKS && !(await checkLensStyle(browser))) {
+      await closeBrowser();
+      // The export HTML is already on disk (the deliverable for `.html`, the raster page otherwise): a refused lens
+      // leaves no file behind.
+      fs.rmSync(outHtml, { force: true });
+      process.exit(1);
+    }
     return await renderBody(browser, g, closeBrowser);
   } finally {
     await closeBrowser();
   }
+}
+
+/**
+ * THE #2053 CHECK (the state machine note §12): render the deck as written and the lens's deck in the export's browser
+ * and compare what a reader sees of every kept slide. CSS that selects a slide by position lands on another slide once
+ * slides are dropped; the export refuses rather than ship a slide that looks different from the one approved. Run once,
+ * whatever retries the export makes. True when the export may go on.
+ */
+let lensStyleVerdict = null;
+async function checkLensStyle(browser) {
+  if (lensStyleVerdict !== null) return lensStyleVerdict;
+  const { lensStyleDrift } = require('./lib/export/lens-guard.js');
+  const t0 = Date.now();
+  const decks = { css: deckStyle, full: engineSlides(LENS_DECKS.full), cut: engineSlides(LENS_DECKS.cut) };
+  const t1 = Date.now();
+  const r = await lensStyleDrift(browser, decks);
+  if (!QUIET) console.log(`  lens check: ${r.compared} slide(s) compared with the full deck in ${Date.now() - t0} ms (render ${t1 - t0} ms, compare ${Date.now() - t1} ms)`);
+  if (r.unpaired.length && !QUIET) console.log(`  ⓘ lens check: page(s) ${r.unpaired.join(', ')} differ from the full deck by what the engine fills in by position (an agenda, a contents list), so they were not compared`);
+  // THE PAGE RULE (the state machine note §9.5): the lens deck renders exactly the pages its slides make, panes split as
+  // the engine splits them at this size. The render's own split pages (`N.k`) are the render's, so one stamp counts once.
+  const { openDoc, pages } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const { paneSplitLine } = require('./lib/authoring/lint-core.js');
+  const want = pages(openDoc(latticeCutAdapter, LENS_DECKS.cut), { pieces: (u) => (paneSplitLine(u, LENS_DECKS.cut) >= 0 ? 2 : 1) }).length;
+  const got = new Set(decks.cut.map((sec) => (/data-lattice-slide="(\d+)/.exec(sec) || [])[1]).filter(Boolean)).size;
+  if (got !== want) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because the lens deck renders ${got} page(s) where its slides make ${want}. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
+  // A check that paired no slide compared nothing, so it cannot vouch for the file (fail closed).
+  if (r.compared === 0 && decks.cut.length > 0) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because no slide of the lens deck could be compared with the full deck. Please report the deck.`);
+    lensStyleVerdict = false;
+    return false;
+  }
+  lensStyleVerdict = r.drift.length === 0;
+  if (!lensStyleVerdict) {
+    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
+    for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+  }
+  return lensStyleVerdict;
+}
+
+/** The deck text this export wrote. Under `--lens`, the lens's deck, so advice names the slides and the overflow of the
+ *  file that was written. */
+function exportedDeckText() {
+  return LENS_DECKS ? LENS_DECKS.cut : fs.readFileSync(mdFile, 'utf8');
 }
 
 /** Content types for a deck file the capture page reads from the deck folder (see `deckRelativeFile` in `renderBody`). */
@@ -3947,49 +4169,87 @@ const CAPTURE_TYPES = {
  * capture page loads, because the export page carries no runtime: the photo is read through the deck's confiner and drawn as a
  * `data:` image in a scratch page, so its pixels are readable, and the winning ink's class is written into the document.
  */
-async function stampBleedInkForExport(browser, g, html) {
+/** A photo the deck may read, through the deck's confiner, for a pass that samples its pixels; null for a web address or a refused path. */
+function readConfinedPhoto(url) {
+  const local = imageDimensions.urlToLocalPath(String(url));
+  if (!local) return null; // a web address: the export is offline
+  let real;
+  try { real = fs.realpathSync(path.resolve(local)); } catch { return null; }
+  if (!DECK_CONFINE.allows(real)) return null;
+  const mime = CAPTURE_TYPES[path.extname(real).toLowerCase()];
+  const dims = mime?.startsWith('image/') ? imageDimensions.readDimensions(real) : null;
+  return dims ? { bytes: fs.readFileSync(real), mime, width: dims.w, height: dims.h } : null;
+}
+
+/**
+ * A pixel sampler over one scratch page, opened on first use: draws `rect` of a `data:` image at `w` × `h` and returns its
+ * RGBA. `close()` releases the page. Shared by the bleed ink and the picture callouts, so a deck with both opens one page.
+ */
+function scratchSampler(browser, g) {
+  let scratch = null;
+  return {
+    sample: async (dataUri, rect, w, h) => {
+      scratch ??= await g(() => browser.newPage(), 'pixel scratch page');
+      return g(() => scratch.evaluate(async (src, r, cw, ch) => {
+        const img = new Image();
+        img.src = src;
+        try { await img.decode(); } catch { return null; }
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
+        return Array.from(ctx.getImageData(0, 0, cw, ch).data);
+      }, dataUri, rect, w, h), 'sample a photo');
+    },
+    close: async () => { if (scratch) await scratch.close().catch(() => {}); },
+  };
+}
+
+async function stampBleedInkForExport(sampler, html) {
   if (!/\bbleed\b/.test(html)) return html;
   const { stampBleedInk } = require('./lib/export/bleed-ink-stamp.js');
-  let scratch = null;
   try {
     return await stampBleedInk(html, {
       slideW: parseFloat(_geom.width),
       slideH: parseFloat(_geom.height),
-      readPhoto: (url) => {
-        const local = imageDimensions.urlToLocalPath(String(url));
-        if (!local) return null; // a web address: the export is offline
-        let real;
-        try { real = fs.realpathSync(path.resolve(local)); } catch { return null; }
-        if (!DECK_CONFINE.allows(real)) return null;
-        const mime = CAPTURE_TYPES[path.extname(real).toLowerCase()];
-        const dims = mime?.startsWith('image/') ? imageDimensions.readDimensions(real) : null;
-        return dims ? { bytes: fs.readFileSync(real), mime, width: dims.w, height: dims.h } : null;
-      },
-      samplePixels: async (dataUri, rect, w, h) => {
-        scratch ??= await g(() => browser.newPage(), 'bleed-ink scratch page');
-        return g(() => scratch.evaluate(async (src, r, cw, ch) => {
-          const img = new Image();
-          img.src = src;
-          try { await img.decode(); } catch { return null; }
-          const canvas = document.createElement('canvas');
-          canvas.width = cw;
-          canvas.height = ch;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
-          return Array.from(ctx.getImageData(0, 0, cw, ch).data);
-        }, dataUri, rect, w, h), 'sample a bleed photo');
-      },
+      readPhoto: readConfinedPhoto,
+      samplePixels: sampler.sample,
     });
   } catch {
     return html; // the slide keeps the ink its author gave it
-  } finally {
-    if (scratch) await scratch.close().catch(() => {});
   }
+}
+
+/**
+ * A picture's callouts, from its pixels (lib/export/picture-callouts-stamp.js): the picture's size, each callout's ink and
+ * each snapped ring go into the model before the page loads, so the page's placer runs without waiting on a decode.
+ */
+async function stampPictureCalloutsForExport(sampler, html) {
+  if (html.indexOf('class="picture-callouts"') === -1) return html;
+  const { stampPictureCallouts } = require('./lib/export/picture-callouts-stamp.js');
+  try {
+    return await stampPictureCallouts(html, { readPhoto: readConfinedPhoto, samplePixels: sampler.sample, warn: (m) => { if (!QUIET) console.warn(`  ⚠ ${m}`); } });
+  } catch {
+    return html; // the placer draws with light ink, or leaves the list unplaced without a size
+  }
+}
+
+// A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it on a
+// pull or branch switch: the --player warning says how to get it back. Kept out of renderBody, whose complexity is gated.
+function unbuiltPlayerHint(err) {
+  return /\.generated\.m?js/.test(String(err?.message)) ? ' Run `npm run build` to rebuild the player bundles.' : '';
 }
 
 async function renderBody(browser, g, closeBrowser) {
   // A `bleed` slide's ink, decided from its photo before the page loads (stampBleedInkForExport, above).
-  cleanDocHtml = await stampBleedInkForExport(browser, g, cleanDocHtml);
+  const sampler = scratchSampler(browser, g);
+  try {
+    cleanDocHtml = await stampBleedInkForExport(sampler, cleanDocHtml);
+    cleanDocHtml = await stampPictureCalloutsForExport(sampler, cleanDocHtml);
+  } finally {
+    await sampler.close();
+  }
   fs.writeFileSync(outHtml, cleanDocHtml);
   // THE CLI'S DRAW HOST: one locked page per host-drawn plugin, opened WHILE the capture page loads, so a figure's draw
   // pays almost nothing for its setup (lib/export/locked-figures.js `openExportDrawHost`). A page that cannot open is
@@ -4174,6 +4434,8 @@ async function renderBody(browser, g, closeBrowser) {
       console.warn(`  ⚠ ${timedOut} deferred resource(s) did not settle within 10s — exported without them.`);
     }
     await equalizeCardTagsInPage(label);
+    await awaitPictureRouting(label);
+    await drawCalloutGridInPage(label);
   };
   // Every boxed card tag on a slide takes one size (lib/core/card-tag-equalize.js — the
   // runtime runs the same kernel, but this export strips the runtime). Run after every
@@ -4193,9 +4455,22 @@ async function renderBody(browser, g, closeBrowser) {
   // PDF (examples/team-profile.md at square, fit-everywhere-model.md §25). So when any pass wrote,
   // the watcher is asked to look again, as after the reflow hold below. The passes write only on a
   // real change, so a settled page dispatches nothing.
-  const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
-    ? g(() => page.evaluate(`(() => { const n = (${EQUALIZE_CARD_TAGS_SRC})(document) + (${LIFT_COVER_TEXT_SRC})(document) + (${SETTLE_RUN_PLACEMENT_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
+  // --grid: the author grid over every picture, drawn after the placement passes so it reads the steered crop, and
+  // awaited, so the capture holds it (it reads each picture's size from the browser, asynchronously).
+  const drawCalloutGridInPage = (label) => (CALLOUT_GRID
+    ? g(() => page.evaluate('(globalThis.__latticePictureCallouts ? globalThis.__latticePictureCallouts.drawGrids(document) : 0)'), `draw the callout grid${label}`)
     : Promise.resolve(0));
+  const equalizeCardTagsInPage = (label) => (TAGS_REACH_DELIVERABLE
+    ? g(() => page.evaluate(`(() => { const n = ${EXPORT_LAYOUT_PASSES_SRC} + (${PLACE_PICTURE_CALLOUTS_SRC})(document); if (n) window.dispatchEvent(new Event('resize')); return n; })()`), `equalize card tags and place split runs${label}`)
+    : Promise.resolve(0));
+
+  // A picture whose callout leaders tangle is routed in a worker (lib/transformers/picture-callouts-place.js): its list
+  // reads `data-routing`, without `data-placed`, until the answer is placed. No capture may take the stand-in lines, so
+  // wait for every answer. The worker's own deadline (3 s) turns a missing answer into pins, so this bound is a backstop.
+  const awaitPictureRouting = (label) => (HAS_PICTURE_CALLOUTS
+    ? g(() => page.waitForFunction(() => !document.querySelector('ol.picture-callouts[data-routing]'), { timeout: 8000, polling: 50 }).then(() => true, () => false), `route picture callout leaders${label}`)
+        .then((ok) => { if (ok === false && !QUIET) console.warn(`  ⚠ picture callout leaders were still routing after 8s${label} — exported with the drafted lines.`); })
+    : Promise.resolve());
 
   // THE SETTLE BARRIER (lib/plugins/hydrate-script.js). A plugin figure drawn in the browser is
   // captured only once no placeholder reads `data-lattice-settle="pending"`. This used to hold by
@@ -4486,7 +4761,6 @@ async function renderBody(browser, g, closeBrowser) {
       // exactly what the file holds, so the split never measures a layout the deliverable does not have.
       cleanDocHtml = head + body;
       fs.writeFileSync(outHtml, cleanDocHtml);
-      {
         await g(() => page.goto(pathToFileURL(path.resolve(outHtml)).href, { waitUntil: 'load', timeout: 60000 }), 'navigate (tables)');
         await g(() => page.evaluate(async () => {
           try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; } catch (_e) { /* fonts API unavailable */ }
@@ -4494,7 +4768,6 @@ async function renderBody(browser, g, closeBrowser) {
         }), 'load fonts (tables)');
         await settleDeferredMedia(' (tables)');
         await awaitPluginFigures(' (tables)');
-      }
     }
   }
 
@@ -4657,6 +4930,8 @@ async function renderBody(browser, g, closeBrowser) {
   // A trim clamps body text, not tags, so this is normally a no-op; it keeps the reserve true
   // for the overflow measurement if a trim ever does reach a tag.
   await equalizeCardTagsInPage(' (after trim)');
+  await awaitPictureRouting(' (after trim)');
+  await drawCalloutGridInPage(' (after trim)');
   // Where the equalize pass does NOT reach the file (a plain `.html`: no script), a card tag that
   // wraps keeps its own height against a one-line reserve and covers the top of its card body.
   // Measure it here, write nothing, and name the slides — a PDF of the same deck is fine, so the
@@ -4872,7 +5147,7 @@ async function renderBody(browser, g, closeBrowser) {
         clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
         footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
       };
-      const p = grace.plan(fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
+      const p = grace.plan(exportedDeckText(), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
       for (const line of grace.describe(p)) console.warn(line);
     } catch (e) {
       console.warn(`  ↳ grace: not checked (${e.message.split('\n')[0]}).`);
@@ -5296,7 +5571,7 @@ async function renderBody(browser, g, closeBrowser) {
     // of the former than the latter, and the length guard inside would otherwise drop
     // every annotation in the deck (see notesPerRenderedPage).
     const pageNotes = notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true });
-    let finalBytes = await embedNotesInPdf(pdfBytes, pageNotes);
+    let finalBytes = await setPdfAuthor(await embedNotesInPdf(pdfBytes, pageNotes));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
     finalBytes = await embedLatticeInPdf(finalBytes);
@@ -5333,7 +5608,7 @@ async function renderBody(browser, g, closeBrowser) {
       jpegBuffers.push(await g(() => (rasterCam ? rasterCam.shoot(i, { type: 'jpeg', quality: 95, opaque: true }) : h.screenshot({ type: 'jpeg', quality: 95 })), 'screenshot slide'));
     }
     await closeBrowser();
-    let finalBytes = await assembleRasterPdf(jpegBuffers, paperSheet);
+    let finalBytes = await setPdfAuthor(await assembleRasterPdf(jpegBuffers, paperSheet));
     finalBytes = await embedNotesInPdf(finalBytes, notesPerRenderedPage(pagedDocHtml || cleanDocHtml, exportedNotes, { handout: true }));
     finalBytes = await applyPresentMode(finalBytes);
     finalBytes = await embedSourceInPdf(finalBytes);
@@ -5742,6 +6017,7 @@ async function renderBody(browser, g, closeBrowser) {
       await closeBrowser();
       const res = await office.writeOffice(outFile, OUT_FORMAT, captured, {
         title: deckTitle,
+        ...(deckAuthor ? { author: deckAuthor } : {}),
         lang: deckLang,
         company: `Lattice · ${paletteName}`,
         width: slideW,
@@ -5782,6 +6058,7 @@ async function renderBody(browser, g, closeBrowser) {
         const { writePptx } = require('./lib/export/pptx-export');
         const count = await writePptx(outFile, pngBuffers, {
           title: deckTitle,
+          ...(deckAuthor ? { author: deckAuthor } : {}),
           lang: deckLang,
           company: `Lattice · ${paletteName}`,
           width: slideW,
@@ -5906,7 +6183,7 @@ async function renderBody(browser, g, closeBrowser) {
             chromeEncoder = await require('./lib/export/chrome-recode.js').createChromeEncoder(imageEncoderBrowser);
           } catch (e) {
             encoderFailed = true;
-            await imageEncoderBrowser?.close().catch(() => {});
+            await closeChrome(imageEncoderBrowser);
             if (!QUIET) console.error(`  ⚠ picture optimizer unavailable (${e?.message || e}); pictures keep their original bytes`);
             return null;
           }
@@ -5987,7 +6264,7 @@ async function renderBody(browser, g, closeBrowser) {
         playerVersion: PLAYER_VERSION,
         host: 'cli',
       });
-      await imageEncoderBrowser?.close().catch(() => {});
+      await closeChrome(imageEncoderBrowser);
       // P6 — used-selector CSS prune + used-family FONT prune. Authoritative Chromium
       // matching (+ a computed-style gate for CSS); a gate failure or css-tree-absent
       // silently keeps the full CSS, an empty font detection keeps every face. Never
@@ -6050,8 +6327,8 @@ async function renderBody(browser, g, closeBrowser) {
         console.warn(`  honesty: the player DOM could not be captured — this player shows no overflow marker, not \`${level}\`.`);
       }
     } catch (err) {
-      await imageEncoderBrowser?.close().catch(() => {});
-      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.`);
+      await closeChrome(imageEncoderBrowser);
+      console.warn(`warning: --player assembly failed (${err?.message}); ${outFile} is unaffected, but ${outHtml} is the clean render, not the player.${unbuiltPlayerHint(err)}`);
     }
   } else if (FLUID_VIEW && FLUID_BEATS_READ) {
     // The fluid viewer runs the BUNDLED RUNTIME, which resolves the overflow level
@@ -6203,14 +6480,18 @@ async function prunePlayerCssInPage(playerHtml, connector) {
       timeout: LAUNCH_TIMEOUT_MS,
     };
     if (CHROME_EXEC) pruneOpts.executablePath = CHROME_EXEC;
-    const pruneBrowser = await puppeteer.launch(pruneOpts);
-    const close = () => pruneBrowser.close().catch(() => {});
+    // Every call races the browser's `disconnected` event and the watchdog, as the render's do, and the close cannot
+    // hang (closeChrome). A page that will not open ships the full CSS (the kernel's rule), and says why on stderr.
+    let pruneBrowser = null;
+    const close = () => closeChrome(pruneBrowser);
     try {
-      const scratch = await pruneBrowser.newPage();
-      await guard(pruneBrowser, () => scratch.setContent(html, { waitUntil: 'domcontentloaded', timeout: 60000 }), 'player prune: load', RENDER_WATCHDOG_MS);
-      return { run: (probe, arg) => scratch.evaluate(probe, arg), close };
+      pruneBrowser = await puppeteer.launch(pruneOpts);
+      const scratch = await guard(pruneBrowser, () => pruneBrowser.newPage(), 'CSS prune: new page', RENDER_WATCHDOG_MS);
+      await guard(pruneBrowser, () => scratch.setContent(html, { waitUntil: 'domcontentloaded', timeout: 60000 }), 'CSS prune: load', RENDER_WATCHDOG_MS);
+      return { run: (probe, arg) => guard(pruneBrowser, () => scratch.evaluate(probe, arg), `CSS prune: ${probe.name || 'probe'}`, RENDER_WATCHDOG_MS), close };
     } catch (e) {
       await close();
+      if (!QUIET) console.error(`  ⚠ CSS prune skipped (${e?.message || e}); shipping full CSS`);
       throw e;
     }
   }, connector);
@@ -6284,7 +6565,7 @@ async function composePdfInPage(g, page) {
     return null;
   }
   try {
-    const wasm = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm')).toString('base64');
+    const wasm = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm')).toString('base64');
     await g(() => page.addScriptTag({ content: fs.readFileSync(bundle, 'utf8') }), 'load the PDF writer');
     // THE CAMERA is the one piece each host supplies. Here it is Chrome itself: the page
     // calls back into Node, which screenshots the slide as it stands (the drawn text and
@@ -6848,6 +7129,24 @@ function reopenableLattice() {
 // Attach the `.lattice` to the finished PDF. NOT forgiving, unlike the two passes around it:
 // a provenance note may drop and leave the deck whole, but the author asked for a file someone
 // can open and edit, and a plain PDF under that promise is found out by the recipient, too late.
+// The deck's `author:` as the PDF's /Author. The composed PDF already carries it (pdf-compose reads the page's
+// author meta), so this re-saves only Chrome's printed PDF and the raster one, which have none. A file that
+// already names the author comes back byte for byte. On any pdf-lib failure the deck ships without the field:
+// metadata must never cost the visible deck (mirrors embedNotesInPdf).
+async function setPdfAuthor(pdfBytes) {
+  if (!deckAuthor) return pdfBytes;
+  try {
+    const { PDFDocument } = require('pdf-lib');
+    const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+    if (doc.getAuthor() === deckAuthor) return pdfBytes;
+    doc.setAuthor(deckAuthor);
+    return await pinPdfLibDates(doc).save();
+  } catch (e) {
+    console.warn(`  ⚠ Could not write the deck's author into the PDF (${e.message}); writing the deck without it.`);
+    return pdfBytes;
+  }
+}
+
 async function embedLatticeInPdf(pdfBytes) {
   if (!REOPENABLE) return pdfBytes;
   try {
@@ -7559,4 +7858,17 @@ async function writeCaptionsSidecar(outPath, slideCount, sayLines = [], script =
       `Captions: ${parts.length} narrated slide${parts.length === 1 ? '' : 's'} → ${base}.vtt + ${parts.length} per-slide .vtt`,
     );
   }
+}
+
+/**
+ * The deck's title when its front matter names none: the first heading of the first SHOWN slide. A hidden slide is in no
+ * export, so it names none (the second checker's finding: a hidden title slide named the player's <title> and the PDF's
+ * metadata), and the `.lattice` file reads it the same way (the deck facts note §8 question 1, the owner's answer A).
+ * @param {string} body the deck without its front matter
+ */
+function firstShownHeading(body) {
+  const { splitSlideChunks } = require('./lib/core/slide-boundaries.mjs');
+  const { slideSourceHidden } = require('./lib/diagnostics/slice-equivalence-core.mjs');
+  const shown = splitSlideChunks(body).chunks.filter((c) => !slideSourceHidden(c)).join('\n\n');
+  return (shown.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').match(/^#{1,3}\s+(.+?)\s*#*\s*$/m) || [])[1];
 }

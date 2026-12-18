@@ -115,5 +115,5 @@ second look.
 
 - `engineering/visual-review.md`: the maker, checker and lead loop, and the tools.
 - `engineering/decisions/2026-06-06-layout-audit/`: the axes and the 10 systemic themes.
-- `tools/rasterize-for-review.sh`: rasterize a PDF at full quality inside this repo.
+- `npm run look -- deck.md`: inside this repo, every slide light and dark as PNGs at most 1920px wide (`engineering/visual-review.md`).
 <!-- /repo-only -->

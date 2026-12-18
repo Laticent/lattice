@@ -22,6 +22,7 @@
 // the parser's text for it, that paragraph is left alone.
 
 import MarkdownIt from 'markdown-it';
+import { deckFrontMatter } from '../../../../lib/core/slide-boundaries.mjs';
 
 let parser: MarkdownIt | null = null;
 /** The engine's own configuration (lib/engine/index.js): the `commonmark` preset, raw HTML on, plus tables and strikethrough. */
@@ -30,7 +31,6 @@ const markdown = (): MarkdownIt => {
 	return parser;
 };
 
-const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/;
 /** A whole name only: not `asset:hero-2`, and not `asset:hero.jpg`, which the grammar does not accept as a reference
  *  (lib/core/remote-ref.js `assetName`) and a deck that wrote it shows the stand-in either way. */
 const refPattern = () => /\basset:([A-Za-z0-9][A-Za-z0-9_-]*)(?![A-Za-z0-9_-]|\.[A-Za-z0-9])/gi;
@@ -85,7 +85,7 @@ export function renameAssetRefsOutsideCode(source: string, from: string, to: str
 	const want = from.toLowerCase();
 	const swap = (whole: string, name: string) => (name.toLowerCase() === want ? `asset:${to}` : whole);
 
-	const frontMatter = FRONT_MATTER.exec(source)?.[0] ?? '';
+	const frontMatter = source.slice(0, deckFrontMatter(source)?.end ?? 0);
 	const body = source.slice(frontMatter.length);
 	const lines = body.split('\n');
 	const tokens = markdown().parse(body, {});

@@ -5,6 +5,7 @@
 // Pure/async, degrades to a null assessment (never a fabricated grade) when the deck
 // has no real content. See engineering/decisions/2026-07-03-studio-succession.md §2.1.
 
+import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { buildVocabSets } from '@/lib/editor-diagnostics.js';
 import { classEntries } from '../../../../../lib/core/class-entries.mjs';
 import { splitSlides as studioSplitSlides } from '../../../lib/deck-lint';
@@ -142,8 +143,9 @@ const SEV_WEIGHT: Record<string, number> = { error: 3, warning: 2, suggestion: 1
 function splitSlides(source: string): string[] {
 	return studioSplitSlides(stripFrontMatter(String(source ?? '')));
 }
+/** The pages the audience sees (Lente's `pages` view: heading splits in, hidden slides out), which pacing reads. */
 export function countSlides(source: string): number {
-	return splitSlides(source).length;
+	return deckPageCount(buildDeckIndex(String(source ?? '')));
 }
 
 /** Findings ranked by severity then slide — the ordering the findings list and the

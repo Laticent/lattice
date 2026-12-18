@@ -110,7 +110,7 @@ The slide carries `claim-hero` (drops the masthead and footer bands) so the card
 8. **Gate it:** `node --test test/unit/tools/anti-pattern-pages.test.js` and
    `npm run lint`. Then `npm run build:check`.
 9. **Look at it.** Render the gallery (`node lattice.js <name>.gallery.md out.pdf cuoio`),
-   read the `OVERFLOW` line, and open the slides (`tools/rasterize-for-review.sh`). A slide
+   read the `OVERFLOW` line, and open the slides (`npm run look -- <deck>`). A slide
    that fits but sits against the frame edge is not done.
 
 ## Measure a form before you trust a number

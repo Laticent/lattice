@@ -23,3 +23,10 @@ done when — `npm run split:golden:check` exits 0 on `main`, re-blessed with th
             drift is fixed; and a decision is recorded on whether the check joins CI.
 evidence  — the check's exit code and drift count before and after.
 verify    — npm run split:golden:check
+history   — folded in from 2997-p3 (the same work, recorded 2026-11-02 on PR #2997). The record was last blessed in
+            #2923 (2026-10-28). #2997's walker fix restored the 28 chart decks the check had stopped reading, and
+            the drift was the same 285 lines with and without it: mostly non-chart galleries (quote, split-panel)
+            at portrait and mobile. 2026-11-12, on `main` d7b9e31: 292 drifts across 81 decks (gift-card is not in
+            the record). The bless commit 92b727fe, checked out with that day's node_modules and workspace
+            packages, also reported 285. So most of the drift follows the `@laticent/*` packages and
+            dependencies, not lib/ commits, and a bisect needs each commit's own `npm ci` and package build.

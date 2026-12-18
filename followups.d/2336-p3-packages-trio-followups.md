@@ -34,15 +34,15 @@ verify    — unit + the package e2e specs.
 Items 2 (gallery gating), 3 (motion art's remote references), 4 (the streaming inflate), 9
 (escaped selectors), 12 (the workspace restore), 13 (the resolver rule's test), 14 (relative
 scripts), 15 (the workspace backup's size caps), 16 (the unreadable scene's key) and 17 (the
-parse cost of what the caps admit, and the export warning) 18 (a malformed `workspace.json`) and 11 (remote images) are fixed, and item 6 is declined; the decision note's §10 says how and why. The numbers are kept so a
-reference to item 5 still means item 5.
+parse cost of what the caps admit, and the export warning), 18 (a malformed `workspace.json`),
+11 (remote images) and 7 (the theme schema's `type`/`format`: `themes/theme.schema.json:24,30`,
+done 2026-10-07) are fixed, and item 6 is declined; the decision note's §10 says how and why.
+The numbers are kept so a reference to item 5 still means item 5.
 
 5. **`rgb(from …)` is the repo's first relative-color syntax** (the finish BOTTOM-LAYER
    RULE). It needs Chrome 119+ / Safari 18+; on an older engine (an old WebKitGTK behind
    the desktop wrapper) the export-face variable fails and prints no wash at all — no worse
    than before #2336, but nobody has decided that browser floor.
-7. **Studio theme exports carry `type`/`format`**, which `themes/theme.schema.json` does not
-   accept yet; phase 5 (themes into folders) must accept or strip them.
 8. **A Studio Markdown export with a saved theme embeds that theme's CSS, but the CLI ignores
    it.** Since #3919 the CLI no longer fails: it warns "theme not found" and renders in cuoio,
    so the deck opens but without its saved theme. The CLI could register an embedded theme block.

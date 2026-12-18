@@ -161,6 +161,7 @@
 /libraries/battuta/learn/
 /libraries/cadenza/learn/
 /libraries/calco/learn/
+/libraries/cartiglio/learn/
 /libraries/filo/learn/
 /libraries/fluido/learn/
 /libraries/fuoco/learn/
@@ -184,6 +185,7 @@
 /model/form-model/
 /ordito/
 /overview/
+/pentimento/
 /playground/
 /plugins/
 /plugins/avatars/
@@ -213,6 +215,7 @@
 /reference/cli/
 /reference/components/
 /reference/front-matter/
+/reference/requirements/
 /reference/switches/
 /segno-languages/
 /segno/

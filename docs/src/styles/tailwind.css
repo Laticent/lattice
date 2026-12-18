@@ -24,6 +24,11 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
+/* The shared control layer (lib/ui/README.md): the one source for how a button, menu or toolbar
+ * looks, read here and by the exported player. Unlayered, like the palette tokens. Values it owns are
+ * mapped into the theme below and read by ui/button.tsx, ui/dropdown-menu.tsx and ui/toolbar.tsx; the
+ * `checkControlLayer` gate fails if a literal for one of them appears here or in those files. */
+@import '../../../lib/ui/controls.tokens.css';
 
 /* Dark mode follows the site's attribute, not a `.dark` class. */
 @custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
@@ -36,13 +41,13 @@
 	 * buttons, Select items) — NOT the brand. Compute a surface guaranteed
 	 * distinct from the card even in dark palettes, where --accent-soft
 	 * collapses onto the surface. */
-	--lx-ui-accent: color-mix(in oklab, var(--bg-alt), var(--accent) 14%);
+	--lx-ui-accent: var(--ctl-hover);
 	/* Compose's gold: the accent with a fifth of the heading ink, so its word clears AA on the bar AND on the
 	 * selected chip in every palette and mode (measured: 5.23:1 at worst, laguna light; plain --accent fell to
 	 * 4.08:1 on the chip). In a monochrome palette --accent IS the ink, so this stays the ink. */
 	--lx-compose: color-mix(in oklab, var(--accent) 80%, var(--text-heading));
-	/* Structural, palette-blind (same discipline as shadows). */
-	--radius: 0.5rem;
+	/* Structural, palette-blind (same discipline as shadows); owned by the control layer. */
+	--radius: var(--ctl-radius);
 	/* On-screen keyboard height, published by useKeyboardInset (ui/panel.tsx) while a
 	   mobile sheet is open. Declared here so every consumer can write `var(--kb)` with
 	   no fallback: `var(--kb,0px)` as a Tailwind arbitrary value has to escape a comma
@@ -93,7 +98,7 @@
 
 	--color-border: var(--border);
 	--color-input: var(--border);
-	--color-ring: var(--accent);
+	--color-ring: var(--ctl-ring-edge);
 
 	/* Charts reuse the palette's own 8 curated categorical hues. */
 	--color-chart-1: var(--cat-1);
@@ -111,10 +116,16 @@
 	--color-sidebar-border: var(--border);
 	--color-sidebar-ring: var(--accent);
 
-	--radius-sm: calc(var(--radius) - 4px);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
+	/* Radius and control type come from the shared control layer (lib/ui/controls.tokens.css). */
+	--radius-sm: var(--ctl-radius-sm);
+	--radius-md: var(--ctl-radius-md);
+	--radius-lg: var(--ctl-radius-lg);
+	--radius-xl: var(--ctl-radius-xl);
+	--text-sm: var(--ctl-font-size);
+	--text-sm--line-height: var(--ctl-line-height);
+	--text-xs: var(--ctl-font-size-xs);
+	--text-xs--line-height: var(--ctl-line-height-xs);
+	--font-weight-medium: var(--ctl-font-weight);
 
 	/* The body face, as the engine declares it (generated into lattice-tokens.generated.css). No
 	 * `--font-mono` here: that IS the generated token's name, and the unlayered generated `:root`
@@ -122,11 +133,25 @@
 	--font-sans: var(--font-body);
 }
 
+/* Tailwind's spacing unit is the control layer's (lib/ui/controls.tokens.css), so every `h-8`, `px-3`, `gap-2`
+ * reads it. NOT `inline`: utilities keep the short `var(--spacing)`, and only this one declaration names the token. */
+@theme {
+	--spacing: var(--ctl-space);
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control
  * inheritance — without touching the rest of the page. */
 @layer base {
+	/* Settings spaces itself with gap and padding only. Without global Preflight a <p> keeps the
+	 * browser's 1em margin and a <fieldset> its own, so the gap under a heading came out 8, 16 or
+	 * 20px by what followed it. Cleared here, in base: above the browser, below every utility.
+	 * 2026-12-12-studio-settings-ia.md. */
+	.lx-ui [data-settings-body] :where(p),
+	.lx-ui [data-settings-body] :where(fieldset) {
+		margin: 0;
+	}
 	.lx-ui,
 	.lx-ui *,
 	.lx-ui *::before,

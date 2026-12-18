@@ -45,9 +45,9 @@ test('the chart card in Present closes on a press outside, and Escape closes the
 	await expect(card).toBeHidden({ timeout: 5_000 });
 	await expect(dialog).toBeVisible();
 
-	// With no card open, Escape goes on to leave Present (two steps when it is fullscreen).
-	await expect(async () => {
-		if (await dialog.isVisible()) await page.keyboard.press('Escape');
-		await expect(dialog).toBeHidden({ timeout: 1_000 });
-	}).toPass({ timeout: 15_000 });
+	// With no card open, ONE Escape leaves Present: the test never enters fullscreen (`document.fullscreenElement` stays
+	// null here), so no press is spent leaving it. A lost Escape fails here instead of being pressed again (F9).
+	expect(await page.evaluate(() => !!document.fullscreenElement), 'witness: Present holds no fullscreen in this test').toBe(false);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
 });

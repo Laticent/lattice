@@ -45,6 +45,12 @@ section.diagram > .cell-stage > .mermaid { display:flex; align-items:safe center
 .mermaid-svg svg,
 section.diagram > .mermaid svg,
 section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:100% !important; height:100% !important; max-height:100% !important; display:block; }
+/* THE FILL: a diagram fills its box, the full height, or the full width when the full height would overflow it (the
+ * svg's viewBox keeps its proportions, centered). No upscale cap: the owner chose fill over a cap measured in labels
+ * (2026-12-08, "always fill the height"; label-first left small diagrams small). Mermaid lays text out at the slide's
+ * label size, and the diagrams that read their container's width take slide units (shared/init-directive.js), so a
+ * diagram's printed labels are that size times the fill. Same `!important` the rule always held (Mermaid's inline
+ * `max-width`). */
 
 /* ── THE RE-HOSTED FIGURE (Read · Article): DELIBERATELY NO SIZING ARM ──
  * The prose projection lifts the bare `<svg>` out of the slide into a `<figure>`, so none
@@ -741,6 +747,24 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .pieCircle:nth-of-type(12n+11) { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; }
 :is(section, figure) .pieCircle:nth-of-type(12n)    { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; }
 
+/* The pie's KEY swatches take the same slot fill as their wedges. Mermaid writes each swatch's color
+ * into its inline style as a literal (`fill: rgb(…)`), resolved at bake time, so a key baked on a
+ * light slide stayed light under the player's dark toggle while its wedges flipped, and the key's
+ * lightness order ran opposite to the slices'. `!important` here outranks that inline literal.
+ * `:nth-child(… of .legend)` counts only the key rows: the slices `<g>` precedes them. */
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+1 of .legend) rect { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--cat-1-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+2 of .legend) rect { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--cat-2-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+3 of .legend) rect { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--cat-3-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+4 of .legend) rect { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--cat-4-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+5 of .legend) rect { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--cat-5-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+6 of .legend) rect { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--cat-6-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+7 of .legend) rect { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; stroke: var(--cat-7-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+8 of .legend) rect { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; stroke: var(--cat-8-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+9 of .legend) rect { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; stroke: var(--cat-9-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+10 of .legend) rect { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; stroke: var(--cat-10-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n+11 of .legend) rect { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; stroke: var(--cat-11-pale) !important; }
+:is(section, figure) svg[aria-roledescription="pie"] g.legend:nth-child(12n of .legend) rect { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; stroke: var(--cat-12-pale) !important; }
+
 /* ── GITGRAPH ARROW FILLS ──
  * Mermaid's gitgraph emits .arrow0..N with a "stroke" declaration but no
  * "fill". SVG paths default fill to black when not specified, so the
@@ -1151,6 +1175,27 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) text.packetLabel, :is(section, figure) text.packetByte, :is(section, figure) text.packetTitle {
   fill: var(--on-cat-pale) !important;
 }
+/* Packet's type, at the diagram label size. Mermaid sizes it from its own `#id .packetLabel { font-size: 12px }` and
+ * `.packetByte { 10px }`, not from the diagram font, so a packet's field names printed at 13.5 px and its bit numbers at
+ * 11 px beside 18 px labels elsewhere (audit, 2026-12-07). `1em` is the diagram font Mermaid sets on the root; the bit
+ * numbers stay a step smaller. `:is(svg, #lattice-no-id)` lends the id specificity Mermaid's rule has, without
+ * `!important` (the gantt rule below uses the same lend). */
+:is(section, figure) :is(svg, #lattice-no-id) text.packetLabel { font-size: 1em; }
+:is(section, figure) :is(svg, #lattice-no-id) text.packetByte { font-size: 0.75em; }
+/* A gantt's date ticks: d3's axis writes `font-size="10"` on the axis group (`g.grid`) and Mermaid writes it again on
+ * each tick's text, which printed the dates at about half the task labels. Attributes lose to any rule, so both
+ * inherit the diagram's own size. */
+[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
+/* A class diagram's cardinality labels ("1", "*"): Mermaid's `#id .edgeTerminals { font-size: 11px }` ignores the
+ * diagram font, so once a diagram stopped growing past its label size (label-first) they printed at 11 px under a
+ * portrait deck's 13.5 px floor. They take the packet bit numbers' step under the labels. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 0.75em; }
+/* Their boxes are measured at 11 px, so the larger glyph spills its box rather than being cut by it. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals foreignObject { overflow: visible; }
+/* A gitGraph commit id sits in its backing box: Mermaid puts the text's BASELINE on the box's vertical center (box
+ * y 11.5, height 23; text y 23), so the id rode in the box's upper half and, tilted 45°, read as beside its box
+ * (seen on main too). Centered on that line, the text sits in the box at any label size. */
+:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="gitGraph"] text.commit-label { dominant-baseline: central; }
 
 /* ── ARCHITECTURE ──
  * The architecture-beta renderer draws each service as an outer rect

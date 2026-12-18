@@ -64,6 +64,10 @@ export {
 };
 `;
 
+const { shareEsm: createShareEsm } = require('./lib/share-esm');
+// The Studio's own ES modules stay shared imports, never a second copy here (tools/lib/share-esm.js, #4165).
+const shareEsm = createShareEsm({ root: ROOT, outFile: OUT_FILE });
+
 const BUILD_OPTIONS = {
   stdin: { contents: ENTRY_CONTENTS, resolveDir: SRC_DIR, loader: 'js', sourcefile: 'read-along-core.entry.js' },
   bundle: true,
@@ -74,6 +78,7 @@ const BUILD_OPTIONS = {
   // markdown-it and its dependencies add ~270 KB to this bundle and ship a second copy to a site that already
   // imports markdown-it eagerly. Left external this file emits a bare `import` and Vite resolves it to that one copy.
   external: ['markdown-it'],
+  plugins: [shareEsm],
   target: ['chrome109'],
   minify: false, // readable: this is committed source the docs build serves
   legalComments: 'none',

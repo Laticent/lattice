@@ -23,7 +23,7 @@ Open the relevant file before starting work. Only load what the current task nee
 | Adding a Mermaid diagram | [mermaid.md](../engineering/mermaid.md) |
 | Running the render pipeline (PDF/HTML/PPTX) | [pipeline.md](../engineering/pipeline.md) |
 | Verifying render correctness (semantic-invariant suite, visual review) | [visual-review.md](../engineering/visual-review.md) |
-| Hitting an unexpected behavior, hack, or browser/Marp/Mermaid quirk | `dist/engineering/gotchas.md` — the symptom index, generated on install; skim it, then open the ONE `engineering/gotchas/<topic>.md` it names (searching by API or property name instead? `grep -rn <term> engineering/gotchas/`). Found a new one? Add it as a `##` entry to the topic file — never to the index or to [the guide](../engineering/gotchas.md). Keep the heading to a scannable symptom: it is billed twice per index row and capped at 280 characters |
+| Hitting an unexpected behavior, hack, or browser/Marp/Mermaid quirk | `dist/engineering/gotchas.md` — the symptom index, generated on install; `grep -rni <words> dist/engineering/gotchas/` or skim the one topic page it lists, then open the ONE `engineering/gotchas/<topic>.md` it names (searching by API or property name instead? `grep -rn <term> engineering/gotchas/`). Found a new one? Add it as a `##` entry to the topic file — never to the index or to [the guide](../engineering/gotchas.md). Keep the heading to a scannable symptom: it is billed twice per index row and capped at 280 characters |
 
 **Do not load all files at once.** Load only what the task requires.
 
@@ -143,7 +143,7 @@ to prevent — so the standing channels take `reader` or `author`, and both refu
 `off` out loud rather than downgrading it quietly.
 
 In the Studio it is both: **Share → Marp bundle** has a pre-export step where you
-pick it for that one export (including "No marker"), and **Workspace settings** holds
+pick it for that one export (including "No marker"), and **Settings › Export** holds
 the standing default that step starts from, beside the PDF page-format choice.
 
 **Whatever you choose, the console still tells you.** `lattice.js` renders,

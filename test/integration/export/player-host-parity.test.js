@@ -92,8 +92,20 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Re-blessed 2026-12-05 (#3562, the THEME 1.0 names): a comment in the inlined player script names the renamed ink,
 // `--on-dark-secondary` -> `--on-bg-inverse-secondary`, 111,669 -> +6 = 111,675 bytes; comment text only, no code or CSS
 // moved (diffed against main's output). Both hosts produce it.
-const GOLDEN_SHA = 'c7f8292ce80b06c18389a1309af95fdf2eca721ebbda992ed1a8e289d684a774';
-const GOLDEN_BYTES = 111675;
+// Re-blessed 2026-12-15 (#4137, the fullscreen guard): the player hides its fullscreen button where the document may not
+// go fullscreen (`document.fullscreenEnabled === false`, WebKit in the --lenses frame). 111,675 -> +221 = 111,896 bytes:
+// the script's CSP hash, a 4-line comment and the one `canFullscreen` expression, nothing else (diffed against main's
+// output). Both hosts produce it.
+// Re-blessed 2026-12-15 (#4238, the shared control layer, lib/ui/README.md; the owner signed off the renders): the player
+// chrome takes the Studio's look from the layer's button and bar chunks (tokens inlined) and drops its own look rules and hex
+// fallbacks; its bar, buttons and nav arrows gain `class="lx-ctl"` hooks. 111,896 -> +2,645 = 114,541 bytes, measured on
+// #4238 merged with main c8468f7 (with #4137). Both hosts produce it.
+// Re-blessed 2026-12-15 (#4063, the View picker in the player's bar), on top of #4238: 114,541 -> +11,327 = 125,868 bytes,
+// both hosts, the same +11,327 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
+// output. The bar reorders and gains the progress line, the chrome CSS gains the layer's menu chunk and the View and
+// progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons and the View pill take the Studio's lucide shapes. No packer stage changed.
+const GOLDEN_SHA = '95cd23b5f3989cdd5e4a3b19fe40e2170f8d763bf4bc8302bd386572cd21c4a9';
+const GOLDEN_BYTES = 125868;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -132,7 +144,7 @@ test('the CLI host packs the stages fixture to the golden bytes, every stage fir
 
 test('the Studio host packs the same input to the same bytes, in Chromium', async (t) => {
 	const esbuild = require('esbuild');
-	const generated = ['player-core.generated.js', 'player-prune.generated.js'].map((f) => path.join(ROOT, 'docs', 'src', 'playground', f));
+	const generated = ['player-core.generated.js', 'player-prune.generated.js', 'player-fonts.generated.js'].map((f) => path.join(ROOT, 'docs', 'src', 'playground', f));
 	if (generated.some((f) => !fs.existsSync(f))) {
 		// Built by `npm run build`, which CI's integration job runs first. Say so rather than pass.
 		assert.fail(`missing ${generated.filter((f) => !fs.existsSync(f)).join(', ')}: run \`npm run build\``);
@@ -146,16 +158,19 @@ test('the Studio host packs the same input to the same bytes, in Chromium', asyn
 		`import * as core from '@/playground/player-core.generated.js';
 import { sanitizeSlideHtml } from '@/lib/sanitize-slide-html.js';
 import { browserPlayerCaps } from '@/components/studio/player-caps-browser';
-import { prunePlayerInBrowser, subsetFontsInBrowser } from '@/components/studio/player-prune-browser';
+import { prunePlayerInBrowser } from '@/components/studio/player-prune-browser';
+// The Studio runs this job in its font-subset worker (a page with the site's policy refuses its woff2 codec); this page
+// has no policy, so the same job runs here, and the worker's message plumbing is the e2e's to drive.
+import { subsetPlayer } from '@/components/studio/export/font-subset-jobs.js';
 export async function pack(data) {
-	const caps = browserPlayerCaps({ sanitize: sanitizeSlideHtml, subsetFonts: subsetFontsInBrowser });
+	const caps = browserPlayerCaps({ sanitize: sanitizeSlideHtml, subsetFonts: subsetPlayer });
 	const { html, report } = await core.assemblePlayer(data, caps);
 	const pr = await prunePlayerInBrowser(html);
 	return { html: pr.applied ? pr.html : html, report, pr: { ...pr, html: undefined } };
 }
 `,
 	);
-	const WASM_PATH = '/hb-subset.wasm';
+	const WASM_PATH = '/harfbuzz-subset.wasm';
 	const bundle = await esbuild.build({
 		entryPoints: [entry],
 		bundle: true,
@@ -178,7 +193,7 @@ export async function pack(data) {
 			},
 		],
 	});
-	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/hb-subset.wasm'));
+	const wasm = fs.readFileSync(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'));
 	// A real http origin: `crypto.subtle` (the sha256 cap) exists only in a secure context.
 	const server = http.createServer((req, res) => {
 		if (req.url === WASM_PATH) {

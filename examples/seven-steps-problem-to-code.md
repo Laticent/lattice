@@ -22,7 +22,7 @@ How to get from a problem statement to working code, without guessing.
 
 ---
 
-<!-- @meta{layout=quote, class=bare} -->
+<!-- @meta{layout=quote, class=bare, title="You are not stuck because you…"} -->
 
 > You are not stuck because you cannot code. You are stuck because you never worked out the algorithm.
 
@@ -244,7 +244,7 @@ flowchart LR
 
 ---
 
-<!-- @meta{layout=split-panel, class=pullquote} -->
+<!-- @meta{layout=split-panel, class=pullquote, title=A Duke CS 101 student} -->
 
 > …I worked on all of my code for one or two hours before I even looked at the computer. AND IT WORKED!
 

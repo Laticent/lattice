@@ -1,7 +1,8 @@
 import { Image as ImageIcon, Layers, Lock, Pencil, Play, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { DeleteBtn } from './delete-btn';
+import { TrashBtn } from './delete-btn';
+import { bytesElsewhere, useBytesWhen } from './media-remote';
 import { LIBRARY_SCOPE, type MediaRecord } from './media-store';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { formatBytes } from './reference-doc';
@@ -56,7 +57,7 @@ export function useObjectUrl(blob: Blob | undefined): string | null {
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
 
-export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confirmLabel, onArm, onCancel, onDelete, onScope, onOpen, fresh }: {
+export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, onDelete, onScope, onOpen, fresh }: {
 	m: MediaRecord;
 	/** Added a moment ago: rings the card so a fresh import is easy to find. */
 	fresh?: boolean;
@@ -66,10 +67,6 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 	usedIn: number;
 	/** How many decks OTHER than the open one reference it: while any does, it cannot be kept to this deck. */
 	usedElsewhere: number;
-	armed: boolean;
-	confirmLabel: string;
-	onArm: () => void;
-	onCancel: () => void;
 	onDelete: () => void;
 	onScope: (scope: string) => void;
 	/** Open the detail view: the picture large, and its description, credit, date and name to edit. */
@@ -77,8 +74,11 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 }) {
 	const isVideo = m.kind === 'video';
 	const [playing, setPlaying] = React.useState(false);
+	// A big file another device sent stays in Drive until it is opened or played (§6.3; media-remote.ts).
+	const inDrive = bytesElsewhere(m);
+	const shown = useBytesWhen(m, isVideo && playing) ?? m;
 	// A clip's bytes are only given a URL once the person plays it: a shelf of videos must not pin them all.
-	const url = useObjectUrl(!isVideo || playing ? m.blob : undefined);
+	const url = useObjectUrl(!isVideo || playing ? (inDrive && !isVideo ? undefined : shown.blob) : undefined);
 	// A picture the browser cannot draw shows our placeholder, never its own broken-image mark.
 	const [unreadable, setUnreadable] = React.useState(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new URL is a new chance for the picture to draw
@@ -116,7 +116,9 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 				</div>
 			) : (
 			<button type="button" onClick={(e) => onOpen(e.currentTarget)} aria-label={`Details for ${m.name}`} className="relative block h-[88px] w-full overflow-hidden bg-[var(--bg-alt)]">
-				{url && !unreadable ? (
+				{inDrive && m.thumb ? (
+					<img src={m.thumb} alt={m.caption ?? ''} className="absolute inset-0 h-full w-full object-cover" loading="lazy" draggable={false} />
+				) : url && !unreadable ? (
 					<img src={url} alt={m.caption ?? ''} className="absolute inset-0 h-full w-full object-cover" loading="lazy" draggable={false} onError={() => setUnreadable(true)} />
 				) : url ? (
 					<PhotoPlaceholder compact className="absolute inset-0" />
@@ -138,6 +140,11 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 					{m.original ? '' : ' · optimized'}
 					{usedIn > 0 ? ` · used in ${usedIn} deck${usedIn === 1 ? '' : 's'}` : ''}
 				</div>
+				{inDrive && (
+					<div className="mt-1 text-[11px] text-muted-foreground" data-media-in-drive>
+						In your Google Drive. It downloads when you {isVideo ? 'play' : 'open'} it.
+					</div>
+				)}
 				<div className="mt-2.5 flex items-center gap-1.5">
 					{canFlip ? (
 						<button
@@ -156,7 +163,7 @@ export function MediaCard({ m, activeDeckId, usedIn, usedElsewhere, armed, confi
 						<Pencil className="size-3.5" aria-hidden />
 					</button>
 					)}
-					<DeleteBtn labelClass={confirmLabel} armed={armed} onArm={onArm} onConfirm={onDelete} onCancel={onCancel} label={m.name} />
+					<TrashBtn onClick={onDelete} label={m.name} />
 				</div>
 			</div>
 		</div>

@@ -1,6 +1,6 @@
 import { configure, getConfig } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { claimForCurrentTest, orphanedFrom, releaseTest, stopIfOrphaned } from './src/test/orphan-guard';
 
 // Segno's fast record read is checked against the full bind on every read these tests make
@@ -107,6 +107,16 @@ afterEach(() => {
 	} catch {
 		/* no storage in this env */
 	}
+});
+
+// EVERY FILE DRAINS ITS LAZY IMPORTS BEFORE IT ENDS. A test that opens the Studio's first-slide gate starts imports it
+// never waits for (the Coach assessment, the lint pass, panel warm-ups). If one is still loading when the file ends,
+// vitest rejects it as "Cannot load … after the environment was torn down" and fails the run. By `afterAll`, Testing
+// Library's cleanup has unmounted every page and cleared its timers, so only imports already in flight remain, and
+// `vi.dynamicImportSettled()` waits for those, recursively. No ignore flag, no error filter, no retry.
+// See engineering/gotchas/docs-site.md § "docs-test passes every file, then fails on EnvironmentTeardownError".
+afterAll(async () => {
+	await vi.dynamicImportSettled();
 });
 
 // TOASTS ARE OFF IN EVERY UNIT TEST: a fresh notice log before each one, and lib/notify.ts appends to it instead of

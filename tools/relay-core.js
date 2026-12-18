@@ -183,7 +183,7 @@ function livingHeader({ baton, holder, since, checkpoint, head, next, goals = nu
   const goalLines = goals ? [`goal: ${goals.goal}`, `waits on: ${goals.waits_on}`, `unblocks: ${goals.unblocks}`] : [];
   return [
     MARKER,
-    '**🔁 Relay handoff** · one comment, edited in place at every checkpoint (`npm run card -- --living`)',
+    '**🔁 Living record** · one comment, edited in place at every checkpoint (`npm run checkpoint`)',
     '',
     '```',
     `baton: ${baton}`,
@@ -208,7 +208,8 @@ function parseRescueRefs(lsRemote, branch) {
   return String(lsRemote)
     .split('\n')
     .map((l) => l.split('\t'))
-    .filter(([sha, ref]) => sha && ref?.startsWith(prefix))
+    // A session id holds no '/', so a deeper ref is another branch's rescue (`claude` vs `claude/x`).
+    .filter(([sha, ref]) => sha && ref?.startsWith(prefix) && ref.length > prefix.length && !ref.slice(prefix.length).includes('/'))
     .map(([sha, ref]) => ({ ref: ref.replace(/^refs\/heads\//, ''), sha }));
 }
 
@@ -356,6 +357,66 @@ function readHead(branch, { fetch }) {
 }
 
 /**
+ * The same read as `readHead`, from GitHub's compare API instead of a fetch: one call, a few seconds,
+ * and no git objects. `git fetch origin <branch> main` in a shallow clone took 123.6 s (a depth-1
+ * clone, 2026-12-11), past the 120 s a tool call may run. `compare/main...<branch>` lists the commits
+ * on the branch that are not on main, oldest first, with their parents, which is what `tipHolder`
+ * walks. It lists at most 250; a longer line cannot be read here, so it fails closed (exit 3) and
+ * names `--git`. `status` uses it; `take` keeps `readHead`, because a claim is pushed from a local ref.
+ */
+function readHeadApi(branch, { api = ghApi, refFormat = gitRefFormat } = {}) {
+  if (!refFormat(branch)) throw new RelayError(`'${branch}' is not a valid branch name`, 64);
+  const ref = encodeURIComponent(branch);
+  let cmp;
+  try {
+    cmp = api('GET', `repos/${REPO}/compare/main...${ref}?per_page=250`);
+  } catch (e) {
+    if (!/HTTP 404|Not Found/.test(e.message)) throw e;
+    // compare also answers 404 for a branch that shares no history with main (`dist-kits`), which
+    // `readHead` reads as held. Absent only when the ref itself is absent; anything else is unread.
+    try {
+      api('GET', `repos/${REPO}/git/ref/heads/${ref}`);
+    } catch (e2) {
+      if (/HTTP 404|Not Found/.test(e2.message)) return { exists: false, head: null };
+      throw e2;
+    }
+    throw new RelayError(`${branch} exists but compare against main cannot read it (no common history?); run with --git`);
+  }
+  // Read it whole or not at all: a reply without a commit list and a total is never "no commits".
+  const commits = cmp?.commits;
+  if (!Array.isArray(commits) || !Number.isInteger(cmp?.total_commits)) throw new RelayError(`the compare API's reply for ${branch} has no commit list; run with --git`);
+  if (cmp.total_commits > commits.length) {
+    throw new RelayError(`${branch} is ${cmp.total_commits} commits beyond main, more than the compare API lists; run with --git`);
+  }
+  if (cmp.total_commits === 0) return { exists: true, head: null };
+  // The tip is the one listed commit no other listed commit has as a parent: by the graph, not by the
+  // list's order, which GitHub documents only as chronological.
+  const parents = new Set(commits.flatMap((c) => (c.parents || []).map((p) => p.sha)));
+  const tips = commits.filter((c) => !parents.has(c.sha));
+  if (tips.length !== 1) throw new RelayError(`the compare API's commits for ${branch} have ${tips.length} tips, not one; run with --git`);
+  const tip = tips[0];
+  const holder = tipHolder(commits, tip.sha);
+  if (!holder) throw new RelayError(`could not walk ${branch}'s first-parent line from the compare API; run with --git`);
+  return { exists: true, head: { ...holder, committedAt: Date.parse(tip.commit?.committer?.date) } };
+}
+
+/** git's own branch-name rule (`git check-ref-format --branch`), which `readHead` applies too. */
+function gitRefFormat(branch) {
+  const { spawnSync } = require('node:child_process');
+  return spawnSync('git', ['check-ref-format', '--branch', branch], { encoding: 'utf8', timeout: 10000 }).status === 0;
+}
+
+/**
+ * Which reader `npm run baton` uses. `status` reads from the compare API (seconds); `take` and
+ * `release` keep `readHead`, because a claim is pushed from the local ref the fetch updates; `--git`
+ * and `--no-fetch` keep it for status too. An injected reader (tests) always wins.
+ */
+function headReader({ verb, fetch, git: useGit }, injected, api) {
+  if (injected !== readHead) return injected;
+  return verb === 'status' && fetch && !useGit ? (b) => readHeadApi(b, { api }) : readHead;
+}
+
+/**
  * Has the merge queue already ejected PR `pr` at `sha`? The reason, or '' (tools/queue-eject.js).
  * A read that fails counts as not ejected, so the merge-gate park stays: the safe direction.
  */
@@ -435,7 +496,7 @@ function trustedLiving(parsed, comment, head) {
  */
 function isParked(parsed, comment, head) {
   const gate = trustedLiving(parsed, comment, head)?.gate;
-  return Boolean(gate && head?.sha && head.sha.startsWith(gate));
+  return Boolean(gate && head?.sha?.startsWith(gate));
 }
 
 function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) {
@@ -445,7 +506,7 @@ function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) 
   return { ...verdict, state: 'held', reason: `parked at the merge gate at ${gate} (its 🚦 card is for this head); only the owner reopens it` };
 }
 
-// ── The living handoff comment (Tension 3) ──────────────────────────────────────────────────────
+// ── The living record (Tension 3) ──────────────────────────────────────────────────────
 
 const FOOTER = '---\n_Generated by [Claude Code](https://claude.ai/code)_';
 
@@ -461,15 +522,19 @@ function nextStep(card) {
  * `answers`, `traps`, `unverified`, `caveats` and `claims` lists, for the facts a 🎯 card has no field
  * for (#3410's second section; the brief's sections 2-5, engineering/workflow/relay.md §Session rotation).
  */
-function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint, head, signatureLine, baton = 'held', gate = null }) {
+function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint, head, signatureLine, baton = 'held', gate = null, lines = null }) {
   const c = card?.context;
   const goals = c?.goal ? { goal: c.goal, waits_on: c.waits_on || 'none', unblocks: c.unblocks || 'none' } : null;
   let header = livingHeader({ baton, holder, since, checkpoint, head, next: nextStep(card), goals });
   if (gate) header = setLivingLine(header, 'gate', `parked at ${gate}`);
+  // The living record's lines, generated from HANDOFF.md (tools/handoff.js recordLines): title, role,
+  // desk, state, tags, the file's link and blob hash. restore and the desk guard read them.
+  for (const [k, v] of Object.entries(lines || {})) header = setLivingLine(header, k, String(v).replace(/\n/g, ' '));
   const parts = [header, '', cardText];
   const list = (title, items) => {
     if (Array.isArray(items) && items.length) parts.push('', `**${title}**`, ...items.map((t) => `- ${t}`));
   };
+  list('OPEN QUESTIONS', extra.questions);
   list('DECISIONS', extra.decisions);
   list('OWNER ANSWERS', extra.answers);
   list('TRAPS', extra.traps);
@@ -480,13 +545,30 @@ function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint
   return parts.join('\n');
 }
 
+/** The living comment's lists, in the order `buildLivingBody` writes them. */
+const LIVING_LISTS = ['OPEN QUESTIONS', 'OWNER ANSWERS', 'DECISIONS', 'TRAPS', 'UNVERIFIED', 'CAVEATS', 'CLAIMS'];
+
+/** `{title: [items]}` for each list a living comment carries, by its bold heading (the reader of `buildLivingBody`). Pure. */
+function livingLists(body) {
+  const out = {};
+  const lines = String(body || '').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^\*\*([A-Z ]+)\*\*$/.exec(lines[i].trim());
+    if (!m || !LIVING_LISTS.includes(m[1])) continue;
+    const items = [];
+    for (let j = i + 1; j < lines.length && /^- /.test(lines[j]); j++) items.push(lines[j].slice(2).trim());
+    out[m[1]] = items;
+  }
+  return out;
+}
+
 /**
  * Create or edit the PR's living comment for `npm run card -- --living <PR>`. Only the baton holder
  * writes it: the session in the newest trailer-carrying commit (so push first; the push takes the
  * baton). Every outside dependency is injected (HARD RULE #32).
  * @returns {{url: string, created: boolean}}
  */
-function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env, api = ghApi, git = readHead, now = Date.now() }) {
+function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env, api = ghApi, git = readHead, now = Date.now(), lines = null }) {
   const session = sessionId(env);
   if (!session) throw new RelayError('--living needs your session id: set LATTICE_SESSION=session_<id>', 64);
   const pull = api('GET', `repos/${REPO}/pulls/${pr}`);
@@ -511,6 +593,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
     signatureLine,
     baton: keepGate ? 'released' : 'held',
     gate: keepGate,
+    lines,
   });
   if (comment) {
     api('PATCH', `repos/${REPO}/issues/comments/${comment.id}`, { body: { body } });
@@ -521,9 +604,10 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 }
 
 module.exports = {
+  LIVING_LISTS, livingLists,
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
-  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder, isParked,
+  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readHeadApi, headReader, readBaton, applyGate, ejectedAt, tipHolder, isParked,
   FOOTER, nextStep, buildLivingBody, postLiving,
 };
 

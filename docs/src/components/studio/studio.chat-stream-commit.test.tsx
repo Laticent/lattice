@@ -562,7 +562,7 @@ describe('Mastro chat — what the author did while a reply streamed in survives
 		await flushFrames();
 		expect(screen.queryByRole('button', { name: 'Apply' }), 'the reply brought the discarded edit back').toBeNull();
 		expect(loadChat('deck-1').find((m) => m.content === 'Here is a diff.')?.rows, 'the reply brought the discarded edit back').toEqual(['discarded']);
-		expect(screen.getByRole('button', { name: 'Bring back: Slide 1' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Undo discard: Slide 1' })).toBeTruthy();
 	});
 });
 

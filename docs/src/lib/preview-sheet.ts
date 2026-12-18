@@ -55,7 +55,7 @@ type Render<O, R extends Rendered> = (source: string, opts: O) => Promise<R>;
 
 /**
  * The render the host uses when the sheet loaded: it asks the engine to use the sheet, keeps the result only
- * when the engine did (`css` is the sheet), and otherwise registers the themes (`ensureTheme`) and renders
+ * when the engine did (`css` is the sheet, or the sheet and the dark rule after it), and otherwise registers the themes (`ensureTheme`) and renders
  * the normal way. An accepted result carries `absoluteCss`, the bytes for the shared Blob stylesheet.
  * `undefined` when the sheet could not load. Kept here, not in single-slide-render.ts, so the pages that
  * never use the sheet do not carry it.
@@ -69,7 +69,9 @@ export async function previewRenderer<O, R extends Rendered>(
 	if (!sheet) return undefined;
 	return async (source, opts) => {
 		const result = await render(source, { ...(opts as object), preparedPreviewCss: sheet } as O & { preparedPreviewCss: { css: string } });
-		if (result.css === sheet.css) return { ...result, absoluteCss: sheet.absoluteCss };
+		// The sheet as it came, or (the dark twin, `cuoio-dark`) the sheet with the engine's one dark rule after it. The
+		// shared Blob takes `absoluteCss` without its mode rule either way (single-slide-render.ts `sharedSheetHref`).
+		if (result.css.startsWith(sheet.css)) return { ...result, absoluteCss: sheet.absoluteCss };
 		await ensureTheme();
 		return render(source, opts as O & { preparedPreviewCss?: { css: string } });
 	};
