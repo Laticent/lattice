@@ -137,6 +137,14 @@ function noticeLog(): NoticeRecord[] | undefined {
 	}
 	return G.__latticeNotices;
 }
+/**
+ * True while notices are logged rather than drawn (every unit test, every e2e spec but a toast spec). An ambient
+ * first-run cue (Present's gesture tip) obeys the same switch as a toast: it floats over the slide the same way, so a
+ * test never meets it unless its file opted back in (`renderNotices()`, `RENDER_NOTICES`). One switch, not two (#15).
+ */
+export function noticesRecorded(): boolean {
+	return !!noticeLog();
+}
 // Create the log at load when the storage switch is set, so a spec that clears storage later keeps it for the page.
 noticeLog();
 

@@ -60,7 +60,7 @@ import { deckVenue, defaultVenue, familyForAspect, type VenueName, venueOption, 
 /** Emphasis spans over a slide's narration text — char offsets from the shared projection. */
 type EmphasisSpans = readonly { start: number; end: number; weight: number }[];
 
-import { notify } from '@/lib/notify';
+import { ACTION_DURATION, noticesRecorded, notify } from '@/lib/notify';
 import { mergeReadiness, readinessWindow } from './readiness-window';
 import { SlideOverview } from './SlideOverview';
 import { getSlideNote } from './slide-notes';
@@ -86,6 +86,8 @@ function focusVisible(target: EventTarget): boolean {
 }
 // How long a silent slide the presenter moved to mid-play stays up before continuous play moves on (carryPlay).
 const SILENT_DWELL_MS = 4000;
+/** The first-run cue's fade out, matched to its `duration-300` class. */
+const HINT_FADE_MS = 300;
 // The rotation hold (see `settling`): frames the window size must hold still, and the most it may ever take.
 const ROTATE_STILL_FRAMES = 6;
 // How long after a gesture starts its click still belongs to it (a tap's click follows its touchstart within a few frames).
@@ -2657,20 +2659,31 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 
 	// First-run hint — teach the bloom + gestures exactly once, then never again.
 	//
-	// It is retired by the USER, not by a clock. The old version auto-faded after
-	// 5.2s and marked itself seen the moment it APPEARED, so the two failure modes
-	// were opposite and both bad: a reader who looked away lost it forever, and a
-	// reader who reloaded inside those five seconds never saw it at all. Now it
-	// stays until dismissed, and only dismissing writes the flag — so "seen" means
-	// seen. Navigating counts as dismissal: someone who just swiped has learned the
-	// gesture the cue exists to teach.
+	// It leaves on its own after `ACTION_DURATION` (6 s), the dwell of a toast that carries a button: this pill is one
+	// too (its X), and the owner asked for it to go "after a few seconds … like toast" (2026-12-18). It fades over 300 ms
+	// (`HINT_FADE_MS`), then unmounts and gives the band back.
+	//
+	// A timeout HIDES it and writes nothing. Only the X or a navigation writes the seen flag, so "seen" still means
+	// seen (#1301 review: the first auto-fade wrote the flag when the cue APPEARED, so a reader who looked away or
+	// reloaded lost it forever). A reader who never navigates gets it again for 6 s on the next Present; the first
+	// swipe retires it for good, since a swipe proves the gesture was learned.
+	//
+	// Off while notices are recorded (every unit test and e2e spec, lib/notify.ts `noticesRecorded`), so it never
+	// floats over a test's next click; a test about the cue opts back in the way a toast test does.
+	const [hintLeaving, setHintLeaving] = React.useState(false);
 	React.useEffect(() => {
+		setHintLeaving(false);
 		if (!open) { setShowHint(false); return; }
+		if (noticesRecorded()) return;
 		// Default to "seen" so a broken/blocked localStorage never nags (the init IS the
 		// fallback used when getItem throws — the empty catch leaves it true).
 		let seen = true;
 		try { seen = !!window.localStorage.getItem('lattice-present-hint'); } catch {}
-		if (!seen) setShowHint(true);
+		if (seen) return;
+		setShowHint(true);
+		const fade = window.setTimeout(() => setHintLeaving(true), ACTION_DURATION);
+		const gone = window.setTimeout(() => setShowHint(false), ACTION_DURATION + HINT_FADE_MS);
+		return () => { window.clearTimeout(fade); window.clearTimeout(gone); };
 	}, [open]);
 
 	// A LAYOUT effect, not a passive one: the keyboard has to arrive in the same commit as the dialog. A passive effect
@@ -3236,15 +3249,12 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// control is what retires the cue for good, so it must be reachable:
 					// an icon button with a real accessible name, not a bare glyph.
 					//
-					// NOT `motion-reduce:hidden`. That was correct when the cue auto-faded —
-					// hiding an animation from someone who asked for no animation. The cue no
-					// longer animates at all; it is a static pill that waits to be dismissed.
-					// Keeping the hide meant a reduced-motion presenter paid the reserved band
-					// for an invisible pill AND could never clear it, because the dismiss button
-					// lives inside the element being hidden.
+					// NOT `motion-reduce:hidden`: a reduced-motion presenter would pay the reserved
+					// band for an invisible pill. Reduced motion drops the fade's transition instead,
+					// so the pill simply goes at the end of its dwell.
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
-					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
+					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-opacity duration-300 motion-reduce:transition-none', immersive ? 'top-3' : 'bottom-3', hintLeaving ? 'opacity-0' : immersive && !chromeHidden ? 'invisible opacity-0' : 'opacity-100')}>
 						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
