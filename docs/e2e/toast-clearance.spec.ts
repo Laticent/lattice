@@ -32,8 +32,9 @@ async function open(browser: Browser, size: (typeof SIZES)[number]): Promise<Pag
 	return page;
 }
 
-/** Raise an Undo toast and film every box, frame by frame, until the toast has held still for 10 frames. */
-async function film(page: Page, message: string): Promise<Frame[]> {
+/** Raise an Undo toast (or, with `message` null, raise nothing) and film every box, frame by frame, until the toast has
+ *  held still for 10 frames. */
+async function film(page: Page, message: string | null): Promise<Frame[]> {
 	return page.evaluate(
 		({ type, message }) =>
 			new Promise<Frame[]>((done, fail) => {
@@ -48,6 +49,11 @@ async function film(page: Page, message: string): Promise<Frame[]> {
 					for (const el of document.querySelectorAll('[data-new-slide=fab]')) {
 						const b = box(el);
 						if (b) out.push({ name: 'New slide', box: b });
+					}
+					// An open modal's own buttons: Present's bars and dock, a sheet's rows.
+					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="sheet-content"][data-state="open"] button')) {
+						const b = box(el);
+						if (b) out.push({ name: `dialog button "${el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 24)}"`, box: b });
 					}
 					for (const el of document.querySelectorAll('#pg-walk button')) {
 						const b = box(el);
@@ -71,7 +77,7 @@ async function film(page: Page, message: string): Promise<Frame[]> {
 					if (frames.length > 600) return fail(new Error(`the toast never settled: ${sig}`));
 					requestAnimationFrame(tick);
 				};
-				window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {} } } }));
+				if (message) window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message, opts: { label: 'Undo', onClick: () => {} } } }));
 				requestAnimationFrame(tick);
 			}),
 		{ type: NOTIFY_ACTION_EVENT, message },
@@ -147,3 +153,33 @@ for (const size of [SIZES[0], SIZES[2]]) {
 		await ctx.close();
 	});
 }
+
+// A phone toast already up when a sheet opens must not drop onto the sheet's rows (the checker's repro, 2026-12-18: the
+// Undo toast fell onto Share's "Webpage" row once the sheet hid the strip that lifted it). While a sheet is open, the
+// phone's toaster stands at the top. Share fills a phone's screen, so its header's back button is the one control left
+// under the toast: no spot is clear, and the top is where main put every phone toast. Its rows, the things a reader
+// taps, stay clear.
+test('@crosswidth @webkit-phone phone (390px): a toast up when Share opens moves clear of the sheet', async ({ browser }, testInfo) => {
+	const page = await open(browser, SIZES[2]);
+	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await film(page, 'Slide deleted');
+	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+	await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
+	const frames = (await film(page, null)).map((f) => ({ ...f, controls: f.controls.filter((c) => !c.name.includes('Back to')) }));
+	await page.screenshot({ path: testInfo.outputPath('toast-390-share.png') });
+	expectClear(frames, '390px Share sheet');
+	expect(frames.at(-1)?.toasts[0]?.top, 'at the top while the sheet is open').toBeLessThan(844 / 3);
+	await page.context().close();
+});
+
+// Over Present, the bottom stays clear above the dock (the strip under it still lifts the toaster); the top would cover
+// Present's exit and view buttons.
+test('@crosswidth @webkit-phone phone (390px): a toast raised over Present covers none of its controls', async ({ browser }, testInfo) => {
+	const page = await open(browser, SIZES[2]);
+	await page.locator('button:visible', { hasText: /^Present$/ }).first().click();
+	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
+	const frames = await film(page, 'Slide deleted');
+	await page.screenshot({ path: testInfo.outputPath('toast-390-present.png') });
+	expectClear(frames, '390px Present');
+	await page.context().close();
+});

@@ -304,19 +304,20 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 			})
 		}
 		const soon = () => again()
-		// A toast also changes size after it arrives (its content lays out, Sonner measures it and sets `--offset`), and
-		// a box measured on arrival was a few px short: placed above it, the stack was covered once it grew (e2e
-		// toast-clearance). So each toast's size is watched too, and so are the attributes Sonner moves it by.
+		// A toast also changes size after it arrives (its content lays out), and a box measured on arrival was a few px
+		// short: placed above it, the stack was covered once it grew (e2e toast-clearance). So each toast's size is
+		// watched too. Not `style`: Sonner writes it on every pointer move of a swipe, and a stack shift arrives with a
+		// toast coming or going, which the list already reports.
 		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon)
 		const watch = () => {
 			ro?.disconnect()
 			for (const t of region.querySelectorAll("[data-sonner-toast]")) ro?.observe(t)
 		}
-		const mo = new MutationObserver(() => {
-			watch()
+		const mo = new MutationObserver((records) => {
+			if (records.some((r) => r.type === "childList")) watch()
 			soon()
 		})
-		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-mounted", "data-removed"] })
+		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-mounted", "data-removed"] })
 		watch()
 		return () => {
 			mo.disconnect()

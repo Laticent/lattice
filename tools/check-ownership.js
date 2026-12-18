@@ -16508,6 +16508,21 @@ function checkTextAdvancePin(errors, opts = {}) {
 // and, like those, a STALE row is an error too, so the ledger cannot rot.
 const SANCTIONED_DANGLING_TOKEN_READS = [
   {
+    token: '--lift',
+    why:
+      'Sonner\'s own per-toast property, declared by its injected stylesheet on every toast ' +
+      '(`[data-sonner-toast][data-y-position=bottom]{--lift:-1}`, top: 1) and so never in our CSS. ' +
+      'ui/sonner.tsx reads it to pin a toast\'s `--y` to its settled place, so it fades where it stands ' +
+      'instead of sliding across the New slide door (e2e/toast-clearance.spec.ts). Not a color; it always resolves.',
+  },
+  {
+    token: '--offset',
+    why:
+      'Sonner\'s own per-toast property, set inline on every toast by its Toaster (its place in the stack, ' +
+      'in px), never in our CSS. ui/sonner.tsx reads it with `--lift` for the settled `--y` above. Not a ' +
+      'color; it always resolves.',
+  },
+  {
     token: '--token',
     why:
       'not a CSS read at all — the literal string "var(--token)" as PROSE. It appears in landing copy ' +

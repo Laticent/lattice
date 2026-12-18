@@ -1,6 +1,7 @@
 import { ChevronLeft, SearchIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import { DIALOG_BOX } from '@/components/ui/dialog';
+import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
 	Sheet,
@@ -321,57 +322,8 @@ export function useSheetTapHold(active: boolean): void {
  * second and third callers installing duplicate `resize`/`scroll` handlers that write the
  * same two properties on every keyboard animation frame.
  */
-let kbRefs = 0;
-let kbStop: (() => void) | null = null;
-
-function startKeyboardInset(): (() => void) | null {
-	const vv = window.visualViewport;
-	if (!vv) return null;
-	const root = document.documentElement;
-	const read = () => {
-			// Clamp at 0: the delta also moves a few px as the URL bar animates, and
-			// iOS rubber-banding can report a viewport TALLER than innerHeight — a
-			// negative inset would GROW the sheet past its cap.
-			const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-			root.style.setProperty('--kb', `${Math.round(kb)}px`);
-			// The VISIBLE height. `dvh` is not a substitute: with the keyboard up iOS still
-			// reports a dvh spanning the area behind the URL bar, so a sheet sized from it
-			// and pinned to `bottom: var(--kb)` puts its own TOP underneath that bar —
-			// measured on a real iPhone 15 Pro, where the Library's header and the command
-			// palette's title were both invisible while typing. Sizing from the visual
-			// viewport puts the top at `offsetTop + inset`: the top of what is actually
-			// visible, whatever chrome is showing.
-			root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
-		};
-	read();
-	vv.addEventListener('resize', read);
-	vv.addEventListener('scroll', read);
-	return () => {
-		vv.removeEventListener('resize', read);
-		vv.removeEventListener('scroll', read);
-		// REMOVE, not zero: a stale `--kb` would shrink every later sheet by a
-		// keyboard that has closed, with nothing on screen to explain it. Same for
-		// `--vvh`, whose :root fallback (100dvh) is the right answer once no sheet is
-		// open and nothing is publishing a measured value.
-		root.style.removeProperty('--kb');
-		root.style.removeProperty('--vvh');
-	};
-}
-
-export function useKeyboardInset(active: boolean): void {
-	React.useEffect(() => {
-		if (!active || typeof window === 'undefined') return;
-		kbRefs += 1;
-		if (kbRefs === 1) kbStop = startKeyboardInset();
-		return () => {
-			kbRefs -= 1;
-			if (kbRefs === 0) {
-				kbStop?.();
-				kbStop = null;
-			}
-		};
-	}, [active]);
-}
+// The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
+export { useKeyboardInset };
 
 /**
  * THE PINNED-ROW CLASS — a settings row that holds itself above the keyboard while you

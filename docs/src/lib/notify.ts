@@ -152,23 +152,6 @@ export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', stic
 /** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). */
 export const PHONE_QUERY = '(max-width: 600px)';
 
-/**
- * A surface that takes the whole phone screen and keeps its own controls at the bottom: Present (its dock), a sheet
- * (its action rows), the slide overview. A phone's toasts sit bottom-center (ui/sonner.tsx (5)), right over those
- * controls, so a toast raised while one is open goes to the top, where the phone's toasts sat before 2026-12-18.
- */
-const PHONE_MODAL = '[aria-modal="true"], [data-slot="sheet-content"][data-state="open"]';
-
-/** Where a toast with no place of its own goes: the toaster's, except on a phone over a full-screen surface. Read once
- *  per raise, so no observer runs between toasts. */
-function defaultPlace(): NotifyOptions['position'] {
-	try {
-		return window.matchMedia?.(PHONE_QUERY).matches && document.querySelector(PHONE_MODAL) ? 'top-center' : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 /** A transient confirmation's dwell. */
 export const STATUS_DURATION = 2600;
 
@@ -314,9 +297,7 @@ function raiseSlot(
 	// tracking its own pill — which is finding #1 below, re-introduced for all three
 	// kinds by a one-line edit nothing would catch.
 	// The type picks Sonner's icon, and only its typed raisers set it: a bare `toast()` resets the type to undefined.
-	// The place is resolved per raise (`defaultPlace`); a message that asks for one keeps it.
-	const position = (fields.position as NotifyOptions['position']) ?? defaultPlace();
-	(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, position, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
+	(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
 	return slot.id;
 }
 

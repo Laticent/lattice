@@ -58,46 +58,6 @@ describe('notify — the status kind', () => {
 		expect(opts(1).position).toBeUndefined();
 	});
 
-	// A phone's toasts sit bottom-center (ui/sonner.tsx (5)), over the bottom controls of a full-screen surface (Present's
-	// dock, a sheet's rows). A toast raised while one is open goes to the top; one that asks for a place keeps it.
-	it('on a phone, sends a toast raised over a full-screen surface to the top, and only then', () => {
-		const mm = window.matchMedia;
-		const phone = (matches: boolean) => {
-			window.matchMedia = ((q: string) => ({ matches: matches && q.includes('max-width: 600px'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
-		};
-		const present = document.createElement('div');
-		present.setAttribute('role', 'dialog');
-		present.setAttribute('aria-modal', 'true');
-		try {
-			phone(true);
-			notify('Deck saved.');
-			expect(opts(0).position).toBeUndefined();
-			document.body.append(present);
-			notify('Copied.');
-			expect(opts(1).position).toBe('top-center');
-			notify('Webpage failed.', { position: 'bottom-center' });
-			expect(opts(2).position).toBe('bottom-center');
-			phone(false);
-			notify('Copied again.');
-			expect(opts(3).position).toBeUndefined();
-			present.remove();
-			const sheet = document.createElement('div');
-			sheet.dataset.slot = 'sheet-content';
-			sheet.dataset.state = 'open';
-			document.body.append(sheet);
-			phone(true);
-			notify('Shared.');
-			expect(opts(4).position).toBe('top-center');
-			sheet.dataset.state = 'closed';
-			notify('Shared again.');
-			expect(opts(5).position).toBeUndefined();
-			sheet.remove();
-		} finally {
-			window.matchMedia = mm;
-			present.remove();
-		}
-	});
-
 	it('rotates the id once the pill has closed, so the next message is not swallowed', () => {
 		notify('First message.');
 		autoClose(0);

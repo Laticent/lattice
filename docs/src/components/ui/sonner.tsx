@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { PHONE_QUERY } from "@/lib/notify"
 
 // The one toast primitive. Scaffolded from the canonical shadcn CLI
@@ -46,10 +47,13 @@ import { PHONE_QUERY } from "@/lib/notify"
 //     bottom-center on a phone, where the toast spans the width (Sonner's phone layout) and sits under the thumb
 //     (owner, 2026-12-18: "bottom right like vscode on desktop and tablet. on phone/mobile … bottom center or bottom
 //     left"; at full width the two are the same box, so center). Sonner takes one `position`, so the width picks it
-//     (`PHONE_QUERY`, Sonner's own phone breakpoint). A phone toast raised over a full-screen surface with its own
-//     bottom controls (Present, a sheet) goes to the top instead (lib/notify.ts `defaultPlace`), and a message whose
-//     surface needs another place still asks for it (`notify(…, { position })`). The Studio's toaster rises over
-//     what sits at the bottom (studio/toast-lift.ts): its slide strip, the New slide door and the phone's keyboard.
+//     (`PHONE_QUERY`, Sonner's own phone breakpoint). While a sheet is open on a phone, the toaster moves to the top:
+//     a bottom sheet keeps its rows at the bottom, and a toast already up when the sheet opened dropped onto them and
+//     took their taps (the checker's repro, 2026-12-18: Undo over Share's "Webpage" row). Live, so a toast already
+//     up moves too; Present is no sheet, and its bottom stays clear above the dock. A message whose surface needs
+//     another place still asks for it (`notify(…, { position })`). A phone's toasts rise over the software keyboard
+//     (`--kb`, measured by ui/panel.tsx `useKeyboardInset`, the one reading the sheets already share), and the
+//     Studio's and Playground's over what sits at the bottom (studio/toast-lift.ts).
 function usePhone(): boolean {
   // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts bottom-center, not bottom-right.
   const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE_QUERY).matches)
@@ -62,6 +66,57 @@ function usePhone(): boolean {
     return () => mq.removeEventListener("change", read)
   }, [])
   return phone
+}
+
+/** A sheet is open: a Radix one (ui/sheet.tsx) or a persistent one (ui/persistent-surface.tsx, the Share sheet). Each
+ *  is a child of <body>, so <body>'s own children and each sheet's `data-state` are all that is watched: cheap, and
+ *  typing in an editor never wakes it. Only on a phone, where a toast spans the width. */
+const SHEET = '[data-slot="sheet-content"], [data-slot="persistent-surface-box"]'
+const OPEN_SHEET = '[data-slot="sheet-content"][data-state="open"], [data-slot="persistent-surface-box"][data-state="open"]'
+function useSheetOpen(active: boolean): boolean {
+  const [open, setOpen] = React.useState(false)
+  React.useEffect(() => {
+    if (!active || typeof MutationObserver === "undefined") return setOpen(false)
+    const read = () => setOpen(!!document.querySelector(OPEN_SHEET))
+    // A sheet closing flips data-state before its portal leaves, so each sheet's own state is watched too.
+    const state = new MutationObserver(read)
+    const sync = () => {
+      state.disconnect()
+      for (const el of document.querySelectorAll(SHEET)) state.observe(el, { attributes: true, attributeFilter: ["data-state"] })
+      read()
+    }
+    const body = new MutationObserver(sync)
+    body.observe(document.body, { childList: true })
+    sync()
+    return () => {
+      body.disconnect()
+      state.disconnect()
+    }
+  }, [active])
+  return open
+}
+
+/** A text field, a text area or editable content has focus: the only time a phone shows its keyboard. */
+function editing(el: Element | null): boolean {
+  if (!el) return false
+  if ((el as HTMLElement).isContentEditable || el.tagName === "TEXTAREA") return true
+  return el.tagName === "INPUT" && !["button", "checkbox", "radio", "range", "submit", "reset", "color", "file"].includes((el as HTMLInputElement).type)
+}
+function useTyping(active: boolean): boolean {
+  const [typing, setTyping] = React.useState(false)
+  React.useEffect(() => {
+    if (!active) return setTyping(false)
+    // `focusout` fires before focus lands elsewhere, so read on the next task, when `activeElement` is settled.
+    const read = () => setTimeout(() => setTyping(editing(document.activeElement)))
+    read()
+    document.addEventListener("focusin", read)
+    document.addEventListener("focusout", read)
+    return () => {
+      document.removeEventListener("focusin", read)
+      document.removeEventListener("focusout", read)
+    }
+  }, [active])
+  return typing
 }
 
 function useMode(): "light" | "dark" {
@@ -80,19 +135,27 @@ function useMode(): "light" | "dark" {
 const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
   const mode = useMode() // (1) data-mode, not next-themes
   const phone = usePhone()
+  const sheet = useSheetOpen(phone)
+  // Measured only while a field has focus: a software keyboard is up only then, and the reading also pins `--vvh`,
+  // which a sheet should otherwise leave to its `100dvh` fallback (ui/panel.tsx).
+  useKeyboardInset(useTyping(phone))
 
   return (
     <Sonner
       theme={mode}
       className="toaster group lx-ui"
-      position={phone ? "bottom-center" : "bottom-right"} // (5)
+      position={phone ? (sheet ? "top-center" : "bottom-center") : "bottom-right"} // (5)
       // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
       // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.
-      mobileOffset={{
-        top: "calc(16px + env(safe-area-inset-top, 0px))",
-        bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
-        ...(typeof mobileOffset === "object" ? mobileOffset : {}),
-      }}
+      mobileOffset={
+        typeof mobileOffset === "string" || typeof mobileOffset === "number"
+          ? mobileOffset
+          : {
+              top: "calc(16px + env(safe-area-inset-top, 0px))",
+              bottom: "calc(16px + max(env(safe-area-inset-bottom, 0px), var(--kb, 0px)))",
+              ...mobileOffset,
+            }
+      }
       // (6) NO TOASTER-WIDE CLOSE X. lib/notify.ts asks for one on a sticky only: a notice that leaves on its own needs
       // no X beside it (a swipe still closes it, and it expires; Sonner's Esc only collapses the stack), and a sticky's X replaces the no-op "OK" it used to carry.
       // (3) THE STACK IS CAPPED AT ONE PILL PER KIND. Sonner's default is 3

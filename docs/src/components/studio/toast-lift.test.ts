@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { keyboardLift, liftToastsOver, TOAST_LIFT_VAR, toastLift } from './toast-lift';
+import { liftToastsOver, TOAST_LIFT_VAR, toastLift } from './toast-lift';
 
 // The slide strip lifts the Studio's toasts by what it covers at the bottom of the window (#3782 A5).
 describe('toastLift', () => {
@@ -85,7 +85,7 @@ describe('liftToastsOver', () => {
 });
 
 // More than one thing sits at the bottom: the strip stack, a floating New slide door with no strip under it (a phone's
-// edit pane), the keyboard. One token carries the tallest, so a toast clears them all.
+// edit pane), the Playground's walk bar. One token carries the tallest, so a toast clears them all.
 describe('the lift is the tallest of its sources', () => {
 	const root = () => document.documentElement.style.getPropertyValue(TOAST_LIFT_VAR);
 	const box = (top: number, height: number) => {
@@ -103,19 +103,6 @@ describe('the lift is the tallest of its sources', () => {
 		expect(root()).toBe('60px');
 		door();
 		expect(root()).toBe('');
-	});
-});
-
-describe('keyboardLift', () => {
-	it('is the height the keyboard covers at the bottom of the window', () => {
-		expect(keyboardLift(844, { height: 508, offsetTop: 0, scale: 1 })).toBe(336);
-		// The page scrolled under the keyboard: the visual viewport moved down, the covered band did not grow.
-		expect(keyboardLift(844, { height: 508, offsetTop: 40, scale: 1 })).toBe(296);
-	});
-
-	it('is nothing with no keyboard, and nothing for a pinch zoom, which also shrinks the visual viewport', () => {
-		expect(keyboardLift(844, { height: 844, offsetTop: 0, scale: 1 })).toBeNull();
-		expect(keyboardLift(844, { height: 422, offsetTop: 0, scale: 2 })).toBeNull();
 	});
 });
 
