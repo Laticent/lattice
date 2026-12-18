@@ -12,7 +12,7 @@ tags:
 line: stage-fullscreen
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:38:01Z
+updated: 2026-12-18T22:40:43Z
 budget: 1 agent runs (Opus)
 goal: "#4016 green, conflict-free, with a 🚦 card on its current head"
 waits_on: none
@@ -40,7 +40,9 @@ Two earlier relays (events 7d611109 and 2144545a) were question-card picks, whic
 - **#4232 merged; main merged in again** (fe85b85): run.mjs keeps its probes plus present-fill-stage; 36 suites.
 
 ## Open questions
-- How to confirm the iPad hint tap: the owner on an iPad (recommended), one more simulator run, or ship UNVERIFIED. Asked on the ❓ card (PR comment 7855309199) and via the command center, 2026-12-18 22:4x UTC.
+None. Owner's answer (command center session_015KSkL7f7bUhYBtWr8PkWBd, event 3bd69006-4402-4da5-ab6a-0dc6037fb1cf,
+2026-12-18 22:38 UTC), on how to confirm the iPad hint tap: "I'll try it on my iPad (Rec.)". #4016 is marked ready so a
+fresh preview deploys; the owner gets numbered steps once the preview serves the current head.
 
 ## Next steps, in order
 1. **P1 · iOS Simulator Fill Stage suite green on this head**
