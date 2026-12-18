@@ -1,0 +1,29 @@
+   Compiling lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.32s
+     Running unittests src/lib.rs (target/debug/deps/lattice_studio_lib-34fd0d8a23961698)
+
+running 9 tests
+test tests::a_name_windows_refuses_is_cleaned_on_every_platform ... ok
+test tests::a_slash_in_a_deck_title_cannot_become_a_folder ... ok
+test tests::open_pdf_opens_only_a_pdf_and_always_names_it_pdf ... ok
+test tests::a_newer_call_takes_the_answer_and_the_older_one_ends ... ok
+test tests::only_openrouter_starts_a_sign_in ... ok
+test tests::the_filter_comes_from_a_plain_extension_only ... ok
+test tests::the_first_window_fits_a_small_screen_and_keeps_its_size_on_a_big_one ... ok
+test tests::the_sign_in_window_stops_only_at_its_own_callback ... ok
+test tests::the_main_window_keeps_only_the_app_s_own_pages ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/lattice_studio-fc1bfdeb95c79d92)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests lattice_studio_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

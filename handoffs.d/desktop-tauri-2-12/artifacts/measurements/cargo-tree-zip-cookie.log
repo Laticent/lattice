@@ -1,0 +1,20 @@
+zip v9.10.0
+└── tauri-plugin-updater v2.14.1
+    └── lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+cookie v0.18.4
+├── tauri v2.12.7
+│   ├── lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+│   ├── tauri-plugin-dialog v2.8.4
+│   │   └── lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+│   ├── tauri-plugin-fs v2.7.1
+│   │   └── tauri-plugin-dialog v2.8.4 (*)
+│   ├── tauri-plugin-opener v2.7.3
+│   │   └── lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+│   └── tauri-plugin-updater v2.14.1
+│       └── lattice-studio v0.1.0 (<repo>/desktop/src-tauri)
+├── tauri-runtime v2.12.4
+│   ├── tauri v2.12.7 (*)
+│   └── tauri-runtime-wry v2.12.5
+│       └── tauri v2.12.7 (*)
+└── wry v0.57.4
+    └── tauri-runtime-wry v2.12.5 (*)
