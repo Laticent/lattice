@@ -24,6 +24,7 @@
 // (check:route-budget, studio eagerJsGz).
 import { defaultLocks } from '@/lib/vault/backing';
 import { pinSharedVault, sharedVault } from '@/lib/vault/shared';
+import { warnStorage } from './storage-warn';
 
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 
@@ -65,11 +66,16 @@ export function mediaPath(id: string, kind: 'image' | 'video', mime: string): st
  */
 export async function vaultBlob(path: string, mime: string): Promise<Blob | null> {
 	const v = await studioVault();
-	if (!v) return null;
+	if (!v) {
+		// Said once for the whole shelf, not once per photo: the vault's own open failure is already in the console.
+		warnStorage('vaultBlob', 'a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out');
+		return null;
+	}
 	try {
 		const b = await v.read(path);
 		return b.slice(0, b.size, mime);
-	} catch {
+	} catch (err) {
+		warnStorage('vaultBlob', `${path} could not be read, so it shows as unreadable and a backup leaves it out`, err);
 		return null;
 	}
 }

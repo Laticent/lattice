@@ -21,6 +21,7 @@ import { deleteAsset } from '@/components/studio/library/asset-store.js';
 // A DEFAULT import: a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import limits from '../../../../lib/packages/limits.js';
 import { cleanCaption } from './agent-assets';
+import { warnStorage } from './storage-warn';
 
 // The vault's Studio module loads on first use: the Studio's eager bundle carries none of it (check:route-budget,
 // studio eagerJsGz). A save, a read of a vault row and a refused save are the only paths that reach it.
@@ -366,7 +367,10 @@ export async function listMediaRows(): Promise<MediaRow[]> {
 		const store = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE);
 		const rows = await Promise.all(KINDS.map((k) => reqAsPromise(store.index('kind').getAll(k)) as Promise<MediaRow[]>));
 		return rows.flat().sort((a, b) => b.addedAt - a.addedAt);
-	} catch {
+	} catch (err) {
+		// No IndexedDB at all (a private window, a test host) is a shelf with nothing on it, said nowhere. A failed read
+		// of a store that exists is not: the shelf and any backup then list no photos, so say why.
+		if (typeof indexedDB !== 'undefined') warnStorage('listMediaRows', 'the photo records could not be read, so the shelf and any backup list no photos', err);
 		return [];
 	}
 }
@@ -419,7 +423,8 @@ export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' |
 export async function listMedia(): Promise<MediaRecord[]> {
 	try {
 		return await Promise.all((await listMediaRows()).map(hydrate));
-	} catch {
+	} catch (err) {
+		warnStorage('listMedia', 'the photos could not be read, so the shelf and any backup list none', err);
 		return [];
 	}
 }
