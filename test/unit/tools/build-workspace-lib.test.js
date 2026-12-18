@@ -107,3 +107,26 @@ test('a path that changed kind between builds swaps in, and dist/ stays present 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a split build swaps its shared chunk in before the entries that import it', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'swap-'));
+  const dist = path.join(root, 'dist');
+  const staging = path.join(root, 'staging');
+  // `apply.mjs` sorts before `chunk-…`: in name order the new entry would land while its new chunk is still missing.
+  tree(dist, { 'apply.mjs': 'import "./chunk-OLD.mjs"', 'chunk-OLD.mjs': 'old', 'index.mjs': 'import "./chunk-OLD.mjs"' });
+  tree(staging, { 'apply.mjs': 'import "./chunk-NEW.mjs"', 'chunk-NEW.mjs': 'new', 'index.mjs': 'import "./chunk-NEW.mjs"' });
+  const real = fs.renameSync;
+  const landed = [];
+  fs.renameSync = (a, b) => {
+    landed.push(path.basename(b));
+    return real(a, b);
+  };
+  try {
+    installStaging(staging, dist);
+    assert.equal(landed[0], 'chunk-NEW.mjs', `renamed in order ${landed.join(', ')}`);
+    assert.deepEqual([...readTree(dist).keys()], ['apply.mjs', 'chunk-NEW.mjs', 'index.mjs']);
+  } finally {
+    fs.renameSync = real;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

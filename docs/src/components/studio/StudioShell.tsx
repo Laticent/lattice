@@ -27,7 +27,7 @@ import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/component
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
@@ -73,7 +73,7 @@ import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { isBlankDeck } from '../../lib/deck-empty';
-import { type PresentLens, presentationIndices, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
+import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
@@ -184,7 +184,7 @@ import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
 import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
-import { lensViewChunks, useLensEditorSample } from './use-lens-view';
+import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -2559,8 +2559,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const lintKnown = React.useMemo(() => (validation ? knownWithLocal : usedComponents(source)), [validation, source, knownWithLocal]);
 	// The unknown layout names, not just their count: "1 issue" tells an author nothing, and
 	// Compose shows no underline to look for. The chip and the Coach card both name them.
-	const unknownNames = React.useMemo(() => [...new Set(unknownComponents(source, lintKnown))], [source, lintKnown]);
-	const issues = React.useMemo(() => unknownComponents(source, lintKnown).length, [source, lintKnown]);
+	// Read once: the chip's count and its names are the same list.
+	const unknownAll = React.useMemo(() => unknownComponents(source, lintKnown), [source, lintKnown]);
+	const unknownNames = React.useMemo(() => [...new Set(unknownAll)], [unknownAll]);
+	const issues = unknownAll.length;
 	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Lattice knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
 	// WHAT "FIX ALL" CAN ACTUALLY FIX — reported by the editor's own lint pass, because the
 	// count above is not it. `issues` counts UNKNOWN COMPONENTS; the button runs lint-core's
@@ -4140,6 +4142,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (f.unitIndex >= 0) composeChunkRef.current = f.unitIndex;
 		return f.unitIndex >= 0 ? { slide: f.unitIndex, line: f.line, col: peek ? carriedColRef.current : carriedColumn(), focus } : null;
 	}, [hub, takeArriveFocus, carriedColumn]);
+	// The slide Compose holds in place through a width change (ComposeView `focusSlide`): the hub's, read with no side effect.
+	const composeFocusSlide = React.useCallback(() => hub.get().unitIndex, [hub]);
 	// A reader's scroll of Compose moves the focus (lib/reading-follow.ts). The caret's chunk stays where it is, so the
 	// author's next caret report names that chunk and the focus follows it back.
 	const followComposeReading = React.useCallback((scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => followReader(scroller, () => hub, 'compose', (ol) => measure(ol.units.length)), [hub]);
@@ -4177,7 +4181,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Switch the reader lens for the preview; restart at the top of the reshaped set.
 	function setLens(next: PresentLens) {
 		setComposeLens(next);
-		const first = next === 'full' ? 0 : presentationIndices(slides, next, lensReg)[0];
+		// The lens's first member as the Compose view reads it, so a lens that selects whole sections starts on its own
+		// first slide (use-lens-view.ts `lensStart`).
+		const first = lensStart(slides, next, lensReg, deckIndex.doc);
 		if (first !== undefined) goToChunk(first);
 	}
 	// The Compose divider's ⚙ opens slide settings for the caret's slide (its FULL-deck index).
@@ -8511,7 +8517,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{splitUsable && (
-					<Tip label="Collapse editor — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse editor"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8534,7 +8540,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
@@ -8678,7 +8684,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    the Read stop hides this bar, so there the strip keeps the toggle (below). */}
 				<SlideNavigator counter={<SlideCount n={viewFlat + 1} total={viewFlatTotal} />} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
 				{splitUsable && (
-					<Tip label="Collapse preview — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse preview"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8922,7 +8928,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			)}
 		</button>
 	);
-	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" className="group-data-[studio-stop=read]/split:hidden" />;
+	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" elementRef={split.handleRef} className="group-data-[studio-stop=read]/split:hidden" />;
 	const splitRailB = (
 		<button
 			type="button"
@@ -9948,18 +9954,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* Editor pane — collapsible to its rail (46px). Hidden at the Read stop so
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.editorRef} onResize={split.onEditorResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{editorPane}
 							{splitRailA}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 						{splitHandle}
 						{/* Preview pane — collapsible to its rail (46px); fills the surface at Read
 						    (the editor Panel's OUTER div is hidden by id in studio.astro's is:global
 						    block; a Tailwind class lands on the inner div and can't shrink the outer). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.previewRef} onResize={split.onPreviewResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{previewPane}
 							{splitRailB}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 
 						{/* Tablet-Craft: the Inspector docks on the RIGHT as a resizable Panel (no
 						    activity bar below desktop; the in-panel Slide/Deck segment is its scope). */}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStage, gestureRest, type RectSource, type Stage } from './stage';
+import { createStage, gestureRest, HAND_MIN, handScale, type RectSource, type Stage, sideOutsets, unitOf } from './stage';
 import { resolveTheme } from './theme';
 
 // THE DEICTIC GESTURES — naming a piece of the host's content (underline / wash / bracket / tap),
@@ -560,5 +560,99 @@ describe('the motion policy', () => {
 		const quiet = inkWeight('quiet');
 		const notable = inkWeight('notable');
 		expect(notable).toBeGreaterThan(quiet);
+	});
+});
+
+describe('unit — every mark in proportion to the content it names', () => {
+	// The owner, 2026-12-18: "size of the slide and the resolution of the screen should not matter."
+	// A host passes `unit` (screen px per content px); the same target at twice the scale must draw
+	// the same mark at twice the scale: stroke, gap, pad, radius, glow and the hand.
+	/** One gesture's ink on a target scaled by `u`, as numbers in CONTENT px (divided back by `u`). */
+	function drawn(kind: 'underline' | 'bracket' | 'circle', u: number) {
+		const stage = mount();
+		const t = target({ left: 100 * u, top: 100 * u, width: 300 * u, height: 24 * u });
+		stage.gesture(kind, t.src, undefined, { clearance: 19 * u, unit: u }).catch(() => {});
+		const [el] = ink(kind);
+		const n = (v: string) => Number.parseFloat(v) / u;
+		const out = {
+			left: n(el.style.left),
+			top: n(el.style.top),
+			width: n(el.style.width),
+			height: n(el.style.height),
+			border: n(el.style.borderTopWidth || '0'),
+			radius: n(el.style.borderRadius),
+			hand: n(document.querySelector<HTMLElement>('.vetrina-cursor')?.style.width || '28px'),
+			glyph: n(document.querySelector<HTMLElement>('.vetrina-cursor svg')?.style.width || `${document.querySelector('.vetrina-cursor svg')?.getAttribute('width')}px`),
+		};
+		stage.destroy();
+		document.body.innerHTML = '';
+		active = null;
+		return out;
+	}
+
+	for (const kind of ['underline', 'bracket', 'circle'] as const) {
+		it(`draws ${kind} at twice the scale as exactly twice the mark`, () => {
+			expect(drawn(kind, 2)).toEqual(drawn(kind, 1));
+		});
+	}
+
+	it('reads a stroke the test can see: the ring and box borders are longhands, not a var() shorthand', () => {
+		// `border: 3px solid var(--x)` reads back as an empty `borderTopWidth`, which once let a fixed
+		// ring stroke pass the twice-the-mark test above unseen (checker, 2026-12-18).
+		expect(drawn('circle', 1).border).toBe(3);
+		expect(drawn('bracket', 1).border).toBe(2.5);
+	});
+
+	it('keeps the hand legible below HAND_MIN instead of shrinking it to nothing', () => {
+		// At a quarter scale (a thumbnail) the ink is a quarter, and the hand holds at 0.6 of its 28px.
+		const stage = mount();
+		const t = target({ left: 25, top: 25, width: 75, height: 6 });
+		stage.gesture('underline', t.src, undefined, { clearance: 19 * 0.6, unit: 0.25 }).catch(() => {});
+		expect(Number.parseFloat(ink('underline')[0].style.height)).toBeCloseTo(3 * 0.25, 5); // the quiet stroke, 3px at unit 1
+		expect(Number.parseFloat(document.querySelector<HTMLElement>('.vetrina-cursor')?.style.width ?? '')).toBeCloseTo(28 * 0.6, 5);
+	});
+
+	it('leaves a host that passes no unit byte-identical (unit 1)', () => {
+		// The values every tour drew before `unit` existed: a 3px stroke 3px under the line.
+		expect(drawn('underline', 1)).toMatchObject({ left: 100, top: 127, width: 300, height: 3, hand: 28, glyph: 28 });
+		// And unit 1 writes no size onto the glyph at all: it keeps the size it declares.
+		const stage = mount();
+		stage.gesture('underline', target({ left: 0, top: 0, width: 100, height: 20 }).src, undefined, { clearance: 19 }).catch(() => {});
+		expect(document.querySelector<HTMLElement>('.vetrina-cursor svg')?.style.width).toBe('');
+		expect(unitOf({})).toBe(1);
+		expect(unitOf({ unit: Number.NaN })).toBe(1);
+		expect(handScale(2)).toBe(2);
+		expect(handScale(0.25)).toBe(HAND_MIN);
+	});
+});
+
+describe('room — a ring stops short of a word beside its target', () => {
+	it('clamps each side of the ring to the host\'s room, less a gap, and leaves the rest', () => {
+		const stage = mount();
+		const t = target({ left: 100, top: 100, width: 200, height: 50 });
+		stage.gesture('circle', t.src, undefined, { clearance: 19, room: { top: Infinity, right: Infinity, bottom: 8, left: Infinity } }).catch(() => {});
+		const [ring] = ink('circle');
+		// out = INK_OUT 6 + clearance 19 = 25; the bottom stops at 8 - 2 = 6, and the top follows it
+		// so the ring stays centered; left and right keep 25.
+		expect(px(ring, 'top')).toBe(94);
+		expect(px(ring, 'height')).toBe(50 + 6 + 6);
+		expect(px(ring, 'width')).toBe(200 + 50);
+	});
+	it('never goes inside the target, however little room there is', () => {
+		expect(sideOutsets(25, { top: -4, right: 1, bottom: Infinity, left: 30 }, 2)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+		expect(sideOutsets(25, { top: 12, right: Infinity, bottom: Infinity, left: Infinity }, 2)).toEqual({ top: 10, right: 25, bottom: 10, left: 25 });
+	});
+});
+
+describe('tap — in a host that measures room, a pill that stands off its words', () => {
+	it('draws a pill around the target, clamped and centered, instead of a ripple that grows past it', async () => {
+		const stage = mount();
+		const t = target({ left: 100, top: 100, width: 120, height: 40 });
+		await played(stage.gesture('tap', t.src, undefined, { clearance: 19, room: { top: Infinity, right: Infinity, bottom: 12, left: Infinity } }));
+		const [pill] = ink('tap');
+		expect(pill, 'no pill was drawn').toBeTruthy();
+		expect(pill.style.transform, 'a pill is placed by its corner, not scaled from its center').not.toContain('-50%');
+		// out 25 across; down to 12 - 2 = 10, and the top follows, so it stays centered.
+		expect([px(pill, 'left'), px(pill, 'top'), px(pill, 'width'), px(pill, 'height')]).toEqual([75, 90, 170, 60]);
 	});
 });

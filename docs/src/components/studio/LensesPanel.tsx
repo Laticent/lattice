@@ -32,7 +32,7 @@ import {
 import { cn } from '@/lib/utils';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
-import { slideClass } from '../../lib/deck-lint';
+import { slideTitle as deckSlideTitle, slideClass } from '../../lib/deck-lint';
 import { LensIcon, PreviewIcon } from './icons';
 import type { LensFile } from './LensFilePreview';
 // The reader archetypes (the "Add a reader view" menu) — the SHARED source of truth, also used by the
@@ -114,15 +114,15 @@ function isTagged(slideSrc: string, lens: LensDef): boolean {
 	return lens.base === 'all' ? !tags.exclude.has(lens.id) : tags.include.has(lens.id);
 }
 
-// A slide's human-readable name for the membership list: its first heading, else its first line of
-// prose, else the component token. A non-engineer scans titles, not `_class` names.
+// A slide's human-readable name for the membership list: its title by Lente's rule (lib/core/slide-title.mjs), else its
+// first line of prose, else the component token. A non-engineer scans titles, not `_class` names.
 function slideTitle(slideSrc: string): string {
+	const title = deckSlideTitle(slideSrc);
+	if (title) return title;
 	const lines = String(slideSrc ?? '').split('\n');
 	for (const raw of lines) {
 		const line = raw.trim();
 		if (!line || line.startsWith('<!--')) continue;
-		const h = /^#{1,6}\s+(.*)$/.exec(line);
-		if (h) return h[1].replace(/[*_`]/g, '').trim();
 		// A backtick eyebrow (`Lattice · a guided tour`) or ordinary prose — strip markdown noise and use it.
 		if (/^[A-Za-z0-9"'(`]/.test(line)) {
 			const text = line.replace(/[*_`>#-]/g, '').trim();

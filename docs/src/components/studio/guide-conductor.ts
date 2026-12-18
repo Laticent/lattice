@@ -6,6 +6,7 @@ import {
 	focusParts,
 	focusUnit,
 	type GuideCue,
+	guideClearance,
 	guideStillShown,
 	isAside,
 	keyIndex,
@@ -68,7 +69,7 @@ export type GuideDelivery = {
 
 /** The part of a Vetrina stage the conductor drives. */
 export type GuideStage = {
-	gesture(kind: Gesture, target: RectSource, signal: AbortSignal, opts: { strength: 'quiet' | 'notable'; clearance: number; rest: RectSource | null }): Promise<unknown>;
+	gesture(kind: Gesture, target: RectSource, signal: AbortSignal, opts: { strength: 'quiet' | 'notable'; clearance: number; rest: RectSource | null; unit: number; room?: { top: number; right: number; bottom: number; left: number } }): Promise<unknown>;
 	setCursorVisible(on: boolean): void;
 };
 
@@ -81,8 +82,6 @@ export type GuideHost = {
 	/** Told whether the current sentence is being pointed at with ink, so a host can hide the
 	 *  viewer's own pointer only while a better one is up. */
 	onAiming?: (aiming: boolean) => void;
-	/** The cursor's keep-out, in the stage's pixels: its own footprint plus a hair. */
-	clearance: number;
 	/** The slide's section, for a bound sentence's scene (`sceneOf`). Absent: the text path only. */
 	section?: () => Element | null;
 	/** A scene's ink on known parts, in the stage's coordinates (`sceneCue`). Absent: focus only. */
@@ -336,7 +335,7 @@ export function createGuideConductor(host: GuideHost): GuideConductor {
 		const ctl = new AbortController();
 		point = ctl;
 		setAiming(true);
-		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength: cue.strength, clearance: host.clearance, rest: cue.rest });
+		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength: cue.strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit, room: cue.room });
 		if (hand) {
 			run.catch(() => {}); // an abort here is a retarget, not an error
 			return true;
@@ -481,7 +480,9 @@ export function createGuideConductor(host: GuideHost): GuideConductor {
 		// LOUDNESS: the deck's own `_focus` makes a gesture notable, and an expressive preset makes
 		// the slide's top moment notable too. Never a different gesture.
 		const strength: 'quiet' | 'notable' = cue.strength === 'notable' || (top && delivery.strength === 'notable') ? 'notable' : 'quiet';
-		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength, clearance: host.clearance, rest: cue.rest });
+		// THE SLIDE'S UNIT rides every gesture: the ink, the hand and the hand's keep-out scale with the
+		// slide as the cue measured it, so a mark keeps its proportion at any window, screen or chrome.
+		const run = stage.gesture(cue.kind, cue.target, ctl.signal, { strength, clearance: guideClearance(cue.unit), rest: cue.rest, unit: cue.unit, room: cue.room });
 		if (hand) {
 			run.catch(() => {}); // an abort here is a retarget, not an error
 			return;

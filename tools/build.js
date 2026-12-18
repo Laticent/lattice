@@ -327,9 +327,10 @@ const STEPS = [
   // The deck facts lockfile (engineering/decisions/2026-12-12-lente-deck-facts.md §3.3): every fact name in
   // lib/core/deck-facts.mjs locked with its tier and type; --check refuses a dropped or re-typed name that is not retired.
   { label: 'deck facts lockfile (lib/core/deck-facts.lock.json)', script: 'build-deck-facts-lock.js' },
-  // THE THREE INDEXES — `uncommitted` + `validates`. Each is generated from a folder of
-  // one-file-per-item sources (tools/ headers + package.json scripts, the decision notes,
-  // the gotcha topic files) into dist/engineering/, and none is committed: a committed index is a
+  // THE GENERATED INDEXES — `uncommitted` + `validates`. The first three are generated from a folder
+  // of one-file-per-item sources (tools/ headers + package.json scripts, the decision notes, the gotcha
+  // topic files) into dist/engineering/; the code map, the conformance checklist and the contracts
+  // index below follow the same rule from their own sources. None is committed: a committed index is a
   // file every PR that adds an item rewrites, so two unrelated PRs collide on it
   // (engineering/decisions/2026-10-09-generated-indexes-uncommitted.md).
   //
@@ -359,6 +360,10 @@ const STEPS = [
   // The conformance checklist and live matrix, from lib/conformance/kinds/; --check validates
   // every contract's shape (npm test runs the clauses themselves).
   { label: 'conformance checklist (dist/engineering/conformance.md)', script: 'build-conformance.js', uncommitted: true, validates: true },
+  // The standing contracts index, from engineering/requirements/requirements.yml: each non-functional
+  // requirement and the decision note that set it (issue #4109, option B). --check builds it in memory
+  // and fails on a contract that names no decision note or HARD RULE, or cites one that does not exist.
+  { label: 'contracts index (dist/engineering/contracts.md)', script: 'build-contracts.js', uncommitted: true, validates: true },
   // Last — it indexes the finished dist/ folder, so every other artifact
   // must already be (re)written before it runs.
   // The copy-and-go Marp kit. Runs LATE: it copies dist/lattice-min.css,
