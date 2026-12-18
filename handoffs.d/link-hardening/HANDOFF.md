@@ -1,5 +1,5 @@
 ---
-title: 🛡️ Deck links: harden (schemes, lint, hover, new-tab, PPTX)
+title: "🛡️ Deck links: harden (schemes, lint, hover, new-tab, PPTX)"
 owner: James Tiberius Kirk · session_015KSkL7zPURDDBdca9DMXnj
 branch: claude/link-hardening
 pr: 4352
