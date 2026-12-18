@@ -15,9 +15,10 @@ import { cmFindExtension, cmFindTarget } from '@/lib/find-replace';
 import type { FindTarget } from '@/lib/find-types';
 import { guardFireOnce, onceDiagnostics } from '@/lib/fire-once.js';
 import type { Focus, FocusHub } from '@/lib/fuoco/hub';
-import { partAt, unitAt } from '@/lib/fuoco/outline';
+import { type Outline, partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
+import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
@@ -399,6 +400,26 @@ function frameSlide(v: EditorView, from: number, caret: number) {
 	const room = Math.max(0, visibleBottom(v) - v.scrollDOM.getBoundingClientRect().top);
 	const span = v.lineBlockAt(caret).bottom - v.lineBlockAt(from).top;
 	return span + 16 <= room ? EditorView.scrollIntoView(from, { y: 'start', yMargin: 8 }) : EditorView.scrollIntoView(caret, { y: 'center' });
+}
+
+/**
+ * Where each rendered slide (each PART of the outline, in flat order) starts in the scroller's coordinates, for the slide
+ * at the reading line (lib/reading-follow.ts). A part's region runs from its unit's start (the slide break) for the first
+ * part, or from its heading for a later one, to the next part's start. CodeMirror knows every line's height, measured or
+ * estimated, so this reads no DOM per slide.
+ */
+function readingLayout(v: EditorView, ol: Outline, rev: number | undefined): ReadingLayout | null {
+	if (!v.dom.isConnected) return null;
+	const len = v.state.doc.length;
+	const docTop = v.documentTop - v.scrollDOM.getBoundingClientRect().top + v.scrollDOM.scrollTop;
+	const tops: number[] = [];
+	for (const unit of ol.units) {
+		for (let k = 0; k < unit.parts.length; k++) {
+			const at = Math.min(len, k === 0 ? unit.from : unit.from + unit.parts[k]);
+			tops.push(docTop + v.lineBlockAt(at).top);
+		}
+	}
+	return { tops, level: 'part', rev };
 }
 
 export type EditorHandle = {
@@ -1144,6 +1165,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the editor is rebuilt only on `docKey`/`collabKey`; `value` seeds the doc and is synced separately, `collab` is read at build time through its key, and `known` reaches the linter through its reconfigure effect.
 	React.useEffect(() => {
 		if (viewRef.current || !hostRef.current) return;
+		let stopReading: (() => void) | null = null;
 		try {
 			const seed = {
 					// Canonicalized here because `EditorState.create` runs NO transaction filter — a
@@ -1323,6 +1345,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 			guardFireOnce(view.dom.ownerDocument);
 			viewRef.current = view;
 			onViewRef.current?.();
+			// A READER'S SCROLL MOVES THE FOCUS (lib/reading-follow.ts): the preview follows the slide at the reading line.
+			stopReading = followReader(view.scrollDOM, () => hubRef.current, 'markdown', (ol) => readingLayout(view, ol, revRef.current));
 			// THE LATEST-REF BELONGS TO THE COMPONENT, NOT THE VIEW, so a new view leaves it holding
 			// the OLD one's answer — and the update listener above only emits on a CHANGE, so
 			// nothing corrects it.
@@ -1360,6 +1384,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			setFailed(true);
 		}
 		return () => {
+			stopReading?.();
 			const v = viewRef.current;
 			v?.destroy();
 			viewRef.current = null;
