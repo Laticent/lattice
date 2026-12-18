@@ -217,18 +217,21 @@ center always reads STAY: the command center or the owner rotates those.
 
 **Steps.**
 1. **The old session pushes, writes its brief and releases** in the living record (the six sections below,
-   then `baton: released`); without the release, step 2 is refused. A desk with no PR writes the brief in
+   then `npm run handoff -- rotate`, rule 7, which writes `baton: released`); without the release, step 2 is refused. A desk with no PR writes the brief in
    its last report.
 2. **The worker starts its own successor** with `create_session`: the same environment and repository, the
    branch as `source_revision`, its own tags (`line:`, `pr:`, `origin:`), and a prompt that names the PR, the
    living comment and the read-back. The successor takes the baton on the same branch: never a new branch.
    It counts against the session budget (#25), and the old session does no more work on the line, so one line
-   never has two live sessions working. It sends the command center `rotated #N → <new session id>`.
+   never has two live sessions working. Right after `create_session` it swaps its own `pr:N` tag for `handed:N`
+   (`set_session_tags`), so `self-check` can never rotate it twice, and sends the command center `rotated #N →
+   <new session id>`.
 3. **First turn: read back.** Before acting, the fresh session answers the start message (a reply,
    `communication.md` §Status, not a gate) with its read of the open items and caveats, to the session that
    started it; the old session compares and sends what was dropped.
 4. **A rotated worker releases, then archives itself** once the fresh session has read back and the old one
-   has no unpushed work, no owner question waiting and a PR with a new owner. A push since step 1 re-took
+   has no unpushed work, no owner question waiting and a PR with a new owner: `npm run self-check` reads ARCHIVE
+   for a `handed:N` PR. The successor is its child session; that is the one live child the archive allows. A push since step 1 re-took
    the baton, so it runs `release` again, sends `done` with `npm run done-check` (`clean` only when nothing
    is local and it holds no baton on an open PR), and archives only as `fleet.md` §Desks "Pinned desks,
    self-archiving workers" allows; the command center checks `batonsHeld: 0` (`archiveVerdict`,

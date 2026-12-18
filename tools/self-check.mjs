@@ -10,7 +10,7 @@
  * command center's own rules: the guard that keeps a desk, the command center or a pinned session
  * (`protectedReason`) and the break-even of a restart (`breakEven`, tools/cc-query-core.mjs).
  *
- *   npm run self-check -- session.json [--calls-left N] [--no-fetch]
+ *   npm run self-check -- session.json [--calls-left N] [--done] [--no-fetch]
  *
  * Prints ARCHIVE, ROTATE or STAY with the reasons. Exit 0 ARCHIVE · 10 ROTATE · 1 STAY · 2 usage.
  * It fails closed: anything it cannot read is a reason to STAY.
@@ -25,8 +25,11 @@ const { parseTags, sessionRows } = require('./fleet-meta.js');
 
 /**
  * The verdict, PURE. `session` is get_session's record; `facts` carries what was read elsewhere:
- * `prStates` ({ [n]: 'open' | 'merged' | 'closed' | { error } }), `local` (done-check's { items, errors })
- * and `callsLeft` (the calls the session expects to make; default ROTATION.defaultCallsLeft).
+ * `prStates` ({ [n]: 'open' | 'merged' | 'closed' | { error } }), `local` (done-check's { items, errors },
+ * the baton included), `callsLeft` (the calls the session expects to make; default
+ * ROTATION.defaultCallsLeft) and `done` (a session with no PR says its task is finished and its leftovers
+ * are logged; without it, a session with no PR stays). A `handed:<N>` tag is a PR a rotated worker handed
+ * to its successor: it counts as done, and it can never start a second rotation.
  * Returns { verdict: 'archive' | 'rotate' | 'stay', reasons: [] }.
  */
 export function selfVerdict(session, facts = {}) {
@@ -44,16 +47,23 @@ export function selfVerdict(session, facts = {}) {
     for (const i of local.items || []) reasons.push(`not pushed: ${i.split('\n')[0]}`);
   }
   if (t.needsOwner) reasons.push('it waits on the owner (needs:owner)');
+  const summary = session.post_turn_summary ?? meta?.post_turn_summary;
+  if (summary?.needs_action) reasons.push(`its summary has a needs_action: ${String(summary.needs_action).slice(0, 80)}`);
   const states = t.prs.map((n) => [n, facts.prStates?.[n]]);
   for (const [n, s] of states) if (typeof s !== 'string') reasons.push(`PR #${n}: state not read${s?.error ? ` (${s.error})` : ''}`);
   // A reason so far blocks both ways out.
   if (reasons.length) return { verdict: 'stay', reasons };
   const open = states.filter(([, s]) => s === 'open').map(([n]) => n);
+  const handed = tags.filter((x) => /^handed:\d+$/.test(x)).map((x) => `#${x.slice(7)}`);
+  if (!open.length && !t.prs.length && !handed.length && !facts.done) {
+    return { verdict: 'stay', reasons: ['it holds no PR: archive only when the task is finished and every leftover is logged, then run with --done'] };
+  }
   if (!open.length) {
     if (meta?.unpushed_work !== false) {
       return { verdict: 'stay', reasons: [`its own unpushed_work reads ${meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing'}: send done and end the turn; the command center archives once the flag catches up`] };
     }
-    return { verdict: 'archive', reasons: [t.prs.length ? `every PR it holds is merged or closed (${t.prs.map((n) => `#${n}`).join(' ')})` : 'it holds no PR'] };
+    const why = [t.prs.length && `every PR it holds is merged or closed (${t.prs.map((n) => `#${n}`).join(' ')})`, handed.length && `it handed ${handed.join(' ')} to its successor`].filter(Boolean);
+    return { verdict: 'archive', reasons: why.length ? why : ['it holds no PR and says its task is finished'] };
   }
   const tokens = meta?.context_usage?.used_tokens;
   const be = breakEven(tokens);
@@ -75,9 +85,9 @@ const ghState = (n) => {
 
 /** The CLI. `deps` lets tests replace GitHub and git. */
 export function run(argv, { out = console.log, readFile = (f) => fs.readFileSync(f === '-' ? 0 : f, 'utf8'), prState = ghState, done = null } = {}) {
-  const file = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--calls-left');
+  const file = argv.find((a, i) => (a === '-' || !a.startsWith('--')) && argv[i - 1] !== '--calls-left');
   if (!file) {
-    out('usage: npm run self-check -- <get_session output as a file, or - for stdin> [--calls-left N] [--no-fetch]');
+    out('usage: npm run self-check -- <get_session output as a file, or - for stdin> [--calls-left N] [--done] [--no-fetch]');
     return 2;
   }
   let session;
@@ -90,13 +100,16 @@ export function run(argv, { out = console.log, readFile = (f) => fs.readFileSync
   const at = argv.indexOf('--calls-left');
   const callsLeft = at >= 0 ? Number(argv[at + 1]) : undefined;
   const prStates = Object.fromEntries(parseTags(session?.tags || []).prs.map((n) => [n, prState(n)]));
-  const local = (done || (() => require('./done-check.js').check({ fetch: !argv.includes('--no-fetch') })))();
-  const { verdict, reasons } = selfVerdict(session, { prStates, local, callsLeft: Number.isFinite(callsLeft) ? callsLeft : undefined });
+  const local = (done || (() => {
+    const dc = require('./done-check.js');
+    return dc.check({ fetch: !argv.includes('--no-fetch'), baton: () => dc.batonHeld() });
+  }))();
+  const { verdict, reasons } = selfVerdict(session, { prStates, local, callsLeft: Number.isFinite(callsLeft) ? callsLeft : undefined, done: argv.includes('--done') });
   out(`self-check: ${verdict.toUpperCase()}`);
   for (const r of reasons) out(`  - ${r}`);
   const next = {
     archive: 'next: send the command center one line (done, with npm run done-check output), then archive_session on your own id',
-    rotate: 'next: write the brief in the living comment, npm run baton -- release, then start your successor (relay.md §Session rotation)',
+    rotate: 'next: write the brief in the living comment, npm run handoff -- rotate, start your successor, then swap your pr: tag for handed: (relay.md §Session rotation)',
     stay: null,
   }[verdict];
   if (next) out(next);

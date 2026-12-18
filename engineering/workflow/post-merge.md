@@ -18,7 +18,8 @@ and what to say next.
 
 **Then a worker archives itself** (owner, 2026-12-18: "sessions [should] self-archive once their job is
 done. I shouldn't have to keep asking"). After the cards are posted, run `get_session` with no id, save its
-output, and run `npm run self-check -- <that file>`. ARCHIVE: send the command center one `done` line with
+output, and run `npm run self-check -- <that file>` (a session with no PR adds `--done` once its task is
+finished and every leftover is logged). ARCHIVE: send the command center one `done` line with
 the `npm run done-check` output, then call `archive_session` on your own id. STAY: it names what is left;
 fix it, or say what waits in the brief and end the turn. A desk or the command center never archives
 itself (`engineering/workflow/fleet.md` §Desks, "Pinned desks, self-archiving workers").

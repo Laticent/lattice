@@ -22,11 +22,22 @@ test('ARCHIVE: every PR merged or closed, clean, unpushed_work false, nothing fo
   const { selfVerdict } = await load();
   assert.equal(selfVerdict(worker(), { prStates: { 10: 'merged' }, local: CLEAN }).verdict, 'archive');
   assert.equal(selfVerdict(worker({ tags: ['line:x', 'pr:10', 'pr:11'] }), { prStates: { 10: 'merged', 11: 'closed' }, local: CLEAN }).verdict, 'archive');
-  assert.equal(selfVerdict(worker({ tags: ['line:x'] }), { prStates: {}, local: CLEAN }).verdict, 'archive', 'a session with no PR whose work is done');
+  assert.equal(selfVerdict(worker({ tags: ['line:x'] }), { prStates: {}, local: CLEAN, done: true }).verdict, 'archive', 'a session with no PR that says --done');
+  // A rotated worker swapped pr:10 for handed:10: the PR is its successor's now.
+  const handed = selfVerdict(worker({ tags: ['line:x', 'handed:10'] }), { prStates: {}, local: CLEAN, callsLeft: 999 });
+  assert.deepEqual(handed, { verdict: 'archive', reasons: ['it handed #10 to its successor'] });
 });
 
-test('STAY instead of ARCHIVE: owner question, local work, a lagging flag', async () => {
+test('STAY instead of ARCHIVE: owner question, local work, a held baton, a lagging flag, no PR without --done', async () => {
   const { selfVerdict } = await load();
+  const noPr = selfVerdict(worker({ tags: ['line:x'] }), { prStates: {}, local: CLEAN });
+  assert.deepEqual([noPr.verdict, /run with --done/.test(noPr.reasons[0])], ['stay', true], 'silence is not finished');
+  const asked = selfVerdict(worker({ post_turn_summary: { status_category: 'need_input', needs_action: 'answer Q' } }), { prStates: { 10: 'merged' }, local: CLEAN });
+  assert.deepEqual([asked.verdict, /needs_action: answer Q/.test(asked.reasons.join())], ['stay', true]);
+  const asked2 = selfVerdict(worker({ tags: ['line:x'], post_turn_summary: { needs_action: 'answer Q' } }), { prStates: {}, local: CLEAN, done: true });
+  assert.equal(asked2.verdict, 'stay', '--done does not outvote an open needs_action');
+  const baton = selfVerdict(worker(), { prStates: { 10: 'merged' }, local: { items: ['baton: you still hold claude/x (PR #10): npm run baton -- release'], errors: [] } });
+  assert.deepEqual([baton.verdict, /baton: you still hold/.test(baton.reasons[0])], ['stay', true]);
   const owner = selfVerdict(worker({ tags: ['line:x', 'pr:10', 'needs:owner'] }), { prStates: { 10: 'merged' }, local: CLEAN });
   assert.deepEqual([owner.verdict, /needs:owner/.test(owner.reasons.join())], ['stay', true]);
   const dirty = selfVerdict(worker(), { prStates: { 10: 'merged' }, local: { items: ['stash:\n    stash@{0}: WIP'], errors: [] } });
@@ -84,6 +95,9 @@ test('CLI: reads the MCP get_session output, prints the verdict and the next ste
   assert.equal(run(['me.json'], deps('merged')), 0);
   assert.equal(lines[0], 'self-check: ARCHIVE');
   assert.match(lines.at(-1), /archive_session on your own id/);
+  lines.length = 0;
+  assert.equal(run(['me.json', '--calls-left', '99'], { ...deps('open'), readFile: () => JSON.stringify({ ccr: worker({ external_metadata: { unpushed_work: false, context_usage: { used_tokens: 400_000 } } }) }) }), 10);
+  assert.match(lines.at(-1), /npm run handoff -- rotate, start your successor, then swap your pr: tag for handed:/);
   lines.length = 0;
   assert.equal(run(['me.json', '--calls-left', '3'], deps('open')), 1);
   assert.equal(lines[0], 'self-check: STAY');
