@@ -353,7 +353,14 @@ export function readable(row: MediaRow): MediaRecord {
  *  hiding a photo the person still has a record of. */
 export async function hydrate(row: MediaRow): Promise<MediaRecord> {
 	if (!row.vault || row.blob || row.data) return readable(row);
-	const blob = (await (await mediaVault()).vaultBlob(row.vault, row.mime)) ?? new Blob([], { type: row.mime });
+	const vault = row.vault;
+	const blob =
+		(await (await mediaVault()).vaultBlob(vault, row.mime, (why) =>
+			'noVault' in why
+				? // Said once for the whole shelf, not once per photo: the vault's own open failure is already in the console.
+					warnStorage('vaultBlob', 'a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out')
+				: warnStorage('vaultBlob', `${vault} could not be read, so it shows as unreadable and a backup leaves it out`, why.err),
+		)) ?? new Blob([], { type: row.mime });
 	return { ...row, blob } as MediaRecord;
 }
 
@@ -366,7 +373,10 @@ export async function listMediaRows(): Promise<MediaRow[]> {
 		const store = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE);
 		const rows = await Promise.all(KINDS.map((k) => reqAsPromise(store.index('kind').getAll(k)) as Promise<MediaRow[]>));
 		return rows.flat().sort((a, b) => b.addedAt - a.addedAt);
-	} catch {
+	} catch (err) {
+		// No IndexedDB at all (a private window, a test host) is a shelf with nothing on it, said nowhere. A failed read
+		// of a store that exists is not: the shelf and any backup then list no photos, so say why.
+		if (typeof indexedDB !== 'undefined') warnStorage('listMediaRows', 'the photo records could not be read, so the shelf and any backup list no photos', err);
 		return [];
 	}
 }
@@ -419,7 +429,8 @@ export async function putSyncedRow(row: MediaRow): Promise<'added' | 'updated' |
 export async function listMedia(): Promise<MediaRecord[]> {
 	try {
 		return await Promise.all((await listMediaRows()).map(hydrate));
-	} catch {
+	} catch (err) {
+		warnStorage('listMedia', 'the photos could not be read, so the shelf and any backup list none', err);
 		return [];
 	}
 }
@@ -517,4 +528,45 @@ export async function deleteDeckMedia(deckId: string): Promise<number> {
 export function decksUsing(name: string, sources: string[]): number {
 	const ref = new RegExp(`\\basset:${name.replace(/[-_]/g, (c) => `\\${c}`)}(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])`, 'i');
 	return sources.filter((s) => ref.test(s)).length;
+}
+
+// ONE WARNING FOR A STORAGE STEP THAT FAILS QUIETLY: a photo read, the photo records, the backup. Each of these paths
+// keeps going on purpose (an empty shelf, a photo marked unreadable, a move that tries again next start), so the
+// warning is the only trace of why a backup left a photo out (#3581). Every warning starts with `lattice: <where>:`, so
+// a console filter or a test finds it by path; the same warning is said once per tab, since the shelf lists its photos
+// often and one damaged file must not flood the console. Here, not in a module of its own: every caller already loads
+// this one, and a new shared chunk would add its name to the Studio's eager preload list (check:route-budget).
+const said = new Set<string>();
+
+/** An error as one line: its name and its message ("DataError: …"), or the value as text. Never throws: it runs inside
+ *  catch blocks that must still swallow the error, so a value it cannot read (a throwing getter, a revoked Proxy, an
+ *  object with no prototype) comes back as a fixed phrase. */
+export function causeOf(err: unknown): string {
+	try {
+		const e = err as { name?: unknown; message?: unknown } | null;
+		const name = typeof e?.name === 'string' ? e.name : '';
+		const message = typeof e?.message === 'string' ? e.message : String(err);
+		const line = name && name !== 'Error' && !message.startsWith(name) ? `${name}: ${message}` : message;
+		// Split and trim, not one `\s*\n\s*` pattern: that pattern backtracks on a long run of whitespace (CodeQL).
+		return line
+			.split('\n')
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.join(' ');
+	} catch {
+		return 'an error that cannot be read';
+	}
+}
+
+/** Warn `lattice: <where>: <what> (<cause>)`, once per tab for the same text. */
+export function warnStorage(where: string, what: string, err?: unknown): void {
+	const text = `lattice: ${where}: ${what}${err === undefined ? '' : ` (${causeOf(err)})`}`;
+	if (said.has(text)) return;
+	said.add(text);
+	console.warn(text);
+}
+
+/** Tests only: say every warning again. */
+export function resetStorageWarnings(): void {
+	said.clear();
 }
