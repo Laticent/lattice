@@ -6,10 +6,10 @@ pr: 4308
 role: worker
 desk: none
 tags: []
-line: fix-divider-never-collapses
+line: split-collapse
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-18T15:05:24Z
+updated: 2026-12-18T15:07:24Z
 budget: "5 agent runs (Opus): 2 checkers on #4305, 3 on #4308"
 goal: the editor|preview panes collapse only when someone asks (owner, events 254d061b and 7e616e56); a drag, the arrow keys, a narrower window and a restored share clamp at the minimum
 waits_on: none
