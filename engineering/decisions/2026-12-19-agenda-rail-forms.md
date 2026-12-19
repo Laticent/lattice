@@ -48,8 +48,11 @@ keeps stamping its own `agenda-pages` / `agenda-no-pages`, never the switch's wo
 ## Mechanics worth knowing
 
 - The transform writes the row's place as `--ag-at` on the `<li>`; the rule's `::after` paints one 12px band in
-  `--_rail-on` under its dot mask. `round(down, …, 12px)` snaps the band to the dot tile, so exactly one dot lights; a
-  renderer without `round()` keeps a 10px band around the place, narrower than the gap between dots.
+  `--_rail-on` under its dot mask. `round(down, …, 12px)` snaps the band to the dot tile, so exactly one dot lights. A
+  renderer without `round()` draws no mark: a value with `var()` fails at computed time, so no fallback declaration
+  can win, and none is written.
+- `with-rail` beats the deck's `no-progress`, `silent` and `progress-track: off`, in every arm (the virtual filmstrip
+  keeps the legend too), as `with-progress` brings the footer rail back.
 - Both arms (HTML string, live DOM) write the same values; `progress-tile.test.js` holds them to it.
 - Circles and checks draw no rule, so they get no mark; `with-rail` still gives them the legend.
 - Lente answers "does this deck have sections" in well under a millisecond on an open doc (measured 0.25 ms to open

@@ -125,9 +125,12 @@ section.agenda ol:where(.cell-stage > *) > li code.agenda-page {
    (progress.css § the agenda legend), so the page number keeps one width on every row, the widest one's
    in characters (`--ag-page-ch`, set on the list by progress.transform.js), and the rails line up as a
    column a row-gap left of it. Tabular figures keep `p.11` as wide as `p.16`. */
-section.agenda ol:where(.cell-stage > *) > li .agenda-rail + code {
+/* `:is(code.agenda-page, code)` lifts this to the loose-row rule's weight, which comes earlier, so a row
+   the pass did not split stops its code growing too. Each character takes 1ch plus the label face's
+   0.03em tracking, so the widest page fills its width exactly. */
+section.agenda ol:where(.cell-stage > *) > li .agenda-rail + :is(code.agenda-page, code) {
   flex: none; padding-inline-start: 0;
-  min-width: calc(var(--ag-page-ch, 0) * 1ch);
+  min-width: calc(var(--ag-page-ch, 0) * (1ch + 0.03em));
   font-variant-numeric: tabular-nums;
 }
 section.agenda:not(.circles):not(.checks) ol:where(.cell-stage > *) > li::after {
@@ -136,12 +139,10 @@ section.agenda:not(.circles):not(.checks) ol:where(.cell-stage > *) > li::after 
   /* THE AGENDA MARK, the rail's default form (progress.transform.js `withAgendaMarks`): the row's place
      along its rule (`--ag-at`) lights the ONE dot of the rule there, in the rail's lit ink, the same dot,
      only darker. `round()` snaps the lit band to the 12px dot tile that holds the place, so exactly one
-     dot lights; a renderer without `round()` keeps the first declaration, a 10px band around the place,
-     which is narrower than the gap between two dots. A row with no place (`--ag-at` unset) paints the
-     band off the rule. */
+     dot lights (a renderer without `round()` draws no mark: a `var()` value fails at computed time, so an
+     earlier fallback declaration could never win). A row with no place (`--ag-at` unset) paints the band
+     off the rule. */
   --_ag-at: var(--ag-at, -24px);
-  background-image: linear-gradient(to right, transparent calc(var(--_ag-at) - 5px),
-    var(--_rail-on) calc(var(--_ag-at) - 5px) calc(var(--_ag-at) + 5px), transparent calc(var(--_ag-at) + 5px));
   background-image: linear-gradient(to right, transparent round(down, var(--_ag-at), 12px),
     var(--_rail-on) round(down, var(--_ag-at), 12px) calc(round(down, var(--_ag-at), 12px) + 12px),
     transparent calc(round(down, var(--_ag-at), 12px) + 12px));

@@ -1709,7 +1709,7 @@ progress-track: edge line
 |---|---|---|
 | placement | `right` · `center` · `edge` | `right` sits beside the page number's column, a fixed width the band reserves on every slide, so the rail never moves. `center` sits on the slide's center line in the footer band. `edge` stands the rail upright in the right margin, at mid-height, clear of the footer. |
 | style | `dots` · `line` | `dots` stretches the current dot into a pill. `line` draws one thin segment per section and fills the current one (it was `bar`, renames decision Q2). Past eight sections the rail draws as a line unless the deck names `dots`. |
-| show | `on` · `off` | `off` hides the rail, the divider markers and the agenda's rail. `on` draws them in a deck below the default floor (see below). |
+| show | `on` · `off` | `off` hides the rail, the divider markers and the agenda's default dot; an agenda that says `with-rail` keeps its rail. `on` draws them in a deck below the default floor (see below). |
 
 Per slide, a word on one axis replaces the deck's word on that axis only:
 `<!-- @meta{class=progress-track-edge} -->` moves one slide's rail and `progress-track-on` brings it back on a

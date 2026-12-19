@@ -414,4 +414,36 @@ describe('progress Tile — checker findings, pinned', () => {
     const html = deckHtml([AG(['A <code>p.6</code>', 'B <code>p.16</code>', 'C <code>p.120</code>'], 'agenda form with-rail'), div(1), div(2), div(3)]);
     for (const root of bothArms(html)) assert.equal(root.querySelector('section.agenda ol').style.getPropertyValue('--ag-page-ch'), '5');
   });
+
+  test('with-rail keeps its legend over the deck\'s rail off, in every arm, the virtual filmstrip included', () => {
+    for (const off of ['progress-track-off', 'no-progress', 'silent']) {
+      const html = deckHtml([AG(['A', 'B', 'C'], `agenda form with-rail ${off}`), div(1), div(2), div(3)]);
+      for (const root of bothArms(html)) assert.equal(root.querySelectorAll('.agenda-rail').length, 3, off);
+      const v = doc(`<div class="lattice" data-lv>${progress.applyToHtml(html)}</div>`);
+      progress.applyToDom(v);
+      assert.equal(v.querySelectorAll('.agenda-rail').length, 3, `${off}, virtual`);
+      // The default dot does not survive the deck's off.
+      const plain = deckHtml([AG(['A', 'B', 'C'], `agenda form ${off}`), div(1), div(2), div(3)]);
+      for (const root of bothArms(plain)) assert.deepEqual(marks(root), ['', '', ''], off);
+    }
+  });
+
+  test('the page column counts a character reference as one character, as the DOM reads it', () => {
+    const html = deckHtml([AG(['A <code>R&amp;D</code>', 'B <code>x</code>', 'C <code>y</code>'], 'agenda form with-rail'), div(1), div(2), div(3)]);
+    for (const root of bothArms(html)) assert.equal(root.querySelector('section.agenda ol').style.getPropertyValue('--ag-page-ch'), '3');
+  });
+
+  test('a row written with a single-quoted style keeps it and gains its place', () => {
+    const one = sec(`${ON} agenda form`, "<h2>A</h2><ol><li style='color:red'>A</li><li>B</li><li>C</li></ol>");
+    const out = progress.applyToHtml(deckHtml([one, div(1), div(2), div(3)]));
+    assert.match(out, /<li style='color:red;--ag-at:16\.667%;'>/);
+  });
+
+  test('with-pages numbers an agenda only: a deck-wide class never reaches another slide\'s list', () => {
+    const at = (cls, n, body) => `<section class="${cls}" data-lattice-pagination="${n}">${body}</section>`;
+    const deckWith = (cls) => [at(cls, 1, '<h2>L</h2><ol><li>S1</li><li>S2</li></ol>'),
+      at('divider', 2, '<h2>S1</h2>'), at('divider', 3, '<h2>S2</h2>')].join('');
+    assert.match(progress.applyToHtml(deckWith('agenda form with-pages')), /data-agenda-page/, 'the failing arm: an agenda is numbered');
+    assert.doesNotMatch(progress.applyToHtml(deckWith('content form with-pages')), /data-agenda-page/);
+  });
 });
