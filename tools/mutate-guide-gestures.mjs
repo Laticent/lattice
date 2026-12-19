@@ -94,7 +94,7 @@ const MUTS = [
 	// overlapping word beyond no side), so the skip is gone from the code instead.
 	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
 	['guide', '\tkeepOut = marker ? keepOut : growEnclosure(', '\tkeepOut = growEnclosure(', 'a tap on a bullet dot inks its whole line'],
-	['guide', "\tconst scope = anchor.role === 'part' ? null : itemOf(el);", '\tconst scope = itemOf(el);', 'a declared handle grows to its card'],
+	['guide', "(role === 'part' ? null : itemOf(el));", '(itemOf(el));', 'a declared handle grows to its card'],
 	['guide', "\tkind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;", '\tbox;', 'a ring never takes in its item\'s close words'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
 	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],

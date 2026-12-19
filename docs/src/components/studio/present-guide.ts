@@ -2119,6 +2119,12 @@ export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly
 /** The item a mark on `el` may grow to fill: its list item or card, or the element itself (an
  *  eyebrow's "Part" beside the "01" it names), never the whole slide. */
 const itemOf = (el: Element | null | undefined): Element | null => el?.closest(ITEM) ?? el ?? null;
+/** The item a mark on `el` may grow to fill, given what its handle is. A DECLARED HANDLE NEVER GROWS:
+ *  its component named the token that stands for the part, so growing it to the item's close words
+ *  (`growToRoom`) would ink the whole card again. A team-profile name took in its role and note, and
+ *  the tap's pill wrapped the card (#2251's defect, brought back by #4303). No scope, no growth; the
+ *  room still clamps the mark. */
+const growthScope = (role: AnchorRole, el: Element): Element | null => (role === 'part' ? null : itemOf(el));
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2285,12 +2291,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	// A DECLARED HANDLE NEVER GROWS. Its component named the token that stands for the part, so
-	// growing it to the item's close words (`growToRoom`) would ink the whole card again: a
-	// team-profile name took in its role and blurb, and the tap's pill wrapped the card (#2251's
-	// defect, brought back by #4303). No scope, no growth; the room still clamps the pill.
-	const scope = anchor.role === 'part' ? null : itemOf(el);
-	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, scope);
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, growthScope(anchor.role, el));
 	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
 }
 
