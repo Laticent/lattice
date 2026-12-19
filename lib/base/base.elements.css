@@ -266,6 +266,24 @@ section .lat-label { color:var(--text-heading); font-weight:600; }
  * reading line) the bold shows as bold; in a heavy tag it is as heavy as the face goes. */
 section .lat-label :is(strong, b) { color:inherit; font-weight:bolder; }
 section em { font-style:italic; }
+/* A LINK wears the palette's link roles: `--link`, and `--link-visited` once the reader has opened it (base.tokens.css;
+ * every shipped palette curates both for light and dark). Before this rule no `a` was styled, so a link took the
+ * browser's own blue, sub-AA on a dark slide and after the player's scheme toggle. Each dark island and accent fill
+ * rebinds both roles to its own ink (base.modifiers.css `:is(code, a)`). Only a real link (`:any-link`): an `<a>` the
+ * link-safety pass left with no `href` reads as text. Not inside an SVG: a Mermaid `click` node keeps the diagram's own
+ * label paint. Both wrapped in `:where()`, so each rule stays at element specificity and any component that styles a
+ * link wins.
+ *   · Underlined always, so a link never depends on its color alone (WCAG 1.4.1).
+ *   · Hover changes the SHAPE, not the color: a thicker underline, so no third color needs curating.
+ *   · Keyboard focus draws a ring in the link's own color (`currentColor`), so the ring is as legible as the link. */
+section a:where(:any-link):not(:where(svg a)) { color:var(--link); text-decoration-line:underline; text-underline-offset:0.12em; text-decoration-thickness:0.06em; }
+/* `:visited` is matched only bare: a browser never matches it inside `:where()`, `:is()` or `:not()` (history privacy), so
+ * this rule cannot share the scoping above. Its specificity (0,1,2) beats the link rule, as it must; the SVG reset after
+ * it puts a diagram's visited link back on the diagram's own paint. */
+section a:visited { color:var(--link-visited); }
+section svg a:visited { color:inherit; }
+section a:where(:any-link:hover):not(:where(svg a)) { text-decoration-thickness:0.14em; }
+section a:where(:any-link:focus-visible):not(:where(svg a)) { outline:0.15em solid currentColor; outline-offset:0.12em; border-radius:0.12em; }
 /* Inline code chip. Surface-aware: the ink is --code-inline (default
  * --accent), and the fill/border derive from that ink via color-mix(currentColor)
  * so the chip is always a subtle delta from whatever surface it sits on. A
