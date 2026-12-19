@@ -566,6 +566,14 @@ function candidateRow(c, facts, refs) {
 }
 
 /**
+ * Git options for a repo we delete as soon as the call returns. Since git 2.47 every fetch ends by spawning
+ * `git maintenance run --auto --detach`, which holds objects/maintenance.lock and keeps writing after the
+ * fetch exits, so `rmSync` raced it (ENOTEMPTY, 2026-12-18). `maintenance.auto=false` stops the spawn;
+ * `gc.auto=0` stops the `gc --auto` that git before 2.29 ran instead.
+ */
+const NO_AUTO_MAINTENANCE = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0'];
+
+/**
  * Prove `bundle` restores `items` the way a person restores: a fresh clone of main from the checkout's
  * origin, sharing no objects with it (borrowed objects would hide a bundle that leaves something
  * out), then fetch every head and compare SHAs. Throws on a missing prerequisite or a wrong SHA.
@@ -574,8 +582,8 @@ export function verifyBundle(gitDir, bundle, items, scratch) {
   const url = git(gitDir, ['config', '--get', 'remote.origin.url']).trim();
   // A FULL clone: a blobless one fetches a missing prerequisite lazily from GitHub and passes a bundle that
   // lacks it (2026-12-18: 2.0 GB, 101 s from the cloud sandbox; it runs only when the owner approves a delete).
-  git(os.tmpdir(), ['clone', '-q', '--no-local', '--bare', '--single-branch', '--branch', 'main', url, scratch]);
-  if (items.length) git(scratch, ['fetch', '-q', bundle, 'refs/heads/*:refs/heads/*']);
+  git(os.tmpdir(), [...NO_AUTO_MAINTENANCE, 'clone', '-q', '--no-local', '--bare', '--single-branch', '--branch', 'main', url, scratch]);
+  if (items.length) git(scratch, [...NO_AUTO_MAINTENANCE, 'fetch', '-q', bundle, 'refs/heads/*:refs/heads/*']);
   const got = new Map(git(scratch, ['for-each-ref', '--format=%(refname:lstrip=2) %(objectname)', 'refs/heads']).split('\n').filter(Boolean).map((l) => l.split(' ')));
   const bad = items.filter((i) => got.get(i.name) !== i.sha);
   if (bad.length) throw new Error(`the bundle does not restore ${bad.map((b) => b.name).join(', ')}`);
