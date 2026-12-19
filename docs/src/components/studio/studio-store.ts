@@ -1,6 +1,7 @@
 import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
+import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
@@ -192,9 +193,12 @@ export function retitleSource(source: string, title: string): string | null {
 	// double it. That is a HEADING concern and stays on this branch.
 	const t = flat.replace(/^#+\s*/, '').trim();
 	if (!t) return null;
-	// Splice the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline.
+	// Splice the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline. A title that
+	// would not read as paragraph text over that underline (`1. Intro` or `- Plan` over `---` is a list and a slide
+	// break) becomes an ATX heading of the same level instead, underline and all replaced.
 	const h = titleOf(src);
 	if (!h || h.from !== 'heading') return null; // unreachable: `from: 'heading'` means the reader just found one
+	if (h.setext && !paragraphLine(t)) return `${src.slice(0, h.start)}${'#'.repeat(h.setext.level)} ${t}${src.slice(h.setext.end)}`;
 	return `${src.slice(0, h.start)}${t}${src.slice(h.end)}`;
 }
 

@@ -21,7 +21,7 @@ test('the front matter title wins, unquoted and unescaped; a blank or indented o
 });
 
 test("else slide 1's title: any ATX level or setext, as plain text, with the raw text's span", () => {
-  assert.deepEqual(deckTitle('#### Deep\n\nx'), { text: 'Deep', from: 'heading', raw: 'Deep', start: 5, end: 9 });
+  assert.deepEqual(deckTitle('#### Deep\n\nx'), { text: 'Deep', from: 'heading', raw: 'Deep', start: 5, end: 9, setext: null });
   const md = '# **Q4** [Board](u) pack ##\n\nx';
   assert.equal(deckTitle(md).text, 'Q4 Board pack');
   assert.equal(span(md), '**Q4** [Board](u) pack', 'the closing run stays outside the span');
@@ -42,4 +42,19 @@ test("else slide 1's record title, with the record comment's span", () => {
   const src = '---\r\na: 1\r\n---\r\n\r\n<!-- x -->\r\n  <!-- @meta{layout=title, title=Rec name} -->\r\n\r\nbody';
   assert.equal(deckTitle(src).text, 'Rec name');
   assert.equal(span(src), '<!-- @meta{layout=title, title=Rec name} -->');
+});
+
+test('reads as the engine reads: a lazy line, an HTML block or a byte-order mark never makes a title; YAML quoting and block scalars unquote', () => {
+  assert.equal(deckTitle('> quote\nlazy\n===\n'), null);
+  assert.equal(deckTitle('- item\nlazy\n===\n'), null);
+  assert.equal(deckTitle('<div>\ntext\n===\n</div>\n'), null);
+  assert.equal(deckTitle('Para\n2. x\n===\n').text, 'Para 2. x', 'an item that does not start at 1 cannot interrupt a paragraph');
+  const bom = '\uFEFF---\ntitle: FM\n---\n\n# Cover';
+  assert.equal(deckTitle(bom).text, 'FM');
+  const bomHead = '\uFEFF# Cover\n';
+  assert.equal(span(bomHead), 'Cover');
+  assert.equal(deckTitle("---\ntitle: 'Q1 ''26'\n---\n# x").text, "Q1 '26");
+  assert.equal(deckTitle('---\ntitle: >\n  folded\n  name\nother: 1\n---\n# x').text, 'folded name');
+  const inline = 'Title <!-- keep -->\n===\n';
+  assert.equal(span(inline), 'Title', 'an inline comment after a setext title stays outside its span');
 });

@@ -1098,6 +1098,11 @@ describe('studio-store — the deck title reads Lente\'s one rule (lib/core/deck
 		expect(retitleSource('## Old name ##\n\nbody', 'New name')).toBe('## New name ##\n\nbody');
 		expect(retitleSource('Old\nname\n===\n\nbody', 'New name')).toBe('New name\n===\n\nbody');
 		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '# New')).toBe('---\ntheme: a\n---\n\nNew\n---\n\nbody');
+		// A title that would not read as paragraph text over the underline becomes an ATX heading of the same level:
+		// `1. Intro` over `---` would be a list and a slide break.
+		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '1. Intro')).toBe('---\ntheme: a\n---\n\n## 1. Intro\n\nbody');
+		expect(retitleSource('Old\n===\n\nbody', '- Plan')).toBe('# - Plan\n\nbody');
+		expect(retitleSource('Title <!-- keep -->\n===\n\nbody', 'New')).toBe('New <!-- keep -->\n===\n\nbody');
 	});
 	it("Rename writes a record title back into slide 1's record, every other item kept", () => {
 		const src = '<!-- @meta{layout=title, title=Old} -->\n\nbody';
