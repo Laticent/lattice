@@ -1760,23 +1760,41 @@ async function inlineSpanTier(runs = 1) {
 // always report it at all (engineering/gotchas/browser-engine.md, "`setContent(…, { waitUntil: 'networkidle0' })`
 // times out on a document that fetches nothing"). Each miss cost the full 60 s timeout, swallowed by a `.catch`.
 // Measured 2026-12-18: on a 4-core sandbox, 1 cycle in 6 stalled; pinned to one busy core, 8 in 8 did. On the
-// nightly's slower runners every cycle stalled, so one export arm took ~26 min instead of ~8, and perf-nightly's
-// engine-perf job ran past its 45 min limit (runs 50307881866 and 50318146841).
+// nightly's slower runners every cycle stalled, so the engine-perf "Bench — head" step took 28 min instead of 8,
+// and the job ran past its 45 min limit (runs 50307881866 and 50318146841).
 //
-// The steps after `load` are `lattice.js`'s own: `load` covers every resource the page holds, the font pass is the
-// shared `lib/core/font-settle.js` that the export injects too, and the graph flush draws the charts the runtime
-// defers. A draw that throws ends the wait early, and the warning below says so.
+// These are the export's navigation, font and graph-flush steps (`lattice.js`, after its `page.goto`):
+//   - `load` covers every resource the page holds;
+//   - the font pass is the shared `lib/core/font-settle.js` the export injects too (a no-op on these decks today:
+//     the bench CSS declares no `@font-face`);
+//   - the graph flush draws the charts the runtime defers, each draw on its own, as the export does.
+// The export also waits for lazy media and for plugin figures (`settleDeferredMedia`, `awaitPluginFigures`). None
+// of the bench decks has either, so the bench does not wait for them; `NOT_WAITED_FOR` throws if one ever does,
+// rather than timing placeholders.
+//
 // With these steps the 145 slides of the three export decks screenshot the same pixels as under `networkidle0`,
-// with one exception: the author-mode fit tabs (`.overflow-tab`, `.fixme-tab`: "Overflows", "Likely fix"). The
-// runtime's 800 ms backstop sweep stamps those later. They are review marks, not slide content.
+// with one exception: the author-mode fit tabs (`.overflow-tab`, `.fixme-tab`: "Overflows", "Likely fix"). They are
+// review marks, not slide content, and the runtime's 800 ms backstop sweep stamps them during the cycle, so whether a
+// slide is shot before or after it is a little noise in each row.
 //
 // A failed wait is LOGGED, not thrown. The tier's shot count stays the guard, as before; the warning makes sure a
 // stall is never silent again.
+const NOT_WAITED_FOR = /loading="lazy"|data-lattice-settle=/;
 async function loadInlinePage(page, html, label) {
+  const unsettled = html.match(NOT_WAITED_FOR);
+  if (unsettled) throw new Error(`${label}: the page has ${unsettled[0]}, which the bench does not wait for; settle it as lattice.js does`);
   try {
     await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(`(${SETTLE_FONTS_SRC})(document.fonts, 60000)`);
-    await page.evaluate(() => Object.values(document.__latticeGraphFlush || {}).forEach((draw) => { draw(); }));
+    await page.evaluate(() => {
+      for (const draw of Object.values(document.__latticeGraphFlush || {})) {
+        try {
+          draw();
+        } catch (_e) {
+          /* that chart keeps its placeholder; the others still draw */
+        }
+      }
+    });
   } catch (e) {
     console.error(`${label}: the page wait failed (${e.message}); screenshotting what laid out`);
   }
