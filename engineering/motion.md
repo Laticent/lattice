@@ -124,7 +124,9 @@ them together.
     header), never on a control, and only for touch and pen. While it is down the sheet carries
     `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
     own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
-    own time), because CSS cannot seed a velocity. A real finger on a real phone is UNVERIFIED until
+    own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
+    starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
+    pinch-zoom still works. A real finger on a real phone is UNVERIFIED until
     the 📱 devices desk checks it.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears

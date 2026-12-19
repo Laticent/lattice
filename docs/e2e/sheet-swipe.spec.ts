@@ -59,12 +59,13 @@ async function drag(sheet: Locator, { startY = 20, dy, ms, steps = 8, on }: { st
 			const target = document.elementFromPoint(a.x, a.y) ?? el;
 			const fire = (type: string, y: number, t: EventTarget = target) =>
 				t.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: a.x, clientY: y, bubbles: true, cancelable: true, composed: true }));
-			// This paces the GESTURE, it waits for no result. WebKit cannot set an event's time, so the drag's speed is real time between moves. setTimeout never fires early, so load only slows a drag: the slow drag still settles, the 40% drag closes at any speed, and the 80 px flick (60 ms) needs a 12x stall to fall under 0.11 px/ms.
+			// This paces the GESTURE, it waits for no result. WebKit cannot set an event's time, so the drag's speed is real time between moves. setTimeout never fires early, so load only slows a drag: the slow drag still settles, and the 40% drag closes at any speed; a flick has no waits at all.
 			const wait = (n: number) => new Promise((res) => setTimeout(res, n)); // flaky-ok: gesture pacing, see above
 			fire('pointerdown', a.y);
 			let seen = 0;
 			for (let i = 1; i <= a.steps; i++) {
-				await wait(a.ms / a.steps); // flaky-ok: gesture pacing, see `wait` above
+				// A flick (under 100 ms) fires back to back: no clock between its moves, so load cannot slow it.
+				if (a.ms >= 100) await wait(a.ms / a.steps); // flaky-ok: gesture pacing, see `wait` above
 				fire('pointermove', a.y + (a.dy * i) / a.steps, el);
 				const t = getComputedStyle(el).translate;
 				seen = Math.max(seen, t === 'none' ? 0 : Math.abs(parseFloat(t.split(' ')[1] ?? '0')));
@@ -132,26 +133,98 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
 		await expect(box).toBeVisible();
 		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
-		const el = await box.elementHandle();
-		// Sample position and opacity every frame from the release until the box is hidden.
-		await el?.evaluate((node) => {
-			const w = window as unknown as { __fade: [number, number][] };
-			w.__fade = [];
-			const tick = () => {
-				const cs = getComputedStyle(node);
-				const t = cs.translate === 'none' ? 0 : Math.abs(parseFloat(cs.translate.split(' ')[1] ?? '0'));
-				w.__fade.push([t, +cs.opacity]);
-				if (node.getAttribute('data-hidden') === null && w.__fade.length < 240) requestAnimationFrame(tick);
-			};
-			requestAnimationFrame(tick);
+		// The record is the box's own transition events, which fire however slowly frames arrive.
+		await box.evaluate((node) => {
+			const w = window as unknown as { __rmSwipe: string[] };
+			w.__rmSwipe = [];
+			node.addEventListener('transitionrun', (e) => {
+				if (e.target === node) w.__rmSwipe.push(`${node.getAttribute('data-state')}:${(e as TransitionEvent).propertyName}`);
+			});
 		});
 		await drag(box, { dy: 90, ms: 60, steps: 4 });
 		await expect(page.getByRole('dialog', { name: 'Share' })).toHaveCount(0);
-		const fade = await page.evaluate(() => (window as unknown as { __fade: [number, number][] }).__fade);
-		const released = Math.max(...fade.map(([t]) => t));
-		expect(released).toBeGreaterThan(60);
-		// While it can still be seen, it stays where the finger left it: no slide back up.
-		const peak = fade.findIndex(([t]) => t === released);
-		for (const [t, o] of fade.slice(peak)) if (o > 0.05) expect(t).toBeGreaterThan(released - 10);
+		const runs = await page.evaluate(() => (window as unknown as { __rmSwipe: string[] }).__rmSwipe);
+		// Closing, it never ran a translate transition: it did not slide back up from where the finger left it.
+		expect(runs.filter((r) => r === 'closed:translate')).toEqual([]);
+	});
+
+	test('@mobile a real touch tap on a header control still acts', async ({ page }) => {
+		const sheet = await openDrawer(page);
+		const back = sheet.getByRole('button', { name: 'Back to Deck' });
+		const r = await back.boundingBox();
+		if (!r) throw new Error('the drawer header has no Back to Deck control');
+		const cdp = await page.context().newCDPSession(page);
+		const at = { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 1 };
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await cdp.detach();
+		// The tap went to the control, not to a swipe: the drawer closes by its own Back.
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
+	test('@mobile a real touch drag in the body scrolls the body and leaves the sheet in place', async ({ page }) => {
+		await gotoStudio(page);
+		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+		await expect(box).toBeVisible();
+		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const scroller = box.locator('.overflow-y-auto').first();
+		const r = await scroller.boundingBox();
+		if (!r) throw new Error('the Share sheet has no scrolling body');
+		const cdp = await page.context().newCDPSession(page);
+		const x = r.x + r.width / 2;
+		const y0 = r.y + Math.min(400, r.height - 20);
+		const t0 = Date.now() / 1000;
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', timestamp: t0, touchPoints: [{ x, y: y0, id: 1 }] });
+		for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', timestamp: t0 + i * 0.03, touchPoints: [{ x, y: y0 - i * 25, id: 1 }] });
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: t0 + 0.33, touchPoints: [] });
+		await cdp.detach();
+		await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+		expect(await box.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+	});
+
+	test('@mobile @webkit-phone a lazy sheet opened cold still animates its settle', async ({ page }) => {
+		// Hold the panel's code back, so the shell slides in first and the real sheet replaces it with its entry off
+		// (`instant`, NO_ENTER): the path where a settle once snapped. The hold is released by the route, not by a clock
+		// the test waits on.
+		let release: () => void = () => {};
+		const held = new Promise<void>((r) => {
+			release = r;
+		});
+		await page.route('**/ShareSheet.*.js', async (route) => {
+			await held;
+			await route.continue();
+		});
+		await gotoStudio(page);
+		// Share loads its panel on first open (lazy-panel.tsx): the real sheet replaces the shell with its entry off.
+		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+		// The shell is up and has finished sliding in; now let the panel's code arrive.
+		const shell = page.locator('[data-slot="sheet-content"][data-state="open"], [data-slot="persistent-surface-box"][data-state="open"]').last();
+		await expect(shell).toBeVisible();
+		await shell.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		release();
+		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+		// The real sheet is in, carrying NO_ENTER (`instant`).
+		await expect(box).toHaveClass(/starting:translate-none!|data-\[state=open\]:transition-none!/);
+		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const el = await box.elementHandle();
+		await el?.evaluate((node) => {
+			const w = window as unknown as { __settle: number[] };
+			w.__settle = [];
+			const tick = () => {
+				const t = getComputedStyle(node).translate;
+				w.__settle.push(t === 'none' ? 0 : Math.abs(parseFloat(t.split(' ')[1] ?? '0')));
+				if (w.__settle.length < 90) requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+		});
+		await drag(box, { dy: 100, ms: 1200, steps: 12 });
+		await expect.poll(() => box.evaluate((node) => getComputedStyle(node).translate)).toBe('none');
+		const trace = await page.evaluate(() => (window as unknown as { __settle: number[] }).__settle);
+		const peak = trace.indexOf(Math.max(...trace));
+		// Between the release and rest it passed through positions in between: a settle, not a snap.
+		const between = trace.slice(peak + 1).filter((t) => t > 5 && t < 90);
+		expect(Math.max(...trace)).toBeGreaterThan(90);
+		expect(between.length).toBeGreaterThanOrEqual(2);
 	});
 });

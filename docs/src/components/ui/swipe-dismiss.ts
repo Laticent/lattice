@@ -47,6 +47,13 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 	React.useEffect(() => {
 		if (!el || !enabled) return;
 		let closing = false;
+		// A release's own timers. A new gesture or the cleanup clears them, so one release never undoes the next.
+		let timers: ReturnType<typeof setTimeout>[] = [];
+		const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
+		const clearTimers = () => {
+			for (const t of timers) clearTimeout(t);
+			timers = [];
+		};
 		let drag: { id: number; y0: number; dy: number; following: boolean; samples: [number, number][] } | null = null;
 		const clear = () => {
 			delete el.dataset.swiping;
@@ -76,7 +83,7 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			};
 			el.addEventListener('transitionend', onEnd);
 			el.addEventListener('transitioncancel', onEnd);
-			setTimeout(dropDuration, ms + 100);
+			later(dropDuration, ms + 100);
 			if (decision === 'dismiss') {
 				// The close is itself a click (Radix's hidden Close): let it through the guard below.
 				closing = true;
@@ -86,9 +93,14 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			// Reduced motion closes by fading where the finger left it (rule 11): the position is dropped only once it is
 			// invisible, so it never slides back up while it fades.
 			if (decision === 'dismiss' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-				setTimeout(() => {
+				// Dropped when the exit hold ends (`lx-hold`), the moment the sheet is hidden or unmounted, never on a timer:
+				// a stalled frame let a timer land before the fade had drawn, and the sheet slid back up.
+				const gone = (e: AnimationEvent) => {
+					if (e.target !== el || e.animationName !== 'lx-hold') return;
+					el.removeEventListener('animationend', gone);
 					el.style.translate = '';
-				}, ms + 100);
+				};
+				el.addEventListener('animationend', gone);
 				return;
 			}
 			// The settle: the transition is back on with the inline position still set; dropping the position one frame
@@ -98,9 +110,17 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			});
 		};
 		const down = (e: PointerEvent) => {
+			// A second finger is a pinch, not a swipe: drop the drag so the browser's pinch-zoom goes through.
+			if (drag && e.pointerId !== drag.id) {
+				if (drag.following) release(0, 0);
+				else clear();
+				return;
+			}
 			if (drag || e.pointerType === 'mouse' || !e.isPrimary || el.dataset.state !== 'open') return;
 			if (e.clientY - el.getBoundingClientRect().top > GRAB_BAND) return;
 			if (e.target instanceof Element && e.target.closest(CONTROL)) return;
+			clearTimers();
+			el.style.transitionDuration = '';
 			drag = { id: e.pointerId, y0: e.clientY, dy: 0, following: false, samples: [[e.timeStamp, e.clientY]] };
 		};
 		const move = (e: PointerEvent) => {
@@ -126,7 +146,8 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			if (!drag.following) return clear();
 			const [t0, y0] = drag.samples[0];
 			const dt = e.timeStamp - t0;
-			const v = dt > 0 ? (e.clientY - y0) / dt : 0;
+			// Moves that arrive in the same instant as the first sample are the fastest flick there is, not a standstill.
+			const v = dt > 0 ? (e.clientY - y0) / dt : e.clientY > y0 ? Number.POSITIVE_INFINITY : 0;
 			release(drag.dy, v);
 		};
 		const cancel = (e: PointerEvent) => {
@@ -169,11 +190,14 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			el.removeEventListener('pointerup', up);
 			el.removeEventListener('pointercancel', cancel);
 			el.removeEventListener('click', click, { capture: true });
-			// A drag still under the finger is undone; a release already in flight finishes on its own timers.
-			if (drag?.following) {
+			// A drag still under the finger is undone; a release already in flight finishes on its own timers, unless the
+			// sheet is going away (the element changed or swipe was switched off), when they are dropped with it.
+			if (drag?.following || timers.length) {
 				delete el.dataset.swiping;
 				el.style.translate = '';
+				el.style.transitionDuration = '';
 			}
+			clearTimers();
 		};
 	}, [el, enabled]);
 }

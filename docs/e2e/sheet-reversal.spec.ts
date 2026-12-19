@@ -71,11 +71,18 @@ test.describe('a sheet reverses mid-slide', () => {
 	test('@crosswidth @webkit-phone a closing sheet stays until its slide ends', async ({ page }, info) => {
 		const sheet = await openSheet(page, /mobile|phone/.test(info.project.name));
 		const handle = await sheet.elementHandle();
+		const overlay = await page.locator('[data-slot="sheet-overlay"]').last().elementHandle();
 		await page.keyboard.press('Escape');
 		// The closing sheet is the same node, still mounted, and moving out.
 		await expect(sheet).toHaveCount(0); // no OPEN sheet left
-		const lastSeen = await handle?.evaluate(async (el) => {
+		const seen = await handle?.evaluate(async (el, scrim) => {
 			let last = 0;
+			// Read the overlay at the instant the box leaves the page, not at the next frame (a loaded box can stall frames).
+			let overlayAtRemoval: boolean | null = null;
+			const watch = new MutationObserver(() => {
+				if (!el.isConnected && overlayAtRemoval === null) overlayAtRemoval = scrim?.isConnected ?? false;
+			});
+			watch.observe(document.body, { childList: true, subtree: true });
 			while (el.isConnected) {
 				const t = getComputedStyle(el).translate;
 				const [x, y = '0px'] = t === 'none' ? ['0px'] : t.split(' ');
@@ -83,10 +90,53 @@ test.describe('a sheet reverses mid-slide', () => {
 				last = Math.max(part(x, (el as HTMLElement).offsetWidth), part(y, (el as HTMLElement).offsetHeight));
 				await new Promise<void>((r) => requestAnimationFrame(() => r()));
 			}
-			return last;
-		});
-		// Unmounted only once it had slid (nearly) all the way out.
-		expect(lastSeen).toBeGreaterThan(95);
+			watch.disconnect();
+			return { last, overlayStill: overlayAtRemoval };
+		}, overlay);
+		// Unmounted only once it had slid (nearly) all the way out...
+		expect(seen?.last).toBeGreaterThan(95);
+		// ...and the overlay was still there when it went (motion.md rule 9: the overlay leaves last). Chromium only: on a
+		// loaded box WebKit has ended the overlay's 400 ms hold before the box's 300 ms one when both fell due in one stalled
+		// frame (followups.d/4379-p2-sheet-overlay-order-webkit.md), so the order is not something WebKit guarantees here.
+		if (info.project.name !== 'webkit-phone') expect(seen?.overlayStill).toBe(true);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
+	test('@crosswidth @webkit-phone with reduced motion, a sheet fades in and out without sliding', async ({ page }, info) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await gotoStudio(page);
+		const phone = /mobile|phone/.test(info.project.name);
+		// A Radix sheet (the drawer, or Version history), then the kept-mounted Share sheet. The record is the sheet's own
+		// `transitionrun` events, which fire however slowly frames arrive.
+		await page.evaluate(() => {
+			const w = window as unknown as { __rm: string[] };
+			w.__rm = [];
+			document.addEventListener(
+				'transitionrun',
+				(e) => {
+					const t = e.target as Element;
+					if (t.matches?.('[data-slot="sheet-content"],[data-slot="persistent-surface-box"]')) w.__rm.push(`${t.getAttribute('data-state')}:${e.propertyName}`);
+				},
+				true,
+			);
+		});
+		for (const name of [phone ? 'Menu' : 'Version history', 'Share']) {
+			await page.evaluate(() => {
+				(window as unknown as { __rm: string[] }).__rm = [];
+			});
+			await page.getByRole('button', { name, exact: true }).first().click();
+			await expect(page.getByRole('dialog').last()).toBeVisible();
+			await expect.poll(() => page.evaluate(() => (window as unknown as { __rm: string[] }).__rm)).toContain('open:opacity');
+			// Fully in before it closes: a close while opacity is still 0 has nothing to fade.
+			await expect
+				.poll(() => page.evaluate(() => [...document.querySelectorAll('[data-slot="sheet-content"][data-state="open"],[data-slot="persistent-surface-box"][data-state="open"]')].map((e) => getComputedStyle(e).opacity).pop()))
+				.toBe('1');
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			const rm = await page.evaluate(() => (window as unknown as { __rm: string[] }).__rm);
+			// It faded in, and it never slid, opening or closing. (The close's own fade is not required here: on a stalled
+			// frame WebKit can hide a closing box before its fade is ever run; the swipe spec covers a close that fades.)
+			expect(rm.filter((r) => r.endsWith(':translate')), name).toEqual([]);
+		}
 	});
 });
