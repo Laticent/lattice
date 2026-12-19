@@ -7,7 +7,7 @@ import { createPortal, flushSync } from "react-dom"
 
 import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
 import { useEverTrue } from "@/components/ui/keep-mounted"
-import { useSwipeDismiss } from "@/components/ui/swipe-dismiss"
+import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
 
 /**

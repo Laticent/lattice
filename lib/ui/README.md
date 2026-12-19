@@ -97,7 +97,7 @@ appear for completeness.
 | `dropdown-menu.tsx` | `data-[highlighted]` (row highlight), `data-[disabled]`, `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `data-[inset]`, `data-[variant=destructive]`, `--radix-dropdown-menu-content-available-height`, `--radix-dropdown-menu-content-transform-origin` | yes |
 | `select.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `data-[disabled]`, `data-[placeholder]`, `data-[size=default]`, `data-[size=sm]`, `data-[slot=select-value]`, `--radix-select-content-available-height`, `--radix-select-content-transform-origin`, `--radix-select-trigger-height`, `--radix-select-trigger-width` | no |
 | `popover.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-popover-content-transform-origin` | no |
-| `tooltip.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-tooltip-content-transform-origin` | no |
+| `tooltip.tsx` | `data-[state=delayed-open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-tooltip-content-transform-origin` | no |
 | `dialog.tsx` | `data-[state=open]`, `data-[state=closed]` | no |
 | `sheet.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[swiping]` | no |
 | `persistent-surface.tsx` | `data-[state=closed]`, `data-[hidden]` | no |

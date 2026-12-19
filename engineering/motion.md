@@ -119,8 +119,9 @@ them together.
     threshold), and otherwise springs back. The settle starts from the release velocity. A button
     close never bounces.
 
-    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, wired in `SheetContent` for `side="bottom"`
-    and in `PersistentSurface` with `swipe`): the drag starts only in the sheet's top 56 px (its
+    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in
+    `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with
+    `swipe`; it marks the sheet `data-swipe-ready` once wired): the drag starts only in the sheet's top 56 px (its
     header), never on a control, and only for touch and pen. While it is down the sheet carries
     `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
     own transition, its duration the remaining distance at the release speed (120 ms to the sheet's

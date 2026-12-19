@@ -54,7 +54,8 @@ let bodyFile = null;
 const table = args.includes('--table');
 let growthBase = 'origin/main';
 let livingPr = null;
-// `--changed a,b` gives the branch's changed files instead of reading git and the working tree (tests; '' is none).
+// `--changed a,b` gives the branch's changed files instead of reading git and the working tree. Tests only, under
+// LATTICE_CARD_TEST=1 ('' is none).
 let changedOverride = null;
 const files = [];
 for (let i = 0; i < args.length; i++) {
@@ -66,6 +67,8 @@ for (let i = 0; i < args.length; i++) {
     continue;
   }
   if (a === '--changed' || a.startsWith('--changed=')) {
+    // Tests only: on a real card it would hide the kinds the plan's interaction claims are held against (#28).
+    if (process.env.LATTICE_CARD_TEST !== '1') usage('--changed is for tests (set LATTICE_CARD_TEST=1); a real card reads the changed files from git');
     const value = a === '--changed' ? args[++i] : a.slice('--changed='.length);
     if (value === undefined || value.startsWith('--')) usage('--changed needs a comma-separated list of paths (empty for none), e.g. --changed docs/a.ts,tools/b.js');
     changedOverride = value.split(',').filter(Boolean);

@@ -3,7 +3,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
 import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
-import { useSwipeDismiss } from "@/components/ui/swipe-dismiss"
+import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {

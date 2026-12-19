@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 /**
  * SWIPE DOWN TO DISMISS a phone bottom sheet (engineering/motion.md rule 10).
  *
@@ -38,21 +36,24 @@ export function settleMs(remaining: number, v: number, max: number): number {
 const CONTROL = 'button, a, input, textarea, select, label, [role="button"], [role="slider"], [contenteditable="true"]';
 
 /**
- * Wires swipe-to-dismiss on `el` while `enabled`. `onDismiss` closes the sheet (Radix's close, or the surface's own);
- * the sheet's closed state must slide it out on a `translate` transition, as `sheetBox('bottom')` does.
+ * Wires swipe-to-dismiss on `el` and returns the function that unwires it. `dismiss.current` closes the sheet (Radix's
+ * close, or the surface's own); the sheet's closed state must slide it out on a `translate` transition, as
+ * `sheetBox('bottom')` does. Loaded on first use by `useSwipeDismiss` (swipe-dismiss-hook.ts), so no page pays for it
+ * until a phone sheet opens.
  */
-export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDismiss: () => void): void {
-	const dismiss = React.useRef(onDismiss);
-	dismiss.current = onDismiss;
-	React.useEffect(() => {
-		if (!el || !enabled) return;
+export function attachSwipeDismiss(el: HTMLElement, dismiss: { current: () => void }): () => void {
+	{
 		let closing = false;
 		// A release's own timers. A new gesture or the cleanup clears them, so one release never undoes the next.
 		let timers: ReturnType<typeof setTimeout>[] = [];
 		const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
+		// Listeners a release left waiting (the reduced-motion hold), removed with the timers.
+		let listeners: (() => void)[] = [];
 		const clearTimers = () => {
 			for (const t of timers) clearTimeout(t);
 			timers = [];
+			for (const stop of listeners) stop();
+			listeners = [];
 		};
 		let drag: { id: number; y0: number; dy: number; following: boolean; samples: [number, number][] } | null = null;
 		const clear = () => {
@@ -95,12 +96,26 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			if (decision === 'dismiss' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
 				// Dropped when the exit hold ends (`lx-hold`), the moment the sheet is hidden or unmounted, never on a timer:
 				// a stalled frame let a timer land before the fade had drawn, and the sheet slid back up.
+				// A reopen inside the hold cancels it instead (`animationcancel`): the position goes then too, with translate
+				// out of the transition for that frame, so the sheet does not slide up as it fades back in.
 				const gone = (e: AnimationEvent) => {
 					if (e.target !== el || e.animationName !== 'lx-hold') return;
+					stop();
+					if (e.type === 'animationcancel') {
+						el.style.transitionProperty = 'opacity';
+						el.style.translate = '';
+						requestAnimationFrame(() => {
+							el.style.transitionProperty = '';
+						});
+					} else el.style.translate = '';
+				};
+				const stop = () => {
 					el.removeEventListener('animationend', gone);
-					el.style.translate = '';
+					el.removeEventListener('animationcancel', gone);
 				};
 				el.addEventListener('animationend', gone);
+				el.addEventListener('animationcancel', gone);
+				listeners.push(stop);
 				return;
 			}
 			// The settle: the transition is back on with the inline position still set; dropping the position one frame
@@ -176,6 +191,8 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			if (drag && e.cancelable) e.preventDefault();
 		};
 		el.addEventListener('touchmove', touchmove, { passive: false });
+		// The gesture is live: a test (or anything else) can wait for this instead of guessing when the module loaded.
+		el.dataset.swipeReady = '';
 		el.addEventListener('pointerdown', down);
 		el.addEventListener('pointermove', move, { passive: false });
 		el.addEventListener('pointerup', markEnd, { capture: true });
@@ -184,6 +201,7 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 		el.addEventListener('click', click, { capture: true });
 		return () => {
 			el.removeEventListener('touchmove', touchmove);
+			delete el.dataset.swipeReady;
 			el.removeEventListener('pointerdown', down);
 			el.removeEventListener('pointermove', move);
 			el.removeEventListener('pointerup', markEnd, { capture: true });
@@ -192,12 +210,12 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 			el.removeEventListener('click', click, { capture: true });
 			// A drag still under the finger is undone; a release already in flight finishes on its own timers, unless the
 			// sheet is going away (the element changed or swipe was switched off), when they are dropped with it.
-			if (drag?.following || timers.length) {
+			if (drag?.following || timers.length || listeners.length) {
 				delete el.dataset.swiping;
 				el.style.translate = '';
 				el.style.transitionDuration = '';
 			}
 			clearTimers();
 		};
-	}, [el, enabled]);
+	}
 }

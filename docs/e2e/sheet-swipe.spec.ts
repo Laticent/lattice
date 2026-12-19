@@ -25,6 +25,8 @@ async function openDrawer(page: Page): Promise<Locator> {
  */
 async function drag(sheet: Locator, { startY = 20, dy, ms, steps = 8, on }: { startY?: number; dy: number; ms: number; steps?: number; on?: string }) {
 	const page = sheet.page();
+	// The gesture code loads on the sheet's first open (swipe-dismiss-hook.ts): wait for it to be wired, not for a clock.
+	await expect(sheet).toHaveAttribute('data-swipe-ready', '');
 	const start = await sheet.evaluate(
 		(el, a) => {
 			const r = el.getBoundingClientRect();
@@ -226,5 +228,21 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 		const between = trace.slice(peak + 1).filter((t) => t > 5 && t < 90);
 		expect(Math.max(...trace)).toBeGreaterThan(90);
 		expect(between.length).toBeGreaterThanOrEqual(2);
+	});
+
+	test('@mobile @webkit-phone with reduced motion, a sheet reopened during its swipe close comes back in place', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await gotoStudio(page);
+		const share = page.getByRole('button', { name: 'Share', exact: true }).first();
+		await share.click();
+		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+		await expect(box).toBeVisible();
+		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		await drag(box, { dy: 90, ms: 60, steps: 4 });
+		// Reopened inside the close's 300 ms hold: the hold is cancelled, not ended.
+		await share.evaluate((b) => (b as HTMLElement).click());
+		await expect(box).toBeVisible();
+		await expect.poll(() => box.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+		await expect.poll(() => box.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
 	});
 });

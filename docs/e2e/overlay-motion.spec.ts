@@ -49,4 +49,14 @@ test.describe('overlay motion follows the contract', () => {
 		await openAddSlide(page);
 		await expect.poll(() => motionOf(page, '[role="dialog"]')).toMatchObject({ name: 'enter', scale: '1', exitScale: '1' });
 	});
+
+	test('the first tooltip in a run fades in for 150 ms on ease-out', async ({ page }) => {
+		await gotoStudio(page);
+		// Radix marks a tip `delayed-open` after the hover delay; the enter keys on that state, never on `open`.
+		await page.locator('[data-slot="tooltip-trigger"]:not([disabled]):visible').first().hover();
+		await expect
+			.poll(() => page.evaluate(() => document.querySelector('[data-slot="tooltip-content"]')?.getAttribute('data-state') ?? null))
+			.toBe('delayed-open');
+		await expect.poll(() => motionOf(page, '[data-slot="tooltip-content"]')).toMatchObject({ name: 'enter', duration: '0.15s', ease: EASE_OUT });
+	});
 });
