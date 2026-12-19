@@ -54,6 +54,9 @@ type Geom = {
 	// host crept back in and the visual-vs-layout-viewport drift class returned.
 	slot: { x: number; y: number; w: number; h: number } | null;
 	host: { x: number; y: number; w: number; h: number } | null;
+	// The toaster against the keyboard (#4328): the fixed layer's own height (a `top:0;bottom:0` probe), the two keyboard
+	// readings (`--kb` against innerHeight, `--toast-kb` against the layer), and the lowest toast's bottom edge.
+	toast: { layer: number; kb: string; toastKb: string; bottom: number | null };
 };
 
 // host − slot, per edge, and the worst single-edge miss. null when either is absent.
@@ -189,6 +192,16 @@ const METRICS: Metric[] = [
 			return `⚠ ${d.max}px off the box (dx ${d.dx}, dy ${d.dy}, dw ${d.dw}, dh ${d.dh}) — a fixed host may have returned.`;
 		},
 	},
+	{
+		key: 'toast',
+		label: 'toast',
+		value: (g) => `layer ${g.toast.layer} · kb ${g.toast.kb || '—'} · toast-kb ${g.toast.toastKb || '—'} · bot ${g.toast.bottom ?? '—'}`,
+		what: 'The toaster against the software keyboard. “layer” is how tall a position:fixed layer really is here (it can differ from inner height); “kb” is the keyboard read against inner height (the sheets use it); “toast-kb” is the keyboard read against the layer (the toaster stands on it); “bot” is the lowest toast’s bottom edge.',
+		rel: (g) => {
+			if (g.toast.layer !== g.innerH) return `⚠ the fixed layer is ${g.toast.layer - g.innerH}px taller than inner height: a bottom offset read against inner height lands that far too low.`;
+			return 'the fixed layer is exactly inner height tall.';
+		},
+	},
 ];
 
 // The mounted overlay — measures the live geometry only while shown (mount = poll,
@@ -241,7 +254,15 @@ function Overlay() {
 			const previewFig = document.querySelector('#studio-pane-preview [aria-label="Live deck preview"]');
 			const slotEl = previewFig?.parentElement ?? document.querySelector('#studio-pane-preview [style*="aspect-ratio"]');
 			const hostEl: Element | null = iframeEl ?? null;
+			const layer = document.createElement('div');
+			layer.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none';
+			document.body.appendChild(layer);
+			const layerH = Math.round(layer.getBoundingClientRect().height);
+			layer.remove();
+			const rootStyle = getComputedStyle(document.documentElement);
+			const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map((t) => t.getBoundingClientRect().bottom);
 			setGeom({
+				toast: { layer: layerH, kb: rootStyle.getPropertyValue('--kb').trim(), toastKb: rootStyle.getPropertyValue('--toast-kb').trim(), bottom: toasts.length ? Math.round(Math.max(...toasts)) : null },
 				innerW: window.innerWidth,
 				innerH: window.innerHeight,
 				vv: vv ? { w: Math.round(vv.width), h: Math.round(vv.height), ol: Math.round(vv.offsetLeft), ot: Math.round(vv.offsetTop) } : null,

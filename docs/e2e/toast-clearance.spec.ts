@@ -18,7 +18,9 @@ import { gotoStudio, test } from './studio-fixture';
 // but main's NewSlideButton and QuickScroll, the edit-pane door and the quick-scroll stack are both covered.
 
 type Box = { left: number; top: number; right: number; bottom: number };
-type Frame = { toasts: Box[]; controls: { name: string; box: Box }[] };
+// `sheet`: where an open sheet's content ends (its bottom less its padding), read in the same frame as the toasts, so a
+// toast that has left by the time the film is read cannot skew the room check.
+type Frame = { toasts: Box[]; controls: { name: string; box: Box }[]; sheet: number | null };
 
 const SIZES = [
 	{ name: 'desktop', width: 1440, height: 900, phone: false },
@@ -45,6 +47,18 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 					const s = getComputedStyle(el);
 					return r.width && r.height && s.visibility !== 'hidden' && s.display !== 'none' ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
 				};
+				// What of a control can take a tap: its box, cut to every scroller around it. A sheet row scrolled past the
+				// sheet's bottom edge is not on screen, however far down its box reaches.
+				const tappable = (el: Element): Box | null => {
+					let b = box(el);
+					for (let p = el.parentElement; b && p; p = p.parentElement) {
+						if (getComputedStyle(p).overflowY === 'visible') continue;
+						const r = p.getBoundingClientRect();
+						b = { left: Math.max(b.left, r.left), top: Math.max(b.top, r.top), right: Math.min(b.right, r.right), bottom: Math.min(b.bottom, r.bottom) };
+						if (b.right <= b.left || b.bottom <= b.top) b = null;
+					}
+					return b;
+				};
 				const controls = () => {
 					const out: { name: string; box: Box }[] = [];
 					for (const el of document.querySelectorAll('[data-new-slide=fab]')) {
@@ -53,7 +67,7 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 					}
 					// An open modal's own buttons: Present's bars and dock, a sheet's rows.
 					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="sheet-content"][data-state="open"] button')) {
-						const b = box(el);
+						const b = tappable(el);
 						if (b) out.push({ name: `dialog button "${el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 24)}"`, box: b });
 					}
 					for (const el of document.querySelectorAll('#pg-walk button')) {
@@ -70,7 +84,9 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 				let last = '';
 				const tick = () => {
 					const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map(box).filter((b): b is Box => !!b);
-					frames.push({ toasts, controls: controls() });
+					const open = document.querySelector('[data-slot="persistent-surface-box"][data-state="open"], [data-slot="sheet-content"][data-state="open"]');
+					const sheet = open ? open.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(open).paddingBottom) : null;
+					frames.push({ toasts, controls: controls(), sheet });
 					const sig = JSON.stringify(toasts);
 					still = toasts.length && sig === last ? still + 1 : 0;
 					last = sig;
@@ -126,12 +142,47 @@ test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll st
 	const page = await open(browser, SIZES[2]);
 	await revealComposeStack(page);
 	await expect(page.locator('[data-slot=quick-scroll][data-dir=bottom]')).toHaveAttribute('data-state', 'shown');
+	// A pointer resting on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hid
+	// after 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race).
+	await page.locator('[data-slot=quick-scroll][data-dir=bottom]').hover();
 	const frames = await film(page, 'Slide deleted');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-quick-scroll.png') });
 	expectClear(frames, '390px Compose');
 	// The stack hides 1.5 s after the last scroll (IDLE_MS), which can land before the toast has settled; what counts
 	// is that the two were on screen together, and the film above found no frame where they crossed.
 	expect(frames.some((f) => f.toasts.length > 0 && f.controls.some((c) => c.name.startsWith('quick scroll'))), 'the stack and the toast were up together').toBe(true);
+	await page.context().close();
+});
+
+// A toast raised while you type in Compose stands above the keyboard (the owner's iPhone check, 2026-12-19, event
+// 54526bef: pasting in Compose put the toast behind the keyboard). Chromium has no software keyboard, so the visual
+// viewport is set by hand to what a 336 px keyboard leaves (844 - 336 = 508 px tall). This pins the in-browser half: the
+// toaster reads the keyboard while a contenteditable has focus and stands on it. Whether a real iPhone's fixed layer
+// agrees is the device check (ui/keyboard-inset.ts `hiddenFloor`).
+//
+// Failing arm (2026-12-19): with `--toast-kb` held at 0 (`:root{--toast-kb:0px!important}`), the toast's bottom sits
+// at 828, under the keyboard.
+test('@crosswidth @webkit-phone @gecko phone (390px): a toast raised while typing in Compose stands above the keyboard', async ({ browser }, testInfo) => {
+	const page = await open(browser, SIZES[2]);
+	await page.getByRole('button', { name: /^Compose/ }).first().click();
+	const editor = page.locator('.cs-host .ProseMirror');
+	await expect(editor).toBeVisible();
+	await editor.click();
+	await expect(editor).toBeFocused();
+	const visible = 508;
+	await page.evaluate((h) => {
+		const vv = window.visualViewport as VisualViewport;
+		Object.defineProperty(vv, 'height', { configurable: true, get: () => h });
+		Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+		vv.dispatchEvent(new Event('resize'));
+	}, visible);
+	// The toaster reads the keyboard once focus has settled (a task after `focusin`): wait for its reading, not a time.
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--toast-kb').trim()), { message: 'the toaster has read the keyboard' }).toBe('336px');
+	const frames = await film(page, 'Pasted as formatting');
+	await page.screenshot({ path: testInfo.outputPath('toast-390-compose-keyboard.png') });
+	const t = frames.at(-1)?.toasts[0] as Box;
+	expect(t.bottom, 'the toast stands one gap (16 px) above the keyboard').toBeLessThanOrEqual(visible - 16 + 1);
+	expect(t.bottom, 'and no higher than that').toBeGreaterThan(visible - 16 - 2);
 	await page.context().close();
 });
 
@@ -150,21 +201,55 @@ for (const size of [SIZES[0], SIZES[2]]) {
 	});
 }
 
-// A phone toast already up when a sheet opens must not drop onto the sheet's rows (the checker's repro, 2026-12-18: the
-// Undo toast fell onto Share's "Webpage" row once the sheet hid the strip that lifted it). While a sheet is open, the
-// phone's toaster stands at the top. Share fills a phone's screen, so its header's back button is the one control left
-// under the toast: no spot is clear, and the top is where main put every phone toast. Its rows, the things a reader
-// taps, stay clear.
-test('@crosswidth @webkit-phone @gecko phone (390px): a toast up when Share opens moves clear of the sheet', async ({ browser }, testInfo) => {
+// A toast already up when a sheet opens must not drop onto the sheet's rows (the checker's repro, 2026-12-18: the Undo
+// toast fell onto Share's "Webpage" row once the sheet hid the strip that lifted it). The toast keeps its place (owner,
+// 2026-12-18, event 3da5ccef: bottom-center on a phone, bottom-right on desktop and tablet; never the top), and the sheet
+// makes room under it (ui/panel.tsx TOAST_ROOM): a phone's sheet fills the screen, and on desktop the bottom-right toast
+// stands over the right-hand sheet. Every button in the sheet, its header's Back included, stays clear.
+//
+// Failing arm (2026-12-19): with TOAST_ROOM's pad taken out, 390 has the toast over Share's last visible rows and 1440
+// over its bottom row.
+for (const size of [SIZES[0], SIZES[2]]) {
+	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}${size.name} (${size.width}px): a toast up when Share opens stays ${size.phone ? 'bottom-center' : 'bottom-right'} and the sheet makes room under it`, async ({ browser }, testInfo) => {
+		const page = await open(browser, size);
+		if (size.phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+		await film(page, 'Slide deleted');
+		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
+		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
+		// The sheet slides in: its rows are read where they stand, once its entrance has finished (a signal, not a
+		// duration: HARD RULE #32).
+		const sheet = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+		await expect(sheet).toBeVisible();
+		await expect.poll(() => sheet.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length), { message: 'the sheet has finished sliding in' }).toBe(0);
+		const frames = await film(page, null);
+		await page.screenshot({ path: testInfo.outputPath(`toast-${size.width}-share.png`) });
+		expectClear(frames, `${size.width}px Share sheet`);
+		const t = frames.at(-1)?.toasts[0] as Box;
+		expect(t.bottom, 'still at the bottom').toBeGreaterThan(size.height * (2 / 3));
+		// The room is the toast's, no more: the sheet's content ends one gap (16 px) above the toast. A reach read before
+		// the toast dropped (the strip's lift leaving with Share's open) left 150 px of dead band.
+		const contentBottom = frames.at(-1)?.sheet as number;
+		expect(Math.abs(t.top - contentBottom - 16), "the sheet's content ends one gap above the toast").toBeLessThanOrEqual(2);
+		await page.context().close();
+	});
+}
+
+// The room never moves a sheet the reader is reading: Share open at its top, a toast arrives, and the first row stays
+// where it was. Only a control the room would hide comes back into view (ui/toast-reach.ts `keepInView`). Failing arm
+// (2026-12-19): the first cut scrolled every open sheet by the room's growth, and this row rose 86 px.
+test('@crosswidth @webkit-phone @gecko phone (390px): a toast arriving over Share at its top moves none of its rows', async ({ browser }) => {
 	const page = await open(browser, SIZES[2]);
 	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-	await film(page, 'Slide deleted');
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
-	await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
-	const frames = (await film(page, null)).map((f) => ({ ...f, controls: f.controls.filter((c) => !c.name.includes('Back to')) }));
-	await page.screenshot({ path: testInfo.outputPath('toast-390-share.png') });
-	expectClear(frames, '390px Share sheet');
-	expect(frames.at(-1)?.toasts[0]?.top, 'at the top while the sheet is open').toBeLessThan(844 / 3);
+	const sheet = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+	await expect(sheet).toBeVisible();
+	await expect.poll(() => sheet.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length), { message: 'the sheet has finished sliding in' }).toBe(0);
+	const row = sheet.getByRole('button').filter({ hasText: /Collaborate live/ }).first();
+	const before = await row.boundingBox();
+	const frames = await film(page, 'Link copied');
+	const after = await row.boundingBox();
+	expect(frames.at(-1)?.toasts.length, 'a toast came').toBeGreaterThan(0);
+	expect(after?.y, 'the first row stays put').toBeCloseTo(before?.y ?? Number.NaN, 0);
 	await page.context().close();
 });
 

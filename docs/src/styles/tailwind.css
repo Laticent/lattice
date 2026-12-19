@@ -61,6 +61,12 @@
 	   when iOS Safari has the keyboard up, which is exactly the case a sheet has to get
 	   right. Same no-comma discipline as --kb above. */
 	--vvh: 100dvh;
+	/* How far the toasts reach up from the bottom of the window, published by the toaster while one stands there
+	   (ui/toast-reach.ts); an open sheet pads its bottom by it (ui/panel.tsx TOAST_ROOM). Same no-comma discipline. */
+	--toast-reach: 0px;
+	/* The keyboard, measured on the toaster's own fixed layer while a field has focus (ui/keyboard-inset.ts
+	   useToastKeyboardInset); a phone's toaster stands on it. 0 with no keyboard. Same no-comma discipline. */
+	--toast-kb: 0px;
 }
 
 /* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────

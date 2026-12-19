@@ -144,7 +144,27 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // PR #2555); the Share sheet has no text field, so it has no reason to make room for one.
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
 // `[data-typing-held]` counts as focus through the tap that ends the typing — see `useSheetTapHold`.
-const MOBILE_BASE = 'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]';
+const MOBILE_BASE =
+	'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t';
+
+/**
+ * TOAST_ROOM — an open sheet makes room under the toasts instead of the toasts moving off their place (ui/sonner.tsx
+ * (5): bottom-center on a phone, bottom-right on desktop and tablet, nowhere else). The toaster publishes how far its
+ * toasts reach up from the bottom of the window, gap included (`--toast-reach`, ui/toast-reach.ts; `0px` on `:root`,
+ * the same no-comma discipline as `--kb`), and the sheet pads its bottom by it, so its rows and its dock end above the
+ * toast and no tap meant for a row lands on a toast.
+ *   - On a phone (`TOAST_ROOM_MOBILE`: every panel sheet and the StudioDrawer) every sheet spans the bottom: the pad
+ *     is the larger of the home indicator and the reach. While a field has focus the sheet already stands on the
+ *     keyboard (`bottom: var(--kb)`), and so does the toast, so the keyboard comes off the reach.
+ *   - On desktop and tablet only a right-hand sheet stands under the bottom-right toast. ui/sheet.tsx `sheetBox` gives
+ *     every right-hand sheet that room, but a panel's own `p-0` comes after it and tailwind-merge drops the earlier
+ *     `pb-`, so a panel restates it after (`TOAST_ROOM_RIGHT`). Measured: without it, the 1440 Share e2e had the toast
+ *     on Share's bottom row in every run.
+ * Written out, not composed: inside a variant the class must be a literal for the scan.
+ */
+const TOAST_ROOM_RIGHT = 'pb-[var(--toast-reach)]';
+export const TOAST_ROOM_MOBILE =
+	'pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]';
 
 /**
  * THE height for every mobile panel — see the block above for why there is one.
@@ -643,7 +663,7 @@ export function PanelSheet({
 				className={
 					!mobile && dialogClassName
 						? cn(DIALOG_BOX, dialogClassName, instant && NO_ENTER)
-						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', mobile ? cn(MOBILE_BASE, MOBILE_HEIGHT) : PANEL_WIDTH[width], instant && NO_ENTER, className)
+						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT), instant && NO_ENTER, className)
 				}
 			>
 				{inner}
@@ -667,7 +687,7 @@ export function PanelSheet({
 				onOpenAutoFocus={skipHeaderActions}
 				className={cn(
 					'flex w-full flex-col gap-0 p-0',
-					mobile ? cn(MOBILE_BASE, MOBILE_HEIGHT) : PANEL_WIDTH[width],
+					mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT),
 					instant && NO_ENTER,
 					className,
 				)}

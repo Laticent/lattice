@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
 import { createPortal, flushSync } from "react-dom"
 
+import { TOASTER_REGION, toastBoxes } from "@/components/ui/toast-reach"
 import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 import { INTENT_EVENTS, intentOf, lastTypedAt, markReaderIntent, scrollsY, watchTyping } from "@/lib/reader-intent"
 
@@ -78,31 +79,9 @@ function avoidBoxes(): Box[] {
 		const r = el.getBoundingClientRect()
 		if (r.width && r.height) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
 	}
+	// Every toast, where it settles: a toast must never cover the control (owner, 2026-12-18).
 	return out.concat(toastBoxes())
 }
-
-/**
- * Every toast on screen, as a box to avoid: a toast must never cover the control (owner, 2026-12-18). The box is where
- * the toast SETTLES, not where its slide-in has it now: Sonner moves each toast by `transform` (the entrance and its
- * place in the stack), so the layout box sits `--offset` px in from its list's edge, `offsetHeight` tall.
- */
-function toastBoxes(): Box[] {
-	const out: Box[] = []
-	for (const t of document.querySelectorAll<HTMLElement>("[data-sonner-toast]")) {
-		const list = t.parentElement
-		if (!list || t.dataset.removed === "true") continue
-		const edge = list.getBoundingClientRect()
-		const r = t.getBoundingClientRect()
-		const off = Number.parseFloat(t.style.getPropertyValue("--offset")) || 0
-		const h = t.offsetHeight
-		const top = t.dataset.yPosition === "top" ? edge.top + off : edge.bottom - off - h
-		if (h && r.width) out.push({ left: r.left, top, right: r.right, bottom: top + h })
-	}
-	return out
-}
-
-/** Sonner's live region, which holds every toast list; present whether or not a toast is up. */
-const TOASTER_REGION = 'section[aria-label^="Notifications"]'
 
 type View = { show: boolean; atTop: boolean; atBottom: boolean; p: Placement | null }
 const HIDDEN: View = { show: false, atTop: true, atBottom: false, p: null }
