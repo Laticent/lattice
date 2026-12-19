@@ -31,7 +31,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { splitDeck } from './lib/deck-slides.mjs';
+import { joinSlides, splitDeck } from './lib/lente-views.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
@@ -45,7 +45,7 @@ const KEY_MS = Number(process.env.KEY_MS || 90);
 const gallery = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
 const { front: fm, slides: parts } = splitDeck(gallery);
 const deckParts = []; while (deckParts.length < N) deckParts.push(...parts);
-const DECK = fm + deckParts.slice(0, N).join('\n---\n');
+const DECK = fm + joinSlides(deckParts.slice(0, N));
 
 const q = (a, p) => { const v = a.filter(Number.isFinite).sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(v.length * p))] : NaN; };
 const fmt = (a) => `med ${q(a, .5).toFixed(0)} · p90 ${q(a, .9).toFixed(0)} · max ${q(a, 1).toFixed(0)} ms (n=${a.filter(Number.isFinite).length})`;

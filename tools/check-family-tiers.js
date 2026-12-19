@@ -52,7 +52,7 @@
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { classEntries } = require('../lib/core/class-entries.mjs');
-const { writtenSlides } = require('./lib/deck-slides.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { resolveChrome } = require('./lib/resolve-chrome');
 const ROOT = process.cwd();

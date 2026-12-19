@@ -9,6 +9,7 @@
  *   engine splits on its headings cut into its parts. Use it when the output is indexed by page.
  * - `splitDeck`: the front matter as written (fences included) and the written slides, to rebuild a deck from them.
  * - `firstBreak`: where the first slide ends, to splice a slide in after it.
+ * - `joinSlides`: written slides back into a deck body, one `---` between each.
  */
 import { pages } from '@laticent/lente';
 import { deckBodyStart, openDeck } from '../../lib/core/lente-host.mjs';
@@ -42,4 +43,14 @@ export function splitDeck(text) {
 export function firstBreak(text) {
   const { units } = openDeck(text);
   return units.length > 1 ? units[0].end - 1 : -1;
+}
+
+/**
+ * Written slides back into a body, joined on `\n---\n` as the source writes them. A slide keeps the line break before
+ * its break, so one ending on a blank line gives that break back; one that does not (a deck's last slide) keeps its
+ * text, so the line above a `---` never reads as a setext heading.
+ * @param {string[]} slides @returns {string}
+ */
+export function joinSlides(slides) {
+  return slides.map((s) => (s.endsWith('\n\n') ? s.slice(0, -1) : s)).join('\n---\n');
 }

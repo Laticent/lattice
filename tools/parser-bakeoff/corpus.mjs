@@ -138,7 +138,7 @@ function flowItems() {
     // Loaded here, not at the top: the inline corpus's caller (segno-both-paths.test.js) counts reads on the one
     // copy of the inline library, and a top-level import of the deck reader loads a second copy that resets the count.
     const { classEntries } = require('../../lib/core/class-entries.mjs');
-    const { writtenSlides } = require('../lib/deck-slides.mjs');
+    const { writtenSlides } = require('../lib/lente-views.mjs');
     const isMachine = (text) => classEntries(text).some((e) => /\b(flowchart|state-chart)\b/.test(e.value)); // comment or record
     if (!isMachine(src)) continue;
     for (const slide of writtenSlides(src)) {

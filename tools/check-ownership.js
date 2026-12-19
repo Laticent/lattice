@@ -7547,8 +7547,8 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'tools/chart-finish-divergence.js',
-    why: 'reads an author-supplied deck to map slide index to member name, anchoring on `^---`. '
-       + 'It also re-emits that text with a <style> prefix for the emulator, so a CRLF deck '
+    why: 'reads an author-supplied deck and re-emits it with a <style> prefix for the emulator '
+       + '(the page map itself comes from Lente, which reads CRLF), so a CRLF deck '
        + 'would be measured with its front matter parsed as body and every variant compared in '
        + 'the default palette — a silently wrong divergence table rather than an error.',
   },
@@ -10250,7 +10250,7 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
   // Each is a #32 shape, so a `// flaky-ok: <why>` on the line excuses it, through `add`.
   const constInit = (id) => {
     const init = resolve(id);
-    const d = init && init.parent;
+    const d = init?.parent;
     return d && ts.isVariableDeclaration(d) && d.initializer === init && d.parent && (d.parent.flags & ts.NodeFlags.Const) ? init : null;
   };
   const strText = (e) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : null);

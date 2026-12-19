@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { firstBreak } = require('../lib/deck-slides.mjs');
+const { firstBreak } = require('../lib/lente-views.mjs');
 
 const ROOT = path.join(__dirname, '..', '..');
 

@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { chromium } from '../docs/node_modules/@playwright/test/index.mjs'; // the docs workspace owns Playwright
-import { pageSlides } from './lib/deck-slides.mjs';
+import { pageSlides } from './lib/lente-views.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildPlayerHtml } = require('../lib/export/html-player.js');

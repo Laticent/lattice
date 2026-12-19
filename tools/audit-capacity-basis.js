@@ -36,7 +36,7 @@
 
 const fs = require('node:fs');
 const { slideClassValue } = require('../lib/core/class-entries.mjs');
-const { writtenSlides } = require('./lib/deck-slides.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');

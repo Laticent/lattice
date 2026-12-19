@@ -46,7 +46,7 @@
 
 const fs = require('node:fs');
 const { slideClassValue } = require('../lib/core/class-entries.mjs');
-const { pageSlides } = require('./lib/deck-slides.mjs');
+const { pageSlides } = require('./lib/lente-views.mjs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -102,8 +102,8 @@ function main() {
     process.exit(2);
   }
   // A deck path is an author's, not the repo's: strip a BOM and normalize CRLF
-  // at the read, or the `^---` front-matter anchor below misses and the whole
-  // header is parsed as body (#1349).
+  // at the read, because the text is re-emitted with a <style> prefix below and a
+  // CRLF header there would be parsed as body (#1349).
   const md = fs.readFileSync(args.deck, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const slides = slideMembers(md);
   const { injectDark } = require(path.join(REPO, 'tools/build-galleries.js'));

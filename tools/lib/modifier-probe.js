@@ -17,7 +17,7 @@
 const { parseBracketList } = require('@laticent/segno/read');
 const { readMetaField } = require('../../lib/core/meta-edit.mjs');
 const { slideClassValue } = require('../../lib/core/class-entries.mjs');
-const { writtenSlides } = require('./deck-slides.mjs');
+const { writtenSlides } = require('./lente-views.mjs');
 const { readRecord, recordParts } = require('../../lib/core/meta-door.mjs');
 
 /** A record comment with its class-shaped fields (`layout`, `variant`, `class`, a register: what composes the class)

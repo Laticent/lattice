@@ -50,7 +50,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { slideClassValue } from '../lib/core/class-entries.mjs';
-import { writtenSlides } from './lib/deck-slides.mjs';
+import { writtenSlides } from './lib/lente-views.mjs';
 
 const require_ = createRequire(import.meta.url);
 const { render } = require_('../lib/engine/index.js');

@@ -30,7 +30,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const puppeteer = require('puppeteer');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { writtenSlides } = require('./lib/deck-slides.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'public', 'og', 'lattice.png');

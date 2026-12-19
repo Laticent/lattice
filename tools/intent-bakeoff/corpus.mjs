@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
-import { writtenSlides } from '../lib/deck-slides.mjs';
+import { writtenSlides } from '../lib/lente-views.mjs';
 
 /** Strip markdown/HTML noise down to the words a person would read aloud. */
 export function clean(text) {
