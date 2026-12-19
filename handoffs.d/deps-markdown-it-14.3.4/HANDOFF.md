@@ -9,7 +9,7 @@ tags: []
 line: markdown-it-14-3-4
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-19T00:02:43Z
+updated: 2026-12-19T01:18:13Z
 budget: 1 agent run (Opus)
 goal: markdown-it 14.3.4 everywhere, its parse changes ported
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: Dependabot PR 4346
 ---
 
 ## Where it stands
-Ported, reviewed, quality ratchet fixed (8911fcbd). Eager declaration now +503 B (01f9acc6). CI at f5774847: lint, unit, docs-test green; docs-build red only on the two ceilings PR 4355 raises (final numbers sent: lint core +321 B, getting-started engine +333 B). Branch-prune flake owned by the flake desk.
+Ported, reviewed, quality ratchet fixed (8911fcbd); main merged in on a baseline.json conflict (a8f60ec5). Eager declaration now +503 B (01f9acc6). CI at f5774847: lint, unit, docs-test green; docs-build red only on the two ceilings PR 4355 raises (final numbers sent: lint core +321 B, getting-started engine +333 B). Branch-prune flake owned by the flake desk.
 
 ## Open questions
 None.
