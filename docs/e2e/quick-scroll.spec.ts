@@ -380,8 +380,14 @@ async function holdResizes(page: Page, mode: 'first' | 'pane') {
 	}, mode);
 }
 
-/** Open Compose, run `before` on its pane, reveal the control with a touch scroll, release the held callbacks, and
- *  return the down button after two frames. */
+/**
+ * Open Compose, run `before` on its pane, reveal the control with a touch scroll, release the held callbacks, and return
+ * how many down buttons are mounted two frames later. A drop UNMOUNTS the buttons, so the claim is "still mounted",
+ * never "still shown": a shown control hides itself after IDLE_MS (1.5 s) without a scroll, which is correct, and on a
+ * slow runner the reveal, the release and the read took longer than that. Asserting `shown` failed 4 to 5 in 20 there
+ * with `Received: "hidden"` (Studio e2e nightly dispatches 50437627427 on main and 50437629483 on this fix), a race with
+ * the clock, not the drop. The count is read in the same task as the two frames, so nothing can remount it first.
+ */
 async function revealThenRelease(page: Page, before?: (host: Locator) => Promise<void>) {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await page.getByRole('button', { name: /^Compose/ }).first().click();
@@ -395,9 +401,14 @@ async function revealThenRelease(page: Page, before?: (host: Locator) => Promise
 	});
 	const down = control(page, 'bottom');
 	await shown(down);
-	expect(await page.evaluate(() => (window as unknown as { __releaseResizes: () => number }).__releaseResizes())).toBeGreaterThan(0);
-	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-	return down;
+	const [released, mounted] = await page.evaluate(() => {
+		const n = (window as unknown as { __releaseResizes: () => number }).__releaseResizes();
+		return new Promise<[number, number]>((done) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => done([n, document.querySelectorAll('[data-slot=quick-scroll][data-dir=bottom]').length]))),
+		);
+	});
+	expect(released).toBeGreaterThan(0);
+	return mounted;
 }
 
 // A ResizeObserver calls back once right after `observe()` with the box unchanged. The control took that for a resize
@@ -406,7 +417,7 @@ async function revealThenRelease(page: Page, before?: (host: Locator) => Promise
 // observer's first callback is held until the control is shown, then released: the control must stay.
 test('@webkit-phone @crosswidth a late first ResizeObserver callback does not drop a revealed control', async ({ page }) => {
 	await holdResizes(page, 'first');
-	await expect(await revealThenRelease(page)).toHaveAttribute('data-state', 'shown');
+	expect(await revealThenRelease(page), 'the late callback dropped (unmounted) the revealed control').toBe(1);
 });
 
 // The same late delivery, for a box that DID change before the reveal. The control drops itself when the pane's box
@@ -420,7 +431,7 @@ test('@webkit-phone @crosswidth a late first ResizeObserver callback does not dr
 // observers run as usual, so nothing can scroll the control back.
 test('@webkit-phone @crosswidth a late callback for a box that changed before the reveal does not drop the control', async ({ page }) => {
 	await holdResizes(page, 'pane');
-	const down = await revealThenRelease(page, async (host) => {
+	const mounted = await revealThenRelease(page, async (host) => {
 		const [was, now] = await host.evaluate((el) => {
 			const w = el.getBoundingClientRect().width;
 			(el as HTMLElement).style.maxWidth = `${w - 40}px`;
@@ -428,7 +439,7 @@ test('@webkit-phone @crosswidth a late callback for a box that changed before th
 		});
 		expect(now).toBeLessThan(was);
 	});
-	await expect(down).toHaveAttribute('data-state', 'shown');
+	expect(mounted, 'the late callback dropped (unmounted) the control placed in the new box').toBe(1);
 });
 
 // ── THE STUDIO EDITORS' END IS THE LAST SLIDE'S TOP ─────────────────────────────────────────────────────────────────────
