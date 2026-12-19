@@ -146,3 +146,15 @@ describe('the committed demo deck stays approved', () => {
     assert.equal(docLensEligibility(open(text), 'board').status, 'ok');
   });
 });
+
+describe('a section lens on a deck with a hidden divider (the owner, 2026-12-18, event 9c99e86f)', () => {
+  // A hidden divider opens no section, so its slides belong to the section before, and a lens naming its title selects
+  // nothing (lib/core/section-boundary.mjs; engineering/decisions/2026-12-11-lente-deck-state-machine.md §2.1).
+  const front = '---\ntheme: indaco\nlenses:\n  a: { label: A, base: none, select: { sections: ["Part 1"] } }\n  b: { label: B, base: none, select: { sections: ["Part 2"] } }\n---\n\n';
+  const body = ['<!-- @meta{layout=divider} -->\n\n# Part 1', '## a', '<!-- @meta{layout=divider, hide} -->\n\n# Part 2', '## b', '<!-- @meta{layout=divider} -->\n\n# Part 3', '## c'];
+  const d = open(front + body.join('\n\n---\n\n') + '\n');
+  it('the section before takes the hidden divider and its slides; the hidden title selects nothing', () => {
+    assert.deepEqual(lensMembers(d, 'a', d.registry.lenses.find((l) => l.id === 'a')), [0, 1, 2, 3]);
+    assert.deepEqual(lensMembers(d, 'b', d.registry.lenses.find((l) => l.id === 'b')), []);
+  });
+});

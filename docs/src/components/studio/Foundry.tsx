@@ -25,6 +25,7 @@ import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, rename
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
 import { type ComponentMeta, type StudioComponent, saveStudioComponent } from './component-library';
+import { useDisarmAfter } from './delete-btn';
 import { downloadText, saveReportsItself } from './download';
 import { FinishStudio } from './FinishStudio';
 import type { StudioFinish } from './finish-library';
@@ -360,12 +361,18 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	const handEdited = handCss !== null;
 	const [themeView, setThemeView] = React.useState<'fields' | 'css'>('fields');
 	// Armed-then-confirm rather than a `window.confirm` — there is not one of those
-	// anywhere in the docs site. NOT the full DeleteBtn pattern: that one also
-	// disarms on a 3s timeout and on an outside pointerdown. Here typing again is
-	// what disarms, which covers the mis-click that matters (you were editing), and
-	// the armed state is visibly red rather than silent.
+	// anywhere in the docs site. Typing again disarms (the mis-click that matters: you
+	// were editing), the armed state is visibly red rather than silent, and it disarms
+	// after DeleteBtn's 3 s too (`useDisarmAfter`): left armed with no timeout, a stray
+	// later click on the red X could close a hand-edited stylesheet (the jank sweep, item 13).
+	// Not DeleteBtn's outside-pointerdown rule: a click into the editor must not disarm
+	// a Fields toggle the author meant to confirm.
 	const [discardArmed, setDiscardArmed] = React.useState(false);
 	const [closeArmed, setCloseArmed] = React.useState(false);
+	const disarmDiscard = React.useCallback(() => setDiscardArmed(false), []);
+	const disarmClose = React.useCallback(() => setCloseArmed(false), []);
+	useDisarmAfter(discardArmed, disarmDiscard);
+	useDisarmAfter(closeArmed, disarmClose);
 	// The saved record this session is EDITING, so Save updates it instead of
 	// creating a second theme. `theme-library.ts` keys on the id for exactly this
 	// reason: without it a rename is a create, and every deck saying
