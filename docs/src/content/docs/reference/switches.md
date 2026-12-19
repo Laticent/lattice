@@ -53,8 +53,8 @@ number and rail off together. Any one comes back with its own `with-X`:
 | Pane spine | `no-spine` | `with-spine` | The line between the panes of a `columns` or `rows` slide. An exported Marp bundle stacks the panes, so it draws no spine. |
 | Callouts | `no-callout` | `with-callout` | Also `callout: off` for the deck. |
 | Motion | `no-motion` | `with-motion` | Also `motion: off` / `motion: on` for the deck. |
-| Agenda rail | `no-rail` | `with-rail` | On an agenda with one row per section. By default, when the deck draws its rail, a contents-style agenda lights one dot of each row's dotted rule at that row's place. `with-rail` draws the full rail instead, in a column beside the page number, in any deck with two or more sections, even one whose rail is off. `no-rail` draws neither. |
-| Agenda page numbers | `no-pages` | `with-pages` | The page number at the end of each agenda row. A filled agenda shows them by default (`agenda: no-pages` for the deck). `with-pages` also numbers an agenda you wrote, when its rows name the sections in order. |
+| Agenda rail | `no-rail` | `with-rail` | By default a contents agenda lights one dot per row when the deck draws its rail. `with-rail` puts the full rail beside the page number. |
+| Agenda pages | `no-pages` | `with-pages` | On by default for a filled agenda. `with-pages` also numbers an agenda you wrote. |
 
 ## Look
 
@@ -68,7 +68,7 @@ number and rail off together. Any one comes back with its own `with-X`:
 
 ## In the Studio
 
-Every switch has a control in **Deck Settings** and **Slide Settings**, under
+Every switch but the agenda's two (typed on the agenda slide) has a control in **Deck Settings** and **Slide Settings**, under
 the same tab name in both. **Chrome** holds the frame. The new **Content** tab
 holds the below-note, the heading period, the table row label, the pane spine
 and callouts. **Accent** holds the spectrum family and the heading rule, **Look**
