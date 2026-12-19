@@ -25,6 +25,9 @@ function startKeyboardInset(): (() => void) | null {
 			// viewport puts the top at `offsetTop + inset`: the top of what is actually
 			// visible, whatever chrome is showing.
 			root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+			// Where the visible area starts in the layout viewport: iOS scrolls it down under the keyboard while a fixed
+			// element stays put, so a phone's top-center toast stands under it (ui/sonner.tsx (5)).
+			root.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
 		};
 	read();
 	vv.addEventListener('resize', read);
@@ -38,6 +41,7 @@ function startKeyboardInset(): (() => void) | null {
 		// open and nothing is publishing a measured value.
 		root.style.removeProperty('--kb');
 		root.style.removeProperty('--vvh');
+		root.style.removeProperty('--vv-top');
 	};
 }
 
@@ -56,28 +60,3 @@ export function useKeyboardInset(active: boolean): void {
 	}, [active]);
 }
 
-/**
- * Where the visible area starts, in the layout viewport's coordinates: `visualViewport.offsetTop`, published as
- * `--toast-vv-top` while `active` (a phone with a field focused, so its keyboard up), and removed on stop. With the
- * keyboard up a phone's toast stands at the top (owner, 2026-12-19, event bf13810e; ui/sonner.tsx (5)), and iOS may
- * scroll the visible area down under the keyboard: a fixed element stands on the layout viewport (the owner's iPhone
- * showed a bottom toast behind the keys, 612fe13), so the toast's top offset adds this or it would sit above the screen.
- */
-export const TOAST_VV_TOP_VAR = '--toast-vv-top';
-
-export function useToastViewportTop(active: boolean): void {
-	React.useEffect(() => {
-		const vv = typeof window === 'undefined' ? null : window.visualViewport;
-		if (!active || !vv) return;
-		const root = document.documentElement;
-		const read = () => root.style.setProperty(TOAST_VV_TOP_VAR, `${Math.max(0, Math.round(vv.offsetTop))}px`);
-		read();
-		vv.addEventListener('resize', read);
-		vv.addEventListener('scroll', read);
-		return () => {
-			vv.removeEventListener('resize', read);
-			vv.removeEventListener('scroll', read);
-			root.style.removeProperty(TOAST_VV_TOP_VAR);
-		};
-	}, [active]);
-}

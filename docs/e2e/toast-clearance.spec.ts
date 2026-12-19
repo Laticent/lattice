@@ -157,12 +157,12 @@ test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll st
 // With the keyboard up, a phone's toast stands top-center (owner, 2026-12-19, event bf13810e: "in situations where the
 // keyboard has been raised toast should be shown top center on mobile phones"), under the top of the VISIBLE area: iOS
 // scrolls it down under the keyboard while a fixed element stays on the layout viewport, so the top offset adds
-// `visualViewport.offsetTop` (ui/keyboard-inset.ts `useToastViewportTop`). Chromium has no software keyboard and never
+// `visualViewport.offsetTop` (ui/keyboard-inset.ts `useKeyboardInset`). Chromium has no software keyboard and never
 // scrolls the visual viewport, so both are set by hand: a 336 px keyboard (508 px left) scrolled 200 px down. Focus
 // leaving the field puts the toaster back at the bottom.
 //
 // Failing arms (2026-12-19): the previous head (a lift over the keyboard, no top place) never publishes the visible
-// area's top, and the wait for it fails; with `--toast-vv-top` held at 0 the toast's top sits at 16, above the visible
+// area's top, and the wait for it fails; with `--vv-top` held at 0 the toast's top sits at 16, above the visible
 // area.
 test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the toast stands top-center in the visible area', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
@@ -179,7 +179,7 @@ test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the t
 		vv.dispatchEvent(new Event('resize'));
 	}, scrolled);
 	// The toaster reads focus a task after `focusin`, then the visible area: wait for its reading, not a time.
-	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--toast-vv-top').trim()), { message: 'the toaster has read the visible area' }).toBe(`${scrolled}px`);
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vv-top').trim()), { message: 'the toaster has read the visible area' }).toBe(`${scrolled}px`);
 	const frames = await film(page, 'Pasted as formatting');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-compose-keyboard.png') });
 	const t = frames.at(-1)?.toasts[0] as Box;

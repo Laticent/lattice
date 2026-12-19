@@ -112,7 +112,7 @@ export function useToastReach(): void {
 		});
 		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed'] });
 		// The toaster's own offsets move the toasts with no toast changing: the lift (studio/toast-lift.ts) and the
-		// keyboard's top (`--toast-vv-top`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
+		// keyboard's top (`--vv-top`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
 		// strip and dropped the toast 150 px, and a reach read before it left that much dead band in the sheet. This
 		// read's own write lands here too, and the `last` guard stops it there.
 		const own = new MutationObserver(read);

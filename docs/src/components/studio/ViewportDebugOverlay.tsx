@@ -55,7 +55,7 @@ type Geom = {
 	slot: { x: number; y: number; w: number; h: number } | null;
 	host: { x: number; y: number; w: number; h: number } | null;
 	// The toaster against the keyboard (#4328): the fixed layer's own height (a `top:0;bottom:0` probe), the sheets'
-	// keyboard reading (`--kb`), the top offset a phone's toast takes with the keyboard up (`--toast-vv-top`), and the
+	// keyboard reading (`--kb`), the top offset a phone's toast takes with the keyboard up (`--vv-top`), and the
 	// first toast's top and bottom edges.
 	toast: { layer: number; kb: string; vvTop: string; top: number | null; bottom: number | null };
 };
@@ -263,7 +263,7 @@ function Overlay() {
 			const rootStyle = getComputedStyle(document.documentElement);
 			const first = document.querySelector('[data-sonner-toast]')?.getBoundingClientRect();
 			setGeom({
-				toast: { layer: layerH, kb: rootStyle.getPropertyValue('--kb').trim(), vvTop: rootStyle.getPropertyValue('--toast-vv-top').trim(), top: first ? Math.round(first.top) : null, bottom: first ? Math.round(first.bottom) : null },
+				toast: { layer: layerH, kb: rootStyle.getPropertyValue('--kb').trim(), vvTop: rootStyle.getPropertyValue('--vv-top').trim(), top: first ? Math.round(first.top) : null, bottom: first ? Math.round(first.bottom) : null },
 				innerW: window.innerWidth,
 				innerH: window.innerHeight,
 				vv: vv ? { w: Math.round(vv.width), h: Math.round(vv.height), ol: Math.round(vv.offsetLeft), ot: Math.round(vv.offsetTop) } : null,

@@ -7,7 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { useToastViewportTop } from "@/components/ui/keyboard-inset"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { useToastReach } from "@/components/ui/toast-reach"
 import { PHONE_QUERY } from "@/lib/notify"
 
@@ -54,7 +54,8 @@ import { PHONE_QUERY } from "@/lib/notify"
 //     situations where the keyboard has been raised toast should be shown top center on mobile phones"). The keyboard
 //     fills the bottom, and a lift over it measured from the layout viewport left the toast behind the keys on a real
 //     iPhone. Focus is the keyboard's signal (a phone shows it only while a field has focus), and the top offset
-//     follows the visible area down as iOS scrolls it (`--toast-vv-top`, ui/keyboard-inset.ts `useToastViewportTop`).
+//     follows the visible area down as iOS scrolls it (`--vv-top`, from the one keyboard reader the sheets share:
+//     ui/keyboard-inset.ts `useKeyboardInset`).
 //
 //     An open sheet never moves the toast: it makes room under it. A phone's sheet fills the screen below the app
 //     header, so no toast fits above it; the toaster publishes how far its toasts reach up (`--toast-reach`,
@@ -124,7 +125,7 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
   useToastReach()
   // A phone shows its keyboard only while a field has focus, so focus is the keyboard.
   const keyboard = useTyping(phone)
-  useToastViewportTop(keyboard)
+  useKeyboardInset(keyboard)
 
   return (
     <Sonner
@@ -137,7 +138,7 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
         typeof mobileOffset === "string" || typeof mobileOffset === "number"
           ? mobileOffset
           : {
-              top: "calc(16px + env(safe-area-inset-top, 0px) + var(--toast-vv-top, 0px))",
+              top: "calc(16px + env(safe-area-inset-top, 0px) + var(--vv-top, 0px))",
               bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
               ...mobileOffset,
             }
