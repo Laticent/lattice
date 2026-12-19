@@ -622,6 +622,14 @@
       "docs_site": true
     },
     {
+      "name": "docs-forced-colors-windows",
+      "os": ["windows-2025"],
+      "paths": ["docs/src/components/SidebarSublist.astro", "docs/src/styles/chrome-icons.css", "docs/e2e/sidebar-forced-colors.spec.ts", "docs/scripts/windows-contrast-theme.ps1"],
+      "run": "pwsh -NoProfile -File docs/scripts/windows-contrast-theme.ps1 on && cd docs && npm ci && npx playwright install chromium firefox && E2E_PREBUILT=1 E2E_RECORD=off npx playwright test e2e/sidebar-forced-colors.spec.ts --project=desktop --trace off",
+      "why": "The docs sidebar's group arrow is a CSS mask painted with background-color, which a browser repaints as Canvas under forced colors; `forced-color-adjust: preserve-parent-color` keeps it in the label's color (#4350). Emulation in Chromium and Firefox showed it on Linux, but only Windows has a real contrast theme. This suite turns one on through the Settings app's own system call (docs/scripts/windows-contrast-theme.ps1), then sidebar-forced-colors.spec.ts fails unless headed Chromium and Firefox report forced colors with no emulation and draw the arrow in its label's color; it writes the colors and a sidebar screenshot to platform-suite-artifacts/. Added at the owner's request (2026-12-19, \"raise the high to very high\", command center event b4542ab3). It serves the docs site built on Linux (E2E_PREBUILT=1), as docs-scrollbars-windows does.",
+      "docs_site": true
+    },
+    {
       "name": "ios-safari-codec-support",
       "os": [
         "macos-26"
