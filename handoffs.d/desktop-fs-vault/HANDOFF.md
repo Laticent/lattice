@@ -11,11 +11,11 @@ tags:
 line: desktop-fs-vault
 state: handed off
 reason: usage
-updated: 2026-12-19T13:51:57Z
+updated: 2026-12-19T13:53:50Z
 budget: 1 checker run (Opus), resumed for each review and grade
 goal: "Vault slice 10a: the desktop vault is the real Lattice folder"
-waits_on: "the owner's merge question for PR 4384"
-unblocks: "PR 4024, the Studio Desktop release"
+waits_on: the owner's merge question for PR 4384
+unblocks: PR 4024, the Studio Desktop release
 ---
 
 ## Where it stands
