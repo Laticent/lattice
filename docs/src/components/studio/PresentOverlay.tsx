@@ -217,17 +217,22 @@ export function presentedStart(slides: string[], startIndex: number): number {
 }
 
 /**
- * FILL STAGE: full screen for the Stage window, from the console (owner, 2026-12-09: the Stage itself draws no
- * controls). Shown whenever the Stage is, and DISABLED, never hidden, while the Stage document is (re)starting or once
- * the Stage says its browser will not go full screen. A hidden button cannot tell anyone why it is missing: on the
- * owner's first iPad check it never appeared and the cause could not be read back (a stale build, a width, or the
- * browser saying no all look the same). While the Stage starts it is disabled; once the Stage says no, it is
- * aria-disabled and dimmed but still takes a press, and the press posts the reason as a notice (`onRefused`), because
- * the hint opens only on keyboard focus and a touch or a mouse would never see it. Where the browser wants the tap in
- * the Stage's own window, the Stage shows a one-line hint and its next tap fills the screen.
+ * FILL STAGE: full screen for the Stage window, from the console, ONLY where this browser can hand the presenter's
+ * click to the Stage (Chrome, Edge; owner, 2026-12-18, §16 of the stage-console decision note). Elsewhere there is no
+ * button at all: the Stage shows its own "Tap or click to fill the screen" pill. Disabled only while the Stage document
+ * is (re)starting; if the Stage ever says its browser will not go full screen, it is aria-disabled and dimmed but still
+ * takes a press, and the press posts the reason as a notice (`onRefused`), since the hint opens only on keyboard focus.
  */
-function FillStageButton({ shown, state, ready, onFill, onRefused }: { shown: boolean; state: { can: boolean; full: boolean; known: boolean }; ready: boolean; onFill: () => void; onRefused: () => void }) {
-	if (!shown) return null;
+/** Pill mode has no button to dim, so a Stage whose browser will not go full screen (a policy, a setting) is said once. */
+function useFillRefusedNotice(stageOn: boolean, mode: '' | 'console' | 'pill', state: { can: boolean; known: boolean }, notifyRef: React.RefObject<(msg: string) => void>) {
+	const refused = stageOn && mode === 'pill' && state.known && !state.can;
+	React.useEffect(() => {
+		if (refused) notifyRef.current?.('This browser will not put the Stage full screen.');
+	}, [refused, notifyRef]);
+}
+
+function FillStageButton({ shown, mode, state, ready, onFill, onRefused }: { shown: boolean; mode: '' | 'console' | 'pill'; state: { can: boolean; full: boolean; known: boolean }; ready: boolean; onFill: () => void; onRefused: () => void }) {
+	if (!shown || mode !== 'console') return null;
 	const refused = state.known && !state.can;
 	const tip = refused ? 'This browser will not put the Stage full screen' : state.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)';
 	const fill = state.known ? (state.can ? 'can' : 'cannot') : 'waiting';
@@ -898,6 +903,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// `known` is false until the first beat: the button shows (disabled) from the Stage press, so it never pops in
 	// later with no input to answer, and it holds its state through a rewrite (keyed on `stageOn`, like the pill).
 	const [stageFull, setStageFull] = React.useState<{ can: boolean; full: boolean; known: boolean }>({ can: false, full: false, known: false });
+	// How the Stage fills its screen (owner, 2026-12-18, §16 of the stage-console decision note): "console" where this
+	// browser can hand the presenter's click to the Stage (Chrome, Edge: the Fill Stage button), "pill" elsewhere (the
+	// Stage's own "Tap or click to fill the screen", and no button here). Told by the Stage controller when it opens the
+	// window, so the button renders with the Stage press, never a beat later.
+	const [fillMode, setFillMode] = React.useState<'' | 'console' | 'pill'>('');
+	const fillModeRef = React.useRef(fillMode);
+	fillModeRef.current = fillMode;
 	const stageOffered = useMinWidth('(min-width: 768px)');
 	// THE CONSOLE CHANGES ON THE PRESS, NOT A SECOND LATER. `stageWanted` is set inside the Stage press itself (true only
 	// when a window really opened) and cleared by the teardown, so the presenter view, the pressed pill and the talk clock
@@ -964,6 +976,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	curRef.current = cur;
 	const notifyRef = React.useRef(notify);
 	notifyRef.current = notify;
+	useFillRefusedNotice(stageOn, fillMode, stageFull, notifyRef);
 	// The deck movers, by ref. The Stage controller is constructed ONCE (below), so a
 	// closure over `NAV` would pin the first render's `goNext`/`goPrev` — the same
 	// stale-closure trap `notifyRef` and `clampedRef` above exist for. `NAV` is declared
@@ -1056,9 +1069,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				notifyRef.current('The Stage has not started this deck, so its captions and progress rail are back here. Press S twice to try again.');
 			},
 			onPlaced: ({ placed, full }: { placed: boolean; full: boolean }) => {
-				if (placed && !full) notifyRef.current('Stage moved to your second screen. Press Fill Stage here, or F on the Stage, to fill it.');
+				if (placed && !full) notifyRef.current(fillModeRef.current === 'console' ? 'Stage moved to your second screen. Press Fill Stage here to fill it.' : 'Stage moved to your second screen. Tap or click it to fill its screen.');
 			},
 			onFull: (state: { can: boolean; full: boolean }) => setStageFull({ ...state, known: true }),
+			onMode: (mode: 'console' | 'pill') => setFillMode(mode),
 			// THE STAGE DRIVES, and it drives through the SAME four verbs the console's own
 			// keymap resolves to. It sends an action, never an index: `idx` has exactly one
 			// writer, so a gesture on the projected window and a keypress on the console
@@ -3131,7 +3145,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    different control, and it is jarring mid-delivery. One rule, applied to every
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
-				<FillStageButton shown={stageOn} state={stageFull} ready={!!stageHost} onFill={fillStage} onRefused={() => notifyRef.current('This browser will not put the Stage full screen.')} />
+				<FillStageButton shown={stageOn} mode={fillMode} state={stageFull} ready={!!stageHost} onFill={fillStage} onRefused={() => notifyRef.current('This browser will not put the Stage full screen.')} />
 				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
 				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
 				<DropdownMenu>

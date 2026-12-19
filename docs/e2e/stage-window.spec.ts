@@ -252,9 +252,12 @@ test('the console\'s Fill Stage button follows the Stage, and takes it back to a
 // Chrome and Edge: the console's click is DELEGATED to the Stage window (Capability Delegation), so one press fills
 // the Stage, with no hint on the slide and no notice on the console. FALSIFIABLE: without `delegate` on the console's
 // message the Stage's request is refused ("Permissions check failed", measured) and the hint shows.
-test('in Chromium one press of Fill Stage fills the Stage, with no hint', async ({ page, context }) => {
+test('in Chromium one press of Fill Stage fills the Stage, and the Stage shows no pill', async ({ page, context }) => {
 	const { stage, dialog } = await openStage(page, context);
 	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	// The button is there because this browser hands the console's click to the Stage, and so the Stage shows no pill.
+	await expect(fill).toHaveAttribute('data-stage-fill', 'can');
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
 	await page.bringToFront();
 	await fill.click();
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'one press did not fill the Stage' }).toBe(true);
@@ -263,27 +266,71 @@ test('in Chromium one press of Fill Stage fills the Stage, with no hint', async 
 	await expect(page.getByText(/Tap or click the Stage once/)).toHaveCount(0);
 });
 
+/**
+ * PILL MODE, as Safari and Firefox get it (owner, 2026-12-18, §16 of the stage-console decision note): no Fill Stage on the
+ * console; the Stage's own pill. Forced in every engine by a `postMessage` that never reads the `delegate` option, as a
+ * browser without Capability Delegation converts it, so the console's probe finds no delegation and Chromium (desktop,
+ * and the touch cell) runs the same path as Firefox and WebKit.
+ */
+async function forcePillMode(context: import('@playwright/test').BrowserContext) {
+	// Installed by the CONSOLE on the window it opens, so the wrapper is the console's own code and a message it sends
+	// still comes FROM the console (a wrapper defined in the Stage would make the Stage the message's source, and the
+	// Stage takes `{fillMode}` from its opener only).
+	await context.addInitScript(() => {
+		const realOpen = window.open;
+		window.open = function (this: Window, ...args: Parameters<typeof window.open>) {
+			const w = realOpen.apply(this, args);
+			if (w) {
+				const real = w.postMessage as (...args: unknown[]) => void;
+				(w as unknown as { postMessage: (m: unknown, o?: unknown, t?: Transferable[]) => void }).postMessage = (m, o, t) => {
+					// As a browser without the member converts it: only the members it knows, so `delegate` is never read.
+					if (o && typeof o === 'object') {
+						const known = o as WindowPostMessageOptions;
+						return real.call(w, m, known.transfer ? { targetOrigin: known.targetOrigin, transfer: known.transfer } : { targetOrigin: known.targetOrigin });
+					}
+					return t ? real.call(w, m, o, t) : real.call(w, m, o);
+				};
+			}
+			return w;
+		} as typeof window.open;
+	});
+}
+
 // Three times: plain for desktop and `@gecko`; `@webkit-tablet`, WebKit at an iPad-landscape viewport (no touch
 // emulation, so its click is a mouse click); and `@parity`, a real touch tap in `tablet-touch` (Chromium, 820x1180,
 // `hasTouch`). The touch cell stands in for iPadOS, which gives `touchend` no activation (Safari 26.5 refused a request
 // made from it, run 50331446485): any request made while a touchend is dispatching is refused, so only the click a tap
-// synthesizes can fill the screen. FALSIFIABLE: a Stage that asks on touchend, or cancels it (and with it the click),
-// never fills here.
-for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill Stage asks for one tap on the Stage, and that tap fills it ${tag}`, async ({ page, context }, info) => {
+// synthesizes can fill the screen. FALSIFIABLE: with the console's button and a hint that waits for its press (the
+// design before §16), there is a button and no pill here, and both first checks fail.
+for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click delegation the Stage shows its pill, a tap fills it, and any exit brings it back ${tag}`, async ({ page, context }, info) => {
 	const touch = tag === '@parity';
 	// `@parity` also reaches `desktop`, which has no touchscreen; the touch cell belongs to the touch projects.
 	test.skip(touch && !info.project.use.hasTouch, 'this project models a device with no touchscreen');
+	await forcePillMode(context);
 	const { stage, dialog } = await openStage(page, context);
-	// iPad Safari declines a full-screen request made from another window, and ignores the console's delegated click.
-	// Stand that in with refusals on the Stage root until the cell lifts them: the console's own request, and the
-	// Stage's attempt on the console's (delegated) click, on every press. The Stage's own tap afterwards is not refused.
+	const pill = stage.locator('[data-stage-ask]');
+	// The pill shows on its own, as soon as the Stage knows how it fills: no press on the console.
+	await expect(pill).toHaveText('Tap or click to fill the screen');
+	// And the console has no Fill Stage at all: not dimmed, not disabled, absent.
+	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveCount(0);
+	// On a touch-only screen the tap layer reads as clickable even once the pointer has gone idle (iOS sends a tap's click
+	// only over something clickable, §15.6); where a pointer hovers, the idle cursor hides as ever, over the layer too.
+	// FALSIFIABLE: without the touch-only exemption the touch cell reads `none`; with it everywhere, the others read `pointer`.
+	const idle = await stage.evaluate(() => {
+		document.documentElement.classList.add('latt-idle');
+		const pad = document.querySelector('[data-stage-tap]');
+		return { hover: matchMedia('(hover:hover)').matches, cursor: pad ? getComputedStyle(pad).cursor : 'no tap layer' };
+	});
+	expect(idle.cursor).toBe(idle.hover ? 'none' : 'pointer');
+	await stage.evaluate(() => document.documentElement.classList.remove('latt-idle'));
+	// Refusals on the Stage root until the cell lifts them, and (touch) a request made during a touchend is refused too.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
-		const w = window as unknown as { __refuse: boolean; __refused: number };
+		const w = window as unknown as { __refuse: boolean; __refused: number; __inTouchEnd?: boolean };
 		w.__refuse = true;
 		w.__refused = 0;
 		root.requestFullscreen = function (this: Element, ...a: [FullscreenOptions?]) {
-			if (w.__refuse || (w as unknown as { __inTouchEnd?: boolean }).__inTouchEnd) {
+			if (w.__refuse || w.__inTouchEnd) {
 				w.__refused++;
 				return Promise.reject(new TypeError('declined'));
 			}
@@ -302,60 +349,112 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`a declined Fill
 				w.__inTouchEnd = false;
 			});
 		});
-	await page.bringToFront();
-	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
-	const ask = stage.locator('[data-stage-ask]');
-	await expect(ask).toHaveText('Tap or click to fill the screen');
-	await expectNotice(page, /Tap or click the Stage once to fill its screen/);
-	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
-	// The tap layer reads as clickable even once the pointer has gone idle: iOS sends a tap's click only over something
-	// clickable, and the idle rule's `cursor:none!important` would otherwise win. FALSIFIABLE: without the exemption, `none`.
-	expect(await stage.evaluate(() => {
-		document.documentElement.classList.add('latt-idle');
-		const pad = document.querySelector('[data-stage-tap]');
-		return pad ? getComputedStyle(pad).cursor : 'no tap layer';
-	})).toBe('pointer');
-	// A second press while the hint is up keeps it up and beats `ask` again, so the console repeats its notice.
-	// FALSIFIABLE: a Stage that ignores a press while it is already asking sends nothing, and this count stays 0.
-	await page.evaluate(() => {
-		const w = window as unknown as { __asks: number };
-		w.__asks = 0;
-		window.addEventListener('message', (e) => {
-			if (e.data?.stage === 'ask') w.__asks++;
-		});
-	});
-	await dialog.getByRole('button', { name: 'Fill Stage' }).click();
-	await expect.poll(() => page.evaluate(() => (window as unknown as { __asks: number }).__asks), { message: 'a second press drew no ask from the Stage' }).toBeGreaterThan(0);
-	await expect(ask).toHaveCount(1);
-	// A tap the browser refuses keeps the hint armed for the next one (iPadOS: a synthetic click carries no activation,
-	// run 49176906522). FALSIFIABLE: a Stage that disarms on the first tap takes the hint down here, and the real tap
-	// below lands on nothing.
 	await stage.bringToFront();
-	const tapStage = () => (touch ? stage.locator('body').tap({ position: { x: 40, y: 40 } }) : stage.locator('body').click({ position: { x: 40, y: 40 } }));
+	const tapStage = () => (touch ? stage.locator('body').tap({ position: { x: 40, y: 40 }, force: true }) : stage.mouse.click(40, 40));
 	await stage.evaluate(() => {
-		(window as unknown as { __refused: number }).__refused = 0; // the presses above were refused too; count only the tap
 		const rail = document.getElementById('latt-rail');
 		rail?.classList.remove('on');
-		// Recorded as it happens: the old `poke` showed the rail and hid it again 2.4 s later, which a late read could miss.
+		// Recorded as it happens: a touch that showed the rail could hide it again 2.4 s later, which a late read could miss.
 		const w = window as unknown as { __railShown?: boolean | string };
 		w.__railShown = rail ? false : 'no rail';
 		if (rail) new MutationObserver(() => { if (rail.classList.contains('on')) w.__railShown = true; }).observe(rail, { attributes: true, attributeFilter: ['class'] });
 	});
+	// A tap the browser refuses keeps the pill up for the next one.
 	await tapStage();
 	await expect.poll(() => stage.evaluate(() => (window as unknown as { __refused?: number }).__refused ?? 0), { message: 'the refused tap never reached the request' }).toBeGreaterThan(0);
-	await expect(ask, 'a refused tap took the hint down').toHaveCount(1);
-	// The tap made nothing appear: iOS reads a touch that reveals something as a hover and sends no click (§15.7).
-	// FALSIFIABLE: a touch's `poke` that shows the rail while the hint is up leaves it `on` here.
-	expect(await stage.evaluate(() => (window as unknown as { __railShown?: boolean | string }).__railShown)).toBe(false);
-	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await expect(pill, 'a refused tap took the pill down').toHaveCount(1);
+	// On a touch-only screen the tap made nothing appear: iOS reads a touch that reveals something as a hover and sends
+	// no click (§15.7). Where a pointer hovers there is no such rule, and the rail comes for a beat as ever.
+	if (!idle.hover) expect(await stage.evaluate(() => (window as unknown as { __railShown?: boolean | string }).__railShown)).toBe(false);
 	await stage.evaluate(() => {
 		(window as unknown as { __refuse: boolean }).__refuse = false;
 	});
 	await tapStage();
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
-	// The hint goes the moment full screen starts, and the console shows the state.
-	await expect(ask).toHaveCount(0);
-	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveAttribute('aria-pressed', 'true');
+	// Filled: the pill and its tap layer are gone, so the slide takes every click again.
+	await expect(pill).toHaveCount(0);
+	await expect(stage.locator('[data-stage-tap]')).toHaveCount(0);
+	// ANY exit brings the pill back, not only Escape: here the page's own exit, as a browser's exit control or a swipe does.
+	await stage.evaluate(() => document.exitFullscreen());
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
+	await expect(pill).toHaveText('Tap or click to fill the screen');
+});
+
+// The browser's OWN answer, unforced (§16): Chromium can hand the console's click to the Stage, so the console has Fill
+// Stage and the Stage no pill; Firefox and WebKit cannot, so the Stage shows its pill and the console has no button.
+// FALSIFIABLE: a probe that answered by anything but the browser's `postMessage` (or a pill that waits for a press, as
+// before §16) fails one side.
+test('@gecko @webkit-tablet the console and the Stage follow the browser\'s own answer about click delegation', async ({ page, context, browserName }) => {
+	const { stage, dialog } = await openStage(page, context);
+	const fill = dialog.getByRole('button', { name: 'Fill Stage' });
+	const pill = stage.locator('[data-stage-ask]');
+	if (browserName === 'chromium') {
+		await expect(fill).toBeVisible();
+		await expect(pill).toHaveCount(0);
+	} else {
+		await expect(pill).toHaveText('Tap or click to fill the screen');
+		await expect(fill).toHaveCount(0);
+	}
+});
+
+// A deck can be INTERACTIVE (owner, 2026-12-18: chart popovers, video playback), and filling the Stage must not get in
+// its way. Stand-ins on the slide: a button with a click listener (as a chart's popover trigger) and a <video> that
+// plays on its own click. Before fill, the one tap that fills is CONSUMED: it does not also reach the slide. Filled,
+// every click reaches the slide, and a double-click there is the deck's, not a full-screen toggle.
+// FALSIFIABLE: with no pill until the console's press and a double-click toggle (before §16), the first click reaches
+// the button and the double-click leaves full screen.
+test('@gecko filling the Stage leaves an interactive deck alone: the filling tap is consumed, then clicks reach the slide', async ({ page, context }) => {
+	await forcePillMode(context);
+	const { stage } = await openStage(page, context);
+	await expect(stage.locator('[data-stage-ask]')).toHaveText('Tap or click to fill the screen');
+	await stage.evaluate(() => {
+		const sec = [...document.querySelectorAll('#latt-film .lattice > section')].find((x) => (x as HTMLElement).style.visibility !== 'hidden') as HTMLElement;
+		const w = window as unknown as { __act: number; __played: number };
+		w.__act = 0;
+		w.__played = 0;
+		const b = document.createElement('button');
+		b.id = 'deck-act';
+		b.textContent = 'Details';
+		b.style.cssText = 'position:absolute;left:10%;top:40%;width:20%;height:15%;z-index:5';
+		b.addEventListener('click', () => w.__act++);
+		const v = document.createElement('video');
+		v.id = 'deck-vid';
+		v.style.cssText = 'position:absolute;left:60%;top:40%;width:20%;height:15%;z-index:5;background:#000';
+		v.addEventListener('click', () => w.__played++);
+		sec.append(b, v);
+	});
+	const centre = async (sel: string) => {
+		const r = (await stage.locator(sel).boundingBox())!;
+		return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+	};
+	const counts = () => stage.evaluate(() => ({ act: (window as unknown as { __act: number }).__act, played: (window as unknown as { __played: number }).__played }));
+	await stage.bringToFront();
+	// The filling tap lands on the video: it fills the Stage and does not start the video.
+	const v = await centre('#deck-vid');
+	await stage.mouse.click(v.x, v.y);
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: 'the tap did not fill the Stage' }).toBe(true);
+	expect(await counts()).toEqual({ act: 0, played: 0 });
+	// Filled: the slide's own controls answer.
+	const b = await centre('#deck-act');
+	await stage.mouse.click(b.x, b.y);
+	const v2 = await centre('#deck-vid');
+	await stage.mouse.click(v2.x, v2.y);
+	await expect.poll(counts).toEqual({ act: 1, played: 1 });
+	// A double-click on the slide is the deck's: the Stage asks for no exit. Counted at the call, which the old toggle made
+	// inside the double-click's own dispatch, so the read cannot beat an exit still in flight.
+	await stage.evaluate(() => {
+		const w = window as unknown as { __exits: number };
+		w.__exits = 0;
+		const real = document.exitFullscreen.bind(document);
+		document.exitFullscreen = () => {
+			w.__exits++;
+			return real();
+		};
+	});
+	await stage.mouse.dblclick(b.x, b.y);
+	await expect.poll(counts).toEqual({ act: 3, played: 1 });
+	expect(await stage.evaluate(() => (window as unknown as { __exits: number }).__exits)).toBe(0);
+	expect(await stage.evaluate(() => !!document.fullscreenElement)).toBe(true);
 });
 
 // A full-screen request can stay PENDING, neither resolving nor rejecting (iOS Simulator run 50353021868: the Stage tab

@@ -190,9 +190,10 @@ test('@gecko on one screen the Stage never takes the display from the console', 
 // `@gecko` runs this on Chromium AND Firefox at the same viewport. The config says why in
 // as many words: a fullscreen request "is granted or refused by the BROWSER, against its own
 // permissions model and its own rule for what counts as a user gesture, none of which
-// Blink's answer predicts." Both of the Stage's own fullscreen verbs are driven here,
-// because both are what a presenter reaches for when auto-placement did not fire.
-test('@gecko the Stage fills the screen from the key and from a double-click', async ({ page, context }) => {
+// Blink's answer predicts." The Stage's own key is driven here, because it is what a presenter reaches for when
+// auto-placement did not fire. A double-click is NOT a full-screen verb (owner, 2026-12-18, §16 of the stage-console
+// decision note): a deck can be interactive, and a double-click on it is the deck's.
+test('@gecko the Stage fills the screen from the key, and a double-click leaves it as it is', async ({ page, context }) => {
 	const { stage } = await openStage(page, context);
 	const isFull = () => stage.evaluate(() => !!document.fullscreenElement);
 	// THE STAGE'S OWN SCRIPT HAS RUN: its last act marks the root `data-stage-ready` (lib/core/frame-agents.mjs, the
@@ -203,18 +204,36 @@ test('@gecko the Stage fills the screen from the key and from a double-click', a
 	// Focus the Stage window first, as the presenter's own click into it would. Chromium 159 (Playwright 1.65.1) refuses
 	// requestFullscreen with "not granted" from a window that does not have focus, and in headless a click into a popup
 	// does not move the window focus there; Chromium 141 did not ask. Measured: `not granted` without this, filled with it.
+	// In Firefox that click lands on the Stage's pill (no click delegation there, §16) and fills it; in Chromium it only
+	// focuses. So the key is read from whichever state the click left.
 	await stage.bringToFront();
-	await stage.locator('body').click({ position: { x: 5, y: 5 } });
+	await stage.mouse.click(5, 5);
+	if (await isFull()) {
+		await stage.keyboard.press('f');
+		await expect.poll(isFull, { message: '`f` did not leave full screen' }).toBe(false);
+	}
 	await stage.keyboard.press('f');
 	await expect.poll(isFull, { message: '`f` did not fill the screen' }).toBe(true);
 	// And it is the DECK document that filled, not the holding page it replaced.
 	expect(await stage.evaluate(() => document.fullscreenElement?.querySelector('#latt-stage') !== null)).toBe(true);
+	// A double-click on the filled Stage is the deck's: it asks for no exit. Counted at the call, which the old toggle
+	// made inside the double-click's own dispatch, so the read cannot beat an exit still in flight.
+	await stage.evaluate(() => {
+		const w = window as unknown as { __exits: number; __dbl: number };
+		w.__exits = 0;
+		w.__dbl = 0;
+		window.addEventListener('dblclick', () => w.__dbl++);
+		const real = document.exitFullscreen.bind(document);
+		document.exitFullscreen = () => {
+			w.__exits++;
+			return real();
+		};
+	});
+	await stage.mouse.dblclick(400, 300);
+	await expect.poll(() => stage.evaluate(() => (window as unknown as { __dbl: number }).__dbl)).toBe(1);
+	expect(await stage.evaluate(() => (window as unknown as { __exits: number }).__exits)).toBe(0);
+	expect(await isFull()).toBe(true);
 	await stage.keyboard.press('f');
-	await expect.poll(isFull).toBe(false);
-
-	await stage.mouse.dblclick(400, 300);
-	await expect.poll(isFull, { message: 'a double-click did not fill the screen' }).toBe(true);
-	await stage.mouse.dblclick(400, 300);
 	await expect.poll(isFull).toBe(false);
 });
 

@@ -153,6 +153,28 @@ function latticeFillStageLog() {
 	return (window.__fillWatch?.events || []).join(' ');
 }
 
+/** The console's Fill Stage now, without waiting: absent where the browser cannot hand the click to the Stage (§16). */
+function latticeFillButtonNow() {
+	const b = latticeFillHelpers().button('Fill Stage');
+	return b ? { present: true, state: b.getAttribute('data-stage-fill'), pressed: b.getAttribute('aria-pressed') === 'true', disabled: b.disabled } : { present: false };
+}
+
+/** On the Stage: waits up to `ms` for its pill (pill mode) or full screen, then reports as latticeFillStageState. */
+async function latticeFillStagePill(ms = 15000) {
+	const h = latticeFillHelpers();
+	await h.until(() => document.querySelector('[data-stage-ask]') || h.fsEl(), ms, 'the Stage pill').catch(() => null);
+	return latticeFillStageState(0);
+}
+
+/** On the Stage: leaves full screen as the browser's own exit does (no key), then waits up to `ms` for the pill. */
+async function latticeFillStageExit(ms = 5000) {
+	const h = latticeFillHelpers();
+	const exit = document.exitFullscreen || document.webkitExitFullscreen;
+	if (h.fsEl() && exit) await Promise.resolve(exit.call(document)).catch(() => {});
+	await h.until(() => !h.fsEl() && document.querySelector('[data-stage-ask]'), ms, 'the pill after leaving full screen').catch(() => null);
+	return latticeFillStageState(0);
+}
+
 function latticeFillStageTapAt() {
 	return { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 3) };
 }
@@ -184,6 +206,19 @@ function latticeFillDetails(r) {
 	};
 }
 
+/** Fill Stage on the console only where the browser can hand it the click (§16): there, live; elsewhere, absent and the pill up. */
+function latticeFillButtonStep(r, s) {
+	const b = r.button;
+	if (b?.present) return s('the console offers Fill Stage, as this browser can hand the click to the Stage', b.state === 'can' && !b.disabled, `data-stage-fill=${b.state}`);
+	return s('the console has no Fill Stage, and the Stage shows its pill', !!b && !!r.afterPress?.hint, b ? `pill: ${r.afterPress?.hint || 'none'}` : 'not read');
+}
+
+/** After the fill: the console shows Fill Stage pressed (console mode), or leaving full screen brings the pill back (pill mode). */
+function latticeFillAfterStep(r, s) {
+	if (r.button?.present) return s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : '');
+	return s('leaving full screen brings the pill back', !!r.exit && !r.exit.full && !!r.exit.hint, r.exit ? JSON.stringify(r.exit) : 'not read');
+}
+
 /** The verdict: states reached, never durations. `r` is the record run.mjs (or the self-test) collected. */
 function latticeFillChecks(r) {
 	const s = (name, pass, detail) => ({ name, pass: !!pass, detail });
@@ -193,12 +228,12 @@ function latticeFillChecks(r) {
 		s('Present opens on the iPad, with the Stage launcher offered', r.present?.open && r.present?.stageOffered, presentDetail),
 		s('the Stage window opens and its script runs', r.stage?.ready, stageDetail),
 		s('the Stage says its browser can fill the screen', r.stage?.can, r.stage ? `fullscreenEnabled ${r.stage.can}, unprefixed ${r.stage.unprefixed}` : ''),
-		s('the console offers Fill Stage', r.button?.state === 'can' && !r.button?.disabled, r.button ? `data-stage-fill=${r.button.state}` : ''),
-		s('pressing Fill Stage fills the Stage, or asks for one tap on it', p.ok, latticeFillPressDetail(r, p)),
+		latticeFillButtonStep(r, s),
+		s('the Stage fills in one press, or shows its pill', p.ok, latticeFillPressDetail(r, p)),
 		s('the Stage ends full screen', r.end?.full, tapDetail),
-		s('the hint is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
-		s('the console shows Fill Stage pressed', r.buttonAfter?.pressed, r.buttonAfter ? `aria-pressed ${r.buttonAfter.pressed}` : ''),
+		s('the pill is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
+		latticeFillAfterStep(r, s),
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillPath, latticeFillPressDetail, latticeFillDetails, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillPath, latticeFillPressDetail, latticeFillDetails, latticeFillButtonNow, latticeFillStagePill, latticeFillStageExit, latticeFillButtonStep, latticeFillAfterStep, latticeFillChecks });

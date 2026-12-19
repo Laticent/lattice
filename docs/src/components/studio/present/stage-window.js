@@ -173,8 +173,9 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'#latt-chrome,#latt-chrome *{box-sizing:border-box;}' +
 		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
 		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
-		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it, except while
-		// the Fill Stage hint is up (`data-stage-asking`): then the root must read as clickable, so iOS sends a tap's click.
+		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it, except over the
+		// Fill Stage pill's tap layer on a touch-only screen (`data-stage-asking`): there it must read as clickable, so iOS
+		// sends a tap's click (§15.6, §16).
 		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
 		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
 		(standalone
@@ -327,6 +328,30 @@ async function fillExternalScreen(win) {
 	}
 }
 
+/**
+ * Can this browser DELEGATE a click's activation to another window for full screen (Capability Delegation:
+ * `postMessage(msg, { targetOrigin, delegate: 'fullscreen' })`)? A browser converts the options object by its own list
+ * of members and reads only those it knows, so a getter on `delegate` runs exactly where the option exists. It returns
+ * nothing, so nothing is delegated and no activation is needed: the answer does not depend on when the probe runs.
+ * The message it sends (`{fillProbe}`) means nothing to the Stage.
+ */
+export function canDelegateFullscreen(/** @type {Window} */ w) {
+	let known = false;
+	const options = {
+		targetOrigin: location.origin,
+		get delegate() {
+			known = true;
+			return undefined;
+		},
+	};
+	try {
+		w.postMessage({ fillProbe: 1 }, /** @type {any} */ (options));
+	} catch {
+		/* the window is going away; the answer stands */
+	}
+	return known;
+}
+
 /** Whether the Stage window is full screen now (both spellings), or null when its document cannot be read. */
 function stageIsFull(/** @type {Window} */ w) {
 	try {
@@ -351,9 +376,9 @@ async function exitStageFull(/** @type {Window} */ w) {
  * Ask the Stage to fill itself: `{full:"ask"}`, answered by its `full` or `ask` beat. The Stage asks for full screen
  * itself, and only when that is refused shows the tap hint and beats `ask`. The message DELEGATES this click's
  * activation (Capability Delegation): Chrome and Edge then let the Stage fill in one press, with no hint (measured in
- * Chromium: refused without `delegate`, filled with it). Firefox ignores `delegate`, refuses the Stage's request, and
- * gets the hint; so does Safari where it refuses (Playwright WebKit fills from the console's own request; iPad Safari
- * is not yet measured).
+ * Chromium: refused without `delegate`, filled with it). It runs only in "console" mode, where the browser can delegate
+ * (§16): Safari and Firefox have no console button, and the Stage's own pill takes their tap. If the Stage's request
+ * is refused anyway, it shows its pill and beats `ask`, and the console says so.
  * @returns {Promise<'full'|'asked'|'none'>}
  */
 function askStageToFill(/** @type {Window} */ w) {
@@ -458,8 +483,10 @@ function stageToken() {
  * gesture (popup-blocker-safe). The manager owns its own `message` listener
  * lifecycle and trusts only its held handle (`e.source`).
  */
-export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null), onFull = /** @type {((state: { can: boolean, full: boolean }) => void) | null} */ (null) }) {
+export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null), onFull = /** @type {((state: { can: boolean, full: boolean }) => void) | null} */ (null), onMode = /** @type {((mode: 'console'|'pill') => void) | null} */ (null) }) {
 	let stageWin = null;
+	/** How this browser fills the Stage (§16), decided when the window opens: 'console' or 'pill'. */
+	let fillMode = /** @type {'console'|'pill'} */ ('pill');
 	/** Has THIS document announced itself? Reset on every (re)write, because a
 	 *  rewrite replaces the listener that answered last time. */
 	let ready = false;
@@ -804,6 +831,21 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		if (!doc || !alive() || doc === written) return;
 		paint(doc);
 	}
+	/**
+	 * How this Stage fills its screen (owner, 2026-12-18, §16), told to the Stage and to the console once per ready
+	 * document: "console" where this browser can delegate the presenter's click to the Stage (the console shows Fill
+	 * Stage), "pill" elsewhere (the Stage shows its tap pill, and the console no button). Decided by capability, never
+	 * by browser name.
+	 */
+	function sendFillMode() {
+		const w = stageWin;
+		if (!w || !alive()) return;
+		try {
+			w.postMessage({ fillMode }, location.origin);
+		} catch {
+			/* the window is going away */
+		}
+	}
 	/** Pass a beat's full-screen state (`fs`, `full`) to `onFull`, from our own live window only. */
 	function reportFull(/** @type {any} */ d, /** @type {boolean} */ ours) {
 		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
@@ -836,6 +878,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 			if (!ours) return; // a `ready` is only meaningful from the handle we hold
 			ready = true;
 			stopReadyDeadline();
+			sendFillMode();
 			show(getIndex?.() ?? 0, getStep?.() ?? null);
 			onChange?.(stageWin);
 			// The player loaded after the deadline reported it lost: say so, so the presenter does not reload.
@@ -947,6 +990,10 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		const win = window.open('', 'lattice-stage', 'width=1280,height=720');
 		if (!win) return; // blocked — leave the toggle off
 		stageWin = win;
+		// The fill mode is the BROWSER's, not the document's, so the console knows it from the press: its Fill Stage
+		// renders with the Stage pill, never a beat later (§16). The Stage itself hears it on each ready.
+		fillMode = canDelegateFullscreen(win) ? 'console' : 'pill';
+		onMode?.(fillMode);
 		// A NEW STAGE MAKES THE OLD ONE'S OBITUARY STALE. A navigated window's
 		// classification is still in flight for up to `CLOSED_GRACE_MS`, and a presenter who
 		// re-opens inside that window would be told the Stage left the deck while looking at
@@ -1027,9 +1074,9 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	 * Call it from the click itself: the request runs before the first `await`, so it carries
 	 * the click's activation as far as the browser lets it reach another window. Chromium
 	 * declines the console's own request (measured), so the click is then DELEGATED to the
-	 * Stage, which asks for itself and fills in Chrome and Edge. Where that is refused too
-	 * (Firefox; Safari where it refuses), the Stage takes its next tap or click as the request, and shows a
-	 * one-line hint saying so (the `{full:"ask"}` handler in frame-agents.mjs).
+	 * Stage, which asks for itself and fills in Chrome and Edge. The button exists only where the browser can delegate
+	 * (§16); if the Stage's request is refused anyway, it shows its pill and takes the next tap or click as the request
+	 * (the `{full:"ask"}` handler in frame-agents.mjs).
 	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
 	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
 	 */

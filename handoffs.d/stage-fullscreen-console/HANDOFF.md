@@ -40,9 +40,12 @@ Two earlier relays (events 7d611109 and 2144545a) were question-card picks, whic
 - **#4232 merged; main merged in again** (fe85b85): run.mjs keeps its probes plus present-fill-stage; 36 suites.
 
 ## Open questions
-None. Owner's answer (command center session_015KSkL7f7bUhYBtWr8PkWBd, event 3bd69006-4402-4da5-ab6a-0dc6037fb1cf,
-2026-12-18 22:38 UTC), on how to confirm the iPad hint tap: "I'll try it on my iPad (Rec.)". #4016 is marked ready so a
-fresh preview deploys; the owner gets numbered steps once the preview serves the current head.
+None. Owner's words this round (command center session_015KSkL7f7bUhYBtWr8PkWBd): the redesign, "controls in present for
+chrome and edge … for safari and firefox we want overlay pill … the only event that is supported is the press of escape"
+(event 5c97af46-2c39-4b46-bfc2-f23578402e7f); the pill stays until tapped and fades when idle (event
+989119c7-ca7a-49ec-8d9b-356cba32e5fd); none of it may interfere with interactive decks (event
+6afe615b-6971-4471-bffd-44d3d7e1be3f). Earlier: the iPad check is the owner's (event 3bd69006-4402-4da5-ab6a-0dc6037fb1cf).
+Built as §16 of the stage-console decision note; double-click toggle removed (a judgment, on the card).
 
 ## Next steps, in order
 1. **P1 · iOS Simulator Fill Stage suite green on this head**

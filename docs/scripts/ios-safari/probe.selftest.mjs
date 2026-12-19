@@ -483,8 +483,8 @@ if (process.env.PROBE === 'present-keepalive') {
 }
 if (process.env.PROBE === 'present-fill-stage') {
 	// The Fill Stage probe, as run.mjs runs it, at iPad Safari's width (1032 px, above `md`, so the Stage is offered).
-	// Two arms: WebKit as it is (Playwright's WebKit fills the Stage from the console's own request, so one press), and
-	// REFUSED, where the Stage refuses every request until the tap, as iPad Safari is expected to: the hint, then a tap.
+	// Two arms: WebKit as it is (no click delegation, so the Stage's own pill, as on iPad Safari, §16), and REFUSED, where
+	// the Stage refuses every request until the cell lifts it just before the tap.
 	// The keepalive probe goes first, as run.mjs sends it: the Fill Stage probe builds on its helpers.
 	const FILL = ['present-keepalive-probe.js', 'present-fill-stage-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
 	for (const arm of ['as-is', 'refused']) {
@@ -514,35 +514,41 @@ if (process.env.PROBE === 'present-fill-stage') {
 					};
 				});
 			}
+			// The Stage says how it fills (§16): Playwright's WebKit cannot hand a click across windows, so its pill shows on
+			// its own and the console has no Fill Stage, as on iPad Safari. A console button (Chromium) is pressed instead.
+			await call(stage, 'latticeFillStageWatch()');
+			r.mode = await call(stage, 'latticeFillStagePill(15000)');
 			await page.bringToFront();
-			r.button = await call(page, 'latticeFillButton(30000)');
-			await page.getByRole('button', { name: 'Fill Stage' }).click();
-			await page.waitForTimeout(3500); // the console's 2.5 s answer window, as run.mjs waits
-			r.notice = await call(page, 'latticeFillNotice()');
-			r.afterPress = await call(stage, 'latticeFillStageState(3000)');
+			r.button = await call(page, 'latticeFillButtonNow()');
+			if (r.button.present) {
+				await page.getByRole('button', { name: 'Fill Stage' }).click();
+				await page.waitForTimeout(3500); // the console's 2.5 s answer window, as run.mjs waits
+				r.notice = await call(page, 'latticeFillNotice()');
+				r.afterPress = await call(stage, 'latticeFillStageState(3000)');
+			} else r.afterPress = r.mode;
 			const taps = [];
 			if (!r.afterPress.full && r.afterPress.hint) {
 				await stage.evaluate(() => {
 					window.__refuse = false;
 				});
-				await call(stage, 'latticeFillStageWatch()');
 				await stage.bringToFront();
-				await stage.locator('body').click({ position: { x: 40, y: 40 } });
+				await stage.mouse.click(40, 40);
 				const st = await call(stage, 'latticeFillStageState(5000)');
 				taps.push(st.full ? 'a click filled it' : 'a click did not');
 				r.stageTapLog = await call(stage, 'latticeFillStageLog()');
 			}
 			r.taps = taps.join(', then ');
 			r.end = await call(stage, 'latticeFillStageState(2000)');
-			r.buttonAfter = await call(page, 'latticeFillButton(10000)');
+			if (r.end.full && !r.button.present) r.exit = await call(stage, 'latticeFillStageExit(5000)');
+			r.buttonAfter = await call(page, 'latticeFillButtonNow()');
 		} catch (e) {
 			error = String(e.message || e).split('\n')[0].slice(0, 300);
 		}
 		const steps = await page.evaluate(`${FILL}\nlatticeFillChecks(${JSON.stringify(r)})`);
 		if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
-		if (arm === 'refused') steps.push({ name: 'the refused arm took the hint path', pass: !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
+		steps.push({ name: 'the Stage took the pill path (no click delegation in WebKit)', pass: !r.button?.present && !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
 		// The Stage watcher (run.mjs's evidence on the iPad) must see the tap, the request and its answer, or its silence there means nothing.
-		if (arm === 'refused') steps.push({ name: 'the Stage watcher sees the tap, the request and its answer', pass: /click~/.test(r.stageTapLog || '') && /RequestFullscreen\(active=/i.test(r.stageTapLog || '') && /resolved~|rejected:/.test(r.stageTapLog || ''), detail: r.stageTapLog || 'nothing' });
+		steps.push({ name: 'the Stage watcher sees the tap, the request and its answer', pass: /click~/.test(r.stageTapLog || '') && /RequestFullscreen\(active=/i.test(r.stageTapLog || '') && /resolved~|rejected:/.test(r.stageTapLog || ''), detail: r.stageTapLog || 'nothing' });
 		report(`iPad-Safari-width ${arm}`, 'present-fill-stage-probe.js', { ok: steps.every((x) => x.pass), error: steps.filter((x) => !x.pass).map((x) => x.name).join('; '), width: r.present?.width, steps });
 		await context.close();
 	}

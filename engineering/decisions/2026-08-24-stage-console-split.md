@@ -1177,3 +1177,46 @@ during the hint (20 s at most) either. Proof: the declined-press cells record th
 fail with the old `beat` (the rail turned `on`). They pass 30/30 at 5 repeats, 4 workers, under load. Whether the tap
 now sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on this change, and on a real iPad after
 that.
+
+## 16. Fill Stage by capability: a console button where the click travels, a pill on the Stage elsewhere (owner, 2026-12-18)
+
+The owner tried #4016 in Safari ("works as expected") and found the two-tab flow janky: press Fill Stage on the
+console, switch to the Stage, tap it. Firefox showed Fill Stage disabled. A page goes full screen only on a gesture in
+its own document; only Chrome and Edge can hand the console's click to the Stage window (Capability Delegation, §15.1).
+The owner's design (command center session_015KSkL7f7bUhYBtWr8PkWBd, event 5c97af46-2c39-4b46-bfc2-f23578402e7f):
+
+> we want controls in present for chrome and edge. the fill control should be shown only for these browsers. for safari
+> and firefox we want overlay pill we currently have that instructs the user to click or tap the slide. once the click or
+> tap happens it disappears and the only event that is supported is the press of escape which stops stage fill and
+> introduces tap/click pill.
+
+With two answers: the pill stays until tapped and fades when idle (event 989119c7-ca7a-49ec-8d9b-356cba32e5fd), and
+none of this may interfere with an interactive deck, chart popovers or video (event 6afe615b-6971-4471-bffd-44d3d7e1be3f).
+
+- **Which browsers: by capability, not by name.** The console's controller asks once, when it opens the Stage window
+  (`canDelegateFullscreen`, stage-window.js), so Fill Stage renders with the Stage press: a browser converts `postMessage`'s options by its own member list, so a
+  getter on `delegate` runs only where the option exists (Chromium true, Firefox and WebKit false: the unforced cell
+  "the console and the Stage follow the browser's own answer" in Chromium, Firefox and WebKit). It returns nothing, so
+  nothing is delegated and no activation is needed. The answer goes to the console as `onMode` and to the Stage as
+  `{fillMode}` on each ready: `"console"` shows Fill Stage (Chrome, Edge); `"pill"` shows no button at all, not a dimmed one.
+- **The pill** shows whenever the Stage can fill but is not filled, in pill mode: when the mode arrives, and after ANY
+  exit from full screen (`fullscreenchange`: Escape, the browser's exit control, an iPad swipe). A browser that cannot
+  fill a page (iPhone) shows none. It fades after 2.4 s without input where a pointer hovers (it must not sit in a
+  shared screen) and returns on the next move, never on a key or a slide change; the rail and the idle cursor behave
+  as ever there. On a touch-only screen it stays, the rail stays hidden and the tap layer keeps its pointer cursor,
+  because iOS reads a touch that makes something appear as a hover and sends no click (§15.7). While the Stage is
+  windowed in pill mode, that is the whole time: every click on it fills, and slide text cannot be selected. A browser
+  that will not put the Stage full screen (a policy, a setting) shows no pill, and the console says so once.
+- **The tap.** While the pill is up, a transparent layer covers the Stage with its own click listener (§15.6): the one
+  tap that fills is consumed and never also starts a video or opens a popover. A filled Stage has no layer and no click
+  behavior of its own: every click reaches the slide. `click` only, never `touchend` (§15.4).
+- **No double-click toggle.** The Stage's double-click used to toggle full screen; a double-click on an interactive deck
+  must stay the deck's. The `f` key stays: a key reaches no chart or video.
+- **Chrome and Edge** keep the console's one-press fill (§15.1). If the Stage's delegated request is ever refused, or
+  does not answer within 1 s (§15.5), the pill shows as a fallback, so the press is never silent.
+
+Proof: `docs/e2e/stage-window.spec.ts`, "without click delegation the Stage shows its pill, a tap fills it, and any exit
+brings it back" in Firefox, WebKit and a Chromium touch cell standing in for iPadOS (delegation and touchend refused),
+and "filling the Stage leaves an interactive deck alone" (a click target and a video on the slide; the filling tap is
+consumed, then clicks and a double-click reach the slide); both fail on the design before this section. Real iPad
+Safari, desktop Safari and Firefox: the owner's check, until then UNVERIFIED.

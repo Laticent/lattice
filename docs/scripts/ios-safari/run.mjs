@@ -1647,13 +1647,21 @@ async function runPresentFillStageProbe(id) {
 		await openSeededStudio(id);
 		await fillOpenPresent(d, r);
 		const handles = await fillOpenStage(d, r);
-		await fillPressFill(d, r, handles);
+		// Fill Stage on the console only where the browser can hand it the click (§16); on iPad Safari, the Stage's pill.
+		r.button = await d.call('latticeFillButtonNow()');
+		if (r.button.present) await fillPressFill(d, r, handles);
+		else {
+			await d.switchTo(handles.stage);
+			r.afterPress = r.mode;
+		}
 		await fillTapStage(d, r);
 		r.stageTapLog = (await d.call('latticeFillStageLog()').catch(() => '')) || '';
 		r.end = await d.call('latticeFillStageState(2000)');
 		d.shot('stage-end');
+		// Any exit brings the pill back: here the page's own exit, as the browser's exit control or a swipe does.
+		if (r.end.full && !r.button.present) r.exit = await d.call('latticeFillStageExit(5000)');
 		await d.switchTo(handles.console);
-		r.buttonAfter = await d.call('latticeFillButton(10000)');
+		r.buttonAfter = await d.call('latticeFillButtonNow()');
 	} catch (e) {
 		error = String(e.message || e).slice(0, 300);
 	}
@@ -1755,6 +1763,8 @@ async function fillOpenStage(d, r) {
 	// Watched from before the press: run 50353021868 drew no hint, and only the Stage can say whether the console's
 	// message arrived and what its own request answered.
 	await d.call('latticeFillStageWatch()');
+	// The pill (pill mode) or nothing (console mode): read before the console, as the Stage shows it on its own.
+	r.mode = await d.call('latticeFillStagePill(15000)');
 	await d.switchTo(consoleHandle);
 	return { console: consoleHandle, stage: stageHandle };
 }
@@ -1767,7 +1777,6 @@ async function fillOpenStage(d, r) {
  * kept at once: run 49173675993 saw it take, and then the simulator stopped answering before anything was recorded.
  */
 async function fillPressFill(d, r, handles) {
-	r.button = await d.call('latticeFillButton(30000)');
 	const fillPress = await fillPressButton(d, 'Fill Stage', async () => {
 		for (let waited = 0; waited <= 3500; waited += 250) {
 			const n = await d.call('latticeFillNotice()');
