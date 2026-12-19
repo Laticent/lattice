@@ -141,6 +141,7 @@ const { changesetProblems } = require('./changesets');
 const { publishSetProblems } = require('./release-packages');
 const { followupProblems } = require('./followups');
 const { handoffProblems } = require('./handoff');
+const { roleCardProblems } = require('./role-cards');
 // #1595: the contrast floor a token's value must meet, read off its role-based name.
 // One source — the floors live there, not here (reused, not reinvented).
 const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib/tokens/contracts');
@@ -15970,6 +15971,15 @@ function checkHandoffs(errors, { check = process.argv.includes('--check'), env =
   for (const e of found) errors.push(e);
 }
 
+/**
+ * The role cards (engineering/roles/<role>.md) are built from the cabina core plus the Lattice overlay, and
+ * each row cites the rule that binds it. A stale card, a broken source, or a cited rule whose text changed
+ * since `npm run role-cards -- --stamp` fails here (#4058 S3; tools/role-cards.js holds the gate).
+ */
+function checkRoleCards(errors) {
+  for (const p of roleCardProblems()) errors.push(`role-cards: ${p}`);
+}
+
 // ─── Every spec declares its four parts (spec audit §2, §6 step 5) ───────────────
 // A spec is a document, a schema, a reference implementation and shared test cases
 // (engineering/decisions/2026-10-08-spec-audit.md §2). Each spec/*.md says where its other three
@@ -17122,6 +17132,7 @@ function run() {
   checkChangesets(errors);
   checkFollowups(errors);
   checkHandoffs(errors);
+  checkRoleCards(errors);
   checkSpecParts(errors);
   checkVerbatimDistCopies(errors);
   checkLockfileOptionalPeers(errors);
@@ -17235,6 +17246,7 @@ module.exports = {
   collectZIndexDeclarations,
   checkCommittedPdfs,
   checkHandoffs,
+  checkRoleCards,
   checkNulBytes,
   findNulBytes,
   auditNulBytes,
