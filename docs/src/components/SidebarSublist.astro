@@ -1,0 +1,163 @@
+---
+// Our copy of Starlight's SidebarSublist (@astrojs/starlight 0.43.2,
+// dist/components/SidebarSublist.astro), used by Sidebar.astro. TWO changes. First, the group caret is an
+// empty <span> painted by CSS (--icon-right-caret in src/styles/chrome-icons.css), not Starlight's
+// <Icon>, which inlined the same 332-byte <svg> into each of the 15 groups on every docs page.
+// Same box (1.25rem), same color (currentColor), same turn when a group opens. Why: the Trust group
+// (#4350) pushed /getting-started/ past its HTML route-budget ceiling, and the owner chose to give the
+// bytes back here rather than raise it (command center event b8bea841, 2026-12-18).
+// Second, no sidebar badges: Badge comes only from Starlight's `components` barrel, which puts the CSS of
+// every Starlight user component (Card, Tabs and the rest, about 1.9 KB) inline on each page. No sidebar
+// entry has a badge, so the copy refuses one at build time instead of dropping it silently.
+// ON A STARLIGHT UPGRADE: diff this file against the new upstream copy and carry its changes over.
+// src/components/sidebar-sublist.test.ts fails when the upstream file no longer matches the version above.
+// Starlight does not export its `utils/` folder, so the two pieces this file took from it are
+// restated here: the entry type, read from the route data it does export, and sidebarGroupHasCurrent
+// (upstream dist/utils/navigation.js, findCurrentGroups), which opens a group holding the current page.
+import SidebarRestorePoint from '@astrojs/starlight/components/SidebarRestorePoint.astro';
+import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+
+type SidebarEntry = StarlightRouteData['sidebar'][number];
+type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
+const sidebarGroupHasCurrent = (group: SidebarGroup): boolean =>
+	group.entries.some((e) => (e.type === 'link' ? e.isCurrent : sidebarGroupHasCurrent(e)));
+
+interface Props {
+	sublist: SidebarEntry[];
+	nested?: boolean;
+}
+
+const { sublist, nested } = Astro.props;
+const badged = sublist.find((e) => e.badge);
+if (badged) {
+	throw new Error(`Sidebar entry "${badged.label}" has a badge, which src/components/SidebarSublist.astro does not draw (see its header). Remove the badge, or restore Badge there and accept its CSS on every page.`);
+}
+---
+
+<ul class:list={{ 'top-level': !nested }}>
+	{sublist.map((entry) => <li>
+		{entry.type === 'link' ? (
+			<a
+				href={entry.href}
+				aria-current={entry.isCurrent ? 'page' : undefined}
+				class:list={[{ large: !nested }, entry.attrs.class]}
+				{...entry.attrs}
+			>
+				<span>{entry.label}</span>
+			</a>
+		) : (
+			<details open={sidebarGroupHasCurrent(entry) || !entry.collapsed}>
+				<summary>
+					<span class="group-label">
+						<span class="large">{entry.label}</span>
+					</span>
+					<span class="caret" aria-hidden="true" />
+				</summary>
+				<SidebarRestorePoint />
+				<Astro.self sublist={entry.entries} nested />
+			</details>
+		)}
+	</li>)}
+</ul>
+
+<style>
+	@layer starlight.core {
+		ul {
+			--sl-sidebar-item-padding-inline: 0.5rem;
+			list-style: none;
+			padding: 0;
+		}
+
+		li {
+			overflow-wrap: anywhere;
+		}
+
+		ul ul li {
+			margin-inline-start: var(--sl-sidebar-item-padding-inline);
+			border-inline-start: 1px solid var(--sl-color-hairline-light);
+			padding-inline-start: var(--sl-sidebar-item-padding-inline);
+		}
+
+		.large {
+			font-size: var(--sl-text-lg);
+			font-weight: 600;
+			color: var(--sl-color-white);
+		}
+
+		.top-level > li + li {
+			margin-top: 0.75rem;
+		}
+
+		summary {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 0.2em var(--sl-sidebar-item-padding-inline);
+			line-height: 1.4;
+			cursor: pointer;
+			user-select: none;
+		}
+		summary::marker,
+		summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.caret {
+			/* The size Starlight gave its icon (1.25rem), painted in the text color. Under forced colors (Windows contrast themes) a browser repaints backgrounds as Canvas, which hid the caret; preserve-parent-color keeps currentColor at the label's forced color, as the inline SVG had. -webkit-mask: Chromium before 120 (our floor is 111) knows only the prefixed form. */
+			display: inline-block;
+			width: 1.25rem;
+			height: 1.25rem;
+			background-color: currentColor;
+			-webkit-mask: var(--icon-right-caret) center / contain no-repeat;
+			mask: var(--icon-right-caret) center / contain no-repeat;
+			forced-color-adjust: preserve-parent-color;
+			transition: transform 0.2s ease-in-out;
+			flex-shrink: 0;
+		}
+		:global([dir='rtl']) .caret {
+			transform: rotateZ(180deg);
+		}
+		[open] > summary .caret {
+			transform: rotateZ(90deg);
+		}
+
+		a {
+			display: block;
+			border-radius: 0.25rem;
+			text-decoration: none;
+			color: var(--sl-color-gray-2);
+			padding: 0.3em var(--sl-sidebar-item-padding-inline);
+			line-height: 1.4;
+		}
+
+		a:hover,
+		a:focus {
+			color: var(--sl-color-white);
+		}
+
+		[aria-current='page'],
+		[aria-current='page']:hover,
+		[aria-current='page']:focus {
+			font-weight: 600;
+			color: var(--sl-color-text-invert);
+			background-color: var(--sl-color-text-accent);
+		}
+
+		a > *:not(:last-child),
+		.group-label > *:not(:last-child) {
+			margin-inline-end: 0.25em;
+		}
+
+		@media (min-width: 50rem) {
+			.top-level > li + li {
+				margin-top: 0.5rem;
+			}
+			.large {
+				font-size: var(--sl-text-base);
+			}
+			a {
+				font-size: var(--sl-text-sm);
+			}
+		}
+	}
+</style>
