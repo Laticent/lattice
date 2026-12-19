@@ -163,12 +163,15 @@ function readTag(written, lt) {
 	return { end: RAW_TEXT.has(name) ? afterRawText(written, name, end) : end };
 }
 
+// A message's view of text: characters outside printable ASCII show as \uXXXX, so a U+00A0 that ends the head is visible.
+const visible = (t) => t.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 export function headAsParsed(written) {
 	let i = afterHeadTag(written);
 	while (i < written.length) {
 		const lt = written.indexOf('<', i);
 		const text = written.slice(i, lt < 0 ? written.length : lt);
-		if (NOT_HTML_SPACE.test(text)) return { head: written.slice(0, i), closedBy: `text "${text.trim().slice(0, 30)}"` };
+		if (NOT_HTML_SPACE.test(text)) return { head: written.slice(0, i), closedBy: `text "${visible(text.replace(/^[\t\n\f\r ]+/, "").slice(0, 30))}"` };
 		if (lt < 0) break;
 		const skipped = afterIgnored(written, lt);
 		const step = skipped >= 0 ? { end: skipped } : readTag(written, lt);

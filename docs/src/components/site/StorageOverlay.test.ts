@@ -36,7 +36,7 @@ describe('StorageOverlay is included on every surface', () => {
 	it('ResourceHints (in <head>) mounts no overlay island, and every ResourceHints route mounts SiteOverlays', () => {
 		expect(read('components/site/ResourceHints.astro')).not.toMatch(/<(StorageOverlay|PerfOverlay)\s*\/>/);
 		// Every file that renders <ResourceHints /> is found, not listed, so a new route cannot skip the overlays.
-		const routes = execFileSync('git', ['grep', '-l', '<ResourceHints />', '--', 'layouts', 'pages'], { cwd: src, encoding: 'utf8' }).trim().split('\n');
+		const routes = execFileSync('git', ['grep', '-lE', '<ResourceHints[[:space:]]*/>', '--', 'layouts', 'pages'], { cwd: src, encoding: 'utf8' }).trim().split('\n');
 		expect(routes.length).toBeGreaterThanOrEqual(7);
 		for (const file of routes) {
 			const s = read(file);
