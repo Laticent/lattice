@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 75% (kirk)
-updated: 2026-12-19T13:01:42Z
+checkpoint: 90% (kirk)
+updated: 2026-12-19T13:33:20Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -44,6 +44,8 @@ Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench se
 12-19 05:08Z, usage 78% (raise loop at most 1 round; no new fan-out beyond a mandated checker; owner's standing word cddaae80: keep going to 95%, priority Lente, Storage, Cabina). Merged 12-19: #4360 (92b5dd4), #4370 (5c2a3f157), #4351 (3ef23bed). Open: #4358 in queue; #4362 VERY HIGH; #4367 re-carding; #4368 signed off, raise round; #4369 HIGH (real iPhone ceiling); #4373 stroke-options last 320-run batch, then close or correct. proof-plan.test.js:109 is owned by #4366's session. Reminders: trig_01E1K4uSoyTLBgaLoSpEcs8L 06:40Z (perf-nightly check), trig_01VL143X6FGPBe3vm9zSCjeN 12-20 00:05Z.
 
 12-19 13:05Z nightly check: perf-nightly 50478979847 engine-perf 36 min, so #4351 holds. Studio nightly 50475293423 (36c07f5): 7 reds, down from about 15. All owned: divider→#4392, guide→#4368, quick-scroll:351→#4367, jargon→#4389 (merged); new phone-sheet-tap-after-typing:61 goes to the library session 015KSkL4fqffYZxtGJEqGptV. Shard 7 timed out at 45 min (watch). undo-switch-race:50 was already fixed by #4361. Merged today also: #4358, #4362, #4369, #4389.
+
+12-19 13:33Z, usage 94%; the stop at 95% is near. Merged: #4390. Queued: #4367. Waiting on the owner's merge word: #4392 (VERY HIGH), #4368 (HIGH). Draft #4393 (phone-sheet-tap-after-typing:61) is a real product regression from #4363: sheetBox lost `transition`, so duration-500 animates all properties; fix with a changeset, runs in progress. The checkChromeMotion gate misses a bare duration-* shape; that went to the command center for the motion line (a gate change is the owner's call). Trap: the library session's local e2e used a stale docs/dist until #4393, but its earlier verdicts were test-only.
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
