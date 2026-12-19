@@ -30,8 +30,8 @@ import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
 import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
-import { applyPaint, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, sameLabels, shapeKey } from '@/lib/compose/pill-context';
-import { liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
+import { applyPaint, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, sameLabels, shapeKey } from '@/lib/compose/pill-context';
+import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
@@ -4388,6 +4388,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const next = view.state.apply(tr);
 					view.updateState(next);
 					if (next.doc !== prevDoc) schedulePaintRef.current();
+					const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
+					if (caretAt !== caretSlide.current) {
+						caretSlide.current = caretAt;
+						readSoonRef.current();
+					}
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
@@ -4668,6 +4673,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const painted = React.useRef(new WeakMap<PMNode, number>()).current;
 	/** A slide's settings, and the deck's front matter, as one string: the part of a shape that is not the pills. */
 	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
+	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
+	const colorsFromContext = (slide: PMNode) => contextClasses().has(slideClassOf((slide.attrs.directives ?? []) as string[]));
 	const paintFrame = React.useRef(0);
 	/** Set the remembered paint on each slide's pills, once per frame however often it is asked. */
 	const schedulePaintRef = React.useRef(() => {
@@ -4684,7 +4691,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				if (!(dom instanceof HTMLElement)) return;
 				painted.set(slide, version);
 				const pills = Array.from(dom.querySelectorAll<HTMLElement>(PILL_SELECTOR));
-				if (pills.length) applyPaint(pills, paintMemo.get(shapeKey(settingsOf(doc, slide), dom, pills)));
+				if (pills.length) applyPaint(pills, paintMemo.get(shapeKey(settingsOf(doc, slide), dom, pills)), colorsFromContext(slide));
 			});
 		});
 	});
@@ -4722,8 +4729,19 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		if (!pills.length) return;
 		const paint = readSlidePaint(section, (el) => win.getComputedStyle(el));
 		if (!sameLabels(pills.map(pillLabel), paint.map((p) => p.label)) || headingOf(section) !== headingOf(dom)) return;
+		// The frame must show THIS slide's rows: a hidden preview keeps the render from before an edit that moved a row.
+		if (rowsOf(section, Array.from(section.querySelectorAll(PILL_SELECTOR))) !== rowsOf(dom, pills)) return;
 		if (paintMemo.set(shapeKey(settingsOf(doc, doc.child(at)), dom, pills), paint)) repaintAllRef.current();
 	});
+	/** Read again over the next two seconds: the caret moved to another slide, and the Studio's slide, the preview and
+	 *  Compose arrive at it in no fixed order. A frame that changed while the Studio still named the old slide was
+	 *  rejected, and nothing else would ask again (3 in 45 runs under load). Each read is cheap, and guarded as ever. */
+	const readSoonTimers = React.useRef<number[]>([]);
+	const readSoonRef = React.useRef(() => {
+		for (const t of readSoonTimers.current) window.clearTimeout(t);
+		readSoonTimers.current = [150, 400, 1000, 2000].map((ms) => window.setTimeout(() => readPaintRef.current(), ms));
+	});
+	const caretSlide = React.useRef(-1);
 	// When to read: only when the preview frame loads or changes (another slide, an edit it has rendered, a theme or mode),
 	// never on an edit alone, which a hidden preview has not rendered. Its own observer on the frame's body, re-attached as
 	// the frame is replaced; the wait is trailing, with a ceiling so a frame that never stops changing is still read.
@@ -4782,6 +4800,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			stopDrawn();
 			cancelAnimationFrame(paintFrame.current);
 			paintFrame.current = 0;
+			for (const t of readSoonTimers.current) window.clearTimeout(t);
 			paintMemo.clear();
 		};
 	}, [paintMemo]);

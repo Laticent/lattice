@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPaint, headingOf, PaintMemo, type PillPaint, readSlidePaint, sameLabels, shapeKey } from './pill-context';
+import { applyPaint, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, sameLabels, shapeKey } from './pill-context';
 
 // A slide shaped like the engine's kpi: the row's POSITION picks the status pill's colors. The engine sets them on the
 // row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
@@ -147,6 +147,27 @@ describe('shapeKey', () => {
 	});
 });
 
+describe('rowsOf', () => {
+	const rowsIn = (html: string) => {
+		const root = document.createElement('section');
+		root.innerHTML = html;
+		return rowsOf(root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+	};
+	const kpi = (lead = '') => `<ol>${lead}<li>2.4%<ul><li>target ${pill('At risk')}</li></ul></li><li>$11.7M<ul><li>plan ${pill('On plan')}</li></ul></li></ol>`;
+
+	it('names each pill’s row and the row count, through nested lists', () => {
+		expect(rowsIn(kpi())).toBe('2|0,1');
+	});
+
+	it('tells a slide from the same slide with a row added above, labels and all', () => {
+		expect(rowsIn(kpi('<li></li>'))).not.toBe(rowsIn(kpi()));
+	});
+
+	it('agrees across an engine wrapper around the list', () => {
+		expect(rowsIn(`<div class="cell-stage">${kpi()}</div>`)).toBe(rowsIn(kpi()));
+	});
+});
+
 describe('headingOf', () => {
 	it('reads the first heading as text, and nothing when there is none', () => {
 		const root = document.createElement('div');
@@ -161,5 +182,30 @@ describe('sameLabels', () => {
 		expect(sameLabels(['a', 'b'], ['a', 'b'])).toBe(true);
 		expect(sameLabels(['a', 'b'], ['b', 'a'])).toBe(false);
 		expect(sameLabels(['a'], ['a', 'b'])).toBe(false);
+	});
+});
+
+describe('applyPaint — the pending chip', () => {
+	const make = (label: string, c?: string) => {
+		const el = document.createElement('span');
+		el.textContent = label;
+		if (c) el.setAttribute('data-c', c);
+		return el;
+	};
+
+	it('marks a pill pending while its context colors are unknown, and not one with its own color', () => {
+		const els = [make('At risk'), make('SHIPPED', 'c2')];
+		applyPaint(els, undefined, true);
+		expect(els.map((e) => e.hasAttribute('data-cs-pending'))).toEqual([true, false]);
+	});
+
+	it('drops the mark once the colors are read, and never marks a slide whose layout does not color from context', () => {
+		const els = [make('At risk')];
+		applyPaint(els, undefined, true);
+		applyPaint(els, [{ label: 'At risk', vars: { '--lat-pill-bg': 'warn' } }], true);
+		expect(els[0].hasAttribute('data-cs-pending')).toBe(false);
+		const plain = [make('SHIPPED')];
+		applyPaint(plain, undefined, false);
+		expect(plain[0].hasAttribute('data-cs-pending')).toBe(false);
 	});
 });

@@ -55,6 +55,25 @@ export function shapeKey(settings: string, root: Element, pills: readonly Elemen
 	return JSON.stringify([settings, pills.map((p, i) => `${pillLabel(p)}@${places[i]}`)]);
 }
 
+/**
+ * Which row each pill sits in, and how many rows the slide has: the outermost list item holding the pill, counted
+ * among its siblings. Both the engine's slide and Compose keep a list's items as `li`, so this compares across the
+ * two DOMs where element paths cannot. A frozen preview that still shows the slide before an edit added, removed
+ * or moved a row disagrees here even when its labels and heading match (the checker, 2026-12-19, round 2).
+ */
+export function rowsOf(root: Element, pills: readonly Element[]): string {
+	let count = -1;
+	const rows = pills.map((pill) => {
+		let row: Element | null = null;
+		for (let n: Element | null = pill.parentElement; n && n !== root; n = n.parentElement) if (n.tagName === 'LI') row = n;
+		if (!row?.parentElement) return -1;
+		const items = Array.from(row.parentElement.children).filter((c) => c.tagName === 'LI');
+		count = Math.max(count, items.length);
+		return items.indexOf(row);
+	});
+	return `${count}|${rows.join(',')}`;
+}
+
 /** The slide's first heading, as text: the second check that the frame shows this slide. */
 export function headingOf(root: Element): string {
 	const h = root.querySelector('h1, h2, h3');
@@ -94,11 +113,16 @@ export function sameLabels(a: readonly string[], b: readonly string[]): boolean 
 	return a.length === b.length && a.every((l, i) => l === b[i]);
 }
 
+/** The attribute that asks for the neutral filled chip (pill-sheet.ts `PENDING_RULE`). */
+export const PENDING_ATTR = 'data-cs-pending';
+
 /**
  * Set (or clear) the context paint on Compose's pills for one slide. With no paint, or pills that disagree with it,
- * every context property comes off, so a pill never wears another slide's or an older text's color.
+ * every context property comes off, so a pill never wears another slide's or an older text's color. `pending` says
+ * the slide's layout colors its pills from context and the preview has not shown this shape yet: such a pill, unless
+ * it has its own color, wears the neutral filled chip until its colors are read, never an empty outline.
  */
-export function applyPaint(pills: readonly HTMLElement[], paint: readonly PillPaint[] | undefined): void {
+export function applyPaint(pills: readonly HTMLElement[], paint: readonly PillPaint[] | undefined, pending = false): void {
 	const fits = !!paint && sameLabels(pills.map(pillLabel), paint.map((p) => p.label));
 	pills.forEach((pill, i) => {
 		for (const p of CONTEXT_PROPS) {
@@ -107,6 +131,7 @@ export function applyPaint(pills: readonly HTMLElement[], paint: readonly PillPa
 				if (pill.style.getPropertyValue(p) !== v) pill.style.setProperty(p, v);
 			} else if (pill.style.getPropertyValue(p)) pill.style.removeProperty(p);
 		}
+		pill.toggleAttribute(PENDING_ATTR, !fits && pending && !pill.hasAttribute('data-c'));
 	});
 }
 

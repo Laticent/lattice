@@ -130,11 +130,77 @@ for (const mode of ['light', 'dark'] as const) {
 		await expect.poll(() => composePills.evaluateAll(paint), { timeout: 15_000 }).toEqual(slide);
 		// TYPING KEEPS THE FILL. Words change the slide's text, not its shape, so no keystroke may drop the color the
 		// preview gave the pill. The first cut keyed the color on the whole text, and every key flashed the pill to an
-		// outline for 150 ms to 1.6 s (the checker, 2026-12-19). Read straight after each key: no wait, nothing to settle.
+		// outline for 150 ms to 1.6 s (the checker, 2026-12-19). The page logs the pill's fill on EVERY animation frame
+		// while the keys go in and for ten frames after, so a flash of one frame fails here.
 		await caretAtEnd(page.locator('#studio-pane-editor .ProseMirror h2').first());
-		for (const ch of ' now') {
-			await page.keyboard.type(ch);
-			expect((await composePills.evaluateAll(paint))[0].bg, `the pill keeps its fill after typing "${ch}"`).toBe(slide[0].bg);
-		}
+		await page.evaluate(() => {
+			const w = window as unknown as { __pillLog: string[]; __pillStop: boolean };
+			w.__pillLog = [];
+			w.__pillStop = false;
+			const tick = () => {
+				const el = document.querySelector('#studio-pane-editor .ProseMirror .lat-pill[data-shape]');
+				if (el) w.__pillLog.push(getComputedStyle(el).backgroundColor);
+				if (!w.__pillStop) requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+		});
+		await page.keyboard.type(' now');
+		const log = await page.evaluate(
+			() =>
+				new Promise<string[]>((done) => {
+					const w = window as unknown as { __pillLog: string[]; __pillStop: boolean };
+					let n = 10;
+					const wait = () => {
+						if (--n > 0) requestAnimationFrame(wait);
+						else {
+							w.__pillStop = true;
+							done(w.__pillLog);
+						}
+					};
+					requestAnimationFrame(wait);
+				}),
+		);
+		await expect(page.locator('#studio-pane-editor .ProseMirror h2').first()).toContainText('now');
+		expect(log.length, 'the log saw the frames').toBeGreaterThan(5);
+		expect([...new Set(log)], 'the pill held its fill on every frame').toEqual([slide[0].bg]);
 	});
 }
+
+// A SLIDE THE PREVIEW HAS NOT SHOWN YET never looks worse than the old solid chip. Compose learns a kpi pill's color
+// from the preview, which draws the slide the Studio is on; until then the pill wears a neutral filled chip in the
+// deck's tokens, never an empty outline (command center for the owner, 2026-12-19: "a fresh open must not look worse
+// than before #3893"). Moving to the slide renders it, and the pill takes the slide's own color.
+const TWO_SLIDES = ['---', 'theme: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', ...KPI_DECK.split('\n').slice(4)].join('\n');
+
+test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a filled chip, then the slide\'s color', async ({ page }) => {
+	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), TWO_SLIDES);
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	const kpiSlide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(1);
+	const pills = kpiSlide.locator('.lat-pill[data-shape]');
+	await expect(pills).toHaveCount(2, { timeout: 30_000 });
+	// Pending: marked, and filled with something other than the slide ground an outline pill shows.
+	await expect(pills.first()).toHaveAttribute('data-cs-pending', '', { timeout: 15_000 });
+	const pending = await pills.evaluateAll((els) =>
+		els.map((el) => {
+			const probe = document.createElement('span');
+			probe.style.background = 'var(--bg)';
+			el.parentElement?.append(probe);
+			const ground = getComputedStyle(probe).backgroundColor;
+			probe.remove();
+			return { bg: getComputedStyle(el).backgroundColor, ground };
+		}),
+	);
+	for (const p of pending) {
+		expect(p.bg, 'a pending pill is filled').not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+		expect(p.bg, 'a pending pill is not an outline on the slide ground').not.toBe(p.ground);
+	}
+	// Go to the slide: the preview draws it, and the pill takes its color.
+	await caretAtEnd(kpiSlide.locator('h2').first());
+	const slidePills = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]');
+	await expect(slidePills).toHaveCount(2, { timeout: 30_000 });
+	const slide = await slidePills.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+	await expect.poll(() => pills.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)), { timeout: 15_000 }).toEqual(slide);
+	await expect(pills.first()).not.toHaveAttribute('data-cs-pending');
+});

@@ -19,6 +19,8 @@
 // `@scope`) `pillSheetReady()` is false and Compose keeps showing the grammar with the tag button,
 // which is the pill editor's first form. A missing sheet degrades the picture, never the editor.
 
+import { PENDING_ATTR } from './pill-context';
+
 export const PILL_SCOPE = 'cs-pill-scope';
 
 const VAR = /var\(\s*(--[\w-]+)/g;
@@ -55,6 +57,50 @@ function collectFrom(rules: CSSRuleList, out: string[]): void {
 		collectFrom(inner, nested);
 		if (nested.length) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
 	}
+}
+
+/** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
+const CONTEXT_PROP = /--lat-pill-(?:bg|edge|ink)\s*:/;
+
+/**
+ * The classes of the layouts that color a pill from its CONTEXT: every `section.<class>` in a rule that sets a pill
+ * color and does not name the pill (a kpi row's `section.kpi … > li { --lat-pill-bg: … }`). A Compose slide with
+ * one of these classes shows its pills as a neutral filled chip until the preview has shown it (pill-context.ts).
+ */
+export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<string> {
+	const out = new Set<string>();
+	const walk = (rules: CSSRuleList) => {
+		for (const rule of Array.from(rules)) {
+			if ('selectorText' in rule) {
+				const r = rule as CSSStyleRule;
+				if (!r.selectorText.includes('lat-pill') && CONTEXT_PROP.test(r.style.cssText)) {
+					for (const m of r.selectorText.matchAll(/section((?:\.[\w-]+)+)/g)) for (const c of m[1].split('.').filter(Boolean)) out.add(c);
+				}
+				continue;
+			}
+			const inner = (rule as CSSGroupingRule).cssRules;
+			if (inner) walk(inner);
+		}
+	};
+	for (const sheet of sheets) {
+		try {
+			walk(sheet.cssRules);
+		} catch {
+			/* a cross-origin sheet: not ours to read */
+		}
+	}
+	return out;
+}
+
+
+/** The neutral filled chip such a pill wears meanwhile: the deck's own tokens, so it reads as a chip in every theme. */
+export const PENDING_RULE = `.lat-pill[data-shape][${PENDING_ATTR}]{--lat-pill-bg:var(--bg-alt);--lat-pill-edge:var(--border);--lat-pill-ink:var(--text-body)}`;
+
+let contextClassSet: ReadonlySet<string> = new Set();
+
+/** The classes of the layouts that color pills from context, as of the last sheet built. */
+export function contextClasses(): ReadonlySet<string> {
+	return contextClassSet;
 }
 
 /** The custom properties the pill rules read, in first-use order. */
@@ -114,8 +160,11 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		// page was fully loaded" warning has a second trigger in Firefox 159-161: the page's ResizeObservers flushing a frame
 		// still parsing its <head> (single-slide-render.ts `srcdoc`).
 		if (doc.readyState === 'loading') return adopted !== null;
-		const rules = collectPillRules(Array.from(doc.styleSheets));
+		const sheets = Array.from(doc.styleSheets);
+		const rules = collectPillRules(sheets);
 		if (!rules.length) return adopted !== null;
+		rules.push(PENDING_RULE);
+		const classes = collectContextClasses(sheets);
 		const cs = win.getComputedStyle(section);
 		const tokens: Record<string, string> = {};
 		for (const name of tokenNames(rules)) {
@@ -128,7 +177,8 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		const deckScheme = win.getComputedStyle(section.closest('article') ?? doc.documentElement).colorScheme.trim();
 		const text = buildSheetText(rules, tokens, deckScheme);
 		// The text IS the key: a theme, mode or engine change alters a token or a rule, and nothing else does.
-		if (text === builtKey && adopted) return true;
+		if (text === builtKey && adopted && sameSet(classes, contextClassSet)) return true;
+		contextClassSet = classes;
 		const sheet = new CSSStyleSheet();
 		sheet.replaceSync(text);
 		// A browser without `@scope` drops the at-rule silently; adopting what is left would style nothing.
@@ -143,6 +193,10 @@ export function syncPillSheet(onChange?: () => void): boolean {
 	}
 }
 
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+	return a.size === b.size && [...a].every((x) => b.has(x));
+}
+
 /** Drop the adopted sheet (a test, or the Studio unmounting). */
 export function releasePillSheet(): void {
 	if (adopted && typeof document !== 'undefined' && 'adoptedStyleSheets' in document) {
@@ -150,4 +204,5 @@ export function releasePillSheet(): void {
 	}
 	adopted = null;
 	builtKey = '';
+	contextClassSet = new Set();
 }
