@@ -5,10 +5,15 @@ branch: fix/toast-place-phone
 pr: 4328
 role: worker
 desk: none
-tags: [area:studio, claim:pr:4328, desk:jank, origin:desk-jank, pr:4328]
+tags:
+  - area:studio
+  - claim:pr:4328
+  - desk:jank
+  - origin:desk-jank
+  - pr:4328
 line: toast-place
 state: working
-updated: 2026-12-19T04:26:36Z
+updated: 2026-12-19T06:16:50Z
 budget: 0 agent runs (Opus)
 goal: Toasts at the owner's place, never over a control or the keyboard
 waits_on: the owner's iPhone keyboard check on the new head
