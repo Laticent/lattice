@@ -516,6 +516,27 @@ export async function closeSettings(page: Page): Promise<void> {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+/**
+ * Open a Radix Select (ui/select, `CatalogSelect`: a `combobox` trigger) and return its open list, to click an option in.
+ *
+ * OPEN IT FROM THE KEYBOARD. A mouse press on the trigger opens the list and makes Radix arm a guard in an effect: a
+ * capture `pointerup` on document that swallows the next release when the pointer has moved 10 px or less since the
+ * guard armed (it exists to eat the opening press's own release). Under load the effect can arm after Playwright has
+ * already moved onto the option, so the option's release reads as "no move", is swallowed, and the click selects
+ * nothing while the list stays open (stroke-options.spec.ts, 1 in 80 on gecko and once in a full webkit-tablet run,
+ * 2026-12-19). A person cannot hit it: reaching an option takes moves after the list appears. Enter opens the list
+ * with no guard, so the click that follows is always honored.
+ */
+export async function openSelect(page: Page, combobox: Locator): Promise<Locator> {
+	await combobox.focus();
+	await combobox.press('Enter');
+	// The open list is the only listbox: Radix unmounts a closed one. (Not found through the trigger: while the list is
+	// open Radix hides the rest of the page from the accessibility tree, so a role locator no longer finds the combobox.)
+	const list = page.getByRole('listbox');
+	await expect(list).toBeVisible();
+	return list;
+}
+
 /** Pick a Studio theme by its label in Settings › Appearance, the theme's one home (2026-12-13). Closes Settings. */
 export async function pickTheme(page: Page, label: string): Promise<void> {
 	await openSettings(page);

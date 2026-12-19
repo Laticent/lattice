@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CHROME, gotoStudio, openDeckSettingsAt, openSection, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
+import { CHROME, gotoStudio, openDeckSettingsAt, openSection, openSelect, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // Renames Q2: `bar` split by meaning, so the eyebrow mark and the stamp shape are `stroke`. Studio → Accent writes
 // the new word for each. The engine and lint side is test/unit/core/q2-key-renames.test.js.
@@ -26,14 +26,16 @@ for (const [label, width, height] of [
 		};
 		await expect.poll(() => source()).toContain('# Stroke options');
 
-		await page.getByRole('combobox', { name: 'Choose eyebrow' }).click();
-		await expect(page.getByRole('option', { name: 'Bar', exact: true })).toHaveCount(0);
-		await page.getByRole('option', { name: 'Stroke', exact: true }).click();
+		const eyebrow = await openSelect(page, page.getByRole('combobox', { name: 'Choose eyebrow' }));
+		await expect(eyebrow.getByRole('option', { name: 'Stroke', exact: true }), 'the list is open on its options').toBeVisible();
+		await expect(eyebrow.getByRole('option', { name: 'Bar', exact: true })).toHaveCount(0);
+		await eyebrow.getByRole('option', { name: 'Stroke', exact: true }).click();
 		await expect.poll(() => source()).toContain('eyebrow: stroke');
 
-		await page.getByRole('combobox', { name: 'Choose stamp shape' }).click();
-		await expect(page.getByRole('option', { name: 'Bar', exact: true })).toHaveCount(0);
-		await page.getByRole('option', { name: 'Stroke', exact: true }).click();
+		const stamp = await openSelect(page, page.getByRole('combobox', { name: 'Choose stamp shape' }));
+		await expect(stamp.getByRole('option', { name: 'Stroke', exact: true }), 'the list is open on its options').toBeVisible();
+		await expect(stamp.getByRole('option', { name: 'Bar', exact: true })).toHaveCount(0);
+		await stamp.getByRole('option', { name: 'Stroke', exact: true }).click();
 		await expect.poll(() => source()).toContain('stamp-shape: stroke');
 		await expect.poll(() => source()).not.toMatch(/: bar\b/);
 

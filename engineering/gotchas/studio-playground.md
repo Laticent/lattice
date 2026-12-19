@@ -2350,6 +2350,25 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — anything in a positioned popup that mounts or unmounts in the flow after a scroll.
 - **Removable when** — never.
 
+## A click on a Studio select's option chooses nothing under load, on any engine, and the list stays open
+
+- **Symptom** — `stroke-options.spec.ts:37` timed out on `stamp-shape: stroke` with the list still open and nothing
+  chosen: once in a full webkit-tablet run (1298 tests, 4 workers) and 1 of 80 on gecko under load, 2026-12-19. The
+  rows did not move, so the entry above does not explain it.
+- **Cause** — Radix's guard for the press that opened the list. A mouse press on a `SelectTrigger` opens the list, and
+  `SelectContentImpl` then arms, in a `useEffect`, a capture `pointerup` and a `pointermove` on `document`. The next
+  release is swallowed (`preventDefault`, which makes the item skip `handleSelect`) when the pointer has moved 10 px or
+  less since they armed. That is meant for the opening press's own release. Under load the effect can arm after
+  Playwright has already moved onto the option, so the option's release reads as no move and is swallowed. A person
+  cannot hit it: reaching an option takes moves after the list appears.
+- **Fix** — open the list from the keyboard, which arms no guard: `openSelect(page, combobox)` in
+  `docs/e2e/studio-fixture.ts` presses Enter on the trigger and returns the open listbox to click in. Proof: an init
+  script that holds the guard's listeners back until the pointer presses an option turns the old spec red on desktop,
+  gecko and webkit-tablet (9 of 9) and leaves the fixed one green (9 of 9).
+- **Triggered by** — a spec that clicks a `combobox` trigger, then an option, on a loaded machine. 27 specs still do
+  (`followups.d/`); move them to `openSelect`.
+- **Removable when** — Radix arms the guard during the press instead of in an effect.
+
 ## A guest joins a live session, then leaves it at once with "You switched decks", on a loaded machine
 
 - **Symptom** — the guest's `[data-live-pill]` never shows after "Admit Guest" (`filo-live.spec.ts`'s `liveSession`,
