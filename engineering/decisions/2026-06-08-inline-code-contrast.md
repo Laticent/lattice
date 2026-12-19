@@ -144,8 +144,10 @@ info and mute, plus the underline. The colors are hand-picked per palette, not d
   inside `:where()`, `:is()` or `:not()`.
 - The chip's islands are the link's islands too: each rule here that rebinds `--code-inline` selects `:is(code, a)` and
   sets `--link` and `--link-visited` to that ink (on a single-ink field, visited and unvisited share it; the underline
-  marks the link). The four component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
-  chevron and converge labels, pricing's badge, redline's note marker) do the same, which fixes the chip there too.
+  marks the link). The five component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
+  chevron and converge labels, pricing's badge, redline's note marker) and image text do the same, which fixes the chip
+  there too. In print the accent covers are de-flooded to the light `--bg-inverse`, so their island skips `.print` and
+  the print band's ink applies.
 - Measured: `test/unit/palette/link-ink-aa.test.js` (every theme and mode: AA on canvas, card, accent-soft and the dark
   panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color; within ±15° of the brand hue in each mode); `tools/check-player-contrast.js` on the
   demo deck in every base palette and an a11y one as `color-mode: system`: 0 below AA, as exported and after the toggle.

@@ -40,7 +40,7 @@
 @import 'onyx';
 
 :root {
-  /* Links: violet, the one hue clear of all five palettes' status colors (ΔE(OKLab) 0.107 at the closest), so a link
+  /* Links: violet, the one hue clear of all five palettes' status colors (ΔE(OKLab) 0.100 at the closest in light, 0.107 in dark), so a link
    * never reads as a pass, warn, fail or info mark to a color-vision-deficient reader. AA on bg, bg-alt, accent-soft and
    * the dark panel in every a11y variant; the visited color is darker (light) or dimmer (dark), not only another hue. */
   --link:         light-dark(#7b5aae, #b897f1); /* L 4.71 · D 6.86 */

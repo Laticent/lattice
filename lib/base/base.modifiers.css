@@ -1440,8 +1440,10 @@ section.topic :is(code, a) {
  * --on-accent would be wrong. The classes name the accent field exactly. */
 /* split-panel's watermark rail paints `--accent` too (above). */
 section.split-panel.watermark .panel-left :is(code, a),
+/* Not in print: the print de-flood repaints a cover with the light --bg-inverse, where --on-accent (white) would
+ * read 1.18:1; the print band's own chip and link ink apply there instead. */
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
-           .list-tabular-cover, .split-panel-cover, .lat-split-cover) :is(code, a) {
+           .list-tabular-cover, .split-panel-cover, .lat-split-cover):not(.print) :is(code, a) {
   --code-inline: var(--on-accent);
   --link: var(--code-inline);
   --link-visited: var(--code-inline);

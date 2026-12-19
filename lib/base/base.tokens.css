@@ -843,7 +843,7 @@
    * color lighter or darker than the link (not only another hue), and clear of the status colors. These defaults
    * serve a theme that sets neither: the inline accent ink, and a visited color mixed toward body text, which moves
    * it away from the canvas, so it keeps at least the link's contrast. A dark island or an accent fill rebinds both
-   * to its own ink (base.modifiers.css, `:is(code, a)`; the four accent fills in their components). */
+   * to its own ink (base.modifiers.css, `:is(code, a)`; the on-accent fills in their components and image text). */
   --link: var(--code-inline, var(--accent));
   --link-visited: color-mix(in oklab, var(--link) 70%, var(--text-body));
 

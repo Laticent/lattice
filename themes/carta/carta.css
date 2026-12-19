@@ -51,8 +51,8 @@
   --accent:      light-dark(var(--brand-accent), #9DB8DC);
   --accent-soft: light-dark(#E9E7F0, #1F2C3D);
   --code-inline: light-dark(#34507E, var(--accent));
-  --link:         light-dark(#2f609f, #92c2fe); /* link, hand-picked on the brand hue (-3.1° / -4.4°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.21 · D 7.65 */
-  --link-visited: light-dark(#244b6f, #869ac6); /* visited, deeper and quieter on the same hue (-10.3° / 6.8°); AA likewise (L 7.42 · D 5.01); lightness differs from --link by 0.085 */
+  --link:         light-dark(#2f609f, #92c2fe); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: -3.1° / -4.4°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.21 · D 7.65 */
+  --link-visited: light-dark(#244b6f, #869ac6); /* visited, deeper and quieter on the same hue (offsets likewise: -10.3° / 6.8°); AA likewise (L 7.42 · D 5.01); lightness differs from --link by 0.085 */
   --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));
 
   /* ── Semantic signals ──────────────────────────────────────────────── */

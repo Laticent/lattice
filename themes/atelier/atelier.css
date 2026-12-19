@@ -71,8 +71,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: var(--accent); /* near-black/oat accent — chip AAA (L:12.25/10.87 · D:10.83/8.19) */
-  --link:         light-dark(#8b3b12, #faa473); /* link, hand-picked on the brand hue (-6.2° / 0°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.23 · D 7.22 */
-  --link-visited: light-dark(#582f0f, #be8f72); /* visited, deeper and quieter on the same hue (4.8° / 2.9°); AA likewise (L 7.82 · D 5.01); lightness differs from --link by 0.102 */
+  --link:         light-dark(#8b3b12, #faa473); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: -6.2° / 0°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.23 · D 7.22 */
+  --link-visited: light-dark(#582f0f, #be8f72); /* visited, deeper and quieter on the same hue (offsets likewise: 4.8° / 2.9°); AA likewise (L 7.82 · D 5.01); lightness differs from --link by 0.102 */
   /* Lifted #F0EDE6 -> #FFFEFB (OKLCH L 0.946 -> 0.996, hue and chroma held) by #1527.
    * The light arm is not only accent ink: `journey`'s actor dot is the ONE site in the
    * component library that paints `--on-accent` over a CATEGORICAL MARK rather than over

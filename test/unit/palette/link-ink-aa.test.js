@@ -30,12 +30,12 @@ const dE = (x, y) => {
   const q = hexToOklab(y);
   return Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
 };
-// The brand hue, read off the light side: the accent's, or --cat-1's where the accent is achromatic; null when both are.
+// The brand hue: the accent's, or --cat-1's where the accent is achromatic (chroma under 0.03); null when both are.
 const brandHue = (v) => {
   for (const k of ['accent', 'cat-1']) {
     if (!hex(v[k])) continue;
     const o = hexToOklch(v[k]);
-    if (o.C >= 0.05) return o.h;
+    if (o.C >= 0.03) return o.h; // ardesia's --cat-1 sits at C 0.0498: still a brand hue
   }
   return null;
 };
@@ -128,16 +128,25 @@ test('a link reads the link roles, and every rule that rebinds the chip ink on a
       // `code` as an ELEMENT (a class such as `.compare-code-cover` is not one), and a link named beside it either way.
       if (/(^|[\s>+~(,])code\b/.test(sel) && !/:is\((code, a|a, code)\)/.test(sel)) missing.push(`${sel}: names code only`);
     }
-    if (!/--link\s*:/.test(body) || !/--link-visited\s*:/.test(body)) missing.push(`${selectors.trim().split('\n').pop()}: rebinds the chip ink but not --link / --link-visited`);
+    // A field's own ink: the link takes exactly the chip's ink. Only `divider.light` (chip back on the accent) and the
+    // print band (its own link roles) differ.
+    const own = /--code-inline\s*:\s*var\(--accent\)/.test(body) || /--print-link\b/.test(body);
+    const takes = own
+      ? /--link\s*:/.test(body) && /--link-visited\s*:/.test(body)
+      : /--link\s*:\s*var\(--code-inline\)/.test(body) && /--link-visited\s*:\s*var\(--code-inline\)/.test(body);
+    if (!takes) missing.push(`${selectors.trim().split('\n').pop()}: rebinds the chip ink but does not hand links the same ink`);
   }
   assert.deepEqual(missing, [], 'a link on these islands keeps the canvas color');
+  // The print de-flood repaints an accent cover with the light --bg-inverse, so the --on-accent island must not apply
+  // in print: a white link there read 1.18:1.
+  assert.match(css, /\.lat-split-cover\):not\(\.print\) :is\(code, a\)/, 'the accent-cover island must skip print');
 });
 
 test('a component that inks prose in --on-accent on an accent fill hands links that ink too', () => {
   // The island rules above cover the six accent covers and split-panel's watermark rail. Any other block that sets
   // `color: var(--on-accent)` on an element sits on an `--accent` fill (inventory's takeaway band, list-steps' chevron),
   // so a link or chip there in the canvas color would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
-  const COVERED = /-cover\b|\.split-panel\.watermark/;
+  const COVERED = /\.(decision|compare-code|compare-split|list-tabular|split-panel|lat-split)-cover\b|\.split-panel\.watermark/;
   const missing = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -146,6 +155,11 @@ test('a component that inks prose in --on-accent on an accent fill hands links t
       else if (e.name.endsWith('.css')) {
         const css = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
         for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+          // A block inking prose in --on-accent, or one that rebinds the chip ink (image text), owes links that ink.
+          if (/--code-inline\s*:/.test(body) && !(/--link\s*:/.test(body) && /--link-visited\s*:/.test(body))) {
+            missing.push(`${path.relative(ROOT, f)}: ${sel.trim().replace(/\s+/g, ' ')} rebinds the chip ink but not the link`);
+            continue;
+          }
           if (!/(?<![-\w])color\s*:\s*var\(--on-accent\)/.test(body)) continue;
           if (/::|:(before|after|marker)\b/.test(sel) || COVERED.test(sel)) continue;
           if (/--code-inline\s*:/.test(body) && /--link\s*:/.test(body) && /--link-visited\s*:/.test(body)) continue;

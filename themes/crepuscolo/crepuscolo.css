@@ -75,8 +75,8 @@
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
   --code-inline: light-dark(var(--accent), #c3a8eb); /* violet accent — chip AA+ (L:6.82/6.18 · D:6.42/5.39) */
-  --link:         light-dark(#6f4ea1, #caacff); /* link, hand-picked on the brand hue (1.6° / 1.9°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.21 · D 7.61 */
-  --link-visited: light-dark(#57386c, #a88cbe); /* visited, deeper and quieter on the same hue (11.8° / 11.3°); AA likewise (L 7.81 · D 5.02); lightness differs from --link by 0.098 */
+  --link:         light-dark(#6f4ea1, #caacff); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: 1.6° / 1.9°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.21 · D 7.61 */
+  --link-visited: light-dark(#57386c, #a88cbe); /* visited, deeper and quieter on the same hue (offsets likewise: 11.8° / 11.3°); AA likewise (L 7.81 · D 5.02); lightness differs from --link by 0.098 */
   /* Text on top of --accent — light: white on mid-violet; dark: deep
    * plum on bright lavender. */
   --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));    /* L:8.43:1 / D:7.50:1 */
