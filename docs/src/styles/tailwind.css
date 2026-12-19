@@ -197,6 +197,13 @@
 		margin: 0;
 		padding: 0;
 	}
+	/* Preflight parity for TABLES. A separated table never paints a row's border, so
+	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
+	 * hand-written island table already said `border-collapse`; the reset now says it once. */
+	.lx-ui table {
+		border-collapse: collapse;
+		text-indent: 0;
+	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
 	 * bullet or numbered list in a Mastro reply — real prose, where the marker
 	 * carries the meaning. It had no styles of its own and rode the UA default, which
