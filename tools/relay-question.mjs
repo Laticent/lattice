@@ -32,6 +32,9 @@ const MAX_COMMANDS = 3;
 function labelOf(o) {
   if (Array.isArray(o.take)) {
     if (!o.take.length) return { error: 'take: name a branch or #N' };
+    // One target per entry: a comma, "&" or space inside one would read as two targets to the gate.
+    const joined = o.take.find((t) => /[,&\s]/.test(String(t)));
+    if (joined !== undefined) return { error: `take: one branch or #N per entry; "${joined}" holds a separator` };
     return { label: `take over ${o.take.join(' and ')}` };
   }
   if (VERBS.includes(o.verb)) {

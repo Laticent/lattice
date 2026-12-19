@@ -37,9 +37,11 @@ describe('merge-question labels: a title word never trips the gate', () => {
 	});
 
 	test('a label never says the opposite of its title: words end at the first hold word (checker, 2026-12-19)', () => {
-		for (const title of ['stop all merges', 'hold off until Monday then merge', 'don\u2019t ship yet', 'wait for #4341 first']) {
+		for (const title of ['stop all merges', 'hold off until Monday then merge', 'don\u2019t ship yet', 'wait for #4341 first', 'never block the preview on fonts', 'no longer ship the old player']) {
 			assert.equal(labelsOf([pr(4405, title, 'HIGH')])[0], 'merge #4405, HIGH', title);
 		}
+		// A negation ends the label rather than vanishing (checker, raise round 1).
+		assert.equal(labelsOf([pr(4400, 'fonts: do not lazy-load the hero font', 'HIGH')])[0], 'merge #4400 fonts, HIGH');
 		assert.equal(labelsOf([pr(4405, 'studio: keep the rail open, then close it', 'HIGH')])[0], 'merge #4405 studio keep rail, HIGH', 'a hold word later in the title is never reached');
 	});
 

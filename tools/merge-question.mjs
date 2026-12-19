@@ -61,8 +61,11 @@ const MAX_QUESTIONS = 4;
 const MAX_WORDS = 3;
 const MAX_WORD = 20;
 
-/** Words that say nothing in a label, or that would change how the gate reads it ("not", "no"). */
-const FILLER = /^(?:merge|merger|do|does|did|to|the|a|an|and|or|of|is|be|not|no|never|don't|dont)$/i;
+/**
+ * Words that say nothing in a label. A negation ("not", "no", "never", "don't") is not filler: it is in
+ * HOLD_WORDS, so it ends the label rather than vanishing ("do not lazy-load" must not read "lazy-load").
+ */
+const FILLER = /^(?:merge|merger|do|does|did|to|the|a|an|and|or|of|is|be)$/i;
 
 /** The words of a PR title a label may use, in order: filler, bare numbers and stray marks taken out. */
 function titleWords(title) {
