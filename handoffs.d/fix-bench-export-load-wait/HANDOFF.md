@@ -11,7 +11,7 @@ tags:
 line: bench-load-wait
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-19T00:16:44Z
+updated: 2026-12-19T00:45:01Z
 budget: 0 agent runs (Opus)
 goal: engine-perf done well inside 45 min, cause fixed
 waits_on: none
@@ -39,7 +39,8 @@ the bench's own export page waits 61.9 s under the old wait and 1.9–2.2 s unde
 (29ecc65b), and the requirements page is regenerated from it. Lente's 100-slide cold row is over budget on main too
 (followups.d/4351-p1). CI lint went red on a duplication clone; fixed by reusing lib/core/font-settle.js (2826174b).
 The independent review found no blocker; its two should-fixes (per-draw try, a guard for media the bench skips)
-are in 5e813bfa.
+are in 5e813bfa. Its media guard first searched the HTML string and threw on CI (dispatch 50417116565); it now
+reads the laid-out DOM. Verified: the nightly command runs clean locally, and a lazy-image arm throws.
 
 ## Open questions
 None.
