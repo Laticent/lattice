@@ -906,6 +906,9 @@ export function loadActiveDeck(): ActiveDeck | null {
 // truth for the rest of the page's life: a stored record left behind would be stale.
 let tabDeckInMemory: ActiveDeck | null = null;
 let tabDeckMemoryOnly = false;
+// Unit tests render the Studio many times in one module, each test a fresh tab: vitest.setup.ts resets this per-page state
+// after every test. `MODE` is a build-time constant, so the site's build drops this line.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck = () => shelfInternals.resetTabDeck();
 /** This tab's own deck + slide, or null before this tab has recorded one. */
 export function loadTabDeck(): ActiveDeck | null {
 	if (tabDeckMemoryOnly) return tabDeckInMemory;
@@ -1252,6 +1255,7 @@ export function clearAllDecks(): void {
 	remove(LIST_TITLES_LS); // deck titles: deck content, cleared with it
 	remove(ACTIVE_LS); // the boot pointer is deck CONTENT state — clear it with the rest
 	setTabDeck(null);
+	bootDeckId = ''; // no deck open here until the tab records one, as after a delete
 	forgetSavedSlide(); // the copy of the last slide shown is deck content too (saved-slide.ts)
 	// The live editor has no other way to learn its in-memory deck/source state
 	// just went stale — without this, the user could keep typing in the still-

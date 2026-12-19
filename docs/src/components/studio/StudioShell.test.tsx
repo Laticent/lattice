@@ -10,7 +10,7 @@ import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { DECKS, deckSource } from './decks';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
-import { SRC_PREFIX, shelfInternals } from './studio-store';
+import { SRC_PREFIX } from './studio-store';
 import { TOURS } from './tours';
 
 // The Studio's panels load on first open; load them up front so no test races a shell. Foundry too
@@ -136,8 +136,6 @@ afterEach(() => {
 	document.documentElement.removeAttribute('data-palette');
 	window.matchMedia = realMatchMedia;
 	localStorage.clear();
-	// Each test is a fresh tab: the store's per-page tab state (the deck this page booted on) must not carry over.
-	shelfInternals.resetTabDeck();
 });
 
 function setup() {
