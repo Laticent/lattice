@@ -12,7 +12,7 @@ tags:
 line: link-hardening
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:36:26Z
+updated: 2026-12-19T13:46:46Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: card-check fix,
@@ -33,6 +33,9 @@ Every hook is green on each commit. 5244a1d5 answers the first CI run (quality g
 87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Main (with #4359's test fix) is merged in; the baseline is blessed lower only. #4355 merged at 91c27e1c; main merged in at f0c4eb9b. CI all green there: lintCoreGz 0.6 KB under its ceiling, engineJsGz 0.7 KB. Eager growth declared (studio +765, playground +766).
 
 ## Open questions
+### Ceilings again (asked 2026-12-19 13:50Z via the desk)
+Main grew after #4355: main alone lint 191.1 KB of 192.0, engine 348.2 of 349.5. Main + #4352: lint 0.4 KB over, engine 0.1 KB over. Options sent: (A, rec.) a second raise PR, lint +768 B and engine +384 B; (B) trim #4352; (C) hold. Wait for the owner's word.
+
 ### PDF link color
 The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), because main's deck CSS colors no link. Lente A7's link tokens fix it. After they land, merge main in, re-render the PDF half and republish the sign-off page.
 
