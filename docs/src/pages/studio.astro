@@ -698,8 +698,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						}
 						if (did) {
 							var edited = localStorage.getItem('lattice-studio-src-' + did);
-							// A deck in the storage vault (vault slice 3): its text is in the boot cache (studio-store BOOT_SRC_LS) when it is the deck last used.
-							if (!edited) { try { var bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
+							// A deck in the storage vault (vault slice 3): its text is in this tab's boot slot (studio-store TAB_BOOT_SRC_SS) when it
+							// is this tab's deck and still listed (another tab may have deleted it), else in the shared one (BOOT_SRC_LS) when it is the deck last used.
+							if (!edited) { try { var bsc = null; try { bsc = JSON.parse(sessionStorage.getItem('lattice-studio-tab-boot-src') || 'null'); } catch (eS) {} var bix = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'), bin = false; if (bix && bix.length) for (var bi = 0; bi < bix.length; bi++) if (bix[bi] && bix[bi].id === did) bin = true; if (!bsc || bsc.id !== did || !bin) bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
 								// studio-store persists edited source via write() = JSON.stringify(source), so the raw value
