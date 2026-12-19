@@ -317,8 +317,9 @@
   note what was deferred (a pointer, `superseded by the PR — see #N`, is enough). The bar: **no closed card
   describes work that didn't happen** (the issue-side of #13); nothing automates it.
 - **Post-merge teardown**, once the merge is confirmed: `git fetch origin`; `git reset --hard origin/main`
-  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic) and any
-  worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
+  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic; a session
+  cannot delete one, so a branch left behind goes to the weekly prune issue, `automation.md` §Branch
+  prune) and any worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
   mergeable"). "`main` moved under an OPEN PR" needs nothing unless it conflicts; "my PR merged, `main`
   moved" is just a sync, never a rebase trigger.
 - After a squash-merge your **local `main` has diverged** from `origin/main` (it keeps the pre-squash
@@ -398,6 +399,6 @@ it passes, that exact tree becomes `main`.
   `engineering/decisions/2026-11-21-ci-load-plan.md`; it was 40% of PR job-minutes). **So before the merge
   ask, a PR that touches the `code` paths runs the slice locally**, with the venue conformance ratchet
   (`integration-venue`, the tier's fifth leg): `npm run evidence` lists both as "the PR render slice", and
-  `pre-merge-card.md` §The raise loop runs every `local` row. Skipped, a render break first shows as an
+  `pre-merge-card.md` §The raise loop runs every `local` row before the first grade. Skipped, a render break first shows as an
   ejection that re-tests every entry behind it. In the queue, `ci` fails a run whose `integration` was
   skipped, so the tier cannot drop out of the one place it runs.
