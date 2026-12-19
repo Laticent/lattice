@@ -22,6 +22,7 @@ export const DEFAULT_CHAT_MODE: ChatMode = 'review';
 // The tier of every chat tool, generated from its use-case manifest (lib/use-cases/*/*.use-case.json).
 export { TOOL_TIERS } from './chat-tool-tiers.generated';
 
+import { slideTitle } from '../../lib/deck-lint';
 import { TOOL_TIERS } from './chat-tool-tiers.generated';
 
 const MODE_TIERS: Readonly<Record<ChatMode, ReadonlySet<ToolTier>>> = {
@@ -87,11 +88,10 @@ export function visibleTitle(raw: unknown): string {
 	return /[\p{L}\p{N}]/u.test(t) ? t : '';
 }
 
-/** A slide's heading as a reader sees it: the first `#`–`###` line outside HTML comments and
- *  fenced code, which never render as headings. */
+/** A slide's heading as a reader sees it: Lente's title rule (`slideTitle`, lib/core/slide-title.mjs), with format
+ *  characters dropped so a model reads plain words. */
 export function outlineTitle(slide: string): string {
-	const shown = slide.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[^\n]*$|(?![\s\S]))/gm, '');
-	return (shown.match(/^#{1,3}[ \t]+(.+)$/m)?.[1] ?? '').replace(/\p{Cf}/gu, '').trim();
+	return slideTitle(slide).replace(/\p{Cf}/gu, '').trim();
 }
 
 // ── Auto: when an edit may apply without the author ─────────────────────────

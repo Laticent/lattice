@@ -241,3 +241,30 @@ describe('the unsaved draft', () => {
 		expect(localStorage.getItem('lattice-library-drafts')).toBeNull();
 	});
 });
+
+// EVERY VIEW IS LIVE (#4264): another tab saves this photo's details while the form is open here. The stored values reach
+// the open form (media-store's channel reloads the Library), so a field the person has not touched shows them, and a field
+// they are changing keeps their words.
+describe('another tab saves this photo while its form is open', () => {
+	it('an untouched field shows the saved value, and the form stays clean', () => {
+		const { rerender } = render(<Host m={rec('a')} />);
+		expect(field('Description').value).toBe('');
+		rerender(<Host m={rec('a', { caption: 'Saved in the other tab', credit: 'Ann' })} />);
+		expect(field('Description').value).toBe('Saved in the other tab');
+		expect(field('Credit').value).toBe('Ann');
+		expect((screen.getByText('Save') as HTMLButtonElement).disabled, 'nothing of the person’s to save').toBe(true);
+	});
+
+	it('a field the person is changing keeps their words, and Save sends only those', async () => {
+		const onSave = vi.fn(async (_change: object) => null);
+		const { rerender } = render(<Host m={rec('a')} onSave={onSave} />);
+		fireEvent.change(field('Description'), { target: { value: 'Mine' } });
+		rerender(<Host m={rec('a', { caption: 'Theirs', credit: 'Ann' })} onSave={onSave} />);
+		expect(field('Description').value).toBe('Mine');
+		expect(field('Credit').value).toBe('Ann');
+		await act(async () => {
+			fireEvent.click(screen.getByText('Save'));
+		});
+		expect(onSave.mock.calls[0][0]).toEqual({ caption: 'Mine' });
+	});
+});

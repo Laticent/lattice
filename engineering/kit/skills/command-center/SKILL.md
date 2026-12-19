@@ -27,7 +27,7 @@ Every message wakes the most expensive session in the fleet, so a worker sends t
 | `card ready #N <sha>` | The pre-merge card is posted on PR #N for that head |
 | `blocker · <what> · <link> · on base: y/n/? · tried: <what>` | Blocked by something you did not cause |
 | `ask #N` | A decision card is posted on #N |
-| `rotate ready #N` | Handoff written, baton released, ready to be replaced |
+| `rotated #N → <session>` | Handoff written, baton released, successor started by the session itself |
 | `done #N` | Merged or closed, done-check clean |
 
 No progress updates, no FYIs, no "merged!". **The record lives on the PR**; the line is a pointer.

@@ -405,6 +405,55 @@ export function queue(snap) {
   return { text: out.join('\n'), calls };
 }
 
+/**
+ * How a PR's 🚦 cards went, from their bodies in posting order (workflow/pre-merge-card.md §Proof plan
+ * first): the first card's level, the checker's first grade, the raise rounds the newest card names,
+ * how many cards were posted, and the misses. A miss is a later card that rose above an earlier one
+ * whose ceiling a session could have crossed (no `ceiling who`, or one that is neither the owner nor
+ * a device): the first card was not the last, and the gap was the session's to close.
+ */
+export function cardHistory(bodies = []) {
+  const cards = bodies.map((b) => ({
+    level: readCard(b)?.level || null,
+    first: LEVELS.find((l) => cardField(b, 'first grade').toUpperCase().startsWith(l)) || null,
+    rounds: /^(\d+)\s+rounds?\b/i.exec(cardField(b, 'raised'))?.[1],
+    who: cardField(b, 'ceiling who'),
+  }));
+  if (!cards.length) return null;
+  const rank = (l) => (l ? LEVELS.length - LEVELS.indexOf(l) : 0);
+  let misses = 0;
+  for (let i = 1; i < cards.length; i++) {
+    const prev = cards[i - 1];
+    if (rank(cards[i].level) > rank(prev.level) && !/^(owner|device:)/i.test(prev.who.trim())) misses++;
+  }
+  const last = cards[cards.length - 1];
+  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses };
+}
+
+/** One line over every PR with a card history: first-card levels, raise rounds and misses. */
+export function historyTally(histories, scope = 'open and merged in 2 days') {
+  const hs = histories.filter(Boolean);
+  if (!hs.length) return '';
+  const by = LEVELS.map((l) => `${hs.filter((h) => h.first === l).length} ${l}`).join(' · ');
+  const rounds = hs.reduce((a, h) => a + h.rounds, 0);
+  const misses = hs.reduce((a, h) => a + h.misses, 0);
+  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses} (target: MEDIUM rare, misses 0)`;
+}
+
+const historyText = (h) =>
+  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'}` : ''}` : '';
+
+/**
+ * The tally under an unasked /confidence (none when PRs are named): the open PRs' histories, and the merged PRs' when they were
+ * read (snap.mergedHistory is null when they could not be, so the line says it covers open PRs only).
+ */
+function confidenceTally(snap, open, want) {
+  if (want.length) return []; // a named PR gets its row, not the tally
+  const merged = snap.mergedHistory || [];
+  const tally = historyTally([...open.map((r) => r.pr.history), ...merged], snap.mergedHistory ? 'open and merged in 2 days' : 'open only');
+  return tally ? [tally] : [];
+}
+
 export function confidence(snap, args = []) {
   const want = prArgs(args);
   const open = cardsOf(snap).filter((r) => r.pr.state === 'open' && (!want.length || want.includes(r.n)));
@@ -424,12 +473,13 @@ export function confidence(snap, args = []) {
     else if (!card.current) raise = holder ? `re-grade at the new head: ${nameOf(holder)}` : 're-grade at the new head: no live session holds it';
     else if (/^\s*(nothing|none|n\/a)\b/i.test(card.raiseIt)) raise = `not possible: ${card.limitedBy || 'nothing left to raise'}`;
     else raise = holder ? `yes, by ${nameOf(holder)}: ${card.raiseIt}` : `yes (${card.raiseIt}), but no live session holds it`;
-    out.push(`#${n}  ${card.level || '?'}  limited by: ${card.limitedBy || '?'}  card: ${cur}  raise: ${raise}`);
+    out.push(`#${n}  ${card.level || '?'}  limited by: ${card.limitedBy || '?'}  card: ${cur}  raise: ${raise}${historyText(pr.history)}`);
   }
   for (const n of missing) out.push(`#${n}  not an open PR in the snapshot`);
   const rest = open.filter((r) => !rows.includes(r)).map((r) => `#${r.n}`);
   if (rest.length) out.push(`${rest.length} more open PR(s) have no readable card: ${rest.join(' ')}`);
   if (!out.length) out.push('No open PR.');
+  out.push(...confidenceTally(snap, open, want));
   return { text: out.join('\n'), calls: [] };
 }
 
@@ -455,7 +505,7 @@ export function merge(snap, args = []) {
 
 // ── /raise ─────────────────────────────────────────────────────────────────────────────────
 
-export const RAISE_MESSAGE = (n) => `raise #${n}: run the raise loop (engineering/workflow/pre-merge-card.md §The raise loop), then post the new card and send card ready.`;
+export const RAISE_MESSAGE = (n) => `raise #${n}: run the raise loop (engineering/workflow/pre-merge-card.md §The raise loop) and add the gap to the proof plan, then post the new card and send card ready.`;
 
 export function raise(snap, args = []) {
   const want = prArgs(args);
@@ -495,7 +545,7 @@ export function sessionsFor(snap, target) {
 }
 
 /** A desk, the command center and a pinned session are never archived or rotated. */
-function protectedReason(s) {
+export function protectedReason(s) {
   const t = tagsOf(s);
   if (t.commandCenter) return 'the command center';
   if ((s.tags || []).includes('ui:pinned')) return 'pinned';
@@ -551,7 +601,7 @@ export function breakEven(tokens) {
   return Math.ceil(ROTATION.restartUsd / ((extra * ROTATION.cacheReadPerMillion) / 1e6));
 }
 
-export const ROTATE_MESSAGE = 'rotate: write your continuation brief in the living comment, release your baton, then reply "rotate ready".';
+export const ROTATE_MESSAGE = 'rotate: run npm run self-check on your own get_session; on ROTATE, start your successor (relay.md §Session rotation) and reply "rotated #N → <session id>".';
 
 export function rotate(snap, args = []) {
   const { go, target } = targetArgs(args);
@@ -579,7 +629,7 @@ export function rotate(snap, args = []) {
   const n = out.filter((l) => l.endsWith('  rotate')).length;
   const b = snap.budget;
   out.push(`${n} rotation(s) = ${n} new session(s)${b ? `; today ${b.started} of ${b.cap} started, ${b.started + n} after` : '; today\'s budget not given'}.`);
-  if (!go && n) out.push('Say "go" to ask them; on each "rotate ready" the command center starts the fresh session.');
+  if (!go && n) out.push('Say "go" to ask them; each starts its own successor and replies "rotated".');
   return { text: out.join('\n'), calls };
 }
 
@@ -591,12 +641,22 @@ export function rotate(snap, args = []) {
  * a reading of the session's briefs, so it comes only from `snap.facts`; unread, it fails.
  * A fact given in `snap.facts` wins over a derived one.
  */
+/**
+ * Whether `child` is the successor a rotated worker handed a PR to: the parent carries `handed:N` and the
+ * child holds `pr:N` (relay.md §Session rotation, step 2). That one live child does not keep the parent
+ * (fleet.md §Desks, Auto-archive check 6).
+ */
+function isSuccessor(parent, child) {
+  const handed = (parent.tags || []).filter((t) => /^handed:\d+$/.test(t)).map((t) => Number(t.slice(7)));
+  return handed.some((n) => tagsOf(child).prs.includes(n));
+}
+
 export function deriveFacts(snap, s) {
   const prs = tagsOf(s).prs;
   const known = prs.every((n) => snap.prs?.[n]?.state);
   const derived = {
     prsDone: known ? prs.every((n) => ['merged', 'closed'].includes(snap.prs[n].state)) : undefined,
-    liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id).length,
+    liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id && !isSuccessor(s, c)).length,
     // A held baton is the baton's own verdict (tools/relay-core.js), never the living comment's text alone.
     batonsHeld: known && prs.every((n) => snap.prs[n].state !== 'open' || snap.prs[n].holder)
       ? prs.filter((n) => {

@@ -372,7 +372,7 @@ function readHeadApi(branch, { api = ghApi, refFormat = gitRefFormat } = {}) {
     cmp = api('GET', `repos/${REPO}/compare/main...${ref}?per_page=250`);
   } catch (e) {
     if (!/HTTP 404|Not Found/.test(e.message)) throw e;
-    // compare also answers 404 for a branch that shares no history with main (`dist-kits`), which
+    // compare also answers 404 for a branch that shares no history with main (an orphan branch), which
     // `readHead` reads as held. Absent only when the ref itself is absent; anything else is unread.
     try {
       api('GET', `repos/${REPO}/git/ref/heads/${ref}`);

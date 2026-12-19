@@ -7,9 +7,9 @@ name: SkillSpector nightly (agent skill security scan)
 #
 # WHAT IT SCANS, and why the published copy:
 #   - `.claude/skills/` on main: the skills our own agent sessions load.
-#   - the `dist-kits` branch's `agent/` folder: the agent kit as users DOWNLOAD it. That branch
-#     is an orphan that publish-kits.yml force-pushes outside PR review, so scanning the bytes
-#     users receive also catches anything that reached it without passing through `main`.
+#   - Laticent/kits' `ai/` folder: the agent kit as users DOWNLOAD it. publish-kits.yml pushes
+#     that repository outside PR review, so scanning the bytes users receive also catches
+#     anything that reached it without passing through `main`.
 # tools/scan-skills.sh does the work; its header is the long form.
 #
 # STATIC ONLY (--no-llm): nothing leaves the runner, no API key, $0. ~4 min.
@@ -53,8 +53,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: dist-kits
+          repository: Laticent/kits
           path: kits
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -79,7 +80,7 @@ jobs:
           # `found` is written, and the filing step then reads an empty output and files nothing.
           # Measured on the PR runner (exit 1 → step killed). The `||` keeps -e from firing.
           RC=0
-          tools/scan-skills.sh "$GITHUB_WORKSPACE/kits/agent" \
+          tools/scan-skills.sh "$GITHUB_WORKSPACE/kits/ai" \
             --md "$GITHUB_WORKSPACE/skillspector.md" \
             --sarif-dir "$GITHUB_WORKSPACE/sarif" | tee "$OUT" || RC=${PIPESTATUS[0]}
           # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the

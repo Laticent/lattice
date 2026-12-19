@@ -129,6 +129,10 @@ permissions:
 #     already downloaded, 2026-12-18), with headroom for the crate download and the apt install on a runner.
 #     Re-derive it from real PR runs.
 #
+#   desktop-build-native (added 2026-12-18): pull requests that touch desktop/ only, not in the sample above. Cap 15m
+#     is 5x the first real runs (PR #4320): Windows 3m00s (2m36s of it cargo), macOS 2m21s (1m55s cargo). The extra
+#     headroom is for a cold crate download or a slow runner. Re-derive it from more runs.
+#
 #   player-webkit (added 2026-09-29, PR #2494): not in the sample above. Cap 12m is
 #     ~3.4x an estimate of ~3.5 min, built from measured parts rather than a run:
 #     webkit-baselines-nightly's install steps on this runner (npm ci 22s, docs
@@ -249,6 +253,9 @@ jobs:
       # Did the pull request touch Lattice Studio Desktop (`desktop-build`)? `false` in the merge queue, where
       # the advisory job does not run.
       desktop: ${{ steps.filter.outputs.desktop == 'true' }}
+      # The same app on macOS and Windows (`desktop-build-native`): desktop/ only, so a ci.yml-only change spends
+      # no macOS slot. `false` in the merge queue too.
+      desktop_native: ${{ steps.filter.outputs.desktop_native == 'true' }}
     steps:
       # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
       # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
@@ -345,6 +352,10 @@ jobs:
               - 'desktop/**'
               - '.github/workflows/ci.yml'
               - '.github/actions/apt-cached/**'
+            # The macOS and Windows legs, `desktop-build-native`. desktop/ only: ci.yml changed 23 times in the 30 days
+            # to 2026-12-18 and desktop/ 3 times, and macOS has 5 runner slots for the whole repository.
+            desktop_native:
+              - 'desktop/**'
 
   # ── Lint — ALWAYS runs (incl. docs-only) ───────────────────────────────
   # Node-agnostic and browser-free: source lint + author-facing deck lint.
@@ -882,10 +893,13 @@ jobs:
   # changed in {galleries}") with the before │ after │ overlay montages embedded INLINE.
   # The comment also carries a `golden-diff-changed` marker naming every golden it
   # showed, which the nightly bless reads (golden-bless.yml, rule 4). Inline images need
-  # a URL GitHub will serve, so the PNGs are hosted on the orphan `ci-drift-images`
-  # branch (a pure image store, never merged) and the comment links raw URLs; the
-  # full set also uploads as the `golden-diff-changes` artifact. See
-  # tools/golden-diff.mjs and engineering/decisions/2026-10-06-goldens-bot-blessed.md.
+  # a URL GitHub will serve, so the PNGs are hosted in the public Laticent/ci-images
+  # repository (a pure image store, pruned and squashed weekly by ci-images-prune.yml) and
+  # the comment links raw URLs; the full set also uploads as the `golden-diff-changes`
+  # artifact. They lived on this repository's `ci-drift-images` branch until 2026-12, which
+  # made every clone carry them. See tools/golden-diff.mjs,
+  # engineering/decisions/2026-10-06-goldens-bot-blessed.md and
+  # engineering/workflow/automation.md §CI images.
   golden-diff:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
@@ -894,7 +908,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: write # push before/after PNGs to the orphan ci-drift-images branch
+      contents: read # the images go to Laticent/ci-images with the kit-repos App's token
       pull-requests: write
     # No PUPPETEER_SKIP_DOWNLOAD: --render-affected renders goldens, so `npm ci` fetches
     # Chromium, cached on the same key as the integration job's.
@@ -912,6 +926,32 @@ jobs:
           # something asks for it, which is exactly this job's access pattern.
           fetch-depth: 0
           filter: blob:none
+      - name: Check for the ci-images App
+        id: ci-images-app
+        # Same-repo PRs only: a fork PR (and a Dependabot PR) gets no secrets, so it falls back
+        # to the table + downloadable artifact, as before. This and the token step run BEFORE
+        # `npm ci` and the build, so the App's private key is never in a process while the PR's
+        # own code runs; later steps see only the one-hour token, scoped to ci-images.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
+          HAS_KEY: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Images not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/workflow/automation.md §CI images)."
+          fi
+      - name: Token for Laticent/ci-images
+        id: ci-images-token
+        if: steps.ci-images-app.outputs.ready == 'true'
+        continue-on-error: true # non-gating: without a token the comment falls back to table + artifact
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.KIT_REPOS_APP_ID }}
+          private-key: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ci-images
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -955,56 +995,55 @@ jobs:
           name: golden-diff-changes
           path: .scratch/golden-diff/changes.pdf
           if-no-files-found: ignore
-      - name: Publish before/after PNGs to the image branch
+      - name: Say why the images were not published
+        if: steps.ci-images-app.outputs.ready == 'true' && steps.ci-images-token.outcome == 'failure'
+        run: echo "::warning::No token for ci-images, so this PR's images are not inline. Is the kit-repos App installed on ci-images with contents write? (engineering/workflow/automation.md §CI images)"
+      - name: Publish before/after PNGs to Laticent/ci-images
         id: publish
-        continue-on-error: true # non-gating: a push race must not red-X the job — the comment then falls back to table + artifact
-        # Inline images in a PR comment must come from a URL GitHub will serve, so
-        # the bot hosts them on the orphan `ci-drift-images` branch (a pure image
-        # store, never merged) and the comment embeds raw.githubusercontent.com
-        # URLs. Same-repo PRs only — a fork PR's GITHUB_TOKEN is read-only and
-        # can't push; those fall back to the table + downloadable artifact.
-        # Also the rendered PDF of a deck or gallery new on this PR (goldens step 3: PRs
-        # no longer commit PDFs, so this link is how a reviewer opens the new deck).
         if: >-
-          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.ci-images-token.outputs.token != '' &&
           (hashFiles('.scratch/golden-diff/montages/*.png') != '' || hashFiles('.scratch/golden-diff/montages/*.pdf') != '')
+        continue-on-error: true # non-gating: a push race must not red-X the job — the comment then falls back to table + artifact
+        # Inline images in a PR comment must come from a URL GitHub will serve, so the bot
+        # hosts them in the public ci-images repository (a pure image store) and the comment
+        # embeds raw.githubusercontent.com URLs. Also the rendered PDF of a deck or gallery new
+        # on this PR (goldens step 3: PRs no longer commit PDFs, so this link is how a reviewer
+        # opens the new deck).
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.ci-images-token.outputs.token }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
+          IMAGES_REPO: ${{ github.repository_owner }}/ci-images
         run: |
           set -euo pipefail
-          BRANCH=ci-drift-images
           DEST="pr-${PR}/${SHA}"
-          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          work="$(mktemp -d)"
-          if git clone --quiet --depth 1 --branch "$BRANCH" --single-branch "$REMOTE" "$work" 2>/dev/null; then
-            cd "$work"
-          else
-            cd "$work"; git init -q; git remote add origin "$REMOTE"; git checkout -q --orphan "$BRANCH"
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          rm -rf "pr-${PR}" # keep only this PR's latest commit → bound branch growth
-          mkdir -p "$DEST"
-          for f in "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.png "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.pdf; do
-            if [ -e "$f" ]; then cp "$f" "$DEST"/; fi
-          done
-          git add -A
-          git commit -q -m "ci(golden-diff): #${PR} @ ${SHA:0:7} before/after montages" \
-            || echo "no image delta (tree already matches branch tip)"
-          # Same-branch races across concurrent PRs touch different pr-*/ subtrees,
-          # so a rejected push just needs a merge of the other PR's commit + retry.
-          # `published` is set ONLY after the push actually lands — so the comment
-          # never embeds a raw URL that 404s (it falls back to table + artifact).
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${IMAGES_REPO}.git"
+          # Each try starts from a fresh clone, never a merge: the weekly prune squashes main
+          # into one new root commit, and merging the old history back in would undo it.
           for i in 1 2 3; do
-            if git push -q origin "$BRANCH"; then
-              echo "published=true" >> "$GITHUB_OUTPUT"
-              echo "pushed $DEST ($(ls "$DEST" | wc -l) imgs)"
+            work="$(mktemp -d)"
+            git clone -q --depth 1 "$REMOTE" "$work"
+            cd "$work"
+            # An empty repository (the first publish) has no main yet.
+            git checkout -q -B main
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            rm -rf "pr-${PR}" # keep only this PR's latest head: bounded growth
+            mkdir -p "$DEST"
+            for f in "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.png "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.pdf; do
+              if [ -e "$f" ]; then cp "$f" "$DEST"/; fi
+            done
+            git add -A
+            git commit -q -m "ci(golden-diff): ${GITHUB_REPOSITORY}#${PR} @ ${SHA:0:7} before/after montages" \
+              || echo "no image delta (tree already matches main)"
+            # `base` is set ONLY after the push lands, so the comment never embeds a raw URL
+            # that 404s (it falls back to table + artifact).
+            if git push -q origin main; then
+              echo "base=https://raw.githubusercontent.com/${IMAGES_REPO}/main/${DEST}" >> "$GITHUB_OUTPUT"
+              echo "pushed $DEST ($(ls "$DEST" | wc -l) files) to ${IMAGES_REPO}"
               exit 0
             fi
-            git fetch -q origin "$BRANCH" && git merge -q --no-edit --allow-unrelated-histories origin/"$BRANCH" || true
+            cd "$GITHUB_WORKSPACE"
             sleep $((i * 2))
           done
           echo "push failed after retries — comment falls back to table + artifact"
@@ -1013,7 +1052,7 @@ jobs:
         continue-on-error: true # a read-only token (fork PR) must not fail the run
         uses: actions/github-script@v7
         env:
-          PUBLISHED: ${{ steps.publish.outputs.published }}
+          IMAGE_BASE: ${{ steps.publish.outputs.base }}
         with:
           script: |
             const fs = require('fs');
@@ -1033,9 +1072,8 @@ jobs:
             // Embed the montages inline — only when the publish step actually pushed
             // them (same-repo PR); otherwise the table + artifact stand alone.
             const imgs = report.inlineMontages || [];
-            if (process.env.PUBLISHED === 'true' && imgs.length) {
-              const sha = context.payload.pull_request.head.sha;
-              const baseUrl = `https://raw.githubusercontent.com/${context.payload.repository.full_name}/ci-drift-images/pr-${context.issue.number}/${sha}`;
+            const baseUrl = process.env.IMAGE_BASE;
+            if (baseUrl && imgs.length) {
               const blocks = imgs.map((m) =>
                 `**\`${m.name}\` · ${m.mood} · slide ${m.page}** — before │ after │ overlay\n\n` +
                 `![${m.name} ${m.mood} slide ${m.page}](${baseUrl}/${m.file})`
@@ -1050,11 +1088,9 @@ jobs:
             // Link the rendered PDF of every golden new on this PR. The nightly bless commits
             // it to main after the merge; until then this is the PDF a reviewer opens.
             const pdfs = report.addedPdfs || [];
-            if (process.env.PUBLISHED === 'true' && pdfs.length) {
-              const sha = context.payload.pull_request.head.sha;
-              const raw = `https://raw.githubusercontent.com/${context.payload.repository.full_name}/ci-drift-images/pr-${context.issue.number}/${sha}`;
+            if (baseUrl && pdfs.length) {
               body += '\n**📄 New on this PR, rendered by CI** (the nightly bless commits them after the merge):\n\n' +
-                pdfs.map((p) => `- [\`${p.name}\`${p.kind === 'gallery' ? ` · ${p.mood}` : ''}](${raw}/${p.file})`).join('\n') + '\n';
+                pdfs.map((p) => `- [\`${p.name}\`${p.kind === 'gallery' ? ` · ${p.mood}` : ''}](${baseUrl}/${p.file})`).join('\n') + '\n';
             } else if (pdfs.length) {
               // Nothing was published, so no one could open these PDFs: take them out of the
               // `golden-diff-changed` marker, or the bless's rule 4 would count them as shown.
@@ -1575,7 +1611,7 @@ jobs:
   # crates) took 1m35s to 2m40s, and its target/ is 4.2 GB. A PR-scoped cache helps only that PR's re-runs, and
   # every entry counts against the repo's 10 GB cache limit, which is already full (engineering/gotchas/ci.md,
   # "A cache saved on a PR run").
-  # macOS and Windows builds are not covered here.
+  # macOS and Windows are built by `desktop-build-native`, below.
   desktop-build:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
@@ -1594,6 +1630,38 @@ jobs:
         run: rustc --version && cargo --version
       # --locked: build exactly the committed Cargo.lock, and fail if Cargo.toml no longer matches it.
       # `cargo test` compiles the app crate and runs its 9 Rust tests (about 5 s more than a build).
+      - name: cargo test
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
+  # ── Desktop build — the same app on macOS and Windows (ADVISORY) ───────
+  # The Linux job never compiles the app's cfg(windows) and cfg(target_os = "macos") code, nor the updater's zip
+  # path, which only those two builds use. These legs do (owner, 2026-12-18, command center event 38b5ea5a:
+  # "raise 4299"). Same shape as `desktop-build`: `cargo test --locked`, absent from the `ci` gate's needs, skipped
+  # in the merge queue, no cargo cache. Each image ships Rust and its platform toolchain (Xcode, MSVC), so there is
+  # no install step. They run only when desktop/ changes (the `desktop_native` filter), so a change to this job
+  # runs it on the next desktop/ pull request, not on its own. A macOS leg with no steps, read `cancelled`, is
+  # GitHub out of macOS runners, not a failure: re-run it once (engineering/gotchas/ci.md, "A macOS platform-suite
+  # check is red").
+  desktop-build-native:
+    needs: changes
+    if: needs.changes.outputs.desktop_native == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            label: macOS
+          - os: windows-2025
+            label: Windows
+    runs-on: ${{ matrix.os }}
+    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis.
+    timeout-minutes: 15
+    name: desktop build (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustc --version && cargo --version
       - name: cargo test
         working-directory: desktop/src-tauri
         run: cargo test --locked
@@ -1621,8 +1689,8 @@ jobs:
   # passes when lint succeeds and the test tiers either passed or were
   # skipped (docs-only) — so conditional jobs never leave a PR stuck on a
   # "pending" required check.
-  # NOTE: `golden-diff`, `studio-smoke`, `studio-smoke-phone` and `desktop-build` are intentionally ABSENT from needs/the
-  # failure loop — all four are advisory (see their job comments). They still run and
+  # NOTE: `golden-diff`, `studio-smoke`, `studio-smoke-phone`, `desktop-build` and `desktop-build-native` are intentionally
+  # ABSENT from needs/the failure loop — all five are advisory (see their job comments). They still run and
   # report; they just don't gate. Visual correctness gates via the semantic-invariant
   # suite in `integration`; `studio-smoke` promotes into `needs` only after a nightly
   # green streak (#800). Adding a job here makes it merge-BLOCKING — do it deliberately.

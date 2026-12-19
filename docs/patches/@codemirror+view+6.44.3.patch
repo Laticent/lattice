@@ -1,0 +1,56 @@
+diff --git a/node_modules/@codemirror/view/dist/index.cjs b/node_modules/@codemirror/view/dist/index.cjs
+index 4727146..714c335 100644
+--- a/node_modules/@codemirror/view/dist/index.cjs
++++ b/node_modules/@codemirror/view/dist/index.cjs
+@@ -4108,6 +4108,11 @@ class InlineCoordsScan {
+     }
+ }
+ 
++// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
++function latticeDOMWaiting(observer) {
++    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
++}
+ const LineBreakPlaceholder = "\uffff";
+ class DOMReader {
+     constructor(points, view) {
+@@ -8578,7 +8583,10 @@ class EditorView {
+         if (this.updateState == 2 /* UpdateState.Updating */)
+             throw new Error("Reading the editor layout isn't allowed during an update");
+         if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
+-            this.measure(false);
++            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
++            // that frame erased the typing (setCodeEditorContent on webkit-phone).
++            this.measure(latticeDOMWaiting(this.observer));
+     }
+     /**
+     Schedule a layout measurement, optionally providing callbacks to
+diff --git a/node_modules/@codemirror/view/dist/index.js b/node_modules/@codemirror/view/dist/index.js
+index 71fdc32..dda80eb 100644
+--- a/node_modules/@codemirror/view/dist/index.js
++++ b/node_modules/@codemirror/view/dist/index.js
+@@ -4104,6 +4104,11 @@ class InlineCoordsScan {
+     }
+ }
+ 
++// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
++function latticeDOMWaiting(observer) {
++    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
++}
+ const LineBreakPlaceholder = "\uffff";
+ class DOMReader {
+     constructor(points, view) {
+@@ -8573,7 +8578,10 @@ class EditorView {
+         if (this.updateState == 2 /* UpdateState.Updating */)
+             throw new Error("Reading the editor layout isn't allowed during an update");
+         if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
+-            this.measure(false);
++            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
++            // that frame erased the typing (setCodeEditorContent on webkit-phone).
++            this.measure(latticeDOMWaiting(this.observer));
+     }
+     /**
+     Schedule a layout measurement, optionally providing callbacks to

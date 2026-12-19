@@ -1032,6 +1032,7 @@ async function runPresentMemoryProbe(id) {
 			for (let i = 0; i < pieces; i++) failIf(await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`), 'sending the deck');
 			const imported = failIf(await call(`latticePresentImport(${JSON.stringify(title)}, ${armDeck.slides})`), 'importing the deck');
 			out.importMs = imported.importMs;
+			out.previousPersisted = imported.previousPersisted;
 			out.ua = imported.ua;
 			out.width = imported.width;
 			// A fresh page: the deck comes back from the browser's store, and nothing the import held is still in memory.
@@ -1072,6 +1073,7 @@ async function runPresentMemoryProbe(id) {
 			}
 		}
 		if (out.stall) console.log(`${LABEL}: present arm ${name} stalled: ${JSON.stringify(out.stall)}`);
+		console.log(`${LABEL}: present arm ${name}: the previous arm's page persisted: ${out.previousPersisted ?? 'unknown'}`);
 		console.log(`${LABEL}: present arm ${name}: ${out.error ? `ERROR ${out.error}` : `slide laid out ${out.box} wide, opened in ${out.openMs} ms, steps ${out.stepsMs.join('/')} ms, ${out.grewMB} MB above ${out.baseMB} MB (Present alone ${out.openGrewMB} MB), photos ${out.schemes}, ${out.alive ? 'no reload' : 'THE PAGE RELOADED'}`}`);
 		return out;
 	};
@@ -1293,18 +1295,10 @@ async function runPresentLandscapeProbe(id) {
 		if (r?.error) throw new Error(`${what}: ${r.error}`);
 		return r;
 	};
-	const shot = (name) => {
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
-		}
-	};
+	const { shot } = probeDriver(id, source);
 	const out = { wantHeading: `${PRESENT_TITLE_LANDSCAPE}.` };
 	try {
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await openSeededStudio(id);
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });

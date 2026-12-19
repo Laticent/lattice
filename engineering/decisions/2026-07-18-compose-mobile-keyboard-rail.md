@@ -135,6 +135,9 @@ resync race, emit round-trip). Seven findings; disposition:
   again, even for a NON-conflicting edit (the "favor the typing author" design nulls the parked snapshot
   instead of merging). A real fix needs a 3-way source merge — its own change, out of scope here
   (HARD RULE #18: off-path → log). **Follow-up: reconcile parked external edits by dimension.**
+  **Resolved 2026-12-18 (#4264):** nothing parks while Compose has focus; an outside change lands at once,
+  caret kept. The two holds left (an IME composition, a note being written) MERGE the author's edit onto
+  the held change (`applyOnto`) instead of dropping it.
 - **Finding 5 — MINOR, LOGGED.** Typing over a cross-slide selection is correctly prevented by the guard
   but is a silent dead keystroke. **Follow-up: a visual cue.**
 - **Finding 6 — MINOR, LOGGED.** On a multi-block range selection the detector reads the first block while

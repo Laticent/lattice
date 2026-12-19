@@ -90,13 +90,10 @@ export function wireDriveSync(): void {
 	a.subscribe(follow);
 	follow();
 	addEventListener('focus', () => engine?.onFocus());
-	// Hidden: the engine sends every pending edit at once (S6c, send on leave), and polls on only while another tab of this
-	// browser is visible. Closing: the same, as far as the page lives (`pagehide`).
-	document.addEventListener('visibilitychange', () => {
-		if (document.visibilityState === 'hidden') void engine?.flush();
-		else void engine?.onVisibility();
-	});
-	addEventListener('pagehide', () => void engine?.flush());
+	// Hidden or closing: the engine starts nothing, since iOS freezes or tears a hidden page down mid-write and the next
+	// Studio page then hung on that write (#4314; the owner's "A′+4", command center event 260d038e-c9df-4e9d-9609-
+	// 81b2288d53e9, 2026-12-18, which changes #4203's "sent on leave"). Shown again: every pending edit goes up at once.
+	document.addEventListener('visibilitychange', () => void engine?.onVisibility());
 	wirePresence();
 	// Another tab's sync moved the recovery point: this tab's chip shows it too.
 	addEventListener('storage', (e) => {

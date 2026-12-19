@@ -81,6 +81,19 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	return { stage, dialog, total, launcher };
 }
 
+/**
+ * Focus the Stage window and press its `f`, then wait for full screen. Focus first, as the presenter's own click into
+ * it would: Chromium 159 (Playwright 1.65.1) refuses requestFullscreen with "not granted" from a window that does not
+ * have focus, and in headless a click into a popup does not move the window focus there; Chromium 141 did not ask.
+ * Measured: `not granted` without this, filled with it. Chromium only: there the Stage has no pill to take the click.
+ */
+async function fillByKey(stage: import('@playwright/test').Page) {
+	await stage.bringToFront();
+	await stage.locator('body').click({ position: { x: 5, y: 5 } });
+	await stage.keyboard.press('f');
+	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: '`f` did not fill the screen' }).toBe(true);
+}
+
 /** Which slide the Stage is actually SHOWING — the one section left visible by the fit. */
 const shownSlide = (stage: import('@playwright/test').Page) =>
 	stage.evaluate(() => {
@@ -200,15 +213,7 @@ test('the Stage is the slide alone at rest: the rail comes for a beat, and so do
 test('the Stage slide meets the window edges, and `f` fills the screen', async ({ page, context }) => {
 	const { stage } = await openStage(page, context);
 
-	// Focus the Stage window first, as the presenter's own click into it would. Chromium 159 (Playwright 1.65.1) refuses
-	// requestFullscreen with "not granted" from a window that does not have focus, and in headless a click into a popup
-	// does not move the window focus there; Chromium 141 did not ask. Measured: `not granted` without this, filled with it.
-	await stage.bringToFront();
-	await stage.locator('body').click({ position: { x: 5, y: 5 } });
-	await stage.keyboard.press('f');
-	await expect
-		.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: '`f` did not fill the screen' })
-		.toBe(true);
+	await fillByKey(stage);
 	await stage.keyboard.press('f');
 	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement)).toBe(false);
 
@@ -237,10 +242,7 @@ test('the console\'s Fill Stage button follows the Stage, and takes it back to a
 	await expect(fill).toHaveAttribute('aria-pressed', 'false');
 	// Full screen started ON THE STAGE (its `f`, as in the cell above) still reaches the console: the state comes
 	// from the Stage's `fullscreenchange` beat, not from the console's own click.
-	await stage.bringToFront();
-	await stage.locator('body').click({ position: { x: 5, y: 5 } });
-	await stage.keyboard.press('f');
-	await expect.poll(() => stage.evaluate(() => !!document.fullscreenElement), { message: '`f` did not fill the screen' }).toBe(true);
+	await fillByKey(stage);
 	await expect(fill).toHaveAttribute('aria-pressed', 'true');
 	// Leaving full screen needs no gesture in the Stage window, so the console's press always works.
 	await page.bringToFront();

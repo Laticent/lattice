@@ -303,7 +303,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	onOpenDeleted?: () => void;
 	onChanged: () => void;
 	/** Replace the open deck's markdown (the shell owns it live). Used when a photo's decks are rewritten to its new name. */
-	onReplaceSource: (source: string) => void;
+	/** Rewrite the open deck from its text at that moment: `edit` gets the shell's latest source. */
+	onReplaceSource: (edit: (latest: string) => string) => void;
 }) {
 	// A phone docks the search field at the bottom; the docked column and the tablet
 	// sheet keep it in the header. Same predicate `PanelSheet` uses to pick its edge.
@@ -372,6 +373,9 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	// `reload` is a stable callback, so it reads the open deck through a ref rather than closing over a stale id.
 	const activeDeckIdRef = React.useRef(activeDeckId);
 	activeDeckIdRef.current = activeDeckId;
+	// The open deck's text as of the latest render, for work that outlives the render that started it (`adoptNewName`).
+	const activeDeckSourceRef = React.useRef(activeDeckSource);
+	activeDeckSourceRef.current = activeDeckSource;
 	// How many decks name each photo is read from the decks' sources, so the count cannot drift from what a
 	// deck says. The OPEN deck is excluded here: its source is live (`activeDeckSource`, below).
 	const readOtherSources = React.useCallback(() => {
@@ -802,34 +806,24 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	 *  editor); every other deck is rewritten in storage. Code samples that mention the name are left as written. */
 	async function adoptNewName(a: MediaRecord, alias: string): Promise<string | null> {
 		try {
-			const { renameAssetRefsOutsideCode } = await import('./asset-refs');
+			const { renameInDecks } = await import('./asset-refs');
 			const stamp = Date.now();
 			const label = `Before using asset:${a.name}`;
-			let changed = 0;
-			let outOfRoom = false;
-			for (const dk of loadDeckList()) {
-				const isActive = dk.id === activeDeckIdRef.current;
-				const src = isActive ? (activeDeckSource ?? loadSource(dk.id)) : loadSource(dk.id);
-				if (src == null) continue;
-				const next = renameAssetRefsOutsideCode(src, alias, a.name);
-				if (next === src) continue;
-				// The way back is saved FIRST, and the rewrite waits until it is durable: a deck must not be rewritten on a
-				// promise of an undo that was never written (a full quota fails the write after the call returns).
-				if (!(await saveCheckpointDurably(dk.id, src, label, stamp))) {
-					outOfRoom = true;
-					break;
-				}
-				if (isActive) {
-					onReplaceSource(next);
-				} else {
-					saveSource(dk.id, next);
-					if (loadSource(dk.id) !== next) {
-						outOfRoom = true;
-						break;
-					}
-				}
-				changed++;
-			}
+			const { changed, outOfRoom } = await renameInDecks(
+				{
+					decks: loadDeckList().map((dk) => dk.id),
+					isOpen: (id) => id === activeDeckIdRef.current,
+					openText: () => activeDeckSourceRef.current,
+					load: loadSource,
+					save: (id, text) => saveSource(id, text) && loadSource(id) === text,
+					// The way back is saved FIRST, and the rewrite waits until it is durable: a deck must not be rewritten on a
+					// promise of an undo that was never written (a full quota fails the write after the call returns).
+					checkpoint: (id, text) => saveCheckpointDurably(id, text, label, stamp),
+					replaceOpen: onReplaceSource,
+				},
+				alias,
+				a.name,
+			);
 			readOtherSources();
 			onChanged();
 			if (outOfRoom) {

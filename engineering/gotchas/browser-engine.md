@@ -467,6 +467,20 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
 
+## WebKit scrolls a ProseMirror pane to the page's old selection on `view.focus()`
+
+- **Symptom:** on WebKit only, picking slide 41 of 60 on the Studio's rail left Compose on slides 59 and 60; the
+  preview and the rail said 41. The reveal had framed slide 41, then the pane jumped to the end of the deck.
+- **Cause:** ProseMirror's `view.focus()` focuses the editor first and writes its own selection to the page after.
+  WebKit, on that focus, scrolls the scroller to the selection the page still holds (here the deck's end), even with
+  `preventScroll: true`. Chromium and Gecko leave the scroll alone. Measured with a `scrollTop` setter trace on
+  webkit-tablet, 2026-12-18: the reveal set 15113, the focus moved it to 22102.
+- **Fix:** `focusInPlace` in `ComposeView.tsx` puts the pane's `scrollTop` back after the focus, on every path that
+  frames a slide and then focuses (the reveal, the mount). Guard: `docs/e2e/compose-width-anchor.spec.ts` on
+  `webkit-tablet` picks slide 41 first.
+- **Removable when:** WebKit honors `preventScroll` on a contenteditable whose page selection is elsewhere, or
+  ProseMirror writes the selection before it focuses.
+
 ## A Studio reload right after a first visit never fires `load` in Safari (the service worker's cache backlog)
 
 - **Symptom:** in a fresh Safari profile, a `/studio/` reload made soon after the first visit (the iOS present probes
@@ -490,6 +504,30 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
 
+## A Studio page opened after another hid never finishes opening its vault on iOS (an unfinished IndexedDB write)
+
+- **Symptom:** on iPhone only, the next Studio page stalls in the vault open. The iOS present-memory probe's 4K
+  re-import, for example, sits on the previous deck for 150 s with no toast. The page's marks stop after
+  `vault:opfs-dir`, with no `vault:meta`, and no Web Lock is waiting.
+- **Cause:** IndexedDB runs a readonly transaction only after every earlier readwrite on the same store has finished,
+  from any connection in the origin. The page before had started a readwrite on the vault index's `meta` store as it
+  hid: a deck promotion takes `nextSeq`, and `deviceId`'s `metaOnce` writes on a first save. iOS froze that page (often
+  into the back-forward cache, `persisted: true`) or tore it down before the write finished. The next page's
+  `getMeta('blobBacking')` then waited behind it for good.
+- **Mitigation:** a hidden page starts no `meta` write of its own (#4314):
+  - `metaOnce` reads first and writes only when the value is missing (`docs/src/lib/vault/idb-index.ts`);
+  - `DeckVault` promotes nothing while its page is hidden (`hidden`), and the page's return promotes;
+  - Drive sends on return, not on hide (`docs/src/lib/drive-sync/engine.ts` `onVisibility`).
+
+  Never start an IndexedDB readwrite from `visibilitychange` (hidden) or `pagehide`. Do it on the way back, or before.
+- **Triggered by:** any write a page starts as it hides; a reload or a second tab opened soon after.
+- **Diagnosing it:** to reproduce off the device, use Linux WebKit with a persistent profile. Have a second page hold a
+  readwrite on `meta`: chain `onsuccess` back into another request synchronously, not with `setTimeout`, or the
+  transaction commits. Use `webkit.launchPersistentContext`, because Playwright's default ephemeral WebKit refuses
+  OPFS, so the vault falls back to IndexedDB and the timing differs.
+- **Removable when:** never: a frozen page can always hold an unfinished transaction.
+- **Commits:** 16e6dd3 (`metaOnce`), 38326ce (hidden pages and Drive), on #4314's branch.
+
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
@@ -510,3 +548,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
+
+## Playwright cannot scroll a pane by finger on mobile WebKit, and one CDP scroll gesture can do nothing
+
+- **Symptom:** an e2e spec that scrolls an editor "as a reader" fails before it asserts anything. On
+  `webkit-phone`, `page.mouse.wheel` throws "Mouse wheel is not supported in mobile WebKit". On a fresh
+  `tablet-touch` page, `Input.synthesizeScrollGesture` with `gestureSourceType: 'touch'` leaves `scrollTop` at 0,
+  while the same gesture as a mouse scrolls.
+- **Cause:** Playwright's mobile WebKit has neither a wheel nor DevTools input, so no API makes a real finger
+  scroll there. The synthesized touch gesture's first run on a new page did not reach the scroller (measured
+  2026-12-18; a second run on the same page did scroll). The cause was not found.
+- **Fix:** on Chromium with a touchscreen, drag with raw `Input.dispatchTouchEvent` points, and rest the finger
+  with a few repeated `touchMove`s at the end so the drag ends without a fling. On mobile WebKit, dispatch
+  `touchstart` and `touchmove` on the scroller and move `scrollTop` by script, and label it emulation: a real
+  iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
+- **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
+  on a fresh page.

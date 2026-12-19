@@ -1,6 +1,6 @@
 // Validators + the base-flip rewriter — the anti-drift surface. Pure lookups the review UI renders as
-// badges (typo'd tokens, orphan tags, contradictions, an unavailable default, a rung that does not
-// contain the rung below it), plus rebaseLensTags,
+// badges (typo'd tokens, orphan tags, an unavailable default, a rung that does not contain the rung
+// below it), plus rebaseLensTags,
 // which re-expresses a lens's membership when its base flips so a bare toggle can't turn written tokens
 // into dead config (design doc §9.1).
 
@@ -24,9 +24,11 @@ export function unknownLensTokens(src: string, reg: LensRegistry): string[] {
 	return [...seen];
 }
 
-/** Deck-wide lens health for the review panel: an unavailable default, per-slide `+x`/`-x`
- *  contradictions, orphan tags, and the ladder invariant (`validateLadder`, below — the one `error`
- *  among otherwise warnings). Pure; never throws. */
+/** Deck-wide lens health for the review panel: an unavailable default, orphan tags, and the ladder
+ *  invariant (`validateLadder`, below — the one `error` among otherwise warnings). Pure; never throws.
+ *  A slide tagged one lens both ways (`brief -brief`) is not reported here: `memberOf` hides it, and
+ *  Lattice's linter warns (`tag-contradiction`, lib/authoring/lint-core.js), so the rule has one home
+ *  (HARD RULE #7). */
 export function validateRegistry(slides: string[], reg: LensRegistry): Diagnostic[] {
 	const out: Diagnostic[] = [];
 	const src = Array.isArray(slides) ? slides : [];
@@ -46,11 +48,6 @@ export function validateRegistry(slides: string[], reg: LensRegistry): Diagnosti
 	const known = new Set(reg.lenses.map((l) => l.id));
 	src.forEach((slide, index) => {
 		const t = parseSlideTags(slide);
-		for (const id of t.include) {
-			if (t.exclude.has(id)) {
-				out.push({ level: 'warning', code: 'tag-contradiction', slide: index, lensId: id, message: `slide ${index + 1}: both +${id} and -${id} — the slide is left out of "${id}"` });
-			}
-		}
 		for (const id of [...t.include, ...t.exclude]) {
 			if (!known.has(id)) out.push({ level: 'warning', code: 'orphan-tag', slide: index, lensId: id, message: `slide ${index + 1}: lens token "${id}" names no registered lens` });
 		}

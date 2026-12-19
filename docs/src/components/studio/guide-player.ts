@@ -1,7 +1,7 @@
 import { DELIVERY_STYLES } from '@/lib/resolve-delivery';
 import { createStage, type Stage } from '@/lib/vetrina/index.js';
 import { createGuideConductor, type GuideDelivery, guideStageTheme } from './guide-conductor';
-import { cueDisplayText, guideAimInRoot, guideCueInRoot, POINTER_BOX, type SceneRef, type SceneStyle, sceneCue } from './present-guide';
+import { cueDisplayText, guideAimInRoot, guideCueInRoot, type SceneRef, type SceneStyle, sceneCue } from './present-guide';
 
 // THE GUIDE, FOR THE EXPORTED PLAYER — the entry `tools/build-guide-player.js` bundles into
 // `lib/export/guide-player-bundle.generated.mjs`, which `player-core.mjs` inlines into a narrated
@@ -51,7 +51,6 @@ function create(delivery: Preset, shown: () => Element | null): PlayerGuide {
 			const sec = shown();
 			return sec ? guideCueInRoot(sec, sec, t, p) : null;
 		},
-		clearance: POINTER_BOX / 2 + 5,
 		// A BOUND SENTENCE plays its scene, as in Present: the shown section is its root, and it is the
 		// document here, so no frame to cross.
 		section: () => shown(),
