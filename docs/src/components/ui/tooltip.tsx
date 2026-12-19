@@ -66,7 +66,7 @@ function TooltipContent({
           "data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
           // Radix sets `delayed-open` after the hover delay and `instant-open` when the pointer moves on from another open tip,
           // never `open`. The first tip enters (150 ms); the next one in a run appears at once (motion.md rule 4).
-          "lx-fade-only ease-out data-[state=delayed-open]:duration-(--dur-tip) data-[state=closed]:duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
+          "lx-tip-motion data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
           className
         )}
         {...props}

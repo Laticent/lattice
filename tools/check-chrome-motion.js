@@ -57,7 +57,7 @@ function motionHits(rel, raw) {
     if (r.tokensExempt && isTokenFile(rel)) continue;
     for (const m of src.matchAll(r.re)) hits.push({ id: r.id, line: lineOf(m.index), why: r.why });
   }
-  if (/\banimate-(?:in|out)\b/.test(src) && !/\bmotion-(?:reduce|safe):|prefers-reduced-motion|\blx-fade-only\b/.test(src)) {
+  if (/\banimate-(?:in|out)\b/.test(src) && !/\bmotion-(?:reduce|safe):|prefers-reduced-motion|\blx-(?:menu|dialog|tip)-motion\b/.test(src)) {
     hits.push({ id: 'no-reduced-motion', line: lineOf(src.search(/\banimate-(?:in|out)\b/)), why: 'enter/exit motion with no reduced-motion variant: keep the fade, drop the slide and zoom' });
   }
   return hits;

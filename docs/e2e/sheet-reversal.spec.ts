@@ -27,13 +27,14 @@ test.describe('a sheet reverses mid-slide', () => {
 		const trace = await sheet.evaluate(async (real) => {
 			const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 			const copy = real.cloneNode(true) as HTMLElement;
-			// The copy is already on screen: no entry slide, so the trace starts from open.
-			copy.className = copy.className.replace(/\S*starting:\S*/g, '');
 			copy.removeAttribute('id');
+			real.parentElement?.appendChild(copy);
+			// A new node takes its @starting-style entry first: let it finish, so the trace starts from open.
+			await frame();
+			await Promise.all(copy.getAnimations().map((x) => x.finished.catch(() => undefined)));
 			// Slowed down, so every engine samples it mid-flight (WebKit's headless frames are sparse, and the drawer curve is
 			// 95% out within a few frames at its real 300 ms). The claim is the mechanism, a transition that turns around.
 			copy.style.transitionDuration = '3s';
-			real.parentElement?.appendChild(copy);
 			const at = () => {
 				const t = getComputedStyle(copy).translate;
 				if (t === 'none') return 0;

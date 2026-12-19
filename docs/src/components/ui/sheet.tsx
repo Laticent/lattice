@@ -36,11 +36,10 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        // Leaves AFTER the sheet (300 ms), for the reason `DialogOverlay` gives (ui/dialog.tsx): an overlay that
-        // finished first was mounted again after a sheet still sliding out, on top of it.
-        // A transition, so a sheet reopened mid-close brings the dimming back from where it is (engineering/motion.md rule 8);
-        // `lx-hold` keeps Radix from unmounting it before the fade ends.
-        "fixed inset-0 z-50 bg-black/50 transition-opacity ease-out duration-150 starting:opacity-0 data-[state=closed]:opacity-0 data-[state=closed]:duration-[400ms] data-[state=closed]:animate-[lx-hold_400ms]",
+        // `lx-scrim` (tailwind.css): fades on a transition and leaves AFTER the sheet (400 ms over 300), for the reason
+        // `DialogOverlay` gives (ui/dialog.tsx): an overlay that finished first was mounted again after a sheet still
+        // sliding out, on top of it.
+        "lx-scrim fixed inset-0 z-50 bg-black/50",
         className
       )}
       {...props}
@@ -51,21 +50,15 @@ function SheetOverlay({
 /** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
   return cn(
-    // A TRANSITION, NOT KEYFRAMES (engineering/motion.md rule 8): a sheet closed while it opens, or reopened while it
-    // closes, turns around from where it is; a keyframe restarted from the edge and the panel jumped. It enters from
-    // `starting:` (@starting-style) at --dur-sheet and leaves in 300 ms on --ease-drawer. Radix unmounts a closing node
-    // when its animation ends and never waits for a transition, so the exit also runs `lx-hold` (tailwind.css), which
-    // draws nothing, for the same 300 ms. Reduced motion fades instead of sliding (rule 11).
-    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg transition-[translate,opacity] duration-(--dur-sheet) data-[state=closed]:duration-300 data-[state=closed]:animate-[lx-hold_300ms] motion-reduce:starting:opacity-0 motion-reduce:data-[state=closed]:opacity-0",
-    side === "right" &&
-      "inset-y-0 right-0 h-full w-3/4 border-l motion-safe:starting:translate-x-full motion-safe:data-[state=closed]:translate-x-full sm:max-w-sm",
-    side === "left" &&
-      "inset-y-0 left-0 h-full w-3/4 border-r motion-safe:starting:-translate-x-full motion-safe:data-[state=closed]:-translate-x-full sm:max-w-sm",
-    side === "top" &&
-      "inset-x-0 top-0 h-auto border-b motion-safe:starting:-translate-y-full motion-safe:data-[state=closed]:-translate-y-full",
-    side === "bottom" &&
-      // `data-swiping`: a finger is dragging it down (ui/swipe-dismiss.ts); it tracks the finger with no transition.
-      "inset-x-0 bottom-0 h-auto border-t motion-safe:starting:translate-y-full motion-safe:data-[state=closed]:translate-y-full data-[swiping]:transition-none"
+    // `lx-sheet` + `lx-sheet-<side>` (tailwind.css): a transition, not keyframes, so a sheet reversed mid-slide turns
+    // around from where it is (engineering/motion.md rule 8); it enters from @starting-style, holds through its exit for
+    // Radix, fades instead of sliding with reduced motion, and stops while a finger drags it (ui/swipe-dismiss.ts).
+    "lx-sheet fixed z-50 flex flex-col gap-4 bg-background shadow-lg",
+    `lx-sheet-${side}`,
+    side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+    side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
+    side === "top" && "inset-x-0 top-0 h-auto border-b",
+    side === "bottom" && "inset-x-0 bottom-0 h-auto border-t"
   )
 }
 

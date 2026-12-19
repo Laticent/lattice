@@ -77,6 +77,10 @@ them together.
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
 
+**Where the motion lives.** The shared surfaces' motion is a few rules in `tailwind.css` (the UI MOTION
+RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
+each component: one place to read it, and no motion bytes in every route's eager JS.
+
 ## 4. Rules
 
 1. **Ease-out to enter and leave. Ease-in-out to move something already on screen. Never `ease-in`
@@ -99,8 +103,8 @@ them together.
    a keyframe animation restarts from zero and the panel jumps. Keyframes stay fine for spinners and
    one-time entrances.
 
-   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`): it slides on a `translate` transition and
-   enters from `starting:` (`@starting-style`). Radix unmounts a closing node when its *animation*
+   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>` in
+   `tailwind.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
    ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
    (`tailwind.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
    surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
@@ -132,7 +136,8 @@ them together.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
-    select, tooltip) takes `lx-fade-only` (`tailwind.css`), which zeroes tw-animate's zoom and slide.
+    select, tooltip) takes `lx-menu-motion`, `lx-dialog-motion` or `lx-tip-motion`, whose reduced-motion
+    rule zeroes tw-animate's zoom and slide.
 12. **Toasts run 400 ms**, the one exception to rule 3 outside sheets.
 13. **Press feedback is `scale(0.97)` over `--dur-press` with `--ease-out`**, and only on controls
     that are pressed now and then. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
@@ -151,7 +156,7 @@ don't count. It fails on:
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | `transition-all` | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
-| a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:` or `lx-fade-only`) | 11 |
+| a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:`, or an `lx-*-motion` class) | 11 |
 
 **It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (40 in 28 files). A file
 may hold at most its count, a file not listed holds none, and a file below its count fails until you
