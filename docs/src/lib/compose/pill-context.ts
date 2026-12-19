@@ -1,0 +1,139 @@
+// THE PILL'S CONTEXT PAINT — the colors a slide gives a pill from where it sits, carried into Compose.
+//
+// The pill sheet (pill-sheet.ts) copies every rule that names `.lat-pill`, so a pill whose color is its own
+// (`{SHIPPED, c2}`) draws in Compose as on the slide. Some layouts color a pill from its CONTEXT instead: a kpi row
+// sets its status pill's fill, edge and ink on the row (`section.kpi … > li { --lat-pill-bg: … }`, kpi.styles.css),
+// so the color depends on the row's position, which only the engine's slide DOM has. Compose draws the pill without
+// that DOM, and every kpi status pill came out as an outline on `--bg` while the slide filled it (owner, 2026-12-19).
+//
+// So Compose reads those three properties off the rendered slide, pill for pill, and sets them on its own pills. It
+// names no layout: whatever context sets `--lat-pill-bg`, `-edge` or `-ink` on a pill's ancestors is read the same way.
+//
+//   · THE SOURCE IS THE LIVE PREVIEW, which renders the slide the Studio is on, and it is read only when the frame
+//     itself changes: a hidden preview keeps an old render, and reading it on an edit stored that render's colors
+//     under the new text (the checker, 2026-12-19, on a phone).
+//   · A PAINT IS REMEMBERED UNDER THE SLIDE'S SHAPE (`shapeKey`): its settings, and each pill's label and place in
+//     the slide. Typing a word keeps the shape, so the fill holds while the author types; adding a row or changing
+//     a modifier changes it, and the paint waits for the preview to show the new shape.
+//   · A READ COUNTS ONLY WHEN THE SLIDES AGREE: the same pill labels in order, and the same heading.
+//   · ONLY WHAT CONTEXT SET is carried. A pill with its own color (`{SHIPPED, c2}`, `data-c`) is skipped, so the
+//     author's color stays with the pill sheet and follows a theme change; and a value equal to the slide's own is
+//     left alone. A context that sets these on the section itself is not read (the pill sheet cannot carry it).
+//   · FILL, EDGE AND INK ONLY. A kpi pill's leading mark and its capitals come from the same row rules and are not
+//     carried: in Compose the label says the status in words.
+
+/** The pill properties a context may set (lib/plugins/pills/pills.styles.css reads each with a fallback). */
+export const CONTEXT_PROPS = ['--lat-pill-bg', '--lat-pill-edge', '--lat-pill-ink'] as const;
+
+/** What a slide paints on one pill: its label, and each context property it set (absent: the context left it). */
+export interface PillPaint {
+	label: string;
+	vars: Partial<Record<(typeof CONTEXT_PROPS)[number], string>>;
+}
+
+/** The pills Compose and the slide both draw: the decoder's `span.lat-pill[data-shape]`, never a metadata `code` chip. */
+export const PILL_SELECTOR = '.lat-pill[data-shape]';
+
+/** A color value and nothing else may cross into the Studio page: no `url()`, `image-set()` or escape (HARD RULE #22). */
+const SAFE_VALUE = /^(?!.*(?:url|image|src|element)\s*\()(?!.*\\)[\w\s#%.,()/+-]+$/i;
+
+/** Where each pill sits in `root`: its element index at every level, so moving a row moves the key. */
+export function pillPlaces(root: Element, pills: readonly Element[]): string[] {
+	return pills.map((pill) => {
+		const at: number[] = [];
+		for (let n: Element | null = pill; n && n !== root; n = n.parentElement) {
+			const parent: Element | null = n.parentElement;
+			if (parent) at.push(Array.prototype.indexOf.call(parent.children, n));
+		}
+		return at.reverse().join('.');
+	});
+}
+
+/** A slide's SHAPE as Compose holds it: its settings, and each pill's label and place. Text edits keep it. */
+export function shapeKey(settings: string, root: Element, pills: readonly Element[]): string {
+	const places = pillPlaces(root, pills);
+	return JSON.stringify([settings, pills.map((p, i) => `${pillLabel(p)}@${places[i]}`)]);
+}
+
+/** The slide's first heading, as text: the second check that the frame shows this slide. */
+export function headingOf(root: Element): string {
+	const h = root.querySelector('h1, h2, h3');
+	return h ? pillLabel(h) : '';
+}
+
+/** A pill's label as both sides hold it: its text, whitespace folded. (A layout's `text-transform` is style, not text.) */
+export function pillLabel(el: Element): string {
+	return (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The paint `section` gives each of its pills. `style` reads an element's computed style (the frame's own
+ * `getComputedStyle`, since the section lives in another realm).
+ */
+export function readSlidePaint(section: Element, style: (el: Element) => CSSStyleDeclaration): PillPaint[] {
+	const own = style(section);
+	return Array.from(section.querySelectorAll(PILL_SELECTOR)).map((pill) => {
+		const vars: PillPaint['vars'] = {};
+		if (pill.hasAttribute('data-c')) return { label: pillLabel(pill), vars };
+		const cs = style(pill);
+		for (const p of CONTEXT_PROPS) {
+			const v = cs.getPropertyValue(p).trim();
+			if (v && v !== own.getPropertyValue(p).trim() && SAFE_VALUE.test(v)) vars[p] = v;
+		}
+		return { label: pillLabel(pill), vars };
+	});
+}
+
+/** Does any pill carry a context color? A slide with none needs nothing stored. */
+export function hasContextPaint(paint: readonly PillPaint[]): boolean {
+	return paint.some((p) => Object.keys(p.vars).length > 0);
+}
+
+/** Do two pill rows name the same pills, in the same order? */
+export function sameLabels(a: readonly string[], b: readonly string[]): boolean {
+	return a.length === b.length && a.every((l, i) => l === b[i]);
+}
+
+/**
+ * Set (or clear) the context paint on Compose's pills for one slide. With no paint, or pills that disagree with it,
+ * every context property comes off, so a pill never wears another slide's or an older text's color.
+ */
+export function applyPaint(pills: readonly HTMLElement[], paint: readonly PillPaint[] | undefined): void {
+	const fits = !!paint && sameLabels(pills.map(pillLabel), paint.map((p) => p.label));
+	pills.forEach((pill, i) => {
+		for (const p of CONTEXT_PROPS) {
+			const v = fits ? paint[i].vars[p] : undefined;
+			if (v) {
+				if (pill.style.getPropertyValue(p) !== v) pill.style.setProperty(p, v);
+			} else if (pill.style.getPropertyValue(p)) pill.style.removeProperty(p);
+		}
+	});
+}
+
+/**
+ * The remembered paints, one per slide content. Bounded: a long session of edits would otherwise keep a paint for
+ * every version of every slide it ever saw. The newest win; a slide on screen is re-read whenever the preview shows it.
+ */
+export class PaintMemo {
+	private map = new Map<string, PillPaint[]>();
+	constructor(private readonly cap = 64) {}
+
+	get(key: string): PillPaint[] | undefined {
+		return this.map.get(key);
+	}
+
+	/** Store `paint` under `key`; returns whether anything changed. A paint with no context color is forgotten. */
+	set(key: string, paint: PillPaint[]): boolean {
+		const was = this.map.get(key);
+		if (!hasContextPaint(paint)) return this.map.delete(key);
+		if (was && JSON.stringify(was) === JSON.stringify(paint)) return false;
+		this.map.delete(key);
+		this.map.set(key, paint);
+		while (this.map.size > this.cap) this.map.delete(this.map.keys().next().value as string);
+		return true;
+	}
+
+	clear(): void {
+		this.map.clear();
+	}
+}

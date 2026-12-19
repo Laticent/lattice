@@ -85,7 +85,8 @@ export function buildSheetText(rules: readonly string[], tokens: Readonly<Record
 let adopted: CSSStyleSheet | null = null;
 let builtKey = '';
 
-function liveFrame(): HTMLIFrameElement | null {
+/** The live preview frame: the slide the Studio is on, drawn by the engine. */
+export function liveFrame(): HTMLIFrameElement | null {
 	return document.querySelector<HTMLIFrameElement>('#studio-preview iframe.live') ?? document.querySelector<HTMLIFrameElement>('iframe.live');
 }
 

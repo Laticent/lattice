@@ -1,0 +1,165 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { applyPaint, headingOf, PaintMemo, type PillPaint, readSlidePaint, sameLabels, shapeKey } from './pill-context';
+
+// A slide shaped like the engine's kpi: the row's POSITION picks the status pill's colors. The engine sets them on the
+// row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
+// itself. Inheritance on a real slide is the e2e's to prove (compose-fidelity.spec.ts, the kpi status pill).
+const CSS = `
+	section { --lat-pill-ink: ink-default; }
+	section.kpi > ol > li .lat-pill { --lat-pill-bg: pass-fill; --lat-pill-edge: pass-edge; --lat-pill-ink: pass-ink; }
+	section.kpi.attention > ol > li:nth-child(1) .lat-pill { --lat-pill-bg: warn-fill; --lat-pill-edge: warn-edge; --lat-pill-ink: warn-ink; }
+	section.kpi > ol > li .lat-pill ~ .lat-pill { --lat-pill-bg: neutral; --lat-pill-edge: neutral-edge; --lat-pill-ink: ink-default; }
+`;
+
+function slide(html: string, cls = 'kpi attention'): HTMLElement {
+	const style = document.createElement('style');
+	style.textContent = CSS;
+	document.head.append(style);
+	const s = document.createElement('section');
+	s.className = cls;
+	s.innerHTML = html;
+	document.body.append(s);
+	return s;
+}
+
+const pill = (label: string) => `<span class="lat-pill" data-shape="tag">${label}</span>`;
+const read = (s: Element) => readSlidePaint(s, (el) => getComputedStyle(el));
+
+afterEach(() => {
+	document.head.innerHTML = '';
+	document.body.innerHTML = '';
+});
+
+describe('readSlidePaint', () => {
+	it('reads the color each row gives its pill, by position', () => {
+		const s = slide(`<ol><li>2.4% ${pill('At risk')}</li><li>$11.7M ${pill('On plan')}</li></ol>`);
+		expect(read(s)).toEqual([
+			{ label: 'At risk', vars: { '--lat-pill-bg': 'warn-fill', '--lat-pill-edge': 'warn-edge', '--lat-pill-ink': 'warn-ink' } },
+			{ label: 'On plan', vars: { '--lat-pill-bg': 'pass-fill', '--lat-pill-edge': 'pass-edge', '--lat-pill-ink': 'pass-ink' } },
+		]);
+	});
+
+	it('carries only what the context changed: a value equal to the slide’s own stays with the pill sheet', () => {
+		const s = slide(`<ol><li>1 ${pill('A')} ${pill('B')}</li></ol>`);
+		const [, second] = read(s);
+		expect(second.vars).toEqual({ '--lat-pill-bg': 'neutral', '--lat-pill-edge': 'neutral-edge' });
+	});
+
+	it('reads nothing from a layout that does not color its pills', () => {
+		const s = slide(`<p>Shipped ${pill('SHIPPED')}</p>`, 'content');
+		expect(read(s)).toEqual([{ label: 'SHIPPED', vars: {} }]);
+	});
+
+	it('leaves a pill with its own color to the pill sheet: an author’s c2 is not context', () => {
+		const style = document.createElement('style');
+		style.textContent = `.lat-pill[data-c='c2'] { --lat-pill-bg: cat2pale; --lat-pill-edge: cat2edge; }`;
+		document.head.append(style);
+		const s = slide(`<p>Shipped <span class="lat-pill" data-shape="tag" data-c="c2">SHIPPED</span></p>`, 'content');
+		expect(read(s)).toEqual([{ label: 'SHIPPED', vars: {} }]);
+	});
+
+	it('refuses a value that is not a color: nothing that loads a resource crosses into the Studio page', () => {
+		const style = document.createElement('style');
+		style.textContent = `.lat-pill { --lat-pill-bg: url(https://example.test/x.png); --lat-pill-edge: light-dark(#8A5600, #9D6A3C); }`;
+		document.head.append(style);
+		const s = slide(`<p>${pill('A')}</p>`, 'content');
+		expect(read(s)[0].vars).toEqual({ '--lat-pill-edge': 'light-dark(#8A5600, #9D6A3C)' });
+	});
+
+	it('skips a metadata code chip: only the decoder’s pills count', () => {
+		const s = slide(`<ol><li>1 <code class="lat-pill">meta</code> ${pill('On plan')}</li></ol>`);
+		expect(read(s).map((p) => p.label)).toEqual(['On plan']);
+	});
+});
+
+describe('applyPaint', () => {
+	const paint: PillPaint[] = [
+		{ label: 'At risk', vars: { '--lat-pill-bg': 'warn-fill' } },
+		{ label: 'On plan', vars: { '--lat-pill-bg': 'pass-fill' } },
+	];
+	const pills = (...labels: string[]) =>
+		labels.map((l) => {
+			const el = document.createElement('span');
+			el.textContent = l;
+			return el;
+		});
+
+	it('sets each pill’s context color when the labels agree', () => {
+		const els = pills('At risk', 'On plan');
+		applyPaint(els, paint);
+		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['warn-fill', 'pass-fill']);
+	});
+
+	it('takes every color off when the pills disagree, so a stale read never paints', () => {
+		const els = pills('At risk', 'On plan');
+		applyPaint(els, paint);
+		els[1].textContent = 'Ahead';
+		applyPaint(els, paint);
+		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['', '']);
+	});
+
+	it('takes every color off when the slide has no paint', () => {
+		const els = pills('At risk', 'On plan');
+		applyPaint(els, paint);
+		applyPaint(els, undefined);
+		expect(els.every((e) => e.getAttribute('style') === null || e.getAttribute('style') === '')).toBe(true);
+	});
+});
+
+describe('PaintMemo', () => {
+	const warm: PillPaint[] = [{ label: 'A', vars: { '--lat-pill-bg': 'x' } }];
+
+	it('remembers a paint, reports a change once, and forgets a paint with no context color', () => {
+		const m = new PaintMemo();
+		expect(m.set('k', warm)).toBe(true);
+		expect(m.set('k', structuredClone(warm))).toBe(false);
+		expect(m.get('k')).toEqual(warm);
+		expect(m.set('k', [{ label: 'A', vars: {} }])).toBe(true);
+		expect(m.get('k')).toBeUndefined();
+	});
+
+	it('keeps the newest paints within its bound', () => {
+		const m = new PaintMemo(2);
+		m.set('a', warm);
+		m.set('b', warm);
+		m.set('c', warm);
+		expect([m.get('a'), m.get('b'), m.get('c')].map(Boolean)).toEqual([false, true, true]);
+	});
+});
+
+describe('shapeKey', () => {
+	const shape = (html: string, settings = 'kpi') => {
+		const root = document.createElement('div');
+		root.innerHTML = html;
+		return shapeKey(settings, root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+	};
+	const rows = (head: string, lead = '') => `<h2>${head}</h2><ol>${lead}<li><p>2.4% ${pill('At risk')}</p></li><li><p>$11.7M ${pill('On plan')}</p></li></ol>`;
+
+	it('holds while the author types: words change, the shape does not', () => {
+		expect(shape(rows('Revenue ahead.'))).toBe(shape(rows('Revenue ahead. Churn is the number')));
+	});
+
+	it('moves when a row is added above, when the settings change, or when a label changes', () => {
+		const base = shape(rows('R'));
+		expect(shape(rows('R', '<li><p>new row</p></li>'))).not.toBe(base);
+		expect(shape(rows('R'), 'kpi attention')).not.toBe(base);
+		expect(shape(rows('R').replace('On plan', 'Ahead'))).not.toBe(base);
+	});
+});
+
+describe('headingOf', () => {
+	it('reads the first heading as text, and nothing when there is none', () => {
+		const root = document.createElement('div');
+		root.innerHTML = '<h2>Revenue <em>ahead</em>.</h2><h3>later</h3>';
+		expect(headingOf(root)).toBe('Revenue ahead.');
+		expect(headingOf(document.createElement('div'))).toBe('');
+	});
+});
+
+describe('sameLabels', () => {
+	it('compares order as well as names', () => {
+		expect(sameLabels(['a', 'b'], ['a', 'b'])).toBe(true);
+		expect(sameLabels(['a', 'b'], ['b', 'a'])).toBe(false);
+		expect(sameLabels(['a'], ['a', 'b'])).toBe(false);
+	});
+});
