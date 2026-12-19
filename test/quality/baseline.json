@@ -1180,7 +1180,7 @@
     "lib/forms/index.js::validateFrame#0": 26,
     "lib/forms/index.js::validateSlicingPlace#0": 17,
     "lib/forms/index.js::validateTile#0": 17,
-    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 34,
+    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 30,
     "lib/forms/tile/progress/progress.transform.js::applyToHtml#0": 16,
     "lib/layout/ai.js::auditComponentDesign#0": 16,
     "lib/layout/ai.js::coerceComponent#0": 15,

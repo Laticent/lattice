@@ -17,7 +17,7 @@ The section rail answers "which part", and the page number answers "how far".
 
 ---
 
-<!-- @meta{layout=agenda} -->
+<!-- @meta{layout=agenda, class=with-rail} -->
 
 ## Three parts, and the mark each one wears
 
