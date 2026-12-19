@@ -219,6 +219,13 @@ function latticeFillAfterStep(r, s) {
 	return s('leaving full screen brings the pill back', !!r.exit && !r.exit.full && !!r.exit.hint, r.exit ? JSON.stringify(r.exit) : 'not read');
 }
 
+/** The taps selected no text: iPadOS selects a word on a tap the Stage leaves selectable (the watcher logs `select:`). */
+function latticeFillSelectStep(r, s) {
+	if (!r.taps) return s('the taps selected no text', true, 'no tap needed');
+	const log = r.stageTapLog || '';
+	return s('the taps selected no text', !!log && !/select:/.test(log), log ? (log.match(/select:\S+/g) || ['none']).join(', ') : 'the Stage log was not read');
+}
+
 /** The verdict: states reached, never durations. `r` is the record run.mjs (or the self-test) collected. */
 function latticeFillChecks(r) {
 	const s = (name, pass, detail) => ({ name, pass: !!pass, detail });
@@ -232,8 +239,9 @@ function latticeFillChecks(r) {
 		s('the Stage fills in one press, or shows its pill', p.ok, latticeFillPressDetail(r, p)),
 		s('the Stage ends full screen', r.end?.full, tapDetail),
 		s('the pill is gone once the Stage fills', r.end?.full && !r.end?.hint, r.end?.hint ? `still showing "${r.end.hint}"` : ''),
+		latticeFillSelectStep(r, s),
 		latticeFillAfterStep(r, s),
 	];
 }
 
-Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillPath, latticeFillPressDetail, latticeFillDetails, latticeFillButtonNow, latticeFillStagePill, latticeFillStageExit, latticeFillButtonStep, latticeFillAfterStep, latticeFillChecks });
+Object.assign(globalThis, { latticeFillHelpers, latticeFillPresentAt, latticeFillArmLog, latticeFillLog, latticeFillButtonAt, latticeFillPresentOpen, latticeFillButton, latticeFillNotice, latticeFillStageReady, latticeFillStageState, latticeFillStageTapAt, latticeFillStageWatch, latticeFillStageLog, latticeFillPath, latticeFillPressDetail, latticeFillDetails, latticeFillButtonNow, latticeFillStagePill, latticeFillStageExit, latticeFillButtonStep, latticeFillAfterStep, latticeFillSelectStep, latticeFillChecks });

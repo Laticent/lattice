@@ -315,6 +315,17 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click d
 	await expect(pill).toHaveText('Tap or click to fill the screen');
 	// And the console has no Fill Stage at all: not dimmed, not disabled, absent.
 	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveCount(0);
+	// Idle: where a pointer hovers, the pill fades with the rail and comes back on the next move; on a touch-only screen
+	// it stays until it is tapped (owner, event 989119c7). The signal is the idle beat itself: the same timer sets
+	// `latt-idle` on the root. FALSIFIABLE: with no fade the hover cells keep "1"; with a fade everywhere the touch cell reads "0".
+	await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle')), { message: 'the idle beat never came', timeout: 8000 }).toBe(true);
+	const pillOpacity = () => stage.evaluate(() => (document.querySelector('[data-stage-ask]') as HTMLElement | null)?.style.opacity ?? 'gone');
+	if (await stage.evaluate(() => matchMedia('(hover:hover)').matches)) {
+		expect(await pillOpacity(), 'the pill did not fade when the pointer went idle').toBe('0');
+		await stage.mouse.move(200, 200);
+		await stage.mouse.move(220, 210);
+		await expect.poll(pillOpacity, { message: 'a mouse move did not bring the pill back' }).toBe('1');
+	} else expect(await pillOpacity(), 'the pill faded on a touch-only screen').not.toBe('0');
 	// On a touch-only screen the tap layer reads as clickable even once the pointer has gone idle (iOS sends a tap's click
 	// only over something clickable, §15.6); where a pointer hovers, the idle cursor hides as ever, over the layer too.
 	// FALSIFIABLE: without the touch-only exemption the touch cell reads `none`; with it everywhere, the others read `pointer`.
