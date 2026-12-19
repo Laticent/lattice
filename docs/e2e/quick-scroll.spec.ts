@@ -455,35 +455,51 @@ function lastSlideOffset(page: Page, mode: Mode) {
  *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
  *  the pane moved. */
 /**
- * Wait for the control at `dir` to show, and ENGAGE it in the same task that sees it shown: a `pointerover`, which React
- * reads as the pointer entering the button (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is
- * cancelled. A reader moving to the button does exactly this before the press. Waiting for `shown` and then calling
- * `click()` or `hover()` in a separate step lost to that idle hide on a loaded runner: the action waited on a control that
- * had hidden itself ("element is not visible"), 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱
- * from #4328 at 7 projects. Use it before any press or hover a test makes on a control it did not mean to let idle out.
+ * ENGAGE the control at `dir` the moment it shows: a `pointerover`, which React reads as the pointer entering the button
+ * (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is cancelled. A reader moving to the button does
+ * exactly this before the press. Waiting for `shown` and then calling `click()` or `hover()` in a separate step lost to
+ * that idle hide on a loaded runner: the action waited on a control that had hidden itself ("element is not visible"),
+ * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. A poll for `shown`
+ * also missed a control that showed and idled out between two polls on CI's runners (1 run in 50, webkit-tablet), so a
+ * MutationObserver armed BEFORE `reveal` engages it in the same microtask it shows, and the wait is for that flag.
+ * Returns what `reveal` returns. Use it before any press or hover on a control the test did not mean to let idle out.
  */
-async function engageWhenShown(page: Page, dir: 'top' | 'bottom') {
+async function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
+	await page.evaluate((d) => {
+		const w = window as unknown as { __qsEngaged?: Record<string, boolean> };
+		w.__qsEngaged = { ...w.__qsEngaged, [d]: false };
+		const tryEngage = () => {
+			const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
+			if (el?.getAttribute('data-state') !== 'shown') return false;
+			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+			(w.__qsEngaged as Record<string, boolean>)[d] = true;
+			return true;
+		};
+		if (tryEngage()) return;
+		const mo = new MutationObserver(() => {
+			if (tryEngage()) mo.disconnect();
+		});
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+	}, dir);
+	const out = await reveal?.();
 	await expect
-		.poll(() =>
-			page.evaluate((d) => {
-				const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
-				if (el?.getAttribute('data-state') !== 'shown') return false;
-				el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-				return true;
-			}, dir),
-		)
+		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsEngaged?: Record<string, boolean> }).__qsEngaged?.[d], dir), {
+			message: `the ${dir} control never showed`,
+		})
 		.toBe(true);
+	return out;
 }
 
 async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
-	const from = await page.evaluate(([m, how]) => {
-		const el = (window as unknown as PaneWindow).__qsPane(m);
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
-		return el.scrollTop;
-	}, [mode, reveal] as const);
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(([m, how]) => {
+			const el = (window as unknown as PaneWindow).__qsPane(m);
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
+			return el.scrollTop;
+		}, [mode, reveal] as const),
+	)) as number;
 	const down = control(page, 'bottom');
-	await engageWhenShown(page, 'bottom');
 	await down.click();
 	await expect.poll(() => page.evaluate(([m, start]) => {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
@@ -528,14 +544,15 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 	await openEditor(page, 'source');
 	const rail = page.locator('nav[aria-label="Slide navigator"] button[data-unit]');
 	test.skip(!(await rail.first().isVisible()), 'no slide rail at this width');
-	const from = await page.evaluate(() => {
-		const el = (window as unknown as PaneWindow).__qsPane('source');
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = Math.round(el.scrollHeight / 4);
-		return el.scrollTop;
-	});
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(() => {
+			const el = (window as unknown as PaneWindow).__qsPane('source');
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = Math.round(el.scrollHeight / 4);
+			return el.scrollTop;
+		}),
+	)) as number;
 	const down = control(page, 'bottom');
-	await engageWhenShown(page, 'bottom');
 	await down.hover();
 	// The pick, from the rail, with the pointer still resting on the button: a click() on the rail's own element.
 	await rail.nth(1).evaluate((b) => (b as HTMLElement).click());
