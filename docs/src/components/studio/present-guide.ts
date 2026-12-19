@@ -2285,7 +2285,12 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el));
+	// A DECLARED HANDLE NEVER GROWS. Its component named the token that stands for the part, so
+	// growing it to the item's close words (`growToRoom`) would ink the whole card again: a
+	// team-profile name took in its role and blurb, and the tap's pill wrapped the card (#2251's
+	// defect, brought back by #4303). No scope, no growth; the room still clamps the pill.
+	const scope = anchor.role === 'part' ? null : itemOf(el);
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, scope);
 	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
 }
 
