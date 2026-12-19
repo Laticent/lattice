@@ -13,7 +13,7 @@ tags:
 line: storage-vault
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:33:11Z
+updated: 2026-12-19T13:46:38Z
 budget: 1 checker agent (Opus), which also grades
 goal: the raise round the owner approved on 4381, then card ready
 waits_on: none
@@ -24,8 +24,8 @@ unblocks: none
 - Raise round (owner: "raise 4381"): a Chromium e2e test freezes tab A mid-save, then restores a discarded tab.
   - It runs for a small deck and a big one; both are red on the base build.
   - The big-deck fix is `onLeave`: a hidden, frozen or unloaded page writes its own slot.
-- Head 3df8f4bf declares +656 B. CI on it is running.
-- Local: Studio unit 5,592/5,592. The #34 bar for the frozen tests is running (.scratch/waits/raise2-4381.log).
+- 4e28e038 fixes the big-deck arm: the shell's leave-time save had cleared the tab's copy, so a save while hidden now writes it too. Both arms pass 4/4. +656 B declared.
+- Next: the #34 bar on this build (scratchpad raise3.sh), then the regrade.
 
 ## Open questions
 None.
