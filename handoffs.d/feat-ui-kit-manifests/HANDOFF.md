@@ -10,11 +10,11 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:20:12Z
+updated: 2026-12-19T05:22:08Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "S2 of the ui-kit plan (#4365): a manifest per kit component, a drift test, SKILL.md"
-waits_on: "the proof-plan.test.js fix (🧱 sent to the command center 05:0xZ; owner session_015KSkL7QHNbRuqDpGW6RPkE, #4366)"
-unblocks: "S3: build dist/ui-kit, the GitHub Pages docs site, copy into Laticent/kits"
+waits_on: "the proof-plan.test.js fix (🧱 sent; #4366 owns it)"
+unblocks: "S3: the kit build and its Pages site"
 ---
 
 ## Where it stands
@@ -51,8 +51,8 @@ unblocks: "S3: build dist/ui-kit, the GitHub Pages docs site, copy into Laticent
 ## Next steps, in order
 1. **P1 · Commit S2 once the test is fixed**
    - why: nothing else in S2 can land first
-   - where: this branch; three commits: the manifests and their test and registry, SKILL.md
-   - done when: both commits pass the hooks; push; open the PR from `pr2-body.md`
+   - where: this branch, two commits
+   - done when: committed, pushed, PR body filled
    - evidence: hook output; `npm run test:ui-kit`
    - verify: `npm run build:check` clean (claim 7)
 2. **P2 · The split evidence (claim 4)**
