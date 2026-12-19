@@ -114,12 +114,20 @@ const ALWAYS = [
 	{ surface: 'unit tests for the changed files', kind: 'local', command: 'node tools/affected-tests.js <files>   # or npm test', why: 'the inner loop' },
 ];
 
-function changedFiles(base) {
-	const r = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: ROOT, encoding: 'utf8' });
+const gitRun = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+
+/**
+ * The files the branch changes against `base`. By default it adds what is not committed yet (changed
+ * tracked files and untracked ones), so a plan covers work in progress. `committedOnly` reads the commits
+ * alone: `npm run card -- --check` uses it, so a check gives the same answer whatever is staged or lying
+ * in the tree (a pre-commit hook runs it on a dirty tree; HARD RULE #32). `git` is injectable for tests.
+ */
+function changedFiles(base, { committedOnly = false, git = gitRun } = {}) {
+	const r = git(['diff', '--name-only', `${base}...HEAD`]);
 	if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
-	// Plus what is not committed yet: changed tracked files, and new files git does not track.
-	const dirty = spawnSync('git', ['diff', '--name-only', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
-	const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
+	if (committedOnly) return [...new Set(String(r.stdout).split('\n').filter(Boolean))].sort();
+	const dirty = git(['diff', '--name-only', 'HEAD']);
+	const untracked = git(['ls-files', '--others', '--exclude-standard']);
 	return [...new Set([r.stdout, dirty.stdout || '', untracked.stdout || ''].join('\n').split('\n').filter(Boolean))].sort();
 }
 

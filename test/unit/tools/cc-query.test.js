@@ -471,3 +471,93 @@ describe('/confidence and /raise', () => {
     assert.match(core.answer('confidence #3701', snap()).text, /card: stale \(head cccc222\)/);
   });
 });
+
+describe('/progress reads task tags from live sessions, every owner shown (owner, 2026-12-19)', () => {
+  const text = (s) => core.progress(s).text;
+
+  test('one saved list_sessions page is all it needs, and it reads only the row fields it names', () => {
+    // test/fixtures/cc-query/list-sessions-page.json is a list_sessions page as the tool returns it (trimmed).
+    const page = JSON.parse(fs.readFileSync(path.join(FIX, 'list-sessions-page.json'), 'utf8'));
+    const read = new Set();
+    const watch = (row) => new Proxy(row, { get: (o, k) => { if (typeof k === 'string') read.add(k); return o[k]; } });
+    const out = text({ now: '2026-12-19T01:00:00Z', sessions: page.data.map(watch) });
+    assert.equal(out, [
+      'cabina-core            ▓▓▓▓▓▓░░░░ 3/5 tasks · next: open the PR and drive CI green',
+      '  🟠 2 owners · planned',
+      '  · 🧊 Cabina · progress owners · 3/5 tasks',
+      '  · 🧊 Cabina core K4 · role cards + drift gate · no task tag',
+      'motion-contract        no task tag · next: approve or change the leaner plan (2 PRs, 4 agents)',
+      '  · 🎞️ Motion contract',
+      'storage-vault          ▓▓▓░░░░░░░ 1/4 tasks · next: starting grader for #4361',
+      '  · 🗄️ Storage F2 · vault hash lag',
+      'no line tag (1)',
+      '  · Red: perf-nightly engine bench past 45 min · flaky desk · no task tag',
+    ].join('\n'));
+    assert.deepEqual([...read].filter((k) => k !== 'id').sort(), ['post_turn_summary', 'session_status', 'status_bucket', 'tags', 'task_summary', 'title']);
+  });
+
+  const loose = (id, title, tags = [], status = 'SESSION_STATUS_RUNNING') => ({ id, title, tags, session_status: status });
+
+  test('a line sums its owners\' task:<done>/<total> tags and shows the next task from task-next:', () => {
+    assert.match(text(snap()), /^renames {16}▓{6}░{4} 3\/5 tasks · next: grade the card$/m);
+  });
+
+  test('two live sessions on one line with no plan tag are 🟠, each named with its own count', () => {
+    assert.match(text(snap()), /^ {2}🟠 2 owners, no plan\n {2}· ✏️ Renames · Q5 · 3\/5 tasks\n {2}· ✏️ Renames · Q4 · no task tag$/m);
+  });
+
+  test('a planned line with two owners is still 🟠, marked planned', () => {
+    const s = snap();
+    for (const x of s.sessions) if (x.id === 'session_W2') x.tags = [...x.tags, 'plan:pr-3650'];
+    assert.match(text(s), /^ {2}🟠 2 owners · planned\n {2}· ✏️ Renames · Q5 · 3\/5 tasks\n {2}· ✏️ Renames · Q4 · no task tag$/m);
+  });
+
+  test('a desk tagged with a line never counts as one of its owners', () => {
+    const s = snap();
+    s.sessions.push(loose('session_D2', '✏️ Renames Desk', ['desk:workflow', 'line:conflicts'], 'SESSION_STATUS_IDLE'));
+    assert.match(text(s), /^conflicts .*\n {2}· 🔁 Workflow · Conflicts\nrenames/m);
+  });
+
+  test('the cold-start budget line shows the command center cap as 2+3', () => {
+    assert.match(core.boot({ ...snap(), budget: undefined }), /^BUDGETS today: command center \d+\/2\+3/m);
+  });
+
+  test('two task: tags on one session say they conflict instead of picking one', () => {
+    const s = snap();
+    for (const x of s.sessions) if (x.id === 'session_W1') x.tags = [...x.tags, 'task:0/3'];
+    assert.match(text(s), /^conflicts {14}task tags conflict · next: /m);
+  });
+
+  test('with no task-next or summary, the next step falls back to the row\'s recent_action', () => {
+    const s = { now: snap().now, sessions: [{ id: 'x', title: '🎯 Right first time', tags: ['line:rft'], session_status: 'SESSION_STATUS_IDLE', post_turn_summary: { recent_action: 'proposes a table' } }] };
+    assert.match(text(s), /^rft .*next: proposes a table$/m);
+  });
+
+  test('a working owner\'s step beats an idle owner\'s stale task-next:, and a long step is clipped to 60', () => {
+    const row = (id, tags, status, extra = {}) => ({ id, title: id, tags: ['line:l', 'plan:pr-1', ...tags], session_status: status, ...extra });
+    const s = { now: snap().now, sessions: [row('idle', ['task-next:old'], 'SESSION_STATUS_IDLE'), row('busy', [], 'SESSION_STATUS_RUNNING', { post_turn_summary: { status_detail: 'now' } })] };
+    assert.match(text(s), /^l .*next: now$/m);
+    s.sessions[1].post_turn_summary.status_detail = 'x '.repeat(80);
+    assert.ok(text(s).split('\n')[0].split('next: ')[1].length <= 60);
+  });
+
+  test('a line whose sessions carry no task tag says so plainly', () => {
+    const s = snap();
+    for (const x of s.sessions) x.tags = x.tags.filter((t) => !t.startsWith('task'));
+    assert.match(text(s), /^renames {16}no task tag · next: /m);
+  });
+
+  test('it never reads PR states or plan inputs: the same sessions print the same rows without them', () => {
+    const bare = { now: snap().now, sessions: snap().sessions };
+    assert.equal(text(bare), text(snap()));
+  });
+
+  test('each live session with no line tag gets its own row; desks, the command center and archived sessions do not', () => {
+    const s = snap();
+    s.sessions.push(loose('session_L1', '🔗 Link colors', ['task:2/3', 'task-next:island links']));
+    s.sessions.push(loose('session_L2', 'Red: perf-nightly bench', ['origin:desk-flaky']));
+    s.sessions.push(loose('session_GONE', '🧹 Gone', [], 'SESSION_STATUS_ARCHIVED'));
+    assert.match(text(s), /^no line tag \(2\)\n {2}· 🔗 Link colors · 2\/3 tasks · next: island links\n {2}· Red: perf-nightly bench · flaky desk · no task tag$/m);
+    assert.doesNotMatch(text(s), /Workflow Desk|Command Center|Gone/);
+  });
+});

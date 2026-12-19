@@ -62,9 +62,9 @@ import { deckVenue, defaultVenue, familyForAspect, type VenueName, venueOption, 
 type EmphasisSpans = readonly { start: number; end: number; weight: number }[];
 
 import { notify } from '@/lib/notify';
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { mergeReadiness, readinessWindow } from './readiness-window';
 import { SlideOverview } from './SlideOverview';
-import { getSlideNote } from './slide-notes';
 import { hasDrawnFence } from './slide-thumb';
 import { buildStageDocument } from './studio-stage';
 
@@ -699,7 +699,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// `set[i]` does not carry; the narrator reads them from here (narration-resolve.ts `narrationDeck`).
 			const script = narrateChartScript(md, chartDeck);
 			const text = resolveNarration({
-				say: getSlideNote(md, 'say'),
+				say: slideNote(md, 'say'),
 				// NO NOTE RUNG. A note is the presenter's, and it reaches the presenter's own
 				// panel below — never this, which is what the room hears and reads.
 				chart: script?.text ?? null,
@@ -2207,7 +2207,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Paragraphs, split on blank lines — the shape the popup's notes pane used, kept so a
 	// deck's notes read the same way they always have.
 	const notePara = React.useMemo(() => {
-		const raw = unavailable ? '' : getSlideNote(cur, 'note');
+		const raw = unavailable ? '' : slideNote(cur, 'note');
 		return raw ? raw.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean) : [];
 	}, [cur, unavailable]);
 
