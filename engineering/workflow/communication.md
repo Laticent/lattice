@@ -146,7 +146,7 @@ reads the day's earlier readings in `.scratch/cc-usage.json` for the burn.
 |---|---|---|---|
 | `/fleet` | board, fleet | the existing board, unchanged | sessions + PRs |
 | `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset; then where it goes: cost and tokens by line of work, by session, and by activity (an estimate from tags and titles) | the command center's own `rate_limit_event`; each live session's `get_session` usage (read, never woken) |
-| `/progress` | progress, meters, status | one row per line of work: a bar of PRs merged out of planned, then the next step | `line:` and `pr:` tags + PR state |
+| `/progress` | progress, meters, status | one row per line of work: a bar of tasks done out of total, the next task, and every owner (🟠 for two with no plan); then one row per live session with no `line:` tag | live sessions' `line:`, `task:`, `task-next:` and `plan:` tags |
 | `/queue` | queue, pending, what's pending | merge-ready PRs grouped VERY HIGH / HIGH / lower; ready PRs never asked again (in the merge queue, auto-merge armed, or already asked at this head); then open decisions; ends with the one merge question if any PR is ready | PRs + 🚦 cards |
 | `/confidence [#N…]` | confidence, conf | one row per PR: level, what limits it, whether the card is on the current head, and whether a raise is possible and by whom | 🚦 cards + PR heads |
 | `/merge <#N… \| very high>` | merge | the gate-checked merge question; "very high" means every PR with a VERY HIGH card on its current head | gate + cards |
@@ -185,7 +185,7 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
 
 ### Briefs
 
-1. **Every brief carries four lines**:
+1. **Every brief carries five lines**:
    - the PR-link rule: whenever the session names a PR or a session to the owner, it writes
      `[#N](pr url) ([session name](session url))`, both clickable (`house-style.md` §Per-surface
      contracts);
@@ -193,7 +193,9 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
      `#N merged at <sha>`: check that commit on `main`, then do the post-merge steps. Never read it as a
      request to merge.";
    - "Ask the owner only through the command center, with one self-contained question.";
-   - where to record owner answers (§The owner's word, rule 2).
+   - where to record owner answers (§The owner's word, rule 2);
+   - "Set `task:0/<total>` and `task-next:<a few words>` with `set_session_tags` at start, and update both
+     after each task." (`workflow/fleet.md` §🛰️ Fleet board).
 
    Its context also carries the oracle's three lines, `goal`, `waits_on` and `unblocks` (`none` when there
    is none; `goal` and `waits_on` are required), which the living comment repeats (`workflow/fleet.md` §🔮 Oracle).

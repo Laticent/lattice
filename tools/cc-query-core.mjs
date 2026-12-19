@@ -40,7 +40,7 @@ import { cardField, LEVELS, readCard } from './cabina/core/card-format.mjs';
 import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
-const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
+const { parseTags, archiveVerdict, isDeskSession, taskMeter } = require('./fleet-meta.js');
 const { parseLiving, batonVerdict, trustedLiving, livingLists } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
 
@@ -65,7 +65,7 @@ export const WORDS = {
 export const SUMMARY = {
   fleet: 'the fleet board (its own skill, unchanged)',
   meter: 'weekly usage, reset time, burn per hour, projected at reset; spend by line, session and activity',
-  progress: 'one row per line of work: PRs merged out of planned, then the next step',
+  progress: 'one row per line of work: tasks done out of total, the next task, every owner',
   queue: 'what waits on you: merge-ready PRs by level, open decisions, the merge question',
   confidence: 'one row per PR: card level, what limits it, current or stale, who can raise it',
   merge: 'the gate-checked merge question for the PRs named, or "very high"',
@@ -347,26 +347,54 @@ export function spendLines(sessions) {
 // ── /progress ──────────────────────────────────────────────────────────────────────────────
 
 export function progress(snap) {
+  // Everything comes from ONE list_sessions page (owner, 2026-12-19: no wake, no transcript read): each row's
+  // tags, title, session_status, status_bucket, task_summary and post_turn_summary. The meter is the
+  // `task:<done>/<total>` tag, else a ` · 3/5` title postfix (taskMeter); plan cards and PR counts went stale.
   const lines = new Map();
+  const loose = [];
   for (const s of (snap.sessions || []).filter(isLive)) {
     const t = tagsOf(s);
-    if (!t.line) continue;
-    if (!lines.has(t.line)) lines.set(t.line, { prs: new Set(), sessions: [] });
+    // The command center and the desks own lanes, not lines: /fleet shows them.
+    if (t.commandCenter || isDeskSession(t, s.title)) continue;
+    if (!t.line) {
+      loose.push(s);
+      continue;
+    }
+    if (!lines.has(t.line)) lines.set(t.line, { sessions: [], planned: false });
     const l = lines.get(t.line);
-    for (const n of t.prs) l.prs.add(n);
+    if (t.plan) l.planned = true;
     l.sessions.push(s);
   }
-  if (!lines.size) return { text: 'No live line of work (no session carries a line:<slug> tag).', calls: [] };
+  if (!lines.size && !loose.length) return { text: 'No live session outside the desks and the command center.', calls: [] };
+  const tasks = (s) => taskMeter(s).task;
+  const name = (s) => clip(taskMeter(s).title);
+  const count = (t) => (t ? `${t.done}/${t.total} tasks` : 'no task tag');
+  const nextOf = (group) => {
+    const order = [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))];
+    const tagged = order.map((x) => tagsOf(x).next).find(Boolean);
+    if (tagged) return tagged;
+    const s = order[0];
+    const sum = s.post_turn_summary || {}; // list_sessions' own field, never get_session's external_metadata
+    return sum.needs_action || sum.status_detail || s.task_summary || '—';
+  };
   const out = [];
   for (const [slug, l] of [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const merged = [...l.prs].filter((n) => snap.prs?.[n]?.state === 'merged').length;
-    const planned = Math.max(snap.plans?.[slug]?.planned || 0, l.prs.size);
-    const percent = planned ? Math.round((merged / planned) * 100) : null;
-    const s = l.sessions.find(isWorking) || l.sessions[0];
-    const sum = summaryOf(s);
-    const living = prOf(snap, s).living;
-    const next = sum.needs_action || sum.status_detail || living?.next || s.task_summary || '—';
-    out.push(`${slug.padEnd(22)} ${meterBar(percent)} ${merged}/${planned} merged · next: ${next}`);
+    const own = l.sessions.map(tasks).filter(Boolean);
+    const sum = own.length ? own.reduce((m, t) => ({ done: m.done + t.done, total: m.total + t.total }), { done: 0, total: 0 }) : null;
+    const head = sum ? `${meterBar(Math.round((sum.done / sum.total) * 100))} ${count(sum)}` : count(null);
+    out.push(`${slug.padEnd(22)} ${head} · next: ${nextOf(l.sessions)}`);
+    const many = l.sessions.length > 1;
+    if (many) out.push(`  🟠 ${l.sessions.length} owners${l.planned ? ' · planned' : ', no plan'}`);
+    for (const x of l.sessions) out.push(`  · ${name(x)}${many ? ` · ${count(tasks(x))}` : ''}`);
+  }
+  if (loose.length) {
+    // A lone desk worker carries no line: tag (fleet.md §🛰️ Fleet board), so name its desk.
+    const deskOf = (x) => tagsOf(x).desk || (x.tags || []).find((t) => t.startsWith('origin:desk-'))?.slice('origin:desk-'.length);
+    out.push(`no line tag (${loose.length})`);
+    for (const x of loose) {
+      const desk = deskOf(x);
+      out.push(`  · ${name(x)}${desk ? ` · ${desk} desk` : ''} · ${count(tasks(x))}${tasks(x) ? ` · next: ${nextOf([x])}` : ''}`);
+    }
   }
   return { text: out.join('\n'), calls: [] };
 }
@@ -940,7 +968,7 @@ export function boot(snap) {
     const m = (s.tags || []).map((t) => /^origin:desk-([a-z0-9-]+)$/.exec(t)).find(Boolean);
     if (m) desks.set(m[1], (desks.get(m[1]) || 0) + 1);
   }
-  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2`;
+  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2+3`;
   out.push(`BUDGETS today: command center ${cc}${[...desks].sort().map(([d, k]) => ` · ${d} ${k}/4`).join('')}`);
   if (snap.usage && Number.isFinite(snap.usage.utilization)) out.push(`USAGE ${Math.round(snap.usage.utilization * 100)}% of the week, resets ${snap.usage.resets_at || '?'}`);
 

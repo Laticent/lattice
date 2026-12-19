@@ -89,7 +89,7 @@ test('a fleet item names its desk by lane, and the card refuses a lane the regis
 
 // ── The tag scheme ──────────────────────────────────────────────────────────────
 
-const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject, archiveVerdict, isDeskSession } = require('../../../tools/fleet-meta');
+const { parseTags, taskMeter, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject, archiveVerdict, isDeskSession } = require('../../../tools/fleet-meta');
 
 test('parseTags reads the role, PR, plan and ledger tags, and names each one that does not parse', () => {
   const t = parseTags(['desk:segno', 'origin:desk-segno', 'line:segno-p4', 'pr:3650', 'plan:pr-3601', 'item:docs:working', 'item:P4:pr-3650:blocking', 'ui:pinned']);
@@ -317,4 +317,19 @@ test('archiveVerdict on real get_session records: the finished worker archives, 
   assert.equal(isDeskSession(parseTags(real.goldens_desk.tags), real.goldens_desk.title), true, 'a desk with a line tag is still a desk');
   assert.equal(isDeskSession(parseTags(real.rules_docs.tags), real.rules_docs.title), false, 'a worker the command center started is not a desk');
   assert.deepEqual(checkFleet([{ ...real.goldens_desk }, { ...real.rules_docs, tags: [...real.rules_docs.tags] }]).filter((f) => /live desk:/.test(f)), [], 'one desk, one worker: no "two desks" finding');
+});
+
+test('parseTags reads task:<done>/<total> and task-next:<short> (owner, 2026-12-19)', () => {
+  const t = parseTags(['task:3/5', 'task-next:grade the card']);
+  assert.deepEqual([t.task, t.next, t.errors], [{ done: 3, total: 5 }, 'grade the card', []]);
+  for (const bad of [['task:6/5'], ['task:1/0'], ['task:x'], ['task:1/2', 'task:2/2'], [`task-next:${'x'.repeat(61)}`], ['task-next:']]) {
+    assert.equal(parseTags(bad).errors.length, 1, bad.join(' '));
+  }
+});
+
+test('taskMeter: the task: tag first, then a ` · <done>/<total>` title postfix, which display drops', () => {
+  assert.deepEqual(taskMeter({ title: '🗄️ Storage F2 · vault hash lag · 3/5', tags: [] }), { task: { done: 3, total: 5 }, next: null, title: '🗄️ Storage F2 · vault hash lag' });
+  assert.deepEqual(taskMeter({ title: 'X · 1/2', tags: ['task:4/4', 'task-next:ship'] }).task, { done: 4, total: 4 });
+  for (const title of ['X · 6/5', 'X · 1/0', 'X 3/5', 'X · Q5']) assert.equal(taskMeter({ title, tags: [] }).task, null, title);
+  assert.deepEqual(titleProblems('🔁 Workflow · Conflicts · 3/5', ['line:conflicts']).filter((p) => /columns/.test(p)), []);
 });

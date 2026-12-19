@@ -137,6 +137,25 @@ const SLUG = '[a-z0-9][a-z0-9-]*';
 const ITEM_ID = '[A-Za-z0-9][A-Za-z0-9._-]{0,11}';
 const ITEM_TAG = new RegExp(`^item:(${ITEM_ID}):(pr-([1-9]\\d*)|not-started|working)((?::(?:blocking|dropped))*)$`);
 const PLAN_TAG = /^plan:(pr|issue)-([1-9]\d*)$/;
+// A session's own task meter (owner, 2026-12-19): `task:<done>/<total>`, updated after each task, and
+// optionally `task-next:<short>`, the next task in a few words. /progress reads both.
+const TASK_TAG = /^task:(\d{1,3})\/([1-9]\d{0,2})$/;
+const TASK_NEXT_MAX = 60;
+// A session with no tags (another tool, an agent) carries the same meter as a title postfix: `<title> · 3/5`.
+const TITLE_TASK = /\s·\s(\d{1,3})\/([1-9]\d{0,2})$/;
+
+/**
+ * A session's task meter, from ONE list_sessions row: the `task:` tag first, then a ` · <done>/<total>`
+ * title postfix (owner, 2026-12-19). `title` is the title without the postfix, for display.
+ */
+function taskMeter(session = {}) {
+  const t = parseTags(Array.isArray(session.tags) ? session.tags : []);
+  const raw = typeof session.title === 'string' ? session.title : '';
+  const m = raw.match(TITLE_TASK);
+  const fromTitle = m && Number(m[1]) <= Number(m[2]) ? { done: Number(m[1]), total: Number(m[2]) } : null;
+  const title = fromTitle ? raw.slice(0, m.index) : raw;
+  return { task: t.task || fromTitle, next: t.next, title };
+}
 const PR_TAG = /^pr:([1-9]\d*)$/;
 const DESK_TAG = new RegExp(`^desk:(${SLUG})$`);
 const LINE_TAG = new RegExp(`^line:(${SLUG})$`);
@@ -150,7 +169,7 @@ const BLOCKED_TAG = new RegExp(`^blocked:(${SLUG})$`);
  * tag in one of these families that does not parse (other tags are left alone).
  */
 function parseTags(tags = []) {
-  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], errors: [] };
+  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], task: null, next: null, errors: [] };
   const desks = [];
   const lines = [];
   for (const tag of tags) {
@@ -189,6 +208,16 @@ function parseTags(tags = []) {
       if (!m) out.errors.push(`"${tag}" is not plan:pr-<N> or plan:issue-<N>`);
       else if (out.plan) out.errors.push(`two plan tags: ${out.plan.tag} and ${tag}`);
       else out.plan = { tag, kind: m[1], n: Number(m[2]) };
+    } else if (tag.startsWith('task-next:')) {
+      const v = tag.slice('task-next:'.length).trim();
+      if (!v || v.length > TASK_NEXT_MAX) out.errors.push(`"${tag}" is not task-next:<up to ${TASK_NEXT_MAX} characters>`);
+      else if (out.next) out.errors.push('two task-next tags');
+      else out.next = v;
+    } else if (tag.startsWith('task:')) {
+      const m = tag.match(TASK_TAG);
+      if (!m || Number(m[1]) > Number(m[2])) out.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
+      else if (out.task) out.errors.push(`two task tags: task:${out.task.done}/${out.task.total} and ${tag}`);
+      else out.task = { done: Number(m[1]), total: Number(m[2]) };
     } else if (tag.startsWith('item:')) {
       const m = tag.match(ITEM_TAG);
       if (!m) {
@@ -269,7 +298,8 @@ function titleProblems(title, tags, desks = loadDesks()) {
   const t = parseTags(tags);
   const problems = [];
   if (typeof title !== 'string' || !title.trim()) return ['has no title'];
-  if (columns(title) > TITLE_MAX) problems.push(`title is ${columns(title)} columns; keep it to ${TITLE_MAX}`);
+  const bare = taskMeter({ title }).title; // a ` · 3/5` task postfix does not count against the limit
+  if (columns(bare) > TITLE_MAX) problems.push(`title is ${columns(bare)} columns; keep it to ${TITLE_MAX}`);
   if (/#\d+/.test(title)) problems.push('title carries a PR number; that is the pr:<N> tag');
   const d = t.desk && desks.find((k) => k.lane === t.desk);
   if (t.commandCenter) {
@@ -389,7 +419,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { archived, archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archived, archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, taskMeter, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

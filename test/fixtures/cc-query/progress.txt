@@ -1,2 +1,6 @@
-conflicts              ░░░░░░░░░░ 0/1 merged · next: merge #3690
-renames                ▓▓▓░░░░░░░ 1/4 merged · next: raising the card
+conflicts              ▓▓▓▓▓░░░░░ 1/2 tasks · next: merge #3690
+  · 🔁 Workflow · Conflicts
+renames                ▓▓▓▓▓▓░░░░ 3/5 tasks · next: grade the card
+  🟠 2 owners, no plan
+  · ✏️ Renames · Q5 · 3/5 tasks
+  · ✏️ Renames · Q4 · no task tag
