@@ -144,18 +144,44 @@ const TASK_NEXT_MAX = 60;
 // A session with no tags (another tool, an agent) carries the same meter as a title postfix: `<title> · 3/5`.
 const TITLE_TASK = /\s·\s(\d{1,3})\/([1-9]\d{0,2})$/;
 
+/** One `task:` or `task-next:` tag into `acc`; any other tag is left alone. */
+function readTaskTag(tag, acc) {
+  if (tag.startsWith('task-next:')) {
+    const v = tag.slice('task-next:'.length).trim();
+    if (!v || v.length > TASK_NEXT_MAX) acc.errors.push(`"${tag}" is not task-next:<up to ${TASK_NEXT_MAX} characters>`);
+    else if (acc.next) acc.errors.push('two task-next tags');
+    else acc.next = v;
+    return;
+  }
+  if (!tag.startsWith('task:')) return;
+  const m = tag.match(TASK_TAG);
+  const ok = m && Number(m[1]) <= Number(m[2]);
+  // Only a bad or second task: tag marks the meter as conflicting, never another malformed tag.
+  if (!ok || acc.task) acc.bad = true;
+  if (!ok) acc.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
+  else if (acc.task) acc.errors.push(`two task tags: task:${acc.task.done}/${acc.task.total} and ${tag}`);
+  else acc.task = { done: Number(m[1]), total: Number(m[2]) };
+}
+
+/** The `task:` and `task-next:` tags of one session (owner, 2026-12-19). */
+function parseTaskTags(tags = []) {
+  const acc = { task: null, next: null, bad: false, errors: [] };
+  for (const tag of tags) readTaskTag(tag, acc);
+  return acc;
+}
+
 /**
  * A session's task meter, from ONE list_sessions row: the `task:` tag first, then a ` · <done>/<total>`
  * title postfix (owner, 2026-12-19). `title` is the title without the postfix, for display.
  */
 function taskMeter(session = {}) {
-  const t = parseTags(Array.isArray(session.tags) ? session.tags : []);
+  const t = parseTaskTags(Array.isArray(session.tags) ? session.tags : []);
   const raw = typeof session.title === 'string' ? session.title : '';
   const m = raw.match(TITLE_TASK);
   const fromTitle = m && Number(m[1]) <= Number(m[2]) ? { done: Number(m[1]), total: Number(m[2]) } : null;
   const title = fromTitle ? raw.slice(0, m.index) : raw;
   // Two task: tags (the old one not removed) or a malformed one: say so, never guess which is current.
-  const bad = t.taskBad;
+  const bad = t.bad;
   return { task: bad ? null : t.task || fromTitle, bad, next: t.next, title };
 }
 const PR_TAG = /^pr:([1-9]\d*)$/;
@@ -171,7 +197,7 @@ const BLOCKED_TAG = new RegExp(`^blocked:(${SLUG})$`);
  * tag in one of these families that does not parse (other tags are left alone).
  */
 function parseTags(tags = []) {
-  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], task: null, taskBad: false, next: null, errors: [] };
+  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], errors: [] };
   const desks = [];
   const lines = [];
   for (const tag of tags) {
@@ -210,21 +236,6 @@ function parseTags(tags = []) {
       if (!m) out.errors.push(`"${tag}" is not plan:pr-<N> or plan:issue-<N>`);
       else if (out.plan) out.errors.push(`two plan tags: ${out.plan.tag} and ${tag}`);
       else out.plan = { tag, kind: m[1], n: Number(m[2]) };
-    } else if (tag.startsWith('task-next:')) {
-      const v = tag.slice('task-next:'.length).trim();
-      if (!v || v.length > TASK_NEXT_MAX) out.errors.push(`"${tag}" is not task-next:<up to ${TASK_NEXT_MAX} characters>`);
-      else if (out.next) out.errors.push('two task-next tags');
-      else out.next = v;
-    } else if (tag.startsWith('task:')) {
-      const m = tag.match(TASK_TAG);
-      if (!m || Number(m[1]) > Number(m[2])) {
-        out.taskBad = true;
-        out.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
-      } else if (out.task) {
-        out.taskBad = true;
-        out.errors.push(`two task tags: task:${out.task.done}/${out.task.total} and ${tag}`);
-      }
-      else out.task = { done: Number(m[1]), total: Number(m[2]) };
     } else if (tag.startsWith('item:')) {
       const m = tag.match(ITEM_TAG);
       if (!m) {
@@ -244,6 +255,9 @@ function parseTags(tags = []) {
   }
   if (desks.length > 1) out.errors.push(`two desk tags: ${desks.map((d) => `desk:${d}`).join(', ')}`);
   if (lines.length > 1) out.errors.push(`two line tags: ${lines.map((l) => `line:${l}`).join(', ')}`);
+  const task = parseTaskTags(tags);
+  Object.assign(out, { task: task.task, taskBad: task.bad, next: task.next });
+  out.errors.push(...task.errors);
   out.desk = desks[0] ?? null;
   out.line = lines[0] ?? null;
   out.deskWorker = Boolean(out.desk && tags.includes(`origin:desk-${out.desk}`));

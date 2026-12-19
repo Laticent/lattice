@@ -345,6 +345,48 @@ export function spendLines(sessions) {
 
 // ── /progress ──────────────────────────────────────────────────────────────────────────────
 
+const countLabel = (t) => (t ? `${t.done}/${t.total} tasks` : 'no task tag');
+const meterLabel = (s) => (taskMeter(s).bad ? 'task tags conflict' : countLabel(taskMeter(s).task));
+const ownerName = (s) => clip(taskMeter(s).title);
+
+/** A session's current step, from its own list_sessions row (never get_session's external_metadata). */
+function stepOf(s) {
+  const sum = s.post_turn_summary || {};
+  return taskMeter(s).next || sum.needs_action || sum.status_detail || s.task_summary || sum.recent_action || '';
+}
+
+/** The next task: the first working owner's step, then idle owners', so a stale idle tag never wins. */
+function nextOf(group) {
+  const order = [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))];
+  return clip(order.map(stepOf).find(Boolean) || '—', 60);
+}
+
+/** The line's meter: its owners' task tags summed, a conflict, or plainly none. */
+function lineMeter(sessions) {
+  const own = sessions.map((x) => taskMeter(x).task).filter(Boolean);
+  if (own.length) {
+    const sum = own.reduce((m, t) => ({ done: m.done + t.done, total: m.total + t.total }), { done: 0, total: 0 });
+    return `${meterBar(Math.round((sum.done / sum.total) * 100))} ${countLabel(sum)}`;
+  }
+  return sessions.some((x) => taskMeter(x).bad) ? 'task tags conflict' : countLabel(null);
+}
+
+/** One line of work: its meter and next task, a 🟠 on 2+ owners, then each owner. */
+function lineRows(slug, l) {
+  const many = l.sessions.length > 1;
+  const rows = [`${slug.padEnd(22)} ${lineMeter(l.sessions)} · next: ${nextOf(l.sessions)}`];
+  if (many) rows.push(`  🟠 ${l.sessions.length} owners${l.planned ? ' · planned' : ', no plan'}`);
+  for (const x of l.sessions) rows.push(`  · ${ownerName(x)}${many ? ` · ${meterLabel(x)}` : ''}`);
+  return rows;
+}
+
+/** A live session with no line: tag, naming its desk (a lone desk worker carries none, fleet.md §🛰️ Fleet board). */
+function looseRow(x) {
+  const desk = tagsOf(x).desk || (x.tags || []).find((t) => t.startsWith('origin:desk-'))?.slice('origin:desk-'.length);
+  const next = taskMeter(x).task ? ` · next: ${nextOf([x])}` : '';
+  return `  · ${ownerName(x)}${desk ? ` · ${desk} desk` : ''} · ${meterLabel(x)}${next}`;
+}
+
 export function progress(snap) {
   // Everything comes from ONE list_sessions page (owner, 2026-12-19: no wake, no transcript read): each row's
   // tags, title, session_status, status_bucket, task_summary and post_turn_summary. The meter is the
@@ -361,39 +403,12 @@ export function progress(snap) {
     }
     if (!lines.has(t.line)) lines.set(t.line, { sessions: [], planned: false });
     const l = lines.get(t.line);
-    if (t.plan) l.planned = true;
+    l.planned ||= Boolean(t.plan);
     l.sessions.push(s);
   }
   if (!lines.size && !loose.length) return { text: 'No live session outside the desks and the command center.', calls: [] };
-  const tasks = (s) => taskMeter(s).task;
-  const name = (s) => clip(taskMeter(s).title);
-  const count = (t) => (t ? `${t.done}/${t.total} tasks` : 'no task tag');
-  const meterOf = (s) => (taskMeter(s).bad ? 'task tags conflict' : count(tasks(s)));
-  // The next task: the first working owner's tag or summary, then idle owners', so a stale idle tag never wins.
-  const stepOf = (s) => {
-    const sum = s.post_turn_summary || {}; // list_sessions' own field, never get_session's external_metadata
-    return tagsOf(s).next || sum.needs_action || sum.status_detail || s.task_summary || sum.recent_action || '';
-  };
-  const nextOf = (group) => clip([...group.filter(isWorking), ...group.filter((x) => !isWorking(x))].map(stepOf).find(Boolean) || '—', 60);
-  const out = [];
-  for (const [slug, l] of [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const own = l.sessions.map(tasks).filter(Boolean);
-    const sum = own.length ? own.reduce((m, t) => ({ done: m.done + t.done, total: m.total + t.total }), { done: 0, total: 0 }) : null;
-    const head = sum ? `${meterBar(Math.round((sum.done / sum.total) * 100))} ${count(sum)}` : l.sessions.some((x) => taskMeter(x).bad) ? 'task tags conflict' : count(null);
-    out.push(`${slug.padEnd(22)} ${head} · next: ${nextOf(l.sessions)}`);
-    const many = l.sessions.length > 1;
-    if (many) out.push(`  🟠 ${l.sessions.length} owners${l.planned ? ' · planned' : ', no plan'}`);
-    for (const x of l.sessions) out.push(`  · ${name(x)}${many ? ` · ${meterOf(x)}` : ''}`);
-  }
-  if (loose.length) {
-    // A lone desk worker carries no line: tag (fleet.md §🛰️ Fleet board), so name its desk.
-    const deskOf = (x) => tagsOf(x).desk || (x.tags || []).find((t) => t.startsWith('origin:desk-'))?.slice('origin:desk-'.length);
-    out.push(`no line tag (${loose.length})`);
-    for (const x of loose) {
-      const desk = deskOf(x);
-      out.push(`  · ${name(x)}${desk ? ` · ${desk} desk` : ''} · ${meterOf(x)}${tasks(x) ? ` · next: ${nextOf([x])}` : ''}`);
-    }
-  }
+  const out = [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1)).flatMap(([slug, l]) => lineRows(slug, l));
+  if (loose.length) out.push(`no line tag (${loose.length})`, ...loose.map(looseRow));
   return { text: out.join('\n'), calls: [] };
 }
 
