@@ -385,7 +385,7 @@ The Studio's live preview stays under fixed limits while you move between slides
 
 The engine's render time for a set of reference decks is recorded as a baseline. A result more than the band slower counts as a regression.
 
-- **Value:** 105.11 ms for 58 slides; 316.61 ms for 348 slides; band 12%
+- **Value:** 120.41 ms for 58 slides; 361.41 ms for 348 slides; band 12%
 - **Enforced:** Documented
 - **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 

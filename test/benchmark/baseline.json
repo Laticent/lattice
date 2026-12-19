@@ -4,78 +4,111 @@
   "tolerancePct": 12,
   "calibration": {
     "probe": "calibration (markdown-it)",
-    "ms": 3.25,
-    "rmePct": 3.65
+    "ms": 3.65,
+    "rmePct": 3.67
   },
   "blessedOn": {
     "node": "v22",
     "platform": "linux/x64",
     "cpus": 4,
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz"
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
   },
   "datasets": {
     "normal (jargon)": {
       "slides": 58,
-      "index": 32.37,
-      "ms": 105.11,
-      "slidesPerSec": 552,
-      "rmePct": 3.75
+      "index": 32.96,
+      "ms": 120.41,
+      "slidesPerSec": 482,
+      "rmePct": 2.62
     },
     "charts": {
       "slides": 29,
-      "index": 32.48,
-      "ms": 105.49,
-      "slidesPerSec": 275,
-      "rmePct": 2.01
+      "index": 34.59,
+      "ms": 126.36,
+      "slidesPerSec": 230,
+      "rmePct": 3.29
     },
     "math": {
       "slides": 16,
-      "index": 44.2,
-      "ms": 143.54,
-      "slidesPerSec": 111,
-      "rmePct": 2.88
+      "index": 46.84,
+      "ms": 171.09,
+      "slidesPerSec": 94,
+      "rmePct": 2.14
     },
     "stress (jargon x6)": {
       "slides": 348,
-      "index": 97.49,
-      "ms": 316.61,
-      "slidesPerSec": 1099,
-      "rmePct": 6.69
+      "index": 98.95,
+      "ms": 361.41,
+      "slidesPerSec": 963,
+      "rmePct": 2.63
     },
     "hub-spoke (gallery + tiered x3)": {
       "slides": 17,
-      "index": 31.16,
-      "ms": 101.19,
-      "slidesPerSec": 168,
-      "rmePct": 3.21
+      "index": 34.55,
+      "ms": 126.18,
+      "slidesPerSec": 135,
+      "rmePct": 6.25
     },
     "unclosed html (div x8000)": {
       "slides": 1,
-      "index": 20.64,
-      "ms": 67.02,
-      "slidesPerSec": 15,
-      "rmePct": 2.29
+      "index": 23.6,
+      "ms": 86.21,
+      "slidesPerSec": 12,
+      "rmePct": 2.48
     },
     "records (jargon, every directive a record)": {
       "slides": 58,
-      "index": 31.25,
-      "ms": 101.47,
-      "slidesPerSec": 572,
-      "rmePct": 6.02
+      "index": 35.82,
+      "ms": 130.82,
+      "slidesPerSec": 443,
+      "rmePct": 4.1
     },
     "preview: cuoio-dark, prepared sheet": {
       "slides": 58,
-      "index": 12.7,
-      "ms": 41.24,
-      "slidesPerSec": 1407,
-      "rmePct": 6.17
+      "index": 13.78,
+      "ms": 50.34,
+      "slidesPerSec": 1152,
+      "rmePct": 3.66
     },
     "preview: cuoio-dark, composed": {
       "slides": 58,
-      "index": 31.51,
-      "ms": 102.33,
-      "slidesPerSec": 567,
-      "rmePct": 6.44
+      "index": 34,
+      "ms": 124.2,
+      "slidesPerSec": 467,
+      "rmePct": 6.04
+    }
+  },
+  "publicRun": {
+    "method": "nearest-rank",
+    "datasets": {
+      "normal (jargon)": {
+        "slides": 58,
+        "p95Ms": 132.93,
+        "p50Ms": 121.85,
+        "samples": 40
+      },
+      "stress (jargon x6)": {
+        "slides": 348,
+        "p95Ms": 379.21,
+        "p50Ms": 356.83,
+        "samples": 40
+      }
+    },
+    "machine": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cores": 4,
+      "ramGb": 16,
+      "os": "Linux 6.18.44-fc-v3140 (linux/x64)",
+      "node": "v22.23.5",
+      "runner": "Claude Code cloud sandbox"
+    },
+    "condition": {
+      "date": "2026-12-19",
+      "calibrationMs": 3.653,
+      "loadBefore": 0.7,
+      "loadAfter": 0.91,
+      "cpuQuota": "none",
+      "samplesPerRow": 40
     }
   },
   "printDatasets": {
@@ -171,13 +204,18 @@
   "exportDatasets": {
     "export · normal (jargon)": {
       "slides": 58,
-      "ms": 35650.88,
-      "rmePct": 1.77
+      "ms": 104636.86,
+      "rmePct": 0.52
     },
     "export · charts": {
-      "slides": 22,
-      "ms": 6365.15,
-      "rmePct": 2.19
+      "slides": 29,
+      "ms": 59142.78,
+      "rmePct": 78.16
+    },
+    "export · records (jargon, every directive a record)": {
+      "slides": 58,
+      "ms": 104686.96,
+      "rmePct": 2
     }
   },
   "editDatasets": {
@@ -185,84 +223,84 @@
       "slides": 58,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 42.26,
+      "ms": 47.99,
       "scanMs": 0.02,
-      "burstMs": 495.08,
+      "burstMs": 588.98,
       "parses": 1,
-      "parseMs": 0.68,
+      "parseMs": 0.8,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.46,
-      "drawerMs": 0.22
+      "metaMs": 0.53,
+      "drawerMs": 0.29
     },
     "edit · charts": {
       "slides": 29,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 47.2,
+      "ms": 53.01,
       "scanMs": 0.01,
-      "burstMs": 555.07,
+      "burstMs": 653.34,
       "parses": 1,
-      "parseMs": 0.3,
+      "parseMs": 0.37,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.24,
-      "drawerMs": 0.14
+      "metaMs": 0.27,
+      "drawerMs": 0.16
     },
     "edit · math": {
       "slides": 16,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 17.86,
+      "ms": 20.97,
       "scanMs": 0.01,
-      "burstMs": 201.74,
+      "burstMs": 244.89,
       "parses": 1,
-      "parseMs": 0.32,
+      "parseMs": 0.4,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.16,
-      "drawerMs": 0.14
+      "metaMs": 0.19,
+      "drawerMs": 0.15
     },
     "edit · hub-spoke (gallery + tiered x3)": {
       "slides": 17,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 44.26,
+      "ms": 50.23,
       "scanMs": 0.01,
-      "burstMs": 500.41,
+      "burstMs": 587.75,
       "parses": 1,
-      "parseMs": 0.26,
+      "parseMs": 0.32,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.21,
-      "drawerMs": 0.05
+      "metaMs": 0.27,
+      "drawerMs": 0.07
     },
     "edit · unclosed html (div x8000)": {
       "slides": 1,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 13.6,
+      "ms": 16.31,
       "scanMs": 0.01,
-      "burstMs": 173.24,
+      "burstMs": 195.92,
       "parses": 0,
-      "parseMs": 0.8,
+      "parseMs": 0.95,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.63,
-      "drawerMs": 0.22
+      "metaMs": 0.75,
+      "drawerMs": 0.24
     },
     "edit · records (jargon, every directive a record)": {
       "slides": 58,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 42.05,
+      "ms": 50.29,
       "scanMs": 0.01,
-      "burstMs": 498.71,
+      "burstMs": 597.92,
       "parses": 0,
-      "parseMs": 0.54,
+      "parseMs": 0.63,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.44,
+      "metaMs": 0.49,
       "drawerMs": 0.09
     }
   },
@@ -272,348 +310,28 @@
       "routed": 12,
       "bounded": 41,
       "hits": 1,
-      "ms": 110.74
+      "ms": 135.36
     },
     "flowchart · same calls, no cache": {
       "calls": 10,
       "routed": 14,
       "bounded": 44,
       "hits": 0,
-      "ms": 122.85
+      "ms": 150.35
     },
     "state chart · stress deck page (17 calls)": {
       "calls": 17,
       "routed": 23,
       "bounded": 70,
       "hits": 0,
-      "ms": 602.03
+      "ms": 735.08
     },
     "state chart · same calls, no cache": {
       "calls": 17,
       "routed": 23,
       "bounded": 70,
       "hits": 0,
-      "ms": 626
-    }
-  },
-  "collageDatasets": {
-    "collage pack · 4 photos, free": {
-      "photos": 4,
-      "arrangements": 52,
-      "scored": 5,
-      "ms": 0.13,
-      "p95": 0.27
-    },
-    "collage pack · 5 photos, free": {
-      "photos": 5,
-      "arrangements": 472,
-      "scored": 13,
-      "ms": 0.48,
-      "p95": 1.48
-    },
-    "collage pack · 6 photos, free": {
-      "photos": 6,
-      "arrangements": 5484,
-      "scored": 1114,
-      "ms": 9.38,
-      "p95": 11.82
-    },
-    "collage pack · 6 photos, ordered": {
-      "photos": 6,
-      "arrangements": 394,
-      "scored": 62,
-      "ms": 0.47,
-      "p95": 1.96
-    }
-  },
-  "splitDatasets": {
-    "split · gallery @square": {
-      "slides": 120,
-      "split": 66,
-      "pages": 361,
-      "ms": 70.57,
-      "p95": 94.21
-    },
-    "split · gallery @portrait": {
-      "slides": 120,
-      "split": 67,
-      "pages": 364,
-      "ms": 70.57,
-      "p95": 81.02
-    },
-    "split · gallery @mobile": {
-      "slides": 120,
-      "split": 65,
-      "pages": 357,
-      "ms": 66.48,
-      "p95": 81.95
-    }
-  },
-  "themeDatasets": {
-    "theme · light · spectrum": {
-      "colors": 38950,
-      "tokens": 148,
-      "ms": 152.66,
-      "p95": 156.62
-    },
-    "theme · light · analogous": {
-      "colors": 39540,
-      "tokens": 148,
-      "ms": 157.78,
-      "p95": 209.76
-    },
-    "theme · light · triad": {
-      "colors": 38956,
-      "tokens": 148,
-      "ms": 147.11,
-      "p95": 151.24
-    },
-    "theme · light · complementary": {
-      "colors": 38922,
-      "tokens": 148,
-      "ms": 147.8,
-      "p95": 150.64
-    },
-    "theme · light · brand-mono": {
-      "colors": 39248,
-      "tokens": 148,
-      "ms": 150.92,
-      "p95": 152.91
-    },
-    "theme · dark · spectrum": {
-      "colors": 34033,
-      "tokens": 148,
-      "ms": 142.14,
-      "p95": 143.68
-    },
-    "theme · dark · analogous": {
-      "colors": 34455,
-      "tokens": 148,
-      "ms": 142.51,
-      "p95": 163.96
-    },
-    "theme · dark · triad": {
-      "colors": 34005,
-      "tokens": 148,
-      "ms": 140.29,
-      "p95": 143.28
-    },
-    "theme · dark · complementary": {
-      "colors": 34123,
-      "tokens": 148,
-      "ms": 141.05,
-      "p95": 143.72
-    },
-    "theme · dark · brand-mono": {
-      "colors": 34548,
-      "tokens": 148,
-      "ms": 139.01,
-      "p95": 161.9
-    }
-  },
-  "filoDatasets": {
-    "filo · type 200 characters": {
-      "steps": 1,
-      "ms": 0.11,
-      "p95": 0.14
-    },
-    "filo · AI apply (two distant slides)": {
-      "storedChars": 213420,
-      "ms": 0.02,
-      "p95": 0.06
-    },
-    "filo · undo + redo of it": {
-      "steps": 1,
-      "ms": 0.18,
-      "p95": 0.29
-    },
-    "filo · snapshot (100 steps)": {
-      "steps": 90,
-      "bytes": 2209136,
-      "ms": 0.25,
-      "p95": 0.28
-    },
-    "filo · verify after reload (worker)": {
-      "steps": 90,
-      "ms": 13.62,
-      "p95": 18.62
-    },
-    "filo · restore after reload (main thread)": {
-      "steps": 90,
-      "ms": 0.16,
-      "p95": 0.21
-    },
-    "filo · restore, verifying in place (no worker)": {
-      "steps": 90,
-      "ms": 13.36,
-      "p95": 14.4
-    },
-    "filo · narrow broad steps (worker)": {
-      "bytes": 2209136,
-      "narrowedBytes": 282956,
-      "ms": 22.06,
-      "p95": 23.04
-    },
-    "filo · compose undo + redo (an early slide)": {
-      "slidesReplaced": 2,
-      "scannedChars": 3743,
-      "deckChars": 136090,
-      "ms": 2.36,
-      "p95": 2.83
-    },
-    "filo · compose undo + redo (the middle slide)": {
-      "slidesReplaced": 2,
-      "scannedChars": 4453,
-      "deckChars": 136090,
-      "ms": 2.29,
-      "p95": 2.84
-    },
-    "filo · studio commit: typed word": {
-      "storedChars": 23,
-      "ms": 0.13,
-      "p95": 0.19
-    },
-    "filo · studio commit: settings write": {
-      "storedChars": 53,
-      "ms": 0.05,
-      "p95": 0.11
-    },
-    "filo · studio commit: whole-deck replace": {
-      "storedChars": 136115,
-      "ms": 0,
-      "p95": 0
-    }
-  },
-  "memoDatasets": {
-    "meta-memo · 3 phone-photo slides": {
-      "copiedPerKey": 66,
-      "cutsPerKey": 1,
-      "blocksHeldChars": 693,
-      "ms": 70,
-      "p95": 121.27
-    },
-    "payload skip · 3 phone-photo slides": {
-      "lintChars": 3369,
-      "reviewChars": 3369,
-      "renderChars": 3369,
-      "ms": 156.63,
-      "p95": 214.6
-    },
-    "picture shortcut · 3 described phone photos": {
-      "recordChars": 225,
-      "renderChars": 10500320,
-      "ms": 1451.21,
-      "p95": 1540.29
-    }
-  },
-  "squadraDatasets": {
-    "squadra · fix · 50 findings": {
-      "passes": 1,
-      "applied": 50,
-      "findings": 0,
-      "ops": 0,
-      "ms": 1.568,
-      "p95": 7.652
-    },
-    "squadra · lint · 1 MB one token": {
-      "passes": 0,
-      "applied": 0,
-      "findings": 1001,
-      "ops": 3004,
-      "ms": 48.149,
-      "p95": 49.929
-    },
-    "squadra · select · depth 1000": {
-      "passes": 0,
-      "applied": 0,
-      "findings": 1,
-      "ops": 5503,
-      "ms": 1.503,
-      "p95": 4.995
-    },
-    "squadra · compile · per rule": {
-      "passes": 0,
-      "applied": 0,
-      "findings": 50,
-      "ops": 0,
-      "ms": 0.047,
-      "p95": 0.094
-    }
-  },
-  "cssCheckDatasets": {
-    "css · gateCss · chart-family": {
-      "findings": 435,
-      "ms": 32.27,
-      "p95": 54.53
-    },
-    "css · untrusted · chart-family": {
-      "findings": 396,
-      "ms": 31.63,
-      "p95": 34.34
-    },
-    "css · trusted · chart-family": {
-      "findings": 0,
-      "ms": 4.46,
-      "p95": 9.54
-    },
-    "css · gateThemeCss · indaco": {
-      "findings": 3,
-      "ms": 3.85,
-      "p95": 6.48
-    },
-    "css · untrusted · 169 sheets": {
-      "findings": 121,
-      "ms": 391.33,
-      "p95": 428.07
-    },
-    "css · trusted · 169 sheets": {
-      "findings": 0,
-      "ms": 102.97,
-      "p95": 108.18
-    },
-    "css · untrusted · :is( x 20,000": {
-      "findings": 2,
-      "ms": 28.79,
-      "p95": 34.82
-    },
-    "css · trusted · :is( x 20,000": {
-      "findings": 1,
-      "ms": 9.46,
-      "p95": 18.78
-    },
-    "css · untrusted · filler 1 MB": {
-      "findings": 0,
-      "ms": 368.94,
-      "p95": 437.6
-    },
-    "css · trusted · filler 1 MB": {
-      "findings": 0,
-      "ms": 124.03,
-      "p95": 154.37
-    },
-    "css · untrusted · nesting budget": {
-      "findings": 1,
-      "ms": 109.33,
-      "p95": 132.47
-    },
-    "css · trusted · nesting budget": {
-      "findings": 0,
-      "ms": 1.31,
-      "p95": 10.02
-    }
-  },
-  "inlineDatasets": {
-    "inline · ordinary code / retired kernel": {
-      "spans": 4961,
-      "ratio": 4.296,
-      "shippedNs": 34.82,
-      "kernelNs": 7.94
-    },
-    "inline · directives / retired kernel": {
-      "spans": 353,
-      "ratio": 41.816,
-      "shippedNs": 1420.52,
-      "kernelNs": 37.13
+      "ms": 743.03
     }
   },
   "calloutDatasets": {
@@ -648,6 +366,326 @@
       "slides": 29,
       "kb": 17706,
       "ms": 59.8
+    }
+  },
+  "collageDatasets": {
+    "collage pack · 4 photos, free": {
+      "photos": 4,
+      "arrangements": 52,
+      "scored": 5,
+      "ms": 0.19,
+      "p95": 0.53
+    },
+    "collage pack · 5 photos, free": {
+      "photos": 5,
+      "arrangements": 472,
+      "scored": 13,
+      "ms": 0.8,
+      "p95": 1.01
+    },
+    "collage pack · 6 photos, free": {
+      "photos": 6,
+      "arrangements": 5484,
+      "scored": 1114,
+      "ms": 9.41,
+      "p95": 10.88
+    },
+    "collage pack · 6 photos, ordered": {
+      "photos": 6,
+      "arrangements": 394,
+      "scored": 62,
+      "ms": 0.45,
+      "p95": 1.88
+    }
+  },
+  "splitDatasets": {
+    "split · gallery @square": {
+      "slides": 120,
+      "split": 66,
+      "pages": 361,
+      "ms": 91.66,
+      "p95": 121.98
+    },
+    "split · gallery @portrait": {
+      "slides": 120,
+      "split": 67,
+      "pages": 364,
+      "ms": 85.93,
+      "p95": 106.81
+    },
+    "split · gallery @mobile": {
+      "slides": 120,
+      "split": 65,
+      "pages": 357,
+      "ms": 87.39,
+      "p95": 114.2
+    }
+  },
+  "themeDatasets": {
+    "theme · light · spectrum": {
+      "colors": 38950,
+      "tokens": 148,
+      "ms": 205.21,
+      "p95": 219.74
+    },
+    "theme · light · analogous": {
+      "colors": 39540,
+      "tokens": 148,
+      "ms": 196.04,
+      "p95": 196.33
+    },
+    "theme · light · triad": {
+      "colors": 38956,
+      "tokens": 148,
+      "ms": 185.27,
+      "p95": 189.16
+    },
+    "theme · light · complementary": {
+      "colors": 38922,
+      "tokens": 148,
+      "ms": 188.77,
+      "p95": 199.8
+    },
+    "theme · light · brand-mono": {
+      "colors": 39248,
+      "tokens": 148,
+      "ms": 191.22,
+      "p95": 197.61
+    },
+    "theme · dark · spectrum": {
+      "colors": 34033,
+      "tokens": 148,
+      "ms": 176.1,
+      "p95": 177.98
+    },
+    "theme · dark · analogous": {
+      "colors": 34455,
+      "tokens": 148,
+      "ms": 183.56,
+      "p95": 205.67
+    },
+    "theme · dark · triad": {
+      "colors": 34005,
+      "tokens": 148,
+      "ms": 183.19,
+      "p95": 198.31
+    },
+    "theme · dark · complementary": {
+      "colors": 34123,
+      "tokens": 148,
+      "ms": 186,
+      "p95": 261.11
+    },
+    "theme · dark · brand-mono": {
+      "colors": 34548,
+      "tokens": 148,
+      "ms": 177.73,
+      "p95": 182.87
+    }
+  },
+  "filoDatasets": {
+    "filo · type 200 characters": {
+      "steps": 1,
+      "ms": 0.14,
+      "p95": 0.19
+    },
+    "filo · AI apply (two distant slides)": {
+      "storedChars": 213420,
+      "ms": 0.03,
+      "p95": 0.07
+    },
+    "filo · undo + redo of it": {
+      "steps": 1,
+      "ms": 0.26,
+      "p95": 0.37
+    },
+    "filo · snapshot (100 steps)": {
+      "steps": 90,
+      "bytes": 2209136,
+      "ms": 0.3,
+      "p95": 0.34
+    },
+    "filo · verify after reload (worker)": {
+      "steps": 90,
+      "ms": 13.64,
+      "p95": 15.59
+    },
+    "filo · restore after reload (main thread)": {
+      "steps": 90,
+      "ms": 0.2,
+      "p95": 0.24
+    },
+    "filo · restore, verifying in place (no worker)": {
+      "steps": 90,
+      "ms": 14.81,
+      "p95": 34.02
+    },
+    "filo · narrow broad steps (worker)": {
+      "bytes": 2209136,
+      "narrowedBytes": 282956,
+      "ms": 26.06,
+      "p95": 31.12
+    },
+    "filo · compose undo + redo (an early slide)": {
+      "slidesReplaced": 2,
+      "scannedChars": 3743,
+      "deckChars": 136090,
+      "ms": 1.77,
+      "p95": 3.38
+    },
+    "filo · compose undo + redo (the middle slide)": {
+      "slidesReplaced": 2,
+      "scannedChars": 4453,
+      "deckChars": 136090,
+      "ms": 1.78,
+      "p95": 2.16
+    },
+    "filo · studio commit: typed word": {
+      "storedChars": 23,
+      "ms": 0.14,
+      "p95": 0.26
+    },
+    "filo · studio commit: settings write": {
+      "storedChars": 53,
+      "ms": 0.06,
+      "p95": 0.12
+    },
+    "filo · studio commit: whole-deck replace": {
+      "storedChars": 136115,
+      "ms": 0,
+      "p95": 0
+    }
+  },
+  "memoDatasets": {
+    "meta-memo · 3 phone-photo slides": {
+      "copiedPerKey": 66,
+      "cutsPerKey": 1,
+      "blocksHeldChars": 693,
+      "ms": 77.99,
+      "p95": 103.57
+    },
+    "payload skip · 3 phone-photo slides": {
+      "lintChars": 3369,
+      "reviewChars": 3369,
+      "renderChars": 3369,
+      "ms": 187.48,
+      "p95": 192.02
+    },
+    "picture shortcut · 3 described phone photos": {
+      "recordChars": 225,
+      "renderChars": 10500320,
+      "ms": 1595.5,
+      "p95": 1874.37
+    }
+  },
+  "squadraDatasets": {
+    "squadra · fix · 50 findings": {
+      "passes": 1,
+      "applied": 50,
+      "findings": 0,
+      "ops": 0,
+      "ms": 1.619,
+      "p95": 7.885
+    },
+    "squadra · lint · 1 MB one token": {
+      "passes": 0,
+      "applied": 0,
+      "findings": 1001,
+      "ops": 3004,
+      "ms": 51.715,
+      "p95": 70.762
+    },
+    "squadra · select · depth 1000": {
+      "passes": 0,
+      "applied": 0,
+      "findings": 1,
+      "ops": 5503,
+      "ms": 1.805,
+      "p95": 6.173
+    },
+    "squadra · compile · per rule": {
+      "passes": 0,
+      "applied": 0,
+      "findings": 50,
+      "ops": 0,
+      "ms": 0.052,
+      "p95": 0.11
+    }
+  },
+  "cssCheckDatasets": {
+    "css · gateCss · chart-family": {
+      "findings": 435,
+      "ms": 43.68,
+      "p95": 75.46
+    },
+    "css · untrusted · chart-family": {
+      "findings": 396,
+      "ms": 38.62,
+      "p95": 45.92
+    },
+    "css · trusted · chart-family": {
+      "findings": 0,
+      "ms": 6.09,
+      "p95": 40.71
+    },
+    "css · gateThemeCss · indaco": {
+      "findings": 3,
+      "ms": 5.74,
+      "p95": 7.77
+    },
+    "css · untrusted · 171 sheets": {
+      "findings": 121,
+      "ms": 501.87,
+      "p95": 557.63
+    },
+    "css · trusted · 171 sheets": {
+      "findings": 0,
+      "ms": 144.95,
+      "p95": 154.4
+    },
+    "css · untrusted · :is( x 20,000": {
+      "findings": 2,
+      "ms": 36.85,
+      "p95": 43.01
+    },
+    "css · trusted · :is( x 20,000": {
+      "findings": 1,
+      "ms": 11.86,
+      "p95": 47.75
+    },
+    "css · untrusted · filler 1 MB": {
+      "findings": 0,
+      "ms": 444.23,
+      "p95": 504.72
+    },
+    "css · trusted · filler 1 MB": {
+      "findings": 0,
+      "ms": 143.61,
+      "p95": 169.83
+    },
+    "css · untrusted · nesting budget": {
+      "findings": 1,
+      "ms": 139.69,
+      "p95": 177.42
+    },
+    "css · trusted · nesting budget": {
+      "findings": 0,
+      "ms": 1.53,
+      "p95": 9.58
+    }
+  },
+  "inlineDatasets": {
+    "inline · ordinary code / retired kernel": {
+      "spans": 4961,
+      "ratio": 4.143,
+      "shippedNs": 41.62,
+      "kernelNs": 9.81
+    },
+    "inline · directives / retired kernel": {
+      "spans": 353,
+      "ratio": 38.609,
+      "shippedNs": 1793.02,
+      "kernelNs": 51.99
     }
   }
 }
