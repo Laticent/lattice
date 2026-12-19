@@ -14696,6 +14696,8 @@ const NUL_TEXT_EXTENSIONS = [
   // The Open XML SDK checker (tools/office-conformance/openxml-check) and the vendored Office schemas
   // (test/conformance/office/schemas) — plain text source.
   '.cs', '.csproj', '.xsd',
+  // PowerShell, for a Windows platform suite (docs/scripts/windows-contrast-theme.ps1) — plain text source.
+  '.ps1',
   // The office probe's test app around Apple's Quick Look viewer (docs/scripts/ios-safari/QLProbe.swift) and its
   // Info.plist — plain text source.
   '.swift', '.plist',
