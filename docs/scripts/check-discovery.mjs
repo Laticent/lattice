@@ -107,52 +107,56 @@ const RAW_TEXT = new Set(['script', 'style', 'title', 'noscript', 'noframes', 't
 // Only these five are whitespace to HTML; JS trim() also strips U+00A0 and others, which the parser treats as text.
 const NOT_HTML_SPACE = /[^\t\n\f\r ]/;
 const TAG = /<\/?([a-zA-Z][\w-]*)(?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/?>/y;
-export function headAsParsed(written) {
-	let i = 0;
-	const headStart = written.search(/<head[\s>]/i);
-	if (headStart >= 0) {
-		TAG.lastIndex = headStart;
-		i = TAG.exec(written) ? TAG.lastIndex : written.indexOf('>', headStart) + 1;
+// Where the head-opening tag ends (quoted attributes included), or 0 for a file with no <head>.
+function afterHeadTag(written) {
+	const at = written.search(/<head[\s>]/i);
+	if (at < 0) return 0;
+	TAG.lastIndex = at;
+	return TAG.exec(written) ? TAG.lastIndex : written.indexOf('>', at) + 1;
+}
+
+// The index just past a comment, a doctype or a bogus comment (`<!x>`, `<?xml?>`, CDATA) starting at lt, or -1.
+function afterIgnored(written, lt) {
+	if (written.startsWith('<!--', lt)) {
+		const end = written.indexOf('-->', lt);
+		return end < 0 ? written.length : end + 3;
 	}
-	const textEnds = (from, to) => {
-		const t = written.slice(from, to);
-		return NOT_HTML_SPACE.test(t) ? { head: written.slice(0, from), closedBy: `text "${t.trim().slice(0, 30)}"` } : null;
-	};
+	if (written[lt + 1] !== '!' && written[lt + 1] !== '?') return -1;
+	const end = written.indexOf('>', lt);
+	return end < 0 ? written.length : end + 1;
+}
+
+// The index just past a raw-text element's end tag: `</scriptx>` does not close a script.
+function afterRawText(written, name, from) {
+	const close = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'ig');
+	close.lastIndex = from;
+	const hit = close.exec(written);
+	return hit ? written.indexOf('>', hit.index) + 1 : written.length;
+}
+
+// What a tag at lt does to the head: { end } to read on from end, or { stop, closedBy } where the head ends.
+function readTag(written, lt) {
+	TAG.lastIndex = lt;
+	const m = TAG.exec(written);
+	// A `<` that starts no tag is text, and text ends the head.
+	if (!m) return { stop: lt, closedBy: `text "${written.slice(lt, lt + 30)}"` };
+	const name = m[1].toLowerCase();
+	if (written[lt + 1] === '/') return CLOSING_END.has(name) ? { stop: lt, closedBy: name === 'head' ? null : `</${name}>` } : { end: TAG.lastIndex };
+	if (!HEAD_TAGS.has(name) && !KEEP_OPEN.has(name)) return { stop: lt, closedBy: `<${name}>` };
+	return { end: RAW_TEXT.has(name) ? afterRawText(written, name, TAG.lastIndex) : TAG.lastIndex };
+}
+
+export function headAsParsed(written) {
+	let i = afterHeadTag(written);
 	while (i < written.length) {
 		const lt = written.indexOf('<', i);
-		const ended = textEnds(i, lt < 0 ? written.length : lt);
-		if (ended) return ended;
+		const text = written.slice(i, lt < 0 ? written.length : lt);
+		if (NOT_HTML_SPACE.test(text)) return { head: written.slice(0, i), closedBy: `text "${text.trim().slice(0, 30)}"` };
 		if (lt < 0) break;
-		if (written.startsWith('<!--', lt)) {
-			const end = written.indexOf('-->', lt);
-			i = end < 0 ? written.length : end + 3;
-			continue;
-		}
-		// `<!doctype>`, `<!x>`, `<?xml?>`, `<![CDATA[]]>`: a doctype or a bogus comment, ignored up to the next `>`.
-		if (written[lt + 1] === '!' || written[lt + 1] === '?') {
-			const end = written.indexOf('>', lt);
-			i = end < 0 ? written.length : end + 1;
-			continue;
-		}
-		// A whole tag, quoted attribute values included: a description may hold a raw `>`.
-		TAG.lastIndex = lt;
-		const m = TAG.exec(written);
-		if (!m) {
-			// A `<` that starts no tag is text, and text ends the head.
-			return { head: written.slice(0, lt), closedBy: `text "${written.slice(lt, lt + 30)}"` };
-		}
-		const name = m[1].toLowerCase();
-		const isEnd = written[lt + 1] === '/';
-		if (isEnd && CLOSING_END.has(name)) return { head: written.slice(0, lt), closedBy: name === 'head' ? null : `</${name}>` };
-		if (!isEnd && !HEAD_TAGS.has(name) && !KEEP_OPEN.has(name)) return { head: written.slice(0, lt), closedBy: `<${name}>` };
-		i = TAG.lastIndex;
-		if (!isEnd && RAW_TEXT.has(name)) {
-			// The end tag must be the whole name: `</scriptx>` does not close a script.
-			const close = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'ig');
-			close.lastIndex = i;
-			const hit = close.exec(written);
-			i = hit ? written.indexOf('>', hit.index) + 1 : written.length;
-		}
+		const skipped = afterIgnored(written, lt);
+		const step = skipped >= 0 ? { end: skipped } : readTag(written, lt);
+		if (step.stop !== undefined) return { head: written.slice(0, step.stop), closedBy: step.closedBy };
+		i = step.end;
 	}
 	return { head: written, closedBy: null };
 }
