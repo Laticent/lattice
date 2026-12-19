@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:16:12Z
+updated: 2026-12-19T05:18:13Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "S2 of the ui-kit plan (#4365): a manifest per kit component, a drift test, SKILL.md"
 waits_on: "the proof-plan.test.js fix (🧱 sent to the command center 05:0xZ; owner session_015KSkL7QHNbRuqDpGW6RPkE, #4366)"
@@ -71,7 +71,7 @@ unblocks: "S3: build dist/ui-kit, the GitHub Pages docs site, copy into Laticent
 4. **P4 · Checker reads every manifest against its source (claim 5), then grades the card**
    - why: the hand-written prose is the part no test checks
    - where: the 34 manifests
-   - done when: findings fixed, VERY HIGH card posted, `card ready #N` to the command center
+   - done when: findings fixed, the VERY HIGH card posted on #4378, and the command center told it is ready
    - evidence: the checker's report
    - verify: card grade
 
