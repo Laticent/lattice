@@ -35,7 +35,10 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 
 		// Device B connects: the deck comes down and joins B's shelf.
 		const b = await secondDevice(devices);
-		await b.evaluate((id) => localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 })), ID);
+		await b.evaluate((id) => {
+			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
+		}, ID);
 		await b.reload();
 		await waitForStudioPaint(b);
 		await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
