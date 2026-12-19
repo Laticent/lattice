@@ -20,6 +20,9 @@ test('the p95 is nearest-rank: a value that was measured, at rank ceil(0.95 n)',
   const forty = Array.from({ length: 40 }, (_, i) => (i + 1) * 1.5);
   assert.equal(percentileNearestRank(forty, 95), 57); // rank 38
   assert.deepEqual(twenty.slice(0, 2), [20, 19], 'the input is not sorted in place');
+  // A fractional rank tells ceil from round and floor: 0.9 × 7 = 6.3, so nearest-rank takes the 7th value.
+  assert.equal(percentileNearestRank([1, 2, 3, 4, 5, 6, 7], 90), 7);
+  assert.equal(percentileNearestRank([5, 1, 4, 2, 3], 30), 2); // rank 1.5 → 2nd value
 });
 
 test('a percentile of nothing, or outside (0, 100], throws rather than printing a number', async () => {
@@ -58,9 +61,9 @@ test('the runner type reads the environment: GitHub Actions, the cloud sandbox, 
   assert.equal(runnerType({}), 'local machine');
 });
 
-test('the CPU quota reads cgroup v2 cpu.max, and "none" when there is no limit', async () => {
+test('the CPU quota reads cgroup v2 cpu.max: a limit, "none" when it says max, "unknown" with no file', async () => {
   const { cpuQuota } = await load();
-  assert.equal(cpuQuota(() => ''), 'none');
+  assert.equal(cpuQuota(() => ''), 'unknown');
   assert.equal(cpuQuota(() => 'max 100000\n'), 'none');
   assert.equal(cpuQuota(() => '200000 100000\n'), '2 CPUs');
   assert.equal(cpuQuota(() => '150000 100000'), '1.5 CPUs');

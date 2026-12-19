@@ -56,10 +56,10 @@ export function machineRecord({ osm = os, env = process.env, node = process.vers
   };
 }
 
-/** The cgroup v2 CPU limit, as "N CPUs" or "none". */
+/** The cgroup v2 CPU limit: "N CPUs", "none" when cpu.max says max, "unknown" when there is no cpu.max to read. */
 export function cpuQuota(read = readCgroupCpuMax) {
   const raw = read();
-  if (!raw) return 'none';
+  if (!raw) return 'unknown';
   const [quota, period] = raw.trim().split(/\s+/);
   if (quota === 'max' || !Number(period)) return 'none';
   return `${Math.round((Number(quota) / Number(period)) * 100) / 100} CPUs`;
