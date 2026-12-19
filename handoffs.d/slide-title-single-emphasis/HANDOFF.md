@@ -1,5 +1,5 @@
 ---
-title: 🔭 Lente A9 · link colors, pane links, titles, tools
+title: 🔭 Lente A9 · titles
 owner: James Tiberius Kirk · session_015KSkL3ztdKZ3evxDK9KGuC
 branch: claude/slide-title-single-emphasis
 pr: 4394
@@ -9,10 +9,10 @@ tags: []
 line: slide-title-single-emphasis
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:35:23Z
+updated: 2026-12-19T13:36:40Z
 budget: 2 of 3 agent runs (owner 01fcc84c, allow 3 for titles); the checker is grading
 goal: _Why_ now titles read Why now; snake_case stays
-waits_on: the checker's grade, CI, then the owner's merge word and the lens decision
+waits_on: the grade, CI, the owner's word
 unblocks: the Lente line's tail (record
 ---
 
@@ -26,9 +26,9 @@ The owner decides on lens selection by a `_x_` section title: (a) ship as is (re
 1. **P1 · Card for #4394**
    - why: the merge ask needs a graded card (#28)
    - where: PR #4394
-   - done when: the card is on the PR and the desk has `card ready #4394 <sha>`
+   - done when: card on the PR; desk told
    - evidence: the checker's grade
-   - verify: CI green; npm run queue:precheck exits 0 after npm run handoff -- close
+   - verify: CI green; precheck exits 0
 
 ## Gotchas met
 - tools/regex-census.json must land with any lib/ regex change; regenerate with npm run regex:census -- --write (it needs npm ci --prefix tools/recheck).
