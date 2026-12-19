@@ -4198,6 +4198,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
+		// A rebuild is new text the preview has not drawn (an edit in Source or another tab), and it bypasses
+		// `dispatchTransaction`, so it counts as an edit here (see `editSeq`).
+		editSeq.current++;
 		traceSelection(view.state.selection, 'rebuild');
 		// BASELINE FIRST, DISPATCH SECOND. Both callers wrap this in a try/catch that only
 		// logs, so a throw from the restore below would leave `updateState` already landed on

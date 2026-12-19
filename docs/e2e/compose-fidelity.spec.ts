@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { isPhone, persistedSource, waitForStudioPaint } from './studio-fixture';
+import { editorFocusSettled, isPhone, persistedSource, waitForStudioPaint } from './studio-fixture';
 
 // COMPOSE WRITES BACK WHAT THE AUTHOR WROTE, on the real save path (engineering/decisions/2026-11-10-compose-first.md §6).
 // deck-fidelity.test.ts proves it on every example deck at unit level; this drives the Studio as a visitor does (no stored
@@ -233,8 +233,11 @@ test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on 
 // moved pill waits as the neutral chip, on every frame, until the preview is shown; then it takes the slide's color.
 const SPLIT = ['---', 'theme: ardesia', '---', '', '<!-- @meta{kpi, class=attention} -->', '', '## Revenue ahead. Churn is the number to watch.', '', '1. 2.4%', '   - Quarterly logo churn `{At risk}` `{Watch}`', '2. $11.7M', '   - Revenue', '   - plan $11.1M `{On plan}`', ''].join('\n');
 
-test('@crosswidth @webkit-phone an edit a hidden preview has not drawn never takes the old row\'s color', async ({ page }) => {
-	test.skip(!isPhone(page), 'the preview hides behind Compose only on a phone');
+// On the mobile project (Chromium at phone size), not webkit-phone: with an iPhone user agent ProseMirror lets the browser
+// handle Enter and reconciles it later, and under load Playwright's synthetic Enter then left the item unsplit (the saved
+// deck unchanged, 6 in 12 at --workers=4). That is the harness's key path, not this check; the gate under test is shared.
+test('@crosswidth an edit a hidden preview has not drawn never takes the old row\'s color', async ({ page, browserName }) => {
+	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind Compose; webkit: see above');
 	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
@@ -246,8 +249,11 @@ test('@crosswidth @webkit-phone an edit a hidden preview has not drawn never tak
 	// The preview has drawn this slide: Watch, the row's second pill, is neutral on the slide and in Compose.
 	const neutral = await frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
 	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(neutral);
-	// Enter just before Watch: it moves into its own item.
+	// Enter just before Watch: it moves into its own item. ProseMirror rewrites the selection for 200 ms after the editor
+	// gains focus, so a caret placed inside that window can be undone and the Enter lands elsewhere (1 in 5 on
+	// webkit-phone): wait the window out, then place the caret; the saved deck below says whether the Enter split the item.
 	await slide.locator('li li p').first().click();
+	await editorFocusSettled(page);
 	await watch.evaluate((pill) => {
 		const host = pill.closest('[contenteditable="false"]') ?? pill;
 		const r = document.createRange();
