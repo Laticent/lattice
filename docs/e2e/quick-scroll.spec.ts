@@ -454,15 +454,67 @@ function lastSlideOffset(page: Page, mode: Mode) {
 /** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving: to a quarter of the way
  *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
  *  the pane moved. */
+/**
+ * ENGAGE the control at `dir` the moment it shows: a `pointerover`, which React reads as the pointer entering the button
+ * (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is cancelled. A reader moving to the button does
+ * exactly this before the press. Waiting for `shown` and then calling `click()` or `hover()` in a separate step lost to
+ * that idle hide on a loaded runner: the action waited on a control that had hidden itself ("element is not visible"),
+ * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. A poll for `shown`
+ * also missed a control that showed and idled out between two polls on CI's runners (1 run in 50, webkit-tablet), so a
+ * MutationObserver armed BEFORE `reveal` engages it in the same microtask it shows, and the wait is for that flag.
+ * Returns what `reveal` returns. Use it before any press or hover on a control the test did not mean to let idle out.
+ */
+async function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
+	await page.evaluate((d) => {
+		const w = window as unknown as { __qsEngaged?: Record<string, boolean> };
+		w.__qsEngaged = { ...w.__qsEngaged, [d]: false };
+		const tryEngage = () => {
+			const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
+			if (el?.getAttribute('data-state') !== 'shown') return false;
+			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+			(w.__qsEngaged as Record<string, boolean>)[d] = true;
+			return true;
+		};
+		if (tryEngage()) return;
+		const mo = new MutationObserver(() => {
+			if (tryEngage()) mo.disconnect();
+		});
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+	}, dir);
+	const out = await reveal?.();
+	await expect
+		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsEngaged?: Record<string, boolean> }).__qsEngaged?.[d], dir), {
+			message: `the ${dir} control never showed`,
+		})
+		.toBe(true);
+	return out;
+}
+
 async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
-	const from = await page.evaluate(([m, how]) => {
-		const el = (window as unknown as PaneWindow).__qsPane(m);
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
-		return el.scrollTop;
-	}, [mode, reveal] as const);
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(([m, how]) => {
+			const el = (window as unknown as PaneWindow).__qsPane(m);
+			// A FINGER'S SCROLL: a touch, the scroll, and touch moves while it travels. The spec sent only the touch, so the
+			// reveal counted the scroll as the reader's only if its event came within INTENT_MS (1.2 s) of that touch, and on
+			// a loaded WebKit runner Source's scroll event came later: "never showed", 2 runs in 100 on webkit-tablet (Studio
+			// e2e nightly dispatch 50477796664). A finger keeps sending touchmove, which reveals the control itself
+			// (QuickScroll's `nudge`), so the touch moves follow the scroll's own event here.
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
+		}, [mode, reveal] as const),
+	)) as number;
 	const down = control(page, 'bottom');
-	await shown(down);
 	await down.click();
 	await expect.poll(() => page.evaluate(([m, start]) => {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
@@ -507,14 +559,26 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 	await openEditor(page, 'source');
 	const rail = page.locator('nav[aria-label="Slide navigator"] button[data-unit]');
 	test.skip(!(await rail.first().isVisible()), 'no slide rail at this width');
-	const from = await page.evaluate(() => {
-		const el = (window as unknown as PaneWindow).__qsPane('source');
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = Math.round(el.scrollHeight / 4);
-		return el.scrollTop;
-	});
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(() => {
+			const el = (window as unknown as PaneWindow).__qsPane('source');
+			// A finger's scroll, as in `pressDown`: the touch moves follow the scroll's own event.
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = Math.round(el.scrollHeight / 4);
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
+		}),
+	)) as number;
 	const down = control(page, 'bottom');
-	await shown(down);
 	await down.hover();
 	// The pick, from the rail, with the pointer still resting on the button: a click() on the rail's own element.
 	await rail.nth(1).evaluate((b) => (b as HTMLElement).click());
@@ -523,7 +587,7 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 		const l = [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((e) => e.textContent === '## Heading 2')?.getBoundingClientRect();
 		return !!s && !!l && l.top >= s.top - 1 && l.bottom <= s.bottom + 1;
 	}), 'the pick framed slide 2').toBe(true);
-	await shown(down);
+	await engageWhenShown(page, 'bottom');
 	await down.click();
 	await expect.poll(() => page.evaluate((start) => {
 		const el = (window as unknown as PaneWindow).__qsPane('source');
