@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:18:13Z
+updated: 2026-12-19T05:20:12Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "S2 of the ui-kit plan (#4365): a manifest per kit component, a drift test, SKILL.md"
 waits_on: "the proof-plan.test.js fix (🧱 sent to the command center 05:0xZ; owner session_015KSkL7QHNbRuqDpGW6RPkE, #4366)"
@@ -57,21 +57,20 @@ unblocks: "S3: build dist/ui-kit, the GitHub Pages docs site, copy into Laticent
    - verify: `npm run build:check` clean (claim 7)
 2. **P2 · The split evidence (claim 4)**
    - why: the move must not change the Studio or Playground split
-   - where: `docs/e2e/split.spec.ts` on desktop and mobile, with the e2e build of this tree
-   - done when: green with --retries 0, plus a drag-and-reload screenshot at 1440
+   - where: docs/e2e/split.spec.ts, desktop and mobile
+   - done when: green with --retries 0; a drag shot at 1440
    - evidence: the run log, screenshots
    - verify: the checker reads the log
 3. **P3 · Render the fresh agent's panel (claim 6)**
    - why: proves SKILL.md is enough on its own
-   - where: `scratchpad/skill-test/NotificationSettings.tsx` on a temporary page; NOTES.md lists the 17
-     gaps it found, now fixed in SKILL.md and the manifests
+   - where: scratchpad/skill-test/NotificationSettings.tsx
    - done when: light and dark renders attached to the PR's evidence page
    - evidence: the screenshots, NOTES.md
    - verify: the checker reads NOTES.md against SKILL.md
 4. **P4 · Checker reads every manifest against its source (claim 5), then grades the card**
    - why: the hand-written prose is the part no test checks
    - where: the 34 manifests
-   - done when: findings fixed, the VERY HIGH card posted on #4378, and the command center told it is ready
+   - done when: findings fixed; VERY HIGH card on #4378
    - evidence: the checker's report
    - verify: card grade
 
