@@ -9,10 +9,10 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
 const { proseWordCount, stripAllComments, stripClassComments } = require('../../../lib/core/prose-words.js');
 const { splitSlideChunks } = require('../../../lib/core/slide-boundaries.mjs');
 const { charReads } = require('../../helpers/work-count');
+const { ROOT, corpusFiles } = require('../../helpers/markdown-corpus');
 
 // The chain as it stood before the scan.
 const viaChain = (slide) =>
@@ -21,18 +21,6 @@ const viaChain = (slide) =>
     .replace(/[#>*`_[\]()|-]/g, ' ')
     .split(/\s+/)
     .filter(Boolean).length;
-
-const ROOT = path.join(__dirname, '../../..');
-
-function markdownFiles(dir, out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) markdownFiles(p, out);
-    else if (e.name.endsWith('.md') && !e.name.endsWith('.tmp.md')) out.push(p);
-  }
-  return out;
-}
 
 describe('proseWordCount counts what the regex chain counted', () => {
   test('hand-picked edges', () => {
@@ -63,12 +51,7 @@ describe('proseWordCount counts what the regex chain counted', () => {
   });
 
   test('every Markdown file in the repo, whole and slide by slide, counts the same', () => {
-    const files = [
-      ...markdownFiles(path.join(ROOT, 'examples')),
-      ...markdownFiles(path.join(ROOT, 'test/integration/baseline-decks')),
-      ...componentCorpusRoots(path.join(ROOT, 'lib/components')).flatMap((r) => markdownFiles(r)),
-      ...markdownFiles(path.join(ROOT, 'design')),
-    ];
+    const files = corpusFiles();
     assert.ok(files.length > 50, `found ${files.length} files`);
     let slides = 0;
     for (const f of files) {
