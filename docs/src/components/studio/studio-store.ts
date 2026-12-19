@@ -626,37 +626,58 @@ let sharedWrote: BootSlot | null = null;
  *  (`tabLeftLastUsed`), and when the shared write is refused.
  *  `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
-function writeBootCache(id: string): void {
-	const toTab = openDeckId() === id;
-	const toShared = loadActiveDeck()?.deckId === id;
-	if (!toTab && !toShared) return;
+type Kept = { id: string; text: string; base?: string };
+/** The decks the slots held other than `id`: a slot moving off one with a save in flight keeps its copy (deck-shelf-io). */
+function leftDecks(id: string, prevs: (BootSlot | null)[]): Kept[] {
+	const left = new Map<string, Kept>();
+	for (const p of prevs) {
+		if (!p?.id || p.id === id || typeof p.text !== 'string' || left.has(p.id)) continue;
+		left.set(p.id, { id: p.id, text: p.text, base: p.base });
+	}
+	return [...left.values()];
+}
+/** Write the shared slot (`raw`, or none when it does not fit). True when it holds `slot`. */
+function writeSharedSlot(slot: BootSlot | null, raw: string | null): boolean {
+	const ok = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (!ok) remove(BOOT_SRC_LS);
+	sharedWrote = ok ? slot : null;
+	return ok;
+}
+/** Write this tab's slot. Always when the deck is only this tab's; for a deck in both roles, when it is small, or when the
+ *  shared write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it. */
+function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): boolean {
+	const small = raw !== null && raw.length <= TAB_SLOT_EAGER_MAX;
+	if (shared === 'held' && !small) {
+		if (hadSlot) writeTabSlot(null);
+		return false;
+	}
+	const fits = raw !== null && raw.length <= BOOT_CACHE_MAX;
+	return writeTabSlot(fits ? raw : null, slot) && fits;
+}
+/** What `writeBootCache` writes for `id`: its slot (`raw` serialized), the base it names, and the decks the slots leave. */
+function bootSlotOf(id: string, toTab: boolean, toShared: boolean) {
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
-	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
 	const tabPrev = toTab ? readTabSlot() : null;
 	const prevs = [tabPrev, toShared ? read<BootSlot>(BOOT_SRC_LS) : null];
-	// A slot moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
-	const left = new Map<string, { id: string; text: string; base?: string }>();
-	for (const p of prevs) if (p?.id && p.id !== id && typeof p.text === 'string' && !left.has(p.id)) left.set(p.id, { id: p.id, text: p.text, base: p.base });
-	const base = cacheBase(id, was, [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
+	const base = cacheBase(id, vaultText.get(id), [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
 	const slot = text == null ? null : { id, text, ...(base ? { base } : {}) };
-	const raw = slot && JSON.stringify(slot);
-	const fits = raw !== null && raw.length <= BOOT_CACHE_MAX;
+	return { text, base, slot, raw: slot && JSON.stringify(slot), hadSlot: tabPrev !== null, left: leftDecks(id, prevs) };
+}
+function writeBootCache(id: string): void {
+	const toTab = openDeckId() === id;
+	const toShared = loadActiveDeck()?.deckId === id;
+	if (!toTab && !toShared) return;
+	const { text, base, slot, raw, hadSlot, left } = bootSlotOf(id, toTab, toShared);
 	// Too big, or refused: no cache at all, never a stale one.
-	const inShared = toShared && fits && writeOrError(BOOT_SRC_LS, raw) === null;
-	if (toShared && !inShared) remove(BOOT_SRC_LS);
-	if (toShared) sharedWrote = inShared ? slot : null;
-	// The tab's slot: always when the deck is only this tab's; for a deck in both roles, when it is small, or when the shared
-	// write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it.
-	const intoTab = toTab && (!toShared || !inShared || (raw !== null && raw.length <= TAB_SLOT_EAGER_MAX));
-	const inTab = intoTab && writeTabSlot(fits ? raw : null, slot) && fits;
-	if (toTab && !intoTab && tabPrev) writeTabSlot(null);
-	const cached = inTab || inShared;
+	const inShared = toShared && writeSharedSlot(slot, raw);
+	const shared = !toShared ? 'no' : inShared ? 'held' : 'refused';
+	const cached = (toTab && writeOwnSlot(slot, raw, shared, hadSlot)) || inShared;
 	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
-	if (left.size || cached)
+	if (left.length || cached)
 		toIo((m) => {
-			for (const l of left.values()) m.keepIfSaving(l);
+			for (const l of left) m.keepIfSaving(l);
 			if (cached && text != null) m.bootCacheNames(id, text, base);
 		});
 }

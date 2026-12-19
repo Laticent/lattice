@@ -299,6 +299,13 @@ export function clearDecks(ids: string[]): void {
 	}).catch(() => {});
 }
 
+/** The vault is read: the boot slots take the decks they hold from it, the deck last used and this tab's own. */
+function rewriteBootSlots(): void {
+	const active = shelfOf().loadActiveDeck()?.deckId;
+	if (active) shelfOf().writeBootCache(active);
+	const open = shelfOf().openDeckId();
+	if (open && open !== active) shelfOf().writeBootCache(open);
+}
 /** A new text for `id` from the vault: another tab's save, or a merge of this tab's save with one. */
 function heardDeck(id: string, text: string, from?: string): void {
 	shelfOf().vaultText.set(id, text);
@@ -454,10 +461,7 @@ export async function hydrate(): Promise<void> {
 		heardDeck(id, text);
 	}
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
-	const active = shelfOf().loadActiveDeck()?.deckId;
-	if (active) shelfOf().writeBootCache(active);
-	const open = shelfOf().openDeckId();
-	if (open && open !== active) shelfOf().writeBootCache(open);
+	rewriteBootSlots();
 	live = true;
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
