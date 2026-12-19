@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T02:34:51Z
+updated: 2026-12-19T03:06:09Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
@@ -29,7 +29,7 @@ Four commits, one per item (items 1 and 3 share a kernel):
 
 Every hook is green on each commit. 5244a1d5 answers the first CI run (quality gate, docs-test, CodeQL); the e2e spec reran 16/16 on it. The adversarial trio (red-team, inversion, checker) ran; every blocker and should-fix is fixed and regraded by the same checker. e2e `docs/e2e/link-safety.spec.ts` is 16/16 in Chromium and WebKit, each test run twice. Sign-off page: https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt.
 
-87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Main (with #4359's test fix) is merged in; the baseline is blessed lower only. #4352's docs-build stays red on the two ceilings until #4355 merges (held for flake fix #4360); then merge main in again.
+87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Main (with #4359's test fix) is merged in; the baseline is blessed lower only. #4355 merged at 91c27e1c; main merged in at f0c4eb9b. CI all green there: lintCoreGz 0.6 KB under its ceiling, engineJsGz 0.7 KB. Eager growth declared (studio +765, playground +766).
 
 ## Open questions
 ### Route-budget ceilings
