@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 75% (kirk)
-updated: 2026-12-19T05:09:58Z
+updated: 2026-12-19T13:01:42Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -42,6 +42,8 @@ Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench se
 12-19 00:10Z: 4 fix sessions started (budget 4/4): branch-prune ENOTEMPTY 015KSkL6YkLmG7jEx2VDzgGY (merge-queue blocker; #4347 held), present-guide-handles + keepalive probe 015KSkL6quiWfN24UBT5pwcj, Studio reader settings-reopen:81 + quick-scroll:345 015KSkL6NvzHQwj2Hcn2ATnt, library-image-metadata:294 + divider gecko 015KSkL4fqffYZxtGJEqGptV. Perf #4351 (015KSkL7nSNqs8UE2KSVQ95A) is getting its card. Carried to 12-20 (reminder set): 3452-p1, 3368-p1, 2456-p3, #4206.
 
 12-19 05:08Z, usage 78% (raise loop at most 1 round; no new fan-out beyond a mandated checker; owner's standing word cddaae80: keep going to 95%, priority Lente, Storage, Cabina). Merged 12-19: #4360 (92b5dd4), #4370 (5c2a3f157), #4351 (3ef23bed). Open: #4358 in queue; #4362 VERY HIGH; #4367 re-carding; #4368 signed off, raise round; #4369 HIGH (real iPhone ceiling); #4373 stroke-options last 320-run batch, then close or correct. proof-plan.test.js:109 is owned by #4366's session. Reminders: trig_01E1K4uSoyTLBgaLoSpEcs8L 06:40Z (perf-nightly check), trig_01VL143X6FGPBe3vm9zSCjeN 12-20 00:05Z.
+
+12-19 13:05Z nightly check: perf-nightly 50478979847 engine-perf 36 min, so #4351 holds. Studio nightly 50475293423 (36c07f5): 7 reds, down from about 15. All owned: divider→#4392, guide→#4368, quick-scroll:351→#4367, jargon→#4389 (merged); new phone-sheet-tap-after-typing:61 goes to the library session 015KSkL4fqffYZxtGJEqGptV. Shard 7 timed out at 45 min (watch). undo-switch-race:50 was already fixed by #4361. Merged today also: #4358, #4362, #4369, #4389.
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
