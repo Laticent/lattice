@@ -42,7 +42,8 @@ do:
     see: ['`tools/cc-snapshot.mjs` (`DIGEST`)', '`tools/script-docs/cc+boot.md`']
   - id: merge-dialog
     do: >-
-      After the answer, `node tools/merge-question.mjs --answered <every PR the dialog asked about, "None
+      `node tools/merge-question.mjs` builds the question: send its labels as built, and put a
+      recommendation in an option's description, never its label. After the answer, `node tools/merge-question.mjs --answered <every PR the dialog asked about, "None
       yet" ones included>`.
     rule: engineering/workflow/merging.md §Merging
   - id: worker-line
@@ -89,7 +90,7 @@ do:
     do: >-
       If they name it as `#N`, send its session the relay line `[owner, via command center <your id> event
       <uuid>] <their words, verbatim>`; if they use a nickname, ask one menu question whose option label is
-      `release #N`, then relay the pick. Their words must name it once as `#N` and send work on ("fix",
+      `release #N` (built by `node tools/relay-question.mjs`, never by hand), then relay the pick. Their words must name it once as `#N` and send work on ("fix",
       "raise", "continue"). The worker checks it with `npm run baton -- take --relay …` and never asks the
       owner again.
     rule: engineering/workflow/relay.md §The owner's word, relayed

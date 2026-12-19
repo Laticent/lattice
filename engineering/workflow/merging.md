@@ -237,7 +237,12 @@
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Green, `queue:precheck`
   passing and the card graded, it posts its 🚦 card on the PR and sends the command center
   `card ready #N <sha>` (`communication.md` §Status). `tools/merge-question.mjs` builds the one question,
-  one option per PR reading "merge #N …".
+  one option per PR reading "merge #N …". The words after `#N` are the title's leading words, ending at the
+  first one that holds or stops (`HOLD_WORDS` in `tools/relay-word.js`) or that the gate's own parser would not
+  read as approving every answer the question allows ("before", "once", "wait", "maybe"). So the question
+  always builds, a label never says the opposite of its title ("stop all merges" asks `merge #N, LEVEL`), and
+  the gate is never loosened. Send its labels as built; a recommendation, if any,
+  goes in an option's description, never its label.
 - **A merge desk feeds the command center; it never asks.** A live `desk:merge` orders the ready PRs
   (`npm run merge:order`) and sends the order. For the approved PRs the command center runs
   **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one arm per PR in answer order.

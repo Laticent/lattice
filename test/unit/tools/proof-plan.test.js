@@ -15,11 +15,6 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const CARD = path.join(ROOT, 'tools', 'card.js');
 const EXAMPLE = path.join(ROOT, 'engineering', 'card-examples', 'pre-merge.yml');
 
-// `npm run card` reads the diff's kinds of work from the branch AND the uncommitted tree
-// (tools/evidence-plan.js changedFiles), so in a pre-commit hook it would answer for whatever is staged:
-// a merge of main spans several kinds and owes interaction claims this fixture lacks. `--committed-only`
-// reads the branch's commits alone, so the test runs this tree's code and passes or fails on it (#32).
-
 const BODY = `Lead sentence.
 
 ## Proof plan
@@ -107,7 +102,7 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    return spawnSync(process.execPath, [CARD, '--check', '--committed-only', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
+    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);

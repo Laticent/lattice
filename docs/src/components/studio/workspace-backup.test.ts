@@ -172,6 +172,14 @@ describe('workspace-backup — restore semantics', () => {
 		expect(Object.keys(zip.files).some((f) => f === 'decks/q4-board-pack.md')).toBe(true);
 	});
 
+	it("a readable copy is named by the deck's one title rule: a setext slide-1 title counts (lib/core/deck-title.mjs)", async () => {
+		const d = createDeck('Untitled deck');
+		saveSource(d.id, 'Setext board pack\n===\n\nbody\n\n---\n\n# Slide two');
+		const { default: JSZip } = await import('jszip');
+		const zip = await JSZip.loadAsync(await packWorkspace(T0));
+		expect(Object.keys(zip.files).some((f) => f === 'decks/setext-board-pack.md')).toBe(true);
+	});
+
 	it('identical decks are skipped, not duplicated', async () => {
 		seedWorkspace();
 		const blob = await packWorkspace(T0);

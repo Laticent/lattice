@@ -960,39 +960,35 @@ async function collageTier() {
 // read (HARD RULE #32). This tier is where the SPEED goes (#19): it prints the same cases' median
 // ms beside the work count. REPORTED, never blessed or gated: the unit test already fails a rescan
 // on any machine, and a time here is only the record a later change is compared against.
-const SLIDE_FACTS_CASES = {
-  'a `<` that opens no tag': (n) => `<section><p>${'<"'.repeat(n)}</p></section>`,
-  'raw elements': (n) => `<section>${'<xmp></xmp>'.repeat(n)}</section>`,
-  'closes that match nothing': (n) => `<section>${'<svg>'.repeat(n)}${'</b>'.repeat(n)}</section>`,
-  'an unterminated quote': (n) => `<section><p a="${'<b>'.repeat(n)}</p></section>`,
-  'one tag with many quoted attributes': (n) => `<section><p ${'a="x" '.repeat(n)}>t</p></section>`,
-};
+//
+// ITS OWN PROCESS (test/benchmark/slide-facts-timer.mjs): the work count patches `RegExp.prototype.exec`, which turns
+// off V8's regex fast paths for the rest of the process it runs in. In this one, it made every later in-process tier pay
+// slow regexes; Lente's cold deck-facts row read 8.6 ms here against 3.7 ms in a fresh process. Moving it out removed that
+// slowdown; a smaller one (about 1.8x on a regex chain, cause not yet found) remains in this long-lived process.
+const SLIDE_FACTS_TIMER = join(ROOT, 'test/benchmark/slide-facts-timer.mjs');
 async function slideFactsTier() {
-  let slideFacts;
-  try {
-    ({ slideFacts } = await import('../../lib/core/slide-facts.mjs'));
-  } catch {
-    slideFacts = null;
+  // A base tree from before the timer (perf-nightly's base arm) has no timer: not comparable, like a tree with no reader.
+  if (!existsSync(SLIDE_FACTS_TIMER)) {
+    console.log('\n=== SLIDE FACTS · not comparable (no slide-facts timer in this tree) ===');
+    return null;
   }
-  if (!slideFacts) {
+  const { execFileSync } = await import('node:child_process');
+  let result;
+  try {
+    const out = execFileSync(process.execPath, [SLIDE_FACTS_TIMER], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 180_000 });
+    result = JSON.parse(out.trim().split('\n').pop());
+  } catch (e) {
+    // A reader that throws on a hostile slide must not pass quietly: the tier is reported, not gated, but a failure is a
+    // failure, so the bench exits nonzero.
+    console.log(`\n=== SLIDE FACTS · FAILED: ${String(e.message).split('\n')[0]} ===`);
+    process.exitCode = 1;
+    return null;
+  }
+  if (!result.summary) {
     console.log('\n=== SLIDE FACTS · not comparable (no slide-facts reader in this tree) ===');
     return null;
   }
-  const { charReads } = requireHere('../helpers/work-count.js');
-  const summary = [];
-  for (const [label, make] of Object.entries(SLIDE_FACTS_CASES)) {
-    const html = make(40000);
-    const { scanned, reads } = charReads(() => slideFacts(html));
-    for (let i = 0; i < 2; i++) slideFacts(html); // warm
-    const ms = [];
-    for (let i = 0; i < 7; i++) {
-      const t0 = process.hrtime.bigint();
-      slideFacts(html);
-      ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
-    }
-    ms.sort((a, b) => a - b);
-    summary.push({ dataset: `slide facts · ${label}`, chars: html.length, work: scanned + reads, ms: ms[ms.length >> 1] });
-  }
+  const { summary } = result;
   console.log('\n=== SLIDE FACTS · the code door\'s reader on hostile slides (reported, not gated) ===');
   console.log(`${'dataset'.padEnd(52)}${'chars'.padStart(9)}${'work'.padStart(10)}${'work/char'.padStart(11)}${'median ms'.padStart(11)}`);
   for (const r of summary) {

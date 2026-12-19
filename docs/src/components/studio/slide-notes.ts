@@ -1,4 +1,5 @@
-// A slide's four notes: read and write them in its source.
+// A slide's four notes: write them in its source. The reader is the engine's (lib/core/slide-notes.mjs `slideNote`),
+// shared with Lente's deck facts.
 //
 // A note is a comment whose whole body is `@name{…}` (engineering/decisions/2026-11-20-four-notes.md):
 //
@@ -14,23 +15,6 @@
 import { comments, type NoteName, readNoteBody, tidyOutsideFences, writeNoteComment } from '../../lib/slide-directives';
 
 export type { NoteName };
-
-/** How several notes of one name join, as the engine joins them (lib/authoring/notes-core.js `noteTexts`): paragraphs
- *  for `@note` and `@handout`, one line for `@say` and `@alt`, each of which is one string to its reader. */
-const JOIN: Record<NoteName, string> = { note: '\n\n', say: ' ', alt: ' ', handout: '\n\n' };
-
-/** The slide's note named `name`: every `@name{…}` on it, in source order, joined as the engine joins them; '' when
- *  it has none. The grammar has already undone the comment escapes (`--\>`, `\{`), so the text is what the author wrote. */
-export function getSlideNote(chunk: string, name: NoteName): string {
-	const texts: string[] = [];
-	for (const c of comments(String(chunk ?? ''))) {
-		const n = readNoteBody(c.body);
-		if (n?.name !== name) continue;
-		const text = n.text.trim();
-		if (text) texts.push(text);
-	}
-	return texts.join(JOIN[name]);
-}
 
 /**
  * Set (or clear, with empty text) the slide's note named `name`: remove every `@name{…}` comment on the slide, then
