@@ -494,9 +494,24 @@ async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
 	const from = (await engageWhenShown(page, 'bottom', () =>
 		page.evaluate(([m, how]) => {
 			const el = (window as unknown as PaneWindow).__qsPane(m);
+			// A FINGER'S SCROLL: a touch, the scroll, and touch moves while it travels. The spec sent only the touch, so the
+			// reveal counted the scroll as the reader's only if its event came within INTENT_MS (1.2 s) of that touch, and on
+			// a loaded WebKit runner Source's scroll event came later: "never showed", 2 runs in 100 on webkit-tablet (Studio
+			// e2e nightly dispatch 50477796664). A finger keeps sending touchmove, which reveals the control itself
+			// (QuickScroll's `nudge`), so the touch moves follow the scroll's own event here.
 			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
 			el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
-			return el.scrollTop;
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
 		}, [mode, reveal] as const),
 	)) as number;
 	const down = control(page, 'bottom');
@@ -547,9 +562,20 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 	const from = (await engageWhenShown(page, 'bottom', () =>
 		page.evaluate(() => {
 			const el = (window as unknown as PaneWindow).__qsPane('source');
+			// A finger's scroll, as in `pressDown`: the touch moves follow the scroll's own event.
 			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
 			el.scrollTop = Math.round(el.scrollHeight / 4);
-			return el.scrollTop;
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
 		}),
 	)) as number;
 	const down = control(page, 'bottom');
