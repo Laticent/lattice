@@ -291,8 +291,10 @@ struct OpenVault {
     /// `vault-index-<key>.json`: one index per folder, so a folder that moved, or one not
     /// mounted yet, never reads another folder's records as files deleted outside.
     key: String,
-    changed: Arc<(Mutex<std::collections::BTreeSet<String>>, tokio::sync::Notify)>,
-    _watcher: notify::RecommendedWatcher,
+    changed: Changed,
+    /// None when the OS refused a watcher (Linux's inotify watch limit): the vault still opens, and
+    /// edits made outside the app arrive at the next open instead of live.
+    _watcher: Option<notify::RecommendedWatcher>,
 }
 
 /// Which `vault_watch_next` call is the live one. A reloaded page leaves its last call
@@ -381,7 +383,8 @@ pub async fn vault_open(app: tauri::AppHandle, state: tauri::State<'_, VaultStat
     let mut slot = state.open.lock().map_err(|e| e.to_string())?;
     if slot.as_ref().map(|o| &o.root) != Some(&root) {
         // Watching from the open, before the page's first listing, so no edit falls between them.
-        let (watcher, changed) = start_watch(root.clone())?;
+        let changed = Changed::default();
+        let watcher = start_watch(root.clone(), changed.clone()).map_err(|e| eprintln!("lattice: {e}; outside edits arrive at the next open")).ok();
         *slot = Some(OpenVault { key: folder_key(&root), root: root.clone(), changed, _watcher: watcher });
     }
     Ok(Opened { root: root.to_string_lossy().into_owned() })
@@ -556,7 +559,15 @@ pub async fn vault_index_save(app: tauri::AppHandle, state: tauri::State<'_, Vau
 /// one. The page calls it in a loop.
 #[tauri::command]
 pub async fn vault_watch_next(state: tauri::State<'_, VaultState>) -> Result<Vec<String>, String> {
-    let changed = state.open.lock().map_err(|e| e.to_string())?.as_ref().map(|o| o.changed.clone()).ok_or("vault: not open")?;
+    let changed = {
+        let slot = state.open.lock().map_err(|e| e.to_string())?;
+        let open = slot.as_ref().ok_or("vault: not open")?;
+        if open._watcher.is_none() {
+            // The page stops listening on this answer rather than retry a watcher the OS refused.
+            return Err("vault: superseded: the folder has no watcher".into());
+        }
+        open.changed.clone()
+    };
     let mine = WATCH_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     changed.1.notify_waiters();
     let superseded = || WATCH_GEN.load(Ordering::SeqCst) != mine;
@@ -584,10 +595,9 @@ pub async fn vault_watch_next(state: tauri::State<'_, VaultState>) -> Result<Vec
 
 type Changed = Arc<(Mutex<std::collections::BTreeSet<String>>, tokio::sync::Notify)>;
 
-fn start_watch(root: PathBuf) -> Result<(notify::RecommendedWatcher, Changed), String> {
+fn start_watch(root: PathBuf, changed: Changed) -> Result<notify::RecommendedWatcher, String> {
     use notify::{RecursiveMode, Watcher};
-    let changed: Changed = Arc::default();
-    let sink = changed.clone();
+    let sink = changed;
     let base = root.clone();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         let mut any = false;
@@ -610,7 +620,7 @@ fn start_watch(root: PathBuf) -> Result<(notify::RecommendedWatcher, Changed), S
     })
     .map_err(|e| e.to_string())?;
     watcher.watch(&root, RecursiveMode::Recursive).map_err(|e| format!("vault: could not watch the folder: {e}"))?;
-    Ok((watcher, changed))
+    Ok(watcher)
 }
 
 /// `abs` as a vault path under `root`, or None for the root itself, a path outside it, or
