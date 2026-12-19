@@ -25,7 +25,10 @@ for (const [name, launch] of engines) {
 	test(`the sidebar arrow shows in its label's color under a real Windows contrast theme, in ${name}`, async () => {
 		const browser = await launch();
 		try {
-			const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+			// `forcedColors: null` hands the media feature back to the system. Playwright's default is 'none', which in
+			// Chromium overrides Windows' contrast theme (the first run of this suite: Windows reported it ON, Chromium
+			// reported forced-colors false, Firefox true).
+			const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, forcedColors: null, colorScheme: null });
 			await page.goto(new URL('/trust/security/', test.info().project.use.baseURL).href, { waitUntil: 'domcontentloaded' });
 			const caret = page.locator('#starlight__sidebar summary .caret').first();
 			await expect(caret).toBeVisible();
