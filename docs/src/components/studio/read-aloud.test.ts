@@ -212,17 +212,21 @@ describe('useReadAloud — onFinish (autoplay chain signal)', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it('fires once when a slide is read to its natural end', async () => {
-		const onFinish = vi.fn();
-		const { result } = renderHook(() => useReadAloud('One. Two.', { onFinish }));
-		act(() => result.current.play());
+	/** Playing now, then, with the RAF clock walked well past the track's estimated duration, finished once. */
+	async function expectReadToTheEnd(result: { current: ReturnType<typeof useReadAloud> }, onFinish: ReturnType<typeof vi.fn>) {
 		expect(result.current.playing).toBe(true);
-		// Walk the RAF clock well past the track's estimated duration.
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(12000);
 		});
 		expect(onFinish).toHaveBeenCalledTimes(1);
 		expect(result.current.playing).toBe(false);
+	}
+
+	it('fires once when a slide is read to its natural end', async () => {
+		const onFinish = vi.fn();
+		const { result } = renderHook(() => useReadAloud('One. Two.', { onFinish }));
+		act(() => result.current.play());
+		await expectReadToTheEnd(result, onFinish);
 	});
 
 	// A Play that lands between a commit that rebuilt the track and that commit's passive effects (Present's
@@ -248,12 +252,7 @@ describe('useReadAloud — onFinish (autoplay chain signal)', () => {
 		const onFinish = vi.fn();
 		const { result, rerender } = renderHook(({ text }) => usePlayInTheGap(text, onFinish), { initialProps: { text: 'One. Two.' } });
 		rerender({ text: 'Three. Four.' });
-		expect(result.current.playing).toBe(true);
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(12000);
-		});
-		expect(onFinish).toHaveBeenCalledTimes(1);
-		expect(result.current.playing).toBe(false);
+		await expectReadToTheEnd(result, onFinish);
 	});
 
 	it('a held Play unlocks the audio inside the tap, before its engine exists', () => {
