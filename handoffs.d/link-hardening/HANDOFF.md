@@ -10,9 +10,10 @@ tags:
   - area:security
   - area:export
 line: link-hardening
-state: working
+state: handed off
+reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:46:46Z
+updated: 2026-12-19T13:49:15Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: card-check fix,
