@@ -1274,3 +1274,22 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   imports, PDF, two tabs, full storage, reload). End a wait on the Studio's own failure notice rather
   than a long timer, so a red stage costs seconds, not the job's 30-minute limit
   (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
+
+## A Studio e2e flake fails on CI's runners and never in the sandbox, even with the CPU throttled
+
+- **Symptom:** a load-only e2e red fails in the nightly or on another session's runs, but passes every local run,
+  alone and at `--workers=4`. Chromium's CPU throttle (`Emulation.setCPUThrottlingRate`) does not help: at 2× the
+  test still passes, and at 3× and above the setup times out before the test reaches its point. Seen on
+  `quick-scroll.spec.ts:351`: main passed 20/20 and 40/40 in a 4-core sandbox, and failed 5 to 9 in 20 per project
+  on CI's runners (Studio e2e nightly dispatch 50437627427, #4367).
+- **What it is:** CI's runners are slower, and slower in a different way, than a throttled sandbox. A test that
+  races a product timer, such as QuickScroll's 1.5 s `IDLE_MS`, only loses the race there.
+- **Mitigation:** reproduce on CI's runners with the Studio e2e nightly's filtered dispatch, once on main as the
+  failing arm and once on the branch: `gh api -X POST repos/Laticent/lattice/actions/workflows/studio-e2e-nightly.yml/dispatches
+  -f ref=<branch> -f 'inputs[spec]=e2e/<file>.spec.ts:<line>' -f 'inputs[repeat]=20' -f 'inputs[workers]=4'`. One
+  dispatch costs about 100 runner-minutes and takes about 15 minutes, and a filtered run files nothing on the
+  nightly's issue. Read each leg's `N failed` line, not the `Received:` lines: the log prints every failure twice.
+  For a control that hides itself on a timer, assert what the product guarantees (still mounted) rather than its
+  state at an arbitrary moment (still shown).
+- **Removable when:** the sandbox's runs reproduce what CI's runners do, or the nightly reports per-test failure
+  bodies a session can read without dispatching.

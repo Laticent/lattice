@@ -127,6 +127,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	 *  and where it started (`from`): a target switch mid-flight clears the right element, and a re-aim aims at the same
 	 *  stop as the press (a tall last slide's top, not its bottom once the pane reaches the top). */
 	const pending = React.useRef<{ to: "top" | "bottom"; tries: number; el: Element; from: number; timer?: ReturnType<typeof setTimeout> } | null>(null)
+	/** The pane's box when the buttons were last placed: a change from THIS box drops them (the ResizeObserver below). */
+	const placedIn = React.useRef<Box | null>(null)
 	const [mounted, setMounted] = React.useState(false)
 	React.useEffect(() => setMounted(true), [])
 	// The latest `endAt`, read at the moment it is needed: a mount site passes a fresh closure each render, and the
@@ -149,6 +151,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	 *  `engaged` stuck true and the next reveal would never idle out (maker-checker finding 3). */
 	const drop = React.useCallback(() => {
 		engaged.current = false
+		placedIn.current = null
 		setView((v) => (v.show || v.p ? HIDDEN : v))
 	}, [])
 	const armIdle = React.useCallback(() => {
@@ -197,9 +200,10 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
 		const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
 		if (!fits(p, box)) return hide()
+		placedIn.current = root.current?.getBoundingClientRect() ?? null
 		setView({ show: true, atTop: e.atTop, atBottom: e.atBottom, p })
 		armIdle()
-	}, [armIdle, hide, endFor, lastBlock])
+	}, [root, armIdle, hide, endFor, lastBlock])
 
 	React.useEffect(() => {
 		const host = root.current
@@ -274,13 +278,15 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		// The buttons are placed once per reveal, so any change to the pane's box (a window resize, a split
 		// drag, a sidebar, the pane hidden) drops them rather than leaving them at the old box (finding 6).
 		on(window, "resize", drop, { passive: true })
-		// The box at `observe()`: the observer's first callback reports it unchanged, and only a real change drops the buttons.
-		let seen: Box = host.getBoundingClientRect()
+		// Measured against the box the buttons were PLACED in, never the box at `observe()`. The observer's first callback
+		// reports the box as it is then, and on a loaded machine it can arrive after a reveal: if the pane settled between
+		// `observe()` and the reveal (Compose at 1440: 720 px, then 662), a baseline taken at `observe()` read that as a
+		// change and dropped buttons placed in the right box a moment before (quick-scroll.spec.ts, "a late callback for a
+		// box that changed before the reveal"). Nothing placed, nothing to drop.
 		const ro = typeof ResizeObserver === "function"
 			? new ResizeObserver(() => {
-				const now = host.getBoundingClientRect()
-				if (!boxChanged(seen, now)) return
-				seen = now
+				const at = placedIn.current
+				if (!at || !boxChanged(at, host.getBoundingClientRect())) return
 				drop()
 			})
 			: null
