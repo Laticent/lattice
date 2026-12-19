@@ -366,6 +366,28 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   blocked, `writeSrcdoc` never re-inserts).
 - **Removable when:** Playwright guards that lookup and follows a re-inserted frame; then delete the patch.
 
+## A gecko test fails with "browser has been closed" after "RenderCompositorSWGL failed mapping default framebuffer"
+
+- **Symptom:** a `gecko` test fails at whatever Playwright call was pending with `Target page, context or browser has
+  been closed`. Its browser logs end with `GFX1-: RenderCompositorSWGL failed mapping default framebuffer, no dt`,
+  then `Exiting due to channel error.` twice.
+- **Cause:** the parent Firefox process died. Those lines are what is left behind: the compositor loses its
+  framebuffer, and Firefox only logs a note (`gfxCriticalNoteOnce`; it then draws to a temporary framebuffer), while
+  each child process exits when its channel to the parent closes. A `SIGKILL` sent to the parent from outside prints
+  exactly these lines. They name neither the page nor the compositor as the cause. Playwright gathers the logs at the
+  disconnect, before the process has exited, so they never carry its exit code or signal.
+- **Mitigation:** the `browserExitWatch` auto fixture (`docs/e2e/browser-exit.ts`, applied in `studio-fixture.ts`)
+  records the browser process's exit code, its signal and its last 40 output lines. When a browser closes during a
+  test, it attaches them to that test as `browser-exit` and prints a `[browser-exit]` line. `signal=SIGKILL` is a
+  kill from outside, such as the OOM killer; a non-zero `exitCode` with no signal is the browser exiting on its own.
+  WebKit runs behind a launcher script (`pw_run.sh`), so its kill shows as `exitCode=137`, and the line adds "the
+  browser behind the launcher script ended on SIGKILL".
+  Specs that import `@playwright/test` directly do not get it.
+- **Triggered by:** seen once in 270 runs of `divider-never-collapses.spec.ts` "quick flick" [gecko], 3 s after a fresh
+  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 210 runs under load here or 185 more by the
+  reporter, and absent from 10 nightly runs.
+- **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its
