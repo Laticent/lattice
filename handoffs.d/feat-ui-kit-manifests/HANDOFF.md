@@ -2,7 +2,7 @@
 title: 🧰 UI kit
 owner: James Tiberius Kirk · session_015KSkL7YP3TGVH4SiijbdsK
 branch: feat/ui-kit-manifests
-pr: none yet
+pr: 4378
 role: worker
 desk: none
 tags:
@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:13:48Z
+updated: 2026-12-19T05:16:12Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "S2 of the ui-kit plan (#4365): a manifest per kit component, a drift test, SKILL.md"
 waits_on: "the proof-plan.test.js fix (🧱 sent to the command center 05:0xZ; owner session_015KSkL7QHNbRuqDpGW6RPkE, #4366)"
