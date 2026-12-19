@@ -92,6 +92,95 @@ function describedbyProblem(route, html) {
 	for (const p of describedbyProblems(html)) fail(`${route} ${p}`);
 }
 
+// THE HEAD A BROWSER SEES. The HTML parser ends <head> at the first start tag that may not live there (an
+// <astro-island>, a <div>) or at the first non-blank text, and everything after it, the <title> and the meta
+// description included, goes into <body>. Splitting the file on its literal `</head>` misses that: 97 pages
+// shipped their metadata in <body> behind two overlay islands and still passed this gate
+// (engineering/decisions/2026-12-19-studio-lighthouse.md §SEO). Returns the head up to where the parser ends it,
+// and the tag that ended it early, if any. Script, style, title, noscript and template bodies are skipped whole.
+const HEAD_TAGS = new Set(['base', 'basefont', 'bgsound', 'link', 'meta', 'title', 'noscript', 'noframes', 'style', 'script', 'template']);
+// Start tags the parser handles without ending the head: a repeated <html> merges its attributes, a second <head> is ignored.
+const KEEP_OPEN = new Set(['html', 'head']);
+// End tags that do end the head; every other end tag is ignored there.
+const CLOSING_END = new Set(['head', 'body', 'html', 'br']);
+const RAW_TEXT = new Set(['script', 'style', 'title', 'noscript', 'noframes', 'template', 'textarea']);
+// Only these five are whitespace to HTML; JS trim() also strips U+00A0 and others, which the parser treats as text.
+const NOT_HTML_SPACE = /[^\t\n\f\r ]/;
+const TAG_NAME = /<\/?([a-zA-Z][\w-]*)/y;
+// A whole tag at lt, one linear pass (no backtracking regex): { name, end } with end just past its `>`, or null when
+// lt starts no tag. A quote right after `=` opens a value that may hold a raw `>` (a description often does).
+function scanTag(written, lt) {
+	TAG_NAME.lastIndex = lt;
+	const m = TAG_NAME.exec(written);
+	if (!m) return null;
+	let last = '';
+	for (let j = TAG_NAME.lastIndex; j < written.length; j++) {
+		const c = written[j];
+		if (c === '>') return { name: m[1].toLowerCase(), end: j + 1 };
+		if ((c === '"' || c === "'") && last === '=') {
+			const close = written.indexOf(c, j + 1);
+			if (close < 0) return null;
+			j = close;
+			last = c;
+		} else if (!/\s/.test(c)) last = c;
+	}
+	return null;
+}
+// Where the head-opening tag ends (quoted attributes included), or 0 for a file with no <head>.
+function afterHeadTag(written) {
+	const at = written.search(/<head[\s>]/i);
+	if (at < 0) return 0;
+	return scanTag(written, at)?.end ?? written.indexOf('>', at) + 1;
+}
+
+// The index just past a comment, a doctype or a bogus comment (`<!x>`, `<?xml?>`, CDATA) starting at lt, or -1.
+function afterIgnored(written, lt) {
+	if (written.startsWith('<!--', lt)) {
+		const end = written.indexOf('-->', lt);
+		return end < 0 ? written.length : end + 3;
+	}
+	if (written[lt + 1] !== '!' && written[lt + 1] !== '?') return -1;
+	const end = written.indexOf('>', lt);
+	return end < 0 ? written.length : end + 1;
+}
+
+// The index just past a raw-text element's end tag: `</scriptx>` does not close a script.
+function afterRawText(written, name, from) {
+	const close = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'ig');
+	close.lastIndex = from;
+	const hit = close.exec(written);
+	return hit ? written.indexOf('>', hit.index) + 1 : written.length;
+}
+
+// What a tag at lt does to the head: { end } to read on from end, or { stop, closedBy } where the head ends.
+function readTag(written, lt) {
+	const tag = scanTag(written, lt);
+	// A `<` that starts no tag is text, and text ends the head.
+	if (!tag) return { stop: lt, closedBy: `text "${written.slice(lt, lt + 30)}"` };
+	const { name, end } = tag;
+	if (written[lt + 1] === '/') return CLOSING_END.has(name) ? { stop: lt, closedBy: name === 'head' ? null : `</${name}>` } : { end };
+	if (!HEAD_TAGS.has(name) && !KEEP_OPEN.has(name)) return { stop: lt, closedBy: `<${name}>` };
+	return { end: RAW_TEXT.has(name) ? afterRawText(written, name, end) : end };
+}
+
+// A message's view of text: characters outside printable ASCII show as \uXXXX, so a U+00A0 that ends the head is visible.
+const visible = (t) => t.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+export function headAsParsed(written) {
+	let i = afterHeadTag(written);
+	while (i < written.length) {
+		const lt = written.indexOf('<', i);
+		const text = written.slice(i, lt < 0 ? written.length : lt);
+		if (NOT_HTML_SPACE.test(text)) return { head: written.slice(0, i), closedBy: `text "${visible(text.replace(/^[\t\n\f\r ]+/, "").slice(0, 30))}"` };
+		if (lt < 0) break;
+		const skipped = afterIgnored(written, lt);
+		const step = skipped >= 0 ? { end: skipped } : readTag(written, lt);
+		if (step.stop !== undefined) return { head: written.slice(0, step.stop), closedBy: step.closedBy };
+		i = step.end;
+	}
+	return { head: written, closedBy: null };
+}
+
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
 const indexableHtml = new Map();
@@ -102,11 +191,14 @@ for (const file of walk(DIST)) {
 	if (route === '/404.html') describedbyProblem(route, fs.readFileSync(file, 'utf8'));
 	if (route === '/404.html' || route.startsWith('/playground/v/')) continue;
 	const html = fs.readFileSync(file, 'utf8');
-	const head = html.split('</head>')[0];
-	if (/<meta http-equiv="refresh"/i.test(head)) continue; // a redirect stub
+	const written = html.split('</head>')[0];
+	if (/<meta http-equiv="refresh"/i.test(written)) continue; // a redirect stub
 	checked++;
 	pages.add(route);
 	describedbyProblem(route, html);
+	// The head as a browser parses it, not as the file spells it: see headAsParsed.
+	const { head, closedBy } = headAsParsed(written);
+	if (closedBy) fail(`${route} has ${closedBy} inside <head>; the HTML parser ends the head there, so the <title>, description, canonical and Open Graph tags after it land in <body>, where crawlers and Lighthouse do not read them. Mount it in <body>.`);
 	const noindex = /<meta name="robots" content="[^"]*noindex/i.test(head);
 	const want = isIndexable(route);
 	if (noindex && want) fail(`${route} says noindex, but discovery.mjs lists it as indexable — add it to NOINDEX_PREFIXES or drop the meta`);
