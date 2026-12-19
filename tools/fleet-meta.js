@@ -384,7 +384,9 @@ function sessionRows(text) {
   if (from === -1 || end < from) throw new Error('no JSON found');
   const json = JSON.parse(text.slice(from, end + 1));
   // A single get_session record is one row.
-  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions ?? (typeof json.id === 'string' ? [json] : undefined));
+  // get_session's own output wraps its one record as { ccr: { id, … }, lineage }.
+  const one = typeof json.id === 'string' ? json : typeof json.ccr?.id === 'string' ? json.ccr : null;
+  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions ?? (one ? [one] : undefined));
   if (!Array.isArray(rows)) throw new Error('no session rows found (expected data: [...])');
   return rows;
 }

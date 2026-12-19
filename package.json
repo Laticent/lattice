@@ -187,6 +187,7 @@
     "card": "node tools/card.js",
     "cc:boot": "node tools/cc-snapshot.mjs && node tools/cc-query.mjs --boot --snapshot .scratch/cc-snapshot.json",
     "done-check": "node tools/done-check.js",
+    "self-check": "node tools/self-check.mjs",
     "fleet:tags": "node tools/fleet-meta.js",
     "relay": "node tools/relay.js",
     "pickup": "node tools/pickup.js",
