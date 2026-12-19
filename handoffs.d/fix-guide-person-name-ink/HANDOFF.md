@@ -10,7 +10,7 @@ tags:
 line: guide-handle-ink
 state: handed off
 reason: usage
-updated: 2026-12-19T14:22:42Z
+updated: 2026-12-19T14:24:34Z
 budget: 2 agent runs (Opus)
 goal: a declared handle keeps its own mark
 waits_on: the owner's look at the flowchart key tap, then the merge word
@@ -53,7 +53,7 @@ on main by #4361, so it got no PR.
    - done when: owner answers ask #4368
    - evidence: renders on the page
    - verify: tap differs by the swatch
-3. **P2 · Send card ready #4368 <sha> once the card is current**
+3. **P2 · Send card ready #4368 with the new head**
 
 ## Gotchas met
 - A push does not run CI here: add the `ci:run` label after each completed item.
