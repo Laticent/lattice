@@ -1,0 +1,96 @@
+{
+ "data": [
+  {
+   "id": "session_A",
+   "title": "🧊 Cabina · progress owners",
+   "session_status": "SESSION_STATUS_RUNNING",
+   "tags": [
+    "area:fleet",
+    "line:cabina-core",
+    "origin:command-center",
+    "plan:issue-4058",
+    "task-next:open the PR and drive CI green",
+    "task:3/5"
+   ],
+   "task_summary": "committing; re-running npm test",
+   "status_bucket": "SESSION_STATUS_BUCKET_WORKING"
+  },
+  {
+   "id": "session_B",
+   "title": "🧊 Cabina core K4 · role cards + drift gate",
+   "session_status": "SESSION_STATUS_IDLE",
+   "tags": [
+    "area:fleet",
+    "line:cabina-core",
+    "origin:command-center",
+    "plan:issue-4058"
+   ],
+   "status_bucket": "SESSION_STATUS_BUCKET_REVIEW_READY"
+  },
+  {
+   "id": "session_C",
+   "title": "🗄️ Storage F2 · vault hash lag · 1/4",
+   "session_status": "SESSION_STATUS_RUNNING",
+   "tags": [
+    "area:studio",
+    "desk:storage",
+    "line:storage-vault",
+    "plan:issue-3581"
+   ],
+   "task_summary": "starting grader for #4361",
+   "status_bucket": "SESSION_STATUS_BUCKET_WORKING"
+  },
+  {
+   "id": "session_D",
+   "title": "🎞️ Motion contract",
+   "session_status": "SESSION_STATUS_IDLE",
+   "tags": [
+    "area:studio",
+    "line:motion-contract",
+    "origin:command-center"
+   ],
+   "post_turn_summary": {
+    "needs_action": "approve or change the leaner plan (2 PRs, 4 agents)"
+   },
+   "status_bucket": "SESSION_STATUS_BUCKET_BLOCKED"
+  },
+  {
+   "id": "session_E",
+   "title": "Red: perf-nightly engine bench past 45 min",
+   "session_status": "SESSION_STATUS_IDLE",
+   "tags": [
+    "area:ci",
+    "claim:blocker:perf-nightly-bench-45m",
+    "flaky-test",
+    "origin:desk-flaky"
+   ],
+   "status_bucket": "SESSION_STATUS_BUCKET_WORKING"
+  },
+  {
+   "id": "session_F",
+   "title": "〰️ Jank Desk",
+   "session_status": "SESSION_STATUS_IDLE",
+   "tags": [
+    "area:studio",
+    "desk:jank",
+    "origin:command-center"
+   ],
+   "status_bucket": "SESSION_STATUS_BUCKET_BLOCKED"
+  },
+  {
+   "id": "session_G",
+   "title": "🎭 Stage · fill screen",
+   "session_status": "SESSION_STATUS_ARCHIVED",
+   "tags": [
+    "area:studio",
+    "line:stage-fill",
+    "origin:command-center",
+    "pr:4016"
+   ],
+   "status_bucket": "SESSION_STATUS_BUCKET_COMPLETED"
+  }
+ ],
+ "has_more": false,
+ "first_id": "session_A",
+ "last_id": "session_G"
+}
