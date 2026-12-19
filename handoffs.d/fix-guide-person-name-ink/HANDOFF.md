@@ -7,12 +7,12 @@ role: worker
 desk: none
 tags:
   - flaky-test
-line: fix-guide-person-name-ink
+line: guide-handle-ink
 state: handed off
 reason: usage
-updated: 2026-12-19T14:19:42Z
+updated: 2026-12-19T14:22:42Z
 budget: 2 agent runs (Opus)
-goal: a declared Guide handle keeps its mark on its own token (present-guide-handles.spec.ts green)
+goal: a declared handle keeps its own mark
 waits_on: the owner's look at the flowchart key tap, then the merge word
 unblocks: Player Guide (#4324)
 ---
@@ -41,21 +41,19 @@ on main by #4361, so it got no PR.
   merge ask? Likely yes: it is an export change the owner has not seen.
 
 ## Next steps, in order
-1. **P1 · Update the card on #4368 with the regrade**
-   - why: the regrade is HIGH with ceiling `owner` (the flowchart key look); the raise rounds are used up
-   - where: PR #4368; the regrade comes back to this session
-   - done when: the card on the PR names the sweep as claim 9 and the regrade's level
-   - evidence: the regrade text; parts-*.jsonl counts above
-   - verify: `npm run card -- --base origin/main <card.yml>` exits 0
-2. **P1 · Show the owner a flowchart key mark, before and after, if the regrade asks**
-   - why: 21 slides of key taps change shape in exports; the owner saw only team-profile
-   - where: a flowchart slide whose narration names a key item ("Main path." comes from an
-     unlabeled `=>` key); render in Present with the fix and reverted, light and dark
-   - done when: renders on https://claude.ai/artifact/Gdz762rtnRDE8NRsoKWMhT, an `ask #4368` to
-     the command center, and the owner's answer
-   - evidence: the renders; the probe JSON
-   - verify: the key's tap boxes differ by the 31px swatch between the arms
-3. **P2 · Send `card ready #4368 <sha>` once the card is current**
+1. **P1 · Update the #4368 card**
+   - why: regrade HIGH, ceiling: owner
+   - where: PR #4368
+   - done when: card names claim 9
+   - evidence: parts-*.jsonl counts
+   - verify: npm run card exits 0
+2. **P1 · Flowchart key before/after**
+   - why: 21 slides; owner unseen
+   - where: a key item in @say; Present
+   - done when: owner answers ask #4368
+   - evidence: renders on the page
+   - verify: tap differs by the swatch
+3. **P2 · Send card ready #4368 <sha> once the card is current**
 
 ## Gotchas met
 - A push does not run CI here: add the `ci:run` label after each completed item.
