@@ -14,6 +14,10 @@
  *     path rule the platform-suites workflow used for a pull request, counting every suite (`everySuite`), since
  *     the workflow is dispatch-only and the row is `optional`: it never sets the card's grade;
  *   - unit tests: tools/affected-tests.js, named as a command (it runs the tests itself).
+ *   - kinds of work: tools/work-kinds.js names the kinds the diff touches, and the verification profiles
+ *     table in engineering/workflow/pre-merge-card.md (tools/lib/verification-profiles.js) turns them into
+ *     a pre-filled proof plan: the union of their fixed proofs, the strictest ceiling, and one
+ *     interaction claim per pair of kinds.
  * The browser-engine and owner-stop rows are the only rules defined here.
  *
  * Usage:
@@ -30,6 +34,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { plan: platformPlan } = require('./platform-suites-plan');
+const { kindsOf } = require('./work-kinds');
+const profiles = require('./lib/verification-profiles');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -117,8 +123,12 @@ function changedFiles(base) {
 	return [...new Set([r.stdout, dirty.stdout || '', untracked.stdout || ''].join('\n').split('\n').filter(Boolean))].sort();
 }
 
-/** The plan for a list of repo-relative paths. Pure apart from reading the platform-suites registry. */
-function evidencePlan(changed, registry = JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'platform-suites.json'), 'utf8'))) {
+const readRegistry = () => JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'platform-suites.json'), 'utf8'));
+const readProfiles = () => profiles.parseProfiles(fs.readFileSync(path.join(ROOT, profiles.DOC), 'utf8'));
+
+/** The plan for a list of repo-relative paths. Pure apart from reading the platform-suites registry and the profiles table. */
+function evidencePlan(changed, registry = readRegistry(), table = readProfiles()) {
+	const proofPlan = profiles.profilePlan(kindsOf(changed), table);
 	const steps = [...ALWAYS];
 	for (const s of SURFACES) {
 		const hits = changed.filter(s.match);
@@ -136,11 +146,20 @@ function evidencePlan(changed, registry = JSON.parse(fs.readFileSync(path.join(R
 			why: 'no PR run or nightly starts these suites (dispatch-only since 2026-11-27), and they never set the card\'s grade. Dispatch one only if you want the evidence; without a green run, mark any device claim UNVERIFIED (#23)',
 		});
 	}
-	return { changed, steps, ownerStop: steps.some((s) => s.kind === 'owner') };
+	return { changed, kinds: proofPlan.kinds, proofPlan, steps, ownerStop: steps.some((s) => s.kind === 'owner') };
 }
 
-function format({ changed, steps, ownerStop }) {
-	const out = [`Evidence plan for ${changed.length} changed file(s):`, ''];
+function format({ changed, proofPlan, steps, ownerStop }) {
+	const out = [
+		`Proof plan for ${changed.length} changed file(s), pre-filled from ${profiles.DOC} §Verification profiles. Paste it into the PR body:`,
+		'',
+		profiles.formatPlan(proofPlan),
+		'',
+		'---',
+		'',
+		'Evidence plan: the surfaces this diff reaches and the command for each:',
+		'',
+	];
 	for (const s of steps) {
 		out.push(`[${s.kind}] ${s.surface}`, `    ${s.command}`, `    why: ${s.why}`);
 		if (s.files) out.push(`    from: ${s.files.slice(0, 4).join(', ')}${s.files.length > 4 ? `, +${s.files.length - 4} more` : ''}`);
@@ -174,4 +193,4 @@ if (require.main === module) {
 	console.log(flags.includes('--json') ? JSON.stringify(result, null, 2) : format(result));
 }
 
-module.exports = { evidencePlan, format, SURFACES };
+module.exports = { changedFiles, evidencePlan, format, SURFACES };

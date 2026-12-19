@@ -227,12 +227,12 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 					value={view}
 					onValueChange={(v) => v && setView(v as 'cloud' | 'device')}
 					aria-label="Chat model source"
-					className="overflow-hidden rounded-md border border-border"
+					variant="segment"
 				>
-					<ToggleGroupItem value="cloud" className="flex-1 gap-1.5 px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+					<ToggleGroupItem value="cloud" variant="segment" className="flex-1 gap-1.5">
 						<Cloud className="size-3.5" /> Cloud
 					</ToggleGroupItem>
-					<ToggleGroupItem value="device" className="flex-1 gap-1.5 px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+					<ToggleGroupItem value="device" variant="segment" className="flex-1 gap-1.5">
 						<Cpu className="size-3.5" /> On-device
 					</ToggleGroupItem>
 				</ToggleGroup>
@@ -244,7 +244,7 @@ export function ChatModelSection({ status, usedBy }: { status: MastroStatus; use
 									<RadioGroupItem
 										key={p}
 										value={p}
-										className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]"
+										variant="chip"
 									>
 										{providerLabel(p)}
 									</RadioGroupItem>
@@ -439,10 +439,10 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 					}}
 					className="flex-wrap gap-1.5"
 				>
-					<RadioGroupItem value="same" className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]">
+					<RadioGroupItem value="same" variant="chip">
 						Same as chat model
 					</RadioGroupItem>
-					<RadioGroupItem value="own" disabled={!withKeys.length} className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]">
+					<RadioGroupItem value="own" disabled={!withKeys.length} variant="chip">
 						A model of its own
 					</RadioGroupItem>
 				</RadioGroup>
@@ -451,7 +451,7 @@ export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; u
 						{withKeys.length > 1 ? (
 							<RadioGroup aria-label="Where the image reader runs" value={route} onValueChange={(v) => setRoute(v as CloudProvider)} className="flex-wrap gap-1.5">
 								{withKeys.map((p) => (
-									<RadioGroupItem key={p} value={p} className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-soft)] data-[state=checked]:text-[var(--text-heading)]">
+									<RadioGroupItem key={p} value={p} variant="chip">
 										{providerLabel(p)}
 									</RadioGroupItem>
 								))}

@@ -405,12 +405,17 @@ export function queue(snap) {
   return { text: out.join('\n'), calls };
 }
 
+/** What a miss is tagged with when no card on its PR names the kinds (cards from before 2026-12-20). */
+export const NO_KIND = 'kind not on the card';
+
 /**
  * How a PR's 🚦 cards went, from their bodies in posting order (workflow/pre-merge-card.md §Proof plan
  * first): the first card's level, the checker's first grade, the raise rounds the newest card names,
  * how many cards were posted, and the misses. A miss is a later card that rose above an earlier one
  * whose ceiling a session could have crossed (no `ceiling who`, or one that is neither the owner nor
- * a device): the first card was not the last, and the gap was the session's to close.
+ * a device): the first card was not the last, and the gap was the session's to close. Each miss is
+ * tagged with the PR's kinds of work, from the newest card's `kinds` row (§Verification profiles), so
+ * a kind that keeps missing shows up; a PR whose cards carry no `kinds` row tags its misses NO_KIND.
  */
 export function cardHistory(bodies = []) {
   const cards = bodies.map((b) => ({
@@ -418,6 +423,7 @@ export function cardHistory(bodies = []) {
     first: LEVELS.find((l) => cardField(b, 'first grade').toUpperCase().startsWith(l)) || null,
     rounds: /^(\d+)\s+rounds?\b/i.exec(cardField(b, 'raised'))?.[1],
     who: cardField(b, 'ceiling who'),
+    kinds: cardField(b, 'kinds'),
   }));
   if (!cards.length) return null;
   const rank = (l) => (l ? LEVELS.length - LEVELS.indexOf(l) : 0);
@@ -427,7 +433,20 @@ export function cardHistory(bodies = []) {
     if (rank(cards[i].level) > rank(prev.level) && !/^(owner|device:)/i.test(prev.who.trim())) misses++;
   }
   const last = cards[cards.length - 1];
-  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses };
+  const kinds = [...cards].reverse().find((c) => c.kinds)?.kinds || NO_KIND;
+  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses, kinds };
+}
+
+/** `studio ui 2, export 1`: the misses by kind, most first. A PR spanning several kinds counts once for each. */
+function missesByKind(hs) {
+  const counts = {};
+  for (const h of hs.filter((x) => x.misses)) {
+    for (const k of (h.kinds || NO_KIND).split(/,\s*/)) counts[k] = (counts[k] || 0) + h.misses;
+  }
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ');
 }
 
 /** One line over every PR with a card history: first-card levels, raise rounds and misses. */
@@ -437,11 +456,12 @@ export function historyTally(histories, scope = 'open and merged in 2 days') {
   const by = LEVELS.map((l) => `${hs.filter((h) => h.first === l).length} ${l}`).join(' · ');
   const rounds = hs.reduce((a, h) => a + h.rounds, 0);
   const misses = hs.reduce((a, h) => a + h.misses, 0);
-  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses} (target: MEDIUM rare, misses 0)`;
+  const byKind = misses ? ` (${missesByKind(hs)})` : '';
+  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses}${byKind} (target: MEDIUM rare, misses 0)`;
 }
 
 const historyText = (h) =>
-  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'}` : ''}` : '';
+  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'} (${h.kinds || NO_KIND})` : ''}` : '';
 
 /**
  * The tally under an unasked /confidence (none when PRs are named): the open PRs' histories, and the merged PRs' when they were

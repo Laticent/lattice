@@ -28,7 +28,9 @@ do:
     do: >-
       The PR body's `## Proof plan` table is `| # | Claim | Surface | Ceiling |` (surfaces: `unit`,
       `browser`, `live`, `review`, `macOS`, `Windows`, `iPhone`, `iPad`, `Android phone`, `Android tablet`,
-      `post-merge`, `person`); `npm run evidence` lists the surfaces the diff reaches. The review line is
+      `post-merge`, `person`). `npm run evidence` names the diff's kinds of work and prints the plan pre-filled
+      from their profiles: start from it. A diff that spans kinds takes the union of their proofs, the
+      strictest ceiling, and one `Interaction: A × B:` claim per pair of kinds. The review line is
       `Plan reviewed by: checker …`. Open the draft PR with it at the first push.
     rule: engineering/workflow/pre-merge-card.md §Proof plan first
   - id: pick-up
