@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.54,
+    "duplicatedPercent": 1.53,
     "duplicateClones": 468,
     "deadFiles": 0,
     "deadExports": 0,
@@ -110,14 +110,14 @@
     "studio": {
       "clones": 110,
       "duplicatedLines": 2014,
-      "complexOver15": 213,
+      "complexOver15": 212,
       "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
       "clones": 2566,
-      "duplicatedLines": 45523,
+      "duplicatedLines": 45513,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -252,7 +252,7 @@
     "docs/src/components/studio/ComposeView.tsx::revealSlide#0": 23,
     "docs/src/components/studio/ComposeView.tsx::syncFormat#0": 27,
     "docs/src/components/studio/deck-reset.ts::revertKeys#0": 18,
-    "docs/src/components/studio/deck-shelf-io.ts::hydrate#0": 33,
+    "docs/src/components/studio/deck-shelf-io.ts::hydrate#0": 32,
     "docs/src/components/studio/editor-complete.ts::inlineCodeCompletion#0": 22,
     "docs/src/components/studio/editor-complete.ts::positionCompletionInfo#0": 15,
     "docs/src/components/studio/editor-complete.ts::termFieldCompletion#0": 29,
@@ -1180,7 +1180,7 @@
     "lib/forms/index.js::validateFrame#0": 26,
     "lib/forms/index.js::validateSlicingPlace#0": 17,
     "lib/forms/index.js::validateTile#0": 17,
-    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 34,
+    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 30,
     "lib/forms/tile/progress/progress.transform.js::applyToHtml#0": 16,
     "lib/layout/ai.js::auditComponentDesign#0": 16,
     "lib/layout/ai.js::coerceComponent#0": 15,
