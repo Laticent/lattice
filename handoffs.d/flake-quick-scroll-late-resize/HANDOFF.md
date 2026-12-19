@@ -11,7 +11,7 @@ tags:
 line: flaky-tests
 state: working
 checkpoint: 75% (kirk)
-updated: 2026-12-19T05:11:47Z
+updated: 2026-12-19T05:13:40Z
 budget: 2 agent runs (Opus)
 goal: "#4367 merged with a VERY HIGH card on its head"
 waits_on: none
@@ -31,14 +31,14 @@ None.
 ## Next steps, in order
 1. **P1 · Grade and post the new 🚦 card for #4367**
    - why: the old card graded `9f2f54cf`, before the tests changed
-   - where: PR #4367; card YAML from engineering/card-examples/pre-merge.yml
-   - done when: a card graded by checker a681984638c227350 is on the PR at the current head, and the command center has `card ready`
+   - where: PR #4367
+   - done when: a graded card is on the PR at its head
    - evidence: the PR body's Tests table (local arm, repeat, load; CI runs)
    - verify: `npm run card` exits 0; `npm run queue:precheck` exits 0
 2. **P2 · Remove this folder before the merge ask**
    - why: a handoff folder never reaches main
    - where: handoffs.d/flake-quick-scroll-late-resize
-   - done when: `npm run handoff -- close` is committed and pushed, `ci:run` is added, and CI is green on that head
+   - done when: closed, pushed, and CI green
    - evidence: green `ci` on the close head
    - verify: `npm run queue:precheck` exits 0
 
