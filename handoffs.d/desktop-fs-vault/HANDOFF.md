@@ -4,7 +4,7 @@ owner: James Tiberius Kirk · session_015KSkL5wcE1MkBpo92Uha87
 branch: claude/desktop-fs-vault
 pr: 4384
 role: worker
-desk: storage
+desk: none
 tags: [storage, desktop]
 line: desktop-fs-vault
 state: review-ready
