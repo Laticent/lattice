@@ -13,9 +13,9 @@ state: handed off
 reason: usage
 updated: 2026-12-19T13:51:57Z
 budget: 1 checker run (Opus), resumed for each review and grade
-goal: Vault slice 10a. In Lattice Studio Desktop the vault is the real ~/Documents/Lattice folder; edits flow both ways.
-waits_on: the owner's merge question for
-unblocks: null
+goal: "Vault slice 10a: the desktop vault is the real Lattice folder"
+waits_on: "the owner's merge question for PR 4384"
+unblocks: "PR 4024, the Studio Desktop release"
 ---
 
 ## Where it stands
@@ -37,7 +37,7 @@ None.
 1. **P1 · after "#4384 merged at <sha>"**
    - why: post-merge routine
    - where: main
-   - done when: the merge commit is checked on main, then the 📋 standup and 🎯 brief are posted on the PR
+   - done when: standup and brief posted on the PR
    - evidence: the merge commit on main
    - verify: `git log origin/main --oneline -3`
 
