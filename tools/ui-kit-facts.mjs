@@ -50,11 +50,14 @@ function cssVarsOf(code) {
 	return [...out].sort();
 }
 
+/** A string as a literal inside a RegExp: every metacharacter escaped, the backslash first among them. */
+const escapeRegExp = (s) => s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
+
 /** Bridge colors the file's Tailwind classes use (`bg-primary`, `text-muted-foreground/80`, `ring-ring`),
  *  given the bridge's color names (tailwind.css `@theme inline` `--color-*`). */
 function themeColorsOf(code, bridge) {
 	const names = [...bridge].sort((a, b) => b.length - a.length);
-	const alt = names.map((n) => n.replace(/[-]/g, '\\-')).join('|');
+	const alt = names.map(escapeRegExp).join('|');
 	const re = new RegExp(`(?<![\\w-])(?:bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|fill|stroke|divide|placeholder|from|via|to|shadow|accent|caret|decoration)-(${alt})(?![\\w-])`, 'g');
 	const out = new Set();
 	for (const m of code.matchAll(re)) out.add(m[1]);
