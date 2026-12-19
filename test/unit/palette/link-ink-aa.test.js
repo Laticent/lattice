@@ -10,11 +10,11 @@
  *   2. VISITED IS NOT ONLY ANOTHER HUE. Its OKLab lightness differs from the link's by at least 0.06.
  *   3. NOT A STATUS COLOR. Each sits at least ΔE(OKLab) 0.045 from the palette's pass, warn, fail, info and mute colors,
  *      and links are underlined, which status text never is (the owner's events 5541a69c and b94172bb).
+ *   4. THE ISLANDS. A dark rail, an accent cover or an accent fill rebinds the chip's ink; every such rule hands links
+ *      the same ink, or a link there keeps the canvas color on a dark or accent field (1.00–1.20:1, measured).
  *   5. ON BRAND. Each hue sits within ±15° (OKLCH) of the brand hue: the accent's, or `--cat-1`'s where the accent is
  *      achromatic (onyx, ardesia, atelier, concrete). A palette whose accent and `--cat-1` are both achromatic (the
  *      accessibility palettes) has no brand hue, so the band does not apply there.
- *   4. THE ISLANDS. A dark rail, an accent cover or an accent fill rebinds the chip's ink; every such rule hands links
- *      the same ink, or a link there keeps the canvas color on a dark or accent field (1.00–1.20:1, measured).
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
