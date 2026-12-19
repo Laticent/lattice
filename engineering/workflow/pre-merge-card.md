@@ -155,8 +155,8 @@ the path rules in `tools/work-kinds.js` (one source with the dataset's `profile.
 table, and prints a `## Proof plan` with the kind's fixed proofs as claim rows. Add the PR's own claims
 above them; keep a fixed proof unless the diff truly cannot reach it, and say why in the row.
 
-**A change that spans kinds owes more.** Of the 1,114 PRs, the 660 that touched one kind were right first
-time 18% of the time; the 199 with two kinds, 10%; the 255 with three or more, 3%. So when a diff touches several kinds (owner, 2026-12-19):
+**A change that spans kinds owes more.** Of the 1,114 PRs, the 659 that touched one kind were right first
+time 16% of the time; the 199 with two kinds, 7%; the 256 with three or more, 3%. So when a diff touches several kinds (owner, 2026-12-19):
 
 1. the plan takes the **union** of their fixed proofs and probes;
 2. the **strictest ceiling wins**: one `HIGH` kind makes the plan's ceiling `HIGH`;

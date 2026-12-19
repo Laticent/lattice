@@ -33,8 +33,9 @@ below. A PR is right first time when its first card was VERY HIGH, it was the on
 | Export (80) | 36% | 3% | 2.6 | the owner's look |
 | Chart / diagram (43) | 53% | 2% | 2.3 | a render, the owner's look |
 
-**Kinds compound.** Giving each file one kind (its first matching rule), the 660 PRs that touched one kind were right
-first time 18% of the time, the 199 with two kinds 10%, and the 255 with three or more 3%. A change that spans kinds
+**Kinds compound.** Giving each file one kind (its first matching rule), the 659 PRs that touched one kind were right
+first time 16% of the time, the 199 with two kinds 7%, and the 256 with three or more 3% (`profile.mjs`'s definition of
+right first time, with `kindsOf`). A change that spans kinds
 fails where they meet, which no single kind's proofs cover; hence the interaction claim.
 
 ## What changed
