@@ -1,0 +1,111 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "command",
+  "kind": "component",
+  "purpose": "A searchable list of commands or options, filtered as you type: cmdk, styled, alone or in a dialog as a command palette.",
+  "whenToUse": [
+    {
+      "title": "A command palette",
+      "body": "CommandDialog behind a shortcut, listing every action by name."
+    },
+    {
+      "title": "A long pick list with search",
+      "body": "When a Select would scroll for pages, let the reader type to narrow it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A short fixed list",
+      "body": "Five options do not need search; use Select or RadioGroup."
+    }
+  ],
+  "related": [
+    {
+      "name": "select",
+      "when": "for a short list without search"
+    },
+    {
+      "name": "dialog",
+      "when": "which CommandDialog opens in"
+    },
+    {
+      "name": "kbd",
+      "when": "for CommandShortcut hints"
+    }
+  ],
+  "exports": [
+    "Command",
+    "CommandDialog",
+    "CommandEmpty",
+    "CommandGroup",
+    "CommandInput",
+    "CommandItem",
+    "CommandList",
+    "CommandSeparator",
+    "CommandShortcut"
+  ],
+  "dependencies": {
+    "npm": [
+      "cmdk",
+      "lucide-react",
+      "react"
+    ],
+    "ui": [
+      "dialog"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "border",
+    "foreground",
+    "muted-foreground",
+    "popover",
+    "popover-foreground"
+  ],
+  "props": [
+    {
+      "name": "title (CommandDialog)",
+      "type": "string",
+      "description": "The dialog name a screen reader announces. Required."
+    },
+    {
+      "name": "showCloseButton (CommandDialog)",
+      "type": "boolean",
+      "default": "true",
+      "description": "Shows the dialog close button."
+    },
+    {
+      "name": "description (CommandItem)",
+      "type": "string",
+      "description": "A second line under the item, read as its description (aria-describedby)."
+    }
+  ],
+  "a11y": {
+    "role": "combobox (the input) controlling a listbox of options",
+    "keyboard": [
+      {
+        "keys": "Arrow Up / Arrow Down",
+        "action": "move the highlight"
+      },
+      {
+        "keys": "Enter",
+        "action": "runs the highlighted item"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes CommandDialog"
+      }
+    ],
+    "notes": [
+      "Typing filters the list; the highlight follows the first match."
+    ]
+  },
+  "states": [
+    "empty",
+    "filtered",
+    "item highlighted",
+    "item disabled"
+  ]
+}

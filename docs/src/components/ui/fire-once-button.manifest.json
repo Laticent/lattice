@@ -1,0 +1,64 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "fire-once-button",
+  "kind": "component",
+  "purpose": "A plain button whose action runs only once: the first press disables it in the same event, so a double press cannot run the action twice.",
+  "whenToUse": [
+    {
+      "title": "An action that must not repeat",
+      "body": "Applying a fix, sending, submitting: anything a double tap would run twice."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "An ordinary action",
+      "body": "Use Button. This one has no look of its own: style it with Button classes or your own."
+    }
+  ],
+  "related": [
+    {
+      "name": "button",
+      "when": "for the look and for actions that may repeat"
+    }
+  ],
+  "exports": [
+    "FireOnceButton"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "onClick",
+      "type": "(e: MouseEvent) => unknown",
+      "description": "The action. Return a promise with rearm=\"settled\"."
+    },
+    {
+      "name": "rearm",
+      "type": "\"never\" | \"settled\"",
+      "default": "never",
+      "description": "never: spent until the element is replaced. settled: usable again once onClick's promise settles."
+    }
+  ],
+  "a11y": {
+    "role": "button (a native <button>)",
+    "keyboard": [
+      {
+        "keys": "Enter / Space",
+        "action": "press it once"
+      }
+    ],
+    "notes": [
+      "The spent state is the native disabled attribute, which a screen reader announces."
+    ]
+  },
+  "states": [
+    "ready",
+    "spent (disabled)"
+  ]
+}

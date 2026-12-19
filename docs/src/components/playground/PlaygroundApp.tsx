@@ -4,7 +4,8 @@ import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-det
 import { PG_SPLIT_DEFAULTS, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_RAIL } from '@/components/playground/pg-split';
 import { Button } from '@/components/ui/button';
 import { Frozen, useEverTrue } from '@/components/ui/keep-mounted';
-import { ResizableHandle, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableSplitPanel } from '@/components/ui/resizable-split-panel';
 import {
 	Select,
 	SelectContent,

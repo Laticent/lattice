@@ -1,0 +1,111 @@
+/**
+ * Unit: the ui kit's manifests hold to their source.
+ *
+ * docs/src/components/ui is the source of the Laticent/kits `ui/` kit (ui-kit plan, #4365). Every kit
+ * file has a `<name>.manifest.json`. Its prose is written by hand. Its exports, imports, CSS variables
+ * and bridge colors are read from the code by tools/ui-kit-facts.mjs, and this test fails when a
+ * manifest says something the code does not. It also pins which files are in the kit, and holds the
+ * kit to importing only itself, `@/lib/utils` and npm. Each manifest's shape (ui.manifest.schema.json) is
+ * checked by the manifest-family registry, tools/manifest-schemas.js, with every other family.
+ */
+
+const { test, describe, before } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const UI = path.join(ROOT, 'docs/src/components/ui');
+
+/** The kit: 32 components and 2 helpers. Adding a file here means writing its manifest. */
+const KIT = [
+	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'dialog', 'dropdown-menu',
+	'fire-once-button', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
+	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
+	'textarea', 'toggle-group', 'toolbar', 'tooltip',
+	// helpers
+	'tap-away', 'use-isomorphic-layout-effect',
+];
+
+/** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */
+const APP_ONLY = [
+	'focus-return', 'keep-mounted', 'panel', 'panel-actions', 'persistent-surface', 'quick-scroll',
+	'resizable-split-panel', 'settings-view', 'split-storage', 'use-resizable-split',
+];
+
+/**
+ * Kit files that still import app-only files. Each closes in S3 of the ui-kit plan, after the Motion
+ * contract's next PR restructures persistent-surface.tsx and the sheet box. Exact: a new entry fails
+ * the test, and so does an entry the code no longer needs.
+ */
+const EXCEPTIONS = {
+	dialog: ['persistent-surface'],
+	sheet: ['focus-return', 'persistent-surface'],
+};
+
+let facts;
+let bridge;
+const sourceOf = (name) => {
+	for (const ext of ['.tsx', '.ts']) {
+		const p = path.join(UI, name + ext);
+		if (fs.existsSync(p)) return fs.readFileSync(p, 'utf8');
+	}
+	throw new Error(`no source for ${name}`);
+};
+const manifestOf = (name) => JSON.parse(fs.readFileSync(path.join(UI, `${name}.manifest.json`), 'utf8'));
+
+before(async () => {
+	const mod = await import(path.join(ROOT, 'tools/ui-kit-facts.mjs'));
+	facts = mod.factsOf;
+	bridge = mod.bridgeColors(fs.readFileSync(path.join(ROOT, 'docs/src/styles/tailwind.css'), 'utf8'));
+});
+
+describe('ui kit: membership', () => {
+	test('every ui file is either in the kit or app-only, never both, never neither', () => {
+		const files = fs
+			.readdirSync(UI)
+			.filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+			.map((f) => f.replace(/\.tsx?$/, ''))
+			.sort();
+		assert.deepEqual(files, [...KIT, ...APP_ONLY].sort(), 'a ui file is unclassified, or a listed one is gone: add it to KIT (with a manifest) or APP_ONLY');
+		assert.deepEqual(KIT.filter((n) => APP_ONLY.includes(n)), []);
+	});
+
+	test('the manifests are exactly the kit', () => {
+		const manifests = fs
+			.readdirSync(UI)
+			.filter((f) => f.endsWith('.manifest.json'))
+			.map((f) => f.replace(/\.manifest\.json$/, ''))
+			.sort();
+		assert.deepEqual(manifests, [...KIT].sort(), 'a kit file has no manifest, or an app-only file has one');
+	});
+});
+
+describe('ui kit: each manifest', () => {
+	for (const name of KIT) {
+		test(`${name}: its code-read fields match the source`, () => {
+			const m = manifestOf(name);
+			assert.equal(m.name, name);
+			const f = facts(sourceOf(name), bridge);
+			assert.deepEqual(m.exports, f.exports, `${name}: exports`);
+			assert.deepEqual(m.dependencies.npm, f.npm, `${name}: npm imports`);
+			assert.deepEqual(m.dependencies.ui, f.ui, `${name}: sibling imports`);
+			assert.deepEqual(m.cssVars, f.cssVars, `${name}: CSS variables`);
+			assert.deepEqual(m.themeColors, f.themeColors, `${name}: bridge colors`);
+			for (const r of m.related ?? []) assert.ok(KIT.includes(r.name), `${name}: related "${r.name}" is not a kit file`);
+		});
+	}
+});
+
+describe('ui kit: self-contained', () => {
+	test('kit files import only kit siblings, @/lib/utils and npm; the exceptions are exact', () => {
+		const outside = {};
+		for (const name of KIT) {
+			const f = facts(sourceOf(name), bridge);
+			assert.deepEqual(f.lib.filter((l) => l !== 'utils'), [], `${name} imports app code from @/lib`);
+			const app = f.ui.filter((u) => !KIT.includes(u));
+			if (app.length) outside[name] = app;
+		}
+		assert.deepEqual(outside, EXCEPTIONS, 'the kit files that import app-only files changed: fix the import, or (S3 only) update EXCEPTIONS');
+	});
+});

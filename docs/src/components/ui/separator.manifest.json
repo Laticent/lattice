@@ -1,0 +1,60 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "separator",
+  "kind": "component",
+  "purpose": "A 1px rule that divides content, horizontal or vertical.",
+  "whenToUse": [
+    {
+      "title": "Dividing groups",
+      "body": "Between sections of a card or groups of buttons in a toolbar."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Spacing",
+      "body": "Use gap; a rule should mean a real division."
+    }
+  ],
+  "related": [
+    {
+      "name": "toolbar",
+      "when": "which groups buttons with it"
+    }
+  ],
+  "exports": [
+    "Separator"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "border"
+  ],
+  "props": [
+    {
+      "name": "orientation",
+      "type": "\"horizontal\" | \"vertical\"",
+      "default": "horizontal",
+      "description": "Its direction."
+    },
+    {
+      "name": "decorative",
+      "type": "boolean",
+      "default": "true",
+      "description": "Hidden from screen readers."
+    }
+  ],
+  "a11y": {
+    "role": "none when decorative, else separator",
+    "keyboard": [],
+    "notes": []
+  },
+  "states": [
+    "default"
+  ]
+}
