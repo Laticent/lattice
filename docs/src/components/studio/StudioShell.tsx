@@ -315,7 +315,7 @@ const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ defa
 // which warms unconditionally on Studio mount because it is the default pane — the chunk
 // is not fetched at startup: it arrives with the idle warm-up (`studio-warm.ts`), or on the
 // first "Present" click if that comes first.
-// Present reads the lint core synchronously (slide-notes.ts, pane-pages.ts), so its loader loads it too.
+// Present reads the lint core synchronously (slide-notes.ts), so its loader loads it too.
 const PresentOverlay = React.lazy(() =>
 	Promise.all([import('./PresentOverlay'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => ({ default: m.PresentOverlay })),
 );
@@ -2087,8 +2087,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		let live = true;
 		// A failed load (a network blip, a chunk a deploy rotated away) is retried on the next deck,
 		// not left null for the rest of the session: `deck.id` is a dependency for that reason.
-		// pane-pages.ts reads the lint core synchronously, so it is set only once that has loaded.
-		Promise.all([import('./pane-pages'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => { if (live) setPaneMod(m); }).catch(() => {});
+		// Never the lint core: pane-pages.ts reads the split rule from its own small module (lib/authoring/pane-split.mjs).
+		// Loading the core here put its 256 KB on the main thread at every panes deck's boot, the welcome deck's included
+		// (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4).
+		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
 		return () => { live = false; };
 	}, [hasPaneMarker, paneMod, deck.id]);
 	const usedLocalComponents = React.useMemo(() => {
