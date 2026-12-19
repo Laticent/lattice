@@ -83,8 +83,10 @@ import. More of either is a regression; the time is the cost
 record. The baseline adds only this row: a full `bench:bless` on this box re-stamped unrelated render timings with
 noise (the 348-slide stress row read 359.71 ms against its blessed 316.61 ms), so those rows keep `main`'s values.
 
-`bench:check` exits 1 on `main` and on this branch alike, on Lente's `facts · all cold (p50) · 100 slides` row (6.7 to
-7.8 ms against its 5.0 ms budget). That predates this change and is logged in `followups.d/`, filed with this PR.
+On this sandbox `bench:check` exits 1 on `main` and on this branch alike, on Lente's `facts · all cold (p50) · 100 slides` row (6.7 to
+7.8 ms against its 5.0 ms budget). That predates this change and is logged in `followups.d/`, filed with this PR. On
+another sandbox the checker saw css-check sheet-count drift set the exit code instead (`169 sheets` missing, `171
+sheets` new); this change touches no CSS.
 
 ## Exported bytes
 

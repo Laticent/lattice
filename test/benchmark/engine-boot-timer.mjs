@@ -17,9 +17,12 @@
 //            also loads locale data and is not counted.
 // Both are the same on every machine, so they gate; `ms` is the cost record. A Node without
 // `module.registerHooks` (before 22.15) reports `skipped`, since a count from require.cache would not compare.
-import { createRequire, registerHooks } from 'node:module';
+// A namespace import, not a named one: a named import of an export this Node lacks fails before any line runs, and
+// the skip below would never be reached.
+import * as nodeModule from 'node:module';
 
-const require = createRequire(import.meta.url);
+const require = nodeModule.createRequire(import.meta.url);
+const { registerHooks } = nodeModule;
 let intl = 0;
 for (const name of ['NumberFormat', 'DateTimeFormat', 'Collator', 'PluralRules', 'RelativeTimeFormat', 'ListFormat', 'Segmenter', 'DisplayNames']) {
   const Real = Intl[name];
