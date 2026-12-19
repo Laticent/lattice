@@ -1,5 +1,6 @@
 import { test as base, expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
+import { watchThroughTest } from './browser-exit';
 
 // Shared harness for the Studio E2E suite. Playwright gives each test its own
 // browser context, so `localStorage` (the `lattice-studio-*` keys) starts empty
@@ -1726,7 +1727,10 @@ export async function openPresentWithGuide(page: Page, source: string): Promise<
 	return dialog;
 }
 
-export const test = base;
+/** `browserExitWatch`: when the browser dies mid-test, the test's report names its exit code and signal (browser-exit.ts). */
+export const test = base.extend<{ browserExitWatch: undefined }>({
+	browserExitWatch: [async ({ browser }, use, testInfo) => watchThroughTest(browser, testInfo, () => use(undefined)), { auto: true }],
+});
 export { expect };
 
 // ACCEPT THE MENU THE WAY CODEMIRROR WILL TAKE IT. `acceptCompletion` returns false, and leaves the key to
