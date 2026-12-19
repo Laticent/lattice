@@ -121,6 +121,15 @@ section.agenda ol:where(.cell-stage > *) > li code.agenda-page {
   font-family: var(--font-label); font-weight: 600; letter-spacing: 0.03em;
   color: var(--text-secondary); font-size: var(--fs-body-compact);
 }
+/* BESIDE A LEGEND, the right column stops growing: the legend grows instead and right-aligns its marks
+   (progress.css § the agenda legend), so the page number keeps one width on every row, the widest one's
+   in characters (`--ag-page-ch`, set on the list by progress.transform.js), and the rails line up as a
+   column a row-gap left of it. Tabular figures keep `p.11` as wide as `p.16`. */
+section.agenda ol:where(.cell-stage > *) > li .agenda-rail + code {
+  flex: none; padding-inline-start: 0;
+  min-width: calc(var(--ag-page-ch, 0) * 1ch);
+  font-variant-numeric: tabular-nums;
+}
 section.agenda:not(.circles):not(.checks) ol:where(.cell-stage > *) > li::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
   background-color: var(--ag-outline);

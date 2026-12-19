@@ -53,6 +53,8 @@ number and rail off together. Any one comes back with its own `with-X`:
 | Pane spine | `no-spine` | `with-spine` | The line between the panes of a `columns` or `rows` slide. An exported Marp bundle stacks the panes, so it draws no spine. |
 | Callouts | `no-callout` | `with-callout` | Also `callout: off` for the deck. |
 | Motion | `no-motion` | `with-motion` | Also `motion: off` / `motion: on` for the deck. |
+| Agenda rail | `no-rail` | `with-rail` | The section marks at the end of each agenda row. They draw when the deck's rail does and the agenda has one row per section. `with-rail` draws them on that agenda in any deck with two or more sections. |
+| Agenda page numbers | `no-pages` | `with-pages` | The page number at the end of each agenda row. A filled agenda shows them by default (`agenda: no-pages` for the deck). `with-pages` also numbers an agenda you wrote, when its rows name the sections in order. |
 
 ## Look
 
