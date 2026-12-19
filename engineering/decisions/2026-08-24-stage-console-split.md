@@ -1036,3 +1036,187 @@ controls."* Three changes follow from it, and §8's auto-hiding control bar is r
 
 Still open: whether the rail reads on a light slide's bottom edge on a real projector. It was
 designed against the dark letterbox. Measured in the sandbox on the welcome deck only.
+
+## 15. Fill Stage: full screen from the console (owner, 2026-12-09)
+
+On iPad the Stage had no way to go full screen: it has no keyboard for `f`, and a double-tap
+zooms instead of firing `dblclick`. The owner asked for a control and picked one on the console,
+not on the Stage, so §14 still holds.
+
+- **The button.** Present shows **Fill Stage** next to Stage while a Stage is open. It is disabled
+  until the Stage reports in. It disappears once the Stage reports that its browser has no full
+  screen (iPhone). Its pressed state comes from the Stage's `fullscreenchange`, not from the
+  click: every Stage beat carries `fs` (`document.fullscreenEnabled`) and `full`.
+- **The request.** `fullscreen()` in `stage-window.js` asks the Stage window for full screen from
+  inside the click. Headless Chromium declines a request that crosses windows (measured).
+  Headed desktop browsers and iPad Safari are not measured yet.
+- **The fallback.** On a decline, the console posts `{full:"ask"}`. The Stage then shows one line,
+  "Tap or click to fill the screen", for up to 20 s, and fills the screen on the next `touchend`
+  or `click` there. This is the one exception to §14's "the slide and nothing else", and it
+  appears only right after the presenter asks. It accepts the message only from its opener
+  (origin and source).
+- **The owner's first iPad check (2026-12-09) found no Fill Stage button.** The cause is NOT confirmed.
+  The button then hid itself whenever the Stage reported "no full screen", so a hidden button looked the
+  same whatever the reason: a stale cached build, a width under `md`, or the browser refusing full screen
+  for this window. Two changes followed:
+  - The button is now never hidden while a Stage is open. It is disabled, labeled "This browser will not
+    put the Stage full screen", when the Stage reports that, so the next look says which cause it is.
+  - The Stage agent and the controller read both spellings of the API and listen for both change
+    events, as `docs/src/lib/fullscreen.ts` always has. This is defensive: WebKit before 16.4 offers only
+    the prefixed form. It is not the confirmed cause, because 16.4 is the browser floor.
+- **Unverified:** whether the console's own request fills the Stage on headed Chrome, Firefox or
+  iPad Safari, and whether a real iPad tap reaches the `touchend` listener. Both need a real
+  device. The e2e cells prove the mechanism on Chromium, Gecko and WebKit, with the decline forced.
+
+### 15.1 One press on Chrome and Edge: the console delegates its click (owner, 2026-12-11)
+
+The owner tried Fill Stage on a Windows desktop: the press only drew the "Tap or click to fill the screen" hint. That
+was the designed fallback, but a desktop browser can do better. A page goes full screen only on a gesture in its own
+window; a message from the console carries none, so the Stage's request was refused ("Permissions check failed",
+measured in Chromium). Chromium's Capability Delegation lets a click travel with a message:
+`postMessage(msg, { targetOrigin, delegate: 'fullscreen' })`. Measured in Chromium with a popup: the same request is
+refused without `delegate` and fills with it.
+
+So the console now sends `{full:"ask"}` with its click delegated, and the Stage first asks for full screen itself.
+Chrome and Edge fill in one press; the hint shows only when that request is refused (Firefox ignores
+`delegate` and refuses; so does Safari where it refuses), and the Stage beats `ask` so the console's notice appears only then. Proof:
+`docs/e2e/stage-window.spec.ts` "in Chromium one press of Fill Stage fills the Stage, with no hint" (red without
+`delegate`; 5 repeats at 4 workers green). Real Chrome or Edge on Windows: UNVERIFIED until the owner's next try.
+
+### 15.2 Review of 15.1 (2026-12-13)
+
+An independent review of efa948c found no blocking bug and three small gaps, fixed on the same PR:
+
+- **A second press while the hint was up was silent.** The Stage ignored a `{full:"ask"}` while it was already
+  asking, so the console waited out its 1.5-second answer and showed nothing. Now the Stage keeps the hint up for
+  another 20 seconds and beats `ask` again, and the console repeats its notice. Proof: the declined-press cells in
+  `docs/e2e/stage-window.spec.ts` count the second `ask` (0 without the fix).
+- **Safari is not simply "refuses".** In a standalone popup probe on Playwright WebKit (Linux), the console's own
+  request filled the Stage, and a message without `delegate` let it fill too. Firefox refused every variant. The text
+  now says "Firefox, and Safari where it refuses". iPad Safari stays UNVERIFIED.
+- **The answer listener now leaves at once** when both `postMessage` forms throw, rather than 1.5 seconds later.
+
+### 15.3 A refused tap keeps the hint armed (2026-12-18)
+
+iOS Simulator run 49176906522 (iPad Pro 13-inch, Safari 26.5) took the hint path as designed: the Stage refused
+the console's request and drew "Tap or click to fill the screen". The probe then tapped the Stage twice, and it never
+filled. The record shows why. The first tap was a WebDriver element click. It reached the Stage's `click` listener,
+which asked for full screen and then **took the hint down**. iPadOS refused that request, because a synthetic click
+carries no activation. The second tap was a real WebDriver touch, and it landed on a Stage with no listener left. It
+selected slide text instead (screenshot `stage-end`).
+
+A presenter can hit the same dead end: one tap that does not count (a scroll, a palm, a tap before the tab is in
+front) used up the only chance. The hint is now taken down only when full screen **starts** (`fsChanged`), not
+on the first tap, so every tap within its 20 seconds asks again. The cost: while the hint is up, every tap on the
+Stage is spent on the request (swallowed, so a swipe does not also turn the slide), for up to 20 seconds where a
+browser refuses even a real tap. The console and the keys still drive the slides meanwhile. The probe also taps with a
+touch first, twice as `press` does, and an element click only as a last resort. Proof: the declined-press cells in `docs/e2e/stage-window.spec.ts` now tap once while still refused and
+require the hint to stay (it goes without the fix), then tap again and fill. iPad Safari stays UNVERIFIED on a real
+device; the iOS Simulator suite is the ceiling here.
+
+### 15.4 The tap asks on its click, not on touchend (2026-12-18)
+
+§15 assumed `touchend` carries activation by itself on iOS. It does not on iPadOS. iOS Simulator run 50331446485
+(iPad Pro 13-inch, Safari 26.5) logged on the Stage, with the hint up: a touch's `touchend` called `requestFullscreen`
+with `navigator.userActivation.isActive` false, and the request was rejected: "TypeError: Cannot request fullscreen
+without transient activation." No click reached the Stage after those touches. The likely cause is the `preventDefault()`
+on that touchend, which cancels the click a tap sends; iOS also sends no click over an element it does not read as
+clickable, and that run cannot tell the two apart. The click is what carries activation there (the console's own
+Stage button opened its window on a click).
+
+So the hint now asks on `click` only, with no `touchend` listener and no `preventDefault` on a touch. iOS sends the
+click only over something it reads as clickable, so while the hint is up the root element holds the click listener
+and `cursor: pointer` (the idle rule that hides the pointer skips it while `data-stage-asking` is set), and text
+selection is off (a slow tap selected slide text in two runs). Each is put back on its own when the hint goes. Proof: the touch cells of the declined-press test in `docs/e2e/stage-window.spec.ts` refuse any
+request made during a touchend's dispatch, as iPadOS does. They fail with the old touchend handler and pass with this
+one. Whether iOS sends the click over the root this way is UNVERIFIED until the iOS Simulator suite runs on this
+change, and a real iPad stays UNVERIFIED after that: the simulator is the closest surface CI reaches.
+
+### 15.5 A request that never answers still draws the hint (2026-12-18)
+
+In iOS Simulator run 50353021868, Fill Stage drew nothing: the Stage showed no hint, and the console no notice. The
+three runs before it reached the hint at the same step. Both waits on a full-screen request were unbounded: the
+console's own request on the Stage document (`fillExternalScreen`), and the Stage's own request on `{full:"ask"}`. A
+request that stays pending blocks both. That run did not record which request hung, or why; the Stage tab sat behind
+the console. The probe now watches the Stage from before the press, so the next run will show it.
+
+Both waits are now bounded at 1 s. The console counts its own request declined after 1 s and asks the Stage, and the
+Stage draws its hint 1 s into an unanswered request of its own, unless the request has settled by then. The console
+now waits 2.5 s, not 1.5 s, for the Stage's answer, since that answer can come only after the Stage's own 1 s. By
+the code, a late success beats `full` and takes the hint down (`fsChanged`); no test covers that path. Proof: "a full-screen request that never answers still draws the hint" in `docs/e2e/stage-window.spec.ts`.
+It fails with the unbounded waits, and passes 30/30 with them bounded (5 repeats, 4 workers, under load, alongside the
+declined-press cells). Whether this is what hung on the iPad is UNVERIFIED until the iOS Simulator suite runs on
+this change, and a real iPad stays UNVERIFIED after that.
+
+### 15.6 The tap lands on a layer of its own (2026-12-18)
+
+iOS Simulator run 50370335681 got past §15.5: both full-screen requests were rejected at once, the console's ask
+arrived, and the hint went up. The probe then tapped with the hint still up, with the click listener and
+`cursor:pointer` on the root. The touch ended after 388 ms, and no click followed. That run cannot say whether iOS
+read the 388 ms hold as a long press or did not count the root as clickable. iOS is known not to count a
+document-level listener when it decides whether a tap sends a click.
+
+So the hint now puts a transparent layer over the whole Stage (`div[data-stage-tap]`, under the hint pill), with its
+own click listener and `cursor:pointer`, and takes it away with the hint. While it is up, a click anywhere on the Stage
+is the full-screen request; swipes, keys, wheel and double-click still reach their window listeners, and the rail is
+covered for those 20 s. The probe also polls for the console's notice instead of reading it once after a fixed wait;
+in that run the single read found nothing, so the probe pressed again and its first tap came about 17 s into the
+hint's 20 s. Proof: the declined-press cells check that the tap layer exists and reads `cursor:pointer` with the
+pointer idle; with the root listener instead they fail ("no tap layer"). They pass 30/30 at 5 repeats, 4 workers,
+under load. Whether a tap on the layer sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on
+this change, and on a real iPad after that.
+
+### 15.7 A tap on the hint shows nothing new (2026-12-18)
+
+iOS Simulator run 50383683986 had the tap layer of §15.6 and the hint up. Three taps (held 32 to 75 ms) reached the
+Stage, and none sent a click. Every touchstart on the Stage calls `poke()`, which fades the rail in (opacity 0 to 1).
+iOS WebKit treats a tap whose touch makes content appear as a hover and sends no click; that is the likely cause,
+PLAUSIBLE: the run shows that no click came, not why. While the hint is up, `beat()` no longer shows the rail, so the
+tap changes nothing on screen. The gate covers every caller: a key or a console slide change does not show the rail
+during the hint (20 s at most) either. Proof: the declined-press cells record the rail's class across the tap and
+fail with the old `beat` (the rail turned `on`). They pass 30/30 at 5 repeats, 4 workers, under load. Whether the tap
+now sends its click on iPadOS is UNVERIFIED until the iOS Simulator suite runs on this change, and on a real iPad after
+that.
+
+## 16. Fill Stage by capability: a console button where the click travels, a pill on the Stage elsewhere (owner, 2026-12-18)
+
+The owner tried #4016 in Safari ("works as expected") and found the two-tab flow janky: press Fill Stage on the
+console, switch to the Stage, tap it. Firefox showed Fill Stage disabled. A page goes full screen only on a gesture in
+its own document; only Chrome and Edge can hand the console's click to the Stage window (Capability Delegation, §15.1).
+The owner's design (command center session_015KSkL7f7bUhYBtWr8PkWBd, event 5c97af46-2c39-4b46-bfc2-f23578402e7f):
+
+> we want controls in present for chrome and edge. the fill control should be shown only for these browsers. for safari
+> and firefox we want overlay pill we currently have that instructs the user to click or tap the slide. once the click or
+> tap happens it disappears and the only event that is supported is the press of escape which stops stage fill and
+> introduces tap/click pill.
+
+With two answers: the pill stays until tapped and fades when idle (event 989119c7-ca7a-49ec-8d9b-356cba32e5fd), and
+none of this may interfere with an interactive deck, chart popovers or video (event 6afe615b-6971-4471-bffd-44d3d7e1be3f).
+
+- **Which browsers: by capability, not by name.** The console's controller asks once, when it opens the Stage window
+  (`canDelegateFullscreen`, stage-window.js), so Fill Stage renders with the Stage press: a browser converts `postMessage`'s options by its own member list, so a
+  getter on `delegate` runs only where the option exists (Chromium true, Firefox and WebKit false: the unforced cell
+  "the console and the Stage follow the browser's own answer" in Chromium, Firefox and WebKit). It returns nothing, so
+  nothing is delegated and no activation is needed. The answer goes to the console as `onMode` and to the Stage as
+  `{fillMode}` on each ready: `"console"` shows Fill Stage (Chrome, Edge); `"pill"` shows no button at all, not a dimmed one.
+- **The pill** shows whenever the Stage can fill but is not filled, in pill mode: when the mode arrives, and after ANY
+  exit from full screen (`fullscreenchange`: Escape, the browser's exit control, an iPad swipe). A browser that cannot
+  fill a page (iPhone) shows none. It fades after 2.4 s without input where a pointer hovers (it must not sit in a
+  shared screen) and returns on the next move, never on a key or a slide change; the rail and the idle cursor behave
+  as ever there. On a touch-only screen it stays, the rail stays hidden and the tap layer keeps its pointer cursor,
+  because iOS reads a touch that makes something appear as a hover and sends no click (§15.7). While the Stage is
+  windowed in pill mode, that is the whole time: every click on it fills, and slide text cannot be selected. A browser
+  that will not put the Stage full screen (a policy, a setting) shows no pill, and the console says so once.
+- **The tap.** While the pill is up, a transparent layer covers the Stage with its own click listener (§15.6): the one
+  tap that fills is consumed and never also starts a video or opens a popover. A filled Stage has no layer and no click
+  behavior of its own: every click reaches the slide. `click` only, never `touchend` (§15.4).
+- **No double-click toggle.** The Stage's double-click used to toggle full screen; a double-click on an interactive deck
+  must stay the deck's. The `f` key stays: a key reaches no chart or video.
+- **Chrome and Edge** keep the console's one-press fill (§15.1). If the Stage's delegated request is ever refused, or
+  does not answer within 1 s (§15.5), the pill shows as a fallback, so the press is never silent.
+
+Proof: `docs/e2e/stage-window.spec.ts`, "without click delegation the Stage shows its pill, a tap fills it, and any exit
+brings it back" in Firefox, WebKit and a Chromium touch cell standing in for iPadOS (delegation and touchend refused),
+and "filling the Stage leaves an interactive deck alone" (a click target and a video on the slide; the filling tap is
+consumed, then clicks and a double-click reach the slide); both fail on the design before this section. Real iPad
+Safari, desktop Safari and Firefox: the owner's check, until then UNVERIFIED.

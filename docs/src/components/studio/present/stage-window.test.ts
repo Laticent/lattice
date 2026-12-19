@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AGENTS_MARK, inlineAgents } from '../../../../../lib/core/frame-agents.mjs';
-import { buildStageDoc as buildStageDocTags, createStageController } from './stage-window.js';
+import { buildStageDoc as buildStageDocTags, canDelegateFullscreen, createStageController } from './stage-window.js';
 
 // The Stage's agents ride in a same-origin file (frame-agents.mjs): the document names them with
 // data-carrying tags. These cells read and run the agents' code, so they see the document with each
@@ -127,12 +127,38 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		expect(doc).toContain('tell("ready")');
 		expect(doc).toContain('tell("closed")');
-		expect(doc).toContain('{stage:k,tok:TOK}');
+		// Every beat also says whether this browser can go full screen and whether it is, for the console's Fill Stage.
+		expect(doc).toContain('{stage:k,tok:TOK,fs:fsOn(),full:!!fsEl()}');
+		// Both spellings of the Fullscreen API: iPad Safari may offer only the `webkit` one (owner's iPad, 2026-12-09).
+		expect(doc).toContain('document.fullscreenEnabled||document.webkitFullscreenEnabled');
+		expect(doc).toContain('r.requestFullscreen||r.webkitRequestFullscreen');
+		expect(doc).toContain('"webkitfullscreenchange"');
+		expect(doc).toContain('"fullscreenchange"');
 		// pagehide AS WELL AS unload: `unload` is on Chrome's deprecation path and does not
 		// fire for a discarded tab, and neither alone covers every way a window goes away.
 		expect(doc).toContain('"pagehide"');
 		// And it posts to a TARGETED origin, never `'*'` — the window may not be ours by then.
-		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK},OR)');
+		expect(doc).toContain('OP.postMessage({stage:k,tok:TOK,fs:fsOn(),full:!!fsEl()},OR)');
+	});
+	it('fills by the mode the console sends, from its own opener only, with a pill and a tap layer (§16)', () => {
+		const doc = solo();
+		// Only the opener can set the mode or ask, and only from our origin.
+		expect(doc).toContain('if(e.origin!==OR||e.source!==OP||!e.data)return;');
+		expect(doc).toContain('if(e.data.fillMode){mode=String(e.data.fillMode);if(mode==="pill")showPill();else hidePill();return}');
+		expect(doc).toContain('data-stage-ask');
+		// The request rides the CLICK on a tap layer (iPadOS gives touchend no activation; iOS sends a tap's click only over
+		// an element it reads as clickable, §15.6), never a touchend.
+		expect(doc).toContain('pad.addEventListener("click",go)');
+		expect(doc).toContain('cursor:pointer');
+		expect(doc).not.toContain('addEventListener("touchend",go,true)');
+		// The idle rule that hides the pointer skips the asking Stage's tap layer, or `cursor:none!important` would win.
+		expect(doc).toContain('root.setAttribute("data-stage-asking","")');
+		// Each property is saved and restored alone: a WebKit without unprefixed `userSelect` would otherwise get "undefined".
+		expect(doc).toContain('root.style.webkitUserSelect=pill.w;root.style.userSelect=pill.u');
+		// Any exit from full screen brings the pill back; full screen takes it away.
+		expect(doc).toContain('function fsChanged(){if(fsEl())hidePill();else showPill();');
+		// No 20 s timer: the pill stays until the Stage fills (owner, 2026-12-18).
+		expect(doc).not.toContain('setTimeout(unask,20000)');
 	});
 	it('drives the deck with the SHARED input kernel, not a hand-rolled twin', () => {
 		// REVERSED, deliberately. The first cut bound exactly one key on the theory that
@@ -211,7 +237,8 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		expect(doc).not.toContain('latt-ctl');
 		expect(doc).not.toContain('aria-label="Full screen"');
-		expect(doc).toContain('"dblclick"');
+		// No double-click toggle: a double-click on an interactive deck is the deck's (owner, 2026-12-18, §16).
+		expect(doc).not.toContain('"dblclick"');
 		// Over the slide, not a row beneath it: the slide fits the whole window.
 		expect(doc).toMatch(/#latt-chrome\{position:absolute;/);
 		// Captions as the closed-caption plate Present's immersive layout draws.
@@ -388,7 +415,8 @@ describe('stage-window — createStageController', () => {
 		// Nothing is posted before the Stage's fit is listening — the runtime script it waits
 		// on is parser-blocking and multi-megabyte, so an early index would land on nothing.
 		ctl.show(1);
-		expect(win.postMessage).not.toHaveBeenCalled();
+		// Only the fill-mode probe goes out at open (§16): a message that means nothing to the Stage. No index.
+		expect(win.postMessage.mock.calls.map((c: unknown[]) => c[0])).toEqual([{ fillProbe: 1 }]);
 
 		// The Stage announces itself → the current index goes over, and the console adopts it.
 		postFromStage({ stage: 'ready' }, win);
@@ -998,5 +1026,31 @@ describe('stage-window — the runtime settles only the faces the stage lays out
 	it('marks the document as a preview, embedded and standalone', () => {
 		expect(buildStageDoc(base)).toMatch(/<html[^>]*\sdata-lattice-preview[\s>]/);
 		expect(buildStageDoc({ ...base, standalone: true })).toMatch(/<html[^>]*\sdata-lattice-preview[\s>]/);
+	});
+});
+
+// Chrome and Edge, and nothing else, get the console's Fill Stage (owner, 2026-12-18, §16): decided by CAPABILITY.
+// A browser reads only the options members it knows, so the probe's `delegate` getter runs exactly where Capability
+// Delegation exists.
+describe('canDelegateFullscreen', () => {
+	const target = (readsDelegate: boolean) =>
+		({
+			postMessage: vi.fn((_m: unknown, o: Record<string, unknown>) => {
+				void o.targetOrigin;
+				if (readsDelegate) void o.delegate;
+			}),
+		}) as unknown as Window;
+	it('says yes where postMessage knows the `delegate` option, and delegates nothing', () => {
+		const w = target(true);
+		expect(canDelegateFullscreen(w)).toBe(true);
+		const opts = (w.postMessage as unknown as { mock: { calls: Record<string, unknown>[][] } }).mock.calls[0][1];
+		expect(opts.delegate).toBeUndefined();
+	});
+	it('says no where the option is unknown', () => {
+		expect(canDelegateFullscreen(target(false))).toBe(false);
+	});
+	it('keeps its answer when the window throws (it is going away)', () => {
+		const w = { postMessage: vi.fn(() => { throw new Error('gone'); }) } as unknown as Window;
+		expect(canDelegateFullscreen(w)).toBe(false);
 	});
 });
