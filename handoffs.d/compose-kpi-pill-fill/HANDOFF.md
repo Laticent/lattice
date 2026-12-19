@@ -1,5 +1,5 @@
 ---
-title: 〰️ Pill fill
+title: 〰️ Compose pill fill
 owner: James Tiberius Kirk · session_015KSkL4MrSr3QXbUP8ttrBQ
 branch: claude/compose-kpi-pill-fill
 pr: 4383
@@ -9,10 +9,10 @@ tags:
   - compose
   - kpi
   - pills
-line: compose-kpi-pill-fill
+line: kpi-pill-fill
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:41:29Z
+updated: 2026-12-19T13:44:32Z
 budget: 7 agent runs (Opus)
 goal: kpi pills in Compose wear the slide's colors
 waits_on: none
