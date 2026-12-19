@@ -10,9 +10,9 @@ tags:
 line: motion-panels
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:36:48Z
+updated: 2026-12-19T13:38:52Z
 budget: 2 agent runs (Opus)
-goal: PR 2 of the motion contract, every moving panel, merged with a 🚦 card
+goal: motion PR 2 merged with its 🚦 card
 waits_on: CI on 225a1961, then the card
 unblocks: none
 ---
@@ -33,13 +33,13 @@ All shared-surface motion is one CSS block in `docs/src/styles/tailwind.css` (UI
 1. **P1 · Post the 🚦 card for #4379**
    - why: the merge ask needs it (#28)
    - where: PR #4379; card yml from the plan's 8 rows
-   - done when: card posted on the head CI passed, `card ready #4379 <sha>` sent to the command center
+   - done when: card on the green head; `card ready` sent
    - evidence: CI green on that head; the checker confirms HIGH there
    - verify: `npm run card -- <yml>` exits 0
 2. **P2 · Coordinate with #4393 (flake desk)**
-   - why: #4363 left `duration-500` without a transition property on sheetBox, so phone sheets animate height and top on focus; #4393 restores `transition`. #4379 rewrites sheetBox (`lx-sheet`, explicit `translate, opacity`), which fixes it too
+   - why: #4363's sheetBox animates every property; #4379 fixes it too
    - where: docs/src/components/ui/sheet.tsx
-   - done when: whichever merges second resolves the sheetBox line to #4379's version
+   - done when: sheetBox resolves to #4379's version
    - evidence: phone-sheet-tap-after-typing passes on #4379
    - verify: run that spec on #4379
 
