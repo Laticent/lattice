@@ -1769,8 +1769,8 @@ async function inlineSpanTier(runs = 1) {
 //     the bench CSS declares no `@font-face`);
 //   - the graph flush draws the charts the runtime defers, each draw on its own, as the export does.
 // The export also waits for lazy media and for plugin figures (`settleDeferredMedia`, `awaitPluginFigures`). None
-// of the bench decks has either, so the bench does not wait for them; `NOT_WAITED_FOR` throws if one ever does,
-// rather than timing placeholders.
+// of the bench decks has either, so the bench does not wait for them; the `NOT_WAITED_FOR` check throws if a laid-out
+// page ever has one, rather than timing placeholders.
 //
 // With these steps the 145 slides of the three export decks screenshot the same pixels as under `networkidle0`,
 // with one exception: the author-mode fit tabs (`.overflow-tab`, `.fixme-tab`: "Overflows", "Likely fix"). They are
@@ -1779,10 +1779,10 @@ async function inlineSpanTier(runs = 1) {
 //
 // A failed wait is LOGGED, not thrown. The tier's shot count stays the guard, as before; the warning makes sure a
 // stall is never silent again.
-const NOT_WAITED_FOR = /loading="lazy"|data-lattice-settle=/;
+// What the export settles and this bench does not, read from the laid-out page (not the HTML string: the inlined
+// runtime's own source names the attribute).
+const NOT_WAITED_FOR = 'img[loading="lazy"], iframe[loading="lazy"], [data-lattice-settle="pending"]';
 async function loadInlinePage(page, html, label) {
-  const unsettled = html.match(NOT_WAITED_FOR);
-  if (unsettled) throw new Error(`${label}: the page has ${unsettled[0]}, which the bench does not wait for; settle it as lattice.js does`);
   try {
     await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(`(${SETTLE_FONTS_SRC})(document.fonts, 60000)`);
@@ -1798,6 +1798,8 @@ async function loadInlinePage(page, html, label) {
   } catch (e) {
     console.error(`${label}: the page wait failed (${e.message}); screenshotting what laid out`);
   }
+  const unsettled = await page.evaluate((sel) => document.querySelector(sel)?.outerHTML.slice(0, 120) ?? null, NOT_WAITED_FOR);
+  if (unsettled) throw new Error(`${label}: the page has ${unsettled}, which the bench does not wait for; settle it as lattice.js does`);
 }
 
 async function exportTier() {
