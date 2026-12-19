@@ -42,10 +42,12 @@ summary: Vault slice 10a, as built. In Lattice Studio Desktop the storage vault 
 
 One `checker` reviewed the first build and found 15 defects; each fix carries a test and a failing arm:
 
-- **The index is per folder** (`vault-index-<folder key>.json`). A folder that is only partly present removes nothing
-  (`guardMassRemoval`): not under a top-level folder that lists empty while the index knows files there, and not at
-  all when more than half the live files (and more than 3) vanish in one pass. That covers a drive not mounted yet
-  and a sync client part way through. Before, an unmounted folder removed every record.
+- **The index is per folder** (`vault-index-<folder key>.json`). A folder that looks only partly present holds its
+  removes (`guardMassRemoval`): nothing is removed while the whole folder lists empty, and a top-level folder (the
+  root's own files count as one) that lists empty with two or more of its files gone holds only its own. A person
+  deleting a folder's last file, or a root file, is heard. Before, an unmounted folder removed every record. (A first
+  version also held every remove when over half the files vanished; the grader found it blocked all outside deletes
+  after one root file went, so the per-folder rule replaced it.)
 - **The first-run copy is marked done only after a hash check**; it resumes after a failure and never brings back a
   path the folder's index deleted. A failure shows one notice.
 - **Never over a person's file:** a write, move or restore onto a file the index does not know, and a remove of a file
@@ -88,5 +90,7 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 - **A folder synced by Google Drive for desktop** (§6.1) was not tried.
 - **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
 - **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.
+- **A remove to the Trash whose index save fails** loses its Trash copy: the file is already stashed, the record rolls
+  back to live, and the next reconcile removes it as deleted outside. It follows the crash rule (the folder wins).
 - **The cost of saving the index** on every change (one JSON file, journal included) was not measured; without Drive
   sync nothing trims the journal.

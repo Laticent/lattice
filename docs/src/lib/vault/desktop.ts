@@ -313,7 +313,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				else writes.push({ path, bytes, base: isLive(rec) ? rec.revision : 0, seen });
 			}
 			let gone = [...live.values()].filter((r) => isLive(r) && !present.has(r.path)).map((r) => ({ path: r.path, base: r.revision }));
-			gone = guardMassRemoval(gone, listed, live, root);
+			gone = guardMassRemoval(gone, listed, root);
 			for (const g of gone) disk.delete(g.path);
 			return { writes, gone };
 		});
@@ -448,21 +448,23 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 /**
  * A folder partly present (a drive not mounted yet, a sync client part way through filling it) looks like a person
  * deleting many files at once, and the removes would reach every device through sync. So reconcile removes nothing
- * under a top-level folder that lists empty while the index knows files there, and nothing at all when more than half
- * the live files (and more than 3) vanished in one pass. A person who really deleted them sees them gone in the
- * folder; the vault removes them once the folder is back in a state it can trust, or when the Studio removes them.
+ * when the whole folder lists empty, and holds the removes of a top-level folder (the root's own files count as one)
+ * that lists empty while two or more of its files vanished. Every other remove goes ahead, and a person deleting the
+ * last file of a folder is heard. Held removes run once the folder lists files again, or when the Studio removes them.
  */
-export function guardMassRemoval<G extends { path: string }>(gone: G[], listed: readonly FileStat[], live: ReadonlyMap<string, Rec>, root: string): G[] {
+export function guardMassRemoval<G extends { path: string }>(gone: G[], listed: readonly FileStat[], root: string): G[] {
 	if (!gone.length) return gone;
-	const top = (p: string) => p.slice(0, p.indexOf('/') + 1 || p.length);
+	if (!listed.length) {
+		console.warn(`[vault] the folder ${root} lists empty; nothing is removed until it lists files again`);
+		return [];
+	}
+	const top = (p: string) => (p.includes('/') ? p.slice(0, p.indexOf('/')) : '');
 	const present = new Set(listed.map((f) => top(f.path)));
-	const kept = gone.filter((g) => present.has(top(g.path)));
-	let liveCount = 0;
-	for (const r of live.values()) if (!r.deleted) liveCount++;
-	const why = kept.length < gone.length ? 'a top-level folder lists empty' : kept.length > Math.max(3, liveCount / 2) ? `${kept.length} of ${liveCount} files vanished at once` : null;
-	if (!why) return gone;
-	console.warn(`[vault] ${why} in ${root}; nothing is removed until the folder looks whole again`);
-	return [];
+	const goneIn = new Map<string, number>();
+	for (const g of gone) goneIn.set(top(g.path), (goneIn.get(top(g.path)) ?? 0) + 1);
+	const kept = gone.filter((g) => present.has(top(g.path)) || goneIn.get(top(g.path)) === 1);
+	if (kept.length < gone.length) console.warn(`[vault] ${gone.length - kept.length} remove(s) held in ${root}: their folder lists empty`);
+	return kept;
 }
 
 function parseSaved(text: string | null): Saved {

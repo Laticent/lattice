@@ -339,24 +339,34 @@ describe('the desktop vault: never over a person\'s file', () => {
 		expect((await v.list('Decks'))[0]).toMatchObject({ id: e.id, revision: 1 });
 	});
 
-	it('a folder partly present (Decks missing, or most files gone at once) removes nothing', async () => {
+	it('a folder partly present (Decks missing) holds its removes, and only its own', async () => {
 		const host = fakeHost();
 		const v = await open(host);
-		for (const n of ['a', 'b', 'c', 'd', 'e']) await v.write(`Decks/${n}.md`, n);
-		await v.write('.lattice/settings.json', '{}');
+		for (const n of ['a', 'b', 'c']) await v.write(`Decks/${n}.md`, n);
+		await v.write('Library/Images/p.jpg', new Uint8Array([1]));
+		await v.write('Library/Images/q.jpg', new Uint8Array([2]));
 		const decks = [...host.files].filter(([k]) => k.startsWith('Decks/'));
 		for (const [k] of decks) host.files.delete(k);
-		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
-		for (const [k, f] of decks) host.files.set(k, f);
-		host.files.delete('Decks/a.md');
-		host.files.delete('Decks/b.md');
-		host.files.delete('Decks/c.md');
-		host.files.delete('Decks/d.md');
-		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
-		expect((await v.list('Decks')).length).toBe(5);
-		host.files.delete('Decks/e.md');
-		for (const [k, f] of decks.slice(0, 4)) host.files.set(k, f);
+		host.files.delete('Library/Images/p.jpg');
 		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
+		expect((await v.list('Decks')).length).toBe(3);
+		for (const [k, f] of decks) host.files.set(k, f);
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+	});
+
+	it('deleting the last file of a folder, or a file at the root, is a remove, and blocks no other', async () => {
+		const host = fakeHost();
+		const v = await open(host);
+		await v.write('Decks/only.md', 'only');
+		await v.write('notes.md', 'notes');
+		await v.write('Library/Images/p.jpg', new Uint8Array([1]));
+		await v.write('Library/Images/q.jpg', new Uint8Array([2]));
+		host.files.delete('Decks/only.md');
+		host.files.delete('notes.md');
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 2 });
+		host.files.delete('Library/Images/p.jpg');
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
+		expect((await v.list('', { recursive: true })).map((e) => e.path)).toEqual(['Library/Images/q.jpg']);
 	});
 
 	it('a failed index save undoes the change in memory, and reconcile adopts the file from disk', async () => {
