@@ -816,7 +816,7 @@ export async function shareHtmlPlayer(
 		}
 		// THE SCRUBBED SOURCE, not the raw one. The narration chain's third rung reads the
 		// slide's speaker note out of the source comments (`narration-bake.ts` →
-		// `getSlideNote`), so passing `source` here shipped every note as visible caption
+		// `slideNote`), so passing `source` here shipped every note as visible caption
 		// text — and, with audio on, as a synthesized clip the recipient can play aloud —
 		// in a file exported with "Strip speaker notes" ON. Same flag, same file, a third
 		// channel. `envelopeSource` already has the note bodies removed when stripping, so
