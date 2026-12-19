@@ -9,7 +9,7 @@ tags: []
 line: markdown-it-14-3-4
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T23:49:07Z
+updated: 2026-12-19T00:02:43Z
 budget: 1 agent run (Opus)
 goal: markdown-it 14.3.4 everywhere, its parse changes ported
 waits_on: none
@@ -17,19 +17,19 @@ unblocks: Dependabot PR 4346
 ---
 
 ## Where it stands
-Ported, reviewed, quality ratchet fixed (8911fcbd, helpers; baseline only lowered). Owner chose: PR 4355 (deck links) carries both ceiling raises; byte counts sent to its session. Unit shard 1 red on branch-prune (from PR 4333, not ours): 🧱 sent. Golden-diff divider change is a stale golden on main.
+Ported, reviewed, quality ratchet fixed (8911fcbd). Eager declaration now +503 B (01f9acc6). CI at f5774847: lint, unit, docs-test green; docs-build red only on the two ceilings PR 4355 raises (final numbers sent: lint core +321 B, getting-started engine +333 B). Branch-prune flake owned by the flake desk.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Send exact bytes once CI docs-build runs on the new head**
-   - why: PR 4355 raises the ceilings by our numbers
-   - where: the deck links session, PR 4355
-   - done when: the session has the final numbers
-   - evidence: the docs-build log
-   - verify: PR 4355's ledger diff
-2. **P2 · Card flow once PR 4355 merges and CI is green**
+1. **P1 · After PR 4355 merges, re-run CI**
+   - why: docs-build clears only with the raised ceilings
+   - where: PR 4353, ci:run label
+   - done when: every CI check is green
+   - evidence: the check runs
+   - verify: npm run queue:precheck exits 0
+2. **P2 · Card flow, then tell the deps desk**
    - why: the merge ask needs a graded card
    - where: PR 4353
    - done when: card posted, desk told
