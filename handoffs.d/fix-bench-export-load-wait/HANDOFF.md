@@ -11,7 +11,7 @@ tags:
 line: bench-load-wait
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T23:36:21Z
+updated: 2026-12-19T00:16:44Z
 budget: 0 agent runs (Opus)
 goal: engine-perf done well inside 45 min, cause fixed
 waits_on: none
@@ -37,13 +37,15 @@ Evidence so far:
 Done since: dispatch 50396762931 green (engine-perf 28 min; head 9:41, base 10:52, all rows ok). On one busy core,
 the bench's own export page waits 61.9 s under the old wait and 1.9–2.2 s under the new one. Baseline blessed
 (29ecc65b), and the requirements page is regenerated from it. Lente's 100-slide cold row is over budget on main too
-(followups.d/4351-p1). The PR body has the Performance section.
+(followups.d/4351-p1). CI lint went red on a duplication clone; fixed by reusing lib/core/font-settle.js (2826174b).
+The independent review found no blocker; its two should-fixes (per-draw try, a guard for media the bench skips)
+are in 5e813bfa.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Ready #4351 and post the 🚦 card**
+1. **P1 · Get the card graded and post it on #4351**
    - why: the work is done; the owner merges through the command center
    - where: PR #4351; `npm run queue:precheck`, raise loop, `npm run card`
    - done when: the card is on the PR's current head
