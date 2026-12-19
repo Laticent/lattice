@@ -8,9 +8,10 @@ desk: none
 tags:
   - line:motion-contract
 line: motion-panels
-state: working
+state: handed off
+reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:38:52Z
+updated: 2026-12-19T13:49:02Z
 budget: 2 agent runs (Opus)
 goal: motion PR 2 merged with its 🚦 card
 waits_on: CI on 225a1961, then the card
