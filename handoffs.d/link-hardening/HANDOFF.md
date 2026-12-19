@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T00:37:01Z
+updated: 2026-12-19T01:19:23Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
@@ -33,7 +33,7 @@ Every hook is green on each commit. 5244a1d5 answers the first CI run (quality g
 
 ## Open questions
 ### Route-budget ceilings
-The owner chose to raise both by 1.5 KB (event 8b1aa7c1): #4355 does it and merges first; then merge main into #4352 (#31, no rebase).
+The owner chose to raise both by 1.5 KB (event 8b1aa7c1), then to grow #4355 to cover #4353 too (event 3cdc9682). #4355 at eaa7844a (card VERY HIGH, card ready sent): lint 196,618, engine 357,909. It merges first; then merge main into #4352 (#31, no rebase), and message #4353's session (session_015KSkL5xK95yxfTgpxb2N1w).
 
 ### PDF link color
 The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), because main's deck CSS colors no link. Lente A7's link tokens fix it. After they land, merge main in, re-render the PDF half and republish the sign-off page.
@@ -82,3 +82,4 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
 - Add link color in this PR: that's Lente A7's line (#17).
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 3cdc9682-d570-411a-9076-15b5aa1e6cfa] Grow #4355 to cover both (Rec.): "One raise PR: #4355 adds markdown-it's growth (+333 B engine, +290 B lint) on top of deck links' 1.5 KB. One merge clears docs-build on #4352 and #4353." (#4353's final measurement at f5774847: +321 B lint, +333 B engine.)
