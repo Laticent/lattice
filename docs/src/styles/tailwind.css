@@ -55,6 +55,13 @@
 	   generate for one surface (the command palette stayed pinned under the keyboard
 	   while every other sheet lifted clear). One declaration, no commas, no escaping. */
 	--kb: 0px;
+	/* The z scale for portaled surfaces, lowest first. A modal (dialog, sheet) dims the page; the
+	   tap-away layer sits just under an open list and closes it on a tap; every popup (menu, select,
+	   popover, tooltip) sits one above Sonner's toaster (z-index 999999999), so a toast never covers
+	   what the reader is acting on. ui/sonner.tsx LAYERING has the history. */
+	--z-tap-away: 49;
+	--z-modal: 50;
+	--z-popup: 1000000000;
 	/* The VISUAL viewport height — what the user can actually see — published by
 	   useKeyboardInset (ui/panel.tsx) while a mobile sheet is open. `100dvh` is the
 	   fallback and is right whenever no browser chrome is overlaying: they differ only
@@ -212,6 +219,13 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	/* Preflight parity for TABLES. A separated table never paints a row's border, so
+	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
+	 * hand-written island table already said `border-collapse`; the reset now says it once. */
+	.lx-ui table {
+		border-collapse: collapse;
+		text-indent: 0;
 	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
 	 * bullet or numbered list in a Mastro reply — real prose, where the marker
