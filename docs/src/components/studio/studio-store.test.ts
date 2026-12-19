@@ -1181,3 +1181,29 @@ describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 		expect(localStorage.getItem('lattice-studio-chatdraft-deck-a')).toBeNull();
 	});
 });
+
+describe('studio-store — the deck title reads Lente\'s one rule (lib/core/deck-title.mjs, owner event eb0218b2)', () => {
+	it("names a deck by slide 1's title at any level, as plain text; a heading on a later slide never names it", () => {
+		expect(titleFromSource('#### Deep cover\n\nx')).toBe('Deep cover');
+		expect(titleFromSource('# [Q4](https://x.test) **pack**')).toBe('Q4 pack');
+		expect(titleFromSource('plain cover\n\n---\n\n# Slide two', 'Stored')).toBe('Stored');
+		expect(titleFromSource('Big title\n===\n\nbody')).toBe('Big title');
+	});
+	it('Rename keeps the heading level and style: an ATX run, a setext underline', () => {
+		expect(retitleSource('## Old name ##\n\nbody', 'New name')).toBe('## New name ##\n\nbody');
+		expect(retitleSource('Old\nname\n===\n\nbody', 'New name')).toBe('New name\n===\n\nbody');
+		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '# New')).toBe('---\ntheme: a\n---\n\nNew\n---\n\nbody');
+		// A title that would not read as paragraph text over the underline becomes an ATX heading of the same level:
+		// `1. Intro` over `---` would be a list and a slide break.
+		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '1. Intro')).toBe('---\ntheme: a\n---\n\n## 1. Intro\n\nbody');
+		expect(retitleSource('Old\n===\n\nbody', '- Plan')).toBe('# - Plan\n\nbody');
+		expect(retitleSource('Title <!-- keep -->\n===\n\nbody', 'New')).toBe('New <!-- keep -->\n===\n\nbody');
+	});
+	it("Rename writes a record title back into slide 1's record, every other item kept", () => {
+		const src = '<!-- @meta{layout=title, title=Old} -->\n\nbody';
+		const out = retitleSource(src, 'New name') ?? '';
+		expect(resolveTitle(out)).toEqual({ text: 'New name', from: 'record' });
+		expect(out).toContain('layout=title');
+		expect(storedTitleFor(src, '#1 pick')).toBe('#1 pick');
+	});
+});

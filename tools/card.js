@@ -54,9 +54,6 @@ let bodyFile = null;
 const table = args.includes('--table');
 let growthBase = 'origin/main';
 let livingPr = null;
-// `--changed a,b` gives the branch's changed files instead of reading git and the working tree. Tests only, under
-// LATTICE_CARD_TEST=1 ('' is none).
-let changedOverride = null;
 const files = [];
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
@@ -64,14 +61,6 @@ for (let i = 0; i < args.length; i++) {
   if (a === '--living') {
     livingPr = Number(args[++i]);
     if (!Number.isInteger(livingPr) || livingPr <= 0) usage('--living needs a pull request number, e.g. --living 3427');
-    continue;
-  }
-  if (a === '--changed' || a.startsWith('--changed=')) {
-    // Tests only: on a real card it would hide the kinds the plan's interaction claims are held against (#28).
-    if (process.env.LATTICE_CARD_TEST !== '1') usage('--changed is for tests (set LATTICE_CARD_TEST=1); a real card reads the changed files from git');
-    const value = a === '--changed' ? args[++i] : a.slice('--changed='.length);
-    if (value === undefined || value.startsWith('--')) usage('--changed needs a comma-separated list of paths (empty for none), e.g. --changed docs/a.ts,tools/b.js');
-    changedOverride = value.split(',').filter(Boolean);
     continue;
   }
   if (a === '--body') {
@@ -187,7 +176,8 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
 // --check reads them too, so it refuses what the real run would; there, a git failure is a warning.
 if (card && card.card === 'pre-merge') {
   try {
-    card.kinds = require('./work-kinds').kindsOf(changedOverride ?? require('./evidence-plan').changedFiles(growthBase));
+    // --check reads the commits alone, so it does not depend on what is staged or untracked (#32).
+    card.kinds = require('./work-kinds').kindsOf(require('./evidence-plan').changedFiles(growthBase, { committedOnly: check }));
   } catch (err) {
     console.error(`card: could not read the changed files from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref>`);
     if (!check) process.exit(1);
