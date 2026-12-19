@@ -10,9 +10,9 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:22:08Z
+updated: 2026-12-19T05:23:59Z
 budget: 3 of 6 agent runs (Opus) on the line
-goal: "S2 of the ui-kit plan (#4365): a manifest per kit component, a drift test, SKILL.md"
+goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: "the proof-plan.test.js fix (🧱 sent; #4366 owns it)"
 unblocks: "S3: the kit build and its Pages site"
 ---
