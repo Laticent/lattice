@@ -478,6 +478,9 @@ type BootSlot = { id?: string; text?: string; base?: string };
 let tabSlotMemo: BootSlot | null | undefined;
 /** True while the page is being hidden or frozen (`onLeave`): a big deck goes in the tab's own slot too. */
 let leaving = false;
+/** While the page is hidden, a big deck goes in the tab's own slot on every save too. The shell's own leave-time flush saves
+ *  after `onLeave` has run, and must not clear the copy `onLeave` just wrote. */
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 function readTabSlot(): BootSlot | null {
 	if (tabSlotMemo !== undefined) return tabSlotMemo;
 	try {
@@ -649,7 +652,7 @@ function writeSharedSlot(slot: BootSlot | null, raw: string | null): boolean {
  *  shared write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it. */
 function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): boolean {
 	const small = raw !== null && raw.length <= TAB_SLOT_EAGER_MAX;
-	if (shared === 'held' && !small && !leaving) {
+	if (shared === 'held' && !small && !leaving && !pageHidden()) {
 		if (hadSlot) writeTabSlot(null);
 		return false;
 	}
