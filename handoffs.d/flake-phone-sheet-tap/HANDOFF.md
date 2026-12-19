@@ -7,9 +7,10 @@ role: worker
 desk: none
 tags: []
 line: flake-phone-sheet-tap
-state: working
+state: handed off
+reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:42:45Z
+updated: 2026-12-19T13:58:46Z
 budget: "1 agent run (Opus), one checker: code review done, grade pending"
 goal: a phone sheet snaps on focus changes again, so phone-sheet-tap-after-typing:61 is green
 waits_on: none
@@ -17,7 +18,7 @@ unblocks: none
 ---
 
 ## Where it stands
-#4393 (draft) restores `transition` on `sheetBox` (#4363 dropped it, so a bare `duration-500` animated `all`). Main with a fresh `build:e2e` fails the negative control on mobile and webkit-phone; the fix passes 8/8. A changeset and `followups.d/4393-p1` (the motion gate gap) are committed. The checker found no defects in its code review. Running now, logged in the session scratchpad: repeat (`ps-repeat.log`), load (`ps-load2.log`), and the full mobile + webkit-phone suites (`ps-full.log`).
+#4393 (draft, head 51ed985) restores `transition` on `sheetBox`. #4363 had dropped it, so `duration-500` animated `all` and phone sheets slid their resize. The fix is green: main with a fresh `build:e2e` fails the negative control on mobile and webkit-phone, the fix passes 8/8, and the repeat run passed 120/120. The checker found no defects in its code review; its two notes are done (changeset wording, `followups.d/4393-p1` for the motion gate gap). Stopped at the 95% usage line on 12-19 with the load run and the full mobile + webkit-phone suites still running (`ps-load2.log`, `ps-full.log` in the session scratchpad, which may be gone after the reset: re-run them). Not yet done: fill RESULTS_PLACEHOLDER and CHECKER_PLACEHOLDER in the PR body, mark the PR ready and add `ci:run`, get the checker's grade, post the 🚦 card, send `card ready`.
 
 ## Open questions
 None.
