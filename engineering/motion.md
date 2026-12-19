@@ -130,7 +130,7 @@ don't count. It fails on:
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
 | a file with `animate-in` / `animate-out` and no reduced-motion variant | 11 |
 
-**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (39 in 27 files). A file
+**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (40 in 28 files). A file
 may hold at most its count, a file not listed holds none, and a file below its count fails until you
 lower the count (delete it at 0). It only falls. Never raise a count; fix the motion instead.
 

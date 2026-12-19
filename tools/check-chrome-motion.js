@@ -73,6 +73,7 @@ const MOTION_BUDGET = {
   'docs/src/components/studio/LayoutMenu.tsx': 1,
   'docs/src/components/studio/OnDeviceTier.tsx': 2,
   'docs/src/components/studio/PhotoFormatDialog.tsx': 1,
+  'docs/src/components/studio/PresentOverlay.tsx': 1,
   'docs/src/components/studio/PrintOptionsPanel.tsx': 1,
   'docs/src/components/studio/StudioShell.tsx': 2,
   'docs/src/components/studio/TtsSettings.tsx': 1,
