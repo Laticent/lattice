@@ -6,9 +6,9 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
-### 2026-12-18 — raise the studio lintCoreGz ceiling (194,761 → 196,618, +1,857 B) and the getting-started engineJsGz ceiling (356,040 → 357,909, +1,869 B), by hand, for PRs 4352 and 4353, at the owner's direction
+### 2026-12-18 — raise the studio lint and getting-started engine ceilings, by hand, for PRs 4352 and 4353, at the owner's direction
 
-Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule. Then, relayed the same way (event 3cdc9682-d570-411a-9076-15b5aa1e6cfa): "Grow #4355 to cover both (Rec.)", so this one raise also carries PR 4353's markdown-it 14.3.4 port.
+Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule. Later the same day, relayed the same way (event 3cdc9682-d570-411a-9076-15b5aa1e6cfa): "Grow #4355 to cover both (Rec.)", so this one raise also carries PR 4353's markdown-it 14.3.4 port.
 
 Each ceiling is 1,536 B for PR 4352 plus PR 4353's growth, measured by its session at its head f5774847 against main 355d295d with the script CI runs (`measure-route-base.sh`):
 - lintCoreGz: 194,634 → 194,955, +321 B;
@@ -22,9 +22,11 @@ Why: PR 4352 lets a deck link go only to another slide, an https page, an email 
 - The lint code grows by its two link rules, `link-text-address` and `link-refused`: about 1.36 KB gzip, measured on the file.
 - The engine grows by its link rule (`safeLinks`, raw-HTML link tags included) and the link predicate: about 1.3 KB gzip. That rule is what makes the CLI export agree with the previews.
 
-Measured on a local docs build of PR 4352 (based before PR 4343):
-- lintCoreGz: 191.4 KB, 1.2 KB over the old ceiling.
-- getting-started engineJsGz: 348.8 KB, 1.3 KB over the 355,840 ceiling it was built against. PR 4343's 200 B raise covers part of that, and this raise is the owner's 1.5 KB as given.
+Measured by PR 4352's CI docs-build at 8f6d58e3 (run 50408286238, job 155528119203):
+- lintCoreGz: 191.4 KB, 1.2 KB over the 194,761 ceiling.
+- getting-started engineJsGz: 348.8 KB, 1.1 KB over the 356,040 ceiling.
+
+The 1,536 B for PR 4352 is the owner's 1.5 KB as given. Ceilings after this raise: lintCoreGz 196,618 (+1,857 B), engineJsGz 357,909 (+1,869 B).
 
 | Route | Metric | Soft before | Soft after | Change | Ceiling after |
 |---|---|---|---|---|---|
