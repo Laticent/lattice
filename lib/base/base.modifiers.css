@@ -1426,16 +1426,6 @@ section.topic :is(code, a) {
  * by luck of the palette. Each field now takes the ink its own text already uses: `.steps`
  * keeps the canvas default (no rule), `.watermark` the curated `--on-accent`, and a category
  * tint `--on-cat-pale`, the ink the categorical contract guarantees at AA on every tint. */
-section.split-panel.watermark .panel-left :is(code, a) {
-  --code-inline: var(--on-accent);
-  --link: var(--code-inline);
-  --link-visited: var(--code-inline);
-}
-section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left :is(code, a) {
-  --code-inline: var(--on-cat-pale);
-  --link: var(--code-inline);
-  --link-visited: var(--code-inline);
-}
 /* ── THE ACCENT COVERS ARE A DARK ISLAND TOO, and their ink is --on-accent, not
  * --on-bg-inverse (#2292). A cover floods `var(--accent)`, which is a HUE rather than a
  * dark neutral, and every theme curates --on-accent for AAA against its own accent in both
@@ -1448,6 +1438,8 @@ section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .
  * KEYED ON THE SIX CLASSES, not on `[data-split-role="cover"]`: the role stamp also lands
  * on the PRINT de-flood's framed panel, where the ink is the print band's text tiers and
  * --on-accent would be wrong. The classes name the accent field exactly. */
+/* split-panel's watermark rail paints `--accent` too (above). */
+section.split-panel.watermark .panel-left :is(code, a),
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
            .list-tabular-cover, .split-panel-cover, .lat-split-cover) :is(code, a) {
   --code-inline: var(--on-accent);
@@ -1459,6 +1451,8 @@ section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
  * light pink/peach tint — measured 1.45–1.70:1 on a square `cat-3` run, where the same
  * formula on the unsplit panel reads. Same ink as that panel: `--on-cat-pale`. Keyed on the
  * `data-split-mods` stamp, the only way the modifier reaches a split page. */
+/* split-panel's category rail takes the same ink (above). */
+section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left :is(code, a),
 section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-2"], [data-split-mods~="cat-3"], [data-split-mods~="cat-4"], [data-split-mods~="cat-5"], [data-split-mods~="cat-6"], [data-split-mods~="cat-7"], [data-split-mods~="cat-8"]) :is(code, a) {
   --code-inline: var(--on-cat-pale);
   --link: var(--code-inline);
