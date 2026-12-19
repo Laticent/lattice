@@ -328,7 +328,7 @@ test('parseTags reads task:<done>/<total> and task-next:<short> (owner, 2026-12-
 });
 
 test('taskMeter: the task: tag first, then a ` · <done>/<total>` title postfix, which display drops', () => {
-  assert.deepEqual(taskMeter({ title: '🗄️ Storage F2 · vault hash lag · 3/5', tags: [] }), { task: { done: 3, total: 5 }, next: null, title: '🗄️ Storage F2 · vault hash lag' });
+  assert.deepEqual(taskMeter({ title: '🗄️ Storage F2 · vault hash lag · 3/5', tags: [] }), { task: { done: 3, total: 5 }, bad: false, next: null, title: '🗄️ Storage F2 · vault hash lag' });
   assert.deepEqual(taskMeter({ title: 'X · 1/2', tags: ['task:4/4', 'task-next:ship'] }).task, { done: 4, total: 4 });
   for (const title of ['X · 6/5', 'X · 1/0', 'X 3/5', 'X · Q5']) assert.equal(taskMeter({ title, tags: [] }).task, null, title);
   assert.deepEqual(titleProblems('🔁 Workflow · Conflicts · 3/5', ['line:conflicts']).filter((p) => /columns/.test(p)), []);

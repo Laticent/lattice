@@ -158,7 +158,7 @@ the command center `🛰️ Command Center · <date>`. At most 32 columns (the p
 list (those are tags). **A session keeps its own name and tags silently**: one `set_session_title` or
 `set_session_tags` call at start and at a real change, no message. **Every session keeps a task meter**
 (owner, 2026-12-19): it sets `task:0/<total>` and `task-next:<a few words>` at start, and updates both
-after each task it finishes. A session or agent with no tags ends its title with the meter instead
+after each task it finishes, removing the old tags in the same call (two `task:` tags read as a conflict). A session or agent with no tags ends its title with the meter instead
 (`🗄️ Storage F2 · vault hash lag · 3/5`). `/progress` reads the tag first, then the title, from one
 `list_sessions` page: no message, transcript read or `get_session`. **The current step costs nothing**: the
 board reads the harness's `task_summary` and `post_turn_summary`, not a tag.

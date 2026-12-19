@@ -154,7 +154,9 @@ function taskMeter(session = {}) {
   const m = raw.match(TITLE_TASK);
   const fromTitle = m && Number(m[1]) <= Number(m[2]) ? { done: Number(m[1]), total: Number(m[2]) } : null;
   const title = fromTitle ? raw.slice(0, m.index) : raw;
-  return { task: t.task || fromTitle, next: t.next, title };
+  // Two task: tags (the old one not removed) or a malformed one: say so, never guess which is current.
+  const bad = t.errors.some((e) => /task/.test(e) && !/task-next/.test(e));
+  return { task: bad ? null : t.task || fromTitle, bad, next: t.next, title };
 }
 const PR_TAG = /^pr:([1-9]\d*)$/;
 const DESK_TAG = new RegExp(`^desk:(${SLUG})$`);

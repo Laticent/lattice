@@ -503,6 +503,17 @@ describe('/progress reads task tags from live sessions, every owner shown (owner
     assert.match(core.boot({ ...snap(), budget: undefined }), /^BUDGETS today: command center \d+\/2\+3/m);
   });
 
+  test('two task: tags on one session say they conflict instead of picking one', () => {
+    const s = snap();
+    for (const x of s.sessions) if (x.id === 'session_W1') x.tags = [...x.tags, 'task:0/3'];
+    assert.match(text(s), /^conflicts {14}task tags conflict · next: /m);
+  });
+
+  test('with no task-next or summary, the next step falls back to the row\'s recent_action', () => {
+    const s = { now: snap().now, sessions: [{ id: 'x', title: '🎯 Right first time', tags: ['line:rft'], session_status: 'SESSION_STATUS_IDLE', post_turn_summary: { recent_action: 'proposes a table' } }] };
+    assert.match(text(s), /^rft .*next: proposes a table$/m);
+  });
+
   test('a line whose sessions carry no task tag says so plainly', () => {
     const s = snap();
     for (const x of s.sessions) x.tags = x.tags.filter((t) => !t.startsWith('task'));

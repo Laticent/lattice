@@ -32,7 +32,6 @@
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
  *   what the command center read per session (fleet.md "When a session can be archived")
- * @property {Record<string, { planned: number }>} [plans] planned PR counts by line slug
  * @property {{ started: number, cap: number }} [budget] new sessions started today and the day's cap
  */
 import { createRequire } from 'node:module';
@@ -369,23 +368,22 @@ export function progress(snap) {
   const tasks = (s) => taskMeter(s).task;
   const name = (s) => clip(taskMeter(s).title);
   const count = (t) => (t ? `${t.done}/${t.total} tasks` : 'no task tag');
-  const nextOf = (group) => {
-    const order = [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))];
-    const tagged = order.map((x) => tagsOf(x).next).find(Boolean);
-    if (tagged) return tagged;
-    const s = order[0];
+  const meterOf = (s) => (taskMeter(s).bad ? 'task tags conflict' : count(tasks(s)));
+  // The next task: the first working owner's tag or summary, then idle owners', so a stale idle tag never wins.
+  const stepOf = (s) => {
     const sum = s.post_turn_summary || {}; // list_sessions' own field, never get_session's external_metadata
-    return sum.needs_action || sum.status_detail || s.task_summary || '—';
+    return tagsOf(s).next || sum.needs_action || sum.status_detail || s.task_summary || sum.recent_action || '';
   };
+  const nextOf = (group) => [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))].map(stepOf).find(Boolean) || '—';
   const out = [];
   for (const [slug, l] of [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const own = l.sessions.map(tasks).filter(Boolean);
     const sum = own.length ? own.reduce((m, t) => ({ done: m.done + t.done, total: m.total + t.total }), { done: 0, total: 0 }) : null;
-    const head = sum ? `${meterBar(Math.round((sum.done / sum.total) * 100))} ${count(sum)}` : count(null);
+    const head = sum ? `${meterBar(Math.round((sum.done / sum.total) * 100))} ${count(sum)}` : l.sessions.some((x) => taskMeter(x).bad) ? 'task tags conflict' : count(null);
     out.push(`${slug.padEnd(22)} ${head} · next: ${nextOf(l.sessions)}`);
     const many = l.sessions.length > 1;
     if (many) out.push(`  🟠 ${l.sessions.length} owners${l.planned ? ' · planned' : ', no plan'}`);
-    for (const x of l.sessions) out.push(`  · ${name(x)}${many ? ` · ${count(tasks(x))}` : ''}`);
+    for (const x of l.sessions) out.push(`  · ${name(x)}${many ? ` · ${meterOf(x)}` : ''}`);
   }
   if (loose.length) {
     // A lone desk worker carries no line: tag (fleet.md §🛰️ Fleet board), so name its desk.
@@ -393,7 +391,7 @@ export function progress(snap) {
     out.push(`no line tag (${loose.length})`);
     for (const x of loose) {
       const desk = deskOf(x);
-      out.push(`  · ${name(x)}${desk ? ` · ${desk} desk` : ''} · ${count(tasks(x))}${tasks(x) ? ` · next: ${nextOf([x])}` : ''}`);
+      out.push(`  · ${name(x)}${desk ? ` · ${desk} desk` : ''} · ${meterOf(x)}${tasks(x) ? ` · next: ${nextOf([x])}` : ''}`);
     }
   }
   return { text: out.join('\n'), calls: [] };
