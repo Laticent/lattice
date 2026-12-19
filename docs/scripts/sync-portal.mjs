@@ -90,7 +90,7 @@ for (const name of ['getting-started']) {
 // Stage the agent pack (tools/build-agent-kit.mjs → dist/agent-kit/) at /agents/, so an agent
 // that starts at /llms.txt never leaves the domain: /agents/start.md, one file per layout under
 // /agents/components/, the craft guides under /agents/skills/, the checker at
-// /agents/review/check.mjs. The SAME tree is mirrored to the dist-kits branch, and the kit build
+// /agents/review/check.mjs. The SAME tree is published to Laticent/kits as ai/, and the kit build
 // fails on a link that leaves it, so every link resolves in both places
 // (engineering/decisions/2026-11-17-agent-pack.md §4). Gitignored like components.md above.
 const agentKit = join(here, '..', '..', 'dist', 'agent-kit');

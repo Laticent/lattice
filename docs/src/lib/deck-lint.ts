@@ -6,6 +6,7 @@ import { type LensRegistry, lensPairs } from '@/lib/lente-host';
 import { slideClassDirectives } from '../../../lib/core/class-directive-scan.mjs';
 import { parsePaneMarker } from '../../../lib/core/meta-door.mjs';
 import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
+import { slideTitles } from '../../../lib/core/slide-title.mjs';
 import { slideSourceHidden } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
 
 // WHERE A SLIDE BEGINS — asked once, of the one module that knows.
@@ -231,18 +232,11 @@ export function slideClasses(texts: readonly string[]): string[] {
 	});
 }
 
-const HEADING_RE = /^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/m;
-/** The slide's human title — its first Markdown ATX heading, stripped of inline
- *  emphasis/code/link syntax — for a READER-facing navigator (the Read stop, where
- *  a component-class label like `big-number` is jargon the newcomer can't read).
- *  Empty string when the slide has no heading; the caller falls back to "Slide N". */
+/** A slide's title as every reader names it: Lente's own rule (lib/core/slide-title.mjs `slideTitles`), the first
+ *  heading above the panes outside comments and fences, else the record's `title=`, with link, code and emphasis marks
+ *  stripped. Empty string when it has none; the caller falls back to "Slide N". */
 export function slideTitle(slideSrc: string): string {
-	const m = HEADING_RE.exec(String(slideSrc ?? ''));
-	if (!m) return '';
-	return m[1]
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // [text](url) → text
-		.replace(/[*_`~]/g, '') // emphasis / code / strike marks
-		.trim();
+	return slideTitles(String(slideSrc ?? '')).title ?? '';
 }
 
 // The caret ↔ slide locators (`slideIndexAt`, `slideStartOffset`, `slideEditableOffset`) that

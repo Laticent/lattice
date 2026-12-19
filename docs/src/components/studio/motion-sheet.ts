@@ -27,7 +27,7 @@
 
 import type { ChartMotionStyle } from '@/lib/anima/chart';
 import { type DeckMotion, MOTION_SPEEDS, MOTION_STYLES, type MotionSpeed, parseDeckMotion, speedToDurationMs } from '@/lib/anima/motion';
-import { splitSlides } from '../../lib/deck-lint';
+import { slideTitle, splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setGroupToken } from '../../lib/slide-directives';
 import { SLIDE_SEP } from './deck-ops';
@@ -119,13 +119,8 @@ export const DOM_CHROME: { id: string; label: string; note: string }[] = [
 	{ id: 'deck-logo', label: 'Deck logo', note: 'Emitted as `<img class="deck-logo">`, and an `<img>` pointing at an SVG is opaque. Inlining it is a sanitize boundary, not a free change.' },
 ];
 
-const firstHeading = (chunk: string): string => {
-	for (const line of chunk.split('\n')) {
-		const m = /^\s{0,3}#{1,6}\s+(.*\S)/.exec(line);
-		if (m) return m[1].replace(/[*_`]/g, '').trim();
-	}
-	return '';
-};
+// A slide's title, by Lente's rule (lib/core/slide-title.mjs through deck-lint `slideTitle`).
+const firstHeading = (chunk: string): string => slideTitle(chunk);
 
 /**
  * How many marks a chart slide declares — the FIRST contiguous top-level list, and nothing else.

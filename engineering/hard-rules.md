@@ -297,8 +297,8 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   no `test`-family npm script invokes a spender. The gate keys on OUR key NAME, not the
   `openrouter.ai` endpoint, so Playwright e2e / integration tests that MOCK the endpoint (`page.route`)
   or drive the Playground on the user's own / a test key are fine; throwaway prototypes that hit the
-  live API go in `.scratch/` (not scanned). A tool that DOES spend it (today only
-  `tools/component-gen-eval.mjs`) is on-demand + opt-in (`OPENROUTER_ALLOW_SPEND=1`), prints its cost,
+  live API go in `.scratch/` (not scanned). A tool that DOES spend it (each one is
+  listed in `SANCTIONED_OPENROUTER_SPENDERS`, `tools/check-ownership.js`) is on-demand + opt-in (`OPENROUTER_ALLOW_SPEND=1`), prints its cost,
   and validates on a tiny sample (`--limit 1`) with a per-key cap set at OpenRouter; **live CI E2E**
   runs in a sanctioned **nightly/dispatch** workflow (`SANCTIONED_OPENROUTER_WORKFLOWS`, self-skipping
   when the secret is unset), never per-PR. *(gated — `checkOpenRouterBudget` +
@@ -324,8 +324,9 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   sum), **plan-gated** (owner's decision, 2026-11-29: a line of work with 2+ sessions or 3+ PRs
   posts a one-question plan first, and runs at most 2 sessions at once; `workflow/fleet.md` §🗺️ Plan
   gate), **budgeted** (token target + `budget.remaining()`
-  guards; one checker per PR card, continued rather than respawned; the raise loop stops after 2
-  rounds; other refine loops cap at ~3 or stop when a round changes nothing), and
+  guards; one low-effort checker on the proof plan, then one checker per PR card that reviews the
+  code and grades it, continued rather than respawned; the raise loop, only for what the plan missed,
+  stops after 2 rounds; other refine loops cap at ~3 or stop when a round changes nothing), and
   **shaped** (iterate warm inside ONE agent session — a fresh context is bought
   only for fresh eyes; machine gates before agent judgment on bulk work; log
   any dropped coverage). Start from a named shape — e.g. the parameterized
@@ -383,10 +384,14 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   card must carry; the section defines them. **The card is on the PR, and the ask is the command center's one merge question**
   (`tools/merge-question.mjs`; a worker sends only `card ready #N <sha>`) — a
   card that lives only in a chat transcript is invisible to whoever opens the PR, including
-  a future session. **The level is set by a `checker` agent, never the maker, and below
-  VERY HIGH the raise loop runs before the ask** (`workflow/pre-merge-card.md` §The raise loop): the owner
-  is asked to merge, not to raise the card or to check by hand. *(partly gated — `npm run card` refuses a self-graded card and `raised: none` below VERY
-  HIGH; nothing in the tree can tell a real checker run or a real round from a typed one.)*
+  a future session. **The level is set by a `checker` agent, never the maker, against a proof plan
+  written before the code; a claim only a device or a person can prove carries the owner's steps on the
+  first card, and the raise loop runs only for what the plan missed** (`workflow/pre-merge-card.md`
+  §Proof plan first): the owner is asked to merge, not to raise the card or to check by hand. *(partly
+  gated — `npm run card` refuses a self-graded card, a PR body with no reviewed proof plan, a plan
+  claim the card skips, a device claim with no steps, and `raised: none` below VERY HIGH unless the
+  ceiling is the owner's or a device's; nothing in the tree can tell a real checker run or a real
+  round from a typed one.)*
 
 ### #29 — A typed glyph never reaches a rendered surface; we draw the shape
 

@@ -65,7 +65,7 @@ const GROUPS = [
       'The copy-and-go Marp kit — engine, default palette, runtime, Mermaid, fonts, '
       + 'a marp-cli config, VS Code settings, LICENSE/NOTICE, and a self-documenting '
       + '`Sample-Deck.md`. Copy the folder, open it in VS Code, start editing.',
-    consume: 'Copy `dist/marp-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or the `dist-kits` branch.',
+    consume: 'Copy `dist/marp-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or Laticent/kits (`marp/`).',
   },
   {
     prefix: 'palettes/',
@@ -85,7 +85,7 @@ const GROUPS = [
       + '`decisions.md` and `gotchas.md` are one-screen roots that list pages in `capabilities/`, `decisions/` '
       + 'and `gotchas/`, which hold the rows. Each is generated and never committed, so two PRs that each add an item never touch the same file '
       + '(engineering/decisions/2026-10-09-generated-indexes-uncommitted.md).',
-    consume: '`grep -r` them in a repo checkout. Not in the npm package: their links point into `engineering/`. Also published on the `dist-kits` branch.',
+    consume: '`grep -r` them in a repo checkout. Not in the npm package: their links point into `engineering/`.',
   },
   {
     prefix: 'agent-kit/',
@@ -97,7 +97,7 @@ const GROUPS = [
       + '`review/` (a runnable self-contained deck checker and its rubric) and '
       + '`reference/` (the machine catalogs). For a model or coding agent that has '
       + 'to author a deck; every folder has its own README.',
-    consume: 'Copy `dist/agent-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or the `dist-kits` branch.',
+    consume: 'Copy `dist/agent-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or Laticent/kits (`ai/`).',
   },
   {
     prefix: 'design-kit/',
@@ -105,7 +105,7 @@ const GROUPS = [
       'The Laticent design kit: Lattice\'s design system as Claude Code skills. A medium-neutral core '
       + '(taste, tokens, type, color, space, voice), review loops, and a web adapter (rem + clamp() type, '
       + 'a starter `tokens.css`) (engineering/decisions/2026-12-02-design-kit.md).',
-    consume: 'Copy `dist/design-kit/skills/*` into `~/.claude/skills/`; see its own `README.md`. Not in the npm package: take it from a repo build or the `dist-kits` branch.',
+    consume: 'Copy `dist/design-kit/skills/*` into `~/.claude/skills/`; see its own `README.md`. Not in the npm package: take it from a repo build or Laticent/skills (`plugins/design/`).',
   },
 ];
 

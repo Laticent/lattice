@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { skipUnlessCI } = require('../../helpers/chrome');
+const { skipUnlessCI, resolveChrome, launchOrExplain } = require('../../helpers/chrome');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
@@ -20,14 +20,12 @@ test('a link styled through :any-link keeps its color in the camera picture', { 
     body{margin:0} section{width:320px;height:120px;background:#fff;font:bold 96px sans-serif;color:#000}
     a{color:#000;text-decoration:none} a:any-link{color:rgb(255,0,0)}</style></head>
     <body><section data-lattice-slide><a href="https://example.com/">MM</a></section></body></html>`;
-  const launch = { headless: 'new', args: ['--no-sandbox'] };
-  if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
-  const browser = await puppeteer.launch(launch);
+  const browser = await launchOrExplain(puppeteer, { headless: 'new', args: ['--no-sandbox'], executablePath: resolveChrome() });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 320, height: 120 });
     await page.setContent(html);
-    await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
+    await page.addScriptTag({ path: BUNDLE });
     const red = await page.evaluate(async () => {
       const canvas = await globalThis.LatticePdfCompose.captureSlideCanvas(document.querySelector('section'), {});
       const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;

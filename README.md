@@ -448,7 +448,7 @@ lattice/
   component), `dist/docs/components.json` (the full machine record) and
   [`design/design-system.md`](design/design-system.md). `dist/` is generated —
   `npm install` builds it; without a clone, the same catalogs plus the authoring
-  primer are published on the [`dist-kits`](https://github.com/Laticent/lattice/tree/dist-kits/agent) branch.
+  primer are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`.
 
 ## Testing
 

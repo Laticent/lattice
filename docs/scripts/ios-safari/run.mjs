@@ -1032,6 +1032,7 @@ async function runPresentMemoryProbe(id) {
 			for (let i = 0; i < pieces; i++) failIf(await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`), 'sending the deck');
 			const imported = failIf(await call(`latticePresentImport(${JSON.stringify(title)}, ${armDeck.slides})`), 'importing the deck');
 			out.importMs = imported.importMs;
+			out.previousPersisted = imported.previousPersisted;
 			out.ua = imported.ua;
 			out.width = imported.width;
 			// A fresh page: the deck comes back from the browser's store, and nothing the import held is still in memory.
@@ -1072,6 +1073,7 @@ async function runPresentMemoryProbe(id) {
 			}
 		}
 		if (out.stall) console.log(`${LABEL}: present arm ${name} stalled: ${JSON.stringify(out.stall)}`);
+		console.log(`${LABEL}: present arm ${name}: the previous arm's page persisted: ${out.previousPersisted ?? 'unknown'}`);
 		console.log(`${LABEL}: present arm ${name}: ${out.error ? `ERROR ${out.error}` : `slide laid out ${out.box} wide, opened in ${out.openMs} ms, steps ${out.stepsMs.join('/')} ms, ${out.grewMB} MB above ${out.baseMB} MB (Present alone ${out.openGrewMB} MB), photos ${out.schemes}, ${out.alive ? 'no reload' : 'THE PAGE RELOADED'}`}`);
 		return out;
 	};

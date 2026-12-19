@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Frame, Page } from '@playwright/test';
-import { expect, gotoStudio, isPhone, railButtons, setEditorContent, test } from './studio-fixture';
+import { enterPresent, expect, gotoStudio, isPhone, railButtons, setEditorContent, test } from './studio-fixture';
 
 // ── Deck links, on every surface that shows a live slide (owner decision 2026-12-18, event fc7c8b97) ──────────────
 //
@@ -123,10 +123,7 @@ async function presentLinksSlide(page: Page) {
 	await setEditorContent(page, DECK);
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(2);
 	await railButtons(page).nth(1).click();
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
-	return dialog;
+	return enterPresent(page);
 }
 
 /** No click of any kind on `link` opens a page, and `page` stays where it is. */
@@ -182,9 +179,7 @@ test.describe('deck links', () => {
 		const dialog = await presentLinksSlide(page);
 		const launcher = dialog.getByRole('button', { name: 'Stage' });
 		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
-		const popup = context.waitForEvent('page');
-		await launcher.click();
-		const stage = await popup;
+		const [stage] = await Promise.all([context.waitForEvent('page'), launcher.click()]);
 		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 		const link = stage.locator(`#latt-film a[href="${WEB}"]`).first();
 		await expect(link).toHaveCount(1);

@@ -18,7 +18,7 @@
 #   <kit>/review/                    the bundled deck checker an agent runs
 # With <kit>/README.md, that is every file in the agent kit an agent reads or runs.
 # <kit> is the agent-kit root: `dist/agent-kit` locally (run `npm run build` first), or the
-# `agent/` folder of a `dist-kits` checkout, which is the copy users actually download.
+# `ai/` folder of a Laticent/kits checkout, which is the copy users actually download.
 #
 # Usage:
 #   tools/scan-skills.sh [KIT_DIR] [--md FILE] [--sarif-dir DIR]
@@ -53,7 +53,7 @@ if ! command -v skillspector >/dev/null 2>&1; then
   exit 2
 fi
 if [ ! -d "$KIT/skills" ]; then
-  echo "scan-skills: no agent kit at $KIT (run \`npm run build\`, or pass the dist-kits agent/ folder)" >&2
+  echo "scan-skills: no agent kit at $KIT (run \`npm run build\`, or pass the ai/ folder of a Laticent/kits checkout)" >&2
   exit 2
 fi
 KIT="$(cd "$KIT" && pwd)"
@@ -112,10 +112,10 @@ for t in "${TARGETS[@]}"; do
   printf '%s|%s\0' "$slug" "$dir" >>"$WORK/jobs"
   if [ -n "$SARIF_DIR" ]; then
     # Where a reader finds the scanned files: repo-relative for our own skills, and under a
-    # `dist-kits/agent/` prefix for the kit, which lives on that branch and not in this tree.
+    # `Laticent/kits/ai/` prefix for the kit, which lives in that repository and not in this tree.
     # Test the KIT arm first: in CI the kit is checked out INSIDE the repo workspace.
     case "$dir" in
-      "$KIT"/*) where="dist-kits/agent/${dir#"$KIT"/}" ;;
+      "$KIT"/*) where="Laticent/kits/ai/${dir#"$KIT"/}" ;;
       "$ROOT"/*) where="${dir#"$ROOT"/}" ;;
       *) where="$dir" ;;
     esac

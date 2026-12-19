@@ -22,8 +22,7 @@
  *
  * NOT COMMITTED. Like capabilities.md, the output lives in dist/engineering/ and is rebuilt by
  * `npm install` (prepare), the SessionStart hook and `npm run build`; build:check runs --check on
- * every PR through the step's `validates` tag. The publish-kits workflow copies it to the
- * dist-kits branch for readers without a clone.
+ * every PR through the step's `validates` tag.
  * Record: engineering/decisions/2026-10-09-generated-indexes-uncommitted.md.
  *
  * FOUND BY SEARCH. .gitignore hides dist/, and ripgrep (behind the agent Grep tool) honors
@@ -134,7 +133,7 @@ const FOLDERS = {
   'tools/icon-font/': 'The Python step that turns the curated icon drawings into the Lattice Icons font (`npm run icons:font`).',
   'tools/intent-bakeoff/': 'Measures the component intent ranker the site ships against its alternatives.',
   'tools/search-bakeoff/': 'Bakes off search libraries on real decks, docs and the catalog: ranking, typos, speed, bytes.',
-  'tools/kit-branch/': 'Files the publish-kits workflow copies to the root of the `dist-kits` branch, kept here so they are reviewed on `main`.',
+  'tools/kit-repos/': 'Files tools/build-kit-repos.mjs copies into the kit repositories as they are (the Laticent/kits root .vscode fallback), kept here so they are reviewed on `main`.',
   'tools/lastra-corpus/': 'Generates the lastra image decoder\'s test pictures and their expected results, and benchmarks its speed.',
   'tools/lib/': 'Shared modules the scripts in `tools/` import, so no script reimplements another.',
   'tools/shared-chrome-lab/': 'Throwaway scripts that measured five ways to share Chrome across integration tests (2026-11-27 decision note); wired into no script or CI job.',

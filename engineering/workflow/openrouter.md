@@ -20,8 +20,8 @@ We have a paid `OPEN_ROUTER_KEY` in the environment. Prevent two **separate** fa
    (gitignored, not scanned, not shipped) or run as an on-demand tool. Only a *committed* `test/**`
    file reading our key is barred: it would spend on every CI run.
 
-**Sanctioned spend is fine — but validate and budget first.** A tool that really needs the key (today
-only `tools/component-gen-eval.mjs`, the component-generation eval) is:
+**Sanctioned spend is fine — but validate and budget first.** A tool that really needs the key (each one
+is listed in `SANCTIONED_OPENROUTER_SPENDERS`, `tools/check-ownership.js`) is:
 
 - **on-demand + opt-in**: it prints its planned spend and *refuses to run* without
   `OPENROUTER_ALLOW_SPEND=1`, so it never fires by accident or in CI;

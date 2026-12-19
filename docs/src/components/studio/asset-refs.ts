@@ -160,3 +160,50 @@ export function usesAssetOutsideCode(source: string, name: string): boolean {
 export function decksUsingOutsideCode(name: string, sources: readonly string[]): number {
 	return sources.filter((s) => usesAssetOutsideCode(s, name)).length;
 }
+
+/** What `renameInDecks` reads and writes. Passed in, so this file stays free of storage and the shell. */
+export type DeckRenameIO = {
+	/** Every deck's id, the open one included. */
+	decks: readonly string[];
+	/** Whether this deck is the one open in the editor NOW. Asked again after each wait: the author can switch decks. */
+	isOpen: (id: string) => boolean;
+	/** The open deck's text as the editor has it now. */
+	openText: () => string | undefined;
+	/** A stored deck's text, or null. */
+	load: (id: string) => string | null;
+	/** Write a stored deck. False when the write did not stick (no room in localStorage; a vault write fails later, unseen here). */
+	save: (id: string, text: string) => boolean;
+	/** Save the way back. Resolves false when it could not be made durable. */
+	checkpoint: (id: string, text: string) => Promise<boolean>;
+	/** Rewrite the open deck through the editor, from its text at that moment. */
+	replaceOpen: (edit: (latest: string) => string) => void;
+};
+
+/** Rewrite every deck that writes `asset:<from>` to `asset:<to>`, a checkpoint first for each. Stops at the first write
+ *  that finds no room.
+ *
+ *  THE RENAME LANDS ON THE TEXT AS IT IS AFTER THE CHECKPOINT. The checkpoint is awaited, and during that wait the author
+ *  can type in the open deck and another tab can save, or delete, any deck. Writing the copy read before the wait would put
+ *  that copy back over those edits. So the rename is applied again to the text at write time: the open deck through the
+ *  shell's own latest source, a stored deck by reading it again right before the write, in the same turn, with no wait in
+ *  between. The rename is per reference, so applying it to newer text loses nothing. */
+export async function renameInDecks(io: DeckRenameIO, from: string, to: string): Promise<{ changed: number; outOfRoom: boolean }> {
+	const rename = (text: string) => renameAssetRefsOutsideCode(text, from, to);
+	let changed = 0;
+	for (const id of io.decks) {
+		const src = io.isOpen(id) ? (io.openText() ?? io.load(id)) : io.load(id);
+		if (src == null || rename(src) === src) continue;
+		if (!(await io.checkpoint(id, src))) return { changed, outOfRoom: true };
+		// Asked again: a deck the author switched to during the wait is now the shell's, and one they left is in storage.
+		if (io.isOpen(id)) io.replaceOpen(rename);
+		else {
+			const now = io.load(id);
+			// Deleted during the wait: writing would bring it back.
+			if (now == null) continue;
+			const next = rename(now);
+			if (next !== now && !io.save(id, next)) return { changed, outOfRoom: true };
+		}
+		changed++;
+	}
+	return { changed, outOfRoom: false };
+}

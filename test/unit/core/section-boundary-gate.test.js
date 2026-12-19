@@ -16,7 +16,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { opensSection, SECTION_COMPONENT } from '../../../lib/core/section-boundary.mjs';
+import { opensSection } from '../../../lib/core/section-boundary.mjs';
+
+const SECTION_COMPONENT = 'divider';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -101,7 +103,6 @@ const NAMES_DIVIDER = new RegExp(
 		'\\\\bdivider\\\\b', // a word-boundary regex
 		'\\(\\^\\|(\\\\s| )\\)divider', // a class-token regex
 		'\\[class~=\\s*["\']?divider', // an attribute selector
-		'\\bSECTION_COMPONENT\\b', // the rule's constant, used as a reader's own check
 	].join('|'),
 );
 const NOT_A_BOUNDARY = [
@@ -155,5 +156,48 @@ describe('the gate: no section boundary is decided outside the rule', () => {
 				assert.doesNotMatch(near, /['"`](light|dark|color-[a-z]+)['"`]/, `${f}:${i + 1} reads a look word beside the section rule`);
 			});
 		}
+	});
+});
+
+// A HIDDEN divider opens no section, in every reader: the audience's view decides (the owner, 2026-11-06, and for the
+// Lente outline on 2026-12-18, event 9c99e86f, "we want the sound solution").
+describe('a hidden divider opens no section, in Lente as in the engine', () => {
+	const slide = (meta, body) => `<!-- @meta{${meta}} -->\n\n${body}`;
+	const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+
+	it('the rule: a hidden divider opens none', () => {
+		assert.equal(opensSection('divider', { hidden: true }), false);
+		assert.equal(opensSection('divider', { hidden: false }), true);
+	});
+	it('Part 1, a hidden Part 2, Part 3: two sections in the Lente outline, not three', async () => {
+		const { openDeck } = await import('../../../lib/core/lente-host.mjs');
+		const { derivedFact } = await import('../../../lib/core/deck-facts.mjs');
+		const src = deck(slide('layout=divider', '# Part 1'), '## a', slide('layout=divider, hide', '# Part 2'), '## b', slide('layout=divider', '# Part 3'), '## c');
+		assert.deepEqual(derivedFact(openDeck(src), 'sections').value.map((g) => g.title), ['Part 1', 'Part 3']);
+	});
+	it("Lente's sections equal the engine's on every tracked deck with a hidden divider", async () => {
+		const { openDeck } = await import('../../../lib/core/lente-host.mjs');
+		const { createEngine } = require('../../../lib/engine');
+		const engine = createEngine();
+		const decks = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' })
+			.split('\n')
+			.filter((f) => f && /^(examples|test\/integration\/baseline-decks|test\/fixtures)\//.test(f));
+		let checked = 0;
+		for (const f of decks) {
+			const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+			if (!/\bhide\b/.test(src) || !/divider/.test(src)) continue;
+			const { html } = engine.render(src, 'indaco');
+			// The engine's sections, read off its render independently of the rule under test: each top-level slide whose
+			// class holds `divider` and that the engine did not mark hidden.
+			const opened = [...html.matchAll(/<section\b([^>]*)>/g)]
+				.map((m) => m[1])
+				.filter((attrs) => /\sid="\d+"/.test(attrs) && !/data-lattice-hidden="true"/.test(attrs))
+				.filter((attrs) => /(?:^|\s)divider(?:\s|$)/.test((/\sclass="([^"]*)"/.exec(attrs) || [])[1] || '')).length;
+			// Lente's sections: the outline's groups that have an opener (the lead run before the first opener has none).
+			const lenteSections = openDeck(src).outline().groups.filter((g) => g.opener !== null).length;
+			assert.equal(lenteSections, opened, `${f}: Lente ${lenteSections} sections, engine ${opened}`);
+			checked++;
+		}
+		assert.ok(checked >= 1, `checked ${checked} decks with a hidden divider`);
 	});
 });

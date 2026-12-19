@@ -341,7 +341,7 @@ test('the card tool renders a ceiling that reads back exactly (tools/agent-card.
   const card = {
     card: 'pre-merge', pr: 42, pick: { verdict: 'merge', why: 'green' },
     confidence: { level: 'high', limited_by: 'a real iPhone', graded_by: 'checker agent' },
-    raise_it: 'one pinch on a real iPhone', raised: '1 round: MEDIUM to HIGH',
+    raise_it: 'one pinch on a real iPhone', raised: '1 round: MEDIUM to HIGH', first_grade: 'medium', code_review: 'checker agent',
     ceiling: { why: 'only a real iPhone shows the pinch', takes: 'one pinch on Safari', who: 'device: iPhone 15' },
     change: { what: 'x', why: 'y' }, proof: { ran: 'CI abcdef1' }, risk: { if_wrong: 'a', revert: 'b', left_behind: 'none' },
   };

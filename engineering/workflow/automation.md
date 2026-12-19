@@ -116,7 +116,37 @@ off-hours, costs one of each, and the mirror always tolerated a 24h lag. Need it
 dispatch the workflow.
 
 If even that bites, the remaining lever is to retire the mirror from `main` to an orphan artifact
-branch (the `ci-drift-images` idiom), which costs nothing and needs no ruleset change.
+branch, which costs nothing and needs no ruleset change (but every clone of this repository then
+carries it: §CI images below is why the PR images left).
+
+### CI images
+
+**golden-diff's PR images live in the public Laticent/ci-images repository** (command center brief,
+2026-12-18). The `golden-diff` job (`ci.yml`) shows a PR's before/after montages inline in its PR
+comment, which needs a URL GitHub will serve. They used to go to this repository's orphan
+`ci-drift-images` branch: 425 PR folders there made every lattice clone carry about 5 GB.
+
+- **Push.** golden-diff pushes `pr-<N>/<sha>/` to ci-images `main` with the kit-repos App's token
+  (`vars.KIT_REPOS_APP_ID`, `secrets.KIT_REPOS_APP_PRIVATE_KEY`, the App `publish-kits.yml` uses),
+  scoped to ci-images. The job mints the token before `npm ci` and the build, so the App's private key
+  is never in a process while the PR's own code runs; later steps see only the one-hour token. Each
+  push replaces that PR's older folder. A rejected push starts again from a fresh clone, never a
+  merge, so it cannot bring back history the prune dropped.
+- **Fallback.** A fork PR or a Dependabot PR gets no secrets, and a missing App, a failed token or
+  three rejected pushes leave nothing published (a failed token also leaves a warning on the run). The
+  comment then shows the table and points at the
+  `golden-diff-changes` artifact, as before. The `golden-diff-changed` marker the nightly bless reads
+  is unchanged, and leaves out a new PDF that nobody could open.
+- **Weekly prune.** `ci-images-prune.yml` (Sundays, or on dispatch; `dry_run` prints only) drops the
+  folder of every PR that is no longer open (`tools/ci-images-prune.mjs`; each one is confirmed closed
+  with its own read, and one that cannot be read is kept), then squashes `main` into
+  one new root commit and pushes it with a lease on the tip it cloned. A golden-diff push in between
+  fails the lease, and the job starts again from a fresh clone. If the open-PR list cannot be read, it
+  drops nothing.
+- **What it costs.** A merged or closed PR's comment loses its inline images within a week; the
+  artifact keeps them for the artifact retention period. Comments posted before the move point at
+  `ci-drift-images` and lose their images when that branch is deleted. Nothing writes that branch
+  now, so the branch prune lists it.
 
 ### Dependency updates
 
@@ -187,3 +217,74 @@ from the alert.
 - **Tags are not covered.** The ruleset targets `refs/heads/main`; with no tag ruleset,
   `release-publish.yml` pushing `v<x.y.z>` needs nothing special.
 - **Auto-merge must be enabled on the repo** (Settings → General → *Allow auto-merge*). It is.
+
+## Branch prune
+
+Sessions cannot delete remote branches, so stale ones pile up (351 on 2026-12-18: `main`, 24 with an
+open PR, 104 whose PR closed unmerged, 211 that never had one, and 11 whose PR merged).
+`delete_branch_on_merge` deletes a merged PR's branch, but not one that gained a commit after the merge. `branch-prune.yml` turns the rest into one
+click a week (owner, 2026-12-18). The logic is `tools/branch-prune.mjs`; its tests are
+`test/unit/tools/branch-prune.test.js`.
+
+**The weekly list.** Every Monday (or on dispatch; `dry_run` writes the list to the run summary only)
+the workflow opens or updates the one issue **🌿 Branches to prune**, and reopens it if it is closed.
+A branch is listed when no open PR uses it (as head or as base) and it has had no commit for 14 days,
+and is not on the never-prune list. A body too long for one issue lists the oldest first and says how
+many wait for a later week.
+Each listed branch shows its last commit date, a 12-character SHA, its PR and one class:
+
+| Class | Means | `branch:delete` |
+|---|---|---|
+| **SAFE** | Nothing is lost: the tip is in `main`, `git cherry` finds every commit in `main`, every file it changed reads the same in `main` (a squash merge), or its PR closed on exactly this tip | deletes it |
+| **UNIQUE WORK** | It has commits found nowhere else; the count and the newest subject are shown | only if its box is ticked |
+| **REFERENCED** | Its name is in a file on `main`, or an issue or PR body or comment links into it (a raw image URL, a blob, tree, raw, commits or compare link, under any owner name: old links say `SlideWright/lattice`); a plain mention breaks nothing and does not count. GitHub's phrase search is loose, so each hit is confirmed by reading the issue's text; an unreadable one counts. Searched only for branches git finds SAFE | only if its box is ticked |
+
+**The never-prune list is read from code**, so it cannot go stale: `main`, every protected branch,
+`gh-readonly-queue/*` (the merge queue), and every branch a workflow or composite action
+pushes or checks out by name (`chore/backlog-sync`, `chore/golden-bless`, `ci/preview-e2e-screenshots`,
+`release/*`, for example). A workflow push whose branch the scan cannot name fails the
+unit test; a branch computed at run time goes in `DYNAMIC_TARGETS` with what it can be. **No name
+protects a branch** (owner, 2026-12-18: the repo has `main` and PR branches): `keep/*`, `evidence/*` and
+the like get a class like any other. **A long-lived branch must be written by a workflow**, or the sweep
+lists it; evidence belongs on `main` as documentation or in an artifact (`communication.md` bans
+per-PR evidence branches).
+
+**The relay baton.** CI cannot tell whether a session is alive. It does not need to: a relay line always
+has an open PR (`relay.md` §Relay), and a branch with an open PR is never listed.
+
+**The delete.** Adding `branch:delete` to the issue runs the `delete` job. The label must come from a
+**person** with write or admin access, on the bot's own issue; anything else fails before checkout. A
+Claude session acts on GitHub as its owner's account, so the write check alone cannot tell them apart: the
+job reads the issue timeline and refuses a label event with `performed_via_github_app` set. **A session
+never adds the label and never edits this issue**; the ticks are approved by the person who adds the
+label, as the body reads then. The app check catches cloud sessions; a local session signed in with the
+owner's own token reads as a person, so the rule above, the bundle and `refs/pull/N/head` are the guard
+there. Then:
+
+1. Every listed branch is checked again from scratch. A branch that moved, gained an open PR, got younger
+   than 14 days or is no longer SAFE without a tick is kept and named in the comment.
+2. Every branch to delete goes into a `git bundle` (excluding `main`'s history) with a SHA manifest. The
+   job unbundles it into a fresh full clone of `main` that shares no objects with the checkout, the way a
+   person restores, and compares every SHA; a missing commit or a mismatch stops the job. (A blobless clone
+   would fetch a missing commit from GitHub and hide the gap.)
+3. The bundle, manifest and plan are uploaded as the `branch-prune-bundle` artifact, kept 90 days. A failed
+   upload stops the job before any delete.
+4. Each branch is deleted with `--force-with-lease=refs/heads/<name>:<sha>`, so a push in the last
+   second makes that delete fail, and the work survives. The job comments every deleted branch with its full
+   SHA, removes the label and closes the issue. The next weekly run reopens it with a fresh list. A run
+   that fails before the comment leaves the label on: remove it and add it again to retry.
+
+**Restore a deleted branch** by SHA (it works while GitHub keeps the commit):
+
+```sh
+gh api repos/Laticent/lattice/git/refs -f ref=refs/heads/<name> -f sha=<sha>
+```
+
+A branch that had a PR stays reachable for good through `refs/pull/<N>/head` and the PR's **Restore
+branch** button. For a branch with no PR, or after GitHub collects the commit, download the run's
+`branch-prune-bundle` artifact and run
+`git fetch prune.bundle 'refs/heads/<name>:refs/heads/<name>' && git push origin <name>` in a clone of `main`.
+
+**Least privilege.** `contents: write` (the delete) and `issues: write` (the issue), nothing else. The
+repository is public, so reading PRs, the code search and a member's permission needs no extra scope.
+Actions are pinned by SHA.

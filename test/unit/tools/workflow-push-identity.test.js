@@ -70,17 +70,17 @@ const WF_DIR = path.join(__dirname, '..', '..', '..', '.github', 'workflows');
  * control here is that the list is short, each entry carries its reason, and a
  * third one is a diff someone has to agree with. Both current entries were read:
  * `ci.yml::golden-diff` clones into `mktemp -d` and `cd`s there
- * (`.github/workflows/ci.yml:420-425`), and `publish-kits.yml::publish` does
- * `mktemp -d` + `cd` + `git init` (`:139-140`). Staleness IS checked — an entry
+ * (`.github/workflows/ci.yml:420-425`), and `publish-kits.yml::publish` clones each kit
+ * repository into `mktemp -d` and `cd`s there ("Publish the kit repositories"). Staleness IS checked — an entry
  * naming a job that no longer pushes this way is an error.
  */
 const SEPARATE_WORKTREE = {
   'ci.yml::golden-diff':
-    'clones the ci-drift-images branch into a mktemp dir and pushes from there; it also uses ' +
-    'GITHUB_TOKEN on purpose — an artifacts branch wants no CI run',
+    'clones Laticent/ci-images into a mktemp dir and pushes from there, with the kit-repos App ' +
+    'token scoped to that repository; an image store wants no CI run',
   'publish-kits.yml::publish':
-    'builds the orphan dist-kits branch in its own directory via git init + git remote add, ' +
-    'and publishes to a branch with no PR and no required check',
+    'clones each kit repository (Laticent/skills, Laticent/kits) into a mktemp dir with the ' +
+    "kit-repos App's token and pushes from there; those repositories run no CI on it",
 };
 
 const runOf = (step) => String(step.run || '');
