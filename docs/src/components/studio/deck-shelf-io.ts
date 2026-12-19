@@ -188,7 +188,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate && !chains.has(id) && !failedBase.has(id) && !held.has(id) && shelfOf().vaultText.get(id) === source) {
 		landed(id, source, source);
 		landedKept(id, source, source, n);
-		if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
+		if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 		return Promise.resolve(true);
 	}
 	const mine = { source, n, done: Promise.resolve(true) };
@@ -205,7 +205,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			landedKept(id, source, merged, n);
 			// The cache says so at once, even with a newer save still queued: its base moves with `fromSum`, so a reload
 			// that cuts the newer one off replays it onto what landed here.
-			if (shelfOf().loadActiveDeck()?.deckId === id && shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
+			if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);
 		} catch (error) {
 			// Failed after the edit reached the doc (deck-vault `isHeld`): the doc holds it, and the next write carries it.
@@ -428,7 +428,9 @@ export async function hydrate(): Promise<void> {
 		shelfOf().saveIndex(index);
 		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
 	}
-	const cache = shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS);
+	// The boot slots as this page found them: this tab's own first, so a reload onto a deck that is not the last used
+	// still replays its cut-off save (studio-store TAB_BOOT_SRC_SS).
+	const caches = [shelfOf().readTabSlot(), shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS)];
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
@@ -437,7 +439,8 @@ export async function hydrate(): Promise<void> {
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id)?.text;
-		if (cache?.id === id && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
+		const cache = caches.find((c) => c?.id === id);
+		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
 			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
 			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
 			shelfOf().vaultText.set(id, text);
@@ -453,6 +456,8 @@ export async function hydrate(): Promise<void> {
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	const active = shelfOf().loadActiveDeck()?.deckId;
 	if (active) shelfOf().writeBootCache(active);
+	const open = shelfOf().openDeckId();
+	if (open && open !== active) shelfOf().writeBootCache(open);
 	live = true;
 	for (const id of heardEarly) onChange(id);
 	if (!pagehideOn && typeof addEventListener === 'function') {
@@ -566,7 +571,7 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	shelfOf().markVault(id, true);
 	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
-	if (shelfOf().loadActiveDeck()?.deckId === id) shelfOf().writeBootCache(id);
+	shelfOf().writeBootCache(id);
 	return true;
 }
 /** Vault decks with their shelf text (the move-back reads these). */
@@ -580,6 +585,6 @@ export function returnDeckToLocal(id: string, text: string): boolean {
 	shelfOf().markVault(id, false);
 	shelfOf().shelf.delete(id);
 	shelfOf().vaultText.delete(id);
-	if (shelfOf().read<{ id?: string }>(shelfOf().BOOT_SRC_LS)?.id === id) shelfOf().remove(shelfOf().BOOT_SRC_LS);
+	shelfOf().dropBootSlots(id);
 	return true;
 }

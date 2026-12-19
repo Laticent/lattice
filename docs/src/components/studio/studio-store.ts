@@ -466,10 +466,53 @@ function dropSource(id: string, files = true): void {
 // the vault and can never write a short or canonical text over the real deck.
 
 /** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
- *  A cache, one slot per origin: a tab that reloads onto its own, other deck finds no text here and waits for the vault. */
+ *  A cache, one slot per origin: what a NEW tab boots on. A reload boots on the tab's own deck, from `TAB_BOOT_SRC_SS`. */
 export const BOOT_SRC_LS = 'lattice-studio-boot-src';
+/** THIS TAB's open deck's text, the same shape, in sessionStorage beside `TAB_SS`: a reload of a tab whose deck is not
+ *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
+ *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
+export const TAB_BOOT_SRC_SS = 'lattice-studio-tab-boot-src';
+type BootSlot = { id?: string; text?: string; base?: string };
+// Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
+// shared slot alone, as before this slot existed (undefined: not read yet).
+let tabSlotMemo: BootSlot | null | undefined;
+function readTabSlot(): BootSlot | null {
+	if (tabSlotMemo !== undefined) return tabSlotMemo;
+	try {
+		const v = sessionStorage.getItem(TAB_BOOT_SRC_SS);
+		tabSlotMemo = v ? (JSON.parse(v) as BootSlot) : null;
+		return tabSlotMemo;
+	} catch {
+		return null;
+	}
+}
+/** Write `slot` (serialized as `raw`) or clear it (null); false when sessionStorage refused, which leaves no slot at all. */
+function writeTabSlot(raw: string | null, slot: BootSlot | null = null): boolean {
+	try {
+		if (raw === null) sessionStorage.removeItem(TAB_BOOT_SRC_SS);
+		else sessionStorage.setItem(TAB_BOOT_SRC_SS, raw);
+		tabSlotMemo = raw === null ? null : slot;
+		return true;
+	} catch {
+		tabSlotMemo = null;
+		try {
+			sessionStorage.removeItem(TAB_BOOT_SRC_SS);
+		} catch {
+			/* no sessionStorage at all */
+		}
+		return false;
+	}
+}
+/** Drop every boot slot that holds `id` (every slot, with no id): the deck left the shelf. */
+function dropBootSlots(id?: string): void {
+	if (id === undefined || read<BootSlot>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
+	if (id === undefined || readTabSlot()?.id === id) writeTabSlot(null);
+}
 /** Past this the boot deck is not cached, and its text waits for the vault (storage desk D3). */
 export const BOOT_CACHE_MAX = 512 * 1024;
+/** Up to this, a save writes this tab's slot too while its deck is the last used: a sessionStorage write is cheap at this size
+ *  (0.1 to 0.4 ms up to 100 KB on Chromium, measured) and covers a tab frozen mid-save that never hears another tab's switch. */
+export const TAB_SLOT_EAGER_MAX = 64 * 1024;
 /**
  * WHICH WAY DECKS GO: the undo path for vault slice 3, the same shape as slice 2's `MEDIA_DIRECTION`. `'vault'` as
  * shipped. `'local'` saves decks in localStorage again and, at boot, moves every vault deck back into its
@@ -545,11 +588,13 @@ let bootSeeded = false;
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
-	const c = read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS);
-	if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
-		const text = normalizeSourceText(c.text);
-		// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
-		shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
+	// This tab's own slot first: for the deck both slots hold, it is this tab's text, typed here.
+	for (const c of [readTabSlot(), read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS)]) {
+		if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
+			const text = normalizeSourceText(c.text);
+			// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
+			shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
+		}
 	}
 }
 function shelfText(id: string): string | null {
@@ -566,34 +611,80 @@ export function deckLoaded(id: string): boolean {
 /** The text the cached text is built on: its first unconfirmed save's base, else the vault's text (`was`), else, before
  *  the vault is read, the base the cache already names. Naming the vault's text for a text built on an older one would
  *  replay it over another tab's newer save, deleting what that tab typed (the iPhone journey probe, #4232). */
-function cacheBase(id: string, was: string | undefined, prev: { id?: string; base?: string } | null): string | undefined {
+function cacheBase(id: string, was: string | undefined, prev: BootSlot | undefined): string | undefined {
 	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
 	if (fromSum != null) return fromSum;
 	if (was != null) return fnv(was);
 	return prev?.id === id ? prev.base : undefined;
 }
-/** `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
+/** What this tab last put in the shared slot: its base, once another tab has overwritten the slot (`tabLeftLastUsed`). */
+let sharedWrote: BootSlot | null = null;
+/** Cache `id`'s text in the boot slots it belongs in: the shared slot when it is the deck last used in any tab, this tab's
+ *  slot when it is this tab's open deck. Any other deck is not cached. A deck in BOTH roles goes in this tab's slot too only
+ *  up to `TAB_SLOT_EAGER_MAX`: a sessionStorage write of a big deck is slow on Chromium (6 to 12 ms at 400 KB, against
+ *  0.5 ms for localStorage), so a big deck's tab takes its own copy when another tab takes the last-used key
+ *  (`tabLeftLastUsed`), and when the shared write is refused.
+ *  `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
 function writeBootCache(id: string): void {
+	const toTab = openDeckId() === id;
+	const toShared = loadActiveDeck()?.deckId === id;
+	if (!toTab && !toShared) return;
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
 	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
-	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
-	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
-	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
-	const base = cacheBase(id, was, prev);
-	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
+	const tabPrev = toTab ? readTabSlot() : null;
+	const prevs = [tabPrev, toShared ? read<BootSlot>(BOOT_SRC_LS) : null];
+	// A slot moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
+	const left = new Map<string, { id: string; text: string; base?: string }>();
+	for (const p of prevs) if (p?.id && p.id !== id && typeof p.text === 'string' && !left.has(p.id)) left.set(p.id, { id: p.id, text: p.text, base: p.base });
+	const base = cacheBase(id, was, [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
+	const slot = text == null ? null : { id, text, ...(base ? { base } : {}) };
+	const raw = slot && JSON.stringify(slot);
+	const fits = raw !== null && raw.length <= BOOT_CACHE_MAX;
 	// Too big, or refused: no cache at all, never a stale one.
-	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
-	if (!cached) remove(BOOT_SRC_LS);
+	const inShared = toShared && fits && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (toShared && !inShared) remove(BOOT_SRC_LS);
+	if (toShared) sharedWrote = inShared ? slot : null;
+	// The tab's slot: always when the deck is only this tab's; for a deck in both roles, when it is small, or when the shared
+	// write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it.
+	const intoTab = toTab && (!toShared || !inShared || (raw !== null && raw.length <= TAB_SLOT_EAGER_MAX));
+	const inTab = intoTab && writeTabSlot(fits ? raw : null, slot) && fits;
+	if (toTab && !intoTab && tabPrev) writeTabSlot(null);
+	const cached = inTab || inShared;
 	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
-	if (left || cached)
+	if (left.size || cached)
 		toIo((m) => {
-			if (left) m.keepIfSaving(left);
+			for (const l of left.values()) m.keepIfSaving(l);
 			if (cached && text != null) m.bootCacheNames(id, text, base);
 		});
 }
+/** Another tab took the last-used key, so the shared slot is about to hold its deck: this tab's open deck, typed and
+ *  maybe not yet in the vault, goes in this tab's own slot now, for its next reload. Nothing when the slot already holds it. */
+function tabLeftLastUsed(): void {
+	const open = openDeckId();
+	if (!open || loadActiveDeck()?.deckId === open) return;
+	seedBoot();
+	const text = shelf.get(open)?.text;
+	if (text == null || (tabSlotMemo?.id === open && tabSlotMemo.text === text)) return;
+	writeBootCache(open);
+}
+const deckOf = (raw: string | null) => {
+	try {
+		return asActive(JSON.parse(raw ?? 'null'))?.deckId;
+	} catch {
+		return undefined;
+	}
+};
+/** The last-used key changed in another tab. It changes on every slide and caret move there, so only a change of DECK, off
+ *  this tab's deck, copies anything (a big deck's copy costs milliseconds). */
+function heardActive(e: { key: string | null; oldValue: string | null; newValue: string | null }): void {
+	const was = e.key === ACTIVE_LS ? deckOf(e.oldValue) : undefined;
+	// A clear (`key` null) ends the shared slot too.
+	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', heardActive);
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
 	const e = index.find((x) => x.id === id);
@@ -654,8 +745,8 @@ function announceDeckList(removed?: string): boolean {
 export const shelfInternals = {
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
-	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
-	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
+	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
@@ -664,6 +755,8 @@ export const shelfInternals = {
 		tabDeckInMemory = null;
 		tabDeckMemoryOnly = false;
 		bootDeckId = undefined;
+		tabSlotMemo = undefined;
+		sharedWrote = null;
 	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
@@ -689,7 +782,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
-	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
+	writeBootCache(id);
 	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
@@ -697,7 +790,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 function dropFromShelf(id: string, files = true): void {
 	shelf.delete(id);
 	vaultText.delete(id);
-	if (read<{ id?: string }>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
+	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
 	if (files) toIo((m) => m.removeDeck(id));
@@ -706,7 +799,7 @@ function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
 	shelf.clear();
 	vaultText.clear();
-	remove(BOOT_SRC_LS);
+	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
 
@@ -947,10 +1040,11 @@ export function openDeckId(): string | undefined {
 export function saveActiveDeck(deckId: string, slideIndex: number, line?: string, col?: { col: number; raw?: string } | null): void {
 	const c = line && col && col.col > 0 ? { col: Math.floor(col.col), ...(col.raw !== undefined ? { colRaw: true } : {}) } : {};
 	const was = read<Partial<ActiveDeck>>(ACTIVE_LS)?.deckId;
+	const wasHere = loadTabDeck()?.deckId;
 	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
 	write(ACTIVE_LS, at);
 	setTabDeck(asActive(at));
-	if (was !== deckId) writeBootCache(deckId);
+	if (was !== deckId || wasHere !== deckId) writeBootCache(deckId);
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it
  *  can never dangle at a deck that no longer exists, which would make the app boot the
