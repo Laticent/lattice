@@ -9,8 +9,9 @@ tags:
   - line:ui-kit
   - plan:pr-4365
 line: ui-kit
-state: working
-updated: 2026-12-19T13:54:51Z
+state: handed off
+reason: usage
+updated: 2026-12-19T13:58:36Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
@@ -26,13 +27,24 @@ unblocks: "S3: the kit build and its Pages site"
   with 4 failing arms, split.spec 7/7, the checker's 34-manifest read (fixed), two fresh-agent rounds.
 
 ## Claims
-- None open. The proof-plan.test.js red test was fixed at its root by #4377 (its owner).
+Two red checks on #4378 at c32e0e912. Both are this branch's, and both are fixed at resume, not followups:
+- **docs-build, check-route-budget:** `playground eagerJsGz +2` (`_astro/PlaygroundIsland` +2, from the
+  ResizableSplitPanel import split). Fix: add `docs/route-budget.d/4378-ui-kit-manifests.md` with
+  `playground: +2` and a sentence (the import moved to ui/resizable-split-panel.tsx). Run
+  https://github.com/Laticent/lattice/actions/runs/50493677452
+- **docs-test, `src/lib/published-schemas.test.ts`:** "ui.manifest.schema.json is not under
+  https://lattice.style/schemas/". Every `*.schema.json` needs an `$id` on that origin, served by the site.
+  Fix: set `$id` to `https://lattice.style/schemas/ui.manifest.schema.json`, then read
+  published-schemas.test.ts to see how the site serves schemas (it is likely a list or a
+  docs/src/pages/schemas route), and add this one the same way.
+- **CodeQL alert 1562** (js/incomplete-sanitization) is fixed in 9fcfdc53c (head 8c29678a3). Its CI run
+  was in progress at the stop. Read the new head's checks first; the two items above still apply to it.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Commit S2 once the test is fixed**
+1. **P1 · Fix the two red checks above, push, add ci:run**
    - why: nothing else in S2 can land first
    - where: this branch, two commits
    - done when: committed, pushed, PR body filled
