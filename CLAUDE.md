@@ -113,7 +113,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#22 — Untrusted content reaches a rendered document ONLY through a sanitizer**: markup through `sanitizeSlideHtml`, every `<style>` through `sanitizeStyleText`; four sink shapes, each gated; a new allowlist entry carries its justification. Read `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 before touching one.
 - **#23 — A verification claim names its surface and carries an artifact from it.** CI green, emulation and harnesses are not verification; "not installed" is not unreachable; a surface you cannot reach is marked UNVERIFIED, never "tested".
 - **#24 — Our `OPEN_ROUTER_KEY` stays OFF the site and OUT of tests.** *(gated)*
-- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: 4 a day, the command center 2), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
+- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk 4/day, the command center 2+3), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
 - **#26 — Engine CSS admits no partial/isolated `@layer`.** *(gated; `engineering/cascade.md`)*
 - **#27 — Every agent runs on Opus, and roster cards and workflow stages declare it.** *(gated)*
 - **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; the command center's one merge question is the ask; build it from `workflow/pre-merge-card.md` §Pre-merge card.
@@ -142,7 +142,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
-| A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
+| A fixed element that must hold position · UI motion | `engineering/jank.md` + `npm run check:jank` · `engineering/motion.md` |
 | Typography: start here · the concepts · the contract | `design/typography.md` · `design/type-concepts.md` · `engineering/typography.md` (binding) |
 | Pipeline · Mermaid · treatments · textures | `engineering/pipeline.md` · `engineering/mermaid.md` · `engineering/treatments.md` · `engineering/textures.md` |
 | A markdown ingest (line endings, BOM) | `engineering/decisions/2026-08-04-line-endings-lf-boundaries.md` + `SANCTIONED_EOL_BOUNDARIES` |
@@ -151,7 +151,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
+| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md`, and `AGENTS.md` |
 | Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |

@@ -31,8 +31,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //      covered the color list's last visible rows, and a tap there went to the toast, closed the list
 //      and chose nothing, or hit Undo. The open popup is what the reader is acting on; the toast is
 //      ambient and is back the moment the popup closes. So every popup primitive — Select, DropdownMenu
-//      and its SubContent, Popover — sits at `z-[1000000000]`, one above the toaster. A new popup
-//      primitive follows the same rule. `TapAway` stays at `z-[49]`, under the popup it closes, and
+//      and its SubContent, Popover — sits at `--z-popup`, one above the toaster, and so does Tooltip. A new
+//      popup primitive follows the same rule (the z scale in tailwind.css :root). `TapAway` stays at `--z-tap-away`, under the popup it closes, and
 //      the "Tappable over a modal" note below still holds for a long-lived MODAL: a toast stays
 //      tappable over a dialog.
 //      Pinned by e2e/popup-above-toast.spec.ts.

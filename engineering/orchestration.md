@@ -99,7 +99,7 @@ experiment*. If this rule ever feels like "I can't just try things," it is being
    **Tighter caps for lines of work and desks** (owner's decision, 2026-11-29, "plan-gated,
    tighter caps"). A line of work that needs 2+ sessions or 3+ PRs posts a one-question plan first
    (`workflow/fleet.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at most 4
-   new sessions or agents a day, the command center 2. A PR's proof plan gets one checker at low
+   new sessions or agents a day, the command center 2 plus 3 for new lines of work. A PR's proof plan gets one checker at low
    effort; its card gets one checker that reviews the code and then grades, continued with
    `SendMessage` rather than respawned; and the raise loop, only for what the plan missed, stops
    after 2 rounds (`workflow/pre-merge-card.md` §Proof plan first).

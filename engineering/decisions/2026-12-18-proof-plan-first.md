@@ -37,6 +37,19 @@ Where the rounds went:
 
 The root cause is one: the bar was set after the build, by the grader, not before it, by a plan.
 
+**The longer view.** The 1,114 PRs carded from 2026-10-28 to 2026-12-18, split into halves by first-card date (the
+dataset in `2026-12-19-verification-profiles/`, `cards.jsonl`). Right first time: the first card was VERY HIGH, it was
+the only card, and it named no raise round. Rounds are the count the last card names.
+
+| | 2026-10-28 to 2026-11-28 | 2026-11-29 to 2026-12-18 |
+|---|---|---|
+| PRs | 557 | 557 |
+| Right first time | 63 (11%) | 65 (12%) |
+| Raise rounds | 1,091 (2.0 per PR) | 892 (1.6 per PR) |
+| More than one card | 183 | 203 |
+
+The raise loop got cheaper per PR, but right first time barely moved: the bar was still set after the build.
+
 ## What changed
 
 1. **A proof plan before the code**, in the PR body (`## Proof plan`: claim, surface, ceiling), reviewed by one checker at

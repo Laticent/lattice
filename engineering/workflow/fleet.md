@@ -148,6 +148,7 @@ session clears each in the call that ends it.
 | `needs:owner` | a session while a ❓ card or merge question of its own is open | 🔴 without reading the transcript |
 | `blocked:<slug>` | a session stuck on a 🧱 blocker it did not cause | 🟠, grouped by blocker |
 | `plan:pr-<N>`, `plan:issue-<N>` | every session on a planned line | where its approved 🗺️ plan card is |
+| `task:<done>/<total>`, `task-next:<short>` | every session but the command center and a desk | its own task meter and next task, which `/progress` reads |
 | `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned desks, self-archiving workers" |
 
 **Names are short and say whose a session is** (owner's decision, 2026-11-29, in the command center: title
@@ -155,7 +156,11 @@ case, a title that ties back to its desk beyond the icon, brief enough to scan):
 Desk` ("🔁 Workflow Desk"), its worker `<emoji> <Lane> · <Task>`, a deskless line session `<emoji> <Task>`,
 the command center `🛰️ Command Center · <date>`. At most 32 columns (the phone sidebar), no PR number or
 list (those are tags). **A session keeps its own name and tags silently**: one `set_session_title` or
-`set_session_tags` call at start and at a real change, no message. **The current step costs nothing**: the
+`set_session_tags` call at start and at a real change, no message. **Every session keeps a task meter**
+(owner, 2026-12-19): it sets `task:0/<total>` and `task-next:<a few words>` at start, and updates both
+after each task it finishes, removing the old tags in the same call (two `task:` tags read as a conflict). A session or agent with no tags ends its title with the meter instead
+(`🗄️ Storage F2 · vault hash lag · 3/5`). `/progress` reads the tag first, then the title, from one
+`list_sessions` page: no message, transcript read or `get_session`. **The current step costs nothing**: the
 board reads the harness's `task_summary` and `post_turn_summary`, not a tag.
 
 **Every session carries a role tag**: `command-center`, `desk:<lane>` or `line:<slug>`. A desk's worker
@@ -342,12 +347,16 @@ or answers and asks the owner; only the owner's word or a checked relay frees a 
 blocks unrelated work** (a queued PR keeps its place unless the owner pulls it, and the ❓ item says so);
 **the default-if-silent is the status quo**, never the more destructive side.
 
-**Budget: 4 new sessions or agents per lane per day, and 2 for the command center** (owner's decision,
-2026-11-29, "plan-gated, tighter caps"; #25), per lane, so a restarted desk gets no fresh 4. Going over is a
+**Budget: 4 new sessions or agents per lane per day**, so a restarted desk gets no fresh 4;
+**the command center 2, plus 3 for new lines of work** (owner's decisions, 2026-11-29, "plan-gated, tighter
+caps"; #25; and 2026-12-19, event `e22e6111`: "Up to 5 a day, but 3 only for a new line of work with its
+own session. Past that, work waits for the reset."). Before it dispatches or starts a session, the command
+center looks up the live session tagged with that `line:` or `pr:`, and it retitles and retags a session
+when its scope changes. Going over is a
 decision put to the owner as options (faster, cheaper, safer, each costed), never a silent stop. A line runs
 at most 2 sessions at once and needs a plan at 2+ sessions or 3+ PRs. The count is not memory (compaction
 resets it): it is today's sessions tagged `origin:desk-<lane>` plus subagents in today's reports. Ask
-before the fifth (the command center before the third). Each message wakes a whole turn, so a desk sends
+before the fifth (the command center before its third general or fourth focused session). Each message wakes a whole turn, so a desk sends
 at most about 30 a day and prefers reading (`list_events`) to asking.
 
 **A worker messages the command center only at a gate**: card ready, a blocker, an owner question, rotate
