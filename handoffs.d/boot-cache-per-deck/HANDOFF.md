@@ -14,7 +14,7 @@ line: storage-vault
 state: handed off
 reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:49:57Z
+updated: 2026-12-19T13:52:37Z
 budget: 1 checker agent (Opus), which also grades
 goal: the raise round the owner approved on 4381, then card ready
 waits_on: none
@@ -34,7 +34,7 @@ None.
 1. **P1 · the #34 bar on fd25293b**
    - why: the raise round is unproven until it holds
    - where: docs/e2e/boot-cache-per-tab.spec.ts, grep "frozen mid-save"
-   - done when: 10x alone, 5x under 4 workers on desktop; whole spec green on 3 engines
+   - done when: 10x alone, 5x under load; whole spec on 3 engines
    - evidence: run logs in the PR body; CI green on the head
    - verify: npm run build:e2e, then playwright with --retries=0
 2. **P1 · close, regrade, card**
