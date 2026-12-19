@@ -9,7 +9,7 @@ tags:
   - area:docs
 line: requirements-bench-p95
 state: working
-updated: 2026-12-19T06:55:26Z
+updated: 2026-12-19T08:04:35Z
 budget: 0 agent runs (Opus)
 goal: public bench numbers state machine, condition, p95
 waits_on: none
@@ -26,7 +26,8 @@ and page (84248a36). The code review found 5 should-fixes (all taken: the regres
 rounding-blind test, browser rows left under a new stamp, docs). Rebased onto main for #4351: this branch's bench
 still had the stalling wait, so 0a00a07b's export rows include 60 s stalls; a full browser-tier re-bless replaces
 them. Commits 462cc3fe (review fixes) and c780e994 (performance.md) are split by work kind: proof-plan.test.js
-reads the working tree (owned by #4366's session, fix in flight). Usage passed 75%: one raise round at most, no fan-out beyond the mandated checker.
+reads the working tree (owned by #4366's session, fix in flight). a671fd44: the full browser-tier re-bless (p95 142.9 /
+447.2 ms; export rows stall-free). Sign-off page: https://claude.ai/artifact/DVdiKQEZF4vgPQj7KmsnEH (PR comment links it). Usage passed 75%: one raise round at most, no fan-out beyond the mandated checker.
 
 ## Open questions
 None.
