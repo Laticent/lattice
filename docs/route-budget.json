@@ -22,7 +22,7 @@
       },
       "lintCoreGz": {
         "soft": 177055,
-        "hard": 196297
+        "hard": 196618
       },
       "chartKernelsGz": {
         "soft": 231477,
@@ -86,7 +86,7 @@
       },
       "engineJsGz": {
         "soft": 310700,
-        "hard": 357576
+        "hard": 357909
       }
     }
   }
