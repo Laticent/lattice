@@ -21,6 +21,7 @@ import '../styles/deck-config.css';
 import '../styles/chart-interact.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
@@ -642,5 +643,6 @@ const pgData = {
 		     paints), not eagerly here — so the toolbar + editor host paint without
 		     the ~554KB-gz bundle blocking. The render loop polls for the global. -->
 
+		<SiteOverlays />
 	</body>
 </html>

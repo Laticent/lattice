@@ -8,8 +8,8 @@
 // client:only — the overlay is browser-only (reads localStorage / caches / the
 // Storage API) and never needs SSR/SEO. It renders NOTHING until the shared pref is
 // on (storage-overlay-prefs.ts: the Studio/Workspace switch + the `?storage` param),
-// so a normal page view pays nothing. Included once per page via ResourceHints
-// (standalone routes), Header (docs zone), and features.astro — the same reach as
+// so a normal page view pays nothing. Included once per page via SiteOverlays
+// (standalone routes, in <body>), Header (docs zone), and features.astro — the same reach as
 // PerfOverlay; a module-level singleton claim in the island makes a double-include
 // a no-op.
 //

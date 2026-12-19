@@ -32,7 +32,6 @@
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
  *   what the command center read per session (fleet.md "When a session can be archived")
- * @property {Record<string, { planned: number }>} [plans] planned PR counts by line slug
  * @property {{ started: number, cap: number }} [budget] new sessions started today and the day's cap
  */
 import { createRequire } from 'node:module';
@@ -40,7 +39,7 @@ import { cardField, LEVELS, readCard } from './cabina/core/card-format.mjs';
 import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
-const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
+const { parseTags, archiveVerdict, isDeskSession, taskMeter } = require('./fleet-meta.js');
 const { parseLiving, batonVerdict, trustedLiving, livingLists } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
 
@@ -65,7 +64,7 @@ export const WORDS = {
 export const SUMMARY = {
   fleet: 'the fleet board (its own skill, unchanged)',
   meter: 'weekly usage, reset time, burn per hour, projected at reset; spend by line, session and activity',
-  progress: 'one row per line of work: PRs merged out of planned, then the next step',
+  progress: 'one row per line of work: tasks done out of total, the next task, every owner',
   queue: 'what waits on you: merge-ready PRs by level, open decisions, the merge question',
   confidence: 'one row per PR: card level, what limits it, current or stale, who can raise it',
   merge: 'the gate-checked merge question for the PRs named, or "very high"',
@@ -346,28 +345,70 @@ export function spendLines(sessions) {
 
 // ── /progress ──────────────────────────────────────────────────────────────────────────────
 
+const countLabel = (t) => (t ? `${t.done}/${t.total} tasks` : 'no task tag');
+const meterLabel = (s) => (taskMeter(s).bad ? 'task tags conflict' : countLabel(taskMeter(s).task));
+const ownerName = (s) => clip(taskMeter(s).title);
+
+/** A session's current step, from its own list_sessions row (never get_session's external_metadata). */
+function stepOf(s) {
+  const sum = s.post_turn_summary || {};
+  return taskMeter(s).next || sum.needs_action || sum.status_detail || s.task_summary || sum.recent_action || '';
+}
+
+/** The next task: the first working owner's step, then idle owners', so a stale idle tag never wins. */
+function nextOf(group) {
+  const order = [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))];
+  return clip(order.map(stepOf).find(Boolean) || '—', 60);
+}
+
+/** The line's meter: its owners' task tags summed, a conflict, or plainly none. */
+function lineMeter(sessions) {
+  const own = sessions.map((x) => taskMeter(x).task).filter(Boolean);
+  if (own.length) {
+    const sum = own.reduce((m, t) => ({ done: m.done + t.done, total: m.total + t.total }), { done: 0, total: 0 });
+    return `${meterBar(Math.round((sum.done / sum.total) * 100))} ${countLabel(sum)}`;
+  }
+  return sessions.some((x) => taskMeter(x).bad) ? 'task tags conflict' : countLabel(null);
+}
+
+/** One line of work: its meter and next task, a 🟠 on 2+ owners, then each owner. */
+function lineRows(slug, l) {
+  const many = l.sessions.length > 1;
+  const rows = [`${slug.padEnd(22)} ${lineMeter(l.sessions)} · next: ${nextOf(l.sessions)}`];
+  if (many) rows.push(`  🟠 ${l.sessions.length} owners${l.planned ? ' · planned' : ', no plan'}`);
+  for (const x of l.sessions) rows.push(`  · ${ownerName(x)}${many ? ` · ${meterLabel(x)}` : ''}`);
+  return rows;
+}
+
+/** A live session with no line: tag, naming its desk (a lone desk worker carries none, fleet.md §🛰️ Fleet board). */
+function looseRow(x) {
+  const desk = tagsOf(x).desk || (x.tags || []).find((t) => t.startsWith('origin:desk-'))?.slice('origin:desk-'.length);
+  const next = taskMeter(x).task ? ` · next: ${nextOf([x])}` : '';
+  return `  · ${ownerName(x)}${desk ? ` · ${desk} desk` : ''} · ${meterLabel(x)}${next}`;
+}
+
 export function progress(snap) {
+  // Everything comes from ONE list_sessions page (owner, 2026-12-19: no wake, no transcript read): each row's
+  // tags, title, session_status, status_bucket, task_summary and post_turn_summary. The meter is the
+  // `task:<done>/<total>` tag, else a ` · 3/5` title postfix (taskMeter); plan cards and PR counts went stale.
   const lines = new Map();
+  const loose = [];
   for (const s of (snap.sessions || []).filter(isLive)) {
     const t = tagsOf(s);
-    if (!t.line) continue;
-    if (!lines.has(t.line)) lines.set(t.line, { prs: new Set(), sessions: [] });
+    // The command center and the desks own lanes, not lines: /fleet shows them.
+    if (t.commandCenter || isDeskSession(t, s.title)) continue;
+    if (!t.line) {
+      loose.push(s);
+      continue;
+    }
+    if (!lines.has(t.line)) lines.set(t.line, { sessions: [], planned: false });
     const l = lines.get(t.line);
-    for (const n of t.prs) l.prs.add(n);
+    l.planned ||= Boolean(t.plan);
     l.sessions.push(s);
   }
-  if (!lines.size) return { text: 'No live line of work (no session carries a line:<slug> tag).', calls: [] };
-  const out = [];
-  for (const [slug, l] of [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const merged = [...l.prs].filter((n) => snap.prs?.[n]?.state === 'merged').length;
-    const planned = Math.max(snap.plans?.[slug]?.planned || 0, l.prs.size);
-    const percent = planned ? Math.round((merged / planned) * 100) : null;
-    const s = l.sessions.find(isWorking) || l.sessions[0];
-    const sum = summaryOf(s);
-    const living = prOf(snap, s).living;
-    const next = sum.needs_action || sum.status_detail || living?.next || s.task_summary || '—';
-    out.push(`${slug.padEnd(22)} ${meterBar(percent)} ${merged}/${planned} merged · next: ${next}`);
-  }
+  if (!lines.size && !loose.length) return { text: 'No live session outside the desks and the command center.', calls: [] };
+  const out = [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1)).flatMap(([slug, l]) => lineRows(slug, l));
+  if (loose.length) out.push(`no line tag (${loose.length})`, ...loose.map(looseRow));
   return { text: out.join('\n'), calls: [] };
 }
 
@@ -405,12 +446,17 @@ export function queue(snap) {
   return { text: out.join('\n'), calls };
 }
 
+/** What a miss is tagged with when no card on its PR names the kinds (cards from before 2026-12-20). */
+export const NO_KIND = 'kind not on the card';
+
 /**
  * How a PR's 🚦 cards went, from their bodies in posting order (workflow/pre-merge-card.md §Proof plan
  * first): the first card's level, the checker's first grade, the raise rounds the newest card names,
  * how many cards were posted, and the misses. A miss is a later card that rose above an earlier one
  * whose ceiling a session could have crossed (no `ceiling who`, or one that is neither the owner nor
- * a device): the first card was not the last, and the gap was the session's to close.
+ * a device): the first card was not the last, and the gap was the session's to close. Each miss is
+ * tagged with the PR's kinds of work, from the newest card's `kinds` row (§Verification profiles), so
+ * a kind that keeps missing shows up; a PR whose cards carry no `kinds` row tags its misses NO_KIND.
  */
 export function cardHistory(bodies = []) {
   const cards = bodies.map((b) => ({
@@ -418,6 +464,7 @@ export function cardHistory(bodies = []) {
     first: LEVELS.find((l) => cardField(b, 'first grade').toUpperCase().startsWith(l)) || null,
     rounds: /^(\d+)\s+rounds?\b/i.exec(cardField(b, 'raised'))?.[1],
     who: cardField(b, 'ceiling who'),
+    kinds: cardField(b, 'kinds'),
   }));
   if (!cards.length) return null;
   const rank = (l) => (l ? LEVELS.length - LEVELS.indexOf(l) : 0);
@@ -427,7 +474,20 @@ export function cardHistory(bodies = []) {
     if (rank(cards[i].level) > rank(prev.level) && !/^(owner|device:)/i.test(prev.who.trim())) misses++;
   }
   const last = cards[cards.length - 1];
-  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses };
+  const kinds = [...cards].reverse().find((c) => c.kinds)?.kinds || NO_KIND;
+  return { first: cards[0].level, graded: cards[0].first, rounds: Number(last.rounds || 0), cards: cards.length, misses, kinds };
+}
+
+/** `studio ui 2, export 1`: the misses by kind, most first. A PR spanning several kinds counts once for each. */
+function missesByKind(hs) {
+  const counts = {};
+  for (const h of hs.filter((x) => x.misses)) {
+    for (const k of (h.kinds || NO_KIND).split(/,\s*/)) counts[k] = (counts[k] || 0) + h.misses;
+  }
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ');
 }
 
 /** One line over every PR with a card history: first-card levels, raise rounds and misses. */
@@ -437,11 +497,12 @@ export function historyTally(histories, scope = 'open and merged in 2 days') {
   const by = LEVELS.map((l) => `${hs.filter((h) => h.first === l).length} ${l}`).join(' · ');
   const rounds = hs.reduce((a, h) => a + h.rounds, 0);
   const misses = hs.reduce((a, h) => a + h.misses, 0);
-  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses} (target: MEDIUM rare, misses 0)`;
+  const byKind = misses ? ` (${missesByKind(hs)})` : '';
+  return `first cards (${hs.length} ${hs.length === 1 ? 'PR' : 'PRs'}, ${scope}): ${by}; raise rounds ${rounds}; misses ${misses}${byKind} (target: MEDIUM rare, misses 0)`;
 }
 
 const historyText = (h) =>
-  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'}` : ''}` : '';
+  h ? `  first: ${h.first || '?'}${h.graded && h.graded !== h.first ? ` (graded ${h.graded})` : ''}, ${h.rounds} ${h.rounds === 1 ? 'round' : 'rounds'}, ${h.cards} ${h.cards === 1 ? 'card' : 'cards'}${h.misses ? `, ${h.misses} ${h.misses === 1 ? 'miss' : 'misses'} (${h.kinds || NO_KIND})` : ''}` : '';
 
 /**
  * The tally under an unasked /confidence (none when PRs are named): the open PRs' histories, and the merged PRs' when they were
@@ -950,7 +1011,7 @@ export function boot(snap) {
     const m = (s.tags || []).map((t) => /^origin:desk-([a-z0-9-]+)$/.exec(t)).find(Boolean);
     if (m) desks.set(m[1], (desks.get(m[1]) || 0) + 1);
   }
-  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2`;
+  const cc = snap.budget ? `${snap.budget.started}/${snap.budget.cap}` : `${started.filter((s) => (s.tags || []).includes('origin:command-center')).length}/2+3`;
   out.push(`BUDGETS today: command center ${cc}${[...desks].sort().map(([d, k]) => ` · ${d} ${k}/4`).join('')}`);
   if (snap.usage && Number.isFinite(snap.usage.utilization)) out.push(`USAGE ${Math.round(snap.usage.utilization * 100)}% of the week, resets ${snap.usage.resets_at || '?'}`);
 

@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { motionSettled } from './barriers';
 import { CHROME, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, openStripMenu, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
-// AN OPEN MENU, LIST OR POPOVER SITS ABOVE TOASTS (components/ui/sonner.tsx, "LAYERING"). The reader is acting on
+// AN OPEN MENU, LIST, POPOVER OR HINT SITS ABOVE TOASTS (components/ui/sonner.tsx, "LAYERING"). The reader is acting on
 // the open popup; a toast is ambient and is back the moment the popup closes. Each primitive is pinned with a
 // STAND-IN toast: a fixed element at Sonner's own z-index laid over the open popup. A real toast would tie the test to
 // how long that toast lives (an Undo lasts 6s, lib/notify.ts), which a loaded runner can outlast.
@@ -105,4 +105,20 @@ test('@mobile @webkit-phone an open popover sits above a toast', async ({ page }
 	await expect(page.locator(pop)).toBeVisible();
 	await motionSettled(page, pop);
 	expect(await topmostOverToast(page, pop)).toBe('popup');
+});
+
+test('@mobile @webkit-phone an open tooltip sits above a toast', async ({ page }) => {
+	await openChatAtWidth(page, 390);
+	// The chat is a bottom sheet that is still rising when its composer shows, and a hint opened now rides up with
+	// it: under load the hint sat below the 844px viewport, where a hit test finds nothing. Let the sheet land first.
+	await motionSettled(page, '[role="dialog"]');
+	// A hint opens on keyboard focus only (ui/tooltip.tsx, `:focus-visible`). WebKit does not count a scripted focus as
+	// one, so Tab onto Actions from the control before it, as a keyboard user does.
+	await page.getByRole('button', { name: 'Attach from your Library' }).focus();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Actions', exact: true })).toBeFocused();
+	const tip = '[data-slot="tooltip-content"]';
+	await expect(page.locator(tip)).toBeVisible();
+	await motionSettled(page, tip);
+	expect(await topmostOverToast(page, tip)).toBe('popup');
 });
