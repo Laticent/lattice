@@ -86,7 +86,6 @@ const MOTION_BUDGET = {
   'docs/src/components/ui/persistent-surface.tsx': 1,
   'docs/src/components/ui/popover.tsx': 1,
   'docs/src/components/ui/select.tsx': 1,
-  'docs/src/components/ui/sheet.tsx': 1,
   'docs/src/components/ui/tabs.tsx': 1,
   'docs/src/components/ui/tooltip.tsx': 1,
   'docs/src/pages/comparison.astro': 4,

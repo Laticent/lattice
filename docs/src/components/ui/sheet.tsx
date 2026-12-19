@@ -37,7 +37,9 @@ function SheetOverlay({
       className={cn(
         // Leaves AFTER the sheet (300 ms), for the reason `DialogOverlay` gives (ui/dialog.tsx): an overlay that
         // finished first was mounted again after a sheet still sliding out, on top of it.
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-[400ms] data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        // A transition, so a sheet reopened mid-close brings the dimming back from where it is (engineering/motion.md rule 8);
+        // `lx-hold` keeps Radix from unmounting it before the fade ends.
+        "fixed inset-0 z-50 bg-black/50 transition-opacity ease-out duration-150 starting:opacity-0 data-[state=closed]:opacity-0 data-[state=closed]:duration-[400ms] data-[state=closed]:animate-[lx-hold_400ms]",
         className
       )}
       {...props}
@@ -48,15 +50,20 @@ function SheetOverlay({
 /** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
   return cn(
-    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
+    // A TRANSITION, NOT KEYFRAMES (engineering/motion.md rule 8): a sheet closed while it opens, or reopened while it
+    // closes, turns around from where it is; a keyframe restarted from the edge and the panel jumped. It enters from
+    // `starting:` (@starting-style) at --dur-sheet and leaves in 300 ms on --ease-drawer. Radix unmounts a closing node
+    // when its animation ends and never waits for a transition, so the exit also runs `lx-hold` (tailwind.css), which
+    // draws nothing, for the same 300 ms. Reduced motion fades instead of sliding (rule 11).
+    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg transition-[translate,opacity] duration-(--dur-sheet) data-[state=closed]:duration-300 data-[state=closed]:animate-[lx-hold_300ms] motion-reduce:starting:opacity-0 motion-reduce:data-[state=closed]:opacity-0",
     side === "right" &&
-      "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+      "inset-y-0 right-0 h-full w-3/4 border-l motion-safe:starting:translate-x-full motion-safe:data-[state=closed]:translate-x-full sm:max-w-sm",
     side === "left" &&
-      "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+      "inset-y-0 left-0 h-full w-3/4 border-r motion-safe:starting:-translate-x-full motion-safe:data-[state=closed]:-translate-x-full sm:max-w-sm",
     side === "top" &&
-      "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+      "inset-x-0 top-0 h-auto border-b motion-safe:starting:-translate-y-full motion-safe:data-[state=closed]:-translate-y-full",
     side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+      "inset-x-0 bottom-0 h-auto border-t motion-safe:starting:translate-y-full motion-safe:data-[state=closed]:translate-y-full"
   )
 }
 

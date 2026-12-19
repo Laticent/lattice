@@ -500,7 +500,9 @@ const PanelPhoneCtx = React.createContext(false);
  * exit animation is untouched, and the loader clears this at the next close.
  */
 export const PanelSheetInstantCtx = React.createContext(false);
-const NO_ENTER = 'data-[state=open]:animate-none!';
+// Keyframe surfaces (a dialog box) drop their animation; a sheet, which enters by a transition from @starting-style, drops
+// its transition while open. The exit is untouched: closed, neither class applies.
+const NO_ENTER = 'data-[state=open]:animate-none! data-[state=open]:transition-none!';
 
 // WHERE the phone's back chevron says it goes. A destination, not a direction: the
 // StudioDrawer already argued this and was right — "a chevron plus the literal name

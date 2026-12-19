@@ -71,9 +71,8 @@ write `var(--ease-out)` and `var(--dur-menu)`.
 | `--dur-sheet` | `400ms` | sheets, drawers, side panels (enter) |
 | `--dur-toast` | `400ms` | toasts |
 
-`sheetBox` (`ui/sheet.tsx`) still opens in 500 ms, mirrored by `SHEET_ENTER_MS` in
-`studio/lazy-panel.tsx`; both move to `--dur-sheet` together when sheets become interruptible
-(rule 8).
+`studio/lazy-panel.tsx` mirrors the sheet's times as `SHEET_ENTER_MS` and `SHEET_EXIT_MS`; change
+them together.
 
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
@@ -99,6 +98,17 @@ write `var(--ease-out)` and `var(--dur-menu)`.
    side panels and panes can be closed while they open. A transition turns around from where it is;
    a keyframe animation restarts from zero and the panel jumps. Keyframes stay fine for spinners and
    one-time entrances.
+
+   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`): it slides on a `translate` transition and
+   enters from `starting:` (`@starting-style`). Radix unmounts a closing node when its *animation*
+   ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
+   (`tailwind.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
+   surface that slides.
+
+   **The limit:** a long task on the main thread just before the reversal (about 100 ms or more)
+   makes Chrome finish the reverse transition at once, so the panel snaps open instead of turning
+   around. Production builds open the Studio's sheets in about 30 ms; the dev server's development
+   React takes about 200 ms and shows the snap. Judge reversals on a production build.
 9. **The overlay leaves last.** An overlay's exit outlasts its box (dialog overlay 300 ms over a
    200 ms box; sheet overlay 400 ms over a 300 ms sheet). Radix portals the two separately; an
    overlay that finished first was mounted again on top of a dialog reopened in the gap

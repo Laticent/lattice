@@ -155,6 +155,15 @@
 	--dur-toast: 400ms;
 }
 
+/* THE EXIT HOLD (engineering/motion.md rule 8). A sheet slides with a CSS transition, so a reopen mid-close turns around
+ * from where it is. Radix's Presence keeps a closing node mounted only until its ANIMATION ends and never waits for a
+ * transition, so the closing sheet and its overlay also run this keyframe, which changes nothing on screen, for as long
+ * as their exit transition. */
+@keyframes lx-hold {
+	from { visibility: visible; }
+	to { visibility: visible; }
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control
