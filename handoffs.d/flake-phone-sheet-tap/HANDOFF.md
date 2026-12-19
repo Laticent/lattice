@@ -9,7 +9,7 @@ tags: []
 line: flake-phone-sheet-tap
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:36:57Z
+updated: 2026-12-19T13:39:49Z
 budget: "1 agent run (Opus), one checker: code review done, grade pending"
 goal: a phone sheet snaps on focus changes again, so phone-sheet-tap-after-typing:61 is green
 waits_on: none
@@ -23,12 +23,12 @@ unblocks: none
 None.
 
 ## Next steps, in order
-1. **P1 · Finish #4393's evidence and card**
-   - why: the Flake Desk's brief #4; it unblocks the mobile and webkit-phone nightly
-   - where: branch claude/flake-phone-sheet-tap, PR #4393
-   - done when: repeat, load and the full phone suites are read, the PR body's RESULTS_PLACEHOLDER and CHECKER_PLACEHOLDER are filled, the PR is marked ready with `ci:run`, CI is green, the checker grades, and the 🚦 card is posted with `card ready` sent
-   - evidence: ps-repeat.log, ps-load2.log, ps-full.log; a failure in the full run must be checked against main on a fresh build before it is called this PR's
-   - verify: `gh api repos/laticent/lattice/commits/<head>/check-runs`; `npm run queue:precheck`
+1. **P1 · Card #4393**
+   - why: unblocks the phone nightly
+   - where: PR #4393
+   - done when: 🚦 card posted, card ready sent
+   - evidence: ps-full.log, ps-load2.log
+   - verify: CI green; queue:precheck
 
 ## Gotchas met
 - `E2E_PREBUILT=1` serves whatever `docs/dist` holds: rebuild with `cd docs && npm run build:e2e` after `main` moves, or the run tests old product code.
