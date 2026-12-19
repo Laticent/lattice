@@ -384,7 +384,8 @@ standing orders are that order. **A worker archives itself when it is done** (ow
 merged and post-merge steps finished, or it fully rotated (`relay.md` §Session rotation). It runs
 `npm run self-check -- <its own get_session output>` (`tools/self-check.mjs`: every PR its `pr:` tags name
 merged or closed or handed on (`handed:N`, a rotated worker), `done-check` clean with no held baton,
-`unpushed_work: false`, no `needs:owner` or `needs_action`; with no PR, only with `--done`, its claim that the
+`unpushed_work: false`, no `needs:owner` (not its own `needs_action`, which is its last turn's and stale while
+it acts); with no PR, only with `--done`, its claim that the
 task is finished and the leftovers logged; a desk, the command center or a pinned session always reads STAY), and on ARCHIVE sends the command center one `done` with `npm run
 done-check` output (auto-archive check 4), then calls `archive_session` on its own id **only if both read
 clean**: `done-check`
