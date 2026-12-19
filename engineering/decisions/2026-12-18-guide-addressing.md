@@ -177,7 +177,7 @@ measurement reaches its ink in every engine: an `inside` twin's marker width lan
 in WebKit and 8 px off in Chromium. So `markerBox` centers it at 0.78 em of the marker's font left
 of the item: the engines' own geometry, measured from the dot's pixels (0.82 em in Chromium, 0.80
 in WebKit, 0.70 in Firefox). `test/integration/export-nightly/guide-dot.test.js` holds all three
-engines to 3.5 px; the old rule, flush against the item, misses by 10.8 to 13 px in each. A list
+engines to 3.5 px at the slide's own size, and at Present's scales 0.55 and 1.25 to the same miss scaled with the slide plus a pixel of rounding; the old rule, flush against the item, misses by 10.8 to 13 px in each. A list
 that blanks its marker (`::marker { content: '' }`, the legal layouts) now has no dot handle.
 Numbered outside markers, and a symbol list whose theme paints its own marker text (`.sketch`'s en dash, so `content` is not `normal`), keep the old rule and are logged
 (`followups.d/4324-p3-guide-numbered-marker.md`).

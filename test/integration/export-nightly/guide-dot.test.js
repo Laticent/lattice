@@ -33,6 +33,12 @@ const DOCS_PLAYWRIGHT = path.join(ROOT, 'docs', 'node_modules', 'playwright');
 /** How far the ring's center may sit from the dot's, in CSS px at 21.4 px type: the measured worst
  *  case is 2.5 (Firefox, vertical); the rule it replaced missed by 10 to 13. */
 const MAX_PX = 3.5;
+/** The slide scales each pass draws at. Present always shows a slide scaled (`slideScale`): below 1 in a
+ *  window narrower than the slide, above 1 on a large screen. MAX_PX is the measured worst miss (2.5 px,
+ *  Firefox, at 21.4 px type) plus one pixel of rounding in finding a dot's center from its pixels. The
+ *  miss is a fraction of an em, so it scales with the slide; the rounding does not. */
+const SCALES = [1, 0.55, 1.25];
+const boundAt = (scale) => (MAX_PX - 1) * scale + 1;
 
 const playwrightPath = () => process.env.LATTICE_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
 
@@ -119,8 +125,10 @@ function inkCenter(a, b, clip) {
 
 /** `documentClip`: puppeteer measures a screenshot's clip from the document's top, Playwright from
  *  the viewport's, so after a scroll the two need different numbers for the same strip. */
-async function misses(page, documentClip) {
+async function misses(page, documentClip, scale = 1) {
 	await page.addScriptTag({ content: guideJs });
+	// Scale every slide the way Present's fit does: a transform, so layout stays and paint scales.
+	if (scale !== 1) await page.addStyleTag({ content: `section { transform: scale(${scale}); transform-origin: 0 0; }` });
 	const bullets = await page.evaluate(bulletsInPage);
 	assert.ok(bullets.length >= 7, `the fixture should show at least 7 outside bullets, found ${bullets.length}`);
 	const out = [];
@@ -148,7 +156,7 @@ async function misses(page, documentClip) {
 			continue;
 		}
 		const miss = Math.hypot(at.cx - dot.x, at.cy - dot.y);
-		if (miss > MAX_PX) out.push(`"${b.text}": ring center ${miss.toFixed(1)} px from the dot (dx ${(at.cx - dot.x).toFixed(1)}, dy ${(at.cy - dot.y).toFixed(1)})`);
+		if (miss > boundAt(scale)) out.push(`at scale ${scale}, "${b.text}": ring center ${miss.toFixed(1)} px from the dot (dx ${(at.cx - dot.x).toFixed(1)}, dy ${(at.cy - dot.y).toFixed(1)})`);
 	}
 	return out;
 }
@@ -171,10 +179,12 @@ for (const engine of ENGINES) {
 				const page = await browser.newPage();
 				if (engine.puppeteer) await page.setViewport({ width: 1440, height: 900 });
 				else await page.setViewportSize({ width: 1440, height: 900 });
-				await page.goto(pathToFileURL(deck.file).href);
-				await page.evaluate(() => document.fonts.ready);
-				const found = await misses(page, !!engine.puppeteer);
-				assert.deepEqual(found, [], `${engine.name}, ${deck.palette}: ${found.length} rings off their dot:\n  ${found.join('\n  ')}`);
+				for (const scale of SCALES) {
+					await page.goto(pathToFileURL(deck.file).href);
+					await page.evaluate(() => document.fonts.ready);
+					const found = await misses(page, !!engine.puppeteer, scale);
+					assert.deepEqual(found, [], `${engine.name}, ${deck.palette}: ${found.length} rings off their dot:\n  ${found.join('\n  ')}`);
+				}
 				await page.close();
 			}
 		} finally {
