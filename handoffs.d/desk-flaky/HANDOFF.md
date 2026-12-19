@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-18T22:11:43Z
+updated: 2026-12-19T00:10:29Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -38,6 +38,8 @@ Follow-ups: 3340-p1 and 3340-p2 have 30-day clocks that close about 12-20. 3457-
 Status at 12:25Z: merged #4283 (3c7598d), #4286 (d9e646b) and #4290 (8b3ebca), with claims released. Also merged #4292 (2fa030d) and #4306 (940b78a). Open: #4296 (iOS sw.js put backlog, card in progress). New: iOS present-memory arm 1 (a 4K re-import stall, predates #4296), owned by session 015KSkL4upoKG32AzMUrf642 on a new branch. The 6 macOS jobs are spent.
 
 Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench session 015KSkL7nSNqs8UE2KSVQ95A found the cause: the bench's networkidle0 wait in the export tier (60 s per missed idle). Fix on fix/bench-export-load-wait, PR next. 12-19 list: present-guide-handles (#4303 suspect) first, then settings-reopen:81 (quick-scroll:345 on hold with the jank desk), library-image-metadata:294 plus divider gecko, then the followups.
+
+12-19 00:10Z: 4 fix sessions started (budget 4/4): branch-prune ENOTEMPTY 015KSkL6YkLmG7jEx2VDzgGY (merge-queue blocker; #4347 held), present-guide-handles + keepalive probe 015KSkL6quiWfN24UBT5pwcj, Studio reader settings-reopen:81 + quick-scroll:345 015KSkL6NvzHQwj2Hcn2ATnt, library-image-metadata:294 + divider gecko 015KSkL4fqffYZxtGJEqGptV. Perf #4351 (015KSkL7nSNqs8UE2KSVQ95A) is getting its card. Carried to 12-20 (reminder set): 3452-p1, 3368-p1, 2456-p3, #4206.
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
