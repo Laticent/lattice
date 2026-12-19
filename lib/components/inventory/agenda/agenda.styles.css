@@ -133,6 +133,18 @@ section.agenda ol:where(.cell-stage > *) > li .agenda-rail + code {
 section.agenda:not(.circles):not(.checks) ol:where(.cell-stage > *) > li::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
   background-color: var(--ag-outline);
+  /* THE AGENDA MARK, the rail's default form (progress.transform.js `withAgendaMarks`): the row's place
+     along its rule (`--ag-at`) lights the ONE dot of the rule there, in the rail's lit ink, the same dot,
+     only darker. `round()` snaps the lit band to the 12px dot tile that holds the place, so exactly one
+     dot lights; a renderer without `round()` keeps the first declaration, a 10px band around the place,
+     which is narrower than the gap between two dots. A row with no place (`--ag-at` unset) paints the
+     band off the rule. */
+  --_ag-at: var(--ag-at, -24px);
+  background-image: linear-gradient(to right, transparent calc(var(--_ag-at) - 5px),
+    var(--_rail-on) calc(var(--_ag-at) - 5px) calc(var(--_ag-at) + 5px), transparent calc(var(--_ag-at) + 5px));
+  background-image: linear-gradient(to right, transparent round(down, var(--_ag-at), 12px),
+    var(--_rail-on) round(down, var(--_ag-at), 12px) calc(round(down, var(--_ag-at), 12px) + 12px),
+    transparent calc(round(down, var(--_ag-at), 12px) + 12px));
   -webkit-mask: var(--ag-dots) repeat-x left center / 12px 4px;
   mask: var(--ag-dots) repeat-x left center / 12px 4px;
 }

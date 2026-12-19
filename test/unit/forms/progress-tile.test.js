@@ -345,7 +345,7 @@ describe('progress Tile — checker findings, pinned', () => {
   });
 
   test('an agenda inside a section is a legend AND carries the rail', () => {
-    const html = deckHtml([div(1), sec(`${ON} content form`), div(2), AG(['A', 'B', 'C']), div(3)]);
+    const html = deckHtml([div(1), sec(`${ON} content form`), div(2), AG(['A', 'B', 'C'], 'agenda form with-rail'), div(3)]);
     const out = doc(progress.applyToHtml(html));
     const agenda = out.querySelector('section.agenda');
     assert.equal(agenda.querySelectorAll('.agenda-rail').length, 3);
@@ -356,17 +356,62 @@ describe('progress Tile — checker findings, pinned', () => {
   });
 
   test('past eight sections the agenda legend draws as a line too', () => {
-    const html = deckHtml([AG(Array.from({ length: 9 }, (_, i) => `I${i}`)), ...Array.from({ length: 9 }, (_, i) => div(i))]);
+    const html = deckHtml([AG(Array.from({ length: 9 }, (_, i) => `I${i}`), 'agenda form with-rail'), ...Array.from({ length: 9 }, (_, i) => div(i))]);
     assert.match(progress.applyToHtml(html), /class="agenda-rail line-auto"/);
   });
 
   test('both arms place the legend alike: whitespace after a page reference, a list in a comment', () => {
-    const one = sec(`${ON} agenda form`, '<h2>A</h2><!-- <ol><li>old</li></ol> --><ol><li>A <code>p.1</code>\n</li><li>B</li></ol>');
+    const one = sec(`${ON} agenda form with-rail`, '<h2>A</h2><!-- <ol><li>old</li></ol> --><ol><li>A <code>p.1</code>\n</li><li>B</li></ol>');
     const html = deckHtml([one, div(1), div(2)]);
     const legendSpots = (root) => [...root.querySelectorAll('section.agenda li')].map((li) => [...li.childNodes].findIndex((n) => n.nodeType === 1 && n.classList.contains('agenda-rail')));
     const d = doc(html);
     progress.applyToDom(d);
     assert.deepEqual(legendSpots(doc(progress.applyToHtml(html))), legendSpots(d));
     assert.equal(doc(progress.applyToHtml(html)).querySelectorAll('.agenda-rail').length, 2);
+  });
+
+  // The agenda's rail has two forms, never both (the owner, 2026-12-19): by default one dot of each row's rule,
+  // at the row's place (`--ag-at`); `with-rail` the column legend; `no-rail` neither.
+  const marks = (root) => [...root.querySelectorAll('section.agenda li')].map((li) => li.style.getPropertyValue('--ag-at'));
+  const bothArms = (html) => {
+    const d = doc(html);
+    progress.applyToDom(d);
+    return [doc(progress.applyToHtml(html)), d];
+  };
+
+  test('by default a contents agenda marks each row\'s place on its rule, alike in both arms, and draws no legend', () => {
+    const html = deckHtml([AG(['A', 'B', 'C']), div(1), div(2), div(3)]);
+    for (const root of bothArms(html)) {
+      assert.deepEqual(marks(root), ['16.667%', '50.000%', '83.333%']);
+      assert.equal(root.querySelectorAll('.agenda-rail').length, 0);
+    }
+  });
+
+  test('with-rail swaps the marks for the legend; no-rail draws neither; circles and checks have no rule to mark', () => {
+    const deckWith = (cls) => deckHtml([AG(['A', 'B', 'C'], cls), div(1), div(2), div(3)]);
+    for (const root of bothArms(deckWith('agenda form with-rail'))) {
+      assert.equal(root.querySelectorAll('.agenda-rail').length, 3);
+      assert.deepEqual(marks(root), ['', '', '']);
+    }
+    for (const cls of ['agenda form no-rail', 'agenda form circles', 'agenda form checks']) {
+      for (const root of bothArms(deckWith(cls))) {
+        assert.equal(root.querySelectorAll('.agenda-rail').length, 0, cls);
+        assert.deepEqual(marks(root), ['', '', ''], cls);
+      }
+    }
+  });
+
+  test('with-rail draws the legend below the deck\'s floor (two sections, short); the default marks nothing there', () => {
+    const short = (cls) => deckHtml([sec(`agenda form ${cls}`.trim(), '<h2>A</h2><ol><li>A</li><li>B</li></ol>'), sec('divider', '<h2>A</h2>'), sec('divider', '<h2>B</h2>')]);
+    for (const root of bothArms(short('with-rail'))) assert.equal(root.querySelectorAll('.agenda-rail').length, 2);
+    for (const root of bothArms(short(''))) {
+      assert.equal(root.querySelectorAll('.agenda-rail').length, 0);
+      assert.deepEqual(marks(root), ['', '']);
+    }
+  });
+
+  test('beside the legend every page number takes the widest one\'s width, alike in both arms', () => {
+    const html = deckHtml([AG(['A <code>p.6</code>', 'B <code>p.16</code>', 'C <code>p.120</code>'], 'agenda form with-rail'), div(1), div(2), div(3)]);
+    for (const root of bothArms(html)) assert.equal(root.querySelector('section.agenda ol').style.getPropertyValue('--ag-page-ch'), '5');
   });
 });
