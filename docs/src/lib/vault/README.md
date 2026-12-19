@@ -140,7 +140,7 @@ covered by fakes here (UNVERIFIED on a device until the Trash list's e2e).
 | `idb-blobs.ts` | The blob store where OPFS is refused: IndexedDB `lattice-vault-blobs`, a Blob or an ArrayBuffer per blob |
 | `opfs.worker.ts` · `opfs-write.ts` | The dedicated worker every browser write goes through, and its write core |
 | `shared.ts` | `sharedVault()`: the one vault a tab opens, for every caller (the Studio's `studioVault` re-exports it) |
-| `desktop-seam.js` | The desktop host's typed seam (slice 10). Returns null until #2354 lands |
+| `desktop.ts` · `desktop-open.ts` | The desktop backing: the real `Lattice/` folder on disk (§The desktop folder), and its opener with the first-run copy |
 
 **Bytes are content-addressed.** A blob is stored under its own SHA-256 (`blobs/<2 hex>/<sha256>` in OPFS)
 and never changes after it is written. A write stores the blob first and then commits the index record and
@@ -203,9 +203,47 @@ does. The vault records which store it chose (`blobBacking` in `meta`) and keeps
 and finds it refused throws `VaultError('unavailable')` rather than open on empty blobs, which the startup scan
 would read as every file damaged. `unavailable` otherwise means no IndexedDB at all.
 
+## The desktop folder
+
+**In Lattice Studio Desktop the vault is a real folder** (slice 10a; as built:
+`engineering/decisions/2026-12-19-vault-slice-10a-as-built.md`): `~/Documents/Lattice/` by default, or
+`$LATTICE_VAULT_DIR`. A deck is `Decks/<id>.md`, and its doc files sit under `.lattice/decks/<id>/`, as in the
+browser. **The folder is the truth**: a file a person edits, adds or deletes in their file manager reaches every
+`watch()` listener with `origin: 'remote'`, as another tab's edit does, so an open deck takes the edit in.
+
+- **The same core.** `desktop.ts` opens `core.ts` over two stores that share one picture of the folder. Its index
+  keeps the records, journal and metadata in memory and saves them in the app's data folder after every change, one
+  index per folder (`vault-index-<folder key>.json`), so a folder that moved never reads another's records. Its
+  `apply` makes the folder match before it commits: a live record's bytes go to its path, a move renames the file,
+  a remove moves the file to the stash, and a bookkeeping remove (`trash: false`) erases it when it is the Studio's
+  own (under `.lattice/`) and sends it to the OS trash when it is a person's. Rust refuses to erase anything else.
+  If the index cannot be saved, the change is undone in memory and the next reconcile adopts it from disk.
+- **Never over a person's file.** A write, move or restore onto a path that holds a file the index does not know is
+  refused (`conflict`), and so is a remove of a file edited outside since the index read it; reconcile adopts the
+  person's file first.
+- **The Trash** is the stash, `<app data>/vault-trash/<sha256>`, so `restore` and `readDeleted` work as in the
+  browser. A purge sends the stashed file to the OS trash, never an unlink.
+- **Outside edits** (`reconcile`): at open and after every batch the folder watcher reports, the folder is listed;
+  a file whose size or mtime moved is hashed, and new bytes become a write with `baseRevision`, so a Studio write that
+  landed meanwhile wins. A vanished file becomes a remove, except when the whole folder lists empty (a drive not
+  mounted yet): then nothing is removed. A name no vault path can hold is left alone, and a name spelled another way
+  on disk (NFD) keeps its record. The app's own writes never come back as outside edits: a file whose bytes hash to
+  its record is not adopted, whatever its mtime.
+- **Letter case.** Two live paths one letter-case apart are refused (`exists`): they are one file on macOS and Windows.
+- **The crash rule.** Files change first and the index after, so a crash leaves a file the index does not know, which
+  the next open adopts. A torn index is rebuilt from the folder (new ids).
+- **First run.** Every live file of the browser vault the app used before is copied in, never over a file the folder
+  holds with other bytes, and never over a path the folder's index has deleted. The browser vault is not changed, so
+  it stays as the backup. The copy is marked done only once every file is in the folder, checked by hash; until then
+  each start resumes it, and the Studio shows one notice.
+- **Rust** (`desktop/src-tauri/src/vault.rs`) only moves bytes: it resolves every vault path under the folder,
+  refuses one that escapes it (`..`, an absolute path, a `\` or `:`, a symbolic link anywhere on the way, a name
+  Windows cannot hold), and writes through a temporary sibling renamed over the target. Every command runs off the
+  main thread. Only the main window, on the app's own pages, may call them (`capabilities/default.json`).
+
 ## Tests
 
-`trash.test.ts` holds the Trash (§The Trash). `vault.test.ts` runs the contract over five backings (memory; memory blobs with the IndexedDB index; IndexedDB
+`trash.test.ts` holds the Trash (§The Trash). `desktop.test.ts` runs the desktop backing over a fake folder; Rust's half runs under `cargo test` in `desktop/`. `vault.test.ts` runs the contract over five backings (memory; memory blobs with the IndexedDB index; IndexedDB
 blobs with the IndexedDB index; OPFS blobs through each write path with the IndexedDB index), then the blob
 store's Blob refusal and the recorded choice, then the crash window, the locks, the worker
 client and a seeded model test. `docs/e2e/vault.spec.ts` drives `/proto/vault/` on `desktop`, `webkit-phone` and `gecko`.

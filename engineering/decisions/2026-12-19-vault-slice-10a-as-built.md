@@ -1,0 +1,81 @@
+---
+status: shipped
+summary: Vault slice 10a, as built. In Lattice Studio Desktop the storage vault is a real folder, ~/Documents/Lattice by default; a deck is Decks/<id>.md. The vault core is reused unchanged over a folder-aware index (saved as JSON in the app's data folder) and blob store, so ids, revisions, the journal and the Trash behave as in the browser. A watcher and a reconcile pass turn edits made outside the app into remote vault changes. Rust confines every path to the folder and writes through a temporary sibling. The first run copies the browser vault in and leaves it as the backup.
+---
+
+# Vault slice 10a, as built: the desktop folder
+
+**Date:** 2026-12-19 · **Design:** `2026-11-22-local-first-drive-storage.md` §6.1, §6.2, §10 (slice 10) · **Tracking:**
+#3581, #4024 · **Out of scope (10b):** Google sign-in by loopback PKCE, the keychain.
+
+## What shipped
+
+1. **Rust moves bytes, nothing more** (`desktop/src-tauri/src/vault.rs`). `vault_open` picks the folder
+   (`$LATTICE_VAULT_DIR`, else the OS Documents folder, else `~/Documents`, then `Lattice/`). Every other command takes a
+   vault path, and `resolve` turns it into a file-system path or refuses it: an absolute path, a `\`, a `:`, a NUL, an
+   empty, `.` or `..` segment, and any path through a symbolic link. Writes go to a temporary sibling, are flushed, and
+   are renamed over the target. Reads and writes carry raw IPC bodies, never JSON number arrays.
+2. **The core, reused** (`docs/src/lib/vault/desktop.ts`). `core.ts` is content-addressed, so the folder cannot be a
+   `BlobStore` on its own. Instead the index and the blob store share one picture of the folder:
+   - the index's `apply` makes the folder match a change before it commits it (write, rename, stash, erase), then
+     saves `vault-index.json`;
+   - the blob store answers a SHA-256 from bytes a write staged, from a live file the index knows holds it, or from
+     the stash. Deleting a blob never touches the folder.
+3. **The Trash** is a stash in the app's data folder, so `restore` and `readDeleted` work. A purge sends the stashed
+   file to the OS trash. A bookkeeping remove (`trash: false`: a deck's pending file, rewritten every few seconds)
+   erases it, so the OS trash does not fill with them.
+4. **Outside edits.** `reconcile` runs at open and after every watcher batch (`vault_watch_next`, a long poll that a
+   reloaded page's next call supersedes). It hashes only files whose size or mtime moved. New bytes become a write
+   with `baseRevision`, so a Studio write that landed meanwhile wins and the next pass reads again. A vanished file
+   becomes a remove. Both reach watchers as `origin: 'remote'`, so `deck-vault.ts` adopts an outside edit exactly as it
+   adopts another tab's.
+5. **Letter case.** Two live paths one letter-case apart are refused (`exists`), as the vault README promised slice 10
+   would: they are one file on macOS and Windows.
+6. **First run.** Every live file of the browser vault the app used before is copied in, never over a file the folder
+   holds with other bytes. The browser vault is not changed, so it stays as the backup. A legacy deck still in
+   localStorage moves through the existing deck move, which now writes into the folder.
+7. **The seam.** `platform.js` gained `vaultHost()`; `desktop-seam.js` is gone. `shared.ts` opens the folder vault in
+   the desktop app (loaded on demand) and never falls back to the browser vault, which would split decks across two
+   stores.
+
+## What the checker changed
+
+One `checker` reviewed the first build and found 15 defects; each fix carries a test and a failing arm:
+
+- **The index is per folder** (`vault-index-<folder key>.json`), and a folder that lists empty while the index knows
+  files (a drive not mounted yet) removes nothing. Before, an unmounted folder removed every record.
+- **The first-run copy is marked done only after a hash check**; it resumes after a failure and never brings back a
+  path the folder's index deleted. A failure shows one notice.
+- **Never over a person's file:** a write, move or restore onto a file the index does not know, and a remove of a file
+  edited outside since, are refused (`conflict`); reconcile adopts the person's file first.
+- **Only `.lattice/` files can be erased** (Rust refuses any other); a person's file dropped for good goes to the OS
+  trash. On macOS the trash goes through NSFileManager, not Finder, and a refused trash never falls back to an unlink.
+- **Every command is `async`**, off the main thread. **The capability** grants the commands by name
+  (`build.rs` app manifest) to the main window, on the app's own pages only.
+- **A failed index save is undone in memory**; NFD names keep their records; the startup scan runs after the first
+  reconcile; the watcher starts at open, rechecks after its settle wait, wakes on dropped events, and retries after an
+  error; Windows device names and the folder itself (`''`) are refused; temporary names stay under 255 bytes.
+
+## Proof
+
+- **The app under Xvfb** (built from this branch, `npm run build:run`, `HOME` a scratch folder): text typed in the Studio
+  landed in `~/Documents/Lattice/Decks/welcome.md`; the title and subtitle edited in that file with a text editor showed
+  in the open Studio within the watcher's settle time; a deck file dropped into `Decks/` appeared in the deck menu; a
+  restart kept every edit and rewrote no file (mtimes unchanged).
+- **The first-run copy under Xvfb:** an app built from `main`'s Studio saved a deck to browser storage in a fresh
+  `HOME`; the app from this branch, opened on that `HOME`, showed the deck and wrote it to `Decks/welcome.md`.
+- **`cargo test`**: 14 vault tests (confinement, links, Windows names, atomic writes, the erase rule, the stash, the
+  listing, watcher paths), each shown to fail under a mutation of the code it guards. The PR body carries the runs.
+- **`desktop.test.ts`**: 22 tests over a fake folder, each behavior shown to fail under a mutation; repeated runs
+  green, and green with 4 parallel runs on 6 busy CPU loops.
+- **Route bytes:** eager JS on every route measured equal to `main` at the gate's 0.1 KB resolution; the folder vault
+  is a lazy chunk only the desktop app loads.
+
+## What was not checked
+
+- **macOS and Windows** are UNVERIFIED: the confinement rules are platform-neutral and tested on Linux only.
+- **A folder synced by Google Drive for desktop** (§6.1) was not tried.
+- **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
+- **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.
+- **The cost of saving the index** on every change (one JSON file, journal included) was not measured; without Drive
+  sync nothing trims the journal.
