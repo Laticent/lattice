@@ -59,6 +59,11 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
   an iCloud-evicted file (`.a.md.icloud`) counts as present, and any other vanished file becomes a remove only after
   5 minutes missing (`OUTSIDE_DELETE_GRACE_MS`; a restart starts the grace again). Dropbox and OneDrive online-only
   files keep their names, so they read as present already.
+- **Away is not deleted** (the desk, 2026-12-19). An outside remove is a Trash tombstone, and its change carries
+  `outside: true`. The Studio then takes the deck off the list but keeps its checkpoints, chat, comments and Filo
+  history (`awayDeck`); when the file comes back with its bytes, the vault restores it under its id and the deck takes
+  its old list entry back (`takeAwayDeck`). Only the person's own delete in the Studio, or 7 days away
+  (`purgeAwayDecks`, at boot), ends the history.
 - **A refused folder watcher** (Linux's inotify limit) no longer stops the vault opening: outside edits then arrive
   at the next open.
 - **The index is `memory.ts`'s memory index**, seeded from the saved JSON, with two hooks (`beforeCommit`
@@ -93,8 +98,7 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 - **macOS and Windows:** the Rust tests run natively in CI's `desktop build (macOS)` and `desktop build (Windows)`
   legs; the app's own file paths (NSFileManager trash, case-only renames, NFD names) never ran there: UNVERIFIED.
 - **A folder synced by Google Drive for desktop, iCloud, Dropbox or OneDrive** was not tried on a real client; the
-  placeholder and grace rules are tested against a fake folder only. A file held away for longer than the grace (a
-  folder still part way through a sync) still becomes a remove, and the Studio drops that deck's checkpoints.
+  placeholder, grace and away rules are tested against a fake folder and the store only.
 - **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
 - **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.
 - **A remove to the Trash whose index save fails** loses its Trash copy: the file is already stashed, the record rolls

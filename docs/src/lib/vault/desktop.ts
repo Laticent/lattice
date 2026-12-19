@@ -351,7 +351,12 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			adopting.set(w.path, w.seen);
 			outside.add(w.path);
 			try {
-				await core.write(w.path, w.bytes, { baseRevision: w.base });
+				const was = live.get(w.path);
+				if (was?.deleted && was.purgeAt !== undefined && was.sha256 === w.seen.sha) {
+					// A file that went away comes back with its bytes: a restore, so it keeps its id and the Studio its history.
+					staged.set(w.seen.sha, w.bytes);
+					await core.restore(w.path);
+				} else await core.write(w.path, w.bytes, { baseRevision: w.base });
 				adopted++;
 			} catch (err) {
 				// `conflict`: the Studio wrote this path meanwhile, and its write stands; the next pass reads the file again.
@@ -366,8 +371,9 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			if (!isLive(rec) || rec.revision !== g.base) continue;
 			outside.add(g.path);
 			try {
-				// Its bytes are gone already (the person deleted it): nothing to keep in the Trash.
-				await core.remove(g.path, { trash: false });
+				// A tombstone in the Trash, kept 7 days like any delete: the file may only be away (a sync client, a drive), and
+				// if it comes back with its bytes it is restored under its id. Its bytes left with it: the stash holds nothing.
+				await core.remove(g.path);
 				removed++;
 			} catch (err) {
 				if (codeOf(err) !== 'not-found') console.warn('[vault] could not remove', g.path, err);
@@ -494,7 +500,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		remove: (p, o) => core.remove(p, o),
 		restore: (p) => core.restore(p),
 		watch(fn) {
-			return core.watch((changes: Change[]) => fn(changes.map((c) => (c.origin === 'local' && outside.has(c.path) ? { ...c, origin: 'remote' } : c))));
+			return core.watch((changes: Change[]) => fn(changes.map((c) => (c.origin === 'local' && outside.has(c.path) ? { ...c, origin: 'remote', outside: true } : c))));
 		},
 	};
 	return vault;

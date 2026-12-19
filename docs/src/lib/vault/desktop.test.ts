@@ -423,6 +423,32 @@ describe('the desktop vault: never over a person\'s file', () => {
 		v.close();
 	});
 
+	it('a file away 10 minutes is a remove into the Trash, marked outside, and comes back under its id', async () => {
+		const host = fakeHost();
+		let now = 2_000_000;
+		const v = await open(host, { now: () => now, outsideDeleteGraceMs: 300_000 });
+		const e = await v.write('Decks/a.md', '# A');
+		await v.write('Decks/b.md', '# B');
+		const heard: Change[] = [];
+		v.watch((cs) => heard.push(...cs));
+		const f = host.files.get('Decks/a.md') as File;
+		host.files.delete('Decks/a.md');
+		await v.reconcile();
+		now += 300_000;
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
+		const t = (await v.list('Decks', { tombstones: true })).find((x) => x.path === 'Decks/a.md');
+		expect(t).toMatchObject({ deleted: true, id: e.id });
+		expect(t?.purgeAt).toBeGreaterThan(now);
+		expect(heard).toMatchObject([{ op: 'remove', path: 'Decks/a.md', origin: 'remote', outside: true }]);
+		now += 300_000;
+		host.files.set('Decks/a.md', { bytes: f.bytes, mtime: f.mtime + 5 });
+		expect(await v.reconcile()).toEqual({ adopted: 1, removed: 0 });
+		expect((await v.list('Decks')).find((x) => x.path === 'Decks/a.md')).toMatchObject({ id: e.id });
+		expect(heard[1]).toMatchObject({ op: 'write', path: 'Decks/a.md', origin: 'remote', outside: true });
+		expect(await (await v.read('Decks/a.md')).text()).toBe('# A');
+		v.close();
+	});
+
 	it('a failed index save undoes the change in memory, and reconcile adopts the file from disk', async () => {
 		const host = fakeHost();
 		const v = await open(host);

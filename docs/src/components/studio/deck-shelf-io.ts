@@ -10,8 +10,8 @@ import { DECKS } from './decks';
 
 /** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
  *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
-function listChanged(removed?: string): boolean {
-	return shelfOf().announceDeckList(removed);
+function listChanged(removed?: string, away = false): boolean {
+	return shelfOf().announceDeckList(removed, away);
 }
 
 let engineP: Promise<DeckVault | null> | null = null;
@@ -358,7 +358,7 @@ export async function hydrate(): Promise<void> {
 	// load, #33). What the watch hears while the read runs waits in `heardEarly` and is read once the shelf is built.
 	const heardEarly = new Set<string>();
 	let live = false;
-	const onChange = (id: string, op: Change['op'] = 'write') => {
+	const onChange = (id: string, op: Change['op'] = 'write', outside = false) => {
 		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
@@ -374,8 +374,12 @@ export async function hydrate(): Promise<void> {
 				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
 				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
 				else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
-					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here.
-					if (!listChanged(id)) shelfOf().deleteDeck(id, { files: false });
+					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
+					// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
+					if (!listChanged(id, outside)) {
+						if (outside) shelfOf().awayDeck(id);
+						else shelfOf().deleteDeck(id, { files: false });
+					}
 				}
 				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
 				// which gives it an index entry.
@@ -386,7 +390,7 @@ export async function hydrate(): Promise<void> {
 	stopWatch?.();
 	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
 	const stop = dv.watch((id, c) => {
-		if (live) onChange(id, c.op);
+		if (live) onChange(id, c.op, c.outside === true);
 		else heardEarly.add(id);
 	});
 	stopWatch = stop;
@@ -407,7 +411,8 @@ export async function hydrate(): Promise<void> {
 		let e = index.find((x) => x.id === id);
 		if (!e && chains.has(id)) continue; // deleted in this tab while the vault was being read: its files are going
 		if (!e) {
-			e = { id, title: shelfOf().titleFromSource(text, 'Untitled deck'), builtin: DECKS.some((d) => d.id === id) };
+			// A deck whose file came back to the desktop folder takes its old entry (and its history is still there).
+			e = shelfOf().takeAwayDeck(id) ?? { id, title: shelfOf().titleFromSource(text, 'Untitled deck'), builtin: DECKS.some((d) => d.id === id) };
 			index.push(e);
 			changed = true;
 		}
