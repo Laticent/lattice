@@ -4387,7 +4387,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
-					afterPaintTxRef.current(next, prevDoc);
+					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
@@ -4749,9 +4749,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	 *  shape waits as the neutral chip. */
 	const editSeq = React.useRef(0);
 	const frameSeq = React.useRef(0);
-	const afterPaintTxRef = React.useRef((next: EditorState, prevDoc: PMNode) => {
+	const afterPaintTxRef = React.useRef((tr: Transaction, next: EditorState, prevDoc: PMNode) => {
 		if (next.doc !== prevDoc) {
-			editSeq.current++;
+			// A silent pass (the kernels loaded, so code became pills; a resync) changes how a slide is held, not what it
+			// says, so the preview has nothing new to draw. Counting it kept every read refused on a phone, whose hidden
+			// preview never draws again until the author moves.
+			if (!isSilentPass(tr)) editSeq.current++;
 			schedulePaintRef.current();
 		}
 		const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
