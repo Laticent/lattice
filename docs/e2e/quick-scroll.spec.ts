@@ -387,7 +387,7 @@ const RELEASE_FRAMES = 30;
  * Open Compose, run `before` on its pane, reveal the control with a touch scroll, release the held callbacks, and return
  * the fewest down buttons mounted in the frames that follow. A drop UNMOUNTS the buttons, so the claim is "still mounted",
  * never "still shown": a shown control hides itself after IDLE_MS (1.5 s) without a scroll, which is correct, and on a
- * slow runner the reveal, the release and the read took longer than that. Asserting `shown` failed 4 to 5 in 20 there
+ * slow runner the reveal, the release and the read took longer than that. Asserting `shown` failed 5 to 9 in 20 there
  * with `Received: "hidden"` (Studio e2e nightly dispatches 50437627427 on main and 50437629483 on this fix), a race with
  * the clock, not the drop. The count is read on every frame for RELEASE_FRAMES frames after the release, and the least
  * count is returned: the unmount a drop causes commits a few frames after the callback (two frames was too soon, and the
