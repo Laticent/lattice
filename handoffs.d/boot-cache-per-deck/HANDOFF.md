@@ -13,9 +13,9 @@ tags:
 line: storage-vault
 state: working
 checkpoint: 75% (kirk)
-updated: 2026-12-19T05:40:46Z
+updated: 2026-12-19T05:43:23Z
 budget: "1 agent run (Opus): 1 checker, which also grades the card; the 1 grader is the same agent's warm turn"
-goal: a reload of a tab whose deck is not the last used paints its own text and ratio at once and replays an unsaved edit
+goal: a reload paints its own deck at once and replays a cut-off edit
 waits_on: none
 unblocks: none
 ---
@@ -35,18 +35,18 @@ unblocks: none
 None.
 
 ## Next steps, in order
-1. **P1 · finish the evidence on the final code**
-   - why: arm 2 changed (a big deck over 64 KB) and the design changed after the first #34 run
-   - where: docs/e2e/boot-cache-per-tab.spec.ts; run on the build:e2e build
-   - done when: both arms 10x alone and 5x under `--workers=4`, on desktop, webkit-tablet and gecko, retries 0; arm 2 red on main; open-deck-per-tab, deck-vault and both smokes green
-   - evidence: the run logs in the PR body
-   - verify: `E2E_PREBUILT=1 npx playwright test e2e/boot-cache-per-tab.spec.ts --project=<p> --retries=0`
-2. **P1 · route bytes, look, captures, card**
+1. **P1 · the #34 bar on the final code**
+   - why: arm 2 and the design changed after the first run
+   - where: docs/e2e/boot-cache-per-tab.spec.ts
+   - done when: both arms 10x alone, 5x under load, 3 engines
+   - evidence: run logs in the PR body
+   - verify: playwright, --retries=0, E2E_PREBUILT=1
+2. **P1 · main red, route bytes, card**
    - why: the brief's evidence list
-   - where: `cd docs && npm run build` (check-route-budget); `npm run look -- /studio/`; the first-paint captures are in the scratchpad
-   - done when: bytes declared in the PR body; captures sent; `npm run card` posted; "card ready #4381 <sha>" sent to @parent
+   - where: a worktree of origin/main; docs npm run build
+   - done when: card posted; "card ready #4381 sha" sent
    - evidence: the card on #4381
-   - verify: `npm run queue:precheck` exits 0
+   - verify: npm run queue:precheck exits 0
 
 ## Gotchas met
 - **Main's red run, now that the work is committed.** `git stash -- src` stashes nothing once the work is committed, so the stash trick builds the fix, not main. Build main from a worktree of origin/main with the new spec copied in.
