@@ -454,6 +454,27 @@ function lastSlideOffset(page: Page, mode: Mode) {
 /** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving: to a quarter of the way
  *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
  *  the pane moved. */
+/**
+ * Wait for the control at `dir` to show, and ENGAGE it in the same task that sees it shown: a `pointerover`, which React
+ * reads as the pointer entering the button (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is
+ * cancelled. A reader moving to the button does exactly this before the press. Waiting for `shown` and then calling
+ * `click()` or `hover()` in a separate step lost to that idle hide on a loaded runner: the action waited on a control that
+ * had hidden itself ("element is not visible"), 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱
+ * from #4328 at 7 projects. Use it before any press or hover a test makes on a control it did not mean to let idle out.
+ */
+async function engageWhenShown(page: Page, dir: 'top' | 'bottom') {
+	await expect
+		.poll(() =>
+			page.evaluate((d) => {
+				const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
+				if (el?.getAttribute('data-state') !== 'shown') return false;
+				el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+				return true;
+			}, dir),
+		)
+		.toBe(true);
+}
+
 async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
 	const from = await page.evaluate(([m, how]) => {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
@@ -462,7 +483,7 @@ async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
 		return el.scrollTop;
 	}, [mode, reveal] as const);
 	const down = control(page, 'bottom');
-	await shown(down);
+	await engageWhenShown(page, 'bottom');
 	await down.click();
 	await expect.poll(() => page.evaluate(([m, start]) => {
 		const el = (window as unknown as PaneWindow).__qsPane(m);
@@ -514,7 +535,7 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 		return el.scrollTop;
 	});
 	const down = control(page, 'bottom');
-	await shown(down);
+	await engageWhenShown(page, 'bottom');
 	await down.hover();
 	// The pick, from the rail, with the pointer still resting on the button: a click() on the rail's own element.
 	await rail.nth(1).evaluate((b) => (b as HTMLElement).click());
@@ -523,7 +544,7 @@ test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a r
 		const l = [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((e) => e.textContent === '## Heading 2')?.getBoundingClientRect();
 		return !!s && !!l && l.top >= s.top - 1 && l.bottom <= s.bottom + 1;
 	}), 'the pick framed slide 2').toBe(true);
-	await shown(down);
+	await engageWhenShown(page, 'bottom');
 	await down.click();
 	await expect.poll(() => page.evaluate((start) => {
 		const el = (window as unknown as PaneWindow).__qsPane('source');
