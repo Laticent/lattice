@@ -2,14 +2,14 @@
 title: "Requirements page: bench numbers with machine, condition and p95 (after #4351)"
 owner: James Tiberius Kirk · session_015KSkL7nSNqs8UE2KSVQ95A
 branch: feat/requirements-bench-p95
-pr: none yet
+pr: 4372
 role: worker
 desk: none
 tags:
   - area:docs
 line: requirements-bench-p95
 state: working
-updated: 2026-12-19T03:13:10Z
+updated: 2026-12-19T03:49:32Z
 budget: 0 agent runs (Opus)
 goal: public bench numbers state machine, condition, p95
 waits_on: none
@@ -21,25 +21,27 @@ New line of work from the command center (2026-12-19), after the owner's rule (e
 useful if we spell out the machine they ran on and the condition it was in and the p95 numbers is what we would
 want". Branch cut from main at c441a7a1; no code yet. The proof plan goes in the PR body first.
 
-Design so far: the bench keeps `machineFingerprint()` as is (it gates comparisons) and writes two descriptive
-blocks at bless, `machine` and `condition`, plus a p95 per render dataset (tinybench 6 has no p95; keep samples
-with `retainSamples`). The page's NFR-PERF-003 reads them through the generator's existing `{{file#dot.key}}`.
+Done: draft PR #4372 with the proof plan (checker-reviewed, 10 rows). Commit c1cc16ed: a bless records
+`publicRun` (p95/p50 from 40 samples per public deck, nearest-rank; machine and condition blocks) through
+`test/benchmark/bench-record.mjs`, with unit tests (failing arm and load runs done). Owner (event b217e7ee):
+NFR-PERF-002 stays a budget; its value adds the machine and condition. The YAML draft is saved at
+/tmp/claude-0/s/632429167673/scratchpad/requirements.yml.draft until the bless lands.
 
 ## Open questions
-- NFR-PERF-002 is a budget (median ceilings), not a measurement. Asked the command center: machine and
-  condition only (recommended), or p95 ceilings too (the owner's numbers, a separate PR)?
+None.
 
 ## Next steps, in order
-1. **P1 · Proof plan in a draft PR, reviewed by a checker**
+1. **P1 · Bless on a quiet machine (its own commit), then the YAML, page and changeset**
    - why: the plan sets the bar before the build
-   - where: PR body `## Proof plan`
-   - done when: the plan has the checker line
-   - evidence: the PR body
-   - verify: `npm run card -- --check` reads it
+   - where: `test/benchmark/baseline.json`, `engineering/requirements/requirements.yml`
+   - done when: the page shows p95, machine and condition
+   - evidence: before/after screenshots
+   - verify: `npm run build:check`
 2. **P2 · Bench, baseline, page; bless on a quiet machine; before/after screenshots**
 
 ## Gotchas met
-- Pre-commit `affected-tests` on bench files runs ~700–950 s; don't commit mid-bench.
+- Pre-commit `affected-tests` on bench files runs ~700–950 s, and pre-push `build-check` ~60 s: neither may overlap a bless.
+- An unstaged YAML that cites missing baseline keys fails the commit's requirements test.
 - A bless changes `baseline.json`, which the requirements page cites: run `npm run build`.
 
 ## Do not
