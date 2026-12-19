@@ -42,14 +42,22 @@ summary: Vault slice 10a, as built. In Lattice Studio Desktop the storage vault 
 
 One `checker` reviewed the first build and found 15 defects; each fix carries a test and a failing arm:
 
-- **The index is per folder** (`vault-index-<folder key>.json`), and a folder that lists empty while the index knows
-  files (a drive not mounted yet) removes nothing. Before, an unmounted folder removed every record.
+- **The index is per folder** (`vault-index-<folder key>.json`). A folder that is only partly present removes nothing
+  (`guardMassRemoval`): not under a top-level folder that lists empty while the index knows files there, and not at
+  all when more than half the live files (and more than 3) vanish in one pass. That covers a drive not mounted yet
+  and a sync client part way through. Before, an unmounted folder removed every record.
 - **The first-run copy is marked done only after a hash check**; it resumes after a failure and never brings back a
   path the folder's index deleted. A failure shows one notice.
 - **Never over a person's file:** a write, move or restore onto a file the index does not know, and a remove of a file
   edited outside since, are refused (`conflict`); reconcile adopts the person's file first.
 - **Only `.lattice/` files can be erased** (Rust refuses any other); a person's file dropped for good goes to the OS
   trash. On macOS the trash goes through NSFileManager, not Finder, and a refused trash never falls back to an unlink.
+- **A refused folder watcher** (Linux's inotify limit) no longer stops the vault opening: outside edits then arrive
+  at the next open.
+- **The index is `memory.ts`'s memory index**, seeded from the saved JSON, with two hooks (`beforeCommit`
+  materializes, `persist` saves; `apply` undoes a change `persist` refuses), not a second copy of it.
+- **The website's eager bundle carries no desktop code:** the choice of vault is made in the lazy vault chunk
+  (`host-vault.ts` `openHostVault`), and `shared.ts` is `main`'s code.
 - **Every command is `async`**, off the main thread. **The capability** grants the commands by name
   (`build.rs` app manifest) to the main window, on the app's own pages only.
 - **A failed index save is undone in memory**; NFD names keep their records; the startup scan runs after the first
@@ -62,6 +70,8 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
   landed in `~/Documents/Lattice/Decks/welcome.md`; the title and subtitle edited in that file with a text editor showed
   in the open Studio within the watcher's settle time; a deck file dropped into `Decks/` appeared in the deck menu; a
   restart kept every edit and rewrote no file (mtimes unchanged).
+- **Existing commands under the new capability:** in the head build, Share → Captions raised the GTK save dialog
+  through `save_file`, and the file was written.
 - **The first-run copy under Xvfb:** an app built from `main`'s Studio saved a deck to browser storage in a fresh
   `HOME`; the app from this branch, opened on that `HOME`, showed the deck and wrote it to `Decks/welcome.md`.
 - **`cargo test`**: 14 vault tests (confinement, links, Windows names, atomic writes, the erase rule, the stash, the
@@ -73,7 +83,8 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 
 ## What was not checked
 
-- **macOS and Windows** are UNVERIFIED: the confinement rules are platform-neutral and tested on Linux only.
+- **macOS and Windows:** the Rust tests run natively in CI's `desktop build (macOS)` and `desktop build (Windows)`
+  legs; the app's own file paths (NSFileManager trash, case-only renames, NFD names) never ran there: UNVERIFIED.
 - **A folder synced by Google Drive for desktop** (§6.1) was not tried.
 - **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
 - **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.

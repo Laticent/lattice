@@ -140,7 +140,7 @@ covered by fakes here (UNVERIFIED on a device until the Trash list's e2e).
 | `idb-blobs.ts` | The blob store where OPFS is refused: IndexedDB `lattice-vault-blobs`, a Blob or an ArrayBuffer per blob |
 | `opfs.worker.ts` · `opfs-write.ts` | The dedicated worker every browser write goes through, and its write core |
 | `shared.ts` | `sharedVault()`: the one vault a tab opens, for every caller (the Studio's `studioVault` re-exports it) |
-| `desktop.ts` · `desktop-open.ts` | The desktop backing: the real `Lattice/` folder on disk (§The desktop folder), and its opener with the first-run copy |
+| `desktop.ts` · `desktop-open.ts` · `host-vault.ts` | The desktop backing: the real `Lattice/` folder on disk (§The desktop folder), its opener with the first-run copy, and `openHostVault`, which picks the folder or the browser vault inside the lazy chunk |
 
 **Bytes are content-addressed.** A blob is stored under its own SHA-256 (`blobs/<2 hex>/<sha256>` in OPFS)
 and never changes after it is written. A write stores the blob first and then commits the index record and
@@ -225,8 +225,9 @@ browser. **The folder is the truth**: a file a person edits, adds or deletes in 
   browser. A purge sends the stashed file to the OS trash, never an unlink.
 - **Outside edits** (`reconcile`): at open and after every batch the folder watcher reports, the folder is listed;
   a file whose size or mtime moved is hashed, and new bytes become a write with `baseRevision`, so a Studio write that
-  landed meanwhile wins. A vanished file becomes a remove, except when the whole folder lists empty (a drive not
-  mounted yet): then nothing is removed. A name no vault path can hold is left alone, and a name spelled another way
+  landed meanwhile wins. A vanished file becomes a remove, except when the folder is only partly present (a drive
+  not mounted yet, a sync client part way through: a top-level folder lists empty, or over half the files vanish at
+  once): then nothing is removed. A name no vault path can hold is left alone, and a name spelled another way
   on disk (NFD) keeps its record. The app's own writes never come back as outside edits: a file whose bytes hash to
   its record is not adopted, whatever its mtime.
 - **Letter case.** Two live paths one letter-case apart are refused (`exists`): they are one file on macOS and Windows.
