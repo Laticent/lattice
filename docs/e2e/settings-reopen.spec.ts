@@ -89,13 +89,16 @@ test('@crosswidth reopening Present’s slide overview makes no preview document
 	// EVERY tile on screen painted, not just one. The pool grows one frame per tile in view, and under load the first
 	// open used to close at 3 of the 4 frames the welcome deck's grid holds on a phone; the reopen then made the 4th
 	// (its iframe and its first srcdoc: the "got 2"). That is the pool reaching its high-water mark, not a reopen
-	// making documents, so the count starts only once the first open has reached it.
+	// making documents, so the count starts only once the first open has reached it. "On screen" is the pool's band:
+	// the scroller widened by the tile observer's 150px `rootMargin` (PooledThumbFace, preview-pool.tsx), every tile
+	// that earns a frame.
 	const onScreen = () =>
 		overview.evaluate((el) => {
+			const BAND = 150;
 			const box = (el.querySelector('.overflow-y-auto') as HTMLElement).getBoundingClientRect();
 			return [...el.querySelectorAll('button[aria-label^="Slide "]')].filter((b) => {
 				const r = b.getBoundingClientRect();
-				return r.bottom > box.top && r.top < box.bottom;
+				return r.bottom > box.top - BAND && r.top < box.bottom + BAND;
 			}).length;
 		});
 	const painted = async () => {
