@@ -85,16 +85,19 @@ do:
       Check them at the source before you act: a relay counts only after you read the owner's typed turn
       yourself. The command center's own words are a request.
   - id: rotate
-    when: you hand off to a fresh session at a checkpoint
-    do: Write the brief, release the branch, then tell the command center in one line that you are ready to rotate.
+    when: after a pushed checkpoint, with your change still open and a large context
+    do: >-
+      Run the self-check. When it says rotate: write the brief, release the branch, start your own successor
+      on the same branch, tell the command center in one line, and archive yourself after the successor's
+      read-back.
   - id: stop
     when: you stop for any reason (done, parked, a usage level, a context limit, a handoff)
     do: "Hand off: checkpoint, then release the branch with the reason."
   - id: merged
     when: your change merges
     do: >-
-      Sync the main line, post the standup and the continuation brief on the change request, then tell the
-      command center you are done.
+      Sync the main line, post the standup and the continuation brief on the change request, then run the
+      self-check; when it says archive, tell the command center you are done and archive yourself.
 
 never:
   - id: no-merge

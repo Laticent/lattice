@@ -117,7 +117,7 @@
     },
     "tests": {
       "clones": 2566,
-      "duplicatedLines": 45512,
+      "duplicatedLines": 45523,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -375,7 +375,7 @@
     "docs/src/components/studio/present/stage-window.js::buildStageDoc#0": 16,
     "docs/src/components/studio/present/stage-window.js::onMsg#0": 20,
     "docs/src/components/studio/PresentOverlay.tsx::onKey#0": 24,
-    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 226,
+    "docs/src/components/studio/PresentOverlay.tsx::PresentOverlay#0": 225,
     "docs/src/components/studio/PreviewFidelityOverlay.tsx::Overlay#0": 23,
     "docs/src/components/studio/PrintOptionsPanel.tsx::PrintOptionsPanel#0": 43,
     "docs/src/components/studio/ReadAloudOverlay.tsx::ReadAloudOverlay#0": 31,

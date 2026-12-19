@@ -95,16 +95,21 @@ do:
       - engineering/workflow/relay.md §The owner's word, relayed
       - engineering/workflow/relay.md §Relay
   - id: rotate
-    do: '`npm run handoff -- rotate` writes the brief and releases the baton; the line is `rotate ready #N <sha>`.'
+    do: >-
+      `npm run self-check -- <your get_session output> --calls-left <n>`. On ROTATE, `npm run handoff -- rotate`,
+      then `create_session` (same environment and repository, the branch as `source_revision`, your `line:`,
+      `pr:` and `origin:` tags, a prompt naming the PR and the living comment), swap your `pr:N` tag for
+      `handed:N`, and send `rotated #N → <new session id>`.
     rule: [engineering/workflow/relay.md §Session rotation, engineering/workflow/communication.md §Status]
   - id: stop
     do: '`npm run handoff -- <usage|gate|rotate|done|person>`: a checkpoint, then `npm run baton -- release` with that reason. Only a session waiting on an owner''s answer keeps the baton.'
     rule: engineering/workflow/relay.md §Relay
   - id: merged
     do: >-
-      Sync local `main`; the 📋 standup and 🎯 brief go fenced on the PR; send `done` plus the output of
-      `npm run done-check`.
-    rule: [engineering/workflow/post-merge.md §Post-merge standup, engineering/workflow/communication.md §Status]
+      Sync local `main`; the 📋 standup and 🎯 brief go fenced on the PR, one line in chat. `npm run self-check`
+      on your own `get_session`; on ARCHIVE send `done` plus the output of `npm run done-check`, then
+      `archive_session` on your own id.
+    rule: [engineering/workflow/post-merge.md §Post-merge standup, engineering/workflow/communication.md §Status, engineering/workflow/fleet.md §Desks]
 
 never:
   - id: no-merge
