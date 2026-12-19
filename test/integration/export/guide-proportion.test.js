@@ -191,7 +191,13 @@ async function marks(cfg) {
 							}
 						}
 					}
+					// A DECLARED HANDLE (team-profile's `.person-name`): the mark stays on the name, never across
+					// the card it sits in. Growing to the card's close words wrapped the whole card (#4303's
+					// growth, fixed on the handle). The name is the narrowest token the ink may hold.
+					const names = [...secEl.querySelectorAll('.person-name')].map((e) => e.getBoundingClientRect()).filter((r) => box.left < r.right && box.left + box.width > r.left && box.top < r.bottom && box.top + box.height > r.top);
+					const overName = names.length ? box.width / Math.max(...names.map((r) => r.width)) : null;
 					return {
+						overName,
 						kind: ink.dataset.vtCue,
 						box: [(box.left - sec.left) / W, (box.top - sec.top) / W, box.width / W, box.height / W],
 						stroke: stroke / W,
@@ -230,7 +236,9 @@ test('every Guide mark keeps its gesture, its place and its proportion at any sl
 		if (!m.stroked) misses.push(`${where}: the ${m.kind}'s stroke reads 0, so nothing guards it`);
 		if (m.handOff > 0.5) misses.push(`${where}: the hand is ${m.handOff.toFixed(1)}px off 28 x max(unit, 0.6)`);
 		if (m.crossed.length) misses.push(`${where}: the ${m.kind}'s edge crosses ${m.crossed.map((t) => `"${t}"`).join(', ')}`);
+		if (m.overName !== null && m.overName > 1.6) misses.push(`${where}: the ${m.kind} is ${m.overName.toFixed(1)}x the name it names, so it wraps the card`);
 	}
+	assert.ok(ref.marks.some((m) => m.overName !== null), 'the fixture inks a team-profile name (a declared handle)');
 	for (const { cfg, marks: got } of rest) {
 		if (got.length !== ref.marks.length) {
 			misses.push(`${cfg.name}: ${got.length} marks drew, ${ref.marks.length} at 1440`);
