@@ -142,7 +142,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
-| A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
+| A fixed element that must hold position · UI motion | `engineering/jank.md` + `npm run check:jank` · `engineering/motion.md` |
 | Typography: start here · the concepts · the contract | `design/typography.md` · `design/type-concepts.md` · `engineering/typography.md` (binding) |
 | Pipeline · Mermaid · treatments · textures | `engineering/pipeline.md` · `engineering/mermaid.md` · `engineering/treatments.md` · `engineering/textures.md` |
 | A markdown ingest (line endings, BOM) | `engineering/decisions/2026-08-04-line-endings-lf-boundaries.md` + `SANCTIONED_EOL_BOUNDARIES` |
@@ -151,7 +151,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
+| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md`, and `AGENTS.md` |
 | Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |

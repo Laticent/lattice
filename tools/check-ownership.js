@@ -4182,6 +4182,29 @@ function checkControlLayer(errors) {
   for (const p of problems) errors.push(`control layer: ${p}`);
 }
 
+// The UI motion contract's ratchet (engineering/motion.md §5): Studio and docs chrome moves on the shared
+// tokens, transform and opacity only, with reduced motion. Owner's decision, 2026-12-19. Pure checks in
+// check-chrome-motion.js; this lists and reads the files.
+function checkChromeMotion(errors, root = ROOT) {
+  const ccm = require('./check-chrome-motion.js');
+  const files = {};
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules' && e.name !== 'dist') walk(p);
+      } else {
+        const rel = relPosix(root, p);
+        if (ccm.inScope(rel)) files[rel] = fs.readFileSync(p, 'utf8');
+      }
+    }
+  };
+  walk(path.join(root, 'docs', 'src'));
+  walk(path.join(root, 'lib', 'ui'));
+  for (const p of ccm.motionProblems(files)) errors.push(`UI motion (engineering/motion.md): ${p}`);
+}
+
 // HARD RULE #3 gate — keep raw hex out of the engine's layout CSS; use `var(--token)`. Budget 0
 // + the SANCTIONED allowlist above; `*.tokens.css` and `var(…)` fallback defaults are exempt.
 function checkHexLiterals(errors) {
@@ -16982,6 +17005,7 @@ function run() {
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
   checkControlLayer(errors);
+  checkChromeMotion(errors);
   checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
@@ -17123,6 +17147,7 @@ function main(argv) {
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
+  checkChromeMotion,
   checkNoticeCopy,
   noticeCopyCensus,
   NOTICE_COPY_LIMIT,
