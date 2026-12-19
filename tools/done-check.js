@@ -110,6 +110,6 @@ function run(argv, { out = console.log, ...deps } = {}) {
   return 1;
 }
 
-module.exports = { check, run, UNFINISHED };
+module.exports = { check, run, batonHeld, UNFINISHED };
 
 if (require.main === module) process.exit(run(process.argv.slice(2)));

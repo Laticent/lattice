@@ -381,9 +381,14 @@ desk's name; the command center gets `ask #N` (or `ask desk:<lane>`) and reads i
 **Pinned desks, self-archiving workers.** The command center and every desk tag themselves `ui:pinned` at
 start. No session archives itself or another without an order (an archived desk cannot be messaged); two
 standing orders are that order. **A worker archives itself when it is done** (owner, 2026-11-29): its PR
-merged and post-merge steps finished, or it fully rotated (`relay.md` §Session rotation). It sends the
-command center one `done` with `npm run done-check` output (auto-archive check 4), then calls
-`archive_session` on its own id (`get_session` with no id gives it) **only if both read clean**: `done-check`
+merged and post-merge steps finished, or it fully rotated (`relay.md` §Session rotation). It runs
+`npm run self-check -- <its own get_session output>` (`tools/self-check.mjs`: every PR its `pr:` tags name
+merged or closed or handed on (`handed:N`, a rotated worker), `done-check` clean with no held baton,
+`unpushed_work: false`, no `needs:owner` (not its own `needs_action`, which is its last turn's and stale while
+it acts); with no PR, only with `--done`, its claim that the
+task is finished and the leftovers logged; a desk, the command center or a pinned session always reads STAY), and on ARCHIVE sends the command center one `done` with `npm run
+done-check` output (auto-archive check 4), then calls `archive_session` on its own id **only if both read
+clean**: `done-check`
 prints `clean`, and its own `get_session` reads `unpushed_work: false`. A stash, an unpushed local commit, a
 changed file, an extra worktree or a held baton: fix it, or send `done` and stay. If `done-check` is clean but
 the flag is `true` or missing, send `done` and end the turn unarchived: the harness updates the flag after a
@@ -455,7 +460,8 @@ fresh in the same run, with `get_session` immediately before `archive_session`:
 5. Its leftovers are durable (check 2): every follow-up its summary names is found in `followups.d/` on
    `main`, an open issue or a comment on its PR. Unfound, or an unreadable summary, keeps it; a summary must
    say "nothing left" or "no follow-ups" rather than stay silent.
-6. No child session of it is still live.
+6. No child session of it is still live, except the successor of a rotated worker (`handed:N`), which holds
+   that PR now (`relay.md` §Session rotation, step 4).
 
 If anything changed between reads, it waits for the next run. Each archive adds one line (session, PRs, why)
 to the morning report. Born 2026-11-27, when a session woke between audit and archive and was archived with
