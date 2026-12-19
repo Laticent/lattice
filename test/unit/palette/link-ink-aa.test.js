@@ -142,11 +142,24 @@ test('a link reads the link roles, and every rule that rebinds the chip ink on a
   assert.match(css, /\.lat-split-cover\):not\(\.print\) :is\(code, a\)/, 'the accent-cover island must skip print');
 });
 
-test('a component that inks prose in --on-accent on an accent fill hands links that ink too', () => {
+test('a component that inks prose on an accent fill or a status tint hands links that ink too', () => {
   // The island rules above cover the six accent covers and split-panel's watermark rail. Any other block that sets
   // `color: var(--on-accent)` on an element sits on an `--accent` fill (inventory's takeaway band, list-steps' chevron),
   // so a link or chip there in the canvas color would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
   const COVERED = /\.(decision|compare-code|compare-split|list-tabular|split-panel|lat-split)-cover\b|\.split-panel\.watermark/;
+  const handsLink = (body) => /--link\s*:/.test(body) && /--link-visited\s*:/.test(body);
+  // Why a block owes links its ink and does not hand it over, or null when it is fine.
+  const gap = (sel, body) => {
+    // A block that rebinds the chip ink (image text) owes links that ink.
+    if (/--code-inline\s*:/.test(body)) return handsLink(body) ? null : 'rebinds the chip ink but not the link';
+    // A status tint (a redline insertion or deletion) under prose: the theme link is not measured there.
+    const tinted = /background\s*:\s*var\(--(pass|fail|warn)-bg\)/.test(body) && /(?<![-\w])color\s*:/.test(body);
+    if (tinted) return handsLink(body) ? null : 'inks prose on a status tint but not the link';
+    // A block inking prose in --on-accent sits on an accent fill.
+    if (!/(?<![-\w])color\s*:\s*var\(--on-accent\)/.test(body)) return null;
+    if (/::|:(before|after|marker)\b/.test(sel) || COVERED.test(sel)) return null;
+    return 'inks prose in --on-accent but not the chip and the link';
+  };
   const missing = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -155,21 +168,14 @@ test('a component that inks prose in --on-accent on an accent fill hands links t
       else if (e.name.endsWith('.css')) {
         const css = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
         for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-          // A block inking prose in --on-accent, or one that rebinds the chip ink (image text), owes links that ink.
-          if (/--code-inline\s*:/.test(body) && !(/--link\s*:/.test(body) && /--link-visited\s*:/.test(body))) {
-            missing.push(`${path.relative(ROOT, f)}: ${sel.trim().replace(/\s+/g, ' ')} rebinds the chip ink but not the link`);
-            continue;
-          }
-          if (!/(?<![-\w])color\s*:\s*var\(--on-accent\)/.test(body)) continue;
-          if (/::|:(before|after|marker)\b/.test(sel) || COVERED.test(sel)) continue;
-          if (/--code-inline\s*:/.test(body) && /--link\s*:/.test(body) && /--link-visited\s*:/.test(body)) continue;
-          missing.push(`${path.relative(ROOT, f)}: ${sel.trim().replace(/\s+/g, ' ')}`);
+          const why = gap(sel, body);
+          if (why) missing.push(`${path.relative(ROOT, f)}: ${sel.trim().replace(/\s+/g, ' ')} ${why}`);
         }
       }
     }
   };
   walk(path.join(ROOT, 'lib/components'));
-  assert.deepEqual(missing, [], 'these ink prose in --on-accent but leave the chip and links on the canvas ink');
+  assert.deepEqual(missing, [], 'these leave the chip or links on the canvas ink over a colored field');
 });
 
 test('the Office theme hyperlink slots carry the link tokens', () => {
