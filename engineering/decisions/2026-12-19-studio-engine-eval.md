@@ -2,12 +2,12 @@
 status: shipped
 summary: >
   The engine's module evaluation at Studio boot (task 3 of the studio-lighthouse note), named with a source-mapped
-  build. Of 190 ms of engine evaluation at 4x CPU, 62 ms was one line in the sparks plugin: an Intl.NumberFormat built
+  build. In the attribution run, 62 ms of the engine's 190 ms evaluation at 4x CPU was one line in the sparks plugin: an Intl.NumberFormat built
   at import, whose first construction loads locale data. Next came qrcode, evaluated at import through the wifi
   transform (about 8 ms). The rest is V8 compiling about 60 modules on first call. Both hot spots now run on first use.
   Engine evaluation drops from 293 to 217 ms (median of 5, alternated, the arms barely overlap). Lighthouse mobile
   /studio/ shows no regression and cannot resolve a cut this size. A new boot tier in the bench gates the work counts:
-  modules evaluated at import, 444 to 386, and Intl formatters built at import, 1 to 0. The transformer registry was
+  modules loaded at import in Node, 540 to 482, and Intl formatters built at import, 1 to 0. The transformer registry was
   measured too (22 ms, about 8 ms of it transforms a deck may not use) and stays at import: deferring it moves the
   cost into the first slide, and loading each transform on demand needs a second copy of their selectors.
 ---
@@ -57,15 +57,19 @@ Both changes keep each function's output the same; only the moment the work happ
 |---|---|---|
 | Engine evaluation at boot, CPU profile, 4x (median of 5) | 293 ms (250 to 318) | 217 ms (211 to 248) |
 | Preview runtime evaluation in the frame (median of 5) | 206 ms | 194 ms |
-| `npm run bench` boot tier: modules evaluated at import | 444 | 386 |
+| `npm run bench` boot tier: modules loaded at import, ESM and CommonJS (Node) | 540 | 482 |
 | `npm run bench` boot tier: Intl formatters built at import | 1 | 0 |
-| `npm run bench` boot tier: Node import time (median of 5, a noisy box) | 197 ms | 173 to 181 ms |
+| Node import time, before the load hook was added (median of 5, a noisy box) | 197 ms | 173 to 181 ms |
 | Lighthouse mobile `/studio/` perf (median of 5) | 70 | 70 |
 | Lighthouse TBT | 2,250 ms | 2,319 ms |
 | Lighthouse FCP / LCP | 1.36 s | 1.36 s |
 | Lighthouse Speed Index | 3.81 s | 3.77 s |
 
-The engine figure is the slice's own instrument, and its arms barely overlap: every head run but one is below every
+The 293 ms and 217 ms are the A/B on the shipped (minified) builds; the 190 ms in the table above is the single
+source-mapped run used to name the modules. Node's module count includes `qrcode`'s server build and its `pngjs`
+(58 = 35 `qrcode` + 22 `pngjs` + 1 `dijkstrajs`); the browser bundle maps `qrcode` to its browser build, which has no
+`pngjs`, so a page drops fewer modules than Node does. The engine figure is the slice's own instrument, and its arms
+barely overlap: every head run but one is below every
 base run. Lighthouse cannot resolve it: 76 ms is about 3% of this machine's TBT, and the run-to-run spread is about
 ±7%. Lighthouse is the no-regression check here. The four slices of the plan together are what should move it.
 
@@ -74,12 +78,13 @@ base run. Lighthouse cannot resolve it: 76 ms is about 3% of this machine's TBT,
 The render tiers import the engine once, and the CLI tier's cold rows time node's boot plus a render. Neither sees
 module evaluation on its own. `test/benchmark/engine-boot-timer.mjs` loads `lib/playground/index.js` in a fresh process,
 and `bootTier` in `engine-bench.mjs` runs it 5 times. It gates on two counts that are the same on every machine:
-modules evaluated at import and Intl formatters built at import. More of either is a regression; the time is the cost
+modules loaded at import (a `module.registerHooks` load hook, so ES modules count too) and Intl formatters built at
+import. More of either is a regression; the time is the cost
 record. The baseline adds only this row: a full `bench:bless` on this box re-stamped unrelated render timings with
 noise (the 348-slide stress row read 359.71 ms against its blessed 316.61 ms), so those rows keep `main`'s values.
 
 `bench:check` exits 1 on `main` and on this branch alike, on Lente's `facts · all cold (p50) · 100 slides` row (6.7 to
-7.8 ms against its 5.0 ms budget). That predates this change and is logged in `followups.d/`.
+7.8 ms against its 5.0 ms budget). That predates this change and is logged in `followups.d/`, filed with this PR.
 
 ## Exported bytes
 

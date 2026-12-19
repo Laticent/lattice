@@ -1772,8 +1772,12 @@ async function bootTier() {
     console.log(`\n=== BOOT \u00b7 loading the engine === FAILED: ${String(e.message).split('\n')[0]}`);
     return null;
   }
-  // The work counts do not depend on the run; a spread means the engine's import is not deterministic.
-  if (new Set(rows.map((r) => `${r.modules}/${r.intl}`)).size !== 1) throw new Error(`boot tier: the work counts moved between runs: ${JSON.stringify(rows)}`);
+  // The work counts do not depend on the run; a spread means the engine's import is not deterministic. Reported as a
+  // failed tier, like a timer that broke, rather than thrown: a throw here would end --bless, --check and the nightly.
+  if (new Set(rows.map((r) => `${r.modules}/${r.intl}`)).size !== 1) {
+    console.log(`\n=== BOOT \u00b7 loading the engine === FAILED: the work counts moved between runs: ${JSON.stringify(rows)}`);
+    return null;
+  }
   const times = rows.map((r) => r.ms).sort((a, b) => a - b);
   const summary = [{ dataset: 'boot \u00b7 engine import (lib/playground)', work: { modules: rows[0].modules, intl: rows[0].intl }, ms: times[2], p95: times[4] }];
   console.log('\n=== BOOT \u00b7 loading the engine, a fresh process per sample ===');

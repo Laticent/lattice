@@ -508,10 +508,10 @@
   },
   "bootDatasets": {
     "boot · engine import (lib/playground)": {
-      "modules": 386,
+      "modules": 482,
       "intl": 0,
-      "ms": 173.29,
-      "p95": 179.22
+      "ms": 274.14,
+      "p95": 292.75
     }
   },
   "squadraDatasets": {
