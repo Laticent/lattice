@@ -14,7 +14,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const { KINDS, OTHER, kindOfFile, kindsOf, primaryKind } = require(path.join(ROOT, 'tools', 'work-kinds.js'));
 const vp = require(path.join(ROOT, 'tools', 'lib', 'verification-profiles.js'));
-const { parsePlan, SURFACES } = require(path.join(ROOT, 'tools', 'lib', 'proof-plan.js'));
+const { cells, parsePlan, SURFACES } = require(path.join(ROOT, 'tools', 'lib', 'proof-plan.js'));
 
 const table = vp.parseProfiles(fs.readFileSync(path.join(ROOT, vp.DOC), 'utf8'));
 const dataset = fs
@@ -105,6 +105,12 @@ describe('verification profiles: the plan for a diff', () => {
 	test('a token-only change is theme work, not slide layout', () => {
 		assert.deepEqual(kindsOf(['lib/base/base.tokens.css']), ['theme token']);
 		assert.deepEqual(kindsOf(['lib/base/base.css']), ['slide layout']);
+	});
+
+	test('a claim survives the table: pipes and backslashes read back as written (CodeQL 1559)', () => {
+		for (const text of ['a|b', 'a\\|b', 'ends in \\', 'p\\\\|q', '`a|b`', '||']) {
+			assert.equal(cells(`| 1 | ${vp.escapeCell(text)} | unit | HIGH |`)[1], text, JSON.stringify(text));
+		}
 	});
 
 	test('a kind with no row is an error, not a silent empty plan', () => {

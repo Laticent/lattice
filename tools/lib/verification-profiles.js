@@ -88,6 +88,13 @@ function profilePlan(kinds, profiles) {
 	};
 }
 
+/**
+ * A claim as one table cell that proof-plan.js `cells()` reads back unchanged. `cells()` treats `\|` as a
+ * pipe and keeps every other backslash as it is, so a pipe becomes `\|` and a backslash needs no escape:
+ * `a\|b` is written `a\\|b` and read back as `a\|b`. The round trip is tested.
+ */
+const escapeCell = (text) => String(text).split('|').join('\\|');
+
 /** The plan as markdown for the PR body: the kinds line, the table, the owner's steps and the probes. */
 function formatPlan(plan) {
 	const n = plan.kinds.length;
@@ -100,7 +107,7 @@ function formatPlan(plan) {
 		'',
 		'| # | Claim | Surface | Ceiling |',
 		'|---|---|---|---|',
-		...plan.claims.map((c, i) => `| ${i + 1} | ${c.claim.replace(/\|/g, '\\|')} | ${c.surfaces.join(', ')} | ${c.ceiling} |`),
+		...plan.claims.map((c, i) => `| ${i + 1} | ${escapeCell(c.claim)} | ${c.surfaces.join(', ')} | ${c.ceiling} |`),
 		'',
 		// A comment, so npm run card still refuses the plan until a checker has really read it.
 		'<!-- Add this PR\'s own claims as rows, then the line "Plan reviewed by: checker …" once a low-effort checker read the plan. -->',
@@ -110,4 +117,4 @@ function formatPlan(plan) {
 	return out.join('\n');
 }
 
-module.exports = { DOC, formatPlan, impliedCeiling, parseProfiles, profilePlan, proofsOf };
+module.exports = { DOC, escapeCell, formatPlan, impliedCeiling, parseProfiles, profilePlan, proofsOf };
