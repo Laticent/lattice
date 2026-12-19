@@ -3,16 +3,15 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { loadAuthoring } from '@/playground/authoring-door.js';
+import { describe, expect, it } from 'vitest';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, stripFrontMatter } from '../../lib/front-matter';
 import { SLIDE_SEP } from './deck-ops';
 import { foldPaneSplits, type SlideScript } from './narration-projection';
 import { paneMarkerComponents, panePageOfCaret, paneSplitCounts, paneSplitLineOf, renderedPageCounts } from './pane-pages';
 
-// The module under test reads the lint core synchronously; in the app, its loader awaits this first.
-beforeAll(() => loadAuthoring());
+// The module under test reads the split rule from lib/authoring/pane-split.mjs, never the lint core, so nothing loads the
+// core first: a regression back to `authoring()` throws here (engineering/decisions/2026-12-19-studio-lighthouse.md §S2).
 
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
