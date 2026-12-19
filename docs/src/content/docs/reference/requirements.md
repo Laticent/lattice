@@ -377,17 +377,17 @@ Five key pages of the Lattice website (the Studio, the playground, home, the com
 
 The Studio's live preview stays under fixed limits while you move between slides and type, measured with the CPU slowed four times.
 
-- **Value:** Median slide render under 30 ms; median keystroke to updated preview under 70 ms
+- **Value:** Median slide render under 30 ms; median keystroke to updated preview under 70 ms. Checked nightly on a GitHub-hosted ubuntu-24.04 runner in desktop Chromium with the CPU slowed 4× (about a mid-range phone), over 14 keystrokes. GitHub does not fix which CPU that runner gets, so the machine varies from night to night.
 - **Enforced:** Nightly
 - **Evidence:** Test (nightly): [studio-preview-perf.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-preview-perf.spec.ts); Source: [preview-budget.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/preview-budget.json); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
 #### <span id="nfr-perf-003">NFR-PERF-003</span> Engine render time is tracked
 
-The engine's render time for a set of reference decks is recorded as a baseline. A result more than the band slower counts as a regression.
+The engine's render time for a set of reference decks is recorded as a baseline, with the machine it ran on and the condition that machine was in. A result more than the band slower counts as a regression.
 
-- **Value:** 120.41 ms for 58 slides; 361.41 ms for 348 slides; band 12%
+- **Value:** p95 132.93 ms for 58 slides and 379.21 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-19 on one machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, 16 GB RAM, Linux 6.18.44-fc-v3140 (linux/x64), Node v22.23.5, Claude Code cloud sandbox. Condition: calibration probe 3.653 ms, one-minute load average 0.7 as the timed runs began and 0.91 as they ended (the benchmark itself is most of that), CPU quota: none. A measurement on that machine, not a promise for yours. `npm run bench:check` counts a later run as a regression when its mean is more than 12% slower.
 - **Enforced:** Documented
-- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
+- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [bench-record.mjs](https://github.com/Laticent/lattice/blob/main/test/benchmark/bench-record.mjs); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
 ### NFR-SEC Security
 

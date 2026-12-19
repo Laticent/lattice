@@ -17,31 +17,29 @@ unblocks: none
 ---
 
 ## Where it stands
-New line of work from the command center (2026-12-19), after the owner's rule (event d3f0207f): "numbers are only
-useful if we spell out the machine they ran on and the condition it was in and the p95 numbers is what we would
-want". Branch cut from main at c441a7a1; no code yet. The proof plan goes in the PR body first.
-
-Done: draft PR #4372 with the proof plan (checker-reviewed, 10 rows). Commit c1cc16ed: a bless records
-`publicRun` (p95/p50 from 40 samples per public deck, nearest-rank; machine and condition blocks) through
-`test/benchmark/bench-record.mjs`, with unit tests (failing arm and load runs done). Owner (event b217e7ee):
-NFR-PERF-002 stays a budget; its value adds the machine and condition. The YAML draft is saved at
-/tmp/claude-0/s/632429167673/scratchpad/requirements.yml.draft until the bless lands.
+Line of work from the command center (owner's rule, event d3f0207f; NFR-PERF-002 scope, event b217e7ee). Draft
+PR #4372 carries the checker-reviewed proof plan. Commits: c1cc16ed (bless records `publicRun`: p95/p50 from 40
+samples per public deck, nearest-rank, plus machine and condition blocks, via `test/benchmark/bench-record.mjs`,
+with unit tests); 6acd7ddf (the public pass runs right after the render tier; run last it read ~36% slow);
+0a00a07b (the re-bless: p95 132.93 ms / 58 slides, 379.21 ms / 348 slides; clears main's drift); then the YAML,
+page and this handoff. Usage passed 75%: one raise round at most, no fan-out beyond the mandated checker.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Bless on a quiet machine (its own commit), then the YAML, page and changeset**
+1. **P1 · After screenshots, ready #4372, code review + grade (one checker), card with the owner's steps**
    - why: the plan sets the bar before the build
-   - where: `test/benchmark/baseline.json`, `engineering/requirements/requirements.yml`
-   - done when: the page shows p95, machine and condition
-   - evidence: before/after screenshots
-   - verify: `npm run build:check`
-2. **P2 · Bench, baseline, page; bless on a quiet machine; before/after screenshots**
+   - where: PR #4372; `.scratch/look-req/before-*` exist
+   - done when: the card is on the PR with the owner's page sign-off step
+   - evidence: before/after page at 1440, 820, 390
+   - verify: `npm run card` accepts it
+2. **P2 · Tell the command center `card ready`**
 
 ## Gotchas met
 - Pre-commit `affected-tests` on bench files runs ~700–950 s, and pre-push `build-check` ~60 s: neither may overlap a bless.
-- An unstaged YAML that cites missing baseline keys fails the commit's requirements test.
+- Hooks test the WORKING TREE: an unstaged YAML or baseline that the page cites fails the commit's requirements test.
+- Time the public pass early: after the other tiers it reads ~36% slow.
 - A bless changes `baseline.json`, which the requirements page cites: run `npm run build`.
 
 ## Do not
