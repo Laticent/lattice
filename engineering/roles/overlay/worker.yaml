@@ -33,6 +33,13 @@ do:
       strictest ceiling, and one `Interaction: A × B:` claim per pair of kinds. The review line is
       `Plan reviewed by: checker …`. Open the draft PR with it at the first push.
     rule: engineering/workflow/pre-merge-card.md §Proof plan first
+  - id: task-meter
+    after: proof-plan
+    when: you start, and after each task you finish
+    do: >-
+      Keep your task meter: `set_session_tags` with `task:<done>/<total>` and `task-next:<a few words>`,
+      removing the old pair in the same call (two `task:` tags read as a conflict); `/progress` reads it.
+    rule: engineering/workflow/fleet.md §🛰️ Fleet board
   - id: pick-up
     do: >-
       `npm run pickup -- <branch>` prints its handoff and baton. Free means `baton: released` at the tip,
