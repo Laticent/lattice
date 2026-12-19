@@ -102,7 +102,6 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    // `--base HEAD`: the fence and growth are read against this commit, so the result is the same on any branch (#32).
     return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
