@@ -109,13 +109,22 @@ describe('applyPaint', () => {
 describe('PaintMemo', () => {
 	const warm: PillPaint[] = [{ label: 'A', vars: { '--lat-pill-bg': 'x' } }];
 
-	it('remembers a paint, reports a change once, and forgets a paint with no context color', () => {
+	it('remembers a paint and reports a change once', () => {
 		const m = new PaintMemo();
 		expect(m.set('k', warm)).toBe(true);
 		expect(m.set('k', structuredClone(warm))).toBe(false);
 		expect(m.get('k')).toEqual(warm);
-		expect(m.set('k', [{ label: 'A', vars: {} }])).toBe(true);
-		expect(m.get('k')).toBeUndefined();
+	});
+
+	it('remembers a slide seen with nothing to carry, so its pills leave the pending chip', () => {
+		const m = new PaintMemo();
+		const seen: PillPaint[] = [{ label: 'Draft', vars: {} }];
+		expect(m.set('k', seen)).toBe(true);
+		expect(m.get('k')).toEqual(seen);
+		const pill = document.createElement('span');
+		pill.textContent = 'Draft';
+		applyPaint([pill], m.get('k'), true);
+		expect(pill.hasAttribute('data-cs-pending')).toBe(false);
 	});
 
 	it('keeps the newest paints within its bound', () => {

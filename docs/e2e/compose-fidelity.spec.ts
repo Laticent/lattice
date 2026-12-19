@@ -204,3 +204,24 @@ test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a fill
 	await expect.poll(() => pills.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)), { timeout: 15_000 }).toEqual(slide);
 	await expect(pills.first()).not.toHaveAttribute('data-cs-pending');
 });
+
+// A KPI PILL THE SLIDE GIVES NO COLOR leaves the pending chip once the slide is seen. A pill in a kpi heading sits outside
+// the rows the layout colors, so the slide draws it as the pill sheet does: an outline. Compose forgot a read that carried
+// no color, and kept such a pill a gray chip for good (the card grader, 2026-12-19).
+const HEADING_PILL = ['---', 'theme: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', '<!-- @meta{kpi} -->', '', '## Revenue ahead `{Draft}`', '', '1. 2.4%', '   - Quarterly logo churn', '2. $11.7M', '   - Revenue', ''].join('\n');
+
+test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on the slide once the slide is seen', async ({ page }) => {
+	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), HEADING_PILL);
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	const kpiSlide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(1);
+	const pill = kpiSlide.locator('.lat-pill[data-shape]').first();
+	await expect(pill).toHaveAttribute('data-cs-pending', '', { timeout: 30_000 });
+	await caretAtEnd(kpiSlide.locator('h2').first());
+	const slidePill = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]').first();
+	await expect(slidePill).toHaveText('Draft', { timeout: 30_000 });
+	const slide = await slidePill.evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect(pill).not.toHaveAttribute('data-cs-pending', { timeout: 15_000 });
+	expect(await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(slide);
+});

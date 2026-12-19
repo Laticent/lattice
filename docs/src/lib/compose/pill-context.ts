@@ -103,11 +103,6 @@ export function readSlidePaint(section: Element, style: (el: Element) => CSSStyl
 	});
 }
 
-/** Does any pill carry a context color? A slide with none needs nothing stored. */
-export function hasContextPaint(paint: readonly PillPaint[]): boolean {
-	return paint.some((p) => Object.keys(p.vars).length > 0);
-}
-
 /** Do two pill rows name the same pills, in the same order? */
 export function sameLabels(a: readonly string[], b: readonly string[]): boolean {
 	return a.length === b.length && a.every((l, i) => l === b[i]);
@@ -147,10 +142,14 @@ export class PaintMemo {
 		return this.map.get(key);
 	}
 
-	/** Store `paint` under `key`; returns whether anything changed. A paint with no context color is forgotten. */
+	/**
+	 * Store `paint` under `key`; returns whether anything changed. A paint with no context color is kept too: it says
+	 * the slide was SEEN and gives these pills nothing, so they leave the pending chip for the pill sheet's own look (a
+	 * kpi heading's pill is an outline on the slide). Forgetting it kept such a pill a gray chip for good (the card
+	 * grader, 2026-12-19).
+	 */
 	set(key: string, paint: PillPaint[]): boolean {
 		const was = this.map.get(key);
-		if (!hasContextPaint(paint)) return this.map.delete(key);
 		if (was && JSON.stringify(was) === JSON.stringify(paint)) return false;
 		this.map.delete(key);
 		this.map.set(key, paint);
