@@ -48,9 +48,9 @@
 //   changes.pdf   — combined before│after│overlay montage (CI artifact); only
 //                   written when ≥1 slide changed
 //   montages/     — one before│after│overlay PNG per changed slide, stable-named
-//                   <name>.<mood>.s<NNN>.png. CI pushes these to the orphan
-//                   `ci-drift-images` branch and embeds the raw URLs inline in the
-//                   PR comment (report.inlineMontages is the capped embed list).
+//                   <name>.<mood>.s<NNN>.png. CI pushes these to the public
+//                   Laticent/ci-images repository and embeds the raw URLs inline in
+//                   the PR comment (report.inlineMontages is the capped embed list).
 //   summary.md    — markdown comment body, table + pointers (always written); CI
 //                   appends the inline images from report.inlineMontages.
 //   report.json   — { changed, slides, galleries, montages, inlineMontages, … }
@@ -93,8 +93,8 @@ const INLINE_CAP = 8;
 // 12 gallery goldens, 287 pages, 78 s in run 32800078459 — so even a full 2,123-page
 // deck re-bless is ~10 minutes in a job that gates nothing. What does not scale is
 // montage VOLUME: a triptych PNG measures ~150 KB (sampled from real ones), the full
-// set uploads as an artifact AND is pushed to the orphan `ci-drift-images` branch,
-// where it stays. `2026-08-24-golden-corpus-re-bless.md` records a 184-red run
+// set uploads as an artifact AND is pushed to Laticent/ci-images, where it stays until
+// the PR closes and the weekly prune drops it. `2026-08-24-golden-corpus-re-bless.md` records a 184-red run
 // producing 225 MB of montages, which matches 150 KB x ~1,800 slides.
 //
 // 120 is ~18 MB at that rate, and ~4x the largest real review set observed (PR #1843

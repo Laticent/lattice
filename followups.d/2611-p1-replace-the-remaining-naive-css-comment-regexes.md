@@ -26,3 +26,6 @@ evidence  — per site, an input with "/*" inside a string that the old code
             misread, or a note that the site only ever sees comment-free text
 verify    — tier 0 gates plus the dist byte diff; player-core.mjs ships in
             exported HTML, so an export-byte change there stops for sign-off
+status    — narrowed 2026-12-18 (backlog pass 4): `surfaces.js` and `cli-deck-sheet.js` no longer use the regex.
+            Left: `player-core.mjs` (2 sites), `resolve.js`, `build-forms.js` (3), `build-packages-index.js`,
+            `palette-slide-parity.js` and `cvd-audit.js` (2).

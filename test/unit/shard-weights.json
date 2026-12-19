@@ -745,7 +745,7 @@
   "test/unit/tools/jank-drift.metamorphic.test.js": 0.2,
   "test/unit/tools/jank-front-matter-flag.test.js": 7.3,
   "test/unit/tools/jank-growth.test.js": 0.3,
-  "test/unit/tools/kit-branch-root.test.js": 0.3,
+  "test/unit/tools/kits-root-vscode.test.js": 0.3,
   "test/unit/tools/line-ending-boundary-gate.test.js": 2.1,
   "test/unit/tools/list-text-grammar.test.js": 2,
   "test/unit/tools/lockfile-optional-peers.test.js": 1.6,

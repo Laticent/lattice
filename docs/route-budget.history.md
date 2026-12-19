@@ -6,6 +6,45 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-18 — raise the studio lint and getting-started engine ceilings, by hand, for PRs 4352 and 4353, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule. Later the same day, relayed the same way (event 3cdc9682-d570-411a-9076-15b5aa1e6cfa): "Grow #4355 to cover both (Rec.)", so this one raise also carries PR 4353's markdown-it 14.3.4 port.
+
+Each ceiling is 1,536 B for PR 4352 plus PR 4353's growth, measured by its session at its head f5774847 against main 355d295d with the script CI runs (`measure-route-base.sh`):
+- lintCoreGz: 194,634 → 194,955, +321 B;
+- engineJsGz: 355,835 → 356,168, +333 B.
+
+PR 4353's eager studio and playground growth (+503 B each) fits the per-PR allowance and is declared in its own `route-budget.d` file, so it needs no raise here.
+
+Written by hand, as the 2026-12-11 and 2026-12-18 (PR 4338) entries were: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Both soft targets stay as they were.
+
+Why: PR 4352 lets a deck link go only to another slide, an https page, an email or a phone number.
+- The lint code grows by its two link rules, `link-text-address` and `link-refused`: about 1.36 KB gzip, measured on the file.
+- The engine grows by its link rule (`safeLinks`, raw-HTML link tags included) and the link predicate: about 1.3 KB gzip. That rule is what makes the CLI export agree with the previews.
+
+Measured by PR 4352's CI docs-build at 8f6d58e3 (run 50408286238, job 155528119203):
+- lintCoreGz: 191.4 KB, 1.2 KB over the 194,761 ceiling.
+- getting-started engineJsGz: 348.8 KB, 1.1 KB over the 356,040 ceiling.
+
+The 1,536 B for PR 4352 is the owner's 1.5 KB as given. Ceilings after this raise: lintCoreGz 196,618 (+1,857 B), engineJsGz 357,909 (+1,869 B).
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 196618 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 357909 |
+
+### 2026-12-18 — raise the getting-started engineJsGz ceiling by 200 B (355,840 → 356,040), by hand, for PR 4338, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event e61b3639): "Raise limit ~200 B (Rec.)", for PR 4338's reference links in panes, chosen over finding the bytes elsewhere in the engine or dropping links in pane titles. Recorded on #4063.
+
+Written by hand, as the 2026-12-11 entry was: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 310,700.
+
+Why: PR 4338 hands the deck's link reference definitions to each pane's render (lib/engine/index.js `renderPane`) and to a pane's title (lib/core/panes.js `paneHeadHtml`), so `[text][x]` in a pane resolves as it does on a slide. That adds about 52 gzip bytes to the engine. Measured on a local docs build of PR 4338 at 9b7d7ef: 355,866 B, 26 B over the old ceiling and 174 B under the new one; `main` had about 26 B of room left.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 356040 |
+
 ### 2026-12-11 — raise the studio htmlRaw ceiling by 2,560 B (253,440 → 256,000), by hand, for PR 4042, at the owner's direction
 
 Owner OK 2026-12-11, relayed on #3581 (command center event eac257f6-8b80-4673-a2f3-a0ffac885c7e): "/studio/ htmlRaw ceiling: Raise ~2.5 KB (Rec.)", for the Studio's content-security-policy tag, chosen over finding the bytes elsewhere in the page.

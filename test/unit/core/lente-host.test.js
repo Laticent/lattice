@@ -32,7 +32,8 @@ const FIXTURES = {
   "F7-hidden-split.md": "# One\n\n---\n\n<!-- @meta{hide} -->\n\n## Two, part A\n\nx\n\n## Two, part B\n\ny\n\n---\n\n# Three\n",
   "F8-delete-and-edit.md": "# A\n\nalpha\n\n---\n\n# B\n\nbravo\n\n---\n\n# C\n\ncharlie\n\n---\n\n# D\n\ndelta\n",
   // Lente's F13 (engineering/decisions/2026-12-11-lente-deck-state-machine.md §11): two dividers, one hidden, a divider
-  // class set by `carry`, and slides before the first. A `light` divider and a carried class that ends the run close it.
+  // class set by `carry`, and slides before the first. A carried class that ends the run closes it; a `light` divider opens a
+  // section like any divider (the one rule, lib/core/section-boundary.mjs; the owner, 2026-12-18, events 38b5ea5a and 2a27495f).
   "F13-sections.md": "---\ntheme: lattice\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
 };
 const fixture = (name) => FIXTURES[name];
@@ -134,25 +135,28 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     assert.equal(after.units[10], doc.units[10]);
   });
 
-  it('F13: the outline gives three sections; the hidden divider opens one, untitled for readers', () => {
+  it('F13: the outline gives three sections; the hidden divider opens none, the light one opens one', () => {
+    // A hidden divider opens no section: the audience's view decides, as in the engine, the agenda, the lint and
+    // Present (lib/core/section-boundary.mjs; the owner, 2026-12-18, event 9c99e86f). Its slide stays in the author's
+    // outline, marked hidden, inside the section before.
     const doc = openDeck(fixture('F13-sections.md'));
     const author = doc.outline();
     assert.deepEqual(
       author.groups.map((g) => [g.title, g.units.map((u) => u.title)]),
       [
-        [null, ['Cover', 'Agenda']],
-        ['Backstage', ['Backstage', 'Rehearsal notes']],
-        ['Results', ['Results', 'Revenue', 'A closer look', 'Code, not a divider']],
+        [null, ['Cover', 'Agenda', 'Backstage', 'Rehearsal notes']],
+        ['Results', ['Results', 'Revenue']],
+        ['A closer look', ['A closer look', 'Code, not a divider']],
       ],
     );
-    assert.equal(author.groups[1].units[0].hidden, true);
+    assert.equal(author.groups[0].units[2].hidden, true);
     const reader = doc.outline({ reader: true });
     assert.deepEqual(
       reader.groups.map((g) => [g.opener, g.title, g.units.map((u) => u.title)]),
       [
-        [null, null, ['Cover', 'Agenda']],
-        [doc.units[2].id, null, ['Rehearsal notes']],
-        [doc.units[4].id, 'Results', ['Results', 'Revenue', 'A closer look', 'Code, not a divider']],
+        [null, null, ['Cover', 'Agenda', 'Rehearsal notes']],
+        [doc.units[4].id, 'Results', ['Results', 'Revenue']],
+        [doc.units[6].id, 'A closer look', ['A closer look', 'Code, not a divider']],
       ],
     );
   });
@@ -208,6 +212,16 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     const [unit] = openDeck(text).outline().groups[0].units;
     assert.equal(unit.title, 'Q3 at a glance');
     assert.deepEqual(unit.pieces, ['Pipeline by region', 'Bookings']);
+  });
+
+  it('cuts heading parts as the engine does when the deck opens with a byte-order mark (#4071, P3)', () => {
+    const require = createRequire(import.meta.url);
+    const { createEngine } = require('../../../lib/engine/index.js');
+    for (const pre of ['', '\uFEFF', '\uFEFF\uFEFF']) {
+      const text = `${pre}---\nsplit: rule\n---\n\n# A\n\n## B\n`;
+      const engine = (createEngine().render(text, 'lattice').html.match(/<section\b/g) || []).length;
+      assert.equal(openDeck(text).units.reduce((n, u) => n + u.parts.length, 0), engine, JSON.stringify(pre));
+    }
   });
 
   it('reads settings as the engine does: a bare <!-- hide --> hides nothing, and two records on one line apply nothing', () => {

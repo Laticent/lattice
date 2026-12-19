@@ -31,9 +31,10 @@ describe('validateRegistry', () => {
 		const d = validateRegistry(['<!-- _lens: brief -->\n# X'], r);
 		expect(d.some((x) => x.code === 'default-unavailable')).toBe(true);
 	});
-	it('flags a +x / -x contradiction on one slide', () => {
+	it('leaves a +x / -x contradiction to the linter: one rule, one home (HARD RULE #7)', () => {
+		// lib/authoring/lint-core.js reports it (`tag-contradiction`); memberOf hides the slide either way.
 		const d = validateRegistry(['<!-- _lens: brief -brief -->\n# X'], REG);
-		expect(d.find((x) => x.code === 'tag-contradiction')).toMatchObject({ slide: 0, lensId: 'brief' });
+		expect(d.some((x) => x.code === 'tag-contradiction')).toBe(false);
 	});
 	it('flags an orphan tag', () => {
 		const d = validateRegistry(['<!-- _lens: ghost -->\n# X'], REG);

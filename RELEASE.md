@@ -89,7 +89,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `design/skills/`). PDFs and `*.gallery.md` are excluded via negation —
   they're regression baselines and reviewer deliverables, kept in git but
   never shipped. So are `dist/marp-kit/` and `dist/agent-kit/`, which
-  ship on the `dist-kits` branch and in the release zip instead. The
+  ship in the Laticent/kits repository and in the release zip instead. The
   tarball is ~22 MB packed, ~71 MB unpacked (measured 2026-10-07); the
   bundled `dist/lattice.js` and `dist/lattice-runtime.js` are
   the bulk of it.

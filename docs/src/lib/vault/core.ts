@@ -655,6 +655,8 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		// Read the journal only (no blob): which bytes a read must check until the scan runs.
 		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
 		for (const sha of (await journaledSince(since)).shas) pending.add(sha);
+		// User Timing, for the iOS present-memory probe (browser.ts says why): the open's last await is done.
+		globalThis.performance?.mark?.('vault:journal');
 		if (opts.scanAfterMs !== undefined) {
 			// The startup Trash sweep rides with the later scan, so neither competes with the first slide's reads.
 			const run = () => {

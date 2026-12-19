@@ -170,7 +170,9 @@ test('card: a well-formed card passes; each shortcut through it is refused', asy
   bad({ graded_by: 'me (author)' }, /maker never grades/);
   bad({ confidence: 'very high', limited_by: undefined }, /very high card has no ceiling/);
   assert.deepEqual(problems({ ...good, graded_by: 'https://example.com/runs/me/42' }), []);
-  bad({ raised: 'none' }, /run the raise loop/);
+  bad({ raised: 'none', ceiling: { ...good.ceiling, who: 'a session' } }, /run the raise loop/);
+  // Only a human or a device can cross this ceiling, so no round is owed (proof plan first).
+  assert.deepEqual(problems({ ...good, raised: 'none' }), []);
   bad({ raised: '3 rounds: ...' }, /stops at 2/);
   bad({ limited_by: 'vibes' }, /name one axis/);
   bad({ ceiling: undefined }, /ceiling\.why/);

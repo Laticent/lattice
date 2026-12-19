@@ -390,6 +390,12 @@ describe('/checkpoint and /archive', () => {
     assert.equal(w1.batonsHeld, 1); // its living comment names it and is not released
     s.sessions.push({ id: 'session_KID', title: 'kid', tags: [], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
     assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1);
+    // A rotated worker's successor (it holds pr:N, the parent carries handed:N) does not keep the parent;
+    // any other live child still does (fleet.md Auto-archive check 6).
+    s.sessions.push({ id: 'session_NEXT', title: 'next', tags: ['pr:9001'], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 2, 'not handed: both children count');
+    by('session_W3').tags.push('handed:9001');
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1, 'handed:9001: only the other child counts');
     delete s.prs['3650'];
     assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
   });
@@ -420,6 +426,33 @@ describe('/confidence and /raise', () => {
   test('raise asks only the live holder of a PR below VERY HIGH', () => {
     const r = core.answer('raise', snap());
     assert.deepEqual(r.calls, [`CALL send_message session_W2 ${JSON.stringify(core.RAISE_MESSAGE(3700))}`]);
+  });
+  const body = (level, { first, raised = 'none', who } = {}) =>
+    ['```', '🚦 Pre-merge — #9 t', 'reply: merge | hold', '', 'BOTTOM LINE', '  confidence', `    ${level}`, '  raised', `    ${raised}`, ...(first ? ['  first grade', `    ${first}`] : []), ...(who ? ['  ceiling who', `    ${who}`] : []), '```'].join('\n');
+  test('cardHistory: first level, first grade, rounds, cards and misses', () => {
+    assert.equal(core.cardHistory([]), null);
+    assert.deepEqual(core.cardHistory([body('VERY HIGH', { first: 'VERY HIGH' })]), { first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0 });
+    // HIGH with a session-reachable gap, later raised to VERY HIGH: a miss.
+    const missed = core.cardHistory([body('HIGH', { first: 'MEDIUM', raised: '1 round: MEDIUM to HIGH' }), body('VERY HIGH', { raised: '2 rounds: to VERY HIGH' })]);
+    assert.deepEqual(missed, { first: 'HIGH', graded: 'MEDIUM', rounds: 2, cards: 2, misses: 1 });
+    // HIGH whose ceiling was the owner's iPad, lifted by the owner's run: not a miss.
+    for (const who of ['owner', 'device: iPad Pro']) {
+      assert.equal(core.cardHistory([body('HIGH', { who }), body('VERY HIGH')]).misses, 0, who);
+    }
+    // A regrade that stays or drops is not a miss.
+    assert.equal(core.cardHistory([body('HIGH'), body('HIGH'), body('MEDIUM')]).misses, 0);
+  });
+  test('/confidence prints each row\'s history and one tally over open and merged PRs', () => {
+    const s = snap();
+    const open = Object.entries(s.prs).find(([, p]) => p.state === 'open' && p.card);
+    open[1].history = { first: 'HIGH', graded: 'MEDIUM', rounds: 1, cards: 2, misses: 1 };
+    s.mergedHistory = [{ first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0 }, null];
+    const text = core.answer('confidence', s).text;
+    assert.match(text, new RegExp(`#${open[0]} .*first: HIGH \\(graded MEDIUM\\), 1 round, 2 cards, 1 miss$`, 'm'));
+    assert.match(text, /^first cards \(2 PRs, open and merged in 2 days\): 1 VERY HIGH · 1 HIGH · 0 MEDIUM · 0 LOW; raise rounds 1; misses 1/m);
+    assert.doesNotMatch(core.answer(`confidence #${open[0]}`, s).text, /^first cards/m, 'a named PR gets no tally');
+    delete s.mergedHistory;
+    assert.match(core.answer('confidence', s).text, /^first cards \(1 PR, open only\)/m, 'unread merged PRs: the tally says so');
   });
   test('a card that names an older head reads stale', () => {
     assert.match(core.answer('confidence #3701', snap()).text, /card: stale \(head cccc222\)/);

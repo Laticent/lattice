@@ -84,6 +84,8 @@ const preMerge = (over = {}) => ({
   confidence: { level: 'very high', limited_by: 'nothing', graded_by: 'checker agent' },
   raise_it: 'a second reader',
   raised: 'none',
+  first_grade: 'very high',
+  code_review: 'checker agent',
   change: { what: 'w', why: 'y', how: 'h' },
   proof: { ran: 'unit tests at a3c07a9', read_by: 'one checker', not_run: 'nothing', gaps: 'none' },
   risk: { if_wrong: 'x', revert: 'one commit', left_behind: 'none' },

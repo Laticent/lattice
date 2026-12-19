@@ -670,7 +670,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
   `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
   `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
-  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke` and `studio-smoke-phone` are "intentionally ABSENT" from
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke`, `studio-smoke-phone`, `desktop-build` and `desktop-build-native` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on
@@ -826,6 +826,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   give each action's timing and every `page.evaluate` result.
 
 ## A macOS platform-suite check is red on a dispatch (or, before 2026-11-27, a pull request), and the job has no steps
+
+*The same holds for `desktop build (macOS)` (`desktop-build-native` in `ci.yml`, since 2026-12-18), which runs on pull
+requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, but the run shows a red X.*
 
 - **Symptom:** a `Platform suites (macOS / Windows)` run on a dispatch (or, before 2026-11-27, a pull request) is red. The macOS job in it
   (`export-confine`, `os-sandbox-measure`, `wait-for-macos`) reads `cancelled` after 15–21 minutes, with 0 steps and no

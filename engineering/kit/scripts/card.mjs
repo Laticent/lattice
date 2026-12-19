@@ -30,7 +30,9 @@ export function problems(card, fenced = []) {
   else if (!RUN_ID.test(grader)) p.push('graded_by must identify the checker run (an agent id or a transcript link), not just a name');
   if (!card.raise_it) p.push('raise_it is missing: name the one step that would raise the level, or "nothing reachable"');
   const raised = String(card.raised ?? '').trim();
-  if (!top && (!raised || /^none$/i.test(raised))) p.push('raised is missing or "none" below very high: run the raise loop first');
+  // No round aims at a ceiling no session can cross: a human's or a device's ceiling may stand with "none".
+  const humanCeiling = /^(human|owner|device\b)/i.test(String(card.ceiling?.who ?? '').trim());
+  if (!top && (!raised || /^none$/i.test(raised)) && !humanCeiling) p.push('raised is missing or "none" below very high: run the raise loop first, unless only a human or a device can raise it');
   const rounds = Number(raised.match(/^(\d+)\s+rounds?/i)?.[1] ?? 0);
   if (rounds > 2) p.push(`raised says ${rounds} rounds: the raise loop stops at 2`);
   if (top && card.ceiling) p.push('a very high card has no ceiling: drop it, or lower the level');

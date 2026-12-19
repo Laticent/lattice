@@ -311,7 +311,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/agenda-autofill.js:74 / 171 / 163 | readDeck / autoAgendaPlan / sectionsOf | per slide: divider, agenda, hidden, heading; sections | deck | **MD-IT `md.parse(body)` per call** | fillAutoAgenda | lint agendaLintPlan |
 | docs/src/playground/single-slide-render.ts:818 | deckDerivedFactsFor | expander, carried records, divider count, auto agenda, auto glossary | deck | RX probes | needsDeckContext | — |
 | lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | lattice.js:7587, ltt-deck:156 | coach closing regex |
-| docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
+| docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only, before 2026-12-18; every divider since, §8 q2 correction) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
 | lib/diagnostics/slice-equivalence-core.mjs:448 / 582 | dividerDerivation / deckSectionFor | divider flags; a slide's section | deck | RX, one-entry memo | single-slide-render | progress.transform (DOM) |
 | lib/transformers/topic-track.js:320; lib/core/section-index.js:106; lib/forms/tile/progress/progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |
 
@@ -702,8 +702,9 @@ from the table above, and why:
   the agenda fill and its lint. Skipping it there alone made the agenda disagree with the numbered dividers, which
   `lib/core/section-index.js` stamps counting every divider: "Two" read as item 2 in the agenda and 03 on its slide.
   Making all of them skip it changes rendered bytes, which §8 question 8 approved this design on the premise of not
-  doing, so it waits for its own decision (`followups.d/4141-p2-divider-light-sections.md`); the facts' own fold reads
-  answer A. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
+  doing, so it waited for its own decision (the follow-up `4141-p2-divider-light-sections`). The owner decided the other
+  way on 2026-12-18 (the correction under §8 question 2): every divider opens a section, so the facts' fold, Present and
+  the outline now count a light divider as the agenda and the stamps did. The review's other fixes: the CLIs run from any install path (`lib/cli/run-as-script.mjs`); the deck's
   `class:` reaches the facts as the engine stamps it (`deckClassTokensFromFrontMatter`); `slide.component` is
   `unrecognized` only when the resolved words name no component; the lockfile check refuses a moved `since`, a
   retirement outside a new version and a `use` that names nothing; a watcher that throws stops no other watcher and no
@@ -728,6 +729,18 @@ deck's h1), a different thing from a **slide's title** (its first heading, §2.2
 | 6 | **Where do F1 to F6 go?** | A. A 7th PR on session B, one more card checker (13 agents). B. Fold them into PR 5 | **A**: PR 5 is Fuoco's renames and the outliner glue; a facts PR reviews on its own | **A** |
 | 7 | **Does `lattice css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does | **A** |
 | 8 | **Approve this design?** | A. Yes, build §7 after the slices already planned. B. Yes, after 1.0. C. Revise | **A**: none of it changes exported bytes; S1's hook is already built | **A** |
+
+**Correction to question 2, 2026-12-18: a `divider light` opens a section.** Answer A above is withdrawn. The owner held
+#4316, which built it, as a bug: authors must be able to choose a light or a dark divider (event 38b5ea5a). The owner
+then approved the rule (event 2a27495f): every divider opens a section, light or dark; `light` and `dark` only choose its
+look; anchors default to their dark look in a light deck and the author can override it. Asked "what does the color mode
+of a slide have to do anything with the presence or absence of a slide? is there a systematic architectural design
+flaw?", the owner chose one shared model, owned by Lente (event 2fdadcd2). That is the owner's 2026-11-06 call, "`divider light` still starts a section"
+(`2026-11-06-section-rail-placement.md:89`), and the 2026-11-27 anchor rules (`2026-11-23-cover-layout.md:205–214`).
+The recommendation's premise, `divider.docs.md` calling `light` "a narrower re-focus within a section", was itself the
+drift: that wording is corrected too. One rule decides a boundary for every reader, `lib/core/section-boundary.mjs`;
+Present's rail and the Lente outline (and so the `sections` fact) now count a light divider as the agenda, its lint and
+the numbered stamps always did. Recorded on #4063.
 
 ## 9. The trio's eleven items, answered
 

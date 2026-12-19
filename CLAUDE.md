@@ -28,10 +28,10 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 |---|---|
 | a branch's work is complete, verified, pushed | **open the PR** from the template: one PR per line of work, one commit per item (`workflow/branches.md` §Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase only on a real conflict (#16). A doubtful check: `engineering/gotchas/ci.md` first |
-| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
+| before the code, then green | **proof plan first** (claim, surface, ceiling; low-effort `checker` review; my steps for devices), then one `checker` reviews and grades; raise loop (≤2) only for plan misses (`workflow/pre-merge-card.md` §Proof plan first) |
 | green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
 | a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
-| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, on the PR, a chat line (`workflow/post-merge.md` §Post-merge standup) |
+| merge confirmed, `main` synced | **📋 standup + 🎯 brief** on the PR, then `npm run self-check` and archive or rotate yourself (`workflow/post-merge.md`) |
 | a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR, a chat line (`workflow/decision-card.md` §❓ Decision card) |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
 | going idle with work pending | **post the 🎯 brief** on the PR; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
@@ -142,7 +142,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
-| A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
+| A fixed element that must hold position · UI motion | `engineering/jank.md` + `npm run check:jank` · `engineering/motion.md` |
 | Typography: start here · the concepts · the contract | `design/typography.md` · `design/type-concepts.md` · `engineering/typography.md` (binding) |
 | Pipeline · Mermaid · treatments · textures | `engineering/pipeline.md` · `engineering/mermaid.md` · `engineering/treatments.md` · `engineering/textures.md` |
 | A markdown ingest (line endings, BOM) | `engineering/decisions/2026-08-04-line-endings-lf-boundaries.md` + `SANCTIONED_EOL_BOUNDARIES` |
@@ -151,7 +151,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md` (`dist/` is generated: `npm run build`), and `AGENTS.md` |
+| One component · picking one | `lib/components/<bucket>/<name>/<name>.docs.md` · `dist/docs/components.pick.md`, and `AGENTS.md` |
 | Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |

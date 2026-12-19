@@ -25,7 +25,7 @@ not say what a pass proves.
 | **Unit** | Does the logic work, with everything around it controlled? | `node --test` (`npm test`, `test:<scope>`); vitest with jsdom in `docs/` (`cd docs && npm test`) |
 | **Integration** | Do the parts work together with real, local resources? | `npm run test:integration`: the renderers, PDF page counts, marp-cli |
 | **System** | Does the assembled product behave as it will for real users? | Playwright e2e on the built site across Chromium, WebKit and Gecko; the platform suites on real macOS, Windows and iOS Simulator; the nightlies |
-| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow/pre-merge-card.md` §The raise loop) |
+| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the proof plan, written before the code, and its owner steps (`workflow/pre-merge-card.md` §Proof plan first) |
 | **Safety** | Can the product cause harm, whatever its parts each do? | the sanitizer gates (#22), the `os-sandbox-measure` suite, the OpenRouter guard (#24), CodeQL |
 
 - **Fidelity** is how close a test's conditions are to the real thing. Every tier below production
@@ -137,8 +137,9 @@ new spec of its own.
 
 **What it is.** A person looks. Screenshots of every changed page at 1440, 820 and 390 px
 (`tools/screenshot.js`); visual review of rendered slides (`engineering/visual-review.md`);
-the owner's sign-off on any change to export bytes (CLAUDE.md QUALITY BAR); the raise loop before a
-merge ask (`engineering/workflow/pre-merge-card.md` §The raise loop, with `npm run evidence` listing the surfaces
+the owner's sign-off on any change to export bytes (CLAUDE.md QUALITY BAR); the proof plan before
+the code, which names each claim's surface and puts the owner's steps for a device on the first card
+(`engineering/workflow/pre-merge-card.md` §Proof plan first, with `npm run evidence` listing the surfaces
 to drive).
 
 **What it proves.** That a reader can use the slide or page: it reads, it fits, it looks right in both

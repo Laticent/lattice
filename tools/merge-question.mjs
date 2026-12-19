@@ -33,6 +33,10 @@
  *   --ledger defaults to .scratch/merge-asked.json (the command center's own sandbox); --dry-run
  *   builds without recording.
  *   exit 0 built · 1 refused, or nothing new to ask (the reason prints) · 2 bad input · 3 GitHub could not be read.
+ * A side question that asks about merging #N never goes in the same AskUserQuestion call as #N's
+ * merge question: its non-merge answer holds #N at the same moment the pick approves it, and the pick is
+ * lost (owner, 2026-12-18). Ask it in an earlier round when its answer could change the merge;
+ * otherwise word it without "merge" (then only a hold or a deferral in its answer holds #N).
  * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';

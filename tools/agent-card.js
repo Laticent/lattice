@@ -23,6 +23,7 @@ const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 const { countErrors } = require('./count-check');
 const { plainWordsErrors } = require('./plain-words');
+const { planErrors, planExpects } = require('./lib/proof-plan');
 // The 🚦 card's one format: layout primitives and heading from the approval core, shared with every reader.
 const { CARD_REPLY, cardHeading, displayWidth, WIDTH, wrap } = require('./cabina/core/card-format.mjs');
 const MAX_FIELD_LINES = 2;
@@ -181,10 +182,42 @@ function lookErrors(card) {
   ];
 }
 
+/**
+ * The owner's earlier calls on a question's subject (owner, 2026-12-18, event 2a27495f;
+ * workflow/decision-card.md §Earlier calls): what the asker searched, and each call found with its date.
+ * `reverses` marks a call the recommendation or default would undo.
+ */
+const EARLIER_CALLS = {
+  type: 'object',
+  required: ['searched', 'calls'],
+  additionalProperties: false,
+  properties: {
+    searched: str,
+    calls: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['date', 'said', 'where'],
+        additionalProperties: false,
+        properties: { date: str, said: str, where: str, reverses: { type: 'boolean' } },
+      },
+    },
+  },
+};
+
+/** Each earlier call's date must be a real YYYY-MM-DD day. PURE: pushes into `errors`. */
+function earlierCallDateErrors(ec, where, errors) {
+  ec.calls.forEach((c, j) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || Number.isNaN(dayNumber(c.date))) {
+      errors.push(`${where}.calls[${j}].date: "${c.date}" is not a YYYY-MM-DD date`);
+    }
+  });
+}
+
 const SCHEMAS = {
   'pre-merge': {
     type: 'object',
-    required: ['card', 'pr', 'pick', 'confidence', 'raise_it', 'raised', 'change', 'proof', 'risk'],
+    required: ['card', 'pr', 'pick', 'confidence', 'first_grade', 'code_review', 'raise_it', 'raised', 'change', 'proof', 'risk'],
     additionalProperties: false,
     properties: {
       card: { const: 'pre-merge' },
@@ -204,6 +237,23 @@ const SCHEMAS = {
         additionalProperties: false,
         properties: { level: { enum: ['low', 'medium', 'high', 'very high'] }, limited_by: str, graded_by: str },
       },
+      // The checker's first grade, before any raise round, and the code review that ran before it
+      // (workflow/pre-merge-card.md §Proof plan first). /confidence reads both to show first-card levels.
+      first_grade: { enum: ['low', 'medium', 'high', 'very high'] },
+      code_review: str,
+      // One row per claim in the PR body's proof plan: its proof, or the owner's steps for a claim
+      // only a device, a person or the post-merge run can prove (tools/lib/proof-plan.js).
+      plan: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['claim'],
+          additionalProperties: false,
+          properties: { claim: { type: 'integer', minimum: 1 }, proof: str, steps: str },
+        },
+      },
+      // Filled by `npm run card` from the PR body, never typed by hand: the parsed proof plan.
+      proof_plan: { type: ['object', 'null'] },
       raise_it: str,
       raised: str,
       // Below VERY HIGH: why the card cannot go higher, what it would take, and who could do it
@@ -348,10 +398,12 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'why', 'options', 'recommend', 'because', 'default'],
+          required: ['question', 'why', 'earlier_calls', 'options', 'recommend', 'because', 'default'],
           additionalProperties: false,
           properties: {
             question: str,
+            // The owner's earlier calls on this subject (owner, 2026-12-18, event 2a27495f).
+            earlier_calls: EARLIER_CALLS,
             // The explainer (owner, 2026-12-13): what the owner needs to know first, for a complex idea or
             // a topic not discussed for 4 hours or more, and what any answer must respect.
             background: str,
@@ -380,9 +432,9 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'default'],
+          required: ['question', 'earlier_calls', 'default'],
           additionalProperties: false,
-          properties: { question: str, default: str, change: str },
+          properties: { question: str, earlier_calls: EARLIER_CALLS, default: str, change: str },
         },
       },
       vetoes: { type: 'array', items: str },
@@ -476,10 +528,12 @@ const SCHEMAS = {
   },
   plan: {
     type: 'object',
-    required: ['card', 'line', 'what', 'prior_work', 'slices', 'budget'],
+    required: ['card', 'line', 'what', 'prior_work', 'earlier_calls', 'slices', 'budget'],
     additionalProperties: false,
     properties: {
       card: { const: 'plan' },
+      // The plan gate is an ask too (workflow/decision-card.md §Earlier calls; owner, 2026-12-18).
+      earlier_calls: EARLIER_CALLS,
       line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
       ask: str,
       what: str,
@@ -628,7 +682,12 @@ class Page {
   push(lines, where, maxLines, label) {
     if (lines.length > maxLines) {
       // A field with no sibling to split into (the explainer's one background) is shortened instead.
-      const fix = label === 'background' ? `shorten it to ${maxLines} lines` : 'split it into two fields';
+      const fix =
+        label === 'background'
+          ? `shorten it to ${maxLines} lines`
+          : label === 'earlier call'
+            ? 'quote fewer of the owner\'s words, or cut the middle with "…"; never paraphrase a quote'
+            : 'split it into two fields';
       this.errors.push(`${where}: "${label}" wraps to ${lines.length} lines (max ${maxLines}); ${fix}`);
     }
     this.lines.push(...lines);
@@ -643,6 +702,65 @@ function header(page, text, reply, field) {
   }
   page.lines.push(text);
   if (reply) page.lines.push(reply);
+}
+
+/**
+ * The `raised` row and the first grade agree, and a round is spent only on a gap a session can close
+ * (workflow/pre-merge-card.md §Proof plan first): `raised` reads `none` or `N round(s)`, N at most 2;
+ * with no round the first grade is the level; and below VERY HIGH, `none` stands only when the
+ * ceiling is the owner's or a device's, a gap the plan named and no round can cross.
+ */
+function raisedErrors(d) {
+  const errors = [];
+  const m = /^\s*(?:(none)\b|(\d+)\s+rounds?\b)/i.exec(d.raised);
+  if (!m) {
+    errors.push('raised: start with "none" or "N rounds" (e.g. "1 round: HIGH to VERY HIGH (webkit-phone)"), so /confidence can count rounds');
+    return errors;
+  }
+  const rounds = m[1] ? 0 : Number(m[2]);
+  if (rounds > 2) errors.push(`raised: ${rounds} rounds; the raise loop stops at 2`);
+  if (rounds === 0 && d.first_grade !== d.confidence.level) {
+    errors.push(`first_grade: ${d.first_grade.toUpperCase()} differs from the level with no raise round; list the rounds in raised`);
+  }
+  // The same test the merge tools use (tools/merge-eligible.mjs): exactly `owner`, or a real device.
+  const who = String(d.ceiling?.who || '').trim();
+  const ownerCeiling = who === 'owner' || require('./merge-eligible.mjs').DEVICE.test(who);
+  if (rounds === 0 && d.confidence.level !== 'very high') {
+    if (!ownerCeiling) {
+      errors.push('raised: below VERY HIGH with no round, the ceiling must be the owner\'s or a device\'s (ceiling.who: "owner" or "device: iPhone 15"); otherwise a session can raise it, so run the raise loop first');
+    } else if (d.proof_plan && !planExpects(d.proof_plan, d.confidence.level)) {
+      errors.push(`raised: the proof plan names no claim that stops at ${d.confidence.level.toUpperCase()} (a device, person or post-merge surface, or a ceiling this low); a gap the plan missed is a surprise, so run the raise loop or add the claim to the plan`);
+    }
+  }
+  return errors;
+}
+
+/**
+ * The proof-first checks (workflow/pre-merge-card.md §Proof plan first): the raise rounds, one code
+ * review by a checker before the first grade, and every claim of the PR body's proof plan answered.
+ */
+function proofFirstErrors(d) {
+  const errors = raisedErrors(d);
+  if (!/^checker\b/i.test(String(d.code_review).trim())) {
+    errors.push('code_review: name the checker that reviewed the code before the first grade; the maker cannot review its own change');
+  }
+  // npm run card reads the plan from the PR body (tools/lib/proof-plan.js); a card rendered without it
+  // (a test, a preview) skips this check.
+  if (Object.hasOwn(d, 'proof_plan')) errors.push(...planErrors(d.proof_plan, d.plan));
+  return errors;
+}
+
+/** The owner's steps for the claims only they can prove, right after the bottom line. */
+function planSteps(plan, page) {
+  const steps = (plan || []).filter((r) => r.steps && !r.proof);
+  if (!steps.length) return;
+  page.section('YOUR STEPS — only you can prove these');
+  for (const r of steps) page.field(`claim ${r.claim}`, r.steps, 'plan.steps', { maxLines: 6 });
+}
+
+/** One line per claim the session proved, under PROOF. */
+function planProofs(plan, page) {
+  for (const r of (plan || []).filter((x) => x.proof)) page.field(`claim ${r.claim}`, r.proof, 'plan.proof', { maxLines: 3 });
 }
 
 function renderPreMerge(d, page) {
@@ -668,16 +786,15 @@ function renderPreMerge(d, page) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
   page.field('raised', d.raised, 'raised');
+  page.field('first grade', d.first_grade.toUpperCase(), 'first_grade');
+  page.field('code review', d.code_review, 'code_review');
   if (d.ceiling) {
     if (d.confidence.level === 'very high') page.errors.push('ceiling: a VERY HIGH card has no ceiling; remove it');
     page.field('ceiling why', d.ceiling.why, 'ceiling.why');
     page.field('ceiling takes', d.ceiling.takes, 'ceiling.takes');
     page.field('ceiling who', d.ceiling.who, 'ceiling.who');
   }
-  // Below VERY HIGH the raise loop must have run before the ask (workflow/pre-merge-card.md §The raise loop).
-  if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
-    page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');
-  }
+  page.errors.push(...proofFirstErrors(d));
   // The fence (engineering/decisions/2026-11-16-blessing-invariants-attribution.md §7): an edited record or
   // measuring tool is the owner's call, so the card refuses to ask for a merge without naming it.
   if (d.fence?.paths.length && !d.fence_ask) {
@@ -685,6 +802,7 @@ function renderPreMerge(d, page) {
   }
   if (d.fence_ask && d.fence && !d.fence.paths.length) page.errors.push('fence_ask: this branch edits nothing fenced; remove it');
 
+  planSteps(d.plan, page);
   page.section('CHANGE');
   page.field('what', d.change.what, 'change.what');
   page.field('why', d.change.why, 'change.why');
@@ -694,6 +812,7 @@ function renderPreMerge(d, page) {
   page.field('read by', d.proof.read_by, 'proof.read_by');
   page.field('not run', d.proof.not_run, 'proof.not_run');
   page.field('gaps', d.proof.gaps, 'proof.gaps');
+  planProofs(d.plan, page);
   page.section('RISK');
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
   page.field('revert', d.risk.revert, 'risk.revert');
@@ -825,12 +944,31 @@ function renderDecision(d, page) {
   const line = (text, where, label, first = '    ', rest = '      ', max = MAX_NESTED_LINES) =>
     page.push(wrap(text, first, rest), where, max, label);
 
+  // The owner's earlier calls on the subject, quoted with their dates, and a plain line for each one the
+  // recommendation would reverse (workflow/decision-card.md §Earlier calls). None found still says what
+  // was searched, so a reader can tell a search that found nothing from no search at all.
+  const earlierCalls = (ec, where) => {
+    if (!ec.calls.length) {
+      line(`your earlier calls: none found; I searched ${ec.searched}`, `${where}.searched`, 'earlier calls', '    ', '      ', MAX_NESTED_LINES + 1);
+      return;
+    }
+    earlierCallDateErrors(ec, where, page.errors);
+    ec.calls.forEach((c, j) => {
+      line(`you said, ${c.date}: "${c.said}"`, `${where}.calls[${j}].said`, 'earlier call', '    ', '      ', MAX_NESTED_LINES + 1);
+      line(`in ${c.where}`, `${where}.calls[${j}].where`, 'where', '      ', '      ', MAX_NESTED_LINES);
+    });
+    for (const c of ec.calls.filter((x) => x.reverses)) {
+      line(`this reverses your call of ${c.date}`, `${where}.reverses`, 'reverses');
+    }
+  };
+
   if (decisions.length) page.section('NEED YOU — blocked until answered');
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
     line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
     if (dec.background) line(`background: ${dec.background}`, `${where}.background`, 'background', '    ', '      ', MAX_NESTED_LINES + 1);
     line(`why: ${dec.why}`, `${where}.why`, 'why');
+    earlierCalls(dec.earlier_calls, `${where}.earlier_calls`);
     for (const [j, c] of (dec.constraints || []).entries()) line(`must: ${c}`, `${where}.constraints[${j}]`, 'constraint');
     const labels = dec.options.map((o) => o.label);
     if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
@@ -851,6 +989,7 @@ function renderDecision(d, page) {
   defaults.forEach((w, i) => {
     const where = `defaults[${i}]`;
     line(w.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    earlierCalls(w.earlier_calls, `${where}.earlier_calls`);
     line(`I did: ${w.default}${w.change ? `; say "${w.change}" to change it` : ''}`, `${where}.default`, 'default');
   });
 
@@ -1371,6 +1510,15 @@ function planWaves(slices, errors) {
   return wave;
 }
 
+/** The plan card's earlier calls (workflow/decision-card.md §Earlier calls), as BOTTOM LINE fields. */
+function planEarlierCalls(ec, page) {
+  earlierCallDateErrors(ec, 'earlier_calls', page.errors);
+  const wide = { maxLines: MAX_NESTED_LINES + 1 };
+  if (!ec.calls.length) page.field('your earlier calls', `none found; I searched ${ec.searched}`, 'earlier_calls.searched', wide);
+  for (const [j, c] of ec.calls.entries()) page.field(`you said, ${c.date}`, `"${c.said}" in ${c.where}`, `earlier_calls.calls[${j}]`, wide);
+  for (const c of ec.calls.filter((x) => x.reverses)) page.field('reverses', `your call of ${c.date}`, 'earlier_calls.reverses');
+}
+
 function renderPlan(d, page, opts = {}) {
   const errors = page.errors;
   const wave = planWaves(d.slices, errors);
@@ -1417,6 +1565,7 @@ function renderPlan(d, page, opts = {}) {
     errors.push('prior_work: name the earlier work this line builds on or replaces; run npm run oracle -- prior "<words>" to find it');
   }
   page.field('prior work', d.prior_work, 'prior_work');
+  planEarlierCalls(d.earlier_calls, page);
   for (const [key, label] of [['goal', 'goal'], ['waits_on', 'waits on'], ['unblocks', 'unblocks']]) {
     if (d[key]) page.field(label, d[key], key);
   }
@@ -1480,11 +1629,14 @@ function renderCard(card, opts = {}) {
     return { ok: false, errors: ['the card must be a YAML mapping'], lines: [], text: '' };
   }
   const errors = schemaErrors(card);
-  for (const s of collectStrings(card)) {
+  // The proof plan is the PR body's, read by npm run card and never printed: the text checks below are
+  // for what the card says (tools/lib/proof-plan.js checks the plan itself).
+  const { proof_plan: _plan, ...printed } = card;
+  for (const s of collectStrings(printed)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
   // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
-  errors.push(...countErrors(collectStrings(card)));
+  errors.push(...countErrors(collectStrings(printed)));
   errors.push(...lookErrors(card));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);

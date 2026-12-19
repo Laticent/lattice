@@ -136,6 +136,15 @@ and verified on the real built Studio (HARD RULE #23):
   held focus was parked and flushed on blur — but if the user kept typing after the park, the
   stale snapshot replayed over their edits on blur. Fixed: a local edit clears the pending
   park (favor the actively-typing author); the dead lossy-serializer dedupe guard was removed.
+  **Superseded 2026-12-18 (#4264):** an outside change no longer parks while Compose has focus.
+  It lands at once, in place: only the slides it changed are replaced, in one transaction, and
+  the author's caret and selection map through it (`applyInPlace`, the path a Filo undo already
+  took). A hidden tab keeps its focus, so the park waited for a blur that never came, and
+  Compose went stale while every other view showed the edit (#4257). Two holds remain, each
+  until it ends: an IME composition and a note field being written
+  (2026-10-21-compose-point-and-click.md). The author's edits during either merge onto the
+  held change (`applyOnto`) rather than superseding it. Folds follow their slides by text, and a
+  caret in a moved slide follows that slide (same text, else the hub's slide).
 - **Selection-bar throw could swallow a keystroke's emit (was LOW).** `computeSelBar`'s
   `coordsAtPos` now runs LAST and guarded, so it can never abort the transaction before the
   edit is emitted.

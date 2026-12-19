@@ -30,7 +30,7 @@ const PACKAGES = {
 	battuta: ['.'],
 	cadenza: ['.'],
 	suono: ['.'],
-	lente: ['.'],
+	lente: ['.', './apply'],
 	vetrina: ['.', './react'],
 	fuoco: ['.', './react'],
 	mosaico: ['.'],

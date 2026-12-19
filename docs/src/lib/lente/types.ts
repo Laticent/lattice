@@ -105,8 +105,7 @@ export interface Suggestion {
 export type DiagnosticLevel = 'error' | 'warning';
 export interface Diagnostic {
 	level: DiagnosticLevel;
-	/** Stable machine code (e.g. 'orphan-tag', 'default-empty', 'tag-contradiction',
-	 *  'ladder-containment'). */
+	/** Stable machine code (e.g. 'orphan-tag', 'default-empty', 'ladder-containment'). */
 	code: string;
 	message: string;
 	/** Author slide index, when the finding is slide-scoped. */

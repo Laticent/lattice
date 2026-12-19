@@ -31,7 +31,13 @@ export const FILO_SUM_PREFIX = 'lattice-studio-filo-sum-';
 /** `{ [deckId]: [storedLength, listTitle | null] }`: `saveSource`'s mirror of each stored deck's list
  *  title, so the deck list need not parse every deck to name it (see `loadDeckList`). */
 export const LIST_TITLES_LS = 'lattice-studio-list-titles';
-const ACTIVE_LS = 'lattice-studio-active'; // { deckId, slideIndex } — the deck+slide last viewed, so a reload boots where you left off
+// THE DECK LAST USED, IN ANY TAB: { deckId, slideIndex, line?, col? }. Every tab shares it and the last tab to move writes
+// it, so it answers only "which deck does a NEW tab open". A tab's own open deck is `TAB_SS` (below): reading this key as
+// "my deck" let a switch in one tab stop the others from taking each other's edits live, and the next save from a stale
+// editor erased the other tab's save (followups.d/4323-p2, PR "each tab has its own open deck").
+const ACTIVE_LS = 'lattice-studio-active';
+// THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
+const TAB_SS = 'lattice-studio-tab-deck';
 const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
 const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
 const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
@@ -459,7 +465,8 @@ function dropSource(id: string, files = true): void {
 // `saveSource` REFUSES it, before anything is queued. A save that fires before hydration therefore never reaches
 // the vault and can never write a short or canonical text over the real deck.
 
-/** The boot deck's text, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide. A cache. */
+/** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
+ *  A cache, one slot per origin: a tab that reloads onto its own, other deck finds no text here and waits for the vault. */
 export const BOOT_SRC_LS = 'lattice-studio-boot-src';
 /** Past this the boot deck is not cached, and its text waits for the vault (storage desk D3). */
 export const BOOT_CACHE_MAX = 512 * 1024;
@@ -651,7 +658,13 @@ export const shelfInternals = {
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
-	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(),
+	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
+	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
+	resetTabDeck: () => {
+		tabDeckInMemory = null;
+		tabDeckMemoryOnly = false;
+		bootDeckId = undefined;
+	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
@@ -881,18 +894,62 @@ export function deckLabels(): { id: string; label: string }[] {
 /** `line`: the caret line's text when it was saved, so a reload lands the caret on it (compose-first decision note). */
 export type ActiveDeck = { deckId: string; slideIndex: number; line?: string; col?: number; colRaw?: boolean };
 
-/** The deck + slide last viewed, or null if never recorded. */
-export function loadActiveDeck(): ActiveDeck | null {
-	const v = read<Partial<ActiveDeck>>(ACTIVE_LS);
+function asActive(v: Partial<ActiveDeck> | null): ActiveDeck | null {
 	if (!v || typeof v.deckId !== 'string' || !v.deckId) return null;
 	return { deckId: v.deckId, slideIndex: typeof v.slideIndex === 'number' && v.slideIndex >= 0 ? v.slideIndex : 0, ...(typeof v.line === 'string' && v.line ? { line: v.line.slice(0, 500) } : {}), ...(typeof v.col === 'number' && v.col > 0 ? { col: Math.floor(v.col), ...(v.colRaw === true ? { colRaw: true } : {}) } : {}) };
+}
+/** The deck + slide last viewed in ANY tab, or null if never recorded: the deck a new tab opens. */
+export function loadActiveDeck(): ActiveDeck | null {
+	return asActive(read<Partial<ActiveDeck>>(ACTIVE_LS));
+}
+// This tab's deck in memory too. Once sessionStorage refuses a write (full, or a locked-down browser), memory is the
+// truth for the rest of the page's life: a stored record left behind would be stale.
+let tabDeckInMemory: ActiveDeck | null = null;
+let tabDeckMemoryOnly = false;
+// Unit tests render the Studio many times in one module, each test a fresh tab: vitest.setup.ts resets this per-page state
+// after every test. `MODE` is a build-time constant, so the site's build drops this line.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck = () => shelfInternals.resetTabDeck();
+/** This tab's own deck + slide, or null before this tab has recorded one. */
+export function loadTabDeck(): ActiveDeck | null {
+	if (tabDeckMemoryOnly) return tabDeckInMemory;
+	try {
+		return asActive(JSON.parse(sessionStorage.getItem(TAB_SS) ?? 'null'));
+	} catch {
+		return tabDeckInMemory;
+	}
+}
+function setTabDeck(v: ActiveDeck | null): void {
+	tabDeckInMemory = v;
+	try {
+		if (v) sessionStorage.setItem(TAB_SS, JSON.stringify(v));
+		else sessionStorage.removeItem(TAB_SS);
+	} catch {
+		tabDeckMemoryOnly = true;
+		try {
+			sessionStorage.removeItem(TAB_SS);
+		} catch {
+			/* no sessionStorage at all */
+		}
+	}
+}
+// The deck this page booted on, held from the first boot read: until the tab records its own deck, it is the one open
+// here. Never the live shared key, which another tab can move in that window.
+// '' once this tab's open deck was deleted: no deck is open here until the tab records the next one.
+let bootDeckId: string | undefined;
+/** The deck THIS tab has open: its own record, else the deck this page booted on. */
+export function openDeckId(): string | undefined {
+	const own = loadTabDeck()?.deckId;
+	if (own) return own;
+	return bootDeckId === undefined ? loadActiveDeck()?.deckId : bootDeckId || undefined;
 }
 /** Record the deck + slide currently in view (called on every deck/slide change). */
 /** `col`: the caret's column on `line`, raw (a Source caret, `line` is its Markdown) or plain (a Compose caret). */
 export function saveActiveDeck(deckId: string, slideIndex: number, line?: string, col?: { col: number; raw?: string } | null): void {
 	const c = line && col && col.col > 0 ? { col: Math.floor(col.col), ...(col.raw !== undefined ? { colRaw: true } : {}) } : {};
 	const was = read<Partial<ActiveDeck>>(ACTIVE_LS)?.deckId;
-	write(ACTIVE_LS, { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c });
+	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
+	write(ACTIVE_LS, at);
+	setTabDeck(asActive(at));
 	if (was !== deckId) writeBootCache(deckId);
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it
@@ -900,6 +957,12 @@ export function saveActiveDeck(deckId: string, slideIndex: number, line?: string
  *  fallback while the instant-shell still trusts the stale id (a wrong-deck flash). */
 function clearActiveDeckIf(deckId: string): void {
 	if (loadActiveDeck()?.deckId === deckId) remove(ACTIVE_LS);
+	// This tab's open deck went: forget it, and the boot deck behind it, so the tab answers "no deck open" until it records
+	// the next one, as the shared key did before (never a deleted deck, or the deck the page booted on long ago).
+	if ((loadTabDeck()?.deckId ?? bootDeckId) === deckId) {
+		setTabDeck(null);
+		bootDeckId = '';
+	}
 }
 
 /**
@@ -928,28 +991,37 @@ export function newDeckFromQuery(): StudioDeck | null {
 }
 
 export function loadBootDeck(): StudioDeck {
+	const deck = bootDeckOf();
+	bootDeckId ??= deck.id;
+	return deck;
+}
+function bootDeckOf(): StudioDeck {
 	const fresh = newDeckFromQuery();
 	if (fresh) return fresh;
 	const list = loadDeckList();
-	const active = loadActiveDeck();
-	if (active) {
-		const hit = list.find((d) => d.id === active.deckId);
+	// This tab's own deck first (a reload stays on it), then the deck last used in any tab (a new tab).
+	for (const at of [loadTabDeck(), loadActiveDeck()]) {
+		const hit = at && list.find((d) => d.id === at.deckId);
 		if (hit) return hit;
 	}
 	return list[0] ?? DECKS[0];
+}
+/** The record the boot deck came from, for its slide and caret. */
+function bootRecord(): ActiveDeck | null {
+	const id = loadBootDeck().id;
+	return [loadTabDeck(), loadActiveDeck()].find((at) => at?.deckId === id) ?? null;
 }
 /** The slide index to boot at — the last-active slide when it belongs to the boot deck
  *  (else 0). Clamping to the deck's real slide count is left to the shell (it already
  *  clamps activeSlide against the viewed set, which can be lens-reshaped). */
 export function loadBootSlide(): number {
-	const active = loadActiveDeck();
-	return active && active.deckId === loadBootDeck().id ? active.slideIndex : 0;
+	return bootRecord()?.slideIndex ?? 0;
 }
 /** The caret saved with the boot slide: its line's text ('' for another deck, or none saved) and its column, in the
  *  shape the editors carry (`raw` is the Markdown line when the column was a Source caret's). */
 export function loadBootCaret(): { line: string; col: { col: number; raw?: string } | null } {
-	const a = loadActiveDeck();
-	if (!a?.line || a.deckId !== loadBootDeck().id) return { line: '', col: null };
+	const a = bootRecord();
+	if (!a?.line) return { line: '', col: null };
 	return { line: a.line, col: a.col ? (a.colRaw ? { col: a.col, raw: a.line } : { col: a.col }) : null };
 }
 
@@ -1071,6 +1143,9 @@ export function restoreDeckDelete(id: string): boolean {
 	index.splice(Math.min(s.at, index.length), 0, s.entry);
 	saveIndex(index);
 	saveStaged(staged.filter((x) => x !== s));
+	// A vault deck's files may have gone while it was staged (another device deleted it too): they come back from the
+	// vault's Trash before any later save is queued, so its history survives (deck-shelf-io `bringBackDeck`).
+	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
 	return true;
 }
 /** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
@@ -1179,6 +1254,8 @@ export function clearAllDecks(): void {
 	remove(INDEX_LS);
 	remove(LIST_TITLES_LS); // deck titles: deck content, cleared with it
 	remove(ACTIVE_LS); // the boot pointer is deck CONTENT state — clear it with the rest
+	setTabDeck(null);
+	bootDeckId = ''; // no deck open here until the tab records one, as after a delete
 	forgetSavedSlide(); // the copy of the last slide shown is deck content too (saved-slide.ts)
 	// The live editor has no other way to learn its in-memory deck/source state
 	// just went stale — without this, the user could keep typing in the still-

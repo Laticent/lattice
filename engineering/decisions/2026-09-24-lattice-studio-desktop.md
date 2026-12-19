@@ -21,6 +21,8 @@ summary: The desktop app is the Studio in a Tauri window, not a second app. The 
 >    Windows, the `webview2-com` and `windows` crates) that S2 leaves out.
 > 4. **S5, `desktop.yml`**: a CI job, only on the owner's own word.
 >
+> *2026-12-18:* S5 shipped in a smaller form, as the advisory `desktop-build` job in `ci.yml` (§CI below).
+>
 > **Dropped, not ported:** find and replace (`find-panel.tsx`, `find-matches.ts`,
 > `compose-find.ts`, the `find` command). It shipped another way in #3224. The sections below
 > that describe it are history.
@@ -266,6 +268,7 @@ and needs the owner's export sign-off.
   `http(s)://tauri.localhost`, `about:`, `blob:`, `data:` and, in a debug build, the dev
   server load in the main window. Anything else on http(s) or `mailto:` goes to the default
   browser through `tauri-plugin-opener`, pinned to `~2.5` because 2.6 needs Tauri 2.12.
+  *(2026-12-18: the app moved to Tauri 2.12, and the opener to 2.7.)*
   The plugin is built with `open_js_links_on_click(false)`: its default build injects a page
   script that cancels `target=_blank` clicks and calls the plugin over IPC, which the page is
   not allowed to do, so links went nowhere (found on the Ubuntu run below).
@@ -387,6 +390,13 @@ in an iframe, so this is Chromium printing to a system printer, on the web too. 
 
 ## CI: a .deb build, only when the desktop app changes
 
+> *2026-12-18: what shipped.* No `desktop.yml` is on `main`. On the owner's word (command center event
+> 09efe408) CI gained the advisory `desktop-build` job in `ci.yml`: on a pull request that touches
+> `desktop/`, a Linux debug `cargo test --locked` of `desktop/src-tauri`. It builds no `.deb`, no
+> Windows installer and no docs site, does not run on `main`, and blocks no merge. The plan below is
+> the 2026-09-24 design, kept for its reasoning. *Later the same day* (event 38b5ea5a), the advisory
+> `desktop-build-native` job added the same check on macOS and Windows, on `desktop/` changes only.
+
 The owner picked this on 2026-09-24 from three options (Rust tests only · full .deb · no CI
 yet). `.github/workflows/desktop.yml` runs on a pull request or a push to `main` that
 touches `desktop/**` or the workflow itself. It installs the WebKitGTK dev packages and
@@ -449,7 +459,8 @@ app buildable for all of them. The CI that builds them is D3; the release workfl
   (`npm run build:mac`), so one `.dmg` serves Apple silicon and Intel.
 - **Windows (the old S4).** The WebView2 code parked on #2354 is in: browser shortcuts off
   (`AreBrowserAcceleratorKeysEnabled`), and the right-click menu trimmed to editing actions.
-  `webview2-com` 0.38 and `windows` 0.61 are the versions wry already links. The NSIS
+  `webview2-com` 0.38 and `windows` 0.61 are the versions wry already links
+  (0.39 and 0.62 since the move to Tauri 2.12 on 2026-12-18). The NSIS
   installer installs for the current user (no admin prompt); the MSI installs per machine,
   for IT departments. It compiles; it has never run. The menu keep-list uses WebView2's item
   names as #2354 found them, and a spelling suggestion may carry another name: the first

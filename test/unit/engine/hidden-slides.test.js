@@ -118,6 +118,17 @@ describe('the checker\'s findings, pinned', () => {
     assert.equal(core.slideSourceHidden('## B with inline <!-- @meta{hide} --> comment'), false);
   });
 
+  // Present, Share and Print skip what `slideSourceHidden` hides, and the export refusal asks `everySlideHidden`: an old
+  // comment, which the door blanks, must hide nothing there, or those surfaces skip a slide the PDF shows (#4071, P3).
+  test('an old `<!-- hide -->` or `<!-- _hide: true -->` comment hides nothing, in the engine or the source readers', () => {
+    for (const old of ['<!-- hide -->', '<!-- _hide -->', '<!-- _hide: true -->']) {
+      const slide = `${old}\n\n## B`;
+      assert.deepEqual(marks(deckOf([BODY(1), slide, BODY(3)])), ['1', '2', '3'], old);
+      assert.equal(core.slideSourceHidden(slide), false, old);
+      assert.equal(core.everySlideHidden(`${old}\n\n# A\n\n---\n\n${slide}\n`), false, old);
+    }
+  });
+
   test('front-matter `hide:` hides nothing: hide is a slide key', () => {
     const md = '---\ntheme: indaco\npagination: true\nhide: true\n---\n\n## A\n\n---\n\n## B\n';
     assert.deepEqual(marks(md), ['1', '2']);

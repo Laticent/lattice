@@ -12,8 +12,8 @@
  * adopting it make the same items and the text appears once (§6.4, Outside edits).
  *
  * WHEN IT RUNS (§6.3, "Required in slice 6", as S6c amended it): a cycle on start, on focus, a second after a local
- * write that can go up, at once when the tab is hidden (`flush`), on a storage action the person takes (`syncNow`), and
- * on a poll: every 10 s while the tab is visible and used in the last 5 minutes, every 5 minutes after that, never while
+ * write that can go up while a tab is visible, at once when the tab is shown again (`onVisibility`, since #4314; never as
+ * it hides), on a storage action the person takes (`syncNow`), and on a poll: every 10 s while the tab is visible and used in the last 5 minutes, every 5 minutes after that, never while
  * hidden. A poll is due that long after the last one, whatever cycles ran between, so writes never starve it. All on
  * the injected clock, so tests control time.
  *
@@ -40,7 +40,7 @@ export interface DeckHooks {
 	head(id: string): Promise<string | null>;
 	/** Turn each open deck's pending edits into an update file once the oldest has waited `PROMOTE_MS` (§6.4, S6c). */
 	promoteDue(): Promise<void>;
-	/** Turn every open deck's pending edits into an update file now: the tab is hidden or closing (S6c). */
+	/** Turn every open deck's pending edits into an update file now: the tab is shown again (since #4314; a hidden page promotes nothing). */
 	promoteAll?(): Promise<void>;
 	/** This tab's edits not in an update file yet: the oldest one's save time and this tab's pending files (S6c). */
 	unsaved?(): { since: number | null; paths: readonly string[] };
@@ -246,15 +246,27 @@ export class SyncEngine {
 		void this.kick();
 	}
 
-	/** Visibility changed: a hidden tab sends what it holds at once and stops polling; a shown one polls now. */
-	onVisibility(): Promise<void> {
-		return this.visible() ? this.kick() : this.flush();
+	/** Visibility changed: a hidden tab stops polling and starts nothing; a shown one sends what it held and polls now
+	 *  (#4314: a hidden page starts no promotion and no push, since iOS freezes or tears it down mid-write). */
+	async onVisibility(): Promise<void> {
+		if (!this.visible()) {
+			// Stop polling (the armed poll is cleared) and start nothing else: no promotion, and no push, so a push armed
+			// by a promotion just before the tab hid is dropped too. Shown again, the poll sends it.
+			if (this.debounce !== null) this.clock.clearTimeout(this.debounce);
+			this.debounce = null;
+			this.schedule();
+			return;
+		}
+		// Every edit the hidden page held becomes an update file now; this poll sends it.
+		await this.decks?.promoteAll?.().catch(() => {});
+		await this.kick();
 	}
 
 	/**
-	 * The tab is hidden or closing (S6c, send on leave): every pending edit becomes an update file and goes up now, with
-	 * no debounce and no poll unless one is due. A closing tab may be cut off before Drive answers; what it cannot send
-	 * stays in its pending and update files and goes up on the next start (lib/drive-sync/README.md, Leaving a tab).
+	 * The tab is shown again (S6c; since #4314 on return, not on leave): every pending edit becomes an update file and
+	 * goes up now, with no debounce and no poll unless one is due. A hidden or closing tab starts nothing: what it holds
+	 * stays in its pending and update files, and goes up when it is shown again or on the next start (lib/drive-sync/
+	 * README.md, Leaving a tab).
 	 */
 	async flush(): Promise<void> {
 		if (!this.started) return;
@@ -293,6 +305,9 @@ export class SyncEngine {
 		if (this.debounce !== null) this.clock.clearTimeout(this.debounce);
 		this.debounce = this.clock.setTimeout(() => {
 			this.debounce = null;
+			// No tab of this browser is visible now (the last one hid within the second): the write goes up when one is
+			// shown, since every cycle pushes the whole journal (#4314).
+			if (!this.visible()) return;
 			void this.kick('write');
 		}, WRITE_DEBOUNCE_MS);
 	}
@@ -336,7 +351,7 @@ export class SyncEngine {
 		const wait = Math.min(every, Math.max(0, this.lastPollAt + every - this.clock.now()));
 		this.timer = this.clock.setTimeout(() => {
 			this.timer = null;
-			void this.kick();
+			if (this.visible()) void this.kick(); // else the last visible tab hid meanwhile: its return polls (#4314)
 		}, wait);
 	}
 
