@@ -5,7 +5,9 @@
  * tools/arm-batch.mjs) read a pick
  * as the owner's `merge #N`. Before it builds, it runs the gate's own parser (`namedPrs`) on every
  * option, every single choice and the all-chosen multi-select join, and refuses to build if any
- * would approve anything other than exactly its PRs.
+ * would approve anything other than exactly its PRs. A label borrows a title word only if that check
+ * still passes with it (labelWords), so a word the gate reads as a hold or a condition ("before", "wait")
+ * is left out rather than refusing the question; the gate's parser decides, and is never restated here.
  *
  * Every question ends with the neutral option "None yet" (MERGE_NONE), which approves nothing:
  * AskUserQuestion needs at least two options (#3657's P2 follow-up).
@@ -58,24 +60,26 @@ const MAX_WORD = 20;
 /** Words that say nothing in a label, or that would change how the gate reads it ("not", "no"). */
 const FILLER = /^(?:merge|merger|do|does|did|to|the|a|an|and|or|of|is|be|not|no|never|don't|dont)$/i;
 
-/** A few words from a PR title, with filler, bare numbers and stray marks taken out. */
-export function summary(title) {
+/** The words of a PR title a label may use, in order: filler, bare numbers and stray marks taken out. */
+function titleWords(title) {
   return String(title || '')
     .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
     .split(/\s+/)
     .filter((w) => w && !FILLER.test(w) && !/^\d+$/.test(w))
-    .slice(0, MAX_WORDS)
-    .map((w) => w.slice(0, MAX_WORD))
-    .join(' ');
+    .map((w) => w.slice(0, MAX_WORD));
+}
+
+/** A few words from a PR title, with filler, bare numbers and stray marks taken out. */
+export function summary(title) {
+  return titleWords(title).slice(0, MAX_WORDS).join(' ');
 }
 
 const LEVELS = /^(VERY HIGH|HIGH|MEDIUM|LOW)$/i;
 const levelOf = (l) => (LEVELS.test(String(l || '').trim()) ? String(l).trim().toUpperCase() : '');
 
-function labelFor(pr) {
-  const words = summary(pr.title);
+function labelFor(pr, words) {
   const level = levelOf(pr.level);
-  return `merge #${pr.number}${words ? ` ${words}` : ''}${level ? `, ${level}` : ''}`;
+  return `merge #${pr.number}${words.length ? ` ${words.join(' ')}` : ''}${level ? `, ${level}` : ''}`;
 }
 
 /**
@@ -100,6 +104,51 @@ export function verify(q, prsByLabel) {
   return '';
 }
 
+/** One question for up to two PRs: an option each, "merge #A and #B" for both, then "None yet". */
+function buildQuestion(chunk, question, words) {
+  const prsByLabel = new Map();
+  const options = chunk.map((pr) => {
+    const label = labelFor(pr, words.get(pr.number) || []);
+    prsByLabel.set(label, [pr.number]);
+    // The head the owner is shown: the merge gate refuses a merge if the PR is pushed after the pick.
+    const head = /^[0-9a-f]{7,40}$/i.test(String(pr.head || '')) ? ` · head ${String(pr.head).slice(0, 7).toLowerCase()}` : '';
+    return { label, description: `#${pr.number}${head}${levelOf(pr.level) ? ` · card ${levelOf(pr.level)}` : ''}` };
+  });
+  if (chunk.length > 1 && chunk.length < MAX_OPTIONS - 1) {
+    const label = `merge ${chunk.map((p) => `#${p.number}`).join(' and ')}`;
+    prsByLabel.set(label, chunk.map((p) => p.number));
+    options.push({ label, description: chunk.map((p) => `#${p.number}`).join(' ') });
+  }
+  // Neutral, and free of every holding word in its label, so no label carries one by accident.
+  options.push({ label: MERGE_NONE, description: chunk.length > 1 ? 'Leave them open for now.' : `Leave #${chunk[0].number} open for now.` });
+  prsByLabel.set(MERGE_NONE, []);
+  return { q: { question, header: 'Merge', multiSelect: true, options }, prsByLabel };
+}
+
+/**
+ * The title words each label keeps. A word is added only if the gate still reads every answer the
+ * question allows as exactly its PRs (verify), so a title word the gate would read as a hold or a
+ * condition ("before", "once", "maybe") is left out rather than refusing the question; the gate's own
+ * parser decides, so it is never restated or loosened here. Words are tried in title order, taking turns
+ * between the PRs, at most MAX_WORDS each.
+ */
+function labelWords(chunk, question) {
+  const words = new Map(chunk.map((pr) => [pr.number, []]));
+  const candidates = new Map(chunk.map((pr) => [pr.number, titleWords(pr.title)]));
+  const longest = Math.max(...[...candidates.values()].map((c) => c.length));
+  for (let k = 0; k < longest; k++) {
+    for (const pr of chunk) {
+      const kept = words.get(pr.number);
+      const word = candidates.get(pr.number)[k];
+      if (!word || kept.length >= MAX_WORDS) continue;
+      kept.push(word);
+      const { q, prsByLabel } = buildQuestion(chunk, question, words);
+      if (verify(q, prsByLabel)) kept.pop();
+    }
+  }
+  return words;
+}
+
 /**
  * Build the questions for one AskUserQuestion call. Returns { questions } or { error }.
  * Each question holds at most two PRs and ends with "None yet"; one with two PRs also has
@@ -119,31 +168,11 @@ export function mergeQuestion(prs) {
   const chunks = Array.from({ length: n }, (_, i) => prs.slice(Math.round((i * prs.length) / n), Math.round(((i + 1) * prs.length) / n)));
   const questions = [];
   for (const [i, chunk] of chunks.entries()) {
-    const prsByLabel = new Map();
-    const options = chunk.map((pr) => {
-      const label = labelFor(pr);
-      prsByLabel.set(label, [pr.number]);
-      // The head the owner is shown: the merge gate refuses a merge if the PR is pushed after the pick.
-      const head = /^[0-9a-f]{7,40}$/i.test(String(pr.head || '')) ? ` · head ${String(pr.head).slice(0, 7).toLowerCase()}` : '';
-      return { label, description: `#${pr.number}${head}${levelOf(pr.level) ? ` · card ${levelOf(pr.level)}` : ''}` };
-    });
-    if (chunk.length > 1 && chunk.length < MAX_OPTIONS - 1) {
-      const label = `merge ${chunk.map((p) => `#${p.number}`).join(' and ')}`;
-      prsByLabel.set(label, chunk.map((p) => p.number));
-      options.push({ label, description: chunk.map((p) => `#${p.number}`).join(' ') });
-    }
-    // Neutral, and free of every holding word in its label, so no label carries one by accident.
-    options.push({ label: MERGE_NONE, description: chunk.length > 1 ? 'Leave them open for now.' : `Leave #${chunk[0].number} open for now.` });
-    prsByLabel.set(MERGE_NONE, []);
-    const q = {
-      question: chunks.length > 1 ? `${MERGE_QUESTION} (${i + 1} of ${chunks.length})` : MERGE_QUESTION,
-      header: 'Merge',
-      multiSelect: true,
-      options,
-    };
-    const problem = verify(q, prsByLabel);
+    const title = chunks.length > 1 ? `${MERGE_QUESTION} (${i + 1} of ${chunks.length})` : MERGE_QUESTION;
+    const built = buildQuestion(chunk, title, labelWords(chunk, title));
+    const problem = verify(built.q, built.prsByLabel);
     if (problem) return { error: `refused to build: ${problem}` };
-    questions.push(q);
+    questions.push(built.q);
   }
   return { questions };
 }
