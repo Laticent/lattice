@@ -19,11 +19,10 @@ export const TOAST_LIFT_VAR = '--studio-toast-lift';
 /**
  * The toaster offsets that read the lift, for every toaster with something at the bottom to clear (the Studio, the
  * Playground's walk bar). Desktop and tablet stand 24 px above it; a phone 16 px above the tallest of it, the home
- * indicator and the software keyboard (`--toast-kb`, which the phone's toaster keeps measured while a field has
- * focus: ui/keyboard-inset.ts `useToastKeyboardInset`).
+ * indicator (with the keyboard up, a phone's toast stands at the top instead: ui/sonner.tsx (5)).
  */
 export const LIFTED_OFFSET = { bottom: `calc(24px + var(${TOAST_LIFT_VAR}, 0px))` };
-export const LIFTED_MOBILE_OFFSET = { bottom: `calc(16px + max(env(safe-area-inset-bottom, 0px), var(${TOAST_LIFT_VAR}, 0px), var(--toast-kb, 0px)))` };
+export const LIFTED_MOBILE_OFFSET = { bottom: `calc(16px + max(env(safe-area-inset-bottom, 0px), var(${TOAST_LIFT_VAR}, 0px)))` };
 
 /** How far a box reaching `top` px down a `viewportHeight` px window covers the window's bottom; null for a box with no size. */
 export function toastLift(rect: { top: number; height: number; width: number }, viewportHeight: number): number | null {

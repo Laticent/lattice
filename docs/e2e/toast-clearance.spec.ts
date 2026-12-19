@@ -154,35 +154,40 @@ test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll st
 	await page.context().close();
 });
 
-// A toast raised while you type in Compose stands above the keyboard (the owner's iPhone check, 2026-12-19, event
-// 54526bef: pasting in Compose put the toast behind the keyboard). Chromium has no software keyboard, so the visual
-// viewport is set by hand to what a 336 px keyboard leaves (844 - 336 = 508 px tall). This pins the in-browser half: the
-// toaster reads the keyboard while a contenteditable has focus and stands on it. Whether a real iPhone's fixed layer
-// agrees is the device check (ui/keyboard-inset.ts `hiddenFloor`).
+// With the keyboard up, a phone's toast stands top-center (owner, 2026-12-19, event bf13810e: "in situations where the
+// keyboard has been raised toast should be shown top center on mobile phones"), under the top of the VISIBLE area: iOS
+// scrolls it down under the keyboard while a fixed element stays on the layout viewport, so the top offset adds
+// `visualViewport.offsetTop` (ui/keyboard-inset.ts `useToastViewportTop`). Chromium has no software keyboard and never
+// scrolls the visual viewport, so both are set by hand: a 336 px keyboard (508 px left) scrolled 200 px down. Focus
+// leaving the field puts the toaster back at the bottom.
 //
-// Failing arm (2026-12-19): with `--toast-kb` held at 0 (`:root{--toast-kb:0px!important}`), the toast's bottom sits
-// at 828, under the keyboard.
-test('@crosswidth @webkit-phone @gecko phone (390px): a toast raised while typing in Compose stands above the keyboard', async ({ browser }, testInfo) => {
+// Failing arms (2026-12-19): the previous head (a lift over the keyboard, no top place) never publishes the visible
+// area's top, and the wait for it fails; with `--toast-vv-top` held at 0 the toast's top sits at 16, above the visible
+// area.
+test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the toast stands top-center in the visible area', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
 	await page.getByRole('button', { name: /^Compose/ }).first().click();
 	const editor = page.locator('.cs-host .ProseMirror');
 	await expect(editor).toBeVisible();
 	await editor.click();
 	await expect(editor).toBeFocused();
-	const visible = 508;
-	await page.evaluate((h) => {
+	const scrolled = 200;
+	await page.evaluate((top) => {
 		const vv = window.visualViewport as VisualViewport;
-		Object.defineProperty(vv, 'height', { configurable: true, get: () => h });
-		Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+		Object.defineProperty(vv, 'height', { configurable: true, get: () => 508 });
+		Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => top });
 		vv.dispatchEvent(new Event('resize'));
-	}, visible);
-	// The toaster reads the keyboard once focus has settled (a task after `focusin`): wait for its reading, not a time.
-	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--toast-kb').trim()), { message: 'the toaster has read the keyboard' }).toBe('336px');
+	}, scrolled);
+	// The toaster reads focus a task after `focusin`, then the visible area: wait for its reading, not a time.
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--toast-vv-top').trim()), { message: 'the toaster has read the visible area' }).toBe(`${scrolled}px`);
 	const frames = await film(page, 'Pasted as formatting');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-compose-keyboard.png') });
 	const t = frames.at(-1)?.toasts[0] as Box;
-	expect(t.bottom, 'the toast stands one gap (16 px) above the keyboard').toBeLessThanOrEqual(visible - 16 + 1);
-	expect(t.bottom, 'and no higher than that').toBeGreaterThan(visible - 16 - 2);
+	expect(Math.abs(t.top - (scrolled + 16)), 'the toast stands 16 px under the top of the visible area').toBeLessThanOrEqual(1);
+	expect(Math.abs((t.left + t.right) / 2 - 195), 'centered').toBeLessThan(2);
+	// Typing ends: the toaster goes back to the bottom.
+	await editor.evaluate((el) => (el as HTMLElement).blur());
+	await expect.poll(() => page.evaluate(() => document.querySelector('section[aria-label^="Notifications"] [data-sonner-toaster]')?.getAttribute('data-y-position')), { message: 'the toaster is back at the bottom' }).toBe('bottom');
 	await page.context().close();
 });
 

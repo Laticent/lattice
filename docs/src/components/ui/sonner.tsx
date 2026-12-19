@@ -7,7 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { useToastKeyboardInset } from "@/components/ui/keyboard-inset"
+import { useToastViewportTop } from "@/components/ui/keyboard-inset"
 import { useToastReach } from "@/components/ui/toast-reach"
 import { PHONE_QUERY } from "@/lib/notify"
 
@@ -48,14 +48,20 @@ import { PHONE_QUERY } from "@/lib/notify"
 //     bottom-center on a phone, where the toast spans the width (Sonner's phone layout) and sits under the thumb
 //     (owner, 2026-12-18: "bottom right like vscode on desktop and tablet. on phone/mobile … bottom center or bottom
 //     left"; at full width the two are the same box, so center). Sonner takes one `position`, so the width picks it
-//     (`PHONE_QUERY`, Sonner's own phone breakpoint). No other place: an open sheet does not move the toast, it makes room
-//     under it. A phone's sheet fills the screen below the app header, so no toast fits above it; instead the toaster
-//     publishes how far its toasts reach up (`--toast-reach`, ui/toast-reach.ts) and the sheet pads its bottom by
-//     that much (ui/panel.tsx `TOAST_ROOM`), so its rows and dock end above the toast (the checker's repro, 2026-12-18:
-//     Undo dropped onto Share's "Webpage" row). The toast once moved to the top instead; the owner rejected that
-//     (2026-12-18, event 3da5ccef: "bottom center on mobile bottom right on tablet and desktop"). A phone's toasts
-//     rise over the software keyboard (`--toast-kb`, ui/keyboard-inset.ts `useToastKeyboardInset`: the keyboard
-//     measured on the toaster's own fixed layer, not against `innerHeight`), and the Studio's and Playground's over what sits at the bottom (studio/toast-lift.ts).
+//     (`PHONE_QUERY`, Sonner's own phone breakpoint).
+//
+//     One exception: with the keyboard up, a phone's toast stands top-center (owner, 2026-12-19, event bf13810e: "in
+//     situations where the keyboard has been raised toast should be shown top center on mobile phones"). The keyboard
+//     fills the bottom, and a lift over it measured from the layout viewport left the toast behind the keys on a real
+//     iPhone. Focus is the keyboard's signal (a phone shows it only while a field has focus), and the top offset
+//     follows the visible area down as iOS scrolls it (`--toast-vv-top`, ui/keyboard-inset.ts `useToastViewportTop`).
+//
+//     An open sheet never moves the toast: it makes room under it. A phone's sheet fills the screen below the app
+//     header, so no toast fits above it; the toaster publishes how far its toasts reach up (`--toast-reach`,
+//     ui/toast-reach.ts) and the sheet pads its bottom by that much (ui/panel.tsx `TOAST_ROOM`), so its rows and dock
+//     end above the toast (the checker's repro, 2026-12-18: Undo dropped onto Share's "Webpage" row). Moving the toast to
+//     the top while a sheet was open was rejected (owner, 2026-12-18, event 3da5ccef). The Studio's and Playground's
+//     toasts rise over what sits at the bottom (studio/toast-lift.ts).
 function usePhone(): boolean {
   // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts bottom-center, not bottom-right.
   const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE_QUERY).matches)
@@ -116,22 +122,23 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
   const mode = useMode() // (1) data-mode, not next-themes
   const phone = usePhone()
   useToastReach()
-  // Measured only while a field has focus: a software keyboard is up only then.
-  useToastKeyboardInset(useTyping(phone))
+  // A phone shows its keyboard only while a field has focus, so focus is the keyboard.
+  const keyboard = useTyping(phone)
+  useToastViewportTop(keyboard)
 
   return (
     <Sonner
       theme={mode}
       className="toaster group lx-ui"
-      position={phone ? "bottom-center" : "bottom-right"} // (5)
+      position={phone ? (keyboard ? "top-center" : "bottom-center") : "bottom-right"} // (5)
       // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
       // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.
       mobileOffset={
         typeof mobileOffset === "string" || typeof mobileOffset === "number"
           ? mobileOffset
           : {
-              top: "calc(16px + env(safe-area-inset-top, 0px))",
-              bottom: "calc(16px + max(env(safe-area-inset-bottom, 0px), var(--toast-kb, 0px)))",
+              top: "calc(16px + env(safe-area-inset-top, 0px) + var(--toast-vv-top, 0px))",
+              bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
               ...mobileOffset,
             }
       }

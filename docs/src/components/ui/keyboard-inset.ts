@@ -57,45 +57,27 @@ export function useKeyboardInset(active: boolean): void {
 }
 
 /**
- * How much of a `position: fixed` layer's bottom the visual viewport does not show: the keyboard, measured on the
- * layer itself. `--kb` subtracts the visual viewport from `innerHeight`, which assumes the fixed layer is exactly
- * `innerHeight` tall. A real iPhone showed the toast behind the keyboard in Compose with `--kb` in its offset
- * (owner, 2026-12-19, event 54526bef, on #4328 at 612fe13), so that assumption is not safe for the toaster. This takes
- * the layer's height from a probe on the layer (`top: 0; bottom: 0`), so it holds whichever coordinates the browser
- * gives rects, and wherever its fixed layer ends. Where the layer IS `innerHeight` tall it equals `--kb`.
+ * Where the visible area starts, in the layout viewport's coordinates: `visualViewport.offsetTop`, published as
+ * `--toast-vv-top` while `active` (a phone with a field focused, so its keyboard up), and removed on stop. With the
+ * keyboard up a phone's toast stands at the top (owner, 2026-12-19, event bf13810e; ui/sonner.tsx (5)), and iOS may
+ * scroll the visible area down under the keyboard: a fixed element stands on the layout viewport (the owner's iPhone
+ * showed a bottom toast behind the keys, 612fe13), so the toast's top offset adds this or it would sit above the screen.
  */
-export function hiddenFloor(layerHeight: number, offsetTop: number, visibleHeight: number): number {
-	return Math.max(0, Math.round(layerHeight - offsetTop - visibleHeight));
-}
+export const TOAST_VV_TOP_VAR = '--toast-vv-top';
 
-export const TOAST_KB_VAR = '--toast-kb';
-
-/**
- * Publish `--toast-kb` (`hiddenFloor` of the toaster's own fixed layer) while `active`, re-read on every visual viewport
- * resize or scroll and window resize; removed on stop. The toaster's phone offset stands on it (ui/sonner.tsx (5),
- * studio/toast-lift.ts `LIFTED_MOBILE_OFFSET`).
- */
-export function useToastKeyboardInset(active: boolean): void {
+export function useToastViewportTop(active: boolean): void {
 	React.useEffect(() => {
 		const vv = typeof window === 'undefined' ? null : window.visualViewport;
 		if (!active || !vv) return;
 		const root = document.documentElement;
-		const probe = document.createElement('div');
-		probe.setAttribute('aria-hidden', 'true');
-		probe.dataset.toastFloorProbe = '';
-		probe.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none';
-		document.body.appendChild(probe);
-		const read = () => root.style.setProperty(TOAST_KB_VAR, `${hiddenFloor(probe.getBoundingClientRect().height, vv.offsetTop, vv.height)}px`);
+		const read = () => root.style.setProperty(TOAST_VV_TOP_VAR, `${Math.max(0, Math.round(vv.offsetTop))}px`);
 		read();
 		vv.addEventListener('resize', read);
 		vv.addEventListener('scroll', read);
-		window.addEventListener('resize', read);
 		return () => {
 			vv.removeEventListener('resize', read);
 			vv.removeEventListener('scroll', read);
-			window.removeEventListener('resize', read);
-			probe.remove();
-			root.style.removeProperty(TOAST_KB_VAR);
+			root.style.removeProperty(TOAST_VV_TOP_VAR);
 		};
 	}, [active]);
 }

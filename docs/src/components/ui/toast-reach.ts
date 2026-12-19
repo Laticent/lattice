@@ -73,7 +73,7 @@ export function useToastReach(): void {
 		if (!region) return;
 		let last = -1;
 		// The reach is measured against the fixed layer the toasts and sheets stand in, not `innerHeight`: the two can
-		// differ on a real iPhone (ui/keyboard-inset.ts `hiddenFloor`), and the pad would then come up short by the gap.
+		// differ on a real iPhone, and the pad would then come up short by the gap.
 		const layer = document.createElement('div');
 		layer.setAttribute('aria-hidden', 'true');
 		layer.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none';
@@ -112,7 +112,7 @@ export function useToastReach(): void {
 		});
 		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed'] });
 		// The toaster's own offsets move the toasts with no toast changing: the lift (studio/toast-lift.ts) and the
-		// keyboard (`--toast-kb`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
+		// keyboard's top (`--toast-vv-top`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
 		// strip and dropped the toast 150 px, and a reach read before it left that much dead band in the sheet. This
 		// read's own write lands here too, and the `last` guard stops it there.
 		const own = new MutationObserver(read);
