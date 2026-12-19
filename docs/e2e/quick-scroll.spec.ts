@@ -397,6 +397,8 @@ test('@webkit-phone @crosswidth a late first ResizeObserver callback does not dr
 // release came later, nothing re-revealed it, and it was gone (3 to 8 in 20 under 4 workers on desktop). Here only the
 // observers that watch the pane alone (the control's own) are held while the pane narrows and the reader reveals the
 // control; Compose's observers run as usual, so nothing can scroll the control back.
+// Every Compose observer of `.cs-host` also watches a second element (the editor, or the last slide once one exists,
+// which the scrollHeight wait below guarantees), so the one watching `.cs-host` alone is the control's.
 test('@webkit-phone @crosswidth a late callback for a box that changed before the reveal does not drop the control', async ({ page }) => {
 	await page.addInitScript(() => {
 		const Native = window.ResizeObserver;
