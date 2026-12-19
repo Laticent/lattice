@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 50% (kirk)
-updated: 2026-12-19T00:10:29Z
+updated: 2026-12-19T02:22:45Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -52,6 +52,7 @@ Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench se
 - 2026-12-18, command-center event 751e7056-7e8f-49bd-a82a-00c45db57f6c: A, one more present-memory job on #4314 at c63a73f (vault-open await marks). The command center relayed it to the iOS session.
 - 2026-12-18, event 260d038e-c9df-4e9d-9609-81b2288d53e9 (replaces a1e178b4, which predated the changed options): #4314 arm 1 takes A′+4. metaOnce reads first, the device setup warms at boot, nothing promotes while hidden, and Drive's flush on hide waits until return. This weakens #4203's "sent on leave". One proving device job.
 - 2026-12-18, event 3cb8e04a-8ab0-42a7-8ce0-58d4692b93a4: "Start the fix now" for the perf bench past 45 min. Read as authorizing a 6th session today (6/5); started session_015KSkL7nSNqs8UE2KSVQ95A.
+- 2026-12-19 ~02:19Z, relayed by the guide session (event id not given): #4368, the Guide declared-handle export change, "Not yet" on the export sign-off, no reason given. Held: no merge ask. present-guide-handles stays red on main until it's signed off.
 
 ## Open questions
 None of the desk's own.
