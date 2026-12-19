@@ -10,43 +10,26 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-19T05:23:59Z
+updated: 2026-12-19T13:30:23Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
-waits_on: "the proof-plan.test.js fix (🧱 sent; #4366 owns it)"
+waits_on: none
 unblocks: "S3: the kit build and its Pages site"
 ---
 
 ## Where it stands
-- **Plan:** approved, Apache-2.0. The plan card and the plan change (no showcase; kits repo gets a Pages
-  site in S3) are the first and a later comment on #4365.
-- **S1 (#4365) merged** as 0984756.
-- **S2 is on `feat/ui-kit-manifests`.** One commit, 689a414aa: ResizableSplitPanel moves to
-  `ui/resizable-split-panel.tsx`. Not pushed.
-- **Uncommitted and passing:**
-  - 34 `ui/*.manifest.json`, generated from `/tmp/…/scratchpad/prose.mjs` by `gen-manifests.mjs`. The
-    scratchpad copies may be gone: the manifests in the tree are the source now, so edit those.
-  - `ui/ui.manifest.schema.json`.
-  - `tools/ui-kit-facts.mjs` and `test/unit/ui-kit/manifests.test.js` (37/37; failing arms shown: a planted
-    var, an app-only manifest, an app import, an unclassified file).
-  - The `ui kit` family in `tools/manifest-schemas.js` (`flat: true`), plus its stub in
-    `test/unit/tools/manifest-schemas.test.js` (31/31).
-  - `test:ui-kit` in package.json and `tools/script-docs/test+ui-kit.md`.
-  - `ui/SKILL.md`, revised after the fresh-agent test.
-- **The PR body draft** with the reviewed proof plan (8 claims) is in the scratchpad as `pr2-body.md`. If it
-  is gone, rebuild it from the plan in this file's Next steps.
+- Plan approved (Apache-2.0); S1 (#4365) merged as 0984756.
+- S2 is committed on `feat/ui-kit-manifests`: the split-panel move (689a414aa), the merge of main for
+  4126c5c41 (#4377, which unblocked commits), the manifests with their test and registry (e1b6b3ee8),
+  and SKILL.md (500d7589d).
+- Evidence for all 8 plan claims is in the PR body draft (`scratchpad/pr2-body.md`): test:ui-kit 37/37
+  with 4 failing arms, split.spec 7/7, the checker's 34-manifest read (fixed), two fresh-agent rounds.
 
 ## Claims
-- **Red test, not ours (#33):** `test/unit/tools/proof-plan.test.js` "card CLI: --body holds the card to the
-  plan…" spawns `tools/card.js --check --base HEAD`, whose `evidence-plan.changedFiles` adds uncommitted and
-  untracked files. A tree spanning studio ui + workflow tooling makes it demand an Interaction claim, so the
-  pre-commit affected-tests hook fails. It passes 16/16 with S2 stashed and fails with it present. Tried: no
-  split of S2 avoids both kinds, because the manifests need the registry change in `tools/`. 🧱 sent to the
-  command center with a suggested fix (an env flag so the test reads committed changes only).
+- None open. The proof-plan.test.js red test was fixed at its root by #4377 (its owner).
 
 ## Open questions
-- Whether the #4366 session, the flake desk or this session fixes the test. The command center decides
-  ("ui-kit: fix it" means this session does, on its own branch from main).
+None.
 
 ## Next steps, in order
 1. **P1 · Commit S2 once the test is fixed**
