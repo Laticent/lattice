@@ -659,6 +659,12 @@ export const shelfInternals = {
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
+	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
+	resetTabDeck: () => {
+		tabDeckInMemory = null;
+		tabDeckMemoryOnly = false;
+		bootDeckId = undefined;
+	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
@@ -925,10 +931,13 @@ function setTabDeck(v: ActiveDeck | null): void {
 }
 // The deck this page booted on, held from the first boot read: until the tab records its own deck, it is the one open
 // here. Never the live shared key, which another tab can move in that window.
+// '' once this tab's open deck was deleted: no deck is open here until the tab records the next one.
 let bootDeckId: string | undefined;
 /** The deck THIS tab has open: its own record, else the deck this page booted on. */
 export function openDeckId(): string | undefined {
-	return loadTabDeck()?.deckId ?? bootDeckId ?? loadActiveDeck()?.deckId;
+	const own = loadTabDeck()?.deckId;
+	if (own) return own;
+	return bootDeckId === undefined ? loadActiveDeck()?.deckId : bootDeckId || undefined;
 }
 /** Record the deck + slide currently in view (called on every deck/slide change). */
 /** `col`: the caret's column on `line`, raw (a Source caret, `line` is its Markdown) or plain (a Compose caret). */
@@ -945,7 +954,12 @@ export function saveActiveDeck(deckId: string, slideIndex: number, line?: string
  *  fallback while the instant-shell still trusts the stale id (a wrong-deck flash). */
 function clearActiveDeckIf(deckId: string): void {
 	if (loadActiveDeck()?.deckId === deckId) remove(ACTIVE_LS);
-	if (loadTabDeck()?.deckId === deckId) setTabDeck(null);
+	// This tab's open deck went: forget it, and the boot deck behind it, so the tab answers "no deck open" until it records
+	// the next one, as the shared key did before (never a deleted deck, or the deck the page booted on long ago).
+	if ((loadTabDeck()?.deckId ?? bootDeckId) === deckId) {
+		setTabDeck(null);
+		bootDeckId = '';
+	}
 }
 
 /**

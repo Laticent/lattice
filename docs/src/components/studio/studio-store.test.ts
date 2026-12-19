@@ -1057,6 +1057,27 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		expect(st.loadActiveDeck()).toBeNull();
 	});
 
+	it("this tab's open deck, deleted, leaves no deck open here: never the deck the page booted on", async () => {
+		const st = await freshStore();
+		const booted = st.createDeck('Booted');
+		const opened = st.createDeck('Opened');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: booted.id, slideIndex: 0 }));
+		expect(st.loadBootDeck().id).toBe(booted.id);
+		st.saveActiveDeck(opened.id, 0);
+		st.deleteDeck(opened.id);
+		expect(st.openDeckId(), 'not the boot deck, which this tab left').toBeUndefined();
+		st.saveActiveDeck(booted.id, 0);
+		expect(st.openDeckId()).toBe(booted.id);
+		// The deck the page booted on, deleted before the tab recorded any: no deck open either, not the deleted one.
+		const again = await freshStore();
+		const only = again.createDeck('Only');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: only.id, slideIndex: 0 }));
+		sessionStorage.clear();
+		expect(again.loadBootDeck().id).toBe(only.id);
+		again.stageDeckDelete(only.id);
+		expect(again.openDeckId()).toBeUndefined();
+	});
+
 	it('once sessionStorage refuses a write, this tab reads its deck from memory, never a stale stored one', async () => {
 		const st = await freshStore();
 		const old = st.createDeck('Old');

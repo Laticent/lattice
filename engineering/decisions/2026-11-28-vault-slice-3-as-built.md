@@ -68,7 +68,8 @@ O, tab C switches to deck S, B saves a line, A never shows it, A types, and deck
 The key now carries one meaning, "the deck last used in any tab", which only decides what a NEW tab opens and which
 deck the boot cache holds. Each tab keeps its own deck in sessionStorage (`lattice-studio-tab-deck`, written by
 `saveActiveDeck` with the shared key), which survives a reload of that tab and never reaches another; `openDeckId()`
-reads it, falling back to the deck last used only before the tab has recorded its own. Every reader, by meaning:
+reads it. Before the tab records its own, it answers the deck this page booted on, never the live shared key. Once the
+tab's open deck is deleted, it answers "no deck open" until the tab records the next one. Every reader, by meaning:
 
 | Meaning | Readers |
 |---|---|

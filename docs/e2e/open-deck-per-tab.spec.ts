@@ -151,5 +151,7 @@ test(`reloading a tab keeps its own deck after another tab switched ${TAGS}`, as
 	} = await tabsOnO(profile, 1);
 	await switchTo(b, 'Deck S');
 	await a.reload();
+	// The pre-paint shell agrees with the app: studio.astro's title seed, written before any script loads, names A's deck.
+	expect(await a.evaluate(() => document.documentElement.getAttribute('data-ssr-title')), 'the shell titles A’s own deck').toBe('Deck O');
 	await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toContain('# Deck O');
 });
