@@ -221,8 +221,8 @@ wrapped the whole card and crossed the monogram. `docs/e2e/present-guide-handles
 on `main` (no stroke on a name; each pill was 295x105 around an 89x25 name).
 
 A declared handle is the component's own word for which token stands for the part, so its mark
-stays on that token: `guideCueIn` passes no growth scope for a `part`, as §5a already does for a
-marker. The room still clamps the pill, so it stops short of the role under the name. No kpi or
+stays on that token: `guideCueIn` passes no growth scope for a `part`, like §5a's
+marker rule (a marker skips growth by its own argument). The room still clamps the pill, so it stops short of the role under the name. No kpi or
 eyebrow is a declared handle, so the stat block and "Part 01" keep their growth. Neither §6
 follow-up is this defect: one is the hand's footprint, the other the clamp's edges.
 
