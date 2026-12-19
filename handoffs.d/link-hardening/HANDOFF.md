@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-18T23:17:37Z
+updated: 2026-12-19T00:37:01Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
@@ -28,6 +28,8 @@ Four commits, one per item (items 1 and 3 share a kernel):
 - 3ae472af: PowerPoint keeps its links.
 
 Every hook is green on each commit. 5244a1d5 answers the first CI run (quality gate, docs-test, CodeQL); the e2e spec reran 16/16 on it. The adversarial trio (red-team, inversion, checker) ran; every blocker and should-fix is fixed and regraded by the same checker. e2e `docs/e2e/link-safety.spec.ts` is 16/16 in Chromium and WebKit, each test run twice. Sign-off page: https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt.
+
+87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Merging main in waits on a two-line fix to test/unit/tools/proof-plan.test.js (from #4341; 🧱 sent): its card CLI runs read the fence from this branch. When main has it, merge again: take main's test/quality/baseline.json, bless (lower only), and let link-safety.spec.ts use `enterPresent` plus a one-step Stage open, which removes its two counted clones.
 
 ## Open questions
 ### Route-budget ceilings
