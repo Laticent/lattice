@@ -114,9 +114,11 @@ const ALWAYS = [
 	{ surface: 'unit tests for the changed files', kind: 'local', command: 'node tools/affected-tests.js <files>   # or npm test', why: 'the inner loop' },
 ];
 
-function changedFiles(base) {
+function changedFiles(base, { committedOnly = false } = {}) {
 	const r = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: ROOT, encoding: 'utf8' });
 	if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
+	// committedOnly: the branch's commits alone, so a caller that must not see a hook's staged tree can ask for that.
+	if (committedOnly) return [...new Set(r.stdout.split('\n').filter(Boolean))].sort();
 	// Plus what is not committed yet: changed tracked files, and new files git does not track.
 	const dirty = spawnSync('git', ['diff', '--name-only', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
 	const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });

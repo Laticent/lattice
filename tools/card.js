@@ -12,6 +12,7 @@
  *   npm run card -- --base main card.yml   # pre-merge: diff the GROWTH section against another ref
  *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out (never the FENCE)
  *   npm run card -- --check card.yml  # validate only
+ *   npm run card -- --committed-only card.yml  # pre-merge: kinds from the branch's commits only, not the uncommitted tree
  *   npm run card -- --body pr.md card.yml  # pre-merge: read the PR body (its proof plan) from a file, not GitHub
  *   npm run card -- --table fleet.yml # fleet board as one markdown table
  *   cat card.yml | npm run card -- -  # read YAML from stdin
@@ -50,6 +51,8 @@ function usage(message) {
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const noGrowth = args.includes('--no-growth');
+// --committed-only: read the kinds of work from the branch's commits, not the uncommitted tree too.
+const committedOnly = args.includes('--committed-only');
 let bodyFile = null;
 const table = args.includes('--table');
 let growthBase = 'origin/main';
@@ -57,7 +60,7 @@ let livingPr = null;
 const files = [];
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
-  if (a === '--check' || a === '--no-growth' || a === '--table') continue;
+  if (a === '--check' || a === '--no-growth' || a === '--table' || a === '--committed-only') continue;
   if (a === '--living') {
     livingPr = Number(args[++i]);
     if (!Number.isInteger(livingPr) || livingPr <= 0) usage('--living needs a pull request number, e.g. --living 3427');
@@ -176,7 +179,7 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
 // --check reads them too, so it refuses what the real run would; there, a git failure is a warning.
 if (card && card.card === 'pre-merge') {
   try {
-    card.kinds = require('./work-kinds').kindsOf(require('./evidence-plan').changedFiles(growthBase));
+    card.kinds = require('./work-kinds').kindsOf(require('./evidence-plan').changedFiles(growthBase, { committedOnly }));
   } catch (err) {
     console.error(`card: could not read the changed files from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref>`);
     if (!check) process.exit(1);

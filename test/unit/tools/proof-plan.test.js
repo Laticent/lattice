@@ -3,10 +3,10 @@
 const { interactionErrors, interactionRequired, INTERACTION_REQUIRED_FROM, parsePlan, planErrors, planExpects, planRequired, readPrBody, PLAN_REQUIRED_FROM } = require('../../../tools/lib/proof-plan');
 const { renderCard } = require('../../../tools/agent-card');
 const { loadPlainWords } = require('../../../tools/fleet-meta');
-const { after, before, test } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const YAML = require('yaml');
@@ -16,24 +16,9 @@ const CARD = path.join(ROOT, 'tools', 'card.js');
 const EXAMPLE = path.join(ROOT, 'engineering', 'card-examples', 'pre-merge.yml');
 
 // `npm run card` reads the diff's kinds of work from the branch AND the uncommitted tree
-// (tools/evidence-plan.js changedFiles), so run from this checkout it answers for whatever a pre-commit
-// hook has staged: a merge of main spans several kinds and owes interaction claims this fixture lacks.
-// The CLI runs from a clean worktree at HEAD instead, so the test passes or fails on the code alone (#32).
-const clean = {};
-before(() => {
-  clean.dir = mkdtempSync(path.join(tmpdir(), 'proof-plan-wt-'));
-  clean.root = path.join(clean.dir, 'wt');
-  const r = spawnSync('git', ['-C', ROOT, 'worktree', 'add', '--quiet', '--detach', clean.root, 'HEAD'], { encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`git worktree add failed: ${r.stderr}`);
-  // The worktree has no install of its own: it borrows this checkout's (ESM ignores NODE_PATH).
-  symlinkSync(path.join(ROOT, 'node_modules'), path.join(clean.root, 'node_modules'), 'dir');
-  clean.card = path.join(clean.root, 'tools', 'card.js');
-  clean.env = process.env;
-});
-after(() => {
-  spawnSync('git', ['-C', ROOT, 'worktree', 'remove', '--force', clean.root]);
-  rmSync(clean.dir, { recursive: true, force: true });
-});
+// (tools/evidence-plan.js changedFiles), so in a pre-commit hook it would answer for whatever is staged:
+// a merge of main spans several kinds and owes interaction claims this fixture lacks. `--committed-only`
+// reads the branch's commits alone, so the test runs this tree's code and passes or fails on it (#32).
 
 const BODY = `Lead sentence.
 
@@ -122,7 +107,7 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    return spawnSync(process.execPath, [clean.card, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: clean.root, env: clean.env, encoding: 'utf8' });
+    return spawnSync(process.execPath, [CARD, '--check', '--committed-only', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);
