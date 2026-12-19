@@ -390,6 +390,12 @@ describe('/checkpoint and /archive', () => {
     assert.equal(w1.batonsHeld, 1); // its living comment names it and is not released
     s.sessions.push({ id: 'session_KID', title: 'kid', tags: [], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
     assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1);
+    // A rotated worker's successor (it holds pr:N, the parent carries handed:N) does not keep the parent;
+    // any other live child still does (fleet.md Auto-archive check 6).
+    s.sessions.push({ id: 'session_NEXT', title: 'next', tags: ['pr:9001'], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 2, 'not handed: both children count');
+    by('session_W3').tags.push('handed:9001');
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1, 'handed:9001: only the other child counts');
     delete s.prs['3650'];
     assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
   });

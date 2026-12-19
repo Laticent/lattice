@@ -555,6 +555,7 @@ describe('the boot cache after a cut-off save', () => {
 			return realWrite(p, d as never, m);
 		}) as never;
 		saveSource('deck-a', s0, { fromShell: true }); // a debounced save already out
+		await handOff(); // out: started, so the next save queues behind it rather than taking its place
 		saveSource('deck-a', s1, { fromShell: true }); // the switch's flush
 		saveActiveDeck('deck-b', 0);
 		await expect.poll(() => cut).toBe(true);
@@ -594,6 +595,7 @@ describe('the boot cache after a cut-off save', () => {
 			return realSave(id, b, n);
 		}) as never;
 		saveSource('deck-a', `${deckA}- first\n`, { fromShell: true });
+		await handOff(); // the first save is out, so the second queues behind it rather than taking its place
 		saveSource('deck-a', `${deckA}- first\n- second\n`, { fromShell: true });
 		saveActiveDeck('deck-b', 0);
 		await expect.poll(() => mem.get(UNSAVED_LS)).toBeTruthy();
@@ -872,6 +874,7 @@ describe('the boot cache after a cut-off save', () => {
 		// The second save's writes hang (the reload cuts it off); the first one's go through.
 		const hung = hangWrites((d) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('second save'));
 		saveSource('deck-a', s1, { fromShell: true });
+		await handOff(); // the first save is out: a save queued before it starts would take its place
 		saveSource('deck-a', s2, { fromShell: true }); // queued behind the first, before it lands
 		await hung.reached;
 		const cached = mem.get(BOOT_SRC_LS) as string;
@@ -1285,6 +1288,178 @@ describe('saving', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- lost?\n- and more\n`);
 		stop();
+	});
+});
+
+describe('the save queue: one waiting save per deck (#3581, the index-hash diagnostic)', () => {
+	/** Deck A in the vault; every vault save of it counted, and the first one held until `release`. */
+	async function heldFirstSave(): Promise<{ saves: string[]; release: () => void }> {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await deckVaultSettled();
+		const saves: string[] = [];
+		let release!: () => void;
+		const gate = new Promise<void>((r) => {
+			release = r;
+		});
+		const real = DeckVault.prototype.save;
+		vi.spyOn(DeckVault.prototype, 'save').mockImplementation(async function (this: DeckVault, id, base, next) {
+			saves.push(next);
+			if (saves.length === 1) await gate;
+			return real.call(this, id, base, next);
+		});
+		return { saves, release };
+	}
+	afterEach(() => vi.restoreAllMocks());
+
+	it('saves queued behind a slow one land as ONE save of the newest text', async () => {
+		const { saves, release } = await heldFirstSave();
+		const texts = ['- t\n', '- typ\n', '- typed\n', '- typed in\n', '- typed in tab A\n'].map((l) => `${deckA}${l}`);
+		saveSource('deck-a', texts[0], { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1); // the first save is running, held
+		for (const t of texts.slice(1)) saveSource('deck-a', t, { fromShell: true }); // these four wait behind it
+		release();
+		await deckVaultSettled();
+		expect(saves).toEqual([texts[0], texts[4]]);
+		expect(await text(deckPath('deck-a'))).toBe(texts[4]);
+		reload();
+		await decksReady();
+		expect(loadSource('deck-a')).toBe(texts[4]);
+	});
+
+	it('a leave flush behind a waiting save: the boot cache holds its text at once, and the very next save carries it', async () => {
+		const { saves, release } = await heldFirstSave();
+		saveActiveDeck('deck-a', 0);
+		const s0 = `${deckA}- typed\n`;
+		const s1 = `${s0}- typed more\n`;
+		const s2 = `${s1}- the last keys, flushed on pagehide\n`;
+		saveSource('deck-a', s0, { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1); // running, held
+		saveSource('deck-a', s1, { fromShell: true }); // the autosave: waits
+		saveSource('deck-a', s2, { fromShell: true }); // the leave flush (flushActiveDeck)
+		expect(JSON.parse(mem.get(BOOT_SRC_LS) as string).text).toBe(s2); // synchronous, before any vault write
+		release();
+		await deckVaultSettled();
+		expect(saves).toEqual([s0, s2]);
+		expect(await text(deckPath('deck-a'))).toBe(s2);
+	});
+
+	it('a save after another tab’s save keeps both edits', async () => {
+		const { saves, release } = await heldFirstSave();
+		saveSource('deck-a', `${deckA}- mine 1\n`, { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1);
+		// Another tab saves a line while this tab's two later saves wait.
+		await new DeckVault({ vault, slot: 9 }).save('deck-a', deckA, `from B\n${deckA}`);
+		saveSource('deck-a', `${deckA}- mine 1\n- mine 2\n`, { fromShell: true });
+		saveSource('deck-a', `${deckA}- mine 1\n- mine 2\n- mine 3\n`, { fromShell: true });
+		release();
+		await deckVaultSettled();
+		expect(saves).toEqual([`${deckA}- mine 1\n`, `from B\n${deckA}`, `${deckA}- mine 1\n- mine 2\n- mine 3\n`]);
+		expect(await text(deckPath('deck-a'))).toBe(`from B\n${deckA}- mine 1\n- mine 2\n- mine 3\n`);
+	});
+
+	it('a save of the text the vault already holds writes nothing (another tab’s text, echoed by the editor)', async () => {
+		const { saves, release } = await heldFirstSave();
+		release();
+		const next = `${deckA}- three\n`;
+		saveSource('deck-a', next, { fromShell: true });
+		await deckVaultSettled();
+		expect(saves).toEqual([next]);
+		saveSource('deck-a', next, { fromShell: true });
+		await deckVaultSettled();
+		expect(saves).toEqual([next]);
+		expect(await text(deckPath('deck-a'))).toBe(next);
+	});
+
+	it('a save from outside the editor is not folded into, so its edit is kept (checker, finding 2)', async () => {
+		const { saves, release } = await heldFirstSave();
+		const s0 = `${deckA}- s0\n`;
+		saveSource('deck-a', s0, { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1);
+		saveSource('deck-a', s0.replace('# Alpha', '# Alpha renamed')); // a rewrite from outside the editor (a backup's rename)
+		saveSource('deck-a', `${s0}- typed\n`, { fromShell: true }); // the editor, which never took the rename
+		release();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${s0.replace('# Alpha', '# Alpha renamed')}- typed\n`);
+	});
+
+	it('after a save fails with its edit in the doc, undoing that edit is still saved (checker, finding 1)', async () => {
+		const { release } = await heldFirstSave();
+		release();
+		const realWrite = vault.write.bind(vault);
+		let fail = true;
+		vault.write = (async (p: string, d: never, m: never) => {
+			if (fail && p === deckPath('deck-a')) {
+				fail = false;
+				throw new DOMException('the disk is full', 'QuotaExceededError');
+			}
+			return realWrite(p, d, m);
+		}) as never;
+		saveSource('deck-a', `${deckA}- B line\n`, { fromShell: true });
+		await deckVaultSettled();
+		expect(fail).toBe(false);
+		vault.write = realWrite;
+		saveSource('deck-a', deckA, { fromShell: true }); // the person undoes the line: the vault's own text again
+		await deckVaultSettled();
+		saveSource('deck-a', `${deckA}- C\n`, { fromShell: true });
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- C\n`);
+	});
+
+	it('a save the vault could not open for does not hold the next one (checker, finding 3)', async () => {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await decksReady();
+		await deckVaultSettled();
+		const io = await import('./deck-shelf-io');
+		const errors: unknown[] = [];
+		const stop = onSourceWriteError((e) => errors.push(e));
+		io.reset(); // the engine opens again on the next save…
+		pinStudioVault(null as never); // …and this time it cannot
+		const first = io.queueSave('deck-a', deckA, `${deckA}- 1\n`);
+		expect(await first).toBe(false);
+		const second = io.queueSave('deck-a', `${deckA}- 1\n`, `${deckA}- 2\n`);
+		expect(second).not.toBe(first);
+		expect(await second).toBe(false);
+		expect(errors.length).toBe(2); // each save tried, and each failure was told
+		stop();
+	});
+
+	it('a merged save cut off by a reload is saved again from the boot cache', async () => {
+		const { saves, release } = await heldFirstSave();
+		saveActiveDeck('deck-a', 0);
+		const s0 = `${deckA}- landed\n`;
+		const s2 = `${s0}- typed\n- flushed on pagehide\n`;
+		saveSource('deck-a', s0, { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1);
+		saveSource('deck-a', `${s0}- typed\n`, { fromShell: true });
+		saveSource('deck-a', s2, { fromShell: true }); // merged into the waiting save
+		const hung = hangWrites((d) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('flushed on pagehide'));
+		release();
+		await hung.reached; // s0 landed; the merged save is cut off by the reload
+		const cached = mem.get(BOOT_SRC_LS) as string;
+		hung.restore();
+		expect(await text(deckPath('deck-a'))).toBe(s0);
+		vi.restoreAllMocks();
+		reload();
+		mem.set(BOOT_SRC_LS, cached);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(s2);
+	});
+
+	it('a save queued after a delete is not folded into a save queued before it', async () => {
+		const { saves, release } = await heldFirstSave();
+		saveSource('deck-a', `${deckA}- one more\n`, { fromShell: true });
+		await expect.poll(() => saves.length).toBe(1);
+		saveSource('deck-a', `${deckA}- one more\n- two more\n`, { fromShell: true });
+		await handOff();
+		const io = await import('./deck-shelf-io');
+		io.removeDeck('deck-a');
+		io.queueSave('deck-a', '', '# Again\n');
+		release();
+		await deckVaultSettled();
+		expect(saves).toEqual([`${deckA}- one more\n`, `${deckA}- one more\n- two more\n`, '# Again\n']);
 	});
 });
 

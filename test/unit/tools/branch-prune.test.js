@@ -227,7 +227,10 @@ test('searchRefs: URL forms only (any owner), one name a query, drops the prune 
 // ---------------------------------------------------------------------------------------------------
 // Git: facts, the bundle round trip, the lease delete
 
-const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
+// -c maintenance.auto=false: a fixture fetch must not leave a detached `git maintenance` writing into tmp
+// while the test's finally removes it (the race the auto-maintenance test below pins in the tool).
+const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+const sh = (cwd, ...args) => execFileSync('git', ['-c', 'maintenance.auto=false', ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...GIT_ENV } }).trim();
 const commit = (dir, file, text, msg) => {
   fs.writeFileSync(path.join(dir, file), text);
   sh(dir, 'add', file);
@@ -307,6 +310,28 @@ test('bundleAndVerify: every branch restores from the bundle with its SHA; the t
     sh(again, 'fetch', '-q', b.bundle, 'refs/heads/unique:refs/heads/unique');
     assert.equal(sh(again, 'rev-parse', 'refs/heads/unique'), tips.unique);
   } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// Since git 2.47 every `git fetch` ends by spawning `git maintenance run --auto --detach`: a child that holds
+// objects/maintenance.lock and keeps writing after the fetch returns, so removing the scratch clone raced it
+// (ENOTEMPTY, merge queue 2026-12-18). Trace2 logs that spawn on any git version, so this fails without a race.
+test('bundleAndVerify spawns no auto-maintenance child in the scratch clone it removes', () => {
+  const { tmp, work, tips } = fixture();
+  const trace = path.join(tmp, 'trace2.jsonl');
+  const was = process.env.GIT_TRACE2_EVENT;
+  try {
+    process.env.GIT_TRACE2_EVENT = trace;
+    const items = ['squashed', 'unique'].map((name) => ({ name, sha: tips[name] }));
+    assert.equal(p.bundleAndVerify(work, 'refs/remotes/origin/main', items, path.join(tmp, 'out')).restored, 2);
+    const events = fs.readFileSync(trace, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    assert.ok(events.some((e) => e.event === 'start' && e.argv.includes('fetch')), 'the trace saw the bundle fetch');
+    const spawned = events.filter((e) => e.event === 'child_start' && e.argv.includes('maintenance')).map((e) => e.argv.join(' '));
+    assert.deepEqual(spawned, []);
+  } finally {
+    if (was === undefined) delete process.env.GIT_TRACE2_EVENT;
+    else process.env.GIT_TRACE2_EVENT = was;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });

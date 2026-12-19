@@ -102,7 +102,7 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    return spawnSync(process.execPath, [CARD, '--check', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
+    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);
@@ -162,6 +162,14 @@ test('card: an unplanned stop, or a ceiling that only looks like the owner\'s, s
   assert.equal(renderCard(planned, opts).ok, true, renderCard(planned, opts).errors.join('; '));
 });
 
+test('card: plain words and counts lint what the card prints, not the PR body\'s plan (seen on #4348)', () => {
+  const card = { ...YAML.parse(readFileSync(EXAMPLE, 'utf8')), proof_plan: parsePlan(BODY.replace('The card lays out', 'ARCHIVE and STAY: 3 + 4 = 9; the card lays out')) };
+  const r = renderCard(card, { plainWords: loadPlainWords() });
+  assert.deepEqual(r.errors, []);
+  card.change.what = 'ARCHIVE it';
+  assert.match(renderCard(card, { plainWords: loadPlainWords() }).errors.join('\n'), /"ARCHIVE" is in capitals/, 'the printed card is still linted');
+});
+
 test('card CLI: --check with no GitHub warns that the plan was not checked; a real run refuses', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'proof-plan-'));
   const yml = path.join(dir, 'card.yml');
@@ -171,7 +179,7 @@ test('card CLI: --check with no GitHub warns that the plan was not checked; a re
   mkdirSync(bin);
   writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "no network" >&2\nexit 1\n', { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
-  const checkRun = spawnSync(process.execPath, [CARD, '--check', yml], { cwd: ROOT, env, encoding: 'utf8' });
+  const checkRun = spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(checkRun.status, 0, checkRun.stderr);
   assert.match(checkRun.stderr, /the proof plan was not checked/);
   const real = spawnSync(process.execPath, [CARD, '--no-growth', '--base', 'HEAD', yml], { cwd: ROOT, env, encoding: 'utf8' });

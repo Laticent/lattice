@@ -1,7 +1,7 @@
 ---
 name: rotate
 description: >
-  The command center's /rotate shortcut (also: rotate): one row per session: context, break-even calls, at a checkpoint or not, and a verdict; with go, asks each "rotate" session to write its brief and release its baton. Printed by code from one
+  The command center's /rotate shortcut (also: rotate): one row per session: context, break-even calls, at a checkpoint or not, and a verdict; with go, asks each "rotate" session to start its own successor. Printed by code from one
   snapshot, the same way every time. Use only in the command center, when the owner types
   the word.
 argument-hint: "[#N | name] [go]"

@@ -11,6 +11,7 @@ import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
 import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
+import { hintFadeClass, usePresentHint } from '@/components/studio/present/use-present-hint';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
@@ -436,7 +437,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// slide, measured, so they sit just above it and come back down when it fades.
 	const dockRef = React.useRef<HTMLDivElement>(null);
 	const [ccLift, setCcLift] = React.useState(0);
-	const [showHint, setShowHint] = React.useState(false);
+	// The first-run gesture tip: when it shows, fades and retires (present/use-present-hint.ts).
+	const { showHint, hintLeaving, hintBand, dismissHint, noteVisible: noteHintVisible } = usePresentHint(open);
 	// Chart mark-detail reveal on the delivery slide. Present's card is pointer-events-none (a swipe
 	// surface), so the reveal runs in PINNED mode — a parent hit-surface (pointer-events:auto) over the
 	// current chart, re-pinned after each slide render (onRender → onSlide), plus number-key reveal
@@ -879,6 +881,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
 	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
 	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	// The tip's dwell starts when it is first on screen: in immersive, once the chrome is away (use-present-hint.ts).
+	// Above the closed-Present early return, so the hook order never changes.
+	React.useEffect(() => noteHintVisible(!immersive || !revealed), [immersive, revealed, noteHintVisible]);
 	// The tip's wording follows the hand: a mouse moves to summon the controls, a finger taps. One line either way; the
 	// long two-verb sentence wrapped to two lines on a phone (owner's iPhone, 2026-12-06).
 	const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -2322,10 +2327,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		}
 		setResetArmed(true);
 	}, [resetArmed, paintClock]);
-	const dismissHint = React.useCallback(() => {
-		setShowHint(false);
-		try { window.localStorage.setItem('lattice-present-hint', '1'); } catch {}
-	}, []);
 	const goNext = React.useCallback(() => {
 		dismissHint();
 		detach();
@@ -2652,23 +2653,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		return () => window.removeEventListener('pagehide', drop);
 	}, []);
 
-	// First-run hint — teach the bloom + gestures exactly once, then never again.
-	//
-	// It is retired by the USER, not by a clock. The old version auto-faded after
-	// 5.2s and marked itself seen the moment it APPEARED, so the two failure modes
-	// were opposite and both bad: a reader who looked away lost it forever, and a
-	// reader who reloaded inside those five seconds never saw it at all. Now it
-	// stays until dismissed, and only dismissing writes the flag — so "seen" means
-	// seen. Navigating counts as dismissal: someone who just swiped has learned the
-	// gesture the cue exists to teach.
-	React.useEffect(() => {
-		if (!open) { setShowHint(false); return; }
-		// Default to "seen" so a broken/blocked localStorage never nags (the init IS the
-		// fallback used when getItem throws — the empty catch leaves it true).
-		let seen = true;
-		try { seen = !!window.localStorage.getItem('lattice-present-hint'); } catch {}
-		if (!seen) setShowHint(true);
-	}, [open]);
 
 	// A LAYOUT effect, not a passive one: the keyboard has to arrive in the same commit as the dialog. A passive effect
 	// runs after paint, and React may defer it to a later task (a render that was not the click's own, a busy main
@@ -2881,7 +2865,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// 76px pills against a 48px clearance) — the one thing this layout promises never
 	// happens. The coach pill is clamped to two lines to make its ceiling knowable;
 	// `--present-band` and that clamp are set together, so neither can drift alone.
-	const bandCls = coachPillUp ? 'pb-[4.75rem]' : showHint ? 'pb-14' : 'pb-4 sm:pb-5';
+	const bandCls = coachPillUp ? 'pb-[4.75rem]' : hintBand ? 'pb-14' : 'pb-4 sm:pb-5';
 	// ── THE SPEAKER NOTES, BUILT ONCE, PLACED TWICE ─────────────────────────────
 	//
 	// A note is the presenter's and reaches no other surface (narration-resolve.ts), so the
@@ -3226,23 +3210,22 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						<span className="inline-flex max-w-[680px] items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] px-3.5 py-2 text-center text-[13px] font-semibold leading-[1.35] text-[var(--text-heading)] shadow-[0_8px_24px_rgba(10,22,40,.14)]"><Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" /><span className="line-clamp-2">{coach}</span></span>
 					</div>
 				)}
-				{/* First-run cue — teaches the bloom + gestures once, then never again. */}
+				{/* First-run cue — teaches the bloom + gestures until the reader swipes or closes it (use-present-hint.ts). */}
 				{showHint && (
 					// `pointer-events-auto` on the pill only — the row stays transparent to
 					// taps so a swipe over it still reaches the gesture layer. The dismiss
 					// control is what retires the cue for good, so it must be reachable:
 					// an icon button with a real accessible name, not a bare glyph.
 					//
-					// NOT `motion-reduce:hidden`. That was correct when the cue auto-faded —
-					// hiding an animation from someone who asked for no animation. The cue no
-					// longer animates at all; it is a static pill that waits to be dismissed.
-					// Keeping the hide meant a reduced-motion presenter paid the reserved band
-					// for an invisible pill AND could never clear it, because the dismiss button
-					// lives inside the element being hidden.
+					// NOT `motion-reduce:hidden`: a reduced-motion presenter would pay the reserved
+					// band for an invisible pill. The fades are opacity only and stay under Reduce
+					// Motion, where a dissolve is the kind of change iOS keeps (use-present-hint.ts).
+					// The fade-in waits 500 ms: opening Present keeps the main thread busy for its first
+					// frames, and a fade run inside them reached the screen as a cut (sampled 0, 0, 0, 1).
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
-					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
-						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
+					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-[opacity,visibility] duration-500 ease-in', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
+						<span data-smoke="tip" className="pointer-events-auto animate-in fade-in-0 duration-300 ease-out [animation-delay:500ms] [animation-fill-mode:backwards] inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>
