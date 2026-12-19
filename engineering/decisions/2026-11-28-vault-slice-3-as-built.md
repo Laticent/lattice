@@ -49,6 +49,16 @@ notice.
    - **Every other deck** loads when `decksReady()` reads the vault, just after the first paint.
    - **The index** carries a `vault` mark per deck, and the vault rebuilds the marks, the list titles and the boot cache
      (design §8).
+   - **One waiting save per deck** (#3581, 2026-12-18). A save is a full round trip of vault writes: the pending file,
+     the stamp, deck.md, and an update file when one is due. Under load each one took 6 to 8 s, and the autosave
+     queued one at every pause in typing. Run one by one, one typed line landed about 35 s after the typing stopped.
+     Now a save that has not started yet takes the newer text when the newer save is built on it (its base is the
+     waiting save's text), and keeps its own base. A save with another base, such as a rename from outside the
+     editor, queues on its own, so its edit is never folded away. A save of the text the vault already holds writes
+     nothing: the editor echoing another tab's text back. It is skipped only with nothing in flight for that deck and
+     no failed save whose edit still sits in the doc; undoing that edit must still be saved. Anything else queued for
+     the deck (a delete, an Undo) ends the merging, so nothing runs out of order. The boot cache still takes every text synchronously, so a leave-time flush is held no
+     longer than before.
 4. **The move** (`deck-vault-move.ts`). At the first idle moment after slice 2's photo move, and under the same lock,
    each deck still in its key moves into the vault. The move reads the deck back, compares it with the key's text,
    then drops the key in one synchronous step if nothing saved to the key in between. A key always wins a read until
