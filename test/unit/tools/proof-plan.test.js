@@ -95,14 +95,29 @@ test('planRequired: PRs opened before the rule are warned, not refused', () => {
   assert.equal(planRequired(undefined), true, 'a body read from a file is always held to the plan');
 });
 
+/**
+ * A `git` first on PATH that reports no changed files and passes every other call to the real one. The card reads the
+ * kinds of work from the repo's own diff (tools/evidence-plan.js `changedFiles`), and an uncommitted or staged change
+ * that spans two kinds (an engine file and tools/regex-census.json, in a pre-commit hook) asks this plan for an
+ * interaction claim it does not carry. The test holds the plan to the card, not to the tree it runs in (HARD RULE #32).
+ */
+function cleanTreeEnv(dir) {
+  const real = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+  const bin = path.join(dir, 'git-bin');
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'git'), `#!/bin/sh\ncase " $* " in\n  *" --name-only "*|*" ls-files --others "*) exit 0 ;;\nesac\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  return { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+}
+
 test('card CLI: --body holds the card to the plan, refuses a skipped claim, and passes a full answer', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'proof-plan-'));
   const body = path.join(dir, 'body.md');
   writeFileSync(body, BODY);
+  const env = cleanTreeEnv(dir);
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
+    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, env, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);
