@@ -1,7 +1,31 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main Studio window. App commands (save_file, open_pdf, sign_in, update_check, update_install) need no entry here; plugins are called from Rust only, so none are exposed to the page.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "The main Studio window, on the app's own pages only (a capability with no `remote` entry never reaches an outside site, so the sign-in window's page can call nothing). Every app command is granted by name; plugins are called from Rust only, so none is exposed to the page.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-save-file",
+    "allow-open-pdf",
+    "allow-sign-in",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-vault-open",
+    "allow-vault-list",
+    "allow-vault-read",
+    "allow-vault-write",
+    "allow-vault-move",
+    "allow-vault-delete",
+    "allow-vault-trash",
+    "allow-vault-stash",
+    "allow-vault-stash-read",
+    "allow-vault-stash-names",
+    "allow-vault-stash-drop",
+    "allow-vault-unstash",
+    "allow-vault-index-load",
+    "allow-vault-index-save",
+    "allow-vault-watch-next"
+  ]
 }
