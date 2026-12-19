@@ -301,6 +301,15 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 	// ── Outside edits ────────────────────────────────────────────────────────────────────────────────────────────
 	/** Paths a reconcile is writing or removing: their changes reach watchers as `remote`. */
 	const outside = new Set<string>();
+	/** Make one file read from disk a vault change. A file that went away and came back with its bytes is a restore, so
+	 *  it keeps its id and the Studio its history; anything else is a write. */
+	const adoptOne = async (w: { path: string; bytes: Uint8Array; base: number; seen: Seen }) => {
+		const was = live.get(w.path);
+		if (was?.deleted && was.purgeAt !== undefined && was.sha256 === w.seen.sha) {
+			staged.set(w.seen.sha, w.bytes);
+			await core.restore(w.path);
+		} else await core.write(w.path, w.bytes, { baseRevision: w.base });
+	};
 	const reconcileOnce = async (): Promise<ReconcileReport> => {
 		// Read under the exclusive lock, so no Studio write is between its blob and its commit while the folder is
 		// compared with the index; adopt after it, through the core, as ordinary writes.
@@ -351,12 +360,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			adopting.set(w.path, w.seen);
 			outside.add(w.path);
 			try {
-				const was = live.get(w.path);
-				if (was?.deleted && was.purgeAt !== undefined && was.sha256 === w.seen.sha) {
-					// A file that went away comes back with its bytes: a restore, so it keeps its id and the Studio its history.
-					staged.set(w.seen.sha, w.bytes);
-					await core.restore(w.path);
-				} else await core.write(w.path, w.bytes, { baseRevision: w.base });
+				await adoptOne(w);
 				adopted++;
 			} catch (err) {
 				// `conflict`: the Studio wrote this path meanwhile, and its write stands; the next pass reads the file again.

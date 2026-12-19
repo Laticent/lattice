@@ -14,6 +14,12 @@ function listChanged(removed?: string, away = false): boolean {
 	return shelfOf().announceDeckList(removed, away);
 }
 
+/** A new list entry for a deck the shelf read: a deck whose file came back to the desktop folder takes its old entry
+ *  (its history is still there, studio-store `awayDeck`); any other gets one from its text. */
+function entryFor(id: string, text: string) {
+	return shelfOf().takeAwayDeck(id) ?? { id, title: shelfOf().titleFromSource(text, 'Untitled deck'), builtin: DECKS.some((d) => d.id === id) };
+}
+
 let engineP: Promise<DeckVault | null> | null = null;
 /** This tab's one deck engine (null with no vault). The move uses it too, so the tab holds one Web Lock slot. */
 export function shelfEngine(): Promise<DeckVault | null> {
@@ -411,8 +417,7 @@ export async function hydrate(): Promise<void> {
 		let e = index.find((x) => x.id === id);
 		if (!e && chains.has(id)) continue; // deleted in this tab while the vault was being read: its files are going
 		if (!e) {
-			// A deck whose file came back to the desktop folder takes its old entry (and its history is still there).
-			e = shelfOf().takeAwayDeck(id) ?? { id, title: shelfOf().titleFromSource(text, 'Untitled deck'), builtin: DECKS.some((d) => d.id === id) };
+			e = entryFor(id, text);
 			index.push(e);
 			changed = true;
 		}
