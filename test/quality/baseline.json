@@ -6,8 +6,8 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.53,
-    "duplicateClones": 468,
+    "duplicatedPercent": 1.52,
+    "duplicateClones": 467,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -28,8 +28,8 @@
       "hubModules": 1
     },
     "lib/authoring": {
-      "clones": 26,
-      "duplicatedLines": 403,
+      "clones": 25,
+      "duplicatedLines": 380,
       "complexOver15": 56,
       "worstComplexity": 61,
       "cycles": 0,
@@ -108,16 +108,16 @@
       "hubModules": 3
     },
     "studio": {
-      "clones": 110,
-      "duplicatedLines": 2014,
+      "clones": 109,
+      "duplicatedLines": 1997,
       "complexOver15": 212,
       "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2566,
-      "duplicatedLines": 45513,
+      "clones": 2564,
+      "duplicatedLines": 45498,
       "complexOver15": 83,
       "worstComplexity": 288,
       "cycles": 0,
@@ -381,7 +381,7 @@
     "docs/src/components/studio/ReadAloudOverlay.tsx::ReadAloudOverlay#0": 31,
     "docs/src/components/studio/reference-doc-store.ts::saveRefDoc#0": 22,
     "docs/src/components/studio/reference-doc.ts::groundMessages#0": 17,
-    "docs/src/components/studio/saved-slide.ts::paintSavedSlide#0": 16,
+    "docs/src/components/studio/saved-slide.ts::paintSavedSlide#0": 15,
     "docs/src/components/studio/share-export.ts::marpExportNote#0": 21,
     "docs/src/components/studio/share-export.ts::shareHtmlPlayer#0": 74,
     "docs/src/components/studio/share-export.ts::shareImageSet#0": 26,
@@ -819,8 +819,8 @@
     "lib/authoring/lint-core.js::findUnknownCardTag#0": 19,
     "lib/authoring/lint-core.js::findUnknownChartFinish#0": 24,
     "lib/authoring/lint-core.js::findUnknownSettingKeys#0": 18,
-    "lib/authoring/lint-core.js::findWebImages#0": 23,
-    "lib/authoring/lint-core.js::findWebMarkup#0": 33,
+    "lib/authoring/lint-core.js::findWebImages#0": 21,
+    "lib/authoring/lint-core.js::findWebMarkup#0": 31,
     "lib/authoring/lint-core.js::focusAndTrackFindings#0": 27,
     "lib/authoring/lint-core.js::heatmapDescriptionForms#0": 20,
     "lib/authoring/lint-core.js::imageCardRenameFindings#0": 30,

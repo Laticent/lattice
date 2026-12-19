@@ -15,7 +15,7 @@
  * Design: engineering/decisions/2026-10-21-calco-lift-what-can-be-lifted.md.
  */
 
-import { readSlide, restoreSlide, restoreSplit, splitKey, splitSlide } from './reader.js';
+import { readLinks, readSlide, restoreSlide, restoreSplit, splitKey, splitSlide } from './reader.js';
 import type { Background, DeckThemeHint, Shape, Slide, TextFrame } from './types.js';
 
 interface Box {
@@ -552,10 +552,12 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 	for (let i = 0; i < count; i++) {
 		slides.push(
 			await guard(i, async () => {
+				// The slide's links, read before anything is hidden, then handed to every read of it as data.
+				const links = await host.run<ReturnType<typeof readLinks>>(i, readLinks);
 				const reads = await host.run<boolean>(i, readsBackdrop);
 				if (reads && options.backdrop === 'whole') {
 					try {
-						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css });
+						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css, links });
 						const image = new Uint8Array(await shootWhole(i));
 						await addLogo(i, whole);
 						return { image, frames: whole.frames, shapes: whole.shapes, approximated: whole.approximated, look: whole.look, ground: whole.ground };
@@ -588,7 +590,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 				let withSprites = false;
 				try {
 					for (const trySprites of options.sprites !== false && !reads ? [true, false] : [false]) {
-						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true, css: options.css });
+						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true, css: options.css, links });
 						await host.run(i, splitSlide, 'foreground');
 						try {
 							fg = await host.shoot(i, 'foreground');

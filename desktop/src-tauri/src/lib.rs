@@ -198,9 +198,10 @@ fn is_app_url(url: &Url, dev_url: Option<&Url>) -> bool {
     }
 }
 
-/// A web address the default browser should open instead of the app.
+/// A web address the default browser should open instead of the app. `tel:` too: a deck's phone link
+/// (content-policy.js `linkHrefKind`) goes to the system's phone handler, as `mailto:` goes to mail.
 fn is_external_web(url: &Url) -> bool {
-    matches!(url.scheme(), "http" | "https" | "mailto")
+    matches!(url.scheme(), "http" | "https" | "mailto" | "tel")
 }
 
 /// Sign in to an external service (today, OpenRouter's OAuth) in a separate window.
