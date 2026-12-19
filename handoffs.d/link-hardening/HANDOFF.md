@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T05:11:01Z
+updated: 2026-12-19T05:13:00Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
