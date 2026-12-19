@@ -339,6 +339,26 @@ describe('the desktop vault: never over a person\'s file', () => {
 		expect((await v.list('Decks'))[0]).toMatchObject({ id: e.id, revision: 1 });
 	});
 
+	it('a folder partly present (Decks missing, or most files gone at once) removes nothing', async () => {
+		const host = fakeHost();
+		const v = await open(host);
+		for (const n of ['a', 'b', 'c', 'd', 'e']) await v.write(`Decks/${n}.md`, n);
+		await v.write('.lattice/settings.json', '{}');
+		const decks = [...host.files].filter(([k]) => k.startsWith('Decks/'));
+		for (const [k] of decks) host.files.delete(k);
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		for (const [k, f] of decks) host.files.set(k, f);
+		host.files.delete('Decks/a.md');
+		host.files.delete('Decks/b.md');
+		host.files.delete('Decks/c.md');
+		host.files.delete('Decks/d.md');
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		expect((await v.list('Decks')).length).toBe(5);
+		host.files.delete('Decks/e.md');
+		for (const [k, f] of decks.slice(0, 4)) host.files.set(k, f);
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
+	});
+
 	it('a failed index save undoes the change in memory, and reconcile adopts the file from disk', async () => {
 		const host = fakeHost();
 		const v = await open(host);
