@@ -103,7 +103,8 @@ them together.
    enters from `starting:` (`@starting-style`). Radix unmounts a closing node when its *animation*
    ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
    (`tailwind.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
-   surface that slides.
+   surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
+   its close still slides.
 
    **The limit:** a long task on the main thread just before the reversal (about 100 ms or more)
    makes Chrome finish the reverse transition at once, so the panel snaps open instead of turning
@@ -117,6 +118,14 @@ them together.
     transition. On release, it dismisses past 40% of its travel or above 0.11 px/ms (Sonner's
     threshold), and otherwise springs back. The settle starts from the release velocity. A button
     close never bounces.
+
+    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, wired in `SheetContent` for `side="bottom"`
+    and in `PersistentSurface` with `swipe`): the drag starts only in the sheet's top 56 px (its
+    header), never on a control, and only for touch and pen. While it is down the sheet carries
+    `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
+    own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
+    own time), because CSS cannot seed a velocity. A real finger on a real phone is UNVERIFIED until
+    the 📱 devices desk checks it.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
     is harder to follow. Drag still tracks the finger.

@@ -89,7 +89,7 @@ attached. A bump PR checks:
 Each row lists what a component's classes select on. `checkControlLayer` fails when a component
 that imports `radix-ui` or an `@radix-ui/*` package keys on an attribute its row does not list, or a row lists one the
 component no longer uses. The **Pixel-checked** column marks the components the parity spec renders.
-Attributes Radix does not set (`data-slot`, `data-variant`, `data-size`, `data-inset`) are ours and
+Attributes Radix does not set (`data-slot`, `data-variant`, `data-size`, `data-inset`, `data-swiping`) are ours and
 appear for completeness.
 
 | Component | Attributes and properties | Pixel-checked |
@@ -99,7 +99,7 @@ appear for completeness.
 | `popover.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-popover-content-transform-origin` | no |
 | `tooltip.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-tooltip-content-transform-origin` | no |
 | `dialog.tsx` | `data-[state=open]`, `data-[state=closed]` | no |
-| `sheet.tsx` | `data-[state=open]`, `data-[state=closed]` | no |
+| `sheet.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[swiping]` | no |
 | `persistent-surface.tsx` | `data-[state=closed]`, `data-[hidden]` | no |
 | `tabs.tsx` | `data-[state=active]`, `data-[orientation=horizontal]`, `data-[orientation=vertical]`, `data-[variant=default]`, `data-[variant=line]` | no |
 | `switch.tsx` | `data-[state=checked]`, `data-[state=unchecked]` | no |

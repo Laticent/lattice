@@ -3,6 +3,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
 import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
+import { useSwipeDismiss } from "@/components/ui/swipe-dismiss"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -63,7 +64,8 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "top" &&
       "inset-x-0 top-0 h-auto border-b motion-safe:starting:-translate-y-full motion-safe:data-[state=closed]:-translate-y-full",
     side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto border-t motion-safe:starting:translate-y-full motion-safe:data-[state=closed]:translate-y-full"
+      // `data-swiping`: a finger is dragging it down (ui/swipe-dismiss.ts); it tracks the finger with no transition.
+      "inset-x-0 bottom-0 h-auto border-t motion-safe:starting:translate-y-full motion-safe:data-[state=closed]:translate-y-full data-[swiping]:transition-none"
   )
 }
 
@@ -244,6 +246,9 @@ function SheetContent({
       watch.disconnect()
     }
   }, [contentNode])
+  // A phone bottom sheet closes on a swipe down from its header (engineering/motion.md rule 10), through the same
+  // hidden Close a scrim tap uses, so Radix decides the close and focus returns as for any other close.
+  useSwipeDismiss(contentNode, side === "bottom", () => closeRef.current?.click())
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also
