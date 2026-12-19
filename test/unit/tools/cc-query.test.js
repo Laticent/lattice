@@ -427,14 +427,14 @@ describe('/confidence and /raise', () => {
     const r = core.answer('raise', snap());
     assert.deepEqual(r.calls, [`CALL send_message session_W2 ${JSON.stringify(core.RAISE_MESSAGE(3700))}`]);
   });
-  const body = (level, { first, raised = 'none', who } = {}) =>
-    ['```', '🚦 Pre-merge — #9 t', 'reply: merge | hold', '', 'BOTTOM LINE', '  confidence', `    ${level}`, '  raised', `    ${raised}`, ...(first ? ['  first grade', `    ${first}`] : []), ...(who ? ['  ceiling who', `    ${who}`] : []), '```'].join('\n');
+  const body = (level, { first, raised = 'none', who, kinds } = {}) =>
+    ['```', '🚦 Pre-merge — #9 t', 'reply: merge | hold', '', 'BOTTOM LINE', '  confidence', `    ${level}`, '  raised', `    ${raised}`, ...(first ? ['  first grade', `    ${first}`] : []), ...(kinds ? ['  kinds', `    ${kinds}`] : []), ...(who ? ['  ceiling who', `    ${who}`] : []), '```'].join('\n');
   test('cardHistory: first level, first grade, rounds, cards and misses', () => {
     assert.equal(core.cardHistory([]), null);
-    assert.deepEqual(core.cardHistory([body('VERY HIGH', { first: 'VERY HIGH' })]), { first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0 });
+    assert.deepEqual(core.cardHistory([body('VERY HIGH', { first: 'VERY HIGH' })]), { first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0, kinds: core.NO_KIND });
     // HIGH with a session-reachable gap, later raised to VERY HIGH: a miss.
     const missed = core.cardHistory([body('HIGH', { first: 'MEDIUM', raised: '1 round: MEDIUM to HIGH' }), body('VERY HIGH', { raised: '2 rounds: to VERY HIGH' })]);
-    assert.deepEqual(missed, { first: 'HIGH', graded: 'MEDIUM', rounds: 2, cards: 2, misses: 1 });
+    assert.deepEqual(missed, { first: 'HIGH', graded: 'MEDIUM', rounds: 2, cards: 2, misses: 1, kinds: core.NO_KIND });
     // HIGH whose ceiling was the owner's iPad, lifted by the owner's run: not a miss.
     for (const who of ['owner', 'device: iPad Pro']) {
       assert.equal(core.cardHistory([body('HIGH', { who }), body('VERY HIGH')]).misses, 0, who);
@@ -442,14 +442,27 @@ describe('/confidence and /raise', () => {
     // A regrade that stays or drops is not a miss.
     assert.equal(core.cardHistory([body('HIGH'), body('HIGH'), body('MEDIUM')]).misses, 0);
   });
+  test('cardHistory tags a miss with the kinds on the newest card that names them', () => {
+    const tagged = core.cardHistory([body('HIGH', { kinds: 'engine' }), body('VERY HIGH', { kinds: 'studio ui, engine', raised: '1 round: to VERY HIGH' }), body('VERY HIGH')]);
+    assert.equal(tagged.misses, 1);
+    assert.equal(tagged.kinds, 'studio ui, engine');
+    // Older cards carry no kinds row: the miss says so rather than guessing.
+    assert.equal(core.cardHistory([body('HIGH'), body('VERY HIGH')]).kinds, core.NO_KIND);
+  });
+  test('the tally counts misses by kind, once for each kind a PR spans', () => {
+    const h = (misses, kinds) => ({ first: 'HIGH', graded: 'HIGH', rounds: 1, cards: 2, misses, kinds });
+    const line = core.historyTally([h(2, 'studio ui, engine'), h(1, 'studio ui'), h(1, core.NO_KIND), h(0, 'export')]);
+    assert.match(line, /misses 4 \(studio ui 3, engine 2, kind not on the card 1\)/);
+    assert.match(core.historyTally([h(0, 'export')]), /misses 0 \(target/, 'no misses, no breakdown');
+  });
   test('/confidence prints each row\'s history and one tally over open and merged PRs', () => {
     const s = snap();
     const open = Object.entries(s.prs).find(([, p]) => p.state === 'open' && p.card);
-    open[1].history = { first: 'HIGH', graded: 'MEDIUM', rounds: 1, cards: 2, misses: 1 };
-    s.mergedHistory = [{ first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0 }, null];
+    open[1].history = { first: 'HIGH', graded: 'MEDIUM', rounds: 1, cards: 2, misses: 1, kinds: 'studio ui' };
+    s.mergedHistory = [{ first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0, kinds: 'export' }, null];
     const text = core.answer('confidence', s).text;
-    assert.match(text, new RegExp(`#${open[0]} .*first: HIGH \\(graded MEDIUM\\), 1 round, 2 cards, 1 miss$`, 'm'));
-    assert.match(text, /^first cards \(2 PRs, open and merged in 2 days\): 1 VERY HIGH · 1 HIGH · 0 MEDIUM · 0 LOW; raise rounds 1; misses 1/m);
+    assert.match(text, new RegExp(`#${open[0]} .*first: HIGH \\(graded MEDIUM\\), 1 round, 2 cards, 1 miss \\(studio ui\\)$`, 'm'));
+    assert.match(text, /^first cards \(2 PRs, open and merged in 2 days\): 1 VERY HIGH · 1 HIGH · 0 MEDIUM · 0 LOW; raise rounds 1; misses 1 \(studio ui 1\)/m);
     assert.doesNotMatch(core.answer(`confidence #${open[0]}`, s).text, /^first cards/m, 'a named PR gets no tally');
     delete s.mergedHistory;
     assert.match(core.answer('confidence', s).text, /^first cards \(1 PR, open only\)/m, 'unread merged PRs: the tally says so');

@@ -14684,6 +14684,8 @@ const SANCTIONED_NUL_FILES = [];
 const NUL_TEXT_EXTENSIONS = [
   '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.astro', '.css', '.scss', '.md', '.mdx',
   '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.csv', '.toml', '.py',
+  // JSON Lines: a decision record's dataset, one JSON object per line (2026-12-19-verification-profiles/cards.jsonl).
+  '.jsonl',
   '.vtt', '.webmanifest', '.patch', '.gitignore', '.gitattributes', '.nvmrc', '.cmd',
   // The root search-tool ignore file (ripgrep's .ignore), which re-includes the code map.
   '.ignore',

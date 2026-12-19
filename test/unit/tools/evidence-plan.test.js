@@ -106,3 +106,16 @@ test('every `node <script>` a surface prints exists from the directory the comma
   }
   assert.deepEqual(missing, []);
 });
+
+test('the plan names every kind the diff touches and pre-fills their proofs (pre-merge-card.md §Verification profiles)', () => {
+	const one = evidencePlan(['tools/card.js', 'test/unit/tools/card.test.js']);
+	assert.deepEqual(one.kinds, ['workflow tooling']);
+	assert.match(format(one), /^Kind: workflow tooling\. Ceiling: VERY HIGH\.$/m);
+	const two = evidencePlan(['lib/export/pdf.js', 'lib/engine/kernel.js']);
+	assert.deepEqual(two.kinds, ['export', 'engine']);
+	assert.equal(two.proofPlan.ceiling, 'HIGH', 'the owner\'s export sign-off is the strictest ceiling');
+	const text = format(two);
+	assert.match(text, /This diff spans 2 kinds, so the plan takes the union/);
+	assert.match(text, /\| Interaction: export × engine: /);
+	assert.ok(text.indexOf('## Proof plan') < text.indexOf('Evidence plan:'), 'the plan to paste comes first, the surfaces after');
+});

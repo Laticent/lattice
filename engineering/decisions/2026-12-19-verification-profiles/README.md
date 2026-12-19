@@ -5,10 +5,10 @@ raise loop began) to 2026-12-18, read once from GitHub on 2026-12-19, so no one 
 per PR: number, title, merge date, the files it touched, and each card's level, `confidence`, `raise it`, `raised`,
 `first grade` and `ceiling` fields, in posting order.
 
-`node profile.mjs` sorts each PR into a kind of work by its files and prints, per kind, how often the first card was
+`node profile.mjs` sorts each PR into a kind of work by its files (its first matching kind) and prints, per kind, how often the first card was
 VERY HIGH, how often it was right first time, rounds per PR, and what most often limited and then raised the card.
 The causes come from keywords in the card text, so they are approximate.
 
-The owner asked for profiles by kind of work (2026-12-19): "we need to create verification profiles by the kind of
-work and what it took to raise". The decision record and the profiles table in
-`engineering/workflow/pre-merge-card.md` follow in the same PR.
+The kinds come from `tools/work-kinds.js`, the same path rules `npm run evidence` uses. This folder is the appendix
+of `engineering/decisions/2026-12-19-verification-profiles.md`; the profiles it fed are the table in
+`engineering/workflow/pre-merge-card.md` §Verification profiles.

@@ -109,8 +109,8 @@ unraisable HIGH should be rare and named up front. Record:
    proven: `unit`, `browser`, `live` (a real service the session reaches: GitHub, CI, a real build),
    `review` (a checker reads it), `macOS`, `Windows`, `iPhone`, `iPad`, `Android phone`,
    `Android tablet`, `post-merge` or `person`; a claim may name several, comma-separated. Ceiling is
-   the highest level the session can reach alone. `npm run evidence` lists the surfaces a diff
-   reaches; use it to fill the table.
+   the highest level the session can reach alone. `npm run evidence` names the diff's kinds and
+   prints the plan pre-filled from their profiles (next section); start from it.
 2. **One checker reviews the plan, at low effort**, before the code: is a claim missing, a surface a
    proxy where a real one is reachable, a ceiling wrong? Fix the plan, then add the line
    `Plan reviewed by: checker …` under the table.
@@ -141,6 +141,61 @@ open PRs and those merged in the last two days. A **miss** is a later card that 
 one whose ceiling a session could have crossed: the first card was not the last, so the owner had
 to ask for a raise the session owed. The target: MEDIUM first cards rare, misses 0, and every HIGH
 that stays HIGH named in its plan.
+
+### Verification profiles — the plan starts from the kind of work
+
+What it takes to reach `VERY HIGH` depends on the kind of change. Read from every 🚦 card on the 1,114 PRs
+carded from 2026-10-28 to 2026-12-18: a Studio UI change stalled at a real iPhone, a CI change at the
+first run after merge, an export change at the owner's look at the renders. Those are not surprises;
+they are the kind's known knowns, so the plan names them on day one. Record:
+`engineering/decisions/2026-12-19-verification-profiles.md`.
+
+**`npm run evidence` names the kinds and pre-fills the plan.** It sorts the diff's files into kinds by
+the path rules in `tools/work-kinds.js` (one source with the dataset's `profile.mjs`), reads this
+table, and prints a `## Proof plan` with the kind's fixed proofs as claim rows. Add the PR's own claims
+above them; keep a fixed proof unless the diff truly cannot reach it, and say why in the row.
+
+**A change that spans kinds owes more.** Of the 1,114 PRs, the 660 that touched one kind were right first
+time 18% of the time; the 199 with two kinds, 10%; the 255 with three or more, 3%. So when a diff touches several kinds (owner, 2026-12-19):
+
+1. the plan takes the **union** of their fixed proofs and probes;
+2. the **strictest ceiling wins**: one `HIGH` kind makes the plan's ceiling `HIGH`;
+3. each pair of kinds gets an **interaction claim**, a row whose claim starts `Interaction: A × B:`: what
+   one kind's change does where the other kind uses it (an engine change in the Studio preview, a token in
+   an export). `npm run card` reads the kinds from git, prints them as a `kinds` row, and refuses a plan
+   spanning 2+ kinds with no interaction claim (PRs opened before 2026-12-20 get a warning; with `--body` the
+   PR's date is unknown, so the rule holds). A `<…>` placeholder left as `npm run evidence` printed it does not count.
+
+`npm run evidence` lists every kind it found and says when the rules above apply. `tests only` and
+`docs only` count only when nothing else matched: a test that rides with an engine fix is engine work.
+
+**The table.** One row per kind. *Fixed proofs* are `surface: proof` pairs separated by `;`, and each becomes
+a claim row (surfaces as in step 1 above). *Ceiling* is the highest level a session reaches alone:
+`VERY HIGH` unless a fixed proof needs a device, a person or the post-merge run. *Owner steps* are the
+first card's YOUR STEPS for those proofs. *Probe first* are the known unknowns: settle them before the
+first grade, because they are what this kind's raise rounds found.
+
+| Kind | Cards (PRs, right first time) | Fixed proofs | Ceiling | Owner steps | Probe first |
+|---|---|---|---|---|---|
+| export | 80, 3% | unit: the export tests for each format the diff touches; browser: the exported player in Chromium, WebKit and Gecko; review: one checker reads the diff before the first grade; person: the owner signs off dark and light renders of a demo deck | HIGH | open the renders page, compare dark and light, reply "ok N" or "bad N: what you saw" | the renders page sent with the first card, not in a round; an editable export opened in its real app; the player on an iPhone |
+| slide layout | 86, 8% | unit: the component's tests and `npm run lint:deck` on its demo deck; browser: the PR render slice and golden regress (`test:integration:pr`, `npm run regress`); review: one checker reads the diff before the first grade; person: the owner's taste call on the demo deck, light and dark | HIGH | open the demo PNGs, light and dark, reply "ok N" or "bad N: what you saw" | long content at 390 px (`npm run check:jank`); the Marp editor preview; overlap with neighbors on the slide |
+| theme token | 4, 0% | unit: the contrast and token gates; browser: the gallery rendered in light and dark; review: one checker reads the diff before the first grade | VERY HIGH | none | categorical colors in charts; the dark mode of every finish |
+| finish | 0, from the rules | browser: a demo deck with the finish, light and dark; review: one checker reads the diff before the first grade; person: the owner's taste call on the demo deck | HIGH | open the demo PNGs, reply "ok N" or "bad N: what you saw" | text contrast over the finish; export of the finish to PDF |
+| chart / diagram | 43, 2% | unit: the kernel's tests; browser: the data-viz gallery, light and dark, at 1440, 820 and 390; review: one checker reads the diff before the first grade; person: the owner's look at the render pairs | HIGH | open the render pairs, reply "ok N" or "bad N: what you saw" | a screen reader on the exported chart; the gallery on an iPhone; flaky golden pixels |
+| engine | 86, 8% | unit: the kernel's tests; browser: the PR render slice and golden regress; browser: the Studio preview in WebKit and Gecko; review: one checker reads the diff before the first grade | VERY HIGH | none | that the change reaches every render path (HARD RULE #1); typing and IME on a phone if it touches the runtime; a bench run if it touches a hot path (#19) |
+| desktop | 5, 0% | unit: the desktop tests; macos: build and launch the app on the runner; windows: build and launch the app on the runner; person: one real sign-in, save and print in the built app | HIGH | open the built app, sign in, save, print, reply "ok N" or "bad N: what you saw" | both OS builds green before the first grade; the sign-in callback |
+| studio ui | 278, 6% | unit: the component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; iphone: the flow on a real iPhone, upright and sideways | HIGH | open the Studio on an iPhone, run the flow the claim names, reply "ok N" or "bad N: what you saw" | the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
+| docs site | 21, 10% | browser: `npm run look` at 1440, 820 and 390; browser: e2e at the three widths; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit's same-tab reload; legal or licensing text, which a person approves |
+| lint / authoring | 6, 33% | unit: the rule's tests through `lint-core.js`, with a failing arm; live: the rule on a real deck; review: one checker reads the diff before the first grade | VERY HIGH | none | the message in a real web session |
+| ci | 87, 7% | live: the job on this PR (add `ci:run`); review: one checker reads the diff before the first grade; post-merge: the first run on `main` or the scheduled run | HIGH | open the named run after merge, check it is green, reply "ok N" or "bad N: what you saw" | a dispatch or scratch-branch run before merge; the Dependabot and after-deploy paths |
+| workflow tooling | 114, 9% | unit: the tool's tests, with a failing arm; live: the tool run on real GitHub data; review: one checker reads the diff before the first grade | VERY HIGH | none | the first real use after merge (a command center word, another session's card); cards already in flight on open PRs |
+| tests only | 147, 19% | unit: the failing arm, repeat green and green under load (#34); live: CI green on the head; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit and Gecko for an e2e test; the flake rate over many runs |
+| docs only | 140, 26% | review: one checker reads the diff before the first grade; live: `npm run lint` and `build:check` | VERY HIGH | none | counts, names and links checked against the code |
+| other | 17, 47% | review: one checker reads the diff before the first grade; live: `npm run lint` and `build:check` | VERY HIGH | none | none |
+
+**The learning loop.** `/confidence` tags each miss with the kinds on the card's `kinds` row. A miss is a
+gap the plan should have named, so a kind that keeps missing on the same surface gets that surface in
+*Probe first*, or a fixed proof, in the same PR that fixes the miss.
 
 ### The raise loop — for what the plan did not foresee
 

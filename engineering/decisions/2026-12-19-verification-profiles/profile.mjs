@@ -1,24 +1,11 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+
+const { primaryKind } = createRequire(import.meta.url)('../../../tools/work-kinds.js');
 
 const rows = fs.readFileSync(new URL('./cards.jsonl', import.meta.url), 'utf8').trim().split('\n').map(JSON.parse);
-// Kind of work, from the files a PR touched; first match in this order wins (most user-visible risk first).
-const KINDS = [
-  ['export', (f) => /^lib\/export\//.test(f) && !/\.generated\./.test(f)],
-  ['slide layout', (f) => /^lib\/(components|layout|forms)\//.test(f) || /^lib\/base\/.*\.css$/.test(f) || f === 'lattice.css'],
-  ['theme token', (f) => /^themes\//.test(f) || /^lib\/(tokens|theme)\//.test(f) || /^lib\/base\/base\.tokens\.css$/.test(f)],
-  ['finish', (f) => /^lib\/finishes\//.test(f)],
-  ['chart / diagram', (f) => /^lib\/plugins\//.test(f)],
-  ['engine', (f) => /^lib\/(engine|core|runtime|integrations|transformers|typography|motion|adaptive)\//.test(f) || f === 'lattice.js'],
-  ['desktop', (f) => /^desktop\//.test(f)],
-  ['studio ui', (f) => /^docs\/src\/(components\/(studio|playground|ui|catalog|craft|map-rail|model|proto)|lib|playground|styles)\//.test(f)],
-  ['docs site', (f) => /^docs\/src\/(pages|content|components)\//.test(f)],
-  ['lint / authoring', (f) => /^lib\/authoring\//.test(f)],
-  ['ci', (f) => /^\.github\//.test(f)],
-  ['workflow tooling', (f) => /^(tools|\.claude)\//.test(f) || /^engineering\/(workflow|operating-mode|hard-rules|roles|fleet)/.test(f) || f === 'CLAUDE.md'],
-  ['tests only', (f) => /^(test|docs\/e2e)\//.test(f)],
-  ['docs only', (f) => /\.md$/.test(f)],
-];
-const kindOf = (r) => (KINDS.find(([, m]) => r.files.some(m)) || ['other'])[0];
+// Kind of work, from the files a PR touched: the one rule set npm run evidence uses (tools/work-kinds.js).
+const kindOf = (r) => primaryKind(r.files);
 // What a card names as its limit or its raise, by keyword.
 const CAUSES = [
   ['real device', /\b(iphone|ipad|real device|touch|ios safari|android)\b/i],
