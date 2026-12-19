@@ -4387,12 +4387,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
-					if (next.doc !== prevDoc) schedulePaintRef.current();
-					const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
-					if (caretAt !== caretSlide.current) {
-						caretSlide.current = caretAt;
-						readSoonRef.current();
-					}
+					afterPaintTxRef.current(next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
@@ -4742,6 +4737,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		readSoonTimers.current = [150, 400, 1000, 2000].map((ms) => window.setTimeout(() => readPaintRef.current(), ms));
 	});
 	const caretSlide = React.useRef(-1);
+	/** After a transaction: an edit repaints the changed slides; a caret that moved to another slide reads again. */
+	const afterPaintTxRef = React.useRef((next: EditorState, prevDoc: PMNode) => {
+		if (next.doc !== prevDoc) schedulePaintRef.current();
+		const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
+		if (caretAt === caretSlide.current) return;
+		caretSlide.current = caretAt;
+		readSoonRef.current();
+	});
 	// When to read: only when the preview frame loads or changes (another slide, an edit it has rendered, a theme or mode),
 	// never on an edit alone, which a hidden preview has not rendered. Its own observer on the frame's body, re-attached as
 	// the frame is replaced; the wait is trailing, with a ceiling so a frame that never stops changing is still read.

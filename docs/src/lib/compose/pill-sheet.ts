@@ -176,8 +176,9 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		// WebKit phone, 2026-12-09). Compose draws objects from every slide at once, so it follows the deck.
 		const deckScheme = win.getComputedStyle(section.closest('article') ?? doc.documentElement).colorScheme.trim();
 		const text = buildSheetText(rules, tokens, deckScheme);
-		// The text IS the key: a theme, mode or engine change alters a token or a rule, and nothing else does.
-		if (text === builtKey && adopted && sameSet(classes, contextClassSet)) return true;
+		// The text IS the key, with the context classes: a theme, mode or engine change alters a token or a rule.
+		const key = `${text}\n${[...classes].sort().join(' ')}`;
+		if (key === builtKey && adopted) return true;
 		contextClassSet = classes;
 		const sheet = new CSSStyleSheet();
 		sheet.replaceSync(text);
@@ -185,16 +186,12 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		if (!Array.from(sheet.cssRules).some((r) => r.cssText.startsWith('@scope'))) return adopted !== null;
 		document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((s) => s !== adopted), sheet];
 		adopted = sheet;
-		builtKey = text;
+		builtKey = key;
 		onChange?.();
 		return true;
 	} catch {
 		return adopted !== null;
 	}
-}
-
-function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-	return a.size === b.size && [...a].every((x) => b.has(x));
 }
 
 /** Drop the adopted sheet (a test, or the Studio unmounting). */
