@@ -11,9 +11,9 @@ tags:
 line: agenda-rail-column
 state: working
 checkpoint: 75% (kirk)
-updated: 2026-12-19T05:24:35Z
+updated: 2026-12-19T05:26:08Z
 budget: 1 agent run (Opus, the checker)
-goal: the agenda's rail sits right (dot on each row's rule by default, with-rail column), with no-rail/with-rail/no-pages/with-pages
+goal: agenda rail fixed, plus no-rail, with-rail, no-pages, with-pages
 waits_on: none
 unblocks: none
 ---
@@ -34,7 +34,7 @@ None.
    - verify: `gh api repos/Laticent/lattice/commits/<head>/check-runs`
 2. **P1 · Post the 🚦 card and send `card ready #4376 <sha>` to the command center**
    - why: the owner merges through the command center (#28)
-   - where: `npm run queue:precheck`, then `npm run card` per engineering/workflow/pre-merge-card.md
+   - where: `npm run queue:precheck`, then `npm run card`
    - done when: the card is on the PR and the command center has the line
    - evidence: the card comment
    - verify: `npm run queue:precheck` exits 0
