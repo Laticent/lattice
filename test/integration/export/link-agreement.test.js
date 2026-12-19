@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { ROOT } = require('../../helpers/render');
 const { runNodeSync, EXPORT_WATCH } = require('../../helpers/spawn-progress');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = [
   '---',
   'marp: true',
