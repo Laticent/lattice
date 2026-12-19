@@ -168,36 +168,42 @@ export function titleFromSource(source: string, fallback = 'Imported deck'): str
 export function retitleSource(source: string, title: string): string | null {
 	const flat = title.replace(/\s+/g, ' ').trim();
 	if (!flat) return null;
-	const cur = resolveTitle(source);
-	if (!cur) return null;
 	const src = String(source ?? '');
-	if (cur.from === 'front-matter') {
-		// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
-		// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
-		// block scalars and flow sequences with it, reorder the survivors, and convert a
-		// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
-		// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
-		// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
-		const span = frontMatterKeySpan(src, 'title');
-		if (!span) return null; // unreachable — `from: 'front-matter'` means the reader just found it
-		return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
-	}
-	if (cur.from === 'record') {
-		// A record title: the record writer rewrites the one record comment, every other item kept.
-		const r = titleOf(src);
-		if (!r || r.from !== 'record') return null; // unreachable: `from: 'record'` means the reader just found it
-		const rec = setTitleField(src.slice(r.start, r.end), flat);
-		return rec ? `${src.slice(0, r.start)}${rec}${src.slice(r.end)}` : null;
-	}
-	// The heading path strips a leading `#` so that retyping the prefilled `# Title` doesn't
-	// double it. That is a HEADING concern and stays on this branch.
+	const cur = titleOf(src);
+	if (!cur) return null;
+	if (cur.from === 'front-matter') return retitleFrontMatter(src, flat);
+	if (cur.from === 'record') return retitleRecord(src, cur, flat);
+	return retitleHeading(src, cur, flat);
+}
+
+/** Rename's front-matter half. */
+function retitleFrontMatter(src: string, flat: string): string | null {
+	// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
+	// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
+	// block scalars and flow sequences with it, reorder the survivors, and convert a
+	// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
+	// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
+	// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
+	const span = frontMatterKeySpan(src, 'title');
+	if (!span) return null; // unreachable: `from: 'front-matter'` means the reader just found it
+	return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
+}
+
+/** Rename's record half: the record writer rewrites the one record comment, every other item kept. */
+function retitleRecord(src: string, r: { start: number; end: number }, flat: string): string | null {
+	const rec = setTitleField(src.slice(r.start, r.end), flat);
+	return rec ? `${src.slice(0, r.start)}${rec}${src.slice(r.end)}` : null;
+}
+
+/**
+ * Rename's heading half. It strips a leading `#` so that retyping the prefilled `# Title` doesn't double it, then
+ * splices the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline. A title that
+ * would not read as paragraph text over that underline (`1. Intro` or `- Plan` over `---` is a list and a slide
+ * break) becomes an ATX heading of the same level instead, underline and all replaced.
+ */
+function retitleHeading(src: string, h: { start: number; end: number; setext: { level: number; end: number } | null }, flat: string): string | null {
 	const t = flat.replace(/^#+\s*/, '').trim();
 	if (!t) return null;
-	// Splice the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline. A title that
-	// would not read as paragraph text over that underline (`1. Intro` or `- Plan` over `---` is a list and a slide
-	// break) becomes an ATX heading of the same level instead, underline and all replaced.
-	const h = titleOf(src);
-	if (!h || h.from !== 'heading') return null; // unreachable: `from: 'heading'` means the reader just found one
 	if (h.setext && !paragraphLine(t)) return `${src.slice(0, h.start)}${'#'.repeat(h.setext.level)} ${t}${src.slice(h.setext.end)}`;
 	return `${src.slice(0, h.start)}${t}${src.slice(h.end)}`;
 }
