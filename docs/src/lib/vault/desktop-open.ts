@@ -3,14 +3,14 @@
 // website's bundles never carry it.
 import { vaultHost } from '../platform.js';
 import { type DesktopVault, openDesktopVault } from './desktop';
-import { PURGE_EVERY_MS } from './shared';
 
-export async function openFolderVault(): Promise<DesktopVault> {
+/** `purgeEveryMs` comes from shared.ts, which imports this module on demand: importing it back would be a cycle. */
+export async function openFolderVault(opts: { purgeEveryMs: number }): Promise<DesktopVault> {
 	const commands = vaultHost();
 	if (!commands) throw new Error('vault: not the desktop app');
 	const vault = await openDesktopVault({
 		commands,
-		purgeEveryMs: PURGE_EVERY_MS,
+		purgeEveryMs: opts.purgeEveryMs,
 		copyFrom: async () => {
 			// The browser vault this app used before the folder: copied from, never changed, so it stays as the backup.
 			const { openBrowserVault } = await import('./browser');

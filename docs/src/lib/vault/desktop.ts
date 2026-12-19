@@ -24,8 +24,9 @@
  * THE CRASH RULE. Files change first, the index after. A crash in between leaves a file the index does not know, which
  * the next open reads as an outside edit: the folder wins, as it should.
  */
-import { type BlobStore, defaultLocks, dueInTrash, holds, type IndexStore, type Locks } from './backing';
+import { type BlobStore, defaultLocks, type Locks } from './backing';
 import { openVault, VAULT_LOCK } from './core';
+import { type MemoryIndexStore, memoryIndex } from './memory';
 import { normalizePath, sha256 } from './path';
 import { type Change, type JournalRecord, type Rec, VaultError, type VaultHandle } from './types';
 
@@ -113,7 +114,6 @@ export interface DesktopOpenOptions {
 }
 
 const COPIED_KEY = 'desktop:copiedFromBrowser';
-const clone = <T>(v: T): T => (v === undefined ? v : structuredClone(v));
 const isLive = (r: Rec | undefined): r is Rec => !!r && !r.deleted;
 const blobOf = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
 const codeOf = (err: unknown) => (err as { code?: string } | null)?.code;
@@ -131,20 +131,16 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 	const locks = opts.locks ?? defaultLocks();
 	const { root } = await cmd.open();
 
-	// ── The index's state, in memory, saved whole after every change ────────────────────────────────────────────
+	// ── The index: a memory index, saved whole after every change ───────────────────────────────────────────────
 	const saved = parseSaved(await cmd.indexLoad());
-	const records = new Map<string, Rec>(saved.records.map((r) => [r.path, r]));
-	const log: JournalRecord[] = saved.log;
-	const meta = new Map<string, unknown>(Object.entries(saved.meta));
 	const disk = new Map<string, Seen>(Object.entries(saved.disk));
-	let seq = saved.seq;
 	let saving: Promise<void> = Promise.resolve();
+	let index: MemoryIndexStore;
 	const save = (): Promise<void> => {
-		const text = JSON.stringify({ v: 1, seq, records: [...records.values()], log, meta: Object.fromEntries(meta), disk: Object.fromEntries(disk) } satisfies Saved);
+		const text = JSON.stringify({ v: 1, seq: index.seq, records: [...index.records.values()], log: index.log, meta: Object.fromEntries(index.meta), disk: Object.fromEntries(disk) } satisfies Saved);
 		saving = saving.catch(() => {}).then(() => cmd.indexSave(text));
 		return saving;
 	};
-
 	/** Bytes a write handed the blob store, until its commit puts them on disk. */
 	const staged = new Map<string, Uint8Array>();
 	/** Paths whose new bytes `reconcile` read from disk: the commit records them without writing them back. */
@@ -154,8 +150,42 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 
 	/** A live path whose file on disk holds `sha`, if the index knows of one. */
 	const liveWith = (sha: string): string | undefined => {
-		for (const r of records.values()) if (isLive(r) && r.sha256 === sha && disk.get(r.path)?.sha === sha) return r.path;
+		for (const r of live.values()) if (isLive(r) && r.sha256 === sha && disk.get(r.path)?.sha === sha) return r.path;
 		return undefined;
+	};
+
+	/** The bytes for live record `r` that are not on disk at its path yet, put there: staged bytes, a file its own
+	 *  move is vacating, the stash (a restore), or another live file with the same bytes. */
+	const place = async (r: Rec, puts: readonly Rec[], moved: Set<string>): Promise<FileStat> => {
+		const sha = r.sha256;
+		const fresh = !disk.has(r.path);
+		const bytes = staged.get(sha);
+		if (bytes) return cmd.write(r.path, bytes, fresh).catch(asConflict(r.path));
+		const vacated = puts.find((t) => t.deleted && t.purgeAt === undefined && t.sha256 === sha && !moved.has(t.path) && disk.get(t.path)?.sha === sha);
+		if (vacated) {
+			const st = await cmd.move(vacated.path, r.path).catch(asConflict(r.path));
+			moved.add(vacated.path);
+			disk.delete(vacated.path);
+			return st;
+		}
+		if ((await stash()).has(sha)) return cmd.unstash(sha, r.path).catch(asConflict(r.path));
+		const from = liveWith(sha);
+		if (!from) throw new VaultError('damaged', `vault: no bytes for ${r.path}`);
+		return cmd.write(r.path, await cmd.read(from), fresh).catch(asConflict(r.path));
+	};
+
+	/** Take tombstone `r`'s file out of the folder: to the stash (the Trash), erased (the Studio's own bookkeeping), or
+	 *  to the OS trash (a person's file dropped for good, never erased). */
+	const drop = async (r: Rec, was: Seen) => {
+		if (r.purgeAt !== undefined) {
+			// The stash is named by the bytes; a file edited outside since the index last saw it holds others, so the
+			// remove waits for reconcile to adopt the edit.
+			const now = (await cmd.list(r.path.slice(0, Math.max(0, r.path.lastIndexOf('/'))))).find((f) => f.path === r.path);
+			if (now && (now.bytes !== was.bytes || now.mtime !== was.mtime)) throw new VaultError('conflict', `vault: ${r.path} changed outside the app`);
+			await cmd.stash(r.path, was.sha);
+			(await stash()).add(was.sha);
+		} else if (isInternal(r.path)) await cmd.delete(r.path);
+		else await cmd.trash(r.path);
 	};
 
 	/** Make the folder match `puts` (the records one atomic change is about to commit). Live records first, so a move
@@ -165,46 +195,17 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		const moved = new Set<string>();
 		for (const r of puts) {
 			if (r.deleted) continue;
-			const sha = r.sha256;
 			const took = adopting.get(r.path);
-			if (took?.sha === sha) {
-				disk.set(r.path, took);
-				continue;
+			if (took?.sha === r.sha256) disk.set(r.path, took);
+			else if (disk.get(r.path)?.sha !== r.sha256) {
+				const st = await place(r, puts, moved);
+				disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
 			}
-			if (disk.get(r.path)?.sha === sha) continue;
-			const fresh = !disk.has(r.path);
-			const bytes = staged.get(sha);
-			let st: FileStat;
-			if (bytes) st = await cmd.write(r.path, bytes, fresh).catch(asConflict(r.path));
-			else {
-				const vacated = puts.find((t) => t.deleted && t.purgeAt === undefined && t.sha256 === sha && !moved.has(t.path) && disk.get(t.path)?.sha === sha);
-				if (vacated) {
-					st = await cmd.move(vacated.path, r.path).catch(asConflict(r.path));
-					moved.add(vacated.path);
-					disk.delete(vacated.path);
-				} else if ((await stash()).has(sha)) st = await cmd.unstash(sha, r.path).catch(asConflict(r.path));
-				else {
-					const from = liveWith(sha);
-					if (!from) throw new VaultError('damaged', `vault: no bytes for ${r.path}`);
-					st = await cmd.write(r.path, await cmd.read(from), fresh).catch(asConflict(r.path));
-				}
-			}
-			disk.set(r.path, { sha, bytes: st.bytes, mtime: st.mtime });
 		}
 		for (const r of puts) {
-			if (!r.deleted || moved.has(r.path)) continue;
 			const was = disk.get(r.path);
-			if (!was) continue;
-			if (r.purgeAt !== undefined) {
-				// The stash is named by the bytes; a file edited outside since the index last saw it holds others, so the
-				// remove waits for reconcile to adopt the edit.
-				const now = (await cmd.list(r.path.slice(0, Math.max(0, r.path.lastIndexOf('/'))))).find((f) => f.path === r.path);
-				if (now && (now.bytes !== was.bytes || now.mtime !== was.mtime)) throw new VaultError('conflict', `vault: ${r.path} changed outside the app`);
-				await cmd.stash(r.path, was.sha);
-				(await stash()).add(was.sha);
-			} else if (isInternal(r.path)) await cmd.delete(r.path);
-			// A person's file is never erased: dropped for good, it still goes to the OS trash.
-			else await cmd.trash(r.path);
+			if (!r.deleted || moved.has(r.path) || !was) continue;
+			await drop(r, was);
 			disk.delete(r.path);
 		}
 		for (const r of puts) if (!r.deleted) staged.delete(r.sha256);
@@ -215,7 +216,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		for (const r of puts) {
 			if (r.deleted) continue;
 			const low = r.path.toLowerCase();
-			for (const o of records.values()) {
+			for (const o of live.values()) {
 				if (isLive(o) && o.path !== r.path && o.path.toLowerCase() === low && !puts.some((p) => p.path === o.path && p.deleted)) {
 					throw new VaultError('exists', `vault: ${o.path} differs from ${r.path} only in letter case`);
 				}
@@ -223,87 +224,26 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		}
 	};
 
-	const index: IndexStore = {
-		async get(path) {
-			return clone(records.get(path));
-		},
-		async under(dir) {
-			return [...records.values()].filter((r) => dir === '' || r.path.startsWith(`${dir}/`)).map(clone);
-		},
-		async apply(paths, plan) {
-			const { puts, journal, result } = plan(paths.map((p) => clone(records.get(p))));
+	index = memoryIndex(saved, {
+		async beforeCommit(puts) {
 			caseClash(puts);
-			const seenBefore = puts.map((r) => disk.get(r.path));
 			await materialize(puts);
-			const before = puts.map((r) => records.get(r.path));
-			const [logLength, seqBefore] = [log.length, seq];
-			for (const r of puts) records.set(r.path, clone(r));
-			for (const j of journal) log.push({ ...j, seq: ++seq });
+		},
+		async persist(puts) {
 			try {
 				await save();
 			} catch (err) {
-				// All or nothing (backing.ts): the change is undone in memory. The folder already holds it, and the next
-				// reconcile adopts it from there, as after a crash.
-				puts.forEach((r, i) => {
-					const was = before[i];
-					if (was) records.set(r.path, was);
-					else records.delete(r.path);
-				});
-				// What the index last saw goes back too, so the next reconcile finds the file changed and adopts it.
-				puts.forEach((r, i) => {
-					const seen = seenBefore[i];
-					if (seen) disk.set(r.path, seen);
-					else disk.delete(r.path);
-				});
-				log.length = logLength;
-				seq = seqBefore;
+				// The change is undone in memory (memory.ts). The folder holds it already: mark what the index saw there as
+				// stale, so the next reconcile reads those files again and adopts them, as after a crash.
+				for (const r of puts ?? []) {
+					const seen = disk.get(r.path);
+					if (seen) disk.set(r.path, { ...seen, bytes: -1, mtime: -1 });
+				}
 				throw err;
 			}
-			return result;
 		},
-		async mark(recs) {
-			for (const r of recs) records.set(r.path, clone(r));
-			await save();
-		},
-		async refs(sha) {
-			let n = 0;
-			for (const r of records.values()) if (holds(r) && r.sha256 === sha) n++;
-			return n;
-		},
-		async purgeable(before, limit) {
-			return dueInTrash([...records.values()], before, limit).map(clone);
-		},
-		async journal(after) {
-			return log.filter((j) => j.seq > after).map(clone);
-		},
-		async trimJournal(through) {
-			let i = 0;
-			while (i < log.length && log[i].seq <= through) i++;
-			log.splice(0, i);
-			await save();
-		},
-		async getMeta<T>(key: string) {
-			return clone(meta.get(key)) as T | undefined;
-		},
-		async setMeta(key, value) {
-			meta.set(key, clone(value));
-			await save();
-		},
-		async metaOnce<T>(key: string, make: () => T) {
-			if (!meta.has(key)) {
-				meta.set(key, make());
-				await save();
-			}
-			return clone(meta.get(key)) as T;
-		},
-		async bump(key) {
-			const n = ((meta.get(key) as number | undefined) ?? 0) + 1;
-			meta.set(key, n);
-			await save();
-			return n;
-		},
-		close() {},
-	};
+	});
+	const live = index.records;
 
 	const blobs: BlobStore = {
 		async put(sha, bytes) {
@@ -327,7 +267,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			staged.delete(sha);
 			const s = await stash();
 			if (s.has(sha)) {
-				const t = [...records.values()].find((r) => r.sha256 === sha);
+				const t = [...live.values()].find((r) => r.sha256 === sha);
 				await cmd.stashDrop(sha, t ? nameOf(t.path) : sha);
 				s.delete(sha);
 			}
@@ -367,12 +307,12 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				const bytes = await cmd.read(path).catch(() => null);
 				if (!bytes) continue;
 				const sha = await sha256(bytes);
-				const rec = records.get(path);
+				const rec = live.get(path);
 				const seen = { sha, bytes: f.bytes, mtime: f.mtime };
 				if (isLive(rec) && rec.sha256 === sha && !rec.damaged) disk.set(path, seen);
 				else writes.push({ path, bytes, base: isLive(rec) ? rec.revision : 0, seen });
 			}
-			let gone = [...records.values()].filter((r) => isLive(r) && !present.has(r.path)).map((r) => ({ path: r.path, base: r.revision }));
+			let gone = [...live.values()].filter((r) => isLive(r) && !present.has(r.path)).map((r) => ({ path: r.path, base: r.revision }));
 			// An empty folder where the index knows files is a drive not mounted yet, or a folder emptied by a sync client
 			// starting up, far more often than a person deleting everything: remove nothing, and say so.
 			if (listed.length === 0 && gone.length > 0) {
@@ -399,7 +339,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			}
 		}
 		for (const g of plan.gone) {
-			const rec = records.get(g.path);
+			const rec = live.get(g.path);
 			if (!isLive(rec) || rec.revision !== g.base) continue;
 			outside.add(g.path);
 			try {
@@ -442,7 +382,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 
 	// ── The first run: copy the browser vault in ─────────────────────────────────────────────────────────────────
 	let copied: CopyReport | null = null;
-	if (opts.copyFrom && !meta.get(COPIED_KEY)) {
+	if (opts.copyFrom && !index.meta.get(COPIED_KEY)) {
 		let from: CopySource | null = null;
 		try {
 			from = await opts.copyFrom();
@@ -451,7 +391,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			copied = { done: false, copied: 0, kept: [], failed: 1 };
 		}
 		if (from) {
-			copied = await copyIn(from, core, records);
+			copied = await copyIn(from, core, live);
 			from.close?.();
 		} else if (!copied) copied = { done: true, copied: 0, kept: [], failed: 0 };
 		// Marked only once every file is in the folder, checked by hash; until then each open resumes the copy.

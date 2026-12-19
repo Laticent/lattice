@@ -32,7 +32,7 @@ export const PURGE_EVERY_MS = 60 * 60_000;
 export function sharedVault(): Promise<VaultHandle | null> {
 	if (pinned) return pinned;
 	if (isDesktop()) {
-		vaultP ??= import('./desktop-open').then((m) => m.openFolderVault()).catch((err) => {
+		vaultP ??= import('./desktop-open').then((m) => m.openFolderVault({ purgeEveryMs: PURGE_EVERY_MS })).catch((err) => {
 			// No fallback to the browser vault: two vaults would split the decks between them. The next call tries again.
 			console.warn('lattice: the Lattice folder did not open', (err as Error)?.message ?? err);
 			vaultP = null;
