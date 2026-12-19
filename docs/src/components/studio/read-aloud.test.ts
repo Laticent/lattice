@@ -256,6 +256,15 @@ describe('useReadAloud — onFinish (autoplay chain signal)', () => {
 		expect(result.current.playing).toBe(false);
 	});
 
+	it('a held Play unlocks the audio inside the tap, before its engine exists', () => {
+		let unlocksAtPlay = -1;
+		const { rerender } = renderHook(({ text }) => usePlayInTheGap(text, vi.fn(), () => (unlocksAtPlay = unlockSpy.mock.calls.length)), { initialProps: { text: 'One. Two.' } });
+		unlockSpy.mockClear();
+		rerender({ text: 'Three. Four.' });
+		// Counted in the same layout effect as the Play, before the passive effect that builds the engine.
+		expect(unlocksAtPlay).toBeGreaterThan(0);
+	});
+
 	it('a Pause before that held Play starts forgets it: nothing reads', async () => {
 		const onFinish = vi.fn();
 		const { result, rerender } = renderHook(({ text }) => usePlayInTheGap(text, onFinish, (r) => r.pause()), { initialProps: { text: 'One. Two.' } });

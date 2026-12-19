@@ -640,11 +640,11 @@ export function useReadAloud(
 	// THE TRACK THE ENGINE WAS BUILT FOR. A commit that rebuilds `track` (Present's projection landing a
 	// moment after it opens) hands callers the new `play` at once, but the engine is rebuilt in a passive
 	// effect, after the commit. A Play in that gap started the OLD track's engine; the effect's cleanup
-	// then tore it down with no finish, and the transport sat on Play (the keepalive probe on an iPhone,
-	// 2026-12-19). So `play()` for a track the engine does not hold yet is held here, and the effect that
-	// builds the engine starts it.
+	// then tore it down with no finish, and the transport sat on Play (the keepalive probe in WebKit at
+	// iPhone size, 2026-12-19). So `play()` for a track the engine does not hold yet is held here, keyed
+	// to that track, and the effect that builds the engine starts it.
 	const builtTrackRef = React.useRef<CaptionTrack | null>(null);
-	const pendingPlayRef = React.useRef(false);
+	const pendingPlayRef = React.useRef<CaptionTrack | null>(null);
 	const playRef = React.useRef<() => void>(() => {});
 	const rafRef = React.useRef(0);
 	const playingRef = React.useRef(false);
@@ -690,7 +690,7 @@ export function useReadAloud(
 	}, []);
 
 	const stop = React.useCallback(() => {
-		pendingPlayRef.current = false;
+		pendingPlayRef.current = null;
 		cancelRaf();
 		playingRef.current = false;
 		pausedRef.current = false;
@@ -779,10 +779,10 @@ export function useReadAloud(
 			},
 		});
 		// A Play pressed for this track before its engine existed starts now, on this engine.
-		if (pendingPlayRef.current) {
-			pendingPlayRef.current = false;
-			playRef.current();
-		}
+		// Only a Play held for the track just built starts; one held for a track that never committed is dropped.
+		const held = pendingPlayRef.current;
+		pendingPlayRef.current = null;
+		if (held === track) playRef.current();
 		return () => {
 			// Slide nav (new track) or unmount: tear down the engine AND reset the visible
 			// state — otherwise the new slide inherits the old one's playing/active/progress
@@ -1108,9 +1108,16 @@ export function useReadAloud(
 	resumeClockedFromCurrentRef.current = resumeClockedFromCurrent;
 
 	const play = React.useCallback(() => {
-		// The engine is still the previous track's: hold the Play for the effect that builds this one.
+		// The engine is still the previous track's: hold the Play for the effect that builds this one,
+		// for THIS track only. The audio unlock below must still run inside the tap, so a held Play
+		// unlocks first: on iPhone a context resumed later, from an effect, can stay muted.
 		if (builtTrackRef.current !== track) {
-			pendingPlayRef.current = true;
+			try {
+				getStage().unlock();
+			} catch {
+				/* best-effort */
+			}
+			pendingPlayRef.current = track;
 			return;
 		}
 		const reader = readerRef.current;
@@ -1378,7 +1385,7 @@ export function useReadAloud(
 	const pause = React.useCallback(() => {
 		// A Play still held for its engine has started nothing: forgetting it is the whole pause.
 		if (pendingPlayRef.current) {
-			pendingPlayRef.current = false;
+			pendingPlayRef.current = null;
 			return;
 		}
 		cancelRaf();
