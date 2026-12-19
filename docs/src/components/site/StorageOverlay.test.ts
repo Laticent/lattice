@@ -7,6 +7,7 @@
 // failure mode worth guarding (an include silently dropped so the overlay can't be
 // turned on somewhere) is visible in source without one.
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +17,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..', '..'); // docs/src/components/site → docs/src
 const read = (p: string) => readFileSync(join(src, p), 'utf8');
 
-// The same three includers PerfOverlay uses: ResourceHints (standalone routes),
+// The same three includers PerfOverlay uses: SiteOverlays (standalone routes, mounted in <body>),
 // Header (docs zone), and features.astro (its own head). Together they give the
 // overlay parity reach with the perf overlay.
 describe('StorageOverlay is included on every surface', () => {
-	const cases = ['components/site/ResourceHints.astro', 'components/Header.astro', 'pages/features.astro'];
+	const cases = ['components/site/SiteOverlays.astro', 'components/Header.astro', 'pages/features.astro'];
 	for (const file of cases) {
 		it(`${file} imports and renders <StorageOverlay />`, () => {
 			const s = read(file);
@@ -28,6 +29,20 @@ describe('StorageOverlay is included on every surface', () => {
 			expect(s).toMatch(/<StorageOverlay\s*\/>/);
 		});
 	}
+
+	// An island in <head> ends the head early and pushes the page's metadata into <body>
+	// (engineering/decisions/2026-12-19-studio-lighthouse.md §SEO), so ResourceHints, which renders in <head>,
+	// must not mount either overlay; every standalone route mounts SiteOverlays in <body> instead.
+	it('ResourceHints (in <head>) mounts no overlay island, and every ResourceHints route mounts SiteOverlays', () => {
+		expect(read('components/site/ResourceHints.astro')).not.toMatch(/<(StorageOverlay|PerfOverlay)\s*\/>/);
+		// Every file that renders <ResourceHints /> is found, not listed, so a new route cannot skip the overlays.
+		const routes = execFileSync('git', ['grep', '-l', '<ResourceHints />', '--', 'layouts', 'pages'], { cwd: src, encoding: 'utf8' }).trim().split('\n');
+		expect(routes.length).toBeGreaterThanOrEqual(7);
+		for (const file of routes) {
+			const s = read(file);
+			expect(s.indexOf('<SiteOverlays'), file).toBeGreaterThan(s.indexOf('<body'));
+		}
+	});
 
 	// The wrapper mounts ONE island that carries both the Storage overlay and the System panel's gate
 	// (SiteDiagnostics.tsx): a second island would add a tag to every page's HTML, and the Studio's HTML

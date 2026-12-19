@@ -92,6 +92,71 @@ function describedbyProblem(route, html) {
 	for (const p of describedbyProblems(html)) fail(`${route} ${p}`);
 }
 
+// THE HEAD A BROWSER SEES. The HTML parser ends <head> at the first start tag that may not live there (an
+// <astro-island>, a <div>) or at the first non-blank text, and everything after it, the <title> and the meta
+// description included, goes into <body>. Splitting the file on its literal `</head>` misses that: 97 pages
+// shipped their metadata in <body> behind two overlay islands and still passed this gate
+// (engineering/decisions/2026-12-19-studio-lighthouse.md §SEO). Returns the head up to where the parser ends it,
+// and the tag that ended it early, if any. Script, style, title, noscript and template bodies are skipped whole.
+const HEAD_TAGS = new Set(['base', 'basefont', 'bgsound', 'link', 'meta', 'title', 'noscript', 'noframes', 'style', 'script', 'template']);
+// Start tags the parser handles without ending the head: a repeated <html> merges its attributes, a second <head> is ignored.
+const KEEP_OPEN = new Set(['html', 'head']);
+// End tags that do end the head; every other end tag is ignored there.
+const CLOSING_END = new Set(['head', 'body', 'html', 'br']);
+const RAW_TEXT = new Set(['script', 'style', 'title', 'noscript', 'noframes', 'template', 'textarea']);
+// Only these five are whitespace to HTML; JS trim() also strips U+00A0 and others, which the parser treats as text.
+const NOT_HTML_SPACE = /[^\t\n\f\r ]/;
+const TAG = /<\/?([a-zA-Z][\w-]*)(?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/?>/y;
+export function headAsParsed(written) {
+	let i = 0;
+	const headStart = written.search(/<head[\s>]/i);
+	if (headStart >= 0) {
+		TAG.lastIndex = headStart;
+		i = TAG.exec(written) ? TAG.lastIndex : written.indexOf('>', headStart) + 1;
+	}
+	const textEnds = (from, to) => {
+		const t = written.slice(from, to);
+		return NOT_HTML_SPACE.test(t) ? { head: written.slice(0, from), closedBy: `text "${t.trim().slice(0, 30)}"` } : null;
+	};
+	while (i < written.length) {
+		const lt = written.indexOf('<', i);
+		const ended = textEnds(i, lt < 0 ? written.length : lt);
+		if (ended) return ended;
+		if (lt < 0) break;
+		if (written.startsWith('<!--', lt)) {
+			const end = written.indexOf('-->', lt);
+			i = end < 0 ? written.length : end + 3;
+			continue;
+		}
+		// `<!doctype>`, `<!x>`, `<?xml?>`, `<![CDATA[]]>`: a doctype or a bogus comment, ignored up to the next `>`.
+		if (written[lt + 1] === '!' || written[lt + 1] === '?') {
+			const end = written.indexOf('>', lt);
+			i = end < 0 ? written.length : end + 1;
+			continue;
+		}
+		// A whole tag, quoted attribute values included: a description may hold a raw `>`.
+		TAG.lastIndex = lt;
+		const m = TAG.exec(written);
+		if (!m) {
+			// A `<` that starts no tag is text, and text ends the head.
+			return { head: written.slice(0, lt), closedBy: `text "${written.slice(lt, lt + 30)}"` };
+		}
+		const name = m[1].toLowerCase();
+		const isEnd = written[lt + 1] === '/';
+		if (isEnd && CLOSING_END.has(name)) return { head: written.slice(0, lt), closedBy: name === 'head' ? null : `</${name}>` };
+		if (!isEnd && !HEAD_TAGS.has(name) && !KEEP_OPEN.has(name)) return { head: written.slice(0, lt), closedBy: `<${name}>` };
+		i = TAG.lastIndex;
+		if (!isEnd && RAW_TEXT.has(name)) {
+			// The end tag must be the whole name: `</scriptx>` does not close a script.
+			const close = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'ig');
+			close.lastIndex = i;
+			const hit = close.exec(written);
+			i = hit ? written.indexOf('>', hit.index) + 1 : written.length;
+		}
+	}
+	return { head: written, closedBy: null };
+}
+
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
 const indexableHtml = new Map();
@@ -102,11 +167,14 @@ for (const file of walk(DIST)) {
 	if (route === '/404.html') describedbyProblem(route, fs.readFileSync(file, 'utf8'));
 	if (route === '/404.html' || route.startsWith('/playground/v/')) continue;
 	const html = fs.readFileSync(file, 'utf8');
-	const head = html.split('</head>')[0];
-	if (/<meta http-equiv="refresh"/i.test(head)) continue; // a redirect stub
+	const written = html.split('</head>')[0];
+	if (/<meta http-equiv="refresh"/i.test(written)) continue; // a redirect stub
 	checked++;
 	pages.add(route);
 	describedbyProblem(route, html);
+	// The head as a browser parses it, not as the file spells it: see headAsParsed.
+	const { head, closedBy } = headAsParsed(written);
+	if (closedBy) fail(`${route} has ${closedBy} inside <head>; the HTML parser ends the head there, so the <title>, description, canonical and Open Graph tags after it land in <body>, where crawlers and Lighthouse do not read them. Mount it in <body>.`);
 	const noindex = /<meta name="robots" content="[^"]*noindex/i.test(head);
 	const want = isIndexable(route);
 	if (noindex && want) fail(`${route} says noindex, but discovery.mjs lists it as indexable — add it to NOINDEX_PREFIXES or drop the meta`);

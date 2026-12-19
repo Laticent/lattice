@@ -18,6 +18,7 @@ import '../styles/components.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import ComponentNav from '../components/ComponentNav.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import ArticleSchema from '../components/site/ArticleSchema.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import { canonicalUrl } from '../lib/discovery.mjs';
@@ -115,5 +116,6 @@ const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 		     pages all instantiate the engine) warms the bundle a beat before the
 		     jump. See src/lib/prefetch-engine.ts. -->
 		<EngineWarm />
+		<SiteOverlays />
 	</body>
 </html>
