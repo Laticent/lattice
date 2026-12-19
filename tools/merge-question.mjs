@@ -42,10 +42,14 @@
  * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { namedPrs } from '../.claude/hooks/owner-merge-gate.mjs';
 import { ejectedReason, gh, proxyRerun, queueFacts } from './merge-eligible.mjs';
+
+// The words that hold or stop a PR in the owner's own language (tools/relay-word.js, CommonJS).
+const { HOLD_WORDS } = createRequire(import.meta.url)('./relay-word.js');
 
 /** The question text, and the option that merges nothing. */
 export const MERGE_QUESTION = 'Which PRs should merge?';
@@ -63,15 +67,11 @@ const FILLER = /^(?:merge|merger|do|does|did|to|the|a|an|and|or|of|is|be|not|no|
 /** The words of a PR title a label may use, in order: filler, bare numbers and stray marks taken out. */
 function titleWords(title) {
   return String(title || '')
-    .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/[^\p{L}\p{N}\s.'-]/gu, ' ')
     .split(/\s+/)
     .filter((w) => w && !FILLER.test(w) && !/^\d+$/.test(w))
     .map((w) => w.slice(0, MAX_WORD));
-}
-
-/** A few words from a PR title, with filler, bare numbers and stray marks taken out. */
-export function summary(title) {
-  return titleWords(title).slice(0, MAX_WORDS).join(' ');
 }
 
 const LEVELS = /^(VERY HIGH|HIGH|MEDIUM|LOW)$/i;
@@ -126,24 +126,27 @@ function buildQuestion(chunk, question, words) {
 }
 
 /**
- * The title words each label keeps. A word is added only if the gate still reads every answer the
- * question allows as exactly its PRs (verify), so a title word the gate would read as a hold or a
- * condition ("before", "once", "maybe") is left out rather than refusing the question; the gate's own
- * parser decides, so it is never restated or loosened here. Words are tried in title order, taking turns
- * between the PRs, at most MAX_WORDS each.
+ * The title words each label keeps: the title's leading words, up to MAX_WORDS, ending at the first word
+ * that holds or stops in the owner's language (HOLD_WORDS) or that the gate would not read as approving
+ * every answer the question allows (verify). Ending there, not skipping the word, keeps a label from
+ * saying the opposite of its title ("stop all merges" must not become "merge #N all merges"); a title
+ * that opens with a hold word gets the bare `merge #N, LEVEL`. The gate's parser decides, unchanged.
  */
 function labelWords(chunk, question) {
   const words = new Map(chunk.map((pr) => [pr.number, []]));
-  const candidates = new Map(chunk.map((pr) => [pr.number, titleWords(pr.title)]));
-  const longest = Math.max(...[...candidates.values()].map((c) => c.length));
-  for (let k = 0; k < longest; k++) {
+  const open = new Map(chunk.map((pr) => [pr.number, titleWords(pr.title)]));
+  for (let k = 0; k < MAX_WORDS; k++) {
     for (const pr of chunk) {
+      const rest = open.get(pr.number);
+      const word = rest[k];
+      if (!word) continue;
       const kept = words.get(pr.number);
-      const word = candidates.get(pr.number)[k];
-      if (!word || kept.length >= MAX_WORDS) continue;
       kept.push(word);
       const { q, prsByLabel } = buildQuestion(chunk, question, words);
-      if (verify(q, prsByLabel)) kept.pop();
+      if (HOLD_WORDS.test(word) || verify(q, prsByLabel)) {
+        kept.pop();
+        open.set(pr.number, []);
+      }
     }
   }
   return words;

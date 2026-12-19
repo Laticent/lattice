@@ -25,16 +25,13 @@ const { RELEASE_FORM, TAKE_LIST } = createRequire(import.meta.url)('./relay-word
 /** The option that picks nothing: not a command, so the relay gate frees nothing on it. */
 export const RELAY_NONE = 'Not now';
 const VERBS = ['release', 'finish', 'raise', 'go'];
-/** A branch or `#N`, as TAKE_LIST reads one target. */
-const TARGET = /^#?[\w./-]+$/;
 /** AskUserQuestion takes at most 4 options, and the last is RELAY_NONE. */
 const MAX_COMMANDS = 3;
 
 /** One option's label from its parts, or an error. */
 function labelOf(o) {
   if (Array.isArray(o.take)) {
-    const bad = o.take.find((t) => !TARGET.test(String(t)));
-    if (!o.take.length || bad !== undefined) return { error: `take: each target is a branch or #N, one word; got ${JSON.stringify(bad ?? o.take)}` };
+    if (!o.take.length) return { error: 'take: name a branch or #N' };
     return { label: `take over ${o.take.join(' and ')}` };
   }
   if (VERBS.includes(o.verb)) {

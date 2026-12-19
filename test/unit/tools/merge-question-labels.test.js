@@ -2,8 +2,9 @@
  * Unit: the words a merge-question label borrows from a PR title (tools/merge-question.mjs). The gate
  * (.claude/hooks/owner-merge-gate.mjs) reads a hold, a condition or a hedge near `merge #N` as no
  * approval, so a title word like "before" or "wait" used to make the question refuse to build: 35 of the
- * 1,114 carded PRs' adjacent pairs did on 2026-12-19. Each word is now kept only if the gate still reads
- * every answer as exactly its PRs; the gate itself is unchanged.
+ * 1,114 carded PRs' adjacent pairs did on 2026-12-19. A label now keeps the title's leading words only up
+ * to the first one that holds (relay-word's HOLD_WORDS) or that the gate would not read as approving every
+ * answer, so it neither refuses nor says the opposite of its title; the gate itself is unchanged.
  */
 const assert = require('node:assert/strict');
 const { before, describe, test } = require('node:test');
@@ -31,8 +32,15 @@ describe('merge-question labels: a title word never trips the gate', () => {
 			const [label] = labelsOf([pr(4341, `plan the proof ${w} the code`)]);
 			assert.deepEqual([...namedPrs(label)], [4341], `${w}: ${label}`);
 		}
-		assert.equal(labelsOf([pr(4341, 'plan the proof before the code, so the first card is the last')])[0], 'merge #4341 plan proof code, VERY HIGH');
+		assert.equal(labelsOf([pr(4341, 'plan the proof before the code, so the first card is the last')])[0], 'merge #4341 plan proof, VERY HIGH');
 		assert.equal(labelsOf([pr(9001, 'maybe later')])[0], 'merge #9001, VERY HIGH', 'nothing left: the number and level still ask');
+	});
+
+	test('a label never says the opposite of its title: words end at the first hold word (checker, 2026-12-19)', () => {
+		for (const title of ['stop all merges', 'hold off until Monday then merge', 'don\u2019t ship yet', 'wait for #4341 first']) {
+			assert.equal(labelsOf([pr(4405, title, 'HIGH')])[0], 'merge #4405, HIGH', title);
+		}
+		assert.equal(labelsOf([pr(4405, 'studio: keep the rail open, then close it', 'HIGH')])[0], 'merge #4405 studio keep rail, HIGH', 'a hold word later in the title is never reached');
 	});
 
 	test('a word safe alone but not beside its neighbor\'s label is left out (seen: #4267 and #4266)', () => {

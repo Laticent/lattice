@@ -354,6 +354,8 @@ function checkRelay({ line, event, sessions, digest = null, ask = null, branch, 
   return problems.length ? { ok: false, problems } : { ok: true, words: relay.words, ccSession: relay.ccSession, eventId: relay.eventId, at: turn.at };
 }
 
-// TAKE_LIST and RELEASE_FORM are the whole-label forms a menu pick must take; tools/relay-question.mjs builds
-// its labels and checks each against them, so a menu can never offer a label this gate refuses.
-module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, digestPrs, DIGEST_MARK, DIGEST_MAX_AGE_MS, RELEASE_FORM, TAKE_LIST };
+// TAKE_LIST and RELEASE_FORM are the whole-label FORMS a menu pick must take: tools/relay-question.mjs checks
+// each label it builds against them, so no label fails on its form. Whether a pick frees this branch (parked,
+// the right target) is still checkRelay's call. HOLD_WORDS: tools/merge-question.mjs ends a label's title
+// words at the first one, so a label never says "stop" or "wait" while a tap merges.
+module.exports = { parseRelayLine, extractJson, typedTurn, menuAnswer, assistantText, checkRelay, digestPrs, DIGEST_MARK, DIGEST_MAX_AGE_MS, HOLD_WORDS, RELEASE_FORM, TAKE_LIST };

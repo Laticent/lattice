@@ -30,8 +30,9 @@ test('the recommendation goes in the description, never the label', () => {
 
 test('anything that would put an extra word in a label is refused', () => {
 	const refused = (options, re) => assert.match(rq.relayQuestion({ question: 'q', options }).error, re);
-	refused([{ take: ['#4348 (Rec.)'] }], /one word/);
-	refused([{ take: ['claude/a please'] }], /one word/);
+	refused([{ take: ['#4348 (Rec.)'] }], /would not read/);
+	refused([{ take: ['claude/a please'] }], /would not read/);
+	refused([{ take: [] }], /name a branch/);
 	refused([{ verb: 'release', prs: ['4348 (Rec.)'] }], /PR numbers/);
 	refused([{ verb: 'merge', prs: [1] }], /an option is/);
 	refused([{ take: ['a'], recommended: true }, { take: ['b'], recommended: true }], /at most one/);
