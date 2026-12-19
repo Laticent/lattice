@@ -500,7 +500,10 @@ const PanelPhoneCtx = React.createContext(false);
  * exit animation is untouched, and the loader clears this at the next close.
  */
 export const PanelSheetInstantCtx = React.createContext(false);
-const NO_ENTER = 'data-[state=open]:animate-none!';
+// Keyframe surfaces (a dialog box) drop their animation. A sheet enters by a transition from @starting-style, so its
+// starting style is made its end state: no entry motion, while a later settle or close still animates (switching the
+// transition off for the whole open snapped a swipe's settle back).
+const NO_ENTER = 'data-[state=open]:animate-none! starting:translate-none! starting:opacity-100!';
 
 // WHERE the phone's back chevron says it goes. A destination, not a direction: the
 // StudioDrawer already argued this and was right — "a chevron plus the literal name
@@ -683,6 +686,7 @@ export function PanelSheet({
 				open={open}
 				onOpenChange={onOpenChange}
 				onInteractOutside={() => nav.onLeave?.()}
+				swipe={mobile}
 				// Never `hidden`: a persistent sheet is always modal, and a backdrop that is not there leaves
 				// the page blocked with nothing to click away on. Transparent keeps the click.
 				// `instant`: a lazy panel's loader swaps this in for its shell once the shell has slid in
