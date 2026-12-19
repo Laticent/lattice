@@ -1274,3 +1274,24 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   imports, PDF, two tabs, full storage, reload). End a wait on the Studio's own failure notice rather
   than a long timer, so a red stage costs seconds, not the job's 30-minute limit
   (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
+
+## `npm run build` fails on `_lint-teeth-probe-<id>` files after a killed run
+
+- **Symptom:** after a container restart or a killed `npm run lint` or `npm test`, `npm run build` stops with
+  "`_lint-teeth-probe-<id>.js` is not a plugin file" and finish-preset errors for packages that do exist.
+- **Cause:** the lint-teeth check writes probe files into many folders (plugins, finishes, `docs/e2e`,
+  `docs/public`) and deletes them when it finishes. A killed run never deletes them, and plugin and finish
+  discovery reject any file that is not theirs.
+- **Fix:** delete exactly the untracked files with that run's id:
+  `git ls-files --others --exclude-standard | grep '_lint-teeth-probe-<id>' | xargs -d '\n' rm -f`, then rebuild.
+  Never a broader pattern: a probe id is the only safe match.
+- **Removable when:** the probe writes into a temporary copy, or cleans up on start as well as on exit.
+
+## `npm run checkpoint -- --help` runs a checkpoint, and some tools treat `--help` as a run
+
+- **Symptom:** asking for a tool's usage commits, pushes, or starts a long run.
+- **Cause:** `tools/handoff.js checkpoint` and `tools/regression-gate.mjs` have no `--help` flag and ignore unknown
+  flags, so `--help` runs them. A checkpoint commits the handoff and pushes; a regress run renders the corpus.
+- **Fix:** read the tool's header comment or its argument parsing (`grep -n argv <tool>`) for its usage, and
+  never pass `--help` to a tool that can commit, push or render.
+- **Removable when:** both tools reject unknown flags with their usage.

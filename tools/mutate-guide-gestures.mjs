@@ -94,7 +94,13 @@ const MUTS = [
 	// overlapping word beyond no side), so the skip is gone from the code instead.
 	['guide', '\tconst mine = obstacles.filter((_o, i) => !!owners[i] && scope.contains(owners[i]));', '\tconst mine = obstacles;', 'a ring takes in another item\'s words'],
 	['guide', '\tkeepOut = marker ? keepOut : growEnclosure(', '\tkeepOut = growEnclosure(', 'a tap on a bullet dot inks its whole line'],
-	['guide', "\tkind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;", '\tbox;', 'a ring never takes in its item\'s close words'],
+	['guide', '\treturn declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);', '\treturn declared ? union(box, declared) : box;', 'a ring never takes in its item\'s close words'],
+	// ── declared units and the painted dot (#4324)
+	['guide', '\treturn declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);', '\treturn growToRoom(box, obstacles, owners, scope, min, reach);', 'a declared unit is ignored for the distance rule'],
+	['guide', "\t\t\tunit.setAttribute('data-guide-unit', row.unit);", '', 'the Guide stamps no unit'],
+	['guide', '\tif (section) declareUnits(section);', '', 'a unit is looked up before its slide is stamped'],
+	['guide', '\tconst cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;', '\tconst cx = box.left - em * OUTSIDE_SYMBOL_EM / 2;', 'an outside dot is placed flush against its words'],
+	['guide', "\tif (content === 'none' || content === '\"\"' || content === \"''\") return 'nothing';", '', 'a blanked marker still gets a dot'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
 	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],
 
@@ -105,9 +111,9 @@ const MUTS = [
 	['guide', '\treturn !!shadow && shadow !== \'none\' && !isTransparent(shadow);', "\treturn !!shadow && shadow !== 'none';", 'a fully transparent shadow counts as a boundary'],
 	['guide', "\tconst glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);", '\tconst glyph = em * MARKER_GLYPH_DEFAULT;', 'a disc bullet is measured at the width of a number'],
 	['guide', '\tconst w = Math.min(gutter, glyph);', '\tconst w = gutter;', 'the marker is measured as its whole gutter'],
-	['guide', "\t\t\tconst centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;", '\t\t\tconst centered = false;', 'a centered rail disc is placed at the left edge'],
-	['guide', '\t\tif (gapTop >= ph * 0.8) {', '\t\tif (true) {', 'a left-gutter index is placed above the text'],
-	['guide', '\t\tif (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };\n\t\treturn null;', '\t\treturn { left: box.left, top: box.top, width: pw, height: Math.min(ph, box.height) };', 'a decorative ::before is located as a marker'],
+	['guide', "\t\tconst centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;", '\t\tconst centered = false;', 'a centered rail disc is placed at the left edge'],
+	['guide', '\tif (gapTop >= ph * 0.8) {', '\tif (true) {', 'a left-gutter index is placed above the text'],
+	['guide', '\tif (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };\n\treturn null;', '\treturn { left: box.left, top: box.top, width: pw, height: Math.min(ph, box.height) };', 'a decorative ::before is located as a marker'],
 	['guide', "\t\treturn /[\\p{L}\\p{N}]/u.test(r.toString()) ? r : null;", '\t\treturn r.toString().length >= 2 ? r : null;', 'a one-character stats value is not a header'],
 	// NOT `cut <= 0` -> `cut < 0`: that mutation is EQUIVALENT, because a zero-length range fails the
 	// content check one line later. A battery that reports an equivalent mutant as a survivor teaches

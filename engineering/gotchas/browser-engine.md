@@ -592,3 +592,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
 - **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
   on a fresh page.
+
+## The same screenshot clip shoots a different strip in puppeteer and Playwright after a scroll
+
+- **Symptom:** a pixel test that scrolls an element into view and then shoots a clip around it finds the
+  right pixels in WebKit and Firefox (Playwright) and nothing, or the wrong strip, in Chromium (puppeteer).
+- **Cause:** puppeteer measures `screenshot({ clip })` from the document's top-left; Playwright measures it from
+  the viewport's. Before any scroll the two agree, so the bug shows only on content below the fold.
+- **Fix:** read `window.scrollX/Y` with the rect, and add it to the clip on puppeteer only.
+  `test/integration/export-nightly/guide-dot.test.js` (`misses(page, documentClip)`) does this.
+- **Removable when:** the test drives every engine through one library.

@@ -1695,6 +1695,53 @@
         }
       }
     },
+    "guideUnits": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The UNITS a narrator can name on this component, declared so the Guide never infers a block from tags or distances (engineering/decisions/2026-12-18-guide-addressing.md \u00a73). A ring, box or pill on anything inside a unit encloses the unit's painted parts, whole. The Guide stamps `data-guide-unit` on each match and `data-guide-part` on each part when it shows the slide; the export's bytes do not carry them. Every selector is checked against the component's own rendered samples (test/unit/components/guide-units.test.js).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "at"
+        ],
+        "properties": {
+          "unit": {
+            "enum": [
+              "stat",
+              "item",
+              "step",
+              "card",
+              "eyebrow",
+              "heading",
+              "cell"
+            ],
+            "description": "What the unit is, from the shared vocabulary."
+          },
+          "at": {
+            "type": "string",
+            "minLength": 1,
+            "description": "CSS selector for the unit, scoped WITHIN the component's own section (the catalog prefixes `section.<name> `)."
+          },
+          "parts": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Part name \u2192 CSS selector scoped within the unit (`:scope > \u2026` for a direct child). The mark encloses the parts' painted lines; without parts, the unit's own."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line on what the Guide got wrong when it had to infer this unit."
+          }
+        }
+      }
+    },
     "families": {
       "type": "array",
       "uniqueItems": true,
