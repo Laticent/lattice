@@ -86,8 +86,25 @@ test('@crosswidth reopening Present’s slide overview makes no preview document
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible({ timeout: 30_000 });
 
 	const overview = page.getByRole('dialog', { name: 'Slide overview' });
-	const painted = () =>
-		expect.poll(() => overview.locator('iframe.live').count(), { timeout: 30_000, message: 'no overview tile painted' }).toBeGreaterThan(0);
+	// EVERY tile on screen painted, not just one. The pool grows one frame per tile in view, and under load the first
+	// open used to close at 3 of the 4 frames the welcome deck's grid holds on a phone; the reopen then made the 4th
+	// (its iframe and its first srcdoc: the "got 2"). That is the pool reaching its high-water mark, not a reopen
+	// making documents, so the count starts only once the first open has reached it.
+	const onScreen = () =>
+		overview.evaluate((el) => {
+			const box = (el.querySelector('.overflow-y-auto') as HTMLElement).getBoundingClientRect();
+			return [...el.querySelectorAll('button[aria-label^="Slide "]')].filter((b) => {
+				const r = b.getBoundingClientRect();
+				return r.bottom > box.top && r.top < box.bottom;
+			}).length;
+		});
+	const painted = async () => {
+		const tiles = await onScreen();
+		expect(tiles, 'no overview tile on screen').toBeGreaterThan(0);
+		await expect
+			.poll(() => overview.locator('iframe.live').filter({ visible: true }).count(), { timeout: 30_000, message: `fewer overview tiles painted than the ${tiles} on screen` })
+			.toBeGreaterThanOrEqual(tiles);
+	};
 	await page.keyboard.press('g');
 	await painted();
 	await page.keyboard.press('Escape');
