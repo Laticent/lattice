@@ -106,13 +106,31 @@ const CLOSING_END = new Set(['head', 'body', 'html', 'br']);
 const RAW_TEXT = new Set(['script', 'style', 'title', 'noscript', 'noframes', 'template', 'textarea']);
 // Only these five are whitespace to HTML; JS trim() also strips U+00A0 and others, which the parser treats as text.
 const NOT_HTML_SPACE = /[^\t\n\f\r ]/;
-const TAG = /<\/?([a-zA-Z][\w-]*)(?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/?>/y;
+const TAG_NAME = /<\/?([a-zA-Z][\w-]*)/y;
+// A whole tag at lt, one linear pass (no backtracking regex): { name, end } with end just past its `>`, or null when
+// lt starts no tag. A quote right after `=` opens a value that may hold a raw `>` (a description often does).
+function scanTag(written, lt) {
+	TAG_NAME.lastIndex = lt;
+	const m = TAG_NAME.exec(written);
+	if (!m) return null;
+	let last = '';
+	for (let j = TAG_NAME.lastIndex; j < written.length; j++) {
+		const c = written[j];
+		if (c === '>') return { name: m[1].toLowerCase(), end: j + 1 };
+		if ((c === '"' || c === "'") && last === '=') {
+			const close = written.indexOf(c, j + 1);
+			if (close < 0) return null;
+			j = close;
+			last = c;
+		} else if (!/\s/.test(c)) last = c;
+	}
+	return null;
+}
 // Where the head-opening tag ends (quoted attributes included), or 0 for a file with no <head>.
 function afterHeadTag(written) {
 	const at = written.search(/<head[\s>]/i);
 	if (at < 0) return 0;
-	TAG.lastIndex = at;
-	return TAG.exec(written) ? TAG.lastIndex : written.indexOf('>', at) + 1;
+	return scanTag(written, at)?.end ?? written.indexOf('>', at) + 1;
 }
 
 // The index just past a comment, a doctype or a bogus comment (`<!x>`, `<?xml?>`, CDATA) starting at lt, or -1.
@@ -136,14 +154,13 @@ function afterRawText(written, name, from) {
 
 // What a tag at lt does to the head: { end } to read on from end, or { stop, closedBy } where the head ends.
 function readTag(written, lt) {
-	TAG.lastIndex = lt;
-	const m = TAG.exec(written);
+	const tag = scanTag(written, lt);
 	// A `<` that starts no tag is text, and text ends the head.
-	if (!m) return { stop: lt, closedBy: `text "${written.slice(lt, lt + 30)}"` };
-	const name = m[1].toLowerCase();
-	if (written[lt + 1] === '/') return CLOSING_END.has(name) ? { stop: lt, closedBy: name === 'head' ? null : `</${name}>` } : { end: TAG.lastIndex };
+	if (!tag) return { stop: lt, closedBy: `text "${written.slice(lt, lt + 30)}"` };
+	const { name, end } = tag;
+	if (written[lt + 1] === '/') return CLOSING_END.has(name) ? { stop: lt, closedBy: name === 'head' ? null : `</${name}>` } : { end };
 	if (!HEAD_TAGS.has(name) && !KEEP_OPEN.has(name)) return { stop: lt, closedBy: `<${name}>` };
-	return { end: RAW_TEXT.has(name) ? afterRawText(written, name, TAG.lastIndex) : TAG.lastIndex };
+	return { end: RAW_TEXT.has(name) ? afterRawText(written, name, end) : end };
 }
 
 export function headAsParsed(written) {
