@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T05:07:49Z
+updated: 2026-12-19T05:11:01Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
@@ -69,7 +69,7 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 3. **P3 · Card and merge ask**
    - why: #28
    - where: #4352; add the `ci:run` label once, then one checker grades (raise loop at most 1 round past 75% usage)
-   - done when: card posted, `#4352 <sha> <level>` to the desk; then delete claude/link-hardening-signoff-files
+   - done when: card posted and the head sha with its level sent to the desk; then delete claude/link-hardening-signoff-files
    - evidence: CI run and the card comment
    - verify: `npm run queue:precheck`
 
