@@ -125,22 +125,29 @@ test(`a big deck's edit typed while it was the last used, cut off, survives anot
 	await replayedSaveLands(a, o);
 });
 
-// A DISCARDED TAB hears no `storage` event, so it cannot copy its text when another tab switches. A small deck's save writes
-// the tab's own slot too (studio-store TAB_SLOT_EAGER_MAX), so a tab frozen mid-save and then discarded (an iPhone tab in the
-// background, a tab the browser reclaimed) still has its edit when the person comes back. Modeled in Chromium: CDP freezes
-// tab A (a frozen page queues the event and would run it on waking, so A is never woken); A's sessionStorage is copied at
-// that moment, and a fresh page restored with it boots as the browser restores a discarded tab.
-test(`a tab frozen mid-save and discarded keeps its edit after another tab switches @crosswidth`, async ({ profile }, info) => {
-	test.skip(info.project.name !== 'desktop', 'Chromium only: CDP freezes the page');
-	const { a, o } = await tabWithTwoDecks(profile, DECK_O);
+// A DISCARDED TAB hears no `storage` event, so it cannot copy its text when another tab switches. So a tab keeps its own
+// copy before it can go: a small deck's every save writes the tab's slot (studio-store TAB_SLOT_EAGER_MAX), and any deck is
+// written there when the page is hidden (`onLeave`), which every engine reports before it freezes or discards a tab.
+// Modeled in Chromium:
+// - tab A is hidden: headless Chromium keeps every page visible, so the browser's `visibilitychange` is dispatched with
+//   `visibilityState` reading hidden;
+// - CDP freezes A (a frozen page queues events and would run them on waking, so A is never woken);
+// - A's sessionStorage is copied at that moment, tab C switches decks, and a fresh page restored with that copy boots,
+//   as the browser restores a discarded tab.
+async function frozenAndDiscarded(profile: BrowserContext, deckO: string, line: string): Promise<void> {
+	const { a, o } = await tabWithTwoDecks(profile, deckO);
 	const c = await profile.newPage();
 	await openVaultStudio(c); // on deck O, the deck last used: A's deck is still the last used
 
 	const release = await holdVault(c);
 	try {
-		await appendLine(a, '\n- typed, then the tab froze\n');
+		await appendLine(a, `\n- ${line}\n`);
 		const typed = (await deckEditorText(a)) ?? '';
 		await expect.poll(() => recordedLength(a, o), { timeout: 30_000, message: 'tab A saved the line' }).toBe(JSON.stringify(typed).length);
+		await a.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
 		await (await profile.newCDPSession(a)).send('Page.setWebLifecycleState', { state: 'frozen' });
 		// What a discarded tab keeps: its sessionStorage as it froze. Script evaluation still runs in a frozen page; its tasks do not.
 		const kept = await a.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(sessionStorage))));
@@ -153,10 +160,20 @@ test(`a tab frozen mid-save and discarded keeps its edit after another tab switc
 			for (const [key, v] of Object.entries(JSON.parse(k) as Record<string, string>)) sessionStorage.setItem(key, v);
 		}, kept);
 		await openVaultStudio(back);
-		await expect.poll(() => deckEditorText(back), { timeout: 30_000, message: "the discarded tab's edit is back" }).toContain('typed, then the tab froze');
+		await expect.poll(() => deckEditorText(back), { timeout: 30_000, message: "the discarded tab's edit is back" }).toContain(line);
 		await release();
 		await replayedSaveLands(back, o);
 	} finally {
 		await release();
 	}
+}
+
+test(`a tab hidden, frozen mid-save and discarded keeps its edit after another tab switches @crosswidth`, async ({ profile }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Chromium only: CDP freezes the page');
+	await frozenAndDiscarded(profile, DECK_O, 'typed, then the tab froze');
+});
+
+test(`a big deck's tab hidden, frozen mid-save and discarded keeps its edit after another tab switches @crosswidth`, async ({ profile }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Chromium only: CDP freezes the page');
+	await frozenAndDiscarded(profile, DECK_O_BIG, 'typed in a big deck, then the tab froze');
 });

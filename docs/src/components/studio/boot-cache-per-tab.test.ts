@@ -243,4 +243,19 @@ describe("each tab's own boot text", () => {
 			store.setItem = setItem;
 		}
 	});
+
+	it('a big deck that is also the last used goes in this tab’s slot when the page is hidden, frozen or unloaded', async () => {
+		const edit = big('typed, then the tab was hidden');
+		await cutOff(() => saveSource('deck-a', edit, { fromShell: true }));
+		expect(slot(), 'a big deck in both roles: the shared slot alone').toBeNull();
+		shelfInternals.onLeave(); // the page is hidden: it may be frozen or discarded next, and hear no other tab
+		expect(slot()).toMatchObject({ id: 'deck-a', text: edit });
+		mem.set(ACTIVE, JSON.stringify({ deckId: 'deck-b', slideIndex: 0 })); // another tab switches; this tab never hears it
+		mem.set(BOOT_SRC_LS, JSON.stringify({ id: 'deck-b', text: deckB }));
+		reload();
+		expect(loadSource('deck-a')).toBe(edit);
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(edit);
+	});
 });

@@ -476,6 +476,8 @@ type BootSlot = { id?: string; text?: string; base?: string };
 // Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
 // shared slot alone, as before this slot existed (undefined: not read yet).
 let tabSlotMemo: BootSlot | null | undefined;
+/** True while the page is being hidden or frozen (`onLeave`): a big deck goes in the tab's own slot too. */
+let leaving = false;
 function readTabSlot(): BootSlot | null {
 	if (tabSlotMemo !== undefined) return tabSlotMemo;
 	try {
@@ -647,7 +649,7 @@ function writeSharedSlot(slot: BootSlot | null, raw: string | null): boolean {
  *  shared write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it. */
 function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): boolean {
 	const small = raw !== null && raw.length <= TAB_SLOT_EAGER_MAX;
-	if (shared === 'held' && !small) {
+	if (shared === 'held' && !small && !leaving) {
 		if (hadSlot) writeTabSlot(null);
 		return false;
 	}
@@ -681,15 +683,31 @@ function writeBootCache(id: string): void {
 			if (cached && text != null) m.bootCacheNames(id, text, base);
 		});
 }
-/** Another tab took the last-used key, so the shared slot is about to hold its deck: this tab's open deck, typed and
- *  maybe not yet in the vault, goes in this tab's own slot now, for its next reload. Nothing when the slot already holds it. */
-function tabLeftLastUsed(): void {
+/** This tab's open deck, typed and maybe not yet in the vault, goes in this tab's own slot now, for its next reload.
+ *  Nothing when the slot already holds that text. */
+function keepOwnCopy(): void {
 	const open = openDeckId();
-	if (!open || loadActiveDeck()?.deckId === open) return;
+	if (!open) return;
 	seedBoot();
 	const text = shelf.get(open)?.text;
 	if (text == null || (tabSlotMemo?.id === open && tabSlotMemo.text === text)) return;
 	writeBootCache(open);
+}
+/** Another tab took the last-used key, so the shared slot is about to hold its deck. */
+function tabLeftLastUsed(): void {
+	if (loadActiveDeck()?.deckId !== openDeckId()) keepOwnCopy();
+}
+/** The page is going away: hidden (every engine, before a freeze or a discard), frozen (Chromium) or unloaded. It may never
+ *  run again, so it hears no other tab's switch: a big deck that is also the last used goes in its own slot now, one write
+ *  per hide. A small one is there already. */
+function onLeave(): void {
+	if (typeof document !== 'undefined' && document.visibilityState === 'visible') return;
+	leaving = true;
+	try {
+		keepOwnCopy();
+	} finally {
+		leaving = false;
+	}
 }
 const deckOf = (raw: string | null) => {
 	try {
@@ -705,7 +723,12 @@ function heardActive(e: { key: string | null; oldValue: string | null; newValue:
 	// A clear (`key` null) ends the shared slot too.
 	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
 }
-if (typeof window !== 'undefined') window.addEventListener('storage', heardActive);
+if (typeof window !== 'undefined') {
+	window.addEventListener('storage', heardActive);
+	window.addEventListener('pagehide', onLeave);
+	document.addEventListener('visibilitychange', onLeave);
+	document.addEventListener('freeze', onLeave);
+}
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
 	const e = index.find((x) => x.id === id);
@@ -767,7 +790,7 @@ export const shelfInternals = {
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
-	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, vaultIds,
+	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),

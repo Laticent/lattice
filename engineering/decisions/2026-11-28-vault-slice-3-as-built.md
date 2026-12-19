@@ -128,10 +128,12 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
   against 0.5 ms for localStorage at 400 KB. Writing both slots on every save would add that to each autosave pause on a
   big deck. So a small deck is written to both slots on every save, which is cheap. A big deck's tab copies it once,
   when another tab switches. Only this tab writes its slot, so the slot is parsed once per page and then kept in memory.
-- **Known limit: a big deck in a tab frozen mid-save.** A tab the browser froze (an iPhone tab in the background, a
-  discarded tab) hears no `storage` event. If it holds a deck over 64 KB, its save was in flight when it froze, and
-  another tab then switches decks, the shared slot loses the deck, and the reload replays nothing. Main loses the edit
-  in the same case. A small deck is covered, because its save already wrote the tab's slot.
+- **A big deck in a tab frozen mid-save (closed 2026-12-19, the raise round on #4381).** A tab the browser freezes or
+  discards hears no `storage` event. So when the page is hidden, frozen or unloaded (`visibilitychange` to hidden in
+  every engine, `freeze` in Chromium, `pagehide`), `onLeave` writes the open deck to the tab's own slot whatever its
+  size. That is one write per hide, skipped when the slot already holds the text. Every engine reports the hide before
+  it freezes or discards a tab, so a frozen tab's edit is kept for a deck of any size. A tab killed outright, with no
+  hide first (a crash), still depends on the eager write, which covers decks of 64 KB or less.
 - **Why not one key per deck in localStorage.** It would need a least-recently-used bound, and no tab knows which decks
   the other tabs have open, so the bound could evict a live tab's unsaved text. The per-tab slot needs no eviction.
 
@@ -141,8 +143,11 @@ lands. A second arm types while A's deck is still the last used, then C switches
 the old build. A third, Chromium only, models a discarded tab. CDP freezes tab A mid-save,
 A's sessionStorage is copied at that moment, and a fresh page restored with it boots after C's switch. It must show
 the edit. A reload of the frozen page itself would not model a discard: Chromium queues the `storage` event and runs it
-when the page wakes to unload. With the eager write switched off (`TAB_SLOT_EAGER_MAX = 0`), this arm goes red. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap
-deletes, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
+when the page wakes to unload. The third arm runs twice, once for a deck of 64 KB or less and once for a bigger one. It
+dispatches the hide first: headless Chromium keeps every page visible, so `visibilitychange` is dispatched with
+`visibilityState` reading hidden.
+Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap,
+deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
