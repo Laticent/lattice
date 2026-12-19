@@ -1,5 +1,5 @@
 ---
-title: 🧪 flake fix session
+title: 🧪 flake fix
 owner: James Tiberius Kirk · session_015KSkL4fqffYZxtGJEqGptV
 branch: claude/flake-phone-sheet-tap
 pr: 4393
@@ -9,7 +9,7 @@ tags: []
 line: flake-phone-sheet-tap
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:39:49Z
+updated: 2026-12-19T13:42:45Z
 budget: "1 agent run (Opus), one checker: code review done, grade pending"
 goal: a phone sheet snaps on focus changes again, so phone-sheet-tap-after-typing:61 is green
 waits_on: none
