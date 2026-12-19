@@ -4726,6 +4726,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		if (!sameLabels(pills.map(pillLabel), paint.map((p) => p.label)) || headingOf(section) !== headingOf(dom)) return;
 		// The frame must show THIS slide's rows: a hidden preview keeps the render from before an edit that moved a row.
 		if (rowsOf(section, Array.from(section.querySelectorAll(PILL_SELECTOR))) !== rowsOf(dom, pills)) return;
+		// Only a layout that colors pills from context is remembered: any other slide's pills need nothing, and keeping
+		// their reads would crowd a seen kpi slide out of the bounded memo and back to the pending chip.
+		if (!colorsFromContext(doc.child(at))) return;
 		if (paintMemo.set(shapeKey(settingsOf(doc, doc.child(at)), dom, pills), paint)) repaintAllRef.current();
 	});
 	/** Read again over the next two seconds: the caret moved to another slide, and the Studio's slide, the preview and
