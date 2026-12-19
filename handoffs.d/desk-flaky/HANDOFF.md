@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 75% (kirk)
-updated: 2026-12-19T05:08:32Z
+updated: 2026-12-19T05:09:58Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -75,7 +75,7 @@ None of the desk's own.
    - verify: the reminder trig_01E1K4uSoyTLBgaLoSpEcs8L
 3. **P2 · 12-20: red tests only while usage is past 75%**
    - why: the owner's priority is Lente, Storage, Cabina
-   - where: the trig_01VL143X6FGPBe3vm9zSCjeN list
+   - where: the 12-20 reminder list
    - done when: reds owned; non-red followups deferred
    - evidence: claim tags
    - verify: list_sessions children
