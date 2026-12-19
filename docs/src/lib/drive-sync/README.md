@@ -78,7 +78,7 @@ of its files go to the trash, so a push cut off midway never shows another devic
 skips its own tombstones (`ownTombs`) when the changes feed brings them back. In an open Studio, a deck another device
 deleted leaves the deck list at once; if it was open, the Studio opens the first deck left and says so, unless the
 person typed in it since its last save, in which case the save keeps the deck (a save to a deck with no files writes
-its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A file gone from
+its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A deck this tab has staged for delete (its Undo is still up) when another device's delete arrives loses its files to the vault's Trash like any other; Undo then brings them back from the Trash, history and all, before any later save, and the deck syncs back up (studio-store `restoreDeckDelete`, deck-shelf-io `bringBackDeck`). If the Trash no longer holds them all, whatever came back goes back to the Trash and the deck is written whole from this browser's copy as a new copy, and the Undo says so. A removal decides from the deck list as it was when the removal arrived, so an Undo pressed before its read settles is never deleted by it. A file gone from
 Drive with no tombstone (trashed, moved out of `Lattice/`, a trashed `.lattice/` or `Decks/` folder) is never deleted
 here: a deck's files go up again into fresh folders (a trashed folder is forgotten with everything under it), and a
 Library file goes up again only if it changed here (§6.4: "the delete never spreads to the decks").
@@ -200,6 +200,23 @@ it, since the token lives in a worker that closes with the page. So a closing ta
 here: the pending file (on every save) and the boot cache. The next start adopts the pending file as an update file and
 sends it once sync resumes (a reload pauses sync until a tap, until the token broker ships); a tab that is still open
 adopts it too, within a minute, when no tab holds its slot (`DeckVault.adoptLeftovers`).
+
+**Changed 2026-12-18 (#4314; the owner's pick "A′+4: fix everyone", command center event
+260d038e-c9df-4e9d-9609-81b2288d53e9, which replaces event a1e178b4). The paragraph above no longer holds: no tab sends on
+leave.** A hidden or closing page starts no promotion, and the engine starts no push for it. It does not flush on hide or
+on `pagehide`; a hidden `onVisibility` stops polling and drops a push that a promotion just before the hide had armed;
+and a push or poll armed while a tab was visible starts nothing if no tab is visible when it fires. The decks promote nothing while their page is hidden: not on hide, not by the promotion timer,
+not by a due save, not when the tab that syncs is asked on another tab's beat (`DeckVault` `hidden`). A promotion takes
+the vault's next sequence number, a readwrite on the vault index's `meta` store, and on iOS a page frozen or torn down
+right after hiding never finished it, which hung the next Studio page's vault open. Two writes still run on a hidden
+page: the deck save that the hide's flush makes (the pending file and `deck.md`, on the index's `entries` and `journal`
+stores), and, while another tab is visible, the hidden tab that syncs keeps its cycles at that tab's pace (below), with
+their pulls and pushes. A cycle already running at the hide runs on. A cycle's push trims the journal, which can write
+`verifiedSeq` to `meta`. Shown again, a tab promotes and sends at once (`onVisibility`,
+`promoteOnReturn`). A tab closed for good leaves its edits in its pending file, which every tab reads: the tab that syncs
+adopts it on its next cycle once a minute has passed since it last looked (about a minute while the Studio is in use, up
+to 5 minutes when idle, and only while the tab that syncs is itself visible), or the next Studio page does, on its first
+save or deck open. A tab that syncs and stays hidden, on a desktop say, holds its own edits until it is shown again.
 
 **Which tab polls.** One tab of a browser syncs (the Web Lock). Every other visible tab tells it, over a BroadcastChannel,
 every 30 s and when used (`drive-presence.ts`), so a hidden tab that syncs keeps the pace of the tab the person looks at:

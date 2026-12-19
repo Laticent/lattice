@@ -23,6 +23,7 @@ const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 const { countErrors } = require('./count-check');
 const { plainWordsErrors } = require('./plain-words');
+const { planErrors, planExpects } = require('./lib/proof-plan');
 // The 🚦 card's one format: layout primitives and heading from the approval core, shared with every reader.
 const { CARD_REPLY, cardHeading, displayWidth, WIDTH, wrap } = require('./cabina/core/card-format.mjs');
 const MAX_FIELD_LINES = 2;
@@ -216,7 +217,7 @@ function earlierCallDateErrors(ec, where, errors) {
 const SCHEMAS = {
   'pre-merge': {
     type: 'object',
-    required: ['card', 'pr', 'pick', 'confidence', 'raise_it', 'raised', 'change', 'proof', 'risk'],
+    required: ['card', 'pr', 'pick', 'confidence', 'first_grade', 'code_review', 'raise_it', 'raised', 'change', 'proof', 'risk'],
     additionalProperties: false,
     properties: {
       card: { const: 'pre-merge' },
@@ -236,6 +237,23 @@ const SCHEMAS = {
         additionalProperties: false,
         properties: { level: { enum: ['low', 'medium', 'high', 'very high'] }, limited_by: str, graded_by: str },
       },
+      // The checker's first grade, before any raise round, and the code review that ran before it
+      // (workflow/pre-merge-card.md §Proof plan first). /confidence reads both to show first-card levels.
+      first_grade: { enum: ['low', 'medium', 'high', 'very high'] },
+      code_review: str,
+      // One row per claim in the PR body's proof plan: its proof, or the owner's steps for a claim
+      // only a device, a person or the post-merge run can prove (tools/lib/proof-plan.js).
+      plan: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['claim'],
+          additionalProperties: false,
+          properties: { claim: { type: 'integer', minimum: 1 }, proof: str, steps: str },
+        },
+      },
+      // Filled by `npm run card` from the PR body, never typed by hand: the parsed proof plan.
+      proof_plan: { type: ['object', 'null'] },
       raise_it: str,
       raised: str,
       // Below VERY HIGH: why the card cannot go higher, what it would take, and who could do it
@@ -686,6 +704,65 @@ function header(page, text, reply, field) {
   if (reply) page.lines.push(reply);
 }
 
+/**
+ * The `raised` row and the first grade agree, and a round is spent only on a gap a session can close
+ * (workflow/pre-merge-card.md §Proof plan first): `raised` reads `none` or `N round(s)`, N at most 2;
+ * with no round the first grade is the level; and below VERY HIGH, `none` stands only when the
+ * ceiling is the owner's or a device's, a gap the plan named and no round can cross.
+ */
+function raisedErrors(d) {
+  const errors = [];
+  const m = /^\s*(?:(none)\b|(\d+)\s+rounds?\b)/i.exec(d.raised);
+  if (!m) {
+    errors.push('raised: start with "none" or "N rounds" (e.g. "1 round: HIGH to VERY HIGH (webkit-phone)"), so /confidence can count rounds');
+    return errors;
+  }
+  const rounds = m[1] ? 0 : Number(m[2]);
+  if (rounds > 2) errors.push(`raised: ${rounds} rounds; the raise loop stops at 2`);
+  if (rounds === 0 && d.first_grade !== d.confidence.level) {
+    errors.push(`first_grade: ${d.first_grade.toUpperCase()} differs from the level with no raise round; list the rounds in raised`);
+  }
+  // The same test the merge tools use (tools/merge-eligible.mjs): exactly `owner`, or a real device.
+  const who = String(d.ceiling?.who || '').trim();
+  const ownerCeiling = who === 'owner' || require('./merge-eligible.mjs').DEVICE.test(who);
+  if (rounds === 0 && d.confidence.level !== 'very high') {
+    if (!ownerCeiling) {
+      errors.push('raised: below VERY HIGH with no round, the ceiling must be the owner\'s or a device\'s (ceiling.who: "owner" or "device: iPhone 15"); otherwise a session can raise it, so run the raise loop first');
+    } else if (d.proof_plan && !planExpects(d.proof_plan, d.confidence.level)) {
+      errors.push(`raised: the proof plan names no claim that stops at ${d.confidence.level.toUpperCase()} (a device, person or post-merge surface, or a ceiling this low); a gap the plan missed is a surprise, so run the raise loop or add the claim to the plan`);
+    }
+  }
+  return errors;
+}
+
+/**
+ * The proof-first checks (workflow/pre-merge-card.md §Proof plan first): the raise rounds, one code
+ * review by a checker before the first grade, and every claim of the PR body's proof plan answered.
+ */
+function proofFirstErrors(d) {
+  const errors = raisedErrors(d);
+  if (!/^checker\b/i.test(String(d.code_review).trim())) {
+    errors.push('code_review: name the checker that reviewed the code before the first grade; the maker cannot review its own change');
+  }
+  // npm run card reads the plan from the PR body (tools/lib/proof-plan.js); a card rendered without it
+  // (a test, a preview) skips this check.
+  if (Object.hasOwn(d, 'proof_plan')) errors.push(...planErrors(d.proof_plan, d.plan));
+  return errors;
+}
+
+/** The owner's steps for the claims only they can prove, right after the bottom line. */
+function planSteps(plan, page) {
+  const steps = (plan || []).filter((r) => r.steps && !r.proof);
+  if (!steps.length) return;
+  page.section('YOUR STEPS — only you can prove these');
+  for (const r of steps) page.field(`claim ${r.claim}`, r.steps, 'plan.steps', { maxLines: 6 });
+}
+
+/** One line per claim the session proved, under PROOF. */
+function planProofs(plan, page) {
+  for (const r of (plan || []).filter((x) => x.proof)) page.field(`claim ${r.claim}`, r.proof, 'plan.proof', { maxLines: 3 });
+}
+
 function renderPreMerge(d, page) {
   header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
@@ -709,16 +786,15 @@ function renderPreMerge(d, page) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
   page.field('raised', d.raised, 'raised');
+  page.field('first grade', d.first_grade.toUpperCase(), 'first_grade');
+  page.field('code review', d.code_review, 'code_review');
   if (d.ceiling) {
     if (d.confidence.level === 'very high') page.errors.push('ceiling: a VERY HIGH card has no ceiling; remove it');
     page.field('ceiling why', d.ceiling.why, 'ceiling.why');
     page.field('ceiling takes', d.ceiling.takes, 'ceiling.takes');
     page.field('ceiling who', d.ceiling.who, 'ceiling.who');
   }
-  // Below VERY HIGH the raise loop must have run before the ask (workflow/pre-merge-card.md §The raise loop).
-  if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
-    page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');
-  }
+  page.errors.push(...proofFirstErrors(d));
   // The fence (engineering/decisions/2026-11-16-blessing-invariants-attribution.md §7): an edited record or
   // measuring tool is the owner's call, so the card refuses to ask for a merge without naming it.
   if (d.fence?.paths.length && !d.fence_ask) {
@@ -726,6 +802,7 @@ function renderPreMerge(d, page) {
   }
   if (d.fence_ask && d.fence && !d.fence.paths.length) page.errors.push('fence_ask: this branch edits nothing fenced; remove it');
 
+  planSteps(d.plan, page);
   page.section('CHANGE');
   page.field('what', d.change.what, 'change.what');
   page.field('why', d.change.why, 'change.why');
@@ -735,6 +812,7 @@ function renderPreMerge(d, page) {
   page.field('read by', d.proof.read_by, 'proof.read_by');
   page.field('not run', d.proof.not_run, 'proof.not_run');
   page.field('gaps', d.proof.gaps, 'proof.gaps');
+  planProofs(d.plan, page);
   page.section('RISK');
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
   page.field('revert', d.risk.revert, 'risk.revert');
@@ -1551,11 +1629,14 @@ function renderCard(card, opts = {}) {
     return { ok: false, errors: ['the card must be a YAML mapping'], lines: [], text: '' };
   }
   const errors = schemaErrors(card);
-  for (const s of collectStrings(card)) {
+  // The proof plan is the PR body's, read by npm run card and never printed: the text checks below are
+  // for what the card says (tools/lib/proof-plan.js checks the plan itself).
+  const { proof_plan: _plan, ...printed } = card;
+  for (const s of collectStrings(printed)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
   // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
-  errors.push(...countErrors(collectStrings(card)));
+  errors.push(...countErrors(collectStrings(printed)));
   errors.push(...lookErrors(card));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);

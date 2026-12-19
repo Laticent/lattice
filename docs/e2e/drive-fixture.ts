@@ -188,6 +188,7 @@ export async function seedDeck(page: Page) {
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Synced deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
 			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
 			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
 		},
 		{ id: ID, deck: DECK },
 	);
@@ -197,3 +198,13 @@ export async function seedDeck(page: Page) {
 }
 
 export const indexHas = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]').some((e: { id: string; vault?: boolean }) => e.id === id && e.vault), ID);
+
+/** Device B, opened, signed in to the same Drive and holding the synced deck (the second device of a two-device spec). */
+export async function secondDevice(devices: Devices): Promise<Page> {
+	const b = await devices.b.newPage();
+	await gotoStudio(b);
+	await connect(b);
+	await closeLibrary(b);
+	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	return b;
+}

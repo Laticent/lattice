@@ -720,6 +720,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const setStatusLine = React.useCallback((msg: string, err = false) => {
 		setStatus(msg);
 		setIsError(err);
+		// The phone's error detail closes with its error, so the NEXT error shows the badge, not the opened detail.
+		if (!err) setErrorOpen(false);
 	}, []);
 
 	// Whether the deck carries non-theme managed front matter — the Deck-setup

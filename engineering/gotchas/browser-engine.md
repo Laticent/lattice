@@ -366,6 +366,28 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   blocked, `writeSrcdoc` never re-inserts).
 - **Removable when:** Playwright guards that lookup and follows a re-inserted frame; then delete the patch.
 
+## A gecko test fails with "browser has been closed" after "RenderCompositorSWGL failed mapping default framebuffer"
+
+- **Symptom:** a `gecko` test fails at whatever Playwright call was pending with `Target page, context or browser has
+  been closed`. Its browser logs end with `GFX1-: RenderCompositorSWGL failed mapping default framebuffer, no dt`,
+  then `Exiting due to channel error.` twice.
+- **Cause:** the parent Firefox process died. Those lines are what is left behind: the compositor loses its
+  framebuffer, and Firefox only logs a note (`gfxCriticalNoteOnce`; it then draws to a temporary framebuffer), while
+  each child process exits when its channel to the parent closes. A `SIGKILL` sent to the parent from outside prints
+  exactly these lines. They name neither the page nor the compositor as the cause. Playwright gathers the logs at the
+  disconnect, before the process has exited, so they never carry its exit code or signal.
+- **Mitigation:** the `browserExitWatch` auto fixture (`docs/e2e/browser-exit.ts`, applied in `studio-fixture.ts`)
+  records the browser process's exit code, its signal and its last 40 output lines. When a browser closes during a
+  test, it attaches them to that test as `browser-exit` and prints a `[browser-exit]` line. `signal=SIGKILL` is a
+  kill from outside, such as the OOM killer; a non-zero `exitCode` with no signal is the browser exiting on its own.
+  WebKit runs behind a launcher script (`pw_run.sh`), so its kill shows as `exitCode=137`, and the line adds "the
+  browser behind the launcher script ended on SIGKILL".
+  Specs that import `@playwright/test` directly do not get it.
+- **Triggered by:** seen once in 270 runs of `divider-never-collapses.spec.ts` "quick flick" [gecko], 3 s after a fresh
+  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 210 runs under load here or 185 more by the
+  reporter, and absent from 10 nightly runs.
+- **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its
@@ -503,6 +525,30 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   nothing. `latticePresentReceive` raises it, but entries dropped before that stay dropped.
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
+
+## A Studio page opened after another hid never finishes opening its vault on iOS (an unfinished IndexedDB write)
+
+- **Symptom:** on iPhone only, the next Studio page stalls in the vault open. The iOS present-memory probe's 4K
+  re-import, for example, sits on the previous deck for 150 s with no toast. The page's marks stop after
+  `vault:opfs-dir`, with no `vault:meta`, and no Web Lock is waiting.
+- **Cause:** IndexedDB runs a readonly transaction only after every earlier readwrite on the same store has finished,
+  from any connection in the origin. The page before had started a readwrite on the vault index's `meta` store as it
+  hid: a deck promotion takes `nextSeq`, and `deviceId`'s `metaOnce` writes on a first save. iOS froze that page (often
+  into the back-forward cache, `persisted: true`) or tore it down before the write finished. The next page's
+  `getMeta('blobBacking')` then waited behind it for good.
+- **Mitigation:** a hidden page starts no `meta` write of its own (#4314):
+  - `metaOnce` reads first and writes only when the value is missing (`docs/src/lib/vault/idb-index.ts`);
+  - `DeckVault` promotes nothing while its page is hidden (`hidden`), and the page's return promotes;
+  - Drive sends on return, not on hide (`docs/src/lib/drive-sync/engine.ts` `onVisibility`).
+
+  Never start an IndexedDB readwrite from `visibilitychange` (hidden) or `pagehide`. Do it on the way back, or before.
+- **Triggered by:** any write a page starts as it hides; a reload or a second tab opened soon after.
+- **Diagnosing it:** to reproduce off the device, use Linux WebKit with a persistent profile. Have a second page hold a
+  readwrite on `meta`: chain `onsuccess` back into another request synchronously, not with `setTimeout`, or the
+  transaction commits. Use `webkit.launchPersistentContext`, because Playwright's default ephemeral WebKit refuses
+  OPFS, so the vault falls back to IndexedDB and the timing differs.
+- **Removable when:** never: a frozen page can always hold an unfinished transaction.
+- **Commits:** 16e6dd3 (`metaOnce`), 38326ce (hidden pages and Drive), on #4314's branch.
 
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 

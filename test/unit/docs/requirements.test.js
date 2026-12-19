@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { cell, findNamed, generated, resolveValue, validate, load, enforcementOf, lanes, laneFor, OUT } = require('../../../tools/build-requirements.js');
+const { cell, findNamed, generated, pages, trustPage, resolveValue, validate, load, enforcementOf, lanes, laneFor, OUT } = require('../../../tools/build-requirements.js');
 
 test('the live requirements YAML validates with no problems', () => {
   assert.deepEqual(validate(load()), []);
@@ -16,6 +16,24 @@ test('the live requirements YAML validates with no problems', () => {
 
 test('the committed requirements page matches its YAML', () => {
   assert.equal(fs.readFileSync(OUT, 'utf8'), generated(), 'stale page: run `npm run build` and commit it');
+});
+
+test('every committed Trust page matches its YAML, and each is a page the sidebar lists', () => {
+  const trust = pages().slice(1);
+  assert.deepEqual(trust.map(([f]) => path.basename(f)), ['security.md', 'accessibility.md', 'support.md']);
+  const sidebar = fs.readFileSync(path.join(__dirname, '../../../docs/astro.config.mjs'), 'utf8');
+  for (const [file, source] of trust) {
+    assert.equal(fs.readFileSync(file, 'utf8'), source, `stale ${path.basename(file)}: run \`npm run build\` and commit it`);
+    assert.ok(sidebar.includes(`slug: 'trust/${path.basename(file, '.md')}'`), `${path.basename(file)} is not in the sidebar`);
+  }
+  // And the reverse: every Trust slug in the sidebar is a page the YAML generates.
+  const listed = [...sidebar.matchAll(/slug: 'trust\/([a-z-]+)'/g)].map((m) => `${m[1]}.md`);
+  assert.deepEqual(listed, trust.map(([f]) => path.basename(f)));
+});
+
+test('the Accessibility page says the five accessibility palettes have no dark side checked yet', () => {
+  const [, a11y] = pages().find(([f]) => f.endsWith('accessibility.md'));
+  assert.match(a11y, /five accessibility palettes have no dark file yet, so only their light side is checked \(issue 1878\)/);
 });
 
 // ---------------------------------------------------------------- a fixture repo
@@ -88,6 +106,7 @@ function fixture(over = {}) {
     categories: [{ id: 'FR-AUTH', kind: 'functional', title: 'Authoring' }],
     requirements: [req, ...(over.more || [])],
     retired: over.retired || [],
+    ...(over.trust ? { trust: over.trust } : {}),
   };
   return { set: { data, ledger: over.ledger || ['FR-AUTH-001'] }, io, req };
 }
@@ -282,18 +301,34 @@ test('an e2e spec tagged for a different nightly takes that nightly, not the Stu
   assert.equal(enforcementOf(studio, ls, io), 'nightly');
 });
 
-test('the CLI exits 1 on a stale page under --check, and 0 on a fresh one', () => {
+test('the CLI exits 1 under --check when any one page is stale, and 0 when all are fresh', () => {
   const tool = path.join(__dirname, '../../../tools/build-requirements.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'req-'));
-  const out = path.join(dir, 'requirements.md');
+  const content = path.join(__dirname, '../../../docs/src/content/docs');
+  const at = (file) => path.join(dir, path.relative(content, file));
+  const run = () => spawnSync(process.execPath, [tool, '--check', '--out-dir', dir], { encoding: 'utf8' });
   try {
-    fs.writeFileSync(out, `${generated()}stale\n`);
-    const stale = spawnSync(process.execPath, [tool, '--check', '--out', out], { encoding: 'utf8' });
-    assert.equal(stale.status, 1);
-    assert.match(stale.stderr, /STALE/);
-    fs.writeFileSync(out, generated());
-    const fresh = spawnSync(process.execPath, [tool, '--check', '--out', out], { encoding: 'utf8' });
+    const all = pages();
+    const write = (stalePage) => {
+      for (const [file, source] of all) {
+        fs.mkdirSync(path.dirname(at(file)), { recursive: true });
+        fs.writeFileSync(at(file), file === stalePage ? `${source}stale\n` : source);
+      }
+    };
+    for (const [file] of all) {
+      write(file);
+      const stale = run();
+      assert.equal(stale.status, 1, `${path.basename(file)} stale should fail`);
+      assert.match(stale.stderr, new RegExp(`STALE: .*${path.basename(file)}`));
+    }
+    write(null);
+    const fresh = run();
     assert.equal(fresh.status, 0, fresh.stderr);
+    // A page the YAML no longer lists is an orphan the sidebar would still show.
+    fs.writeFileSync(path.join(dir, 'trust', 'orphan.md'), '# orphan\n');
+    const orphan = run();
+    assert.equal(orphan.status, 1);
+    assert.match(orphan.stderr, /STALE: .*orphan\.md has no `trust:` entry/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -361,11 +396,11 @@ test('a tag on an enclosing describe moves the spec to the nightly that runs it'
   assert.equal(laneFor('docs/e2e/t.spec.ts', lanes(io), io, 'keeps up').id, 'perf-nightly');
 });
 
-test('a bare --out exits 2 with a usage line, not a stack trace', () => {
+test('a bare --out-dir exits 2 with a usage line, not a stack trace', () => {
   const tool = path.join(__dirname, '../../../tools/build-requirements.js');
-  const r = spawnSync(process.execPath, [tool, '--check', '--out'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [tool, '--check', '--out-dir'], { encoding: 'utf8' });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /--out needs a file path/);
+  assert.match(r.stderr, /--out-dir needs a folder/);
   assert.doesNotMatch(r.stderr, /TypeError|at /);
 });
 
@@ -376,4 +411,37 @@ test('a describe skipped by its options switches off the tests inside it', () =>
 
 test('a test with a named callback never reads the next call options', () => {
   assert.equal(live("test('renders the thing', run);\ntest('other', { skip: 'r' }, () => {});"), 'ok');
+});
+
+// ---------------------------------------------------------------- the Trust pages (issue #4109, option A)
+
+const TRUST = { slug: 'authoring', title: 'Authoring', description: 'D', intro: 'I', categories: ['FR-AUTH'] };
+
+test('a Trust entry with an unknown category, a duplicate slug, a bad slug or a missing field fails', () => {
+  assert.equal(problems({ trust: [TRUST] }), '');
+  assert.match(problems({ trust: [{ ...TRUST, categories: ['FR-NOPE'] }] }), /trust authoring: unknown category FR-NOPE/);
+  assert.match(problems({ trust: [{ ...TRUST, categories: [] }] }), /lists no categories/);
+  assert.match(problems({ trust: [TRUST, TRUST] }), /duplicate slug/);
+  assert.match(problems({ trust: [{ ...TRUST, slug: 'Bad Slug' }] }), /slug must be lowercase/);
+  for (const k of ['title', 'description', 'intro']) assert.match(problems({ trust: [{ ...TRUST, [k]: '' }] }), new RegExp(`missing ${k}`));
+});
+
+test('a Trust page links each ID to its entry, and names what is missing only for a requirement that is not Gated', () => {
+  const { set, io } = fixture({ more: [{ id: 'FR-AUTH-002', title: 'Second', guarantee: 'G2', value: 'V2', gap: 'No test yet.' }] });
+  const ls = lanes(io);
+  const reqs = set.data.requirements.map((r) => ({ ...r, enf: enforcementOf(r, ls, io) }));
+  const page = trustPage(TRUST, io, { data: set.data, ls, reqs });
+  assert.match(page, /\[FR-AUTH-001\]\(\/reference\/requirements\/#fr-auth-001\)/);
+  assert.match(page, /\[FR-AUTH-002\]\(\/reference\/requirements\/#fr-auth-002\)/);
+  assert.match(page, /2 requirements: 1 Gated, 1 Documented\./);
+  assert.match(page, /^title: "Authoring"$/m);
+  assert.match(page, /Value:\*\* Under 105\.11 ms/);
+  assert.equal((page.match(/What is missing/g) || []).length, 1);
+  assert.match(page, /What is missing:\*\* No test yet\./);
+  // One category: each requirement is a section of its own; two: each sits under its category.
+  assert.match(page, /^## T$/m);
+  const two = { ...set.data, categories: [...set.data.categories, { id: 'FR-RND', kind: 'functional', title: 'Rendering', intro: 'R' }] };
+  const both = trustPage({ ...TRUST, categories: ['FR-AUTH', 'FR-RND'] }, io, { data: { ...two, categories: two.categories.map((c) => ({ intro: 'A', ...c })) }, ls, reqs });
+  assert.match(both, /^## Authoring$/m);
+  assert.match(both, /^### T$/m);
 });
