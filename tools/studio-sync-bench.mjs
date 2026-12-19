@@ -31,6 +31,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { splitDeck } from './lib/deck-slides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
@@ -42,8 +43,7 @@ const RESULTS = {};
 const KEY_MS = Number(process.env.KEY_MS || 90);
 
 const gallery = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-const fm = gallery.match(/^---\n[\s\S]*?\n---\n/)[0];
-const parts = gallery.slice(fm.length).split(/\n---\n/);
+const { front: fm, slides: parts } = splitDeck(gallery);
 const deckParts = []; while (deckParts.length < N) deckParts.push(...parts);
 const DECK = fm + deckParts.slice(0, N).join('\n---\n');
 

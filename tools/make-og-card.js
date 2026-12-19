@@ -30,6 +30,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const puppeteer = require('puppeteer');
 const { resolveChrome } = require('./lib/resolve-chrome');
+const { writtenSlides } = require('./lib/deck-slides.mjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'public', 'og', 'lattice.png');
@@ -79,7 +80,7 @@ function slideDeck(s) {
 		const text = fs.readFileSync(path.join(ROOT, 'exemplars', `${s.deck}.md`), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 		const m = text.match(/^---\n([\s\S]*?)\n---\n/);
 		if (!m) throw new Error(`og card: ${s.deck}.md has no front matter`);
-		body = text.slice(m[0].length).split(/\n---\n/)[s.n - 1];
+		body = writtenSlides(text)[s.n - 1];
 		if (!body?.includes('@meta{layout=')) throw new Error(`og card: ${s.deck}.md has no slide ${s.n}`);
 		front = m[1].split('\n').filter((l) => /^(header|footer):/.test(l)).join('\n');
 	}

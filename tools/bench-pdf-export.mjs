@@ -50,6 +50,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { splitDeck } from './lib/deck-slides.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(ROOT, 'docs/package.json'));
@@ -75,7 +76,8 @@ if (!['pdf', 'pptx'].includes(ARTIFACT)) throw new Error(`unknown artifact "${AR
 
 // The deck's repo-relative `logo:` cannot resolve over http, and html-to-image throws
 // the raw load Event when an embedded image 404s — which fails the export itself.
-const source = readFileSync(DECK, 'utf8').split('\n---\n').slice(0, SLIDES + 1).join('\n---\n').replace(/^logo:.*$/m, '');
+const deck = splitDeck(readFileSync(DECK, 'utf8'));
+const source = (deck.front + deck.slides.slice(0, SLIDES).join('\n---\n')).replace(/^logo:.*$/m, '');
 mkdirSync(OUT, { recursive: true });
 
 /** Peak resident memory of every browser process while an arm runs. */

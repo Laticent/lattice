@@ -50,6 +50,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { slideClassValue } from '../lib/core/class-entries.mjs';
+import { writtenSlides } from './lib/deck-slides.mjs';
 
 const require_ = createRequire(import.meta.url);
 const { render } = require_('../lib/engine/index.js');
@@ -97,7 +98,7 @@ let ghosts = 0;
 for (const file of decks(process.argv.slice(2))) {
   let src;
   try { src = fs.readFileSync(file, 'utf8'); } catch { continue; }
-  const sections = src.split(/^---\s*$/m).filter((s) => /^word-cloud/.test(slideClassValue(s).trim()));
+  const sections = writtenSlides(src).filter((s) => /^word-cloud/.test(slideClassValue(s).trim()));
   let out;
   try { out = render(src, {}); } catch { continue; }
   const html = typeof out === 'string' ? out : out.html;

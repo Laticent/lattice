@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { firstBreak } = require('../lib/deck-slides.mjs');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -67,7 +68,7 @@ function trackedDecks() {
 /** Splice `inner` (a corpus-1 source, already folded) into `host` (folded) after the host's first slide. */
 function splice(host, inner) {
   const body = inner.replace(/^---\n[\s\S]*?\n---[ \t]*\n/, '');
-  const at = host.indexOf('\n---\n', host.startsWith('---\n') ? host.indexOf('\n---', 4) + 4 : 0);
+  const at = firstBreak(host);
   return at < 0 ? `${host}\n\n---\n\n${body}` : `${host.slice(0, at)}\n\n---\n\n${body}${host.slice(at)}`;
 }
 
