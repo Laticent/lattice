@@ -455,6 +455,12 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
 	lg: 'sm:max-w-[720px]',
 };
 
+/** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
+ *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
+function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
+	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+}
+
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title
 // through Radix `SheetTitle` so the dialog keeps its accessible name) or in a
 // plain docked column (→ a bare heading).
@@ -663,7 +669,7 @@ export function PanelSheet({
 				className={
 					!mobile && dialogClassName
 						? cn(DIALOG_BOX, dialogClassName, instant && NO_ENTER)
-						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT), instant && NO_ENTER, className)
+						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', panelBox(mobile, side, width), instant && NO_ENTER, className)
 				}
 			>
 				{inner}
@@ -687,7 +693,7 @@ export function PanelSheet({
 				onOpenAutoFocus={skipHeaderActions}
 				className={cn(
 					'flex w-full flex-col gap-0 p-0',
-					mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT),
+					panelBox(mobile, side, width),
 					instant && NO_ENTER,
 					className,
 				)}

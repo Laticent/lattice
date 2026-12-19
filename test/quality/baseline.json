@@ -421,7 +421,7 @@
     "docs/src/components/studio/workspace-media.ts::restoreMedia#0": 89,
     "docs/src/components/studio/WorkspaceSheet.tsx::WorkspaceSheet#0": 131,
     "docs/src/components/ui/panel.tsx::PanelHeader#0": 19,
-    "docs/src/components/ui/panel.tsx::PanelSheet#0": 19,
+    "docs/src/components/ui/panel.tsx::PanelSheet#0": 17,
     "docs/src/components/ui/pill-tabs.tsx::PillTabs#0": 16,
     "docs/src/components/ui/use-resizable-split.ts::sync#0": 24,
     "docs/src/lib/anima/backends/svg-paint.ts::mount#0": 20,
