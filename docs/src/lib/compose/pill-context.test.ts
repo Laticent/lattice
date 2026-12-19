@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPaint, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, sameLabels, shapeKey } from './pill-context';
+import { applyPaint, drewSection, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, sameLabels, shapeKey } from './pill-context';
 
 // A slide shaped like the engine's kpi: the row's POSITION picks the status pill's colors. The engine sets them on the
 // row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
@@ -216,5 +216,21 @@ describe('applyPaint — the pending chip', () => {
 		const plain = [make('SHIPPED')];
 		applyPaint(plain, undefined, false);
 		expect(plain[0].hasAttribute('data-cs-pending')).toBe(false);
+	});
+});
+
+describe('drewSection', () => {
+	const added = (...nodes: Node[]) => ({ type: 'childList' as const, addedNodes: nodes as unknown as NodeList });
+
+	it('counts a section put in, alone or inside a wrapper, as a draw', () => {
+		expect(drewSection(added(document.createElement('section')))).toBe(true);
+		const wrap = document.createElement('div');
+		wrap.append(document.createElement('section'));
+		expect(drewSection(added(wrap))).toBe(true);
+	});
+
+	it('does not count a mark, a text node or an attribute change as a draw', () => {
+		expect(drewSection(added(document.createElement('span'), document.createTextNode('x')))).toBe(false);
+		expect(drewSection({ type: 'attributes', addedNodes: [] as unknown as NodeList })).toBe(false);
 	});
 });

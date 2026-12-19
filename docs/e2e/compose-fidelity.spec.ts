@@ -225,3 +225,60 @@ test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on 
 	await expect(pill).not.toHaveAttribute('data-cs-pending', { timeout: 15_000 });
 	expect(await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(slide);
 });
+
+// A HIDDEN PREVIEW NEVER PAINTS AN EDITED SLIDE. On a phone, Compose hides the preview, and the preview follows slide moves
+// but not edits. An Enter between two pills in a kpi row moves the second pill into its own item, which the slide colors
+// warn, while the labels, the heading and the rows stay as they were: the claim-5 review (2026-12-19) saw the frozen
+// preview's old neutral color stored for it. A read now counts only when the preview drew after the last edit, so the
+// moved pill waits as the neutral chip, on every frame, until the preview is shown; then it takes the slide's color.
+const SPLIT = ['---', 'theme: ardesia', '---', '', '<!-- @meta{kpi, class=attention} -->', '', '## Revenue ahead. Churn is the number to watch.', '', '1. 2.4%', '   - Quarterly logo churn `{At risk}` `{Watch}`', '2. $11.7M', '   - Revenue', '   - plan $11.1M `{On plan}`', ''].join('\n');
+
+test('@crosswidth @webkit-phone an edit a hidden preview has not drawn never takes the old row\'s color', async ({ page }) => {
+	test.skip(!isPhone(page), 'the preview hides behind Compose only on a phone');
+	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	const frame = page.frameLocator('#studio-pane-preview iframe.live');
+	await expect(frame.locator('section.kpi .lat-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
+	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	const slide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first();
+	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
+	// The preview has drawn this slide: Watch, the row's second pill, is neutral on the slide and in Compose.
+	const neutral = await frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(neutral);
+	// Enter just before Watch: it moves into its own item.
+	await slide.locator('li li p').first().click();
+	await watch.evaluate((pill) => {
+		const host = pill.closest('[contenteditable="false"]') ?? pill;
+		const r = document.createRange();
+		r.setStartBefore(host);
+		r.collapse(true);
+		getSelection()?.removeAllRanges();
+		getSelection()?.addRange(r);
+	});
+	await page.keyboard.press('Enter');
+	await expect.poll(() => persistedSource(page)).toContain('\\n   - `{Watch}`');
+	// Every frame for 2.5 s (past the 2 s of re-reads a move starts): Watch is the pending chip, never a color.
+	const log = await page.evaluate(
+		() =>
+			new Promise<string[]>((done) => {
+				const out: string[] = [];
+				const t0 = performance.now();
+				const tick = () => {
+					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
+					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
+					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+					else done(out);
+				};
+				requestAnimationFrame(tick);
+			}),
+	);
+	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
+	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
+	// Show the preview: it draws the edit, and Watch takes the slide's color (warn, as row 1's own first pill).
+	await page.getByRole('button', { name: /^Preview/ }).first().click();
+	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
+	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
+	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
+});

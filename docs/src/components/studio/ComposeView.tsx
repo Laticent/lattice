@@ -30,7 +30,7 @@ import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
 import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
-import { applyPaint, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, sameLabels, shapeKey } from '@/lib/compose/pill-context';
+import { applyPaint, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, sameLabels, shapeKey } from '@/lib/compose/pill-context';
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
@@ -4708,7 +4708,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const frame = liveFrame();
 		const fdoc = frame?.contentDocument;
 		const win = frame?.contentWindow;
-		if (!view || view.isDestroyed || !fdoc || !win || fdoc.readyState === 'loading') return;
+		if (!view || view.isDestroyed || !fdoc || !win || fdoc.readyState === 'loading' || frameSeq.current !== editSeq.current) return;
 		const at = focusSlideRef.current?.() ?? -1;
 		const doc = view.state.doc;
 		if (at < 0 || at >= doc.childCount) return;
@@ -4741,8 +4741,19 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	});
 	const caretSlide = React.useRef(-1);
 	/** After a transaction: an edit repaints the changed slides; a caret that moved to another slide reads again. */
+	/** THE FRAME MUST HAVE DRAWN SINCE THE LAST EDIT. `editSeq` counts Compose's edits; `frameSeq` is the edit count the
+	 *  preview had caught up to when it last drew (a new document, or a slide section replaced). A hidden preview follows
+	 *  slide moves but not edits, so after an edit it keeps the old slide: an Enter that split two pills in a kpi row kept
+	 *  the labels, the heading and the rows, and the old row's color was stored for the moved pill (the claim-5 review,
+	 *  2026-12-19, reproduced on a phone). A read counts only when the frame drew after the last edit; until then a changed
+	 *  shape waits as the neutral chip. */
+	const editSeq = React.useRef(0);
+	const frameSeq = React.useRef(0);
 	const afterPaintTxRef = React.useRef((next: EditorState, prevDoc: PMNode) => {
-		if (next.doc !== prevDoc) schedulePaintRef.current();
+		if (next.doc !== prevDoc) {
+			editSeq.current++;
+			schedulePaintRef.current();
+		}
 		const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
 		if (caretAt === caretSlide.current) return;
 		caretSlide.current = caretAt;
@@ -4775,8 +4786,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				mo?.disconnect();
 				mo = null;
 				fdoc = d;
+				// A new frame document is a fresh draw of the current source.
+				if (d) frameSeq.current = editSeq.current;
 				if (d?.body && typeof MutationObserver !== 'undefined') {
-					mo = new MutationObserver(read);
+					mo = new MutationObserver((records) => {
+						if (records.some(drewSection)) frameSeq.current = editSeq.current;
+						read();
+					});
 					mo.observe(d.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 				}
 			}

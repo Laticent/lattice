@@ -74,6 +74,13 @@ export function rowsOf(root: Element, pills: readonly Element[]): string {
 	return `${count}|${rows.join(',')}`;
 }
 
+/** Did this frame mutation DRAW a slide (a patch replacing a section), as opposed to a mark or a class on one? A frame
+ *  that only marks its slide has not drawn the latest source (ComposeView `frameSeq`). Duck-typed: the frame is
+ *  another realm, so `instanceof Element` is false for its nodes. */
+export function drewSection(r: Pick<MutationRecord, 'type' | 'addedNodes'>): boolean {
+	return r.type === 'childList' && Array.from(r.addedNodes).some((n) => n.nodeName === 'SECTION' || ('querySelector' in n && (n as Element).querySelector('section') !== null));
+}
+
 /** The slide's first heading, as text: the second check that the frame shows this slide. */
 export function headingOf(root: Element): string {
 	const h = root.querySelector('h1, h2, h3');
