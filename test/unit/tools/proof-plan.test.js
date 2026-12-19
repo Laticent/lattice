@@ -102,7 +102,7 @@ test('card CLI: --body holds the card to the plan, refuses a skipped claim, and 
   const run = (card, extra = []) => {
     const yml = path.join(dir, 'card.yml');
     writeFileSync(yml, YAML.stringify(card));
-    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
+    return spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--changed', '', '--body', body, ...extra, yml], { cwd: ROOT, encoding: 'utf8' });
   };
   const card = YAML.parse(readFileSync(EXAMPLE, 'utf8'));
   const good = run(card);
@@ -179,10 +179,10 @@ test('card CLI: --check with no GitHub warns that the plan was not checked; a re
   mkdirSync(bin);
   writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "no network" >&2\nexit 1\n', { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
-  const checkRun = spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', yml], { cwd: ROOT, env, encoding: 'utf8' });
+  const checkRun = spawnSync(process.execPath, [CARD, '--check', '--base', 'HEAD', '--changed', '', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(checkRun.status, 0, checkRun.stderr);
   assert.match(checkRun.stderr, /the proof plan was not checked/);
-  const real = spawnSync(process.execPath, [CARD, '--no-growth', '--base', 'HEAD', yml], { cwd: ROOT, env, encoding: 'utf8' });
+  const real = spawnSync(process.execPath, [CARD, '--no-growth', '--base', 'HEAD', '--changed', '', yml], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(real.status, 1);
   assert.match(real.stderr, /could not read PR #2778's body from GitHub \(no network\)/);
 });

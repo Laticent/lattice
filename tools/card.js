@@ -54,6 +54,8 @@ let bodyFile = null;
 const table = args.includes('--table');
 let growthBase = 'origin/main';
 let livingPr = null;
+// `--changed a,b` gives the branch's changed files instead of reading git and the working tree (tests; '' is none).
+let changedOverride = null;
 const files = [];
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
@@ -61,6 +63,12 @@ for (let i = 0; i < args.length; i++) {
   if (a === '--living') {
     livingPr = Number(args[++i]);
     if (!Number.isInteger(livingPr) || livingPr <= 0) usage('--living needs a pull request number, e.g. --living 3427');
+    continue;
+  }
+  if (a === '--changed' || a.startsWith('--changed=')) {
+    const value = a === '--changed' ? args[++i] : a.slice('--changed='.length);
+    if (value === undefined || value.startsWith('--')) usage('--changed needs a comma-separated list of paths (empty for none), e.g. --changed docs/a.ts,tools/b.js');
+    changedOverride = value.split(',').filter(Boolean);
     continue;
   }
   if (a === '--body') {
@@ -176,7 +184,7 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
 // --check reads them too, so it refuses what the real run would; there, a git failure is a warning.
 if (card && card.card === 'pre-merge') {
   try {
-    card.kinds = require('./work-kinds').kindsOf(require('./evidence-plan').changedFiles(growthBase));
+    card.kinds = require('./work-kinds').kindsOf(changedOverride ?? require('./evidence-plan').changedFiles(growthBase));
   } catch (err) {
     console.error(`card: could not read the changed files from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref>`);
     if (!check) process.exit(1);
