@@ -3564,6 +3564,9 @@ function checkBaseline(summary, render, opts = {}) {
 
 async function main() {
   const render = await renderTier();
+  // Right after the render tier, from the same process state: timed after the other tiers, the same decks read
+  // about 36% slower (measured 2026-12-19: p50 167 ms against the tier's 124 ms mean), a tired process, not the engine.
+  const publicRecord = wantBless ? await publicRenderRecord(render) : null;
   // In-process and cheap (~2s), so it runs unconditionally like the render tier
   // rather than hiding behind a flag — a warm-path regression should be visible
   // on a plain `npm run bench`.
@@ -3599,7 +3602,6 @@ async function main() {
   const diagrams = wantDiagrams ? await diagramTier() : null;
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
-    const publicRecord = await publicRenderRecord(render);
     blessBaseline(render.summary, render, {
       publicRecord,
       printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
