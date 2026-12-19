@@ -637,6 +637,15 @@ export function useReadAloud(
 	onFinishRef.current = opts?.onFinish;
 
 	const readerRef = React.useRef<Reader | null>(null);
+	// THE TRACK THE ENGINE WAS BUILT FOR. A commit that rebuilds `track` (Present's projection landing a
+	// moment after it opens) hands callers the new `play` at once, but the engine is rebuilt in a passive
+	// effect, after the commit. A Play in that gap started the OLD track's engine; the effect's cleanup
+	// then tore it down with no finish, and the transport sat on Play (the keepalive probe on an iPhone,
+	// 2026-12-19). So `play()` for a track the engine does not hold yet is held here, and the effect that
+	// builds the engine starts it.
+	const builtTrackRef = React.useRef<CaptionTrack | null>(null);
+	const pendingPlayRef = React.useRef(false);
+	const playRef = React.useRef<() => void>(() => {});
 	const rafRef = React.useRef(0);
 	const playingRef = React.useRef(false);
 	const pausedRef = React.useRef(false);
@@ -681,6 +690,7 @@ export function useReadAloud(
 	}, []);
 
 	const stop = React.useCallback(() => {
+		pendingPlayRef.current = false;
 		cancelRaf();
 		playingRef.current = false;
 		pausedRef.current = false;
@@ -733,6 +743,7 @@ export function useReadAloud(
 	// (Re)build the reader for each slide's track; tear down any run in flight on slide
 	// nav or unmount (the onFinish latch lives in the reader, so a fresh track re-arms it).
 	React.useEffect(() => {
+		builtTrackRef.current = track;
 		readerRef.current = makeReader({
 			track,
 			onWord: (a) => {
@@ -767,6 +778,11 @@ export function useReadAloud(
 				onFinishRef.current?.();
 			},
 		});
+		// A Play pressed for this track before its engine existed starts now, on this engine.
+		if (pendingPlayRef.current) {
+			pendingPlayRef.current = false;
+			playRef.current();
+		}
 		return () => {
 			// Slide nav (new track) or unmount: tear down the engine AND reset the visible
 			// state — otherwise the new slide inherits the old one's playing/active/progress
@@ -1092,6 +1108,11 @@ export function useReadAloud(
 	resumeClockedFromCurrentRef.current = resumeClockedFromCurrent;
 
 	const play = React.useCallback(() => {
+		// The engine is still the previous track's: hold the Play for the effect that builds this one.
+		if (builtTrackRef.current !== track) {
+			pendingPlayRef.current = true;
+			return;
+		}
 		const reader = readerRef.current;
 		if (!reader || !track.cues.length) return;
 		// iOS audio handshake: resume the Suono stage's context NOW, synchronously in the tap,
@@ -1355,6 +1376,11 @@ export function useReadAloud(
 	}, [track, startLoop, startClocked, resumeClockedFromCurrent, lang]);
 
 	const pause = React.useCallback(() => {
+		// A Play still held for its engine has started nothing: forgetting it is the whole pause.
+		if (pendingPlayRef.current) {
+			pendingPlayRef.current = false;
+			return;
+		}
 		cancelRaf();
 		pausedRef.current = true;
 		playingRef.current = false;
@@ -1370,6 +1396,8 @@ export function useReadAloud(
 			/* best-effort */
 		}
 	}, [cancelRaf]);
+
+	playRef.current = play;
 
 	const toggle = React.useCallback(() => {
 		if (playingRef.current) pause();
