@@ -138,7 +138,10 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
 Held by `docs/e2e/boot-cache-per-tab.spec.ts` on Chromium, WebKit and Gecko. Tab C holds the vault's lock, so tab A's
 save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, the replayed save
 lands. A second arm types while A's deck is still the last used, then C switches and A reloads. Both arms are red on
-the old build. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap
+the old build. A third, Chromium only, models a discarded tab. CDP freezes tab A mid-save,
+A's sessionStorage is copied at that moment, and a fresh page restored with it boots after C's switch. It must show
+the edit. A reload of the frozen page itself would not model a discard: Chromium queues the `storage` event and runs it
+when the page wakes to unload. With the eager write switched off (`TAB_SLOT_EAGER_MAX = 0`), this arm goes red. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap
 deletes, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
 
