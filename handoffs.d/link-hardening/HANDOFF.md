@@ -11,7 +11,7 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T01:19:23Z
+updated: 2026-12-19T01:21:41Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: the owner (ceilings, PDF links, PowerPoint)
@@ -83,3 +83,4 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 - Push to a branch another session holds (HARD RULE #31).
 - Add link color in this PR: that's Lente A7's line (#17).
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 3cdc9682-d570-411a-9076-15b5aa1e6cfa] Grow #4355 to cover both (Rec.): "One raise PR: #4355 adds markdown-it's growth (+333 B engine, +290 B lint) on top of deck links' 1.5 KB. One merge clears docs-build on #4352 and #4353." (#4353's final measurement at f5774847: +321 B lint, +333 B engine.)
+- [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 305ff734-77a7-4ae9-bb19-5dd77759c11d] "merge #4355 Size ceilings for, VERY HIGH." Queued at eaa7844.
