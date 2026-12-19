@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 50% (kirk)
-updated: 2026-12-19T04:48:04Z
+checkpoint: 75% (kirk)
+updated: 2026-12-19T05:08:32Z
 budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -41,6 +41,8 @@ Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench se
 
 12-19 00:10Z: 4 fix sessions started (budget 4/4): branch-prune ENOTEMPTY 015KSkL6YkLmG7jEx2VDzgGY (merge-queue blocker; #4347 held), present-guide-handles + keepalive probe 015KSkL6quiWfN24UBT5pwcj, Studio reader settings-reopen:81 + quick-scroll:345 015KSkL6NvzHQwj2Hcn2ATnt, library-image-metadata:294 + divider gecko 015KSkL4fqffYZxtGJEqGptV. Perf #4351 (015KSkL7nSNqs8UE2KSVQ95A) is getting its card. Carried to 12-20 (reminder set): 3452-p1, 3368-p1, 2456-p3, #4206.
 
+12-19 05:08Z, usage 78% (raise loop at most 1 round; no new fan-out beyond a mandated checker; owner's standing word cddaae80: keep going to 95%, priority Lente, Storage, Cabina). Merged 12-19: #4360 (92b5dd4), #4370 (5c2a3f157), #4351 (3ef23bed). Open: #4358 in queue; #4362 VERY HIGH; #4367 re-carding; #4368 signed off, raise round; #4369 HIGH (real iPhone ceiling); #4373 stroke-options last 320-run batch, then close or correct. proof-plan.test.js:109 is owned by #4366's session. Reminders: trig_01E1K4uSoyTLBgaLoSpEcs8L 06:40Z (perf-nightly check), trig_01VL143X6FGPBe3vm9zSCjeN 12-20 00:05Z.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -59,24 +61,24 @@ Status at 22:10Z: also merged #4296 (9f2fa75) and #4314 (ae1f008). Perf bench se
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Drive the four fix sessions to green PRs**
-   - why: the nightly and the merge queue are red
-   - where: the four sessions above
-   - done when: each claim has a merged root fix
-   - evidence: the #34 runs in each PR body
-   - verify: the next green nightly
-2. **P2 · Start 3452-p1 and 3368-p1 on 12-19**
-   - why: compose specs race cs-slide-active
-   - where: followups.d 3452-p1, 3368-p1 (+ diag notes)
-   - done when: one shared helper in the five specs and the note deleted
-   - evidence: the #34 runs
-   - verify: grep caretInto docs/e2e
-3. **P3 · Close the 3340 notes on about 12-20 if 30 nightlies passed**
-   - why: their clocks run out
-   - where: followups.d/3340-p1, 3340-p2
-   - done when: deleted or reopened with a cause
-   - evidence: nightly history
-   - verify: ls followups.d
+1. **P1 · Drive the open fix PRs to merge**
+   - why: each holds a red or flaky test
+   - where: #4358 #4362 #4367 #4368 #4369 #4373
+   - done when: each merged or closed with evidence
+   - evidence: the commit on origin/main, claims released
+   - verify: git log origin/main
+2. **P1 · Check the 06:40Z perf-nightly and the next Studio nightly**
+   - why: proves #4351 and the 12-18/19 fixes on main
+   - where: workflow runs on main
+   - done when: engine-perf under 45 min; fixed specs green
+   - evidence: run URLs
+   - verify: the reminder trig_01E1K4uSoyTLBgaLoSpEcs8L
+3. **P2 · 12-20: red tests only while usage is past 75%**
+   - why: the owner's priority is Lente, Storage, Cabina
+   - where: the trig_01VL143X6FGPBe3vm9zSCjeN list
+   - done when: reds owned; non-red followups deferred
+   - evidence: claim tags
+   - verify: list_sessions children
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
@@ -84,6 +86,8 @@ None of the desk's own.
 - A stale local install fakes reds (harfbuzzjs 0.10 vs 1.6.4): run `npm ci` in root and docs before a local census.
 - A `#` in a HANDOFF.md front-matter value starts a comment and truncates the field.
 - The session tag limit is 16: prune item: tags.
+- Finished fix sessions archive fast. Before folding new work into one, check it's alive (get_session).
+- Nightly-only evidence misses load-only flakes (settings81). Re-check under load before closing.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
