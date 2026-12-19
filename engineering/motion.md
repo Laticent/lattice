@@ -130,7 +130,8 @@ them together.
     the 📱 devices desk checks it.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
-    is harder to follow. Drag still tracks the finger.
+    is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
+    select, tooltip) takes `lx-fade-only` (`tailwind.css`), which zeroes tw-animate's zoom and slide.
 12. **Toasts run 400 ms**, the one exception to rule 3 outside sheets.
 13. **Press feedback is `scale(0.97)` over `--dur-press` with `--ease-out`**, and only on controls
     that are pressed now and then. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
@@ -149,7 +150,7 @@ don't count. It fails on:
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | `transition-all` | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
-| a file with `animate-in` / `animate-out` and no reduced-motion variant | 11 |
+| a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:` or `lx-fade-only`) | 11 |
 
 **It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (40 in 28 files). A file
 may hold at most its count, a file not listed holds none, and a file below its count fails until you

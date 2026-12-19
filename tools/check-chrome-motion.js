@@ -57,7 +57,7 @@ function motionHits(rel, raw) {
     if (r.tokensExempt && isTokenFile(rel)) continue;
     for (const m of src.matchAll(r.re)) hits.push({ id: r.id, line: lineOf(m.index), why: r.why });
   }
-  if (/\banimate-(?:in|out)\b/.test(src) && !/\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(src)) {
+  if (/\banimate-(?:in|out)\b/.test(src) && !/\bmotion-(?:reduce|safe):|prefers-reduced-motion|\blx-fade-only\b/.test(src)) {
     hits.push({ id: 'no-reduced-motion', line: lineOf(src.search(/\banimate-(?:in|out)\b/)), why: 'enter/exit motion with no reduced-motion variant: keep the fade, drop the slide and zoom' });
   }
   return hits;
@@ -70,24 +70,17 @@ function motionHits(rel, raw) {
 const MOTION_BUDGET = {
   'docs/src/components/landing/sections.tsx': 1,
   'docs/src/components/studio/Joystick.tsx': 2,
-  'docs/src/components/studio/LayoutMenu.tsx': 1,
   'docs/src/components/studio/OnDeviceTier.tsx': 2,
   'docs/src/components/studio/PhotoFormatDialog.tsx': 1,
   'docs/src/components/studio/PresentOverlay.tsx': 1,
   'docs/src/components/studio/PrintOptionsPanel.tsx': 1,
-  'docs/src/components/studio/StudioShell.tsx': 2,
   'docs/src/components/studio/TtsSettings.tsx': 1,
   'docs/src/components/studio/collapsible-card.tsx': 1,
   'docs/src/components/studio/present/smoke.js': 1,
   'docs/src/components/studio/present/stage-chrome.js': 3,
   'docs/src/components/ui/button.tsx': 1,
-  'docs/src/components/ui/dialog.tsx': 1,
-  'docs/src/components/ui/dropdown-menu.tsx': 1,
   'docs/src/components/ui/persistent-surface.tsx': 1,
-  'docs/src/components/ui/popover.tsx': 1,
-  'docs/src/components/ui/select.tsx': 1,
   'docs/src/components/ui/tabs.tsx': 1,
-  'docs/src/components/ui/tooltip.tsx': 1,
   'docs/src/pages/comparison.astro': 4,
   'docs/src/pages/features.astro': 3,
   'docs/src/pages/libraries/fluido/index.astro': 1,

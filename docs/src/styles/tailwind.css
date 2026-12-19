@@ -166,6 +166,23 @@
  * from where it is. Radix's Presence keeps a closing node mounted only until its ANIMATION ends and never waits for a
  * transition, so the closing sheet and its overlay also run this keyframe, which changes nothing on screen, for as long
  * as their exit transition. */
+/* REDUCED MOTION FOR A KEYFRAME OVERLAY (engineering/motion.md rule 11). Dialogs, popovers, menus, selects and tooltips
+ * enter and leave on tw-animate keyframes whose zoom and slide read these variables; under reduced motion this keeps
+ * the fade and drops the movement. Unlayered, so it beats the layered `zoom-*` / `slide-*` utilities with no
+ * `!important`. */
+@media (prefers-reduced-motion: reduce) {
+	.lx-fade-only {
+		--tw-enter-scale: 1;
+		--tw-exit-scale: 1;
+		--tw-enter-translate-x: 0;
+		--tw-enter-translate-y: 0;
+		--tw-exit-translate-x: 0;
+		--tw-exit-translate-y: 0;
+		--tw-enter-blur: 0;
+		--tw-exit-blur: 0;
+	}
+}
+
 @keyframes lx-hold {
 	from { visibility: visible; }
 	to { visibility: visible; }
