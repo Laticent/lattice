@@ -155,7 +155,7 @@ function taskMeter(session = {}) {
   const fromTitle = m && Number(m[1]) <= Number(m[2]) ? { done: Number(m[1]), total: Number(m[2]) } : null;
   const title = fromTitle ? raw.slice(0, m.index) : raw;
   // Two task: tags (the old one not removed) or a malformed one: say so, never guess which is current.
-  const bad = t.errors.some((e) => /task/.test(e) && !/task-next/.test(e));
+  const bad = t.taskBad;
   return { task: bad ? null : t.task || fromTitle, bad, next: t.next, title };
 }
 const PR_TAG = /^pr:([1-9]\d*)$/;
@@ -171,7 +171,7 @@ const BLOCKED_TAG = new RegExp(`^blocked:(${SLUG})$`);
  * tag in one of these families that does not parse (other tags are left alone).
  */
 function parseTags(tags = []) {
-  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], task: null, next: null, errors: [] };
+  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], task: null, taskBad: false, next: null, errors: [] };
   const desks = [];
   const lines = [];
   for (const tag of tags) {
@@ -217,8 +217,13 @@ function parseTags(tags = []) {
       else out.next = v;
     } else if (tag.startsWith('task:')) {
       const m = tag.match(TASK_TAG);
-      if (!m || Number(m[1]) > Number(m[2])) out.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
-      else if (out.task) out.errors.push(`two task tags: task:${out.task.done}/${out.task.total} and ${tag}`);
+      if (!m || Number(m[1]) > Number(m[2])) {
+        out.taskBad = true;
+        out.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
+      } else if (out.task) {
+        out.taskBad = true;
+        out.errors.push(`two task tags: task:${out.task.done}/${out.task.total} and ${tag}`);
+      }
       else out.task = { done: Number(m[1]), total: Number(m[2]) };
     } else if (tag.startsWith('item:')) {
       const m = tag.match(ITEM_TAG);

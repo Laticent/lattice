@@ -374,7 +374,7 @@ export function progress(snap) {
     const sum = s.post_turn_summary || {}; // list_sessions' own field, never get_session's external_metadata
     return tagsOf(s).next || sum.needs_action || sum.status_detail || s.task_summary || sum.recent_action || '';
   };
-  const nextOf = (group) => [...group.filter(isWorking), ...group.filter((x) => !isWorking(x))].map(stepOf).find(Boolean) || '—';
+  const nextOf = (group) => clip([...group.filter(isWorking), ...group.filter((x) => !isWorking(x))].map(stepOf).find(Boolean) || '—', 60);
   const out = [];
   for (const [slug, l] of [...lines].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const own = l.sessions.map(tasks).filter(Boolean);

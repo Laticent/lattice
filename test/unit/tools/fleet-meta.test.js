@@ -331,5 +331,8 @@ test('taskMeter: the task: tag first, then a ` · <done>/<total>` title postfix,
   assert.deepEqual(taskMeter({ title: '🗄️ Storage F2 · vault hash lag · 3/5', tags: [] }), { task: { done: 3, total: 5 }, bad: false, next: null, title: '🗄️ Storage F2 · vault hash lag' });
   assert.deepEqual(taskMeter({ title: 'X · 1/2', tags: ['task:4/4', 'task-next:ship'] }).task, { done: 4, total: 4 });
   for (const title of ['X · 6/5', 'X · 1/0', 'X 3/5', 'X · Q5']) assert.equal(taskMeter({ title, tags: [] }).task, null, title);
+  // Another malformed tag that only mentions "task" never hides a valid meter; a second task: tag does.
+  for (const other of ['plan:task-4', 'item:task1:bogus', 'line:task-b']) assert.deepEqual(taskMeter({ title: 'X', tags: ['task:2/3', other] }).task, { done: 2, total: 3 }, other);
+  assert.equal(taskMeter({ title: 'X', tags: ['task:2/3', 'task:0/3'] }).bad, true);
   assert.deepEqual(titleProblems('🔁 Workflow · Conflicts · 3/5', ['line:conflicts']).filter((p) => /columns/.test(p)), []);
 });

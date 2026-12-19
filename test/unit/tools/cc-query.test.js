@@ -514,6 +514,14 @@ describe('/progress reads task tags from live sessions, every owner shown (owner
     assert.match(text(s), /^rft .*next: proposes a table$/m);
   });
 
+  test('a working owner\'s step beats an idle owner\'s stale task-next:, and a long step is clipped to 60', () => {
+    const row = (id, tags, status, extra = {}) => ({ id, title: id, tags: ['line:l', 'plan:pr-1', ...tags], session_status: status, ...extra });
+    const s = { now: snap().now, sessions: [row('idle', ['task-next:old'], 'SESSION_STATUS_IDLE'), row('busy', [], 'SESSION_STATUS_RUNNING', { post_turn_summary: { status_detail: 'now' } })] };
+    assert.match(text(s), /^l .*next: now$/m);
+    s.sessions[1].post_turn_summary.status_detail = 'x '.repeat(80);
+    assert.ok(text(s).split('\n')[0].split('next: ')[1].length <= 60);
+  });
+
   test('a line whose sessions carry no task tag says so plainly', () => {
     const s = snap();
     for (const x of s.sessions) x.tags = x.tags.filter((t) => !t.startsWith('task'));
