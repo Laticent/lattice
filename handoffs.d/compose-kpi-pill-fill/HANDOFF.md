@@ -10,9 +10,10 @@ tags:
   - kpi
   - pills
 line: kpi-pill-fill
-state: working
+state: handed off
+reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T14:20:35Z
+updated: 2026-12-19T14:25:38Z
 budget: 7 agent runs (Opus)
 goal: kpi pills in Compose wear the slide's colors
 waits_on: none
