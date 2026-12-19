@@ -1,6 +1,6 @@
 // tools/lib/proof-plan.js and its use in `npm run card`: the proof plan a PR body carries, written
 // before the code (engineering/workflow/pre-merge-card.md §Proof plan first).
-const { parsePlan, planErrors, planExpects, planRequired, readPrBody, PLAN_REQUIRED_FROM } = require('../../../tools/lib/proof-plan');
+const { interactionErrors, interactionRequired, INTERACTION_REQUIRED_FROM, parsePlan, planErrors, planExpects, planRequired, readPrBody, PLAN_REQUIRED_FROM } = require('../../../tools/lib/proof-plan');
 const { renderCard } = require('../../../tools/agent-card');
 const { loadPlainWords } = require('../../../tools/fleet-meta');
 const { test } = require('node:test');
@@ -191,4 +191,43 @@ test('parsePlan: an unclosed or nested-looking comment hides what follows, as Gi
   assert.equal(parsePlan(`<!-- note\n${BODY}`), null, 'an unclosed comment hides the whole plan');
   assert.equal(parsePlan(`<!<!-- -->-- x -->\n${BODY}`).claims.length, 2, 'a comment opener rebuilt after a cut is plain text');
   assert.equal(parsePlan(`<!-- a --> <!-- b -->\n${BODY}`).claims.length, 2);
+});
+
+test('interactionErrors: a plan spanning kinds owes an Interaction claim per pair (pre-merge-card.md §Verification profiles)', () => {
+  const plan = (rows) => parsePlan(`## Proof plan\n${rows.map((r, i) => `| ${i + 1} | ${r} | unit | VERY HIGH |`).join('\n')}\nPlan reviewed by: checker`);
+  assert.deepEqual(interactionErrors(plan(['x']), ['engine']), [], 'one kind owes none');
+  assert.deepEqual(interactionErrors(plan(['x']), []), [], 'no kinds read owes none');
+  assert.deepEqual(interactionErrors(null, ['engine', 'export']), [], 'no plan: planErrors already refuses it');
+  const missingOf = (errors) => (errors.length === 1 ? /missing: (.*?) \(npm run evidence/.exec(errors[0])[1] : errors);
+  assert.equal(missingOf(interactionErrors(plan(['x']), ['export', 'engine', 'ci'])), 'export × engine; export × ci; engine × ci', 'one error, every pair');
+  // "spacing" holds "ci": a kind named inside the prose does not cover its pair.
+  const partial = interactionErrors(plan(['Interaction: engine × export: the PDF keeps the kernel\'s new spacing']), ['export', 'engine', 'ci']);
+  assert.equal(missingOf(partial), 'export × ci; engine × ci', 'either order covers the pair');
+  // evidence's placeholder, left unedited, or a head with nothing after it, says nothing: it does not count.
+  assert.equal(interactionErrors(plan(['Interaction: export × engine: <what the export change does where engine uses it>']), ['export', 'engine']).length, 1);
+  assert.equal(interactionErrors(plan(['Interaction: export × engine:']), ['export', 'engine']).length, 1);
+  // Bold, and an x for ×, still read.
+  assert.deepEqual(interactionErrors(plan(['**Interaction: export x engine:** the PDF keeps the new spacing']), ['export', 'engine']), []);
+  // The claim must say "Interaction:" first: naming both kinds in passing is not an interaction claim.
+  assert.equal(interactionErrors(plan(['export and engine both pass']), ['export', 'engine']).length, 1);
+});
+
+test('interactionRequired: refused from the cutoff on, a warning before it, so no card in flight breaks', () => {
+  assert.equal(interactionRequired('2026-12-19T23:59:59Z'), false);
+  assert.equal(interactionRequired(INTERACTION_REQUIRED_FROM), true);
+  assert.equal(interactionRequired('2027-01-02T00:00:00Z'), true);
+  assert.equal(interactionRequired(undefined), true, 'unknown (a --body file): hold the rule');
+});
+
+test('card: the kinds row prints from git, and a typed kinds is refused', () => {
+  const card = { ...YAML.parse(readFileSync(EXAMPLE, 'utf8')), kinds: ['studio ui', 'engine'] };
+  const out = renderCard(card, { plainWords: loadPlainWords() });
+  assert.equal(out.ok, true, out.errors.join('; '));
+  assert.match(out.text, /^ {2}kinds\n {4}studio ui, engine$/m);
+  const dir = mkdtempSync(path.join(tmpdir(), 'card-kinds-'));
+  const yml = path.join(dir, 'card.yml');
+  writeFileSync(yml, YAML.stringify(card));
+  const typed = spawnSync(process.execPath, [CARD, '--check', '--body', yml, yml], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(typed.status, 1);
+  assert.match(typed.stderr, /kinds: is read from git by npm run card/);
 });

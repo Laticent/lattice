@@ -45,14 +45,22 @@ export async function onVault(page: Page): Promise<void> {
 }
 
 /** On a phone the editor sits behind the Edit tab (one pane at a time) and may open in Compose: show the Markdown
- *  source before reading or typing. */
-export async function showEditor(page: Page): Promise<void> {
-	if (await page.getByLabel('Deck source').isVisible()) return;
-	const tab = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await tab.count()) await tab.first().click();
-	const source = page.getByRole('button', { name: 'Markdown source', exact: true });
-	if (!(await page.getByLabel('Deck source').isVisible()) && (await source.count())) await source.first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
+ *  source before reading or typing. The one helper for this: drive-fixture.ts uses it too.
+ *
+ *  WAIT FOR THE CONTROL, never count it once. While a deck switch renders, a phone redraws its bar, and the bar's
+ *  "Markdown source" button is out of the accessibility tree for a moment. A single `count()` then read 0, nothing was
+ *  clicked, and the wait for the editor spent the caller's whole poll on an editor nobody showed (undo-switch-race on
+ *  mobile and webkit-phone, 10 of 10). So wait for the editor or a visible control that shows it, then act on it.
+ *  `timeout` bounds that first wait (a page still painting after a sync takes longer). */
+export async function showEditor(page: Page, { timeout }: { timeout?: number } = {}): Promise<void> {
+	const editor = page.getByLabel('Deck source');
+	if (await editor.isVisible()) return;
+	const tab = page.getByRole('tab', { name: 'Edit', exact: true }).filter({ visible: true });
+	const source = page.getByRole('button', { name: 'Markdown source', exact: true }).filter({ visible: true });
+	await expect(editor.filter({ visible: true }).or(tab).or(source).first()).toBeVisible({ timeout });
+	if (!(await editor.isVisible()) && (await tab.count())) await tab.first().click();
+	if (!(await editor.isVisible())) await source.first().click();
+	await expect(editor).toBeVisible();
 }
 
 /** The deck editor's text, with the editor shown first. */

@@ -18,7 +18,7 @@ function Switch({
       data-slot="switch"
       className={cn(
         "peer inline-flex h-[22px] w-[38px] shrink-0 cursor-pointer items-center rounded-full transition-colors",
-        "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "outline-none focus-visible:ring-(length:--ctl-focus-width) focus-visible:ring-ring focus-visible:ring-offset-[length:var(--ctl-focus-offset)] focus-visible:ring-offset-background",
         "disabled:cursor-not-allowed disabled:opacity-40",
         "data-[state=checked]:bg-primary data-[state=unchecked]:bg-border",
         className

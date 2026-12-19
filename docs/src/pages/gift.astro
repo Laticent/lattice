@@ -13,6 +13,7 @@
 // who scanned a card sees, often on a phone on a café connection.
 import '../styles/landing.css';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import { joinBase } from '../lib/base-url.mjs';
 
@@ -335,5 +336,6 @@ const url = (p) => joinBase(base, p);
 				color: var(--fail, var(--accent));
 			}
 		</style>
+		<SiteOverlays />
 	</body>
 </html>

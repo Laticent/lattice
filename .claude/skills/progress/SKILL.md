@@ -1,7 +1,7 @@
 ---
 name: progress
 description: >
-  The command center's /progress shortcut (also: progress, meters, status): one row per line of work: a bar of PRs merged out of planned, then the next step. Printed by code from one
+  The command center's /progress shortcut (also: progress, meters, status): one row per line of work: a bar of tasks done out of total, the next task, every owner. Printed by code from one
   snapshot, the same way every time. Use only in the command center, when the owner types
   the word.
 ---

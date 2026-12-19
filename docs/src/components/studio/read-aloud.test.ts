@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTrack } from '@/lib/cadenza';
 import { loadCalibration, recordObservation, resetCalibration } from '@/playground/readaloud-calibration';
@@ -211,17 +212,70 @@ describe('useReadAloud — onFinish (autoplay chain signal)', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it('fires once when a slide is read to its natural end', async () => {
-		const onFinish = vi.fn();
-		const { result } = renderHook(() => useReadAloud('One. Two.', { onFinish }));
-		act(() => result.current.play());
+	/** Playing now, then, with the RAF clock walked well past the track's estimated duration, finished once. */
+	async function expectReadToTheEnd(result: { current: ReturnType<typeof useReadAloud> }, onFinish: ReturnType<typeof vi.fn>) {
 		expect(result.current.playing).toBe(true);
-		// Walk the RAF clock well past the track's estimated duration.
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(12000);
 		});
 		expect(onFinish).toHaveBeenCalledTimes(1);
 		expect(result.current.playing).toBe(false);
+	}
+
+	it('fires once when a slide is read to its natural end', async () => {
+		const onFinish = vi.fn();
+		const { result } = renderHook(() => useReadAloud('One. Two.', { onFinish }));
+		act(() => result.current.play());
+		await expectReadToTheEnd(result, onFinish);
+	});
+
+	// A Play that lands between a commit that rebuilt the track and that commit's passive effects (Present's
+	// projection landing just after it opens, then a tap on Play). A layout effect is that gap, made exact: it runs
+	// after the commit and before the effect that rebuilds the engine. The Play used to start the OLD engine,
+	// which that effect then tore down: nothing read and the transport sat on Play.
+	function usePlayInTheGap(text: string, onFinish: () => void, then?: (r: ReturnType<typeof useReadAloud>) => void) {
+		const r = useReadAloud(text, { onFinish });
+		const first = React.useRef(true);
+		// biome-ignore lint/correctness/useExhaustiveDependencies: fires on the text change only, like the tap it stands for.
+		React.useLayoutEffect(() => {
+			if (first.current) {
+				first.current = false;
+				return;
+			}
+			r.play();
+			then?.(r);
+		}, [text]);
+		return r;
+	}
+
+	it('a Play pressed before the new track\'s engine exists reads the new track to its end', async () => {
+		const onFinish = vi.fn();
+		const { result, rerender } = renderHook(({ text }) => usePlayInTheGap(text, onFinish), { initialProps: { text: 'One. Two.' } });
+		rerender({ text: 'Three. Four.' });
+		await expectReadToTheEnd(result, onFinish);
+	});
+
+	it('a held Play unlocks the audio inside the tap, before its engine exists', () => {
+		let unlocksAtPlay = -1;
+		const { rerender } = renderHook(({ text }) => usePlayInTheGap(text, vi.fn(), () => (unlocksAtPlay = unlockSpy.mock.calls.length)), { initialProps: { text: 'One. Two.' } });
+		unlockSpy.mockClear();
+		rerender({ text: 'Three. Four.' });
+		// Counted in the same layout effect as the Play, before the passive effect that builds the engine.
+		expect(unlocksAtPlay).toBeGreaterThan(0);
+	});
+
+	it('a Pause before that held Play starts forgets it: nothing reads', async () => {
+		const onFinish = vi.fn();
+		const { result, rerender } = renderHook(({ text }) => usePlayInTheGap(text, onFinish, (r) => r.pause()), { initialProps: { text: 'One. Two.' } });
+		rerender({ text: 'Three. Four.' });
+		expect(result.current.playing).toBe(false);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(12000);
+		});
+		expect(onFinish).not.toHaveBeenCalled();
+		// And the next Play is a fresh one, not a resume of a read that never started.
+		act(() => result.current.play());
+		expect(result.current.playing).toBe(true);
 	});
 
 	it('does NOT fire on a manual stop mid-read', async () => {

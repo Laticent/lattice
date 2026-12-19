@@ -18,6 +18,7 @@
 import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import ArticleSchema from '../components/site/ArticleSchema.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import { canonicalUrl } from '../lib/discovery.mjs';
@@ -838,5 +839,6 @@ const ROADMAP = [
 		<!-- Intent-gated engine warming: hovering/focusing an app link warms the
 		     render bundle a beat before the jump. See src/lib/prefetch-engine.ts. -->
 		<EngineWarm />
+		<SiteOverlays />
 	</body>
 </html>
