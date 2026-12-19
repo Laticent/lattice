@@ -156,10 +156,12 @@ if (card && Object.hasOwn(card, 'relay')) {
 
 // The pre-merge card's GROWTH section comes from git, never from the YAML (owner's D3, 2026-11-19):
 // what this branch adds and removes against the base, by kind. tools/pr-growth.js.
-if (card && Object.hasOwn(card, 'growth')) {
-  console.error('card: not valid, fix these and run again:');
-  console.error('  - growth: is read from git by npm run card; remove it from the YAML');
-  process.exit(1);
+for (const field of ['growth', 'kinds']) {
+  if (card && Object.hasOwn(card, field)) {
+    console.error('card: not valid, fix these and run again:');
+    console.error(`  - ${field}: is read from git by npm run card; remove it from the YAML`);
+    process.exit(1);
+  }
 }
 if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   try {
@@ -167,6 +169,18 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   } catch (err) {
     console.error(`card: could not read growth from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref> or --no-growth`);
     process.exit(1);
+  }
+}
+// The kinds of work the branch touches, from the same diff (tools/work-kinds.js): printed on the card, read
+// by /confidence to tag a miss, and held against the plan's interaction claims below.
+// --check reads them too, so it refuses what the real run would; there, a git failure is a warning.
+if (card && card.card === 'pre-merge') {
+  try {
+    // --check reads the commits alone, so it does not depend on what is staged or untracked (#32).
+    card.kinds = require('./work-kinds').kindsOf(require('./evidence-plan').changedFiles(growthBase, { committedOnly: check }));
+  } catch (err) {
+    console.error(`card: could not read the changed files from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref>`);
+    if (!check) process.exit(1);
   }
 }
 
@@ -221,6 +235,12 @@ if (card?.card === 'pre-merge' && Number.isInteger(card.pr)) {
   if (pr.error) console.error(`card: --check: could not read PR #${card.pr}'s body (${pr.error}); the proof plan was not checked (pass --body <file>)`);
   else if (plan || pp.planRequired(pr.createdAt)) card.proof_plan = plan;
   else console.error(`card: warning: PR #${card.pr} was opened before ${pp.PLAN_REQUIRED_FROM.slice(0, 10)} and has no proof plan; the plan was not checked`);
+  // A diff that spans kinds owes an interaction claim per pair; a PR opened before the rule gets a warning.
+  const missing = pp.interactionErrors(plan, card.kinds);
+  // A --body file carries no date, so the rule holds; without --body the PR's own date decides.
+  const unknownDate = bodyFile ? ' (--body has no PR date, so the rule holds; drop --body to read the date from GitHub)' : '';
+  if (missing.length && pp.interactionRequired(pr.createdAt)) plan.errors.push(...missing.map((e) => e + unknownDate));
+  else for (const e of missing) console.error(`card: warning: ${e} (PR opened before ${pp.INTERACTION_REQUIRED_FROM.slice(0, 10)}, so not refused)`);
 }
 
 // The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).

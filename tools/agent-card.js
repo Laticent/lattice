@@ -297,6 +297,9 @@ const SCHEMAS = {
         },
       },
       fence_ask: str,
+      // Filled by `npm run card` from git (tools/work-kinds.js), never typed by hand: the kinds of work the
+      // branch touches. /confidence reads the printed row to tag a miss with its kind.
+      kinds: { type: 'array', items: { type: 'string' } },
       // Filled by `npm run card` from git (tools/pr-growth.js), never typed by hand.
       growth: {
         type: 'object',
@@ -763,6 +766,14 @@ function planProofs(plan, page) {
   for (const r of (plan || []).filter((x) => x.proof)) page.field(`claim ${r.claim}`, r.proof, 'plan.proof', { maxLines: 3 });
 }
 
+/** How the level was reached: the raise rounds, the first grade, the code review, and the kinds of work from git. */
+function gradeRows(d, page) {
+  page.field('raised', d.raised, 'raised');
+  page.field('first grade', d.first_grade.toUpperCase(), 'first_grade');
+  page.field('code review', d.code_review, 'code_review');
+  if (d.kinds?.length) page.field('kinds', d.kinds.join(', '), 'kinds', { maxLines: 6 }); // all 12 real kinds fit
+}
+
 function renderPreMerge(d, page) {
   header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
@@ -785,9 +796,7 @@ function renderPreMerge(d, page) {
   if (/^\s*(nothing|none|n\/a)\b/i.test(d.raise_it) && d.proof.not_run) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
-  page.field('raised', d.raised, 'raised');
-  page.field('first grade', d.first_grade.toUpperCase(), 'first_grade');
-  page.field('code review', d.code_review, 'code_review');
+  gradeRows(d, page);
   if (d.ceiling) {
     if (d.confidence.level === 'very high') page.errors.push('ceiling: a VERY HIGH card has no ceiling; remove it');
     page.field('ceiling why', d.ceiling.why, 'ceiling.why');

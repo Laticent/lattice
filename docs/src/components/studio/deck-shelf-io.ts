@@ -310,7 +310,8 @@ function heardDeck(id: string, text: string, from?: string): void {
 		return;
 	}
 	const base = from ?? e?.base ?? text;
-	const active = shelfOf().loadActiveDeck()?.deckId === id;
+	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
+	const active = shelfOf().openDeckId() === id;
 	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
 	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
 	shelfOf().announceDeckList();

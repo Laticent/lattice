@@ -49,9 +49,10 @@ import { SlideComments } from './SlideComments';
 
 const { NO_PAGINATION } = chromeGenerated as { NO_PAGINATION: readonly string[] };
 
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
-import { getSlideNote, type NoteName, setSlideNote } from './slide-notes';
+import { type NoteName, setSlideNote } from './slide-notes';
 import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
@@ -291,26 +292,26 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	//   @say      the voice and the captions; it replaces the narration generated from the slide
 	//   @alt      alt text, for someone who cannot see the slide
 	//   @handout  the handout PDF and the player's read view
-	const curNote = React.useMemo(() => getSlideNote(chunk, 'note'), [chunk]);
+	const curNote = React.useMemo(() => slideNote(chunk, 'note'), [chunk]);
 	const [noteDraft, setNoteDraft] = React.useState(curNote);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
 	React.useEffect(() => setNoteDraft(curNote), [curNote, slideNumber]);
 	const commit = (name: NoteName, draft: string, cur: string) => { if (draft !== cur) onMutate((c) => setSlideNote(c, name, draft)); };
 	const commitNote = () => commit('note', noteDraft, curNote);
 
-	const curSay = React.useMemo(() => getSlideNote(chunk, 'say'), [chunk]);
+	const curSay = React.useMemo(() => slideNote(chunk, 'say'), [chunk]);
 	const [sayDraft, setSayDraft] = React.useState(curSay);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
 	React.useEffect(() => setSayDraft(curSay), [curSay, slideNumber]);
 	const commitSay = () => commit('say', sayDraft, curSay);
 
-	const curHandout = React.useMemo(() => getSlideNote(chunk, 'handout'), [chunk]);
+	const curHandout = React.useMemo(() => slideNote(chunk, 'handout'), [chunk]);
 	const [handoutDraft, setHandoutDraft] = React.useState(curHandout);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
 	React.useEffect(() => setHandoutDraft(curHandout), [curHandout, slideNumber]);
 	const commitHandout = () => commit('handout', handoutDraft, curHandout);
 
-	const curDescription = React.useMemo(() => getSlideNote(chunk, 'alt'), [chunk]);
+	const curDescription = React.useMemo(() => slideNote(chunk, 'alt'), [chunk]);
 	const [descDraft, setDescDraft] = React.useState(curDescription);
 	// An AI-drafted description is UNCONFIRMED until the author acts on it: a wrong
 	// alt is worse than none, so a bare "Generate" then blur must NOT write it to the
@@ -380,7 +381,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		onResetChange?.({ dirty, reset: () => resetRef.current() });
 	}, [dirty, onResetChange]);
 	React.useEffect(() => () => onResetChange?.(null), [onResetChange]);
-	const resetSlide = () => { if (dirty) { setNoteDraft(getSlideNote(original, 'note')); setSayDraft(getSlideNote(original, 'say')); setDescDraft(getSlideNote(original, 'alt')); setHandoutDraft(getSlideNote(original, 'handout')); onMutate(() => original); } };
+	const resetSlide = () => { if (dirty) { setNoteDraft(slideNote(original, 'note')); setSayDraft(slideNote(original, 'say')); setDescDraft(slideNote(original, 'alt')); setHandoutDraft(slideNote(original, 'handout')); onMutate(() => original); } };
 
 	resetRef.current = resetSlide;
 	const tokens = React.useMemo(() => getClassTokens(chunk), [chunk]);

@@ -19,6 +19,12 @@ const { withoutComments } = require('../../lib/export/marp-bundle-html');
  */
 const PLAN_REQUIRED_FROM = '2026-12-19T00:00:00Z';
 
+/**
+ * PRs opened from this day on owe an interaction claim per pair of kinds when their diff spans several
+ * (pre-merge-card.md §Verification profiles); a PR opened earlier gets a warning instead.
+ */
+const INTERACTION_REQUIRED_FROM = '2026-12-20T00:00:00Z';
+
 /** The surfaces a claim can name. A session reaches the first six; the rest need someone else. */
 const SESSION_SURFACES = ['unit', 'browser', 'live', 'review', 'macos', 'windows'];
 const DEVICE_SURFACES = ['iphone', 'ipad', 'android phone', 'android tablet'];
@@ -176,4 +182,34 @@ function readPrBody(repo, n, exec = ghExec) {
 /** Whether a PR opened at `createdAt` must carry a proof plan. */
 const planRequired = (createdAt) => !createdAt || String(createdAt) >= PLAN_REQUIRED_FROM;
 
-module.exports = { readPrBody, planRequired, planExpects, PLAN_REQUIRED_FROM, parsePlan, planErrors, needsSteps, SURFACES, SESSION_SURFACES, DEVICE_SURFACES };
+/** Whether a PR opened at `createdAt` must carry its interaction claims. */
+const interactionRequired = (createdAt) => !createdAt || String(createdAt) >= INTERACTION_REQUIRED_FROM;
+
+/**
+ * One error naming every pair of kinds (tools/work-kinds.js) the plan has no interaction claim for: a
+ * claim that starts `Interaction: A × B:`, in either order. One kind owes none. Pure.
+ */
+function interactionErrors(plan, kinds = []) {
+  if (!plan || kinds.length < 2) return [];
+  // The pair is the claim's head, `Interaction: A × B: what`, matched whole: a kind's name inside the prose
+  // (`ci` in "spacing") does not count, nor does a head with nothing after it or evidence's `<…>` placeholder
+  // left unedited. Emphasis is ignored, and `x` stands for `×`.
+  const said = new Set(
+    plan.claims
+      .map((c) => /^\s*interaction:\s*([^:×]+?)\s+(?:×|x)\s+([^:×]+?)\s*:\s*(.*)$/i.exec(c.claim.replace(/[*_]/g, '')))
+      .filter((m) => m?.[3].trim() && !/<[^>]*>/.test(m[3]))
+      .flatMap(([, a, b]) => [`${a.toLowerCase()}|${b.toLowerCase()}`, `${b.toLowerCase()}|${a.toLowerCase()}`]),
+  );
+  const missing = [];
+  for (let i = 0; i < kinds.length; i++) {
+    for (let j = i + 1; j < kinds.length; j++) {
+      if (!said.has(`${kinds[i]}|${kinds[j]}`)) missing.push(`${kinds[i]} × ${kinds[j]}`);
+    }
+  }
+  if (!missing.length) return [];
+  return [
+    `proof plan: this diff spans ${kinds.join(', ')}, so each pair needs a claim "Interaction: A × B: …" saying what one does where the other uses it (a "<…>" placeholder left as printed does not count); missing: ${missing.join('; ')} (npm run evidence pre-fills them; pre-merge-card.md §Verification profiles)`,
+  ];
+}
+
+module.exports = { cells, INTERACTION_REQUIRED_FROM, interactionErrors, interactionRequired, readPrBody, planRequired, planExpects, PLAN_REQUIRED_FROM, parsePlan, planErrors, needsSteps, SURFACES, SESSION_SURFACES, DEVICE_SURFACES };

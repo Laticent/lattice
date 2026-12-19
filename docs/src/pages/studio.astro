@@ -28,6 +28,7 @@ import ViewportDebugOverlay from '../components/studio/ViewportDebugOverlay.astr
 import PreviewFidelityOverlay from '../components/studio/PreviewFidelityOverlay.astro';
 import SkipLink from '../components/SkipLink.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
@@ -637,7 +638,8 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// retired. A query or hash (a lesson, a shared deck) is handled by the script after the
 					// footer skeleton, which runs even when storage is blocked and this never does.
 					try {
-						var cAct = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+						// This tab's own deck first (a reload stays on it), else the deck last used in any tab: as loadBootDeck does.
+						var cAct = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
 						var cDid = cAct && typeof cAct.deckId === 'string' ? cAct.deckId : '';
 						var cIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
 						var cIds = [];
@@ -665,7 +667,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// falling back to the engine's own 16:9 only when a deck names no size).
 					var bootBlank = false, bootPane = '';
 					try {
-						var act = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+						var act = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
 						var did = act && act.deckId;
 						// `?new=1` (the home page's "Start a deck", the app icon's "New deck"): the app boots on a new, empty deck it
 						// makes before its first render (studio-store newDeckFromQuery), so the shell draws that deck, not the last one.
@@ -696,7 +698,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						}
 						if (did) {
 							var edited = localStorage.getItem('lattice-studio-src-' + did);
-							// A deck in the storage vault (vault slice 3): its text is in the boot cache, studio-store BOOT_SRC_LS.
+							// A deck in the storage vault (vault slice 3): its text is in the boot cache (studio-store BOOT_SRC_LS) when it is the deck last used.
 							if (!edited) { try { var bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
@@ -1161,5 +1163,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    with first paint/hydration. StudioShell loads the engine on mount, so
 		    warming only needs to fire on pointer/focus intent — off the paint path. */}
 		<EngineWarm />
+		<SiteOverlays />
 	</body>
 </html>

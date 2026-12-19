@@ -16,6 +16,7 @@ is not something a reviewer can check.
 | `OFL-1.1.txt` | Outfit, Playfair Display, JetBrains Mono, Caveat, Shantell Sans | SIL Open Font License 1.1, verbatim |
 | `LGPL-3.0-lamejs.txt` | `@breezystack/lamejs` (LAME mp3 encoder) — **the docs site bundle, not the marp kit** | `docs/node_modules/@breezystack/lamejs/LICENSE` |
 | `LGPL-2.1-ffmpeg.txt` | FFmpeg's AAC encoder inside `@mediabunny/aac-encoder` — **`lattice video`, not the marp kit** | FFmpeg's `COPYING.LGPLv2.1`, verbatim |
+| `MIT-shadcn-ui.txt` | the shadcn/ui components copied into `docs/src/components/ui/` and adapted there — **the docs site and Studio, and the coming `ui/` kit, not the marp kit** | `github.com/shadcn-ui/ui` `LICENSE.md`, verbatim |
 
 Both MIT licenses require their permission notice to travel with every copy, and
 the OFL requires its text to accompany the fonts. Naming a license in a table

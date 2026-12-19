@@ -61,7 +61,8 @@
     "desk:workflow",
     "line:conflicts",
     "pr:3690",
-    "origin:desk-workflow"
+    "origin:desk-workflow",
+    "task:1/2"
    ],
    "session_status": "SESSION_STATUS_IDLE",
    "external_metadata": {
@@ -81,7 +82,9 @@
    "title": "✏️ Renames · Q5",
    "tags": [
     "line:renames",
-    "pr:3700"
+    "pr:3700",
+    "task:3/5",
+    "task-next:grade the card"
    ],
    "session_status": "SESSION_STATUS_RUNNING",
    "external_metadata": {

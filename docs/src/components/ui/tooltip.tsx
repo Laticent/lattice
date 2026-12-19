@@ -61,7 +61,7 @@ function TooltipContent({
           // lx-ui carries the scoped reset into the Radix portal (mounted
           // outside the island root). Keep first — same as popover-content.
           "lx-ui",
-          "z-50 max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md",
+          "z-(--z-popup) max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md",
           "origin-(--radix-tooltip-content-transform-origin) outline-hidden",
           "data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",

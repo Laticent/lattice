@@ -137,7 +137,7 @@ The contract is `engineering/workflow/fleet.md` §🛰️ Fleet board. Read that
    against the board's `as_of`; if it changed (merged, closed, moved, answered), skip it and say
    why. Then carry out exactly the actions picked: `send_message`, `create_session` (tag a flaky fix
    `flaky-test` and `origin:pr-<N>`) or `interrupt_session`, starting a worker as in Conduct below.
-   Its brief carries the four lines in `workflow/communication.md` §Briefs, among them the
+   Its brief carries the five lines in `workflow/communication.md` §Briefs, among them the
    merged-elsewhere line: the owner may merge the PR from the command center, and the
    worker then gets "#N merged at <sha>". Report one line per action.
 6. **Merges: the owner's word, one question.** On the check-in wake, when 3 hours have passed since

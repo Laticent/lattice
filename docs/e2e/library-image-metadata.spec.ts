@@ -238,9 +238,12 @@ test('@smoke a photo\'s description is its alt text: in the preview, live when e
 	expect([...new Set(alts)].sort()).toEqual(['Everyone on the roof', 'Mine']);
 });
 
+/** The GPS latitude the test photo carries: a coordinate-shaped value, so the record check can look for this exact text. */
+const PLANTED_LATITUDE = '51.477811';
+
 /** Add a JPEG whose EXIF holds a description, an artist, a date taken and a GPS latitude: the shape an edited phone photo has. */
 async function addExifPhoto(page: Page, name: string) {
-	await page.evaluate(async (fileName) => {
+	await page.evaluate(async ({ fileName, latitude }) => {
 		const c = document.createElement('canvas');
 		c.width = 800;
 		c.height = 600;
@@ -254,7 +257,7 @@ async function addExifPhoto(page: Page, name: string) {
 		type Tag = { tag: number; ascii?: string; ptr?: 'exif' | 'gps' };
 		const ifd0: Tag[] = [{ tag: 0x010e, ascii: 'The team on the roof at sunset' }, { tag: 0x013b, ascii: 'Ada Lovelace' }, { tag: 0x8769, ptr: 'exif' }, { tag: 0x8825, ptr: 'gps' }];
 		const exif: Tag[] = [{ tag: 0x9003, ascii: '2024:08:15 10:30:00' }];
-		const gps: Tag[] = [{ tag: 0x0001, ascii: 'N' }, { tag: 0x0002, ascii: 'lat' }];
+		const gps: Tag[] = [{ tag: 0x0001, ascii: 'N' }, { tag: 0x0002, ascii: latitude }];
 		const size = (t: Tag[]) => 2 + t.length * 12 + 4;
 		const exifAt = 8 + size(ifd0);
 		const gpsAt = exifAt + size(exif);
@@ -287,8 +290,19 @@ async function addExifPhoto(page: Page, name: string) {
 		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
 		input.files = dt.files;
 		input.dispatchEvent(new Event('change', { bubbles: true }));
-	}, name);
+	}, { fileName: name, latitude: PLANTED_LATITUDE });
 	await confirmFormat(page);
+}
+
+/** A key that names a location, anywhere in its name (`lat`, `exifLatitude`, `gpsPos`). `hadLocation`, the fact only, is
+ *  the one allowed: the record's random ids are left out of the check, so no key needs a whole-name match. */
+const LOCATION_KEY = /lat|lon|lng|gps|geo|coord|location/i;
+
+/** Every key in a record, nested ones included. */
+function allKeys(v: unknown): string[] {
+	if (Array.isArray(v)) return v.flatMap(allKeys);
+	if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => [k, ...allKeys(x)]);
+	return [];
 }
 
 test('@smoke a photo\'s own description, artist and date are read at import; its location is flagged and gone @crosswidth @webkit-tablet @gecko', async ({ page }) => {
@@ -314,14 +328,17 @@ test('@smoke a photo\'s own description, artist and date are read at import; its
 		const a = rows.find((x) => x.kind === 'image') as Record<string, unknown>;
 		const buf = new Uint8Array(await (await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(a)).arrayBuffer());
 		const head = new TextDecoder('latin1').decode(buf.subarray(0, 65536));
-		// `vault` and `vaultId` name where the bytes live (vault slice 2): random ids, not metadata, so they stay out of the coordinate check.
-		const { blob: _b, data: _d, vault: _v, vaultId: _vi, ...rest } = a;
+		// `id`, `vault` and `vaultId` are random ids, not metadata, so they stay out of the coordinate check: a random id can
+		// spell `lat` or hold digits after a dot (`m_mxt5d82i_96klat` failed the old text match with no coordinate stored).
+		const { blob: _b, data: _d, id: _id, vault: _v, vaultId: _vi, ...rest } = a;
 		return { rest, exifInBytes: head.includes('Exif\u0000\u0000') };
 	});
 	expect(row.rest).toMatchObject({ credit: 'Ada Lovelace', taken: '2024-08-15', fileCaption: 'The team on the roof at sunset', hadLocation: true });
 	expect(row.rest.caption, 'the file\'s text is a suggestion, not the description').toBeUndefined();
 	expect(row.exifInBytes, 'the stored bytes carry no EXIF').toBe(false);
-	expect(JSON.stringify(row.rest), 'no coordinate was kept anywhere').not.toMatch(/lat|\d+\.\d{3}/i);
+	expect(allKeys(row.rest).filter((k) => k !== 'hadLocation' && LOCATION_KEY.test(k)), 'no location key was kept').toEqual([]);
+	expect(JSON.stringify(row.rest), 'no coordinate value was kept anywhere').not.toContain(PLANTED_LATITUDE);
+	expect(JSON.stringify(row.rest), 'no coordinate-shaped number was kept anywhere').not.toMatch(/\d+\.\d{3}/);
 
 	await page.locator('[data-media-card="sunset-roof"]').getByRole('button', { name: 'Details for sunset-roof' }).click();
 	const dialog = page.locator('[data-media-detail="sunset-roof"]');
