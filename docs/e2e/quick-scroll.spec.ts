@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
+import { revealComposeStack } from './quick-scroll-reveal';
 import { gotoStudio } from './studio-fixture';
 
 /**
@@ -93,14 +94,7 @@ test('Studio Compose: on a mouse the rail clears every slide delete button', asy
 
 test('@webkit-phone Studio Compose: on a phone the stack sits above the New slide button', async ({ page }) => {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await page.getByRole('button', { name: /^Compose/ }).first().click();
-	const host = page.locator('.cs-host');
-	await expect(host.locator('.ProseMirror')).toBeVisible();
-	// A touch-drag, as the control hears it: the reader's touch on the pane, then the pane moving.
-	await host.evaluate((el) => {
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = el.scrollHeight / 3;
-	});
+	await revealComposeStack(page);
 
 	const up = control(page, 'top');
 	const down = control(page, 'bottom');

@@ -2,8 +2,9 @@
 
 import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
-import { createPortal } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 
+import { TOASTER_REGION, toastBoxes } from "@/components/ui/toast-reach"
 import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 import { INTENT_EVENTS, intentOf, lastTypedAt, markReaderIntent, scrollsY, watchTyping } from "@/lib/reader-intent"
 
@@ -78,7 +79,8 @@ function avoidBoxes(): Box[] {
 		const r = el.getBoundingClientRect()
 		if (r.width && r.height) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
 	}
-	return out
+	// Every toast, where it settles: a toast must never cover the control (owner, 2026-12-18).
+	return out.concat(toastBoxes())
 }
 
 type View = { show: boolean; atTop: boolean; atBottom: boolean; p: Placement | null }
@@ -204,6 +206,47 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		setView({ show: true, atTop: e.atTop, atBottom: e.atBottom, p })
 		armIdle()
 	}, [root, armIdle, hide, endFor, lastBlock])
+
+	// A toast that arrives while the buttons are up moves them clear of it, as one already up does at reveal. Watched
+	// only while they show, on the toaster's own small region, so typing never wakes it.
+	React.useEffect(() => {
+		if (!view.show) return
+		const region = document.querySelector(TOASTER_REGION)
+		if (!region || typeof MutationObserver === "undefined") return
+		const again = () => {
+			const t = target.current
+			if (!t?.el.isConnected) return
+			const box = t.box()
+			const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
+			const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
+			// Committed before the frame paints: observers run after layout and before paint, and a deferred update drew
+			// one frame of the arriving toast over the stack.
+			flushSync(() => {
+				if (!fits(p, box)) hide()
+				else setView((v) => (v.show ? { ...v, p } : v))
+			})
+		}
+		const soon = () => again()
+		// A toast also changes size after it arrives (its content lays out), and a box measured on arrival was a few px
+		// short: placed above it, the stack was covered once it grew (e2e toast-clearance). So each toast's size is
+		// watched too. Not `style`: Sonner writes it on every pointer move of a swipe, and a stack shift arrives with a
+		// toast coming or going, which the list already reports.
+		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon)
+		const watch = () => {
+			ro?.disconnect()
+			for (const t of region.querySelectorAll("[data-sonner-toast]")) ro?.observe(t)
+		}
+		const mo = new MutationObserver((records) => {
+			if (records.some((r) => r.type === "childList")) watch()
+			soon()
+		})
+		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-mounted", "data-removed"] })
+		watch()
+		return () => {
+			mo.disconnect()
+			ro?.disconnect()
+		}
+	}, [view.show, hide])
 
 	React.useEffect(() => {
 		const host = root.current

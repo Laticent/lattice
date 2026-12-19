@@ -1,4 +1,12 @@
 import type * as React from 'react';
+import { liftToastsOver } from '@/components/studio/toast-lift';
+import { PHONE_QUERY } from '@/lib/notify';
+
+/** On a phone the bar lifts the Playground's toasts over itself (studio/toast-lift.ts): it is the bottom of the screen,
+ *  and a phone's toast spans the width. Wider, its buttons sit at the left, clear of a bottom-right toast, and a lift
+ *  would only push the toast over the slide. Hidden (Edit), it has no size and lifts nothing. Module-level, so the ref
+ *  is stable and registers once per mount. */
+const liftToasts = (el: HTMLElement | null) => (el ? liftToastsOver(el, el, { when: PHONE_QUERY }) : undefined);
 
 /**
  * The Explore surface's Walk bar (2026-07-06 simplification): Prev / "N / M" /
@@ -41,7 +49,7 @@ export function WalkBar(props: {
 }): React.ReactElement {
 	const { index, count, caption, baked, onPrev, onNext, nextLabel, prevDisabled, nextDisabled, notice, mapSlot } = props;
 	return (
-		<nav id="pg-walk" className="pg-walk" aria-label="Component walkthrough" data-map={mapSlot?.on ? '' : undefined}>
+		<nav ref={liftToasts} id="pg-walk" className="pg-walk" aria-label="Component walkthrough" data-map={mapSlot?.on ? '' : undefined}>
 			<div className="pg-walk-row">
 				<button type="button" className="pg-walk-step" onClick={onPrev} disabled={prevDisabled} aria-label="Prev, previous slide">
 					‹ Prev
