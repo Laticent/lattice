@@ -380,9 +380,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   records the browser process's exit code, its signal and its last 40 output lines. When a browser closes during a
   test, it attaches them to that test as `browser-exit` and prints a `[browser-exit]` line. `signal=SIGKILL` is a
   kill from outside, such as the OOM killer; a non-zero `exitCode` with no signal is the browser exiting on its own.
+  WebKit runs behind a launcher script (`pw_run.sh`), so its kill shows as `exitCode=137`, and the line adds "the
+  browser behind the launcher script ended on SIGKILL".
   Specs that import `@playwright/test` directly do not get it.
 - **Triggered by:** seen once in 270 runs of `divider-never-collapses.spec.ts` "quick flick" [gecko], 3 s after a fresh
-  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 395 later runs, and absent from 10 nightly runs.
+  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 210 runs under load here or 185 more by the
+  reporter, and absent from 10 nightly runs.
 - **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
 
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
