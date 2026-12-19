@@ -11,6 +11,10 @@ rust-version = "1.90"
 name = "lattice_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# The vault self-test CI runs on macOS and Windows (src/selftest.rs). Never in a shipped build.
+selftest = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

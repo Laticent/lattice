@@ -306,7 +306,7 @@ static WATCH_GEN: AtomicU64 = AtomicU64::new(0);
 /// the page lists the whole folder on every batch anyway.
 const RESCAN: &str = "*";
 
-fn root_of(state: &VaultState) -> Result<PathBuf, String> {
+pub(crate) fn root_of(state: &VaultState) -> Result<PathBuf, String> {
     state.open.lock().map_err(|e| e.to_string())?.as_ref().map(|o| o.root.clone()).ok_or_else(|| "vault: not open".into())
 }
 
