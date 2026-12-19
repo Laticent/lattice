@@ -388,6 +388,65 @@ test('@webkit-phone @crosswidth a late first ResizeObserver callback does not dr
 	await expect(down).toHaveAttribute('data-state', 'shown');
 });
 
+// The same late delivery, for a box that DID change before the reveal. The control drops itself when the pane's box
+// changes, so it is never left at an old box; it compared against the box at `observe()`, not the box it was placed
+// in. On a loaded machine the pane settles narrower after the observer starts (Compose at 1440: 720 px at `observe()`,
+// 662 px by its first callback), the reveal places the control in the new box, and that callback, arriving after the
+// reveal, read "changed" and dropped it. The test above hid this: releasing every observer at once also let Compose
+// scroll the pane, and that scroll re-revealed the control while the touch was still within INTENT_MS. Under load the
+// release came later, nothing re-revealed it, and it was gone (3 to 8 in 20 under 4 workers on desktop). Here only the
+// observers that watch the pane alone (the control's own) are held while the pane narrows and the reader reveals the
+// control; Compose's observers run as usual, so nothing can scroll the control back.
+test('@webkit-phone @crosswidth a late callback for a box that changed before the reveal does not drop the control', async ({ page }) => {
+	await page.addInitScript(() => {
+		const Native = window.ResizeObserver;
+		let holding = true;
+		const held: Array<() => void> = [];
+		(window as unknown as { __releaseResizes: () => number }).__releaseResizes = () => {
+			holding = false;
+			const n = held.length;
+			for (const f of held.splice(0)) f();
+			return n;
+		};
+		window.ResizeObserver = class extends Native {
+			private watched: Element[] = [];
+			constructor(cb: ResizeObserverCallback) {
+				super((entries, obs) => {
+					const own = this.watched.length === 1 && this.watched[0].classList.contains('cs-host');
+					if (holding && own) held.push(() => cb(entries, obs));
+					else cb(entries, obs);
+				});
+			}
+			observe(el: Element, opts?: ResizeObserverOptions) {
+				this.watched.push(el);
+				super.observe(el, opts);
+			}
+		};
+	});
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await page.getByRole('button', { name: /^Compose/ }).first().click();
+	const host = page.locator('.cs-host');
+	await expect(host.locator('.ProseMirror')).toBeVisible();
+	await expect.poll(() => host.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(200);
+	// The pane narrows by 40 px while the control's observer is held: the box the control is placed in is not the box
+	// at `observe()`.
+	const [was, now] = await host.evaluate((el) => {
+		const w = el.getBoundingClientRect().width;
+		(el as HTMLElement).style.maxWidth = `${w - 40}px`;
+		return [w, el.getBoundingClientRect().width];
+	});
+	expect(now).toBeLessThan(was);
+	await host.evaluate((el) => {
+		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+		el.scrollTop = el.scrollHeight / 3;
+	});
+	const down = control(page, 'bottom');
+	await shown(down);
+	expect(await page.evaluate(() => (window as unknown as { __releaseResizes: () => number }).__releaseResizes())).toBeGreaterThan(0);
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+	await expect(down).toHaveAttribute('data-state', 'shown');
+});
+
 // ── THE STUDIO EDITORS' END IS THE LAST SLIDE'S TOP ─────────────────────────────────────────────────────────────────────
 // Owner, 2026-12-18: "clicking on the scroll to the end button over shoots instead of showing the top of the last slide".
 // Both editors scroll past their content on purpose (#1290, #1301): CodeMirror's `scrollPastEnd()` and Compose's bottom
