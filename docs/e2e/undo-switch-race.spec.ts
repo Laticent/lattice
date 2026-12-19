@@ -79,7 +79,7 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 		await page.evaluate(() => sessionStorage.removeItem('hold-shelf'));
 
 		// The Undo's switch has rendered: the switcher names the deck the editor holds. On main it named the next deck (the
-		// bug). Read the editor only then: a phone redraws its bar during the switch, and `showEditor` looks for it once.
+		// bug). Read the editor only then: a phone redraws its bar during the switch, and `showEditor` waits for the bar's control.
 		await expect(deckSwitcher(page), 'the editor holds the restored deck').toContainText(DOOMED.title, { timeout: 30_000 });
 		await expect.poll(() => deckEditorText(page)).toContain('keep me');
 		await type(page, 'Z');
