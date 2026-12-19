@@ -165,6 +165,8 @@ time 16% of the time; the 199 with two kinds, 7%; the 256 with three or more, 3%
    an export). `npm run card` reads the kinds from git, prints them as a `kinds` row, and refuses a plan
    spanning 2+ kinds with no interaction claim (PRs opened before 2026-12-20 get a warning; with `--body` the
    PR's date is unknown, so the rule holds). A `<…>` placeholder left as `npm run evidence` printed it does not count.
+   `npm run card -- --check` reads the kinds from the commits alone; a full run adds uncommitted work, so the
+   card a session posts covers everything on the branch.
 
 `npm run evidence` lists every kind it found and says when the rules above apply. `tests only` and
 `docs only` count only when nothing else matched: a test that rides with an engine fix is engine work.

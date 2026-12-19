@@ -7,7 +7,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { evidencePlan, format } = require(path.join(__dirname, '..', '..', '..', 'tools', 'evidence-plan.js'));
+const { changedFiles, evidencePlan, format } = require(path.join(__dirname, '..', '..', '..', 'tools', 'evidence-plan.js'));
 
 const surfaces = (files) => evidencePlan(files).steps.map((s) => s.surface);
 
@@ -118,4 +118,18 @@ test('the plan names every kind the diff touches and pre-fills their proofs (pre
 	assert.match(text, /This diff spans 2 kinds, so the plan takes the union/);
 	assert.match(text, /\| Interaction: export × engine: /);
 	assert.ok(text.indexOf('## Proof plan') < text.indexOf('Evidence plan:'), 'the plan to paste comes first, the surfaces after');
+});
+
+test('changedFiles: committedOnly reads the commits alone, never the staged or untracked tree (#32)', () => {
+	const calls = [];
+	const git = (args) => {
+		calls.push(args.join(' '));
+		if (args[0] === 'diff' && args[2] === 'base...HEAD') return { status: 0, stdout: 'tools/card.js\n' };
+		if (args[0] === 'diff') return { status: 0, stdout: '.github/workflows/ci.yml\n' };
+		return { status: 0, stdout: 'docs/src/components/studio/Rail.tsx\n' };
+	};
+	assert.deepEqual(changedFiles('base', { committedOnly: true, git }), ['tools/card.js']);
+	assert.deepEqual(calls, ['diff --name-only base...HEAD'], 'no read of the working tree at all');
+	assert.deepEqual(changedFiles('base', { git }), ['.github/workflows/ci.yml', 'docs/src/components/studio/Rail.tsx', 'tools/card.js'], 'by default, work in progress counts');
+	assert.throws(() => changedFiles('base', { git: () => ({ status: 128, stderr: 'bad ref' }) }), /bad ref/);
 });
