@@ -11,10 +11,10 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T05:13:00Z
+updated: 2026-12-19T05:15:08Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
-waits_on: the owner (ceilings, PDF links, PowerPoint)
+waits_on: card-check fix,
 unblocks: none
 ---
 
@@ -54,24 +54,26 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 - Long-press on a real phone, and Lattice Studio Desktop (the tel: hand-off): the 📱 devices desk.
 
 ## Next steps, in order
-1. **P1 · Merge main into #4352 (conflict: test/quality/baseline.json only)**
-   - why: GitHub reports a conflict (#16 allows it)
-   - where: claude/link-hardening, after claude/card-check-kinds-hermetic lands (command center sends the sha)
-   - done when: merge committed through every hook and pushed
-   - evidence: `git checkout --theirs test/quality/baseline.json`, `npm run build`, `npm run quality:check` shows only STALE rows, then `quality:bless`
-   - verify: `git diff origin/main -- test/quality/baseline.json` only lowers numbers
-2. **P2 · Re-render on A7's link tokens once #4345 lands**
-   - why: the owner asked why PDF links are blue (event 856a897a); picture .pptx must re-check after both land
-   - where: merge main in, rebuild the PDFs and the 4 .pptx (light, dark, picture, editable), push to claude/link-hardening-signoff-files, republish https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt
-   - done when: the owner signs off on the renders
-   - evidence: the republished page
-   - verify: look at both modes; `node .scratch/pptx-links.js <file>`
-3. **P3 · Card and merge ask**
-   - why: #28
-   - where: #4352; add the `ci:run` label once, then one checker grades (raise loop at most 1 round past 75% usage)
-   - done when: card posted and the head sha with its level sent to the desk; then delete claude/link-hardening-signoff-files
-   - evidence: CI run and the card comment
+1. **P1 · Merge main into #4352**
+   - why: it conflicts in test/quality/baseline.json
+   - where: after the card-check fix lands
+   - done when: merge pushed, every hook green
+   - evidence: baseline only lowers numbers
+   - verify: `npm run quality:check`
+2. **P2 · Re-render on A7's link tokens**
+   - why: owner asked why PDF links are blue
+   - where: after #4345 lands; the sign-off branch
+   - done when: the owner signs off
+   - evidence: the republished sign-off page
+   - verify: look at both modes
+3. **P3 · Card and merge ask (#28)**
+   - why: the owner merges from the card
+   - where: #4352, after one ci:run
+   - done when: card posted, desk told
+   - evidence: the CI run and the card
    - verify: `npm run queue:precheck`
+
+How P1 goes: `git checkout --theirs test/quality/baseline.json`, `npm run build`, `npm run quality:check` (only STALE rows), `npm run quality:bless`. How P2 goes: rebuild the PDFs and the four .pptx (light, dark, picture, editable), push them to claude/link-hardening-signoff-files, republish https://claude.ai/artifact/NBg7E3CausTYvAeGZfUXUt, and check a picture export. After sign-off, delete that branch.
 
 ## Gotchas met
 - The pre-commit hook runs the whole unit suite (about 13 minutes) whenever lib/engine is touched, and it tests the working tree, not the index. A git worktree does not work around this: its symlinked node_modules resolve workspace packages to the main tree.
