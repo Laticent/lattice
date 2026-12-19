@@ -5,14 +5,17 @@ branch: claude/desktop-fs-vault
 pr: 4384
 role: worker
 desk: none
-tags: [storage, desktop]
+tags:
+  - storage
+  - desktop
 line: desktop-fs-vault
-state: review-ready
-updated: 2026-12-19T13:55:00Z
+state: handed off
+reason: usage
+updated: 2026-12-19T13:51:57Z
 budget: 1 checker run (Opus), resumed for each review and grade
 goal: Vault slice 10a. In Lattice Studio Desktop the vault is the real ~/Documents/Lattice folder; edits flow both ways.
-waits_on: the owner's merge question for #4384
-unblocks: #4024 (the Studio Desktop release)
+waits_on: the owner's merge question for
+unblocks: null
 ---
 
 ## Where it stands
