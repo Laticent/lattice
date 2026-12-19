@@ -11,7 +11,8 @@ tags:
   - area:export
 line: link-hardening
 state: working
-updated: 2026-12-19T13:33:00Z
+checkpoint: 90% (kirk)
+updated: 2026-12-19T13:36:26Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: card-check fix,
