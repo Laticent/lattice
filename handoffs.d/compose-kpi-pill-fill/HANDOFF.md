@@ -1,5 +1,5 @@
 ---
-title: 〰️ Compose kpi pill fill
+title: 〰️ Compose pill fill
 owner: James Tiberius Kirk · session_015KSkL4MrSr3QXbUP8ttrBQ
 branch: claude/compose-kpi-pill-fill
 pr: 4383
@@ -12,9 +12,9 @@ tags:
 line: compose-kpi-pill-fill
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:33:26Z
+updated: 2026-12-19T13:36:31Z
 budget: 7 agent runs (Opus)
-goal: Compose gives kpi status pills the slide's fill, edge and ink (owner event 9bff335a)
+goal: kpi pills in Compose wear the slide's colors
 waits_on: none
 unblocks: none
 ---
@@ -32,9 +32,10 @@ None. The owner funded one review round past the cap (event f3172c16); that roun
 1. **P1 · finish #4383's card**
    - why: the owner's merge decision needs a current card
    - where: PR #4383; card YAML at the session scratchpad, card.yml
-   - done when: local runs green on `005fc44`, `ci:run` added and CI green, the claim-5 checker regrades the fix, the PR body is updated (claim 5 now rests on the edit counter plus a per-frame phone e2e; the iPhone screenshot was taken on an earlier build), the card is reposted, and `card ready #4383 005fc44` is sent
-   - evidence: the e2e `an edit a hidden preview has not drawn never takes the old row's color`, which failed without the counter (webkit-phone)
+   - done when: card reposted on `005fc44`; card ready sent
+   - evidence: the hidden-preview phone e2e, red without the counter
    - verify: `npm run card -- --check`
+   - steps: local runs green; `ci:run`; CI green; claim-5 checker regrades; PR body updated (claim 5 basis; iPhone shot was an earlier build)
 
 ## Gotchas met
 - A push does not run CI here: add the `ci:run` label for each head.
