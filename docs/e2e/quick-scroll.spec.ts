@@ -380,13 +380,18 @@ async function holdResizes(page: Page, mode: 'first' | 'pane') {
 	}, mode);
 }
 
+/** Frames to watch the control after the held callbacks are released (`revealThenRelease`). */
+const RELEASE_FRAMES = 30;
+
 /**
  * Open Compose, run `before` on its pane, reveal the control with a touch scroll, release the held callbacks, and return
- * how many down buttons are mounted two frames later. A drop UNMOUNTS the buttons, so the claim is "still mounted",
+ * the fewest down buttons mounted in the frames that follow. A drop UNMOUNTS the buttons, so the claim is "still mounted",
  * never "still shown": a shown control hides itself after IDLE_MS (1.5 s) without a scroll, which is correct, and on a
  * slow runner the reveal, the release and the read took longer than that. Asserting `shown` failed 4 to 5 in 20 there
  * with `Received: "hidden"` (Studio e2e nightly dispatches 50437627427 on main and 50437629483 on this fix), a race with
- * the clock, not the drop. The count is read in the same task as the two frames, so nothing can remount it first.
+ * the clock, not the drop. The count is read on every frame for RELEASE_FRAMES frames after the release, and the least
+ * count is returned: the unmount a drop causes commits a few frames after the callback (two frames was too soon, and the
+ * failing arm on main's code passed), and a control that is ever unmounted in that window was dropped.
  */
 async function revealThenRelease(page: Page, before?: (host: Locator) => Promise<void>) {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
@@ -401,12 +406,23 @@ async function revealThenRelease(page: Page, before?: (host: Locator) => Promise
 	});
 	const down = control(page, 'bottom');
 	await shown(down);
-	const [released, mounted] = await page.evaluate(() => {
-		const n = (window as unknown as { __releaseResizes: () => number }).__releaseResizes();
-		return new Promise<[number, number]>((done) =>
-			requestAnimationFrame(() => requestAnimationFrame(() => done([n, document.querySelectorAll('[data-slot=quick-scroll][data-dir=bottom]').length]))),
-		);
-	});
+	const [released, mounted] = await page.evaluate(
+		(frames) => {
+			const n = (window as unknown as { __releaseResizes: () => number }).__releaseResizes();
+			const count = () => document.querySelectorAll('[data-slot=quick-scroll][data-dir=bottom]').length;
+			return new Promise<[number, number]>((done) => {
+				let least = count();
+				let left = frames;
+				const tick = () => {
+					least = Math.min(least, count());
+					if (--left > 0) requestAnimationFrame(tick);
+					else done([n, least]);
+				};
+				requestAnimationFrame(tick);
+			});
+		},
+		RELEASE_FRAMES,
+	);
 	expect(released).toBeGreaterThan(0);
 	return mounted;
 }
