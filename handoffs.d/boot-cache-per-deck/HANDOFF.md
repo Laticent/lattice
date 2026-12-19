@@ -11,9 +11,10 @@ tags:
   - line:storage-vault
   - plan:issue-3581
 line: storage-vault
-state: working
+state: handed off
+reason: usage
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:46:38Z
+updated: 2026-12-19T13:49:57Z
 budget: 1 checker agent (Opus), which also grades
 goal: the raise round the owner approved on 4381, then card ready
 waits_on: none
@@ -21,26 +22,25 @@ unblocks: none
 ---
 
 ## Where it stands
-- Raise round (owner: "raise 4381"): a Chromium e2e test freezes tab A mid-save, then restores a discarded tab.
-  - It runs for a small deck and a big one; both are red on the base build.
-  - The big-deck fix is `onLeave`: a hidden, frozen or unloaded page writes its own slot.
-- 4e28e038 fixes the big-deck arm: the shell's leave-time save had cleared the tab's copy, so a save while hidden now writes it too. Both arms pass 4/4. +656 B declared.
-- Next: the #34 bar on this build (scratchpad raise3.sh), then the regrade.
+- Stopped at 95% usage (owner's line, event cddaae80) in the raise round the owner approved ("raise 4381", event 4cd653fd).
+- Head fd25293b. The fix: a hidden, frozen or unloaded page writes its own slot, whatever the deck's size; a save while hidden writes it too.
+- The new Chromium frozen-tab e2e (small and big deck) is red on the base build and passed 4/4 on the fix. Its #34 bar was stopped before finishing.
+- +656 B declared. The old card (HIGH) is on the PR but names 30574054, so it is void.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · finish the raise round**
-   - why: the owner approved it; the card waits on it
-   - where: .scratch/waits/raise2-4381.log; CI on the head
-   - done when: frozen tests 10x alone, 5x under load; whole spec on 3 engines
-   - evidence: the log, then the PR body
-   - verify: CI green on the head
-2. **P1 · regrade and card**
-   - why: HARD RULE 28
-   - where: .scratch/card-4381.yml; checker a72ae5c4210e99a9c
-   - done when: card posted; "card ready #4381 sha" sent to @parent
+1. **P1 · the #34 bar on fd25293b**
+   - why: the raise round is unproven until it holds
+   - where: docs/e2e/boot-cache-per-tab.spec.ts, grep "frozen mid-save"
+   - done when: 10x alone, 5x under 4 workers on desktop; whole spec green on 3 engines
+   - evidence: run logs in the PR body; CI green on the head
+   - verify: npm run build:e2e, then playwright with --retries=0
+2. **P1 · close, regrade, card**
+   - why: HARD RULE 28; the handoff folder goes first
+   - where: .scratch/card-4381.yml (rebuild it if gone); one checker grades
+   - done when: card posted; "card ready #4381 sha" sent to the Storage Desk
    - evidence: the card on 4381
    - verify: npm run queue:precheck exits 0
 
