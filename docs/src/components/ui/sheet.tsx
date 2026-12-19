@@ -47,8 +47,11 @@ function SheetOverlay({
 
 /** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
+  // `transition` names the properties a change may animate (colors, opacity, transform, shadow), none of them layout. Without
+  // it the `duration-*` below applies to `all`, so a phone sheet's resize when a field takes or loses focus slid over 500 ms
+  // (engineering/motion.md §4 rule 7), and a tap that ended the typing landed before the sheet moved (#4363 dropped it).
   return cn(
-    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
+    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg transition data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
     side === "right" &&
       "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
     side === "left" &&
