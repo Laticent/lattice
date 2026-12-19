@@ -1,0 +1,83 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "sonner",
+  "kind": "component",
+  "purpose": "The toaster: brief messages that appear in a corner and leave on their own, themed from the palette. Call toast() from sonner to show one.",
+  "whenToUse": [
+    {
+      "title": "Ambient feedback",
+      "body": "Saved, copied, a background job finished; an Undo for something just done."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Something that needs an answer",
+      "body": "Use Dialog."
+    },
+    {
+      "title": "An error that blocks the task",
+      "body": "Show it inline, next to what failed."
+    }
+  ],
+  "related": [
+    {
+      "name": "dialog",
+      "when": "for something that must be answered"
+    }
+  ],
+  "exports": [
+    "Toaster"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "react",
+      "sonner"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent",
+    "--bg",
+    "--bg-alt",
+    "--border",
+    "--border-radius",
+    "--fail",
+    "--info",
+    "--normal-bg",
+    "--normal-border",
+    "--normal-text",
+    "--on-accent",
+    "--text-heading",
+    "--text-muted"
+  ],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "…ToasterProps",
+      "type": "Sonner props",
+      "description": "Every Sonner Toaster prop passes through. It opens bottom-right, top-center on a phone, with three toasts visible."
+    }
+  ],
+  "a11y": {
+    "role": "status region (Sonner), announced politely",
+    "keyboard": [
+      {
+        "keys": "Alt+T",
+        "action": "moves focus to the toasts (Sonner)"
+      }
+    ],
+    "notes": [
+      "An open menu or popup draws above toasts (--z-popup above the toaster)."
+    ]
+  },
+  "states": [
+    "entering",
+    "shown",
+    "leaving",
+    "success",
+    "error",
+    "info"
+  ],
+  "motion": "Toasts slide in and stack; Sonner owns the motion."
+}

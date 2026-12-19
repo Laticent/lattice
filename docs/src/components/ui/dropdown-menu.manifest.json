@@ -1,0 +1,133 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "dropdown-menu",
+  "kind": "component",
+  "purpose": "A menu of actions or choices that opens from a trigger: items, checkbox and radio items, groups, labels and submenus.",
+  "whenToUse": [
+    {
+      "title": "Several actions behind one button",
+      "body": "A ⋯ menu on a row or a card; a view switcher with radio items."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Picking a form value",
+      "body": "Use Select, which shows the chosen value on its trigger."
+    },
+    {
+      "title": "One action",
+      "body": "A single action should be a button."
+    }
+  ],
+  "related": [
+    {
+      "name": "select",
+      "when": "to pick one value for a form"
+    },
+    {
+      "name": "popover",
+      "when": "for free-form content rather than a list of items"
+    }
+  ],
+  "exports": [
+    "DropdownMenu",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuItem",
+    "DropdownMenuLabel",
+    "DropdownMenuPortal",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubContent",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuTrigger"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "radix-ui",
+      "react"
+    ],
+    "ui": [
+      "tap-away"
+    ]
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-gap",
+    "--ctl-icon",
+    "--ctl-indicator",
+    "--ctl-indicator-dot",
+    "--ctl-item-inset",
+    "--ctl-item-pad-x",
+    "--ctl-item-pad-y",
+    "--ctl-menu-min-w",
+    "--ctl-menu-pad",
+    "--ctl-shadow-lg",
+    "--ctl-shadow-md",
+    "--z-popup"
+  ],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "border",
+    "destructive",
+    "muted-foreground",
+    "popover",
+    "popover-foreground"
+  ],
+  "props": [
+    {
+      "name": "variant (DropdownMenuItem)",
+      "type": "\"default\" | \"destructive\"",
+      "default": "default",
+      "description": "A destructive item draws in the destructive color."
+    },
+    {
+      "name": "inset (items, label)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Indents to line up with items that carry an indicator."
+    }
+  ],
+  "a11y": {
+    "role": "menu with menuitem, menuitemcheckbox and menuitemradio",
+    "keyboard": [
+      {
+        "keys": "Enter / Space / Arrow Down",
+        "action": "open it from the trigger"
+      },
+      {
+        "keys": "Arrow Up / Arrow Down",
+        "action": "move between items"
+      },
+      {
+        "keys": "Arrow Right / Arrow Left",
+        "action": "open and close a submenu"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes it"
+      },
+      {
+        "keys": "a letter",
+        "action": "jumps to the next item starting with it"
+      }
+    ],
+    "notes": [
+      "A tap outside closes it on touch too, through TapAway."
+    ]
+  },
+  "states": [
+    "open",
+    "closed",
+    "item highlighted",
+    "item checked",
+    "item disabled"
+  ],
+  "motion": "Fades and zooms from 95%, sliding in from the side it opens on."
+}

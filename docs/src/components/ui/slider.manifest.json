@@ -1,0 +1,82 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "slider",
+  "kind": "component",
+  "purpose": "Picks a number on a range by dragging a thumb: a native range input with the accent fill.",
+  "whenToUse": [
+    {
+      "title": "An approximate value",
+      "body": "Volume, speed, size: where the feel matters more than the exact number. Show the value beside it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "An exact value",
+      "body": "Use Input with type number."
+    }
+  ],
+  "related": [
+    {
+      "name": "input",
+      "when": "for an exact number"
+    }
+  ],
+  "exports": [
+    "Slider",
+    "SliderProps"
+  ],
+  "dependencies": {
+    "npm": [],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent",
+    "--bg",
+    "--ctl-disabled-opacity",
+    "--text-heading"
+  ],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "value / onValueChange",
+      "type": "number / (v: number) => void",
+      "description": "The value. Controlled."
+    },
+    {
+      "name": "min / max / step",
+      "type": "number",
+      "default": "0 / 100 / 1",
+      "description": "The range."
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Names it when no Label does."
+    }
+  ],
+  "a11y": {
+    "role": "slider (a native range input)",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "step the value"
+      },
+      {
+        "keys": "Page Up / Page Down",
+        "action": "larger steps"
+      },
+      {
+        "keys": "Home / End",
+        "action": "minimum or maximum"
+      }
+    ],
+    "notes": [
+      "An 8px track and a 16px thumb: it meets WCAG 2.5.8 by its spacing exception when nothing sits within 24px."
+    ]
+  },
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ]
+}

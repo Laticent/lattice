@@ -1,0 +1,82 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "resizable",
+  "kind": "component",
+  "purpose": "Panels separated by a draggable divider: react-resizable-panels with a quiet hairline and three grip dots, faint at rest and full on hover, focus and drag.",
+  "whenToUse": [
+    {
+      "title": "Side by side regions the reader sizes",
+      "body": "An editor beside a preview, a list beside its detail."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "On a phone",
+      "body": "There is no room to split; stack the regions or switch between them."
+    }
+  ],
+  "related": [
+    {
+      "name": "scroll-area",
+      "when": "to scroll inside a panel"
+    }
+  ],
+  "exports": [
+    "ResizableHandle",
+    "ResizablePanel",
+    "ResizablePanelGroup"
+  ],
+  "dependencies": {
+    "npm": [
+      "react-resizable-panels"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent",
+    "--border"
+  ],
+  "themeColors": [
+    "border",
+    "muted-foreground"
+  ],
+  "props": [
+    {
+      "name": "minSize / maxSize / defaultSize / collapsedSize (ResizablePanel)",
+      "type": "number (px) | string (percent)",
+      "description": "Panel sizes: a bare number is pixels."
+    },
+    {
+      "name": "withHandle (ResizableHandle)",
+      "type": "boolean",
+      "default": "true",
+      "description": "Shows the grip dots."
+    }
+  ],
+  "a11y": {
+    "role": "separator (focusable), from the library",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "move the divider"
+      },
+      {
+        "keys": "Home / End",
+        "action": "move it to a panel's minimum or maximum"
+      },
+      {
+        "keys": "Enter",
+        "action": "collapses or expands a collapsible panel"
+      }
+    ],
+    "notes": [
+      "The hit area widens on a coarse pointer."
+    ]
+  },
+  "states": [
+    "rest",
+    "hover",
+    "focus-visible",
+    "dragging"
+  ]
+}

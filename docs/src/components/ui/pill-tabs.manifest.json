@@ -1,0 +1,128 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "pill-tabs",
+  "kind": "component",
+  "purpose": "A row of pill buttons that switch between views, with roving arrow keys and an overflow menu when the row runs out of room.",
+  "whenToUse": [
+    {
+      "title": "Switching views in a panel",
+      "body": "Two to eight sibling views where the caller renders the chosen one."
+    },
+    {
+      "title": "A narrow row",
+      "body": "Pass overflow to fold the extra pills into a ⋯ menu instead of wrapping."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Tabs with panels to link",
+      "body": "PillTabs has no tabpanel wiring by design. Use Tabs when each tab owns a panel."
+    }
+  ],
+  "related": [
+    {
+      "name": "tabs",
+      "when": "when each tab owns a panel"
+    },
+    {
+      "name": "toggle-group",
+      "when": "for options rather than views"
+    }
+  ],
+  "exports": [
+    "PillTab",
+    "PillTabs",
+    "foldPills"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "react"
+    ],
+    "ui": [
+      "dropdown-menu",
+      "use-isomorphic-layout-effect"
+    ]
+  },
+  "cssVars": [
+    "--accent",
+    "--border"
+  ],
+  "themeColors": [
+    "background",
+    "border",
+    "muted-foreground",
+    "primary",
+    "primary-foreground"
+  ],
+  "props": [
+    {
+      "name": "tabs",
+      "type": "PillTab[] ({ value, label, icon? })",
+      "description": "The pills."
+    },
+    {
+      "name": "value / onValueChange",
+      "type": "string / (value: string) => void",
+      "description": "The chosen pill. Controlled."
+    },
+    {
+      "name": "ariaLabel",
+      "type": "string",
+      "description": "Names the tablist."
+    },
+    {
+      "name": "dense",
+      "type": "boolean",
+      "default": "false",
+      "description": "Tighter pills."
+    },
+    {
+      "name": "iconOnly",
+      "type": "boolean",
+      "default": "false",
+      "description": "Pills show only their icons; the label becomes the name."
+    },
+    {
+      "name": "renderHint",
+      "type": "(label, tab) => ReactNode",
+      "description": "Wraps each icon-only pill, e.g. in Tip, so its label shows as a hint."
+    },
+    {
+      "name": "overflow",
+      "type": "{ hideFirst: string[]; moreLabel?: string }",
+      "description": "Which pills fold into the ⋯ menu first."
+    }
+  ],
+  "a11y": {
+    "role": "tablist with tab buttons",
+    "keyboard": [
+      {
+        "keys": "Arrow Left / Arrow Up",
+        "action": "move to and choose the previous pill, wrapping"
+      },
+      {
+        "keys": "Arrow Right / Arrow Down",
+        "action": "move to and choose the next pill, wrapping"
+      },
+      {
+        "keys": "Home / End",
+        "action": "jump to the first or last pill"
+      },
+      {
+        "keys": "Tab",
+        "action": "enters on the chosen pill (roving tabindex)"
+      }
+    ],
+    "notes": [
+      "There is no aria-controls: the caller renders the view."
+    ]
+  },
+  "states": [
+    "chosen",
+    "not chosen",
+    "hover",
+    "focus-visible",
+    "folded into the overflow menu"
+  ]
+}
