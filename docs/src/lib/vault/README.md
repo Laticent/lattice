@@ -227,7 +227,11 @@ browser. **The folder is the truth**: a file a person edits, adds or deletes in 
   a file whose size or mtime moved is hashed, and new bytes become a write with `baseRevision`, so a Studio write that
   landed meanwhile wins. A vanished file becomes a remove, except when the folder looks only partly present (a
   drive not mounted yet, a sync client part way through): nothing is removed while the whole folder lists empty, and
-  a top-level folder that lists empty with two or more of its files gone holds only its own removes. A name no vault path can hold is left alone, and a name spelled another way
+  a top-level folder that lists empty with two or more of its files gone holds only its own removes. A file that
+  vanishes becomes a remove only after it has stayed missing for 5 minutes (`OUTSIDE_DELETE_GRACE_MS`), since the
+  open Studio drops a removed deck's checkpoints, chat and comments. An iCloud-evicted file (`.a.md.icloud`, "Optimize
+  Mac Storage") counts as present and is never a remove; its placeholder is not adopted, and the file is read again
+  once it is downloaded. A name no vault path can hold is left alone, and a name spelled another way
   on disk (NFD) keeps its record. The app's own writes never come back as outside edits: a file whose bytes hash to
   its record is not adopted, whatever its mtime.
 - **Letter case.** Two live paths one letter-case apart are refused (`exists`): they are one file on macOS and Windows.

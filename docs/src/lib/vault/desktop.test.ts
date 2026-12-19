@@ -133,7 +133,7 @@ function fakeHost() {
 	};
 }
 
-const open = (host: ReturnType<typeof fakeHost>, extra: Partial<Parameters<typeof openDesktopVault>[0]> = {}) => openDesktopVault({ commands: host.commands, locks: memoryLocks(), watch: false, ...extra });
+const open = (host: ReturnType<typeof fakeHost>, extra: Partial<Parameters<typeof openDesktopVault>[0]> = {}) => openDesktopVault({ commands: host.commands, locks: memoryLocks(), watch: false, outsideDeleteGraceMs: 0, ...extra });
 
 describe('the desktop vault: the folder holds the live files', () => {
 	it('writes a deck to its path, and a reopened vault reads it back under the same id', async () => {
@@ -367,6 +367,42 @@ describe('the desktop vault: never over a person\'s file', () => {
 		host.files.delete('Library/Images/p.jpg');
 		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
 		expect((await v.list('', { recursive: true })).map((e) => e.path)).toEqual(['Library/Images/q.jpg']);
+	});
+
+	it('an iCloud-evicted file (.a.md.icloud) stays in the vault, and is read again once it is downloaded', async () => {
+		const host = fakeHost();
+		const v = await open(host);
+		const e = await v.write('Decks/a.md', 'mine');
+		const f = host.files.get('Decks/a.md') as File;
+		host.files.delete('Decks/a.md');
+		host.files.set('Decks/.a.md.icloud', { bytes: new Uint8Array([0]), mtime: 1 });
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		expect((await v.list('Decks')).map((x) => x.path)).toEqual(['Decks/a.md']);
+		host.files.delete('Decks/.a.md.icloud');
+		host.files.set('Decks/a.md', { bytes: f.bytes, mtime: f.mtime + 1 });
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		expect((await v.list('Decks'))[0]).toMatchObject({ id: e.id, revision: 1 });
+		expect(await (await v.read('Decks/a.md')).text()).toBe('mine');
+	});
+
+	it('a file missing for less than the grace is not a remove; one still missing after it is', async () => {
+		const host = fakeHost();
+		let now = 1_000_000;
+		const v = await open(host, { now: () => now, outsideDeleteGraceMs: 300_000 });
+		const e = await v.write('Decks/a.md', 'a');
+		await v.write('Decks/b.md', 'b');
+		const f = host.files.get('Decks/a.md') as File;
+		host.files.delete('Decks/a.md');
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		now += 60_000;
+		host.files.set('Decks/a.md', f); // a sync client put it back
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		expect((await v.list('Decks'))[0]).toMatchObject({ id: e.id, revision: 1 });
+		host.files.delete('Decks/a.md');
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		now += 300_000;
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 1 });
+		v.close();
 	});
 
 	it('a failed index save undoes the change in memory, and reconcile adopts the file from disk', async () => {

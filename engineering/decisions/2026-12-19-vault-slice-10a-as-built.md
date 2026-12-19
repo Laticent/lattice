@@ -54,6 +54,11 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
   edited outside since, are refused (`conflict`); reconcile adopts the person's file first.
 - **Only `.lattice/` files can be erased** (Rust refuses any other); a person's file dropped for good goes to the OS
   trash. On macOS the trash goes through NSFileManager, not Finder, and a refused trash never falls back to an unlink.
+- **Files that are only away** (the desk's question, 2026-12-19). An outside delete never touches the disk (its
+  remove has no bytes to move), but the open Studio drops a removed deck's checkpoints, chat and comments for good. So
+  an iCloud-evicted file (`.a.md.icloud`) counts as present, and any other vanished file becomes a remove only after
+  5 minutes missing (`OUTSIDE_DELETE_GRACE_MS`; a restart starts the grace again). Dropbox and OneDrive online-only
+  files keep their names, so they read as present already.
 - **A refused folder watcher** (Linux's inotify limit) no longer stops the vault opening: outside edits then arrive
   at the next open.
 - **The index is `memory.ts`'s memory index**, seeded from the saved JSON, with two hooks (`beforeCommit`
@@ -87,7 +92,9 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 
 - **macOS and Windows:** the Rust tests run natively in CI's `desktop build (macOS)` and `desktop build (Windows)`
   legs; the app's own file paths (NSFileManager trash, case-only renames, NFD names) never ran there: UNVERIFIED.
-- **A folder synced by Google Drive for desktop** (§6.1) was not tried.
+- **A folder synced by Google Drive for desktop, iCloud, Dropbox or OneDrive** was not tried on a real client; the
+  placeholder and grace rules are tested against a fake folder only. A file held away for longer than the grace (a
+  folder still part way through a sync) still becomes a remove, and the Studio drops that deck's checkpoints.
 - **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
 - **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.
 - **A remove to the Trash whose index save fails** loses its Trash copy: the file is already stashed, the record rolls

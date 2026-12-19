@@ -111,6 +111,23 @@ export interface DesktopOpenOptions {
 	/** Listen to the folder watcher. Default true; tests drive `reconcile()` themselves. */
 	readonly watch?: boolean;
 	readonly purgeEveryMs?: number;
+	/** How long a file must stay missing before reconcile turns it into a vault remove. Default
+	 *  `OUTSIDE_DELETE_GRACE_MS`. */
+	readonly outsideDeleteGraceMs?: number;
+}
+
+/**
+ * A file that vanishes from the folder becomes a vault remove only after it has stayed missing this long. A sync client
+ * swapping a file, a folder still being copied in or a drive coming back can hide a file for a while, and a remove is
+ * not free: the open Studio drops a removed deck's checkpoints, chat and comments (StudioShell, DECK_LIST_EVENT).
+ */
+export const OUTSIDE_DELETE_GRACE_MS = 5 * 60_000;
+
+/** iCloud Drive's "Optimize Mac Storage" replaces an evicted `Decks/a.md` with `Decks/.a.md.icloud`. The file is still
+ *  the person's, only not downloaded: the placeholder's real path, or null for any other name. */
+export function evictedPath(path: string): string | null {
+	const m = /^(.*\/)?\.(.+)\.icloud$/.exec(path);
+	return m ? `${m[1] ?? ''}${m[2]}` : null;
 }
 
 const COPIED_KEY = 'desktop:copiedFromBrowser';
@@ -292,6 +309,13 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			const present = new Set<string>();
 			const writes: { path: string; bytes: Uint8Array; base: number; seen: Seen }[] = [];
 			for (const f of listed) {
+				// An evicted file's placeholder: the file counts as present (never a remove), and the placeholder itself is not
+				// adopted. A read fails until the person downloads it; then the next pass reads it again.
+				const evicted = evictedPath(f.path);
+				if (evicted !== null) {
+					present.add(evicted);
+					continue;
+				}
 				let path: string;
 				try {
 					path = normalizePath(f.path);
@@ -313,7 +337,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				else writes.push({ path, bytes, base: isLive(rec) ? rec.revision : 0, seen });
 			}
 			let gone = [...live.values()].filter((r) => isLive(r) && !present.has(r.path)).map((r) => ({ path: r.path, base: r.revision }));
-			gone = guardMassRemoval(gone, listed, root);
+			gone = guardMassRemoval(heldForGrace(gone, present), listed, root);
 			for (const g of gone) disk.delete(g.path);
 			return { writes, gone };
 		});
@@ -370,6 +394,32 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		});
 		return reconciling;
 	};
+
+	// ── The grace before an outside delete becomes a remove ──────────────────────────────────────────────────────
+	const graceMs = opts.outsideDeleteGraceMs ?? OUTSIDE_DELETE_GRACE_MS;
+	const clock = opts.now ?? Date.now;
+	/** When each missing path was first seen missing (this session: a restart starts its grace again). */
+	const missingSince = new Map<string, number>();
+	let graceTimer: ReturnType<typeof setTimeout> | undefined;
+	function heldForGrace<G extends { path: string }>(gone: G[], present: ReadonlySet<string>): G[] {
+		for (const p of [...missingSince.keys()]) if (present.has(p)) missingSince.delete(p);
+		const t = clock();
+		const due = gone.filter((g) => {
+			const since = missingSince.get(g.path) ?? t;
+			missingSince.set(g.path, since);
+			return t - since >= graceMs;
+		});
+		for (const g of due) missingSince.delete(g.path);
+		if (due.length < gone.length && graceTimer === undefined && !closed) {
+			// Look again once the grace has run, even if the watcher hears nothing more.
+			graceTimer = setTimeout(() => {
+				graceTimer = undefined;
+				if (!closed) void reconcile().catch(() => {});
+			}, graceMs);
+			(graceTimer as { unref?: () => void }).unref?.();
+		}
+		return due;
+	}
 
 	let closed = false;
 	await reconcile();
@@ -430,6 +480,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		},
 		close() {
 			closed = true;
+			if (graceTimer !== undefined) clearTimeout(graceTimer);
 			core.close();
 		},
 		list: (d, o) => core.list(d, o),
