@@ -13,12 +13,11 @@ export function useSwipeDismiss(el: HTMLElement | null, enabled: boolean, onDism
 		if (!el || !enabled) return;
 		let detach: (() => void) | null = null;
 		let gone = false;
-		import('./swipe-dismiss')
-			.then((m) => {
-				if (!gone) detach = m.attachSwipeDismiss(el, dismiss);
-			})
-			// A chunk that cannot load (offline, a deploy in between) leaves the sheet without swipe, said once, not thrown.
-			.catch((err) => console.warn('[swipe-dismiss] gesture not loaded:', err));
+		// A chunk that cannot load (offline, a deploy in between) leaves the sheet without swipe; the browser reports the
+		// rejection in the console itself, so no catch here: it would cost every route bytes to say the same thing.
+		void import('./swipe-dismiss').then((m) => {
+			if (!gone) detach = m.attachSwipeDismiss(el, dismiss);
+		});
 		return () => {
 			gone = true;
 			detach?.();
