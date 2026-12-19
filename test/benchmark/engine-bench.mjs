@@ -2447,8 +2447,51 @@ function comparableMachine(base, here, probeNow) {
  *   cliSummary)`, with `render` wedged between two summaries, and a fifth tier is one
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
+// THE PUBLIC NUMBERS (NFR-PERF-003 on the Requirements page): a p95 for each public deck, with the machine and the
+// condition it was measured in. The owner's rule (2026-12-19, command center event d3f0207f): "numbers are only
+// useful if we spell out the machine they ran on and the condition it was in and the p95 numbers is what we would
+// want". The render tier's 8–18 samples a row would make its p95 nearly its maximum, so the bless times these decks
+// again in a pass of their own: warmup first and left out, then a fixed count at least MIN_P95_SAMPLES.
+// Bless-only, and `bench-record.mjs` is imported here and nowhere else: perf-nightly copies this file alone into an
+// older base tree and never blesses.
+const PUBLIC_DATASETS = ['normal (jargon)', 'stress (jargon x6)'];
+async function publicRenderRecord(render) {
+  const rec = await import('./bench-record.mjs');
+  const iterations = rec.MIN_P95_SAMPLES + 10;
+  const bench = new Bench({ name: 'public', warmup: true, warmupIterations: 5, time: 0, iterations, retainSamples: true });
+  for (const name of PUBLIC_DATASETS) {
+    const d = datasets.find((x) => x.name === name);
+    const { engine, opts } = renderOf(d);
+    bench.add(name, () => {
+      engineThemes(engine)._cssCache.clear();
+      resetMathMemo();
+      return engine.render(d.src, d.theme, opts);
+    });
+  }
+  const loadBefore = rec.loadNow();
+  await bench.run();
+  const loadAfter = rec.loadNow();
+  const rows = {};
+  for (const name of PUBLIC_DATASETS) {
+    const samples = bench.getTask(name).result.latency.samples || [];
+    if (samples.length < rec.MIN_P95_SAMPLES) throw new Error(`public row ${name}: ${samples.length} samples, fewer than ${rec.MIN_P95_SAMPLES}`);
+    rows[name] = {
+      slides: datasets.find((x) => x.name === name).slides,
+      p95Ms: round2(rec.percentileNearestRank(samples, 95)),
+      p50Ms: round2(rec.percentileNearestRank(samples, 50)),
+      samples: samples.length,
+    };
+  }
+  return {
+    method: rec.PERCENTILE_METHOD,
+    datasets: rows,
+    machine: rec.machineRecord(),
+    condition: rec.conditionRecord({ calibrationMs: render.calibration, loadBefore, loadAfter, samples: iterations }),
+  };
+}
+
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord = null, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2618,6 +2661,9 @@ function blessBaseline(summary, render, opts = {}) {
     // case where a millisecond delta is a statement about the CODE.
     blessedOn: measuredRenderTier || !prior?.blessedOn ? machineFingerprint() : prior.blessedOn,
     datasets: out,
+    // The public numbers' run: p95 per public deck, the machine and its condition (publicRenderRecord). Descriptive:
+    // nothing reads it to decide a comparison.
+    ...(publicRecord ? { publicRun: publicRecord } : prior?.publicRun ? { publicRun: prior.publicRun } : {}),
     // Print drawer rasterize→assemble split: full-rebuild vs cached-image re-place, per
     // deck. The re-place row being a fraction of full IS the durable record of the paper-
     // change optimization (HARD RULE #19). Blessed via `bench:bless -- --print`.
@@ -3553,7 +3599,9 @@ async function main() {
   const diagrams = wantDiagrams ? await diagramTier() : null;
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
+    const publicRecord = await publicRenderRecord(render);
     blessBaseline(render.summary, render, {
+      publicRecord,
       printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
