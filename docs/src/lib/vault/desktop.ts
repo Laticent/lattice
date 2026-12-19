@@ -314,6 +314,9 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				const evicted = evictedPath(f.path);
 				if (evicted !== null) {
 					present.add(evicted);
+					// What the index saw there is gone: the download, even with the same size and mtime, reads as a change.
+					const seen = disk.get(evicted);
+					if (seen) disk.set(evicted, { ...seen, bytes: -1, mtime: -1 });
 					continue;
 				}
 				let path: string;
@@ -327,7 +330,8 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				// record stays, but the vault reads and writes only its own spelling, so it is not adopted.
 				if (path !== f.path) continue;
 				const was = disk.get(path);
-				if (was && was.bytes === f.bytes && was.mtime === f.mtime) continue;
+				// A damaged record is read again whatever its stat says: its bytes were away (an evicted file) and are back.
+				if (was && was.bytes === f.bytes && was.mtime === f.mtime && !live.get(path)?.damaged) continue;
 				const bytes = await cmd.read(path).catch(() => null);
 				if (!bytes) continue;
 				const sha = await sha256(bytes);

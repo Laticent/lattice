@@ -385,6 +385,24 @@ describe('the desktop vault: never over a person\'s file', () => {
 		expect(await (await v.read('Decks/a.md')).text()).toBe('mine');
 	});
 
+	it('a deck evicted while the app was closed reads again once downloaded, with the same size and mtime', async () => {
+		const host = fakeHost();
+		const v = await open(host);
+		await v.write('Decks/a.md', 'mine');
+		await v.settled();
+		v.close();
+		const f = host.files.get('Decks/a.md') as File;
+		host.files.delete('Decks/a.md');
+		host.files.set('Decks/.a.md.icloud', { bytes: new Uint8Array([0]), mtime: 1 });
+		const again = await open(host);
+		expect(again.recovery.damaged).toEqual(['Decks/a.md']);
+		host.files.delete('Decks/.a.md.icloud');
+		host.files.set('Decks/a.md', f); // downloaded: the same bytes, size and mtime
+		await again.reconcile();
+		expect(await (await again.read('Decks/a.md')).text()).toBe('mine');
+		expect((await again.list('Decks'))[0].damaged).toBeUndefined();
+	});
+
 	it('a file missing for less than the grace is not a remove; one still missing after it is', async () => {
 		const host = fakeHost();
 		let now = 1_000_000;
