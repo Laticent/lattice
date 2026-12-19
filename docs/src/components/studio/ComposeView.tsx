@@ -23,14 +23,15 @@ import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compos
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
-import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
+import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, onObjectsDrawn, onObjectsRepaint, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
 import { insertLineBreak } from '@/lib/compose/line-break-command';
 import { linkAt, linkBlocker, selectedLink, startLink } from '@/lib/compose/link-commands';
 import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
 import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
-import { pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
+import { applyPaint, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, sameLabels, shapeKey } from '@/lib/compose/pill-context';
+import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
@@ -4083,7 +4084,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		let debounce: number[] = [];
 		// Objects already on the page redraw with the new sheet.
 		const repaint = () => {
-			if (live) repaintObjects();
+			if (!live) return;
+			// A new sheet means new tokens (a theme, a mode, an intensity): every remembered pill color is read again.
+			forgetPaintRef.current();
+			repaintObjects();
 		};
 		const sync = () => {
 			syncPillSheet(repaint);
@@ -4194,6 +4198,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
+		// A rebuild is new text the preview has not drawn (an edit in Source or another tab), and it bypasses
+		// `dispatchTransaction`, so it counts as an edit here (see `editSeq`).
+		editSeq.current++;
 		traceSelection(view.state.selection, 'rebuild');
 		// BASELINE FIRST, DISPATCH SECOND. Both callers wrap this in a try/catch that only
 		// logs, so a throw from the restore below would leave `updateState` already landed on
@@ -4383,6 +4390,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
 					view.updateState(next);
+					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
 					const refinable = refinableRange(next) !== null;
@@ -4653,6 +4661,177 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const anchorRef = React.useRef<WidthAnchor | null>(null);
 	const focusSlideRef = React.useRef(focusSlide);
 	focusSlideRef.current = focusSlide;
+	// THE PILL'S CONTEXT PAINT (lib/compose/pill-context.ts). A layout that colors a pill from where it sits (a kpi row's
+	// status pill) does it on the pill's ancestors, which Compose does not draw, so the pill sheet alone left every such
+	// pill an outline (owner, 2026-12-19). Compose reads those colors off the live preview when the preview changes,
+	// remembers them under the slide's shape, and sets them on its own pills.
+	const paintMemo = React.useRef(new PaintMemo()).current;
+	/** The memo's version: a slide is painted again only when its node or the memo changed (or its pills were redrawn). */
+	const paintVersion = React.useRef(0);
+	const painted = React.useRef(new WeakMap<PMNode, number>()).current;
+	/** A slide's settings, and the deck's front matter, as one string: the part of a shape that is not the pills. */
+	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
+	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
+	const colorsFromContext = (slide: PMNode) => contextClasses().has(slideClassOf((slide.attrs.directives ?? []) as string[]));
+	const paintFrame = React.useRef(0);
+	/** Set the remembered paint on each slide's pills, once per frame however often it is asked. */
+	const schedulePaintRef = React.useRef(() => {
+		if (paintFrame.current) return;
+		paintFrame.current = requestAnimationFrame(() => {
+			paintFrame.current = 0;
+			const view = viewRef.current;
+			if (!view || view.isDestroyed) return;
+			const doc = view.state.doc;
+			const version = paintVersion.current;
+			doc.forEach((slide, offset) => {
+				if (painted.get(slide) === version) return;
+				const dom = view.nodeDOM(offset);
+				if (!(dom instanceof HTMLElement)) return;
+				painted.set(slide, version);
+				const pills = Array.from(dom.querySelectorAll<HTMLElement>(PILL_SELECTOR));
+				if (pills.length) applyPaint(pills, paintMemo.get(shapeKey(settingsOf(doc, slide), dom, pills)), colorsFromContext(slide));
+			});
+		});
+	});
+	/** Paint every slide again on the next frame: the memo changed, or pills were redrawn. */
+	const repaintAllRef = React.useRef(() => {
+		paintVersion.current++;
+		schedulePaintRef.current();
+	});
+	/** Forget every paint: the theme, the mode or the deck's tokens changed, so each color must be read again. */
+	const forgetPaintRef = React.useRef(() => {
+		paintMemo.clear();
+		repaintAllRef.current();
+		// The preview may have finished changing before the sheet caught up: read the slide it shows now.
+		readPaintRef.current();
+	});
+	/** Read the paint of the slide the preview shows, if it is the slide Compose holds at that index. */
+	const readPaintRef = React.useRef(() => {
+		const view = viewRef.current;
+		const frame = liveFrame();
+		const fdoc = frame?.contentDocument;
+		const win = frame?.contentWindow;
+		if (!view || view.isDestroyed || !fdoc || !win || fdoc.readyState === 'loading' || frameSeq.current !== editSeq.current) return;
+		const at = focusSlideRef.current?.() ?? -1;
+		const doc = view.state.doc;
+		if (at < 0 || at >= doc.childCount) return;
+		const sections = fdoc.querySelectorAll('section');
+		// The live preview draws the one slide the Studio is on; a frame holding the whole deck is read by position.
+		const section = sections.length === 1 ? sections[0] : sections.length === doc.childCount ? sections[at] : null;
+		if (!section) return;
+		let offset = 0;
+		for (let i = 0; i < at; i++) offset += doc.child(i).nodeSize;
+		const dom = view.nodeDOM(offset);
+		if (!(dom instanceof HTMLElement)) return;
+		const pills = Array.from(dom.querySelectorAll<HTMLElement>(PILL_SELECTOR));
+		if (!pills.length) return;
+		const paint = readSlidePaint(section, (el) => win.getComputedStyle(el));
+		if (!sameLabels(pills.map(pillLabel), paint.map((p) => p.label)) || headingOf(section) !== headingOf(dom)) return;
+		// The frame must show THIS slide's rows: a hidden preview keeps the render from before an edit that moved a row.
+		if (rowsOf(section, Array.from(section.querySelectorAll(PILL_SELECTOR))) !== rowsOf(dom, pills)) return;
+		// Only a layout that colors pills from context is remembered: any other slide's pills need nothing, and keeping
+		// their reads would crowd a seen kpi slide out of the bounded memo and back to the pending chip.
+		if (!colorsFromContext(doc.child(at))) return;
+		if (paintMemo.set(shapeKey(settingsOf(doc, doc.child(at)), dom, pills), paint)) repaintAllRef.current();
+	});
+	/** Read again over the next two seconds: the caret moved to another slide, and the Studio's slide, the preview and
+	 *  Compose arrive at it in no fixed order. A frame that changed while the Studio still named the old slide was
+	 *  rejected, and nothing else would ask again (3 in 45 runs under load). Each read is cheap, and guarded as ever. */
+	const readSoonTimers = React.useRef<number[]>([]);
+	const readSoonRef = React.useRef(() => {
+		for (const t of readSoonTimers.current) window.clearTimeout(t);
+		readSoonTimers.current = [150, 400, 1000, 2000].map((ms) => window.setTimeout(() => readPaintRef.current(), ms));
+	});
+	const caretSlide = React.useRef(-1);
+	/** After a transaction: an edit repaints the changed slides; a caret that moved to another slide reads again. */
+	/** THE FRAME MUST HAVE DRAWN SINCE THE LAST EDIT. `editSeq` counts Compose's edits; `frameSeq` is the edit count the
+	 *  preview had caught up to when it last drew (a new document, or a slide section replaced). A hidden preview follows
+	 *  slide moves but not edits, so after an edit it keeps the old slide: an Enter that split two pills in a kpi row kept
+	 *  the labels, the heading and the rows, and the old row's color was stored for the moved pill (the claim-5 review,
+	 *  2026-12-19, reproduced on a phone). A read counts only when the frame drew after the last edit; until then a changed
+	 *  shape waits as the neutral chip. */
+	const editSeq = React.useRef(0);
+	const frameSeq = React.useRef(0);
+	const afterPaintTxRef = React.useRef((tr: Transaction, next: EditorState, prevDoc: PMNode) => {
+		if (next.doc !== prevDoc) {
+			// A silent pass (the kernels loaded, so code became pills; a resync) changes how a slide is held, not what it
+			// says, so the preview has nothing new to draw. Counting it kept every read refused on a phone, whose hidden
+			// preview never draws again until the author moves.
+			if (!isSilentPass(tr)) editSeq.current++;
+			schedulePaintRef.current();
+		}
+		const caretAt = next.selection.$from.depth >= 1 ? next.selection.$from.index(0) : -1;
+		if (caretAt === caretSlide.current) return;
+		caretSlide.current = caretAt;
+		readSoonRef.current();
+	});
+	// When to read: only when the preview frame loads or changes (another slide, an edit it has rendered, a theme or mode),
+	// never on an edit alone, which a hidden preview has not rendered. Its own observer on the frame's body, re-attached as
+	// the frame is replaced; the wait is trailing, with a ceiling so a frame that never stops changing is still read.
+	React.useEffect(() => {
+		let fdoc: Document | null = null;
+		let mo: MutationObserver | null = null;
+		let timer = 0;
+		let first = 0;
+		const fire = () => {
+			window.clearTimeout(timer);
+			timer = 0;
+			first = 0;
+			readPaintRef.current();
+		};
+		const read = () => {
+			const now = performance.now();
+			if (!first) first = now;
+			window.clearTimeout(timer);
+			if (now - first > 600) fire();
+			else timer = window.setTimeout(fire, 120);
+		};
+		const watch = () => {
+			const d = liveFrame()?.contentDocument ?? null;
+			if (d !== fdoc) {
+				mo?.disconnect();
+				mo = null;
+				fdoc = d;
+				// A new frame document is a fresh draw of the current source.
+				if (d) frameSeq.current = editSeq.current;
+				if (d?.body && typeof MutationObserver !== 'undefined') {
+					mo = new MutationObserver((records) => {
+						if (records.some(drewSection)) frameSeq.current = editSeq.current;
+						read();
+					});
+					mo.observe(d.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+				}
+			}
+			// Always read: the pills may have just been drawn (a read before them finds nothing to compare). Never on an edit.
+			read();
+		};
+		const onFrameLoad = (e: Event) => {
+			if (e.target instanceof HTMLIFrameElement && e.target.classList.contains('live')) window.setTimeout(watch, 0);
+		};
+		document.addEventListener('load', onFrameLoad, true);
+		// Redrawn pills lost their inline paint; a new frame document may have arrived with them.
+		const stopRepaint = onObjectsRepaint(() => {
+			repaintAllRef.current();
+			watch();
+		});
+		// A pill drawn for the first time (the kernels loaded, so code became pills) has nothing to compare until now.
+		const stopDrawn = onObjectsDrawn(() => {
+			repaintAllRef.current();
+			watch();
+		});
+		watch();
+		return () => {
+			window.clearTimeout(timer);
+			mo?.disconnect();
+			document.removeEventListener('load', onFrameLoad, true);
+			stopRepaint();
+			stopDrawn();
+			cancelAnimationFrame(paintFrame.current);
+			paintFrame.current = 0;
+			for (const t of readSoonTimers.current) window.clearTimeout(t);
+			paintMemo.clear();
+		};
+	}, [paintMemo]);
 	/** After a transaction: the caret or the text moved, so the place to hold through a width change is taken again, once laid
 	 *  out. A ref so the construct-once dispatch reaches it (and so the dispatch's own branching stays as it was). */
 	const retakeAnchorRef = React.useRef((tr: Transaction) => {
