@@ -2651,24 +2651,14 @@ function blessBaseline(summary, render, opts = {}) {
     ...(inlineOut ? { inlineDatasets: inlineOut } : {}),
   };
   writeFileSync(BASELINE, JSON.stringify(payload, null, 2) + '\n');
-  const wrote = [`${summary.length} render`];
-  if (printSummary?.length) wrote.push(`${printSummary.length} print`);
-  if (sweepSummary?.length) wrote.push(`${sweepSummary.length} sweep`);
-  if (cliSummary?.length) wrote.push(`${cliSummary.length} cli`);
-  if (exportSummary?.length) wrote.push(`${exportSummary.length} export`);
-  if (editSummary?.length) wrote.push(`${editSummary.length} edit`);
-  if (flowchartSummary?.length) wrote.push(`${flowchartSummary.length} flowchart`);
-  if (calloutsSummary?.length) wrote.push(`${calloutsSummary.length} picture callouts`);
-  if (cameraSummary?.length) wrote.push(`${cameraSummary.length} slide camera`);
-  if (collageSummary?.length) wrote.push(`${collageSummary.length} collage`);
-  if (splitSummary?.length) wrote.push(`${splitSummary.length} split`);
-  if (themeSummary?.length) wrote.push(`${themeSummary.length} theme`);
-  if (filoSummary?.length) wrote.push(`${filoSummary.length} filo`);
-  if (memoSummary?.length) wrote.push(`${memoSummary.length} meta-memo`);
-  if (bootSummary?.length) wrote.push(`${bootSummary.length} boot`);
-  if (squadraSummary?.length) wrote.push(`${squadraSummary.length} squadra`);
-  if (cssCheckSummary?.length) wrote.push(`${cssCheckSummary.length} css-check`);
-  if (inlineSummary?.length) wrote.push(`${inlineSummary.length} inline`);
+  // One row per tier that wrote rows, in the order the baseline lists them; a table, not a branch per tier.
+  const tierCounts = [
+    [summary, 'render'], [printSummary, 'print'], [sweepSummary, 'sweep'], [cliSummary, 'cli'], [exportSummary, 'export'],
+    [editSummary, 'edit'], [flowchartSummary, 'flowchart'], [calloutsSummary, 'picture callouts'], [cameraSummary, 'slide camera'],
+    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'],
+    [bootSummary, 'boot'], [squadraSummary, 'squadra'], [cssCheckSummary, 'css-check'], [inlineSummary, 'inline'],
+  ];
+  const wrote = tierCounts.filter(([rows], i) => i === 0 || rows?.length).map(([rows, name]) => `${rows.length} ${name}`);
   console.log(`\nBlessed baseline → test/benchmark/baseline.json (${wrote.join(' + ')} datasets).`);
 }
 
