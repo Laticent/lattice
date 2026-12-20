@@ -1125,6 +1125,17 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[v.id]).toEqual([JSON.stringify(text).length, 'V', 'square']);
 	});
 
+	it('a malformed id, or one this device does not have, is no deck: the address never hands its own text on', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		for (const bad of ['__proto__', 'constructor', '../x', 'Deck A', `${mine.id}&x`, 'x'.repeat(70)]) {
+			history.replaceState(null, '', `${location.pathname}?deck=${encodeURIComponent(bad)}`);
+			expect(st.urlDeckId(), bad).toBeUndefined();
+		}
+		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
+		expect(st.urlDeckId()).toBe(mine.id);
+	});
+
 	it('the address borrows the slide from a record that names the same deck', async () => {
 		const st = await freshStore();
 		const mine = st.createDeck('Mine');

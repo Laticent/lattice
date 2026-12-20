@@ -42,6 +42,10 @@ wipes localStorage and IndexedDB too, so the Studio showed the welcome deck. Tha
 - **The address names the tab's deck.** `studio-store.ts` `setTabDeck` writes `?deck=<id>` with
   `history.replaceState(history.state, …)`. It keeps every other param, the hash and the overlay-back marker in
   `history.state`. Deleting the open deck, or clearing all decks, drops the param.
+- **The address's text never becomes an id.** `urlDeckId` checks the param against the deck-id shape and returns the id
+  as the deck index stores it, or undefined. CodeQL traced the raw param 269 steps into a plugin lookup
+  (`js/unvalidated-dynamic-method-call`, alert #1566, `lib/core/plugin-ctx.js:157`); the store now hands on only ids
+  this device made. The pre-paint's `tabAct` applies the same shape check.
 - **Boot reads it first.** `bootCandidates` is, in order: the address's deck, this tab's sessionStorage record, then the
   deck last used in any tab. The address carries an id only, so it borrows the slide and caret from a record that names
   the same deck, else opens at the first slide. An id this device does not have (another device, a deleted deck) is

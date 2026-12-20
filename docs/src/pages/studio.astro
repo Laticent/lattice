@@ -616,7 +616,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					try { q = new URLSearchParams(location.search).get('deck') || ''; } catch (eQ) {}
 					try { own = JSON.parse(sessionStorage.getItem('lattice-studio-tab-deck') || 'null'); } catch (eT) {}
 					last = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
-					if (q) {
+					if (q && /^[a-z0-9][a-z0-9-]{0,63}$/.test(q)) { // the deck-id shape studio-store checks (DECK_ID_SHAPE)
 						var qIdx = null, qIds = [];
 						try { qIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'); } catch (eI) {} // corrupt: the built-ins, as the store reads it
 						if (qIdx && qIdx.length) { for (var qi = 0; qi < qIdx.length; qi++) qIds.push(qIdx[qi] && qIdx[qi].id); }

@@ -1089,18 +1089,27 @@ export function loadTabDeck(): ActiveDeck | null {
 // killed or drops a background tab, but not its sessionStorage, window.name or history.state (the owner's iPhone,
 // 2026-12-20: engineering/decisions/2026-12-20-studio-deck-in-the-url.md). The id is a local key, never content.
 const DECK_PARAM = 'deck';
-/** The deck id this page's address names, or undefined. */
-export function urlDeckId(): string | undefined {
+/** A deck id's shape: `deck-<time>-<xxxx>` for a deck made here, a built-in's slug (`welcome`, `q3-board`). */
+const DECK_ID_SHAPE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** The address's `deck=` param as typed: compared, never used as an id. */
+function urlDeckParam(): string | null {
 	try {
-		return new URLSearchParams(location.search).get(DECK_PARAM) || undefined;
+		return new URLSearchParams(location.search).get(DECK_PARAM);
 	} catch {
-		return undefined;
+		return null;
 	}
+}
+/** The deck this page's address names, when this device has it: the id as the deck index stores it, never the
+ *  address's own text, so nothing downstream carries what a link typed. A malformed or unknown id is undefined. */
+export function urlDeckId(): string | undefined {
+	const named = urlDeckParam();
+	if (!named || !DECK_ID_SHAPE.test(named)) return undefined;
+	return loadIndex().find((e) => e.id === named)?.id;
 }
 /** Point this page's address at `id` (or drop the param), keeping every other param, the hash and history.state. */
 function setUrlDeck(id: string | undefined): void {
 	try {
-		if (urlDeckId() === id) return;
+		if ((urlDeckParam() ?? undefined) === id) return;
 		const url = new URL(location.href);
 		if (id) url.searchParams.set(DECK_PARAM, id);
 		else url.searchParams.delete(DECK_PARAM);

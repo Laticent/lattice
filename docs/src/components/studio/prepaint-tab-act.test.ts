@@ -68,6 +68,15 @@ describe('the pre-paint picks the deck the store boots', () => {
 			'd-b',
 		],
 		[
+			'a malformed id in the address: this tab’s own deck',
+			() => {
+				index(['d-a', 'd-b', '__proto__']);
+				sessionStorage.setItem('lattice-studio-tab-deck', at('d-b'));
+				history.replaceState(null, '', '?deck=__proto__');
+			},
+			'd-b',
+		],
+		[
 			'no index: the address may name a built-in',
 			() => {
 				localStorage.setItem('lattice-studio-active', at(DECKS[0].id));
