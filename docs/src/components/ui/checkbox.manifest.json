@@ -1,0 +1,96 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "checkbox",
+  "kind": "component",
+  "purpose": "A single on or off choice, drawn as a box that fills with the accent and a check mark.",
+  "whenToUse": [
+    {
+      "title": "An independent yes or no",
+      "body": "A choice that does not affect its siblings, or several of which may be on at once."
+    },
+    {
+      "title": "A choice confirmed later",
+      "body": "Inside a form that has a save or apply step. For a setting that applies at once, prefer Switch."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "One of several exclusive options",
+      "body": "Use RadioGroup when only one may be chosen."
+    }
+  ],
+  "related": [
+    {
+      "name": "switch",
+      "when": "for a setting that takes effect at once"
+    },
+    {
+      "name": "radio-group",
+      "when": "for one choice from several"
+    },
+    {
+      "name": "label",
+      "when": "to name it"
+    }
+  ],
+  "exports": [
+    "Checkbox"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-focus-offset",
+    "--ctl-focus-width",
+    "--ctl-radius-sm"
+  ],
+  "themeColors": [
+    "background",
+    "border",
+    "primary",
+    "primary-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "checked / defaultChecked",
+      "type": "boolean | \"indeterminate\"",
+      "description": "Controlled or initial state (Radix Checkbox)."
+    },
+    {
+      "name": "onCheckedChange",
+      "type": "(checked: boolean | \"indeterminate\") => void",
+      "description": "Called when it toggles."
+    }
+  ],
+  "a11y": {
+    "role": "checkbox (Radix, a <button role=\"checkbox\">)",
+    "keyboard": [
+      {
+        "keys": "Space",
+        "action": "toggles it"
+      },
+      {
+        "keys": "Tab",
+        "action": "moves focus to it"
+      }
+    ],
+    "notes": [
+      "Name it with a Label (htmlFor) or aria-label.",
+      "The focus ring is the control layer offset ring (--ctl-focus-width, --ctl-focus-offset)."
+    ]
+  },
+  "states": [
+    "unchecked",
+    "checked",
+    "indeterminate (draws the check on an unfilled box)",
+    "focus-visible",
+    "disabled"
+  ]
+}

@@ -1,6 +1,7 @@
 import { ChevronLeft, SearchIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import { DIALOG_BOX } from '@/components/ui/dialog';
+import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
 	Sheet,
@@ -143,7 +144,27 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // PR #2555); the Share sheet has no text field, so it has no reason to make room for one.
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
 // `[data-typing-held]` counts as focus through the tap that ends the typing — see `useSheetTapHold`.
-const MOBILE_BASE = 'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]';
+const MOBILE_BASE =
+	'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t';
+
+/**
+ * TOAST_ROOM — an open sheet makes room under the toasts instead of the toasts moving off their place (ui/sonner.tsx
+ * (5): bottom-center on a phone, bottom-right on desktop and tablet, nowhere else). The toaster publishes how far its
+ * toasts reach up from the bottom of the window, gap included (`--toast-reach`, ui/toast-reach.ts; `0px` on `:root`,
+ * the same no-comma discipline as `--kb`), and the sheet pads its bottom by it, so its rows and its dock end above the
+ * toast and no tap meant for a row lands on a toast.
+ *   - On a phone (`TOAST_ROOM_MOBILE`: every panel sheet and the StudioDrawer) every sheet spans the bottom: the pad
+ *     is the larger of the home indicator and the reach. While a field has focus the sheet already stands on the
+ *     keyboard (`bottom: var(--kb)`), and so does the toast, so the keyboard comes off the reach.
+ *   - On desktop and tablet only a right-hand sheet stands under the bottom-right toast. ui/sheet.tsx `sheetBox` gives
+ *     every right-hand sheet that room, but a panel's own `p-0` comes after it and tailwind-merge drops the earlier
+ *     `pb-`, so a panel restates it after (`TOAST_ROOM_RIGHT`). Measured: without it, the 1440 Share e2e had the toast
+ *     on Share's bottom row in every run.
+ * Written out, not composed: inside a variant the class must be a literal for the scan.
+ */
+const TOAST_ROOM_RIGHT = 'pb-[var(--toast-reach)]';
+export const TOAST_ROOM_MOBILE =
+	'pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]';
 
 /**
  * THE height for every mobile panel — see the block above for why there is one.
@@ -321,57 +342,8 @@ export function useSheetTapHold(active: boolean): void {
  * second and third callers installing duplicate `resize`/`scroll` handlers that write the
  * same two properties on every keyboard animation frame.
  */
-let kbRefs = 0;
-let kbStop: (() => void) | null = null;
-
-function startKeyboardInset(): (() => void) | null {
-	const vv = window.visualViewport;
-	if (!vv) return null;
-	const root = document.documentElement;
-	const read = () => {
-			// Clamp at 0: the delta also moves a few px as the URL bar animates, and
-			// iOS rubber-banding can report a viewport TALLER than innerHeight — a
-			// negative inset would GROW the sheet past its cap.
-			const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-			root.style.setProperty('--kb', `${Math.round(kb)}px`);
-			// The VISIBLE height. `dvh` is not a substitute: with the keyboard up iOS still
-			// reports a dvh spanning the area behind the URL bar, so a sheet sized from it
-			// and pinned to `bottom: var(--kb)` puts its own TOP underneath that bar —
-			// measured on a real iPhone 15 Pro, where the Library's header and the command
-			// palette's title were both invisible while typing. Sizing from the visual
-			// viewport puts the top at `offsetTop + inset`: the top of what is actually
-			// visible, whatever chrome is showing.
-			root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
-		};
-	read();
-	vv.addEventListener('resize', read);
-	vv.addEventListener('scroll', read);
-	return () => {
-		vv.removeEventListener('resize', read);
-		vv.removeEventListener('scroll', read);
-		// REMOVE, not zero: a stale `--kb` would shrink every later sheet by a
-		// keyboard that has closed, with nothing on screen to explain it. Same for
-		// `--vvh`, whose :root fallback (100dvh) is the right answer once no sheet is
-		// open and nothing is publishing a measured value.
-		root.style.removeProperty('--kb');
-		root.style.removeProperty('--vvh');
-	};
-}
-
-export function useKeyboardInset(active: boolean): void {
-	React.useEffect(() => {
-		if (!active || typeof window === 'undefined') return;
-		kbRefs += 1;
-		if (kbRefs === 1) kbStop = startKeyboardInset();
-		return () => {
-			kbRefs -= 1;
-			if (kbRefs === 0) {
-				kbStop?.();
-				kbStop = null;
-			}
-		};
-	}, [active]);
-}
+// The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
+export { useKeyboardInset };
 
 /**
  * THE PINNED-ROW CLASS — a settings row that holds itself above the keyboard while you
@@ -483,6 +455,12 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
 	lg: 'sm:max-w-[720px]',
 };
 
+/** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
+ *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
+function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
+	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+}
+
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title
 // through Radix `SheetTitle` so the dialog keeps its accessible name) or in a
 // plain docked column (→ a bare heading).
@@ -500,7 +478,10 @@ const PanelPhoneCtx = React.createContext(false);
  * exit animation is untouched, and the loader clears this at the next close.
  */
 export const PanelSheetInstantCtx = React.createContext(false);
-const NO_ENTER = 'data-[state=open]:animate-none!';
+// Keyframe surfaces (a dialog box) drop their animation. A sheet enters by a transition from @starting-style, so its
+// starting style is made its end state: no entry motion, while a later settle or close still animates (switching the
+// transition off for the whole open snapped a swipe's settle back).
+const NO_ENTER = 'data-[state=open]:animate-none! starting:translate-none! starting:opacity-100!';
 
 // WHERE the phone's back chevron says it goes. A destination, not a direction: the
 // StudioDrawer already argued this and was right — "a chevron plus the literal name
@@ -683,6 +664,7 @@ export function PanelSheet({
 				open={open}
 				onOpenChange={onOpenChange}
 				onInteractOutside={() => nav.onLeave?.()}
+				swipe={mobile}
 				// Never `hidden`: a persistent sheet is always modal, and a backdrop that is not there leaves
 				// the page blocked with nothing to click away on. Transparent keeps the click.
 				// `instant`: a lazy panel's loader swaps this in for its shell once the shell has slid in
@@ -691,7 +673,7 @@ export function PanelSheet({
 				className={
 					!mobile && dialogClassName
 						? cn(DIALOG_BOX, dialogClassName, instant && NO_ENTER)
-						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', mobile ? cn(MOBILE_BASE, MOBILE_HEIGHT) : PANEL_WIDTH[width], instant && NO_ENTER, className)
+						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', panelBox(mobile, side, width), instant && NO_ENTER, className)
 				}
 			>
 				{inner}
@@ -715,7 +697,7 @@ export function PanelSheet({
 				onOpenAutoFocus={skipHeaderActions}
 				className={cn(
 					'flex w-full flex-col gap-0 p-0',
-					mobile ? cn(MOBILE_BASE, MOBILE_HEIGHT) : PANEL_WIDTH[width],
+					panelBox(mobile, side, width),
 					instant && NO_ENTER,
 					className,
 				)}

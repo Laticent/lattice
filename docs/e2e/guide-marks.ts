@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { FRAME_MS, stepFrame } from './frame-clock';
 
 // THE GUIDE'S MARKS, MEASURED THE SAME WAY ON EVERY STUDIO SURFACE (owner, 2026-12-18: "Size of the slide and the
 // resolution of the screen should not matter"; engineering/decisions/2026-12-18-guide-proportional-marks.md).
@@ -86,6 +87,31 @@ export async function recordMarks(page: Page, surface: Surface): Promise<void> {
 			}
 		}).observe(document.body, { childList: true, subtree: true });
 	}, surface);
+}
+
+/**
+ * Press Play on `dialog` (Present's console) and step `page`'s frames until the reader has read the whole deck: the dock
+ * shows Play again, on the last slide. A reading still going at `limitMs` of virtual time is a hang, not a slow runner,
+ * and fails here.
+ *
+ * WAIT ON PROGRESS, NOT A FIXED TOTAL, AND IN BATCHES (F4 in engineering/decisions/2026-11-06-flaky-tests.md). The
+ * two-slide deck is read by frame 1,375 (22 s of virtual time) at every window size. The specs used to step a flat
+ * 45 s one frame per call: 2,813 calls per size, each a traced round trip, and the Stage spec took 4.4 of its 5 minutes
+ * on a CI runner. Now the frames go `BATCH` at a time and Play is asked after each batch. A batch keeps each window's
+ * frames, not their timing against each other (`stepFrame`), and this oracle reads where a mark is, not when. The
+ * Guide draws only on the reader's cues, so once Play is back no mark can come: measured, all eight marks are in by
+ * then, the same eight the flat 45 s recorded.
+ */
+export async function readToEnd(page: Page, dialog: Locator, limitMs = 45_000): Promise<void> {
+	const BATCH = 25;
+	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
+	// The reading has started before the first ask, or that ask would see the Play it just pressed.
+	await expect(dialog.getByRole('button', { name: 'Pause' })).toBeVisible();
+	const play = dialog.getByRole('button', { name: 'Play the presentation' });
+	for (let b = 0; b < Math.ceil(limitMs / FRAME_MS / BATCH) && (await play.count()) === 0; b++) await stepFrame(page, BATCH);
+	await expect(play, `the reader did not finish the deck inside ${limitMs / 1000} s of virtual time`).toHaveCount(1, { timeout: 1 });
+	// Play back between slides would end the reading early: it must be back on the last slide.
+	await expect(dialog.getByText('2 / 2', { exact: true }), 'Play came back before the last slide').toBeVisible({ timeout: 1 });
 }
 
 export const marksOf = (page: Page) => page.evaluate(() => (window as unknown as { __marks: Mark[] }).__marks);

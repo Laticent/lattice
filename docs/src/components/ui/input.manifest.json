@@ -1,0 +1,83 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "input",
+  "kind": "component",
+  "purpose": "The single-line text field: a bordered box with the control layer focus halo and an invalid state.",
+  "whenToUse": [
+    {
+      "title": "Short free text",
+      "body": "A name, a search, a number, a URL."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Several lines",
+      "body": "Use Textarea."
+    },
+    {
+      "title": "A fixed set of values",
+      "body": "Use Select or RadioGroup."
+    }
+  ],
+  "related": [
+    {
+      "name": "textarea",
+      "when": "for several lines"
+    },
+    {
+      "name": "label",
+      "when": "to name it"
+    }
+  ],
+  "exports": [
+    "Input"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-ring",
+    "--ctl-ring-width",
+    "--ctl-shadow-xs"
+  ],
+  "themeColors": [
+    "destructive",
+    "foreground",
+    "input",
+    "muted-foreground",
+    "primary",
+    "primary-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "type, value, placeholder, …",
+      "type": "input attributes",
+      "description": "Every native input attribute passes through."
+    }
+  ],
+  "a11y": {
+    "role": "textbox (a native <input>)",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "moves focus to it"
+      }
+    ],
+    "notes": [
+      "Name it with a Label or aria-label.",
+      "aria-invalid draws the destructive border and ring."
+    ]
+  },
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "aria-invalid",
+    "placeholder"
+  ]
+}

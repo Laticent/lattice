@@ -1,0 +1,87 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "textarea",
+  "kind": "component",
+  "purpose": "A multi-line text field with the same focus halo and invalid state as Input, that can grow with its content (autosize), in every browser.",
+  "whenToUse": [
+    {
+      "title": "Several lines of text",
+      "body": "Notes, a description, a message."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "One short value",
+      "body": "Use Input."
+    }
+  ],
+  "related": [
+    {
+      "name": "input",
+      "when": "for one line"
+    },
+    {
+      "name": "label",
+      "when": "to name it"
+    }
+  ],
+  "exports": [
+    "Textarea"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-ring",
+    "--ctl-ring-width",
+    "--ctl-shadow-xs"
+  ],
+  "themeColors": [
+    "destructive",
+    "input",
+    "muted-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "autosize",
+      "type": "boolean",
+      "default": "false",
+      "description": "Grow with the content, measured in JS so it works outside Chromium too."
+    },
+    {
+      "name": "maxRows",
+      "type": "number",
+      "default": "4",
+      "description": "With autosize: the height ceiling in rows, after which it scrolls inside."
+    },
+    {
+      "name": "rows, value, placeholder, …",
+      "type": "textarea attributes",
+      "description": "Every native textarea attribute passes through."
+    }
+  ],
+  "a11y": {
+    "role": "textbox (multi-line, a native <textarea>)",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "moves focus to it"
+      }
+    ],
+    "notes": [
+      "Name it with a Label or aria-label."
+    ]
+  },
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "aria-invalid",
+    "placeholder"
+  ]
+}

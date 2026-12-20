@@ -49,6 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ttsCostPerMChars } from '../docs/src/playground/tts-cost.js';
+import { median } from './lib/median.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/src/playground/tts-voice-catalog.json'), 'utf8'));
@@ -172,7 +173,6 @@ export function matchBoundaries(pauses, packedSpan, soloSpeechMs, tolerance = 0.
 }
 
 const ms = (t0) => Math.round(performance.now() - t0);
-const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
 /**
  * What the first bytes of an answer actually are, whatever the Content-Type claims. Pure, exported for the unit test.

@@ -71,12 +71,15 @@ write `var(--ease-out)` and `var(--dur-menu)`.
 | `--dur-sheet` | `400ms` | sheets, drawers, side panels (enter) |
 | `--dur-toast` | `400ms` | toasts |
 
-`sheetBox` (`ui/sheet.tsx`) still opens in 500 ms, mirrored by `SHEET_ENTER_MS` in
-`studio/lazy-panel.tsx`; both move to `--dur-sheet` together when sheets become interruptible
-(rule 8).
+`studio/lazy-panel.tsx` mirrors the sheet's times as `SHEET_ENTER_MS` and `SHEET_EXIT_MS`; change
+them together.
 
 **Exits run at about 80% of the enter time**: a 250 ms dialog leaves in 200 ms, a 400 ms sheet in
 300 ms, a 200 ms menu in 150 ms.
+
+**Where the motion lives.** The shared surfaces' motion is a few rules in `tailwind.css` (the UI MOTION
+RULES block: `lx-sheet`, `lx-scrim`, `lx-menu-motion`, `lx-dialog-motion`, `lx-tip-motion`), not class strings in
+each component: one place to read it, and no motion bytes in every route's eager JS.
 
 ## 4. Rules
 
@@ -99,6 +102,18 @@ write `var(--ease-out)` and `var(--dur-menu)`.
    side panels and panes can be closed while they open. A transition turns around from where it is;
    a keyframe animation restarts from zero and the panel jumps. Keyframes stay fine for spinners and
    one-time entrances.
+
+   **How a sheet does it** (`sheetBox`, `ui/sheet.tsx`, classes `lx-sheet` and `lx-sheet-<side>` in
+   `tailwind.css`): it slides on a `translate` transition and enters from `@starting-style`. Radix unmounts a closing node when its *animation*
+   ends and never waits for a transition, so the closing box and overlay also run `lx-hold`
+   (`tailwind.css`), a keyframe that draws nothing, for as long as their exit. Copy this for any new
+   surface that slides. A browser without `@starting-style` (Safari before 17.5) shows the sheet at once on open;
+   its close still slides.
+
+   **The limit:** a long task on the main thread just before the reversal (about 100 ms or more)
+   makes Chrome finish the reverse transition at once, so the panel snaps open instead of turning
+   around. Production builds open the Studio's sheets in about 30 ms; the dev server's development
+   React takes about 200 ms and shows the snap. Judge reversals on a production build.
 9. **The overlay leaves last.** An overlay's exit outlasts its box (dialog overlay 300 ms over a
    200 ms box; sheet overlay 400 ms over a 300 ms sheet). Radix portals the two separately; an
    overlay that finished first was mounted again on top of a dialog reopened in the gap
@@ -107,9 +122,22 @@ write `var(--ease-out)` and `var(--dur-menu)`.
     transition. On release, it dismisses past 40% of its travel or above 0.11 px/ms (Sonner's
     threshold), and otherwise springs back. The settle starts from the release velocity. A button
     close never bounces.
+
+    **How a phone sheet does it** (`ui/swipe-dismiss.ts`, loaded on first use by `useSwipeDismiss` in
+    `ui/swipe-dismiss-hook.ts`, wired in `SheetContent` for `side="bottom"` and in `PersistentSurface` with
+    `swipe`; it marks the sheet `data-swipe-ready` once wired): the drag starts only in the sheet's top 56 px (its
+    header), never on a control, and only for touch and pen. While it is down the sheet carries
+    `data-swiping` (transition off) and an inline `translate`. On release the settle is the sheet's
+    own transition, its duration the remaining distance at the release speed (120 ms to the sheet's
+    own time), because CSS cannot seed a velocity. Touch in the band is the sheet's: a horizontal pan that
+    starts there does not scroll (no header scrolls sideways today). A second finger ends the drag, so
+    pinch-zoom still works. A real finger on a real phone is UNVERIFIED until
+    the 📱 devices desk checks it.
 11. **Reduced motion keeps the fade.** Under `prefers-reduced-motion: reduce`, drop translate and
     scale and keep a short opacity change. Fewer and gentler, not zero: a panel that just appears
-    is harder to follow. Drag still tracks the finger.
+    is harder to follow. Drag still tracks the finger. A keyframe overlay (dialog, popover, menu,
+    select, tooltip) takes `lx-menu-motion`, `lx-dialog-motion` or `lx-tip-motion`, whose reduced-motion
+    rule zeroes tw-animate's zoom and slide.
 12. **Toasts run 400 ms**, the one exception to rule 3 outside sheets.
 13. **Press feedback is `scale(0.97)` over `--dur-press` with `--ease-out`**, and only on controls
     that are pressed now and then. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
@@ -127,10 +155,12 @@ don't count. It fails on:
 | a bare `ease-in` | 1 |
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | `transition-all` | 7 |
+| a class string with a `duration-*` and no `transition*` class in the same string, unprefixed or with the duration's own prefix: it runs over `transition: all` (#4363) | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
-| a file with `animate-in` / `animate-out` and no reduced-motion variant | 11 |
+| a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:`, or an `lx-*-motion` class) | 11 |
 
-**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (40 in 28 files). A file
+**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19, plus the bare-`duration-*`
+hits on 2026-12-20, when that rule landed (34 in 22 files, #4379). A file
 may hold at most its count, a file not listed holds none, and a file below its count fails until you
 lower the count (delete it at 0). It only falls. Never raise a count; fix the motion instead.
 

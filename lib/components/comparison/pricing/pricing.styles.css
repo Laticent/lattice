@@ -95,6 +95,7 @@ section.pricing > .cell-stage > ul > li > em {
   color: var(--on-accent); background: var(--accent);
   padding: 0.3em var(--sp-sm);
   border-end-start-radius: var(--radius-card, var(--radius-md));
+  --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent);
 }
 
 /* ── Elevated tier ── any card carrying a marker (standalone :has). */

@@ -21,6 +21,7 @@ import { Check, Plus } from 'lucide-react';
 import * as React from 'react';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { liftToastsOver } from './toast-lift';
 
 export const NEW_SLIDE = 'New slide';
 export type NewSlideSide = 'before' | 'after';
@@ -35,6 +36,16 @@ export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null
 	const [split, setSplit] = React.useState(false);
 	const groupRef = React.useRef<HTMLFieldSetElement>(null);
 	const fab = variant === 'fab';
+	// A floating door lifts the Studio's toasts over itself (toast-lift.ts), whichever of its three forms is up: a toast
+	// must never cover the door. A callback ref with a cleanup, so each form registers as it mounts and leaves as it goes.
+	const liftRef = React.useCallback((el: HTMLElement | null) => (fab && el ? liftToastsOver(el) : undefined), [fab]);
+	const groupRefs = React.useCallback(
+		(el: HTMLFieldSetElement | null) => {
+			groupRef.current = el;
+			return liftRef(el);
+		},
+		[liftRef],
+	);
 	// Sizes per variant: the fab is the 40px pill (44px on touch), the header door the toolbar's small chip.
 	const size = fab ? 'h-10 gap-1.5 rounded-xl px-3 text-[13px] [@media(pointer:coarse)]:h-11' : 'gap-1.5 rounded-lg px-2.5 py-1 text-[12px]';
 	const icon = fab ? 'size-[18px]' : 'size-3.5';
@@ -83,7 +94,7 @@ export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null
 	if (split) {
 		return (
 			<fieldset
-				ref={groupRef}
+				ref={groupRefs}
 				aria-label={NEW_SLIDE}
 				data-new-slide={variant}
 				data-quick-scroll-avoid={variant === 'fab' ? '' : undefined}
@@ -127,6 +138,7 @@ export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null
 		return (
 			<>
 				<div
+					ref={liftRef}
 					data-new-slide={variant}
 					data-quick-scroll-avoid={variant === 'fab' ? '' : undefined}
 					data-confirming=""
@@ -141,6 +153,7 @@ export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null
 
 	const pill = (
 		<button
+			ref={liftRef}
 			type="button"
 			aria-label={NEW_SLIDE}
 			data-new-slide={variant}

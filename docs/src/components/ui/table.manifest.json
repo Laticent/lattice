@@ -1,0 +1,65 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "table",
+  "kind": "component",
+  "purpose": "A data table with a header, rows divided by rules, a footer and a caption, in a container that scrolls sideways when it is too wide.",
+  "whenToUse": [
+    {
+      "title": "Rows that share columns",
+      "body": "Comparing items across the same few attributes."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Layout",
+      "body": "Use grid or flex for layout; a table is for data."
+    }
+  ],
+  "related": [
+    {
+      "name": "card",
+      "when": "for items that do not share columns"
+    }
+  ],
+  "exports": [
+    "Table",
+    "TableBody",
+    "TableCaption",
+    "TableCell",
+    "TableFooter",
+    "TableHead",
+    "TableHeader",
+    "TableRow"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "foreground",
+    "muted",
+    "muted-foreground"
+  ],
+  "props": [
+    {
+      "name": "className (each part)",
+      "type": "string",
+      "description": "Every part passes className through."
+    }
+  ],
+  "a11y": {
+    "role": "table (native <table> with <th> headers)",
+    "keyboard": [],
+    "notes": [
+      "Use TableHead for column headers so each cell is announced with its column."
+    ]
+  },
+  "states": [
+    "default",
+    "row hover",
+    "row selected (data-state=\"selected\")"
+  ]
+}

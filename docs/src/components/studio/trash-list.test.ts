@@ -231,3 +231,21 @@ describe('the words on a row', () => {
 		expect(deletedLabel({ deletedAt, purgeAt }, at)).toBe(want);
 	});
 });
+
+describe('a deck whose file left the desktop folder', () => {
+	// The desktop vault turns a file that went away into a Trash tombstone with no bytes (lib/vault/desktop.ts): the bytes
+	// left with the file. Restore would refuse it (`damaged`), so the Deleted tab must not offer it; the deck comes back
+	// when its file does (studio-store `awayDeck`).
+	it('is not listed, so no Restore is offered that would fail; a deck deleted in the Studio still is', async () => {
+		const { memoryBlobs } = await import('@/lib/vault/memory');
+		const blobs = memoryBlobs();
+		const v = await openMemoryVault({ blobs });
+		const away = await v.write('Decks/away.md', '# Away\n');
+		await v.write('Decks/kept.md', '# Kept\n');
+		await v.remove('Decks/away.md');
+		await v.remove('Decks/kept.md');
+		blobs.raw.delete(away.sha256); // what an outside remove leaves: a tombstone in the Trash, its bytes gone
+		const deps = { vault: async () => v, titleOf: (t: string) => titleFromSource(t, 'Untitled deck') } as unknown as TrashDeps;
+		expect((await listDeleted(deps)).map((d) => d.id)).toEqual(['kept']);
+	});
+});

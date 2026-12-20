@@ -215,6 +215,9 @@ const LOSSY_CONSTRUCTS: RegExp[] = [
 	/^\s*<(?:\?|!\[CDATA\[|![A-Za-z])/m,
 	// An ESCAPED dollar (`\$5`): the serializer writes it back bare, and next to math one bare `$` changes what the engine draws.
 	/\\\$/,
+	// A LINK REFERENCE DEFINITION (`[q3]: https://…`): the round trip drops it, so a `[text][q3]` on any slide of the deck
+	// stops linking (followups.d/2875-p7, case 1). It renders nothing on its slide, so locking costs the author no view.
+	/^ {0,3}\[[^\]\n]+\]:[ \t]*\S/m,
 ];
 
 /** Blank fenced code blocks (fence-aware) and inline-code spans before construct detection,
