@@ -153,7 +153,7 @@ describe('a composed slide reaches no further than its panes, and the approval b
   });
 
   it('a reference link in a composed pane binds its winning definition, and the reader file renders it as a link', () => {
-    // The pane's link now renders (test/unit/core/pane-reference-links.test.js), so what it points at is part of what the
+    // The pane's link now renders (test/unit/core/panes.test.js, the reference-link tests), so what it points at is part of what the
     // owner approved: its definition lives on a slide outside the lens, and the cut carries it to the reader's file.
     const pane = '<!-- @meta{columns} -->\n## Q3\n\n### A\n- a1\n\n### B\n- See [the report][x].';
     const body = ['<!-- @meta{lens=recap} -->\n# Cover', pane, '# Notes\n\n[x]: https://a.example/report'];
