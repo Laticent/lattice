@@ -183,17 +183,16 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				// blames the deck and leaks a hashed asset URL into boardroom-facing copy (#1242).
 				// A cancel the author asked for is not a failure, and must not be reported as one.
 				if ((e as Error)?.name === 'AbortError') notify(`${label} canceled.`);
-				// AT THE TOP. A failure tells the author to try again, and the button to try again with
-				// is this sheet's action row, at the bottom at every width. The toaster's bottom place
-				// covered it (bottom-center then; bottom-right covers the sheet's rows too, measured at 1024-1440): on a 390-wide phone the toast overlapped the Download button and a
-				// press on it missed for the toast's whole dwell; at 820 it cut the label to
-				// "ownload webpage" (PR 3559). Only this message moves; every other toast keeps its place.
+				// A failure tells the author to try again, and the button to try again with is this sheet's action row, at
+				// the bottom at every width. The toast keeps its own place; the sheet makes room under it (ui/panel.tsx
+				// TOAST_ROOM), so the row stands above the toast (it once moved to the top instead: PR 3559, retired by the
+				// owner's "bottom center on mobile bottom right on tablet and desktop", 2026-12-18).
 				// The toast is gone in seconds and a trace cannot read it, so a failure also goes to the
 				// console, which a trace records: a Webpage export that failed in assembly was seen only as
 				// a download that never came, for 240 s (share-narration-rate-limit.spec.ts, 2026-12-12).
 				else {
 					console.error(`[share] ${label} export failed:`, e);
-					notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { position: 'top-center', tone: 'error' });
+					notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { tone: 'error' });
 				}
 			} finally {
 				setBusy(null);

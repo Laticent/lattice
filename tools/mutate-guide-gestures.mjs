@@ -101,6 +101,7 @@ const MUTS = [
 	['guide', '\tif (section) declareUnits(section);', '', 'a unit is looked up before its slide is stamped'],
 	['guide', '\tconst cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;', '\tconst cx = box.left - em * OUTSIDE_SYMBOL_EM / 2;', 'an outside dot is placed flush against its words'],
 	['guide', "\tif (content === 'none' || content === '\"\"' || content === \"''\") return 'nothing';", '', 'a blanked marker still gets a dot'],
+	['guide', "(role === 'part' ? null : itemOf(el));", '(itemOf(el));', 'a declared handle grows to its card'],
 	['guide', '\treturn hull([asRect(box), ...inkRects(els)]);', '\treturn box;', 'a scene ring ignores the words it paints past its box'],
 	['guide', "\td.role === 'marker' && d.kind === 'tap' ? undefined : scaleRoom(d.room, k);", '\tscaleRoom(d.room, k);', 'a tap on a bullet dot draws a pill'],
 

@@ -114,6 +114,10 @@
       "body": "Write the agenda as a heading with no list and it fills itself: one numbered item per `divider` slide, named by the divider's heading (its closing period dropped), each with the page its section starts on. Placed inside a section, the same empty agenda also gets that section's `progress-N`. Front-matter `agenda:` sets the deck's style and turns the page numbers off (`agenda: circles no-pages`). Any list you write wins, so a hand-written agenda is never touched. With fewer than two dividers there is nothing to fill from, and `lattice lint` warns (`agenda-empty`)."
     },
     {
+      "title": "The section rail and the page numbers",
+      "body": "When the deck draws its section rail and the agenda has one row per section, each row's dotted rule lights one dot, at that row's place along it: the rail, quietly, on the contents style. `with-rail` swaps it for the full rail in a right-aligned column, a gap left of the page number, or where the page number would sit; `no-rail` draws neither, and the two never show together. A filled agenda shows page numbers by default: `no-pages` drops them on one agenda, `with-pages` brings them back or numbers an agenda you wrote whose rows name the sections in order."
+    },
+    {
       "title": "Reuse with progress variants",
       "body": "Drop the same agenda between sections with `progress-N` to show how far through the deck the room is. Lightweight wayfinding."
     },

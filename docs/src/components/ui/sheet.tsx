@@ -45,14 +45,23 @@ function SheetOverlay({
   )
 }
 
-/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
+/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant.
+ *  `transition-[transform,opacity]` names what may move (engineering/motion.md §4 rule 7). Without it the durations
+ *  below ran over `transition-property`'s initial value, `all`, so every layout change on an open sheet animated for
+ *  500 ms: a phone sheet's lift onto the keyboard (`bottom`, `height`), and the room a sheet makes under a toast
+ *  (`padding-bottom`, ui/panel.tsx TOAST_ROOM), which left Share's Download button under the toast for the first
+ *  frames (share-export-step-bound.spec.ts). Those now land at once.
+ *  Each side also makes room under a bottom toast (`--toast-reach`, ui/toast-reach.ts; ui/panel.tsx TOAST_ROOM): a
+ *  right-hand sheet stands under the bottom-right toast at every width, and on a phone (600 px or less, Sonner's phone
+ *  layout) the toast spans the width, so a left-hand sheet does too. A bottom sheet's room is the phone panel's own
+ *  (ui/panel.tsx `TOAST_ROOM_MOBILE`, with the keyboard). */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
   return cn(
-    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
+    "fixed z-50 flex flex-col gap-4 bg-background ease-drawer shadow-lg transition-[transform,opacity] data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
     side === "right" &&
-      "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+      "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
     side === "left" &&
-      "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+      "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
     side === "top" &&
       "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
     side === "bottom" &&

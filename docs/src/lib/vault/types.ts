@@ -83,6 +83,9 @@ export interface Change {
 	readonly entry?: Entry;
 	/** `local`: this vault object made it. `remote`: another tab did. */
 	readonly origin: 'local' | 'remote';
+	/** The desktop vault only: the change came from the folder on disk, made outside the app (a file manager, an
+	 *  editor, a sync client). A remove marked so is a file that went away, which may come back (`desktop.ts`). */
+	readonly outside?: true;
 }
 
 export interface ListOptions {

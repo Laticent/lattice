@@ -183,6 +183,7 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
+import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
 import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
@@ -202,7 +203,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2628,7 +2629,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
 	React.useEffect(() => {
 		const onList = (e: Event) => {
-			const removed = (e as CustomEvent<{ removed?: string }>).detail?.removed;
+			const { removed, away } = (e as CustomEvent<{ removed?: string; away?: boolean }>).detail ?? {};
 			if (!removed) return setDecks(loadDeckList());
 			e.preventDefault(); // this Studio takes the removal on itself
 			const open = removed === deckIdRef.current && sourceOwnerRef.current === removed;
@@ -2638,7 +2639,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
 			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
-				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Lattice folder.' });
+				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				return;
+			}
+			// Its file left the desktop Lattice folder: off the list, but its checkpoints, chat and comments stay for a week,
+			// and come back with the file (studio-store `awayDeck`).
+			if (away) {
+				awayDeckStore(removed);
+				afterDeckGoneRef.current(removed);
+				if (open) notify('This deck\'s file left your Lattice folder.', { description: 'Put it back within 7 days to keep its history.' });
 				return;
 			}
 			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
@@ -5597,6 +5607,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			void decksReady()
 				.then(() => {
 					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+					// Decks whose file left the desktop folder a week ago and never came back: their history ends now.
+					purgeAwayDecks();
 				})
 				.catch(() => {});
 			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
@@ -10254,15 +10266,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</React.Suspense>
 			)}
 			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
-			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
-			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
-			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{/* Bottom-right (bottom-center on a phone), like every toaster (ui/sonner.tsx (5)), but lifted over what sits at
+			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, and a floating door
+			    with no strip under it; on a phone, also the keyboard (--kb, ui/sonner.tsx). A phone's offset clears the home indicator when nothing
+			    lifts it; a lift already does. */}
 			{driveOn && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>
 			)}
-			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
+			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
 		</div>
 		</PanelNav>
 	);
