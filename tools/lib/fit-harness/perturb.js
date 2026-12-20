@@ -16,6 +16,7 @@ const BANK = 'clear concise ready signal weekly across teams before review ranke
 const LONG = ['internationalization', 'responsibilities', 'interoperability', 'decarbonization'];
 
 const LIST_ITEM = /^(?:[-*+]|\d+[.)])\s+/;
+const { writtenSlides } = require('../lente-views.mjs');
 const FENCE = /^(```|~~~)/;
 
 /** Split a slide into lines and find its top-level list items, as [start, end) line ranges. */
@@ -147,20 +148,12 @@ const EDITS = {
   },
 };
 
-/** Split a deck's body (front matter removed) into slides on `---` lines outside code fences. */
+/** A deck body's slides (front matter removed), as Lente's written view cuts them, each without the line break
+ *  before its `---`; empty ones dropped. */
 function slidesOf(body) {
-  const out = [];
-  let cur = [];
-  let fence = false;
-  for (const line of body.split('\n')) {
-    if (FENCE.test(line.trim())) fence = !fence;
-    if (!fence && line.trim() === '---') {
-      out.push(cur.join('\n'));
-      cur = [];
-    } else cur.push(line);
-  }
-  out.push(cur.join('\n'));
-  return out.filter((s) => s.trim());
+  return writtenSlides(body)
+    .map((s, i, all) => (i < all.length - 1 && s.endsWith('\n') ? s.slice(0, -1) : s))
+    .filter((s) => s.trim());
 }
 
 module.exports = { EDITS, slidesOf, members };

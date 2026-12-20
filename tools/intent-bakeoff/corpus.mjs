@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
+import { writtenSlides } from '../lib/lente-views.mjs';
 
 /** Strip markdown/HTML noise down to the words a person would read aloud. */
 export function clean(text) {
@@ -51,7 +52,7 @@ export function buildCorpus(root, names) {
 
 	const pairs = [];
 	for (const file of files) {
-		for (const block of readFileSync(file, 'utf8').split(/^---\s*$/m)) {
+		for (const block of writtenSlides(readFileSync(file, 'utf8'))) {
 			const cls = slideClassValue(block); // a comment or a record (`@meta{layout=…}`), as the engine resolves it
 			if (!cls) continue;
 			const component = cls.trim().split(/\s+/)[0];

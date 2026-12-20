@@ -43,6 +43,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer';
 import { ADD_ATTR, ADD_TAGS, FORBID_ATTR, FORBID_TAGS, STYLE_SCRIPT_RE } from '../lib/core/sanitize-slide-html.mjs';
+import { writtenSlides } from './lib/lente-views.mjs';
 
 const require = createRequire(import.meta.url);
 const { render } = require('../lib/engine/index.js');
@@ -62,21 +63,11 @@ const BATCH = 20;
 
 const PROSE = '---\ntheme: indaco\npagination: true\n---\n\n## Slide 7\n\nBody text for slide 7, with enough prose to be a real section.\n';
 
-/** The perf spec's own gallery deck: the first n slides of the baseline gallery, fence-aware. */
+/** The perf spec's own gallery deck: the first n slides of the baseline gallery, as Lente cuts them. */
 function gallerySlides(n) {
 	const src = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
 	const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/.exec(src)?.[0] ?? '';
-	const chunks = [[]];
-	let fence = false;
-	for (const line of src.slice(fm.length).split('\n')) {
-		if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-		if (!fence && /^-{3,}\s*$/.test(line)) {
-			chunks.push([]);
-			continue;
-		}
-		chunks[chunks.length - 1].push(line);
-	}
-	return { fm, slides: chunks.map((c) => c.join('\n').trim()).filter(Boolean).slice(0, n) };
+	return { fm, slides: writtenSlides(src).map((s) => s.trim()).filter(Boolean).slice(0, n) };
 }
 
 const cases = [{ name: 'prose slide', html: (await render(PROSE, 'indaco')).html }];

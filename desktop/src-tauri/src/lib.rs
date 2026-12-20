@@ -6,6 +6,10 @@
 //! half of every seam lives in `docs/src/lib/platform.js`; keep the two in step.
 //! Why the split is drawn here: engineering/decisions/2026-09-24-lattice-studio-desktop.md.
 
+#[cfg(feature = "selftest")]
+mod selftest;
+mod vault;
+
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -355,6 +359,59 @@ fn is_callback(nav: &Url, callback: &Url) -> bool {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Every app command. A `selftest` build (CI only) adds the self-test's own (`selftest.rs`).
+fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    #[cfg(not(feature = "selftest"))]
+    return tauri::generate_handler![
+            save_file,
+            open_pdf,
+            sign_in,
+            update_check,
+            update_install,
+            vault::vault_open,
+            vault::vault_list,
+            vault::vault_read,
+            vault::vault_write,
+            vault::vault_move,
+            vault::vault_delete,
+            vault::vault_trash,
+            vault::vault_stash,
+            vault::vault_stash_read,
+            vault::vault_stash_names,
+            vault::vault_stash_drop,
+            vault::vault_unstash,
+            vault::vault_index_load,
+            vault::vault_index_save,
+            vault::vault_watch_next
+    ];
+    #[cfg(feature = "selftest")]
+    return tauri::generate_handler![
+            save_file,
+            open_pdf,
+            sign_in,
+            update_check,
+            update_install,
+            vault::vault_open,
+            vault::vault_list,
+            vault::vault_read,
+            vault::vault_write,
+            vault::vault_move,
+            vault::vault_delete,
+            vault::vault_trash,
+            vault::vault_stash,
+            vault::vault_stash_read,
+            vault::vault_stash_names,
+            vault::vault_stash_drop,
+            vault::vault_unstash,
+            vault::vault_index_load,
+            vault::vault_index_save,
+            vault::vault_watch_next,
+            selftest::selftest_outside_write,
+            selftest::selftest_outside_read,
+            selftest::selftest_done
+    ];
+}
+
 pub fn run() {
     let builder = tauri::Builder::default();
     // macOS shows a menu bar for every app; Tauri's default adds File, View and Help. The
@@ -372,7 +429,8 @@ pub fn run() {
         // plugin permissions (capabilities/default.json), so that call fails silently
         // and the link goes nowhere. Off, so the click reaches `on_new_window`.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
-        .invoke_handler(tauri::generate_handler![save_file, open_pdf, sign_in, update_check, update_install])
+        .manage(vault::VaultState::default())
+        .invoke_handler(handlers())
         .setup(|app| {
             let mut config = app
                 .config()
@@ -411,6 +469,8 @@ pub fn run() {
                 })
                 .build()?;
             hide_the_engine(&window);
+            #[cfg(feature = "selftest")]
+            selftest::arm_deadline(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

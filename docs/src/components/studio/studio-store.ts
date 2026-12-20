@@ -614,15 +614,62 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
  *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
  *  with no reload (S6c, deck-shelf-io.ts). */
 export const DECK_LIST_EVENT = 'lattice:deck-list';
-/** Returns true when a listener took the removal on itself (`preventDefault`). */
-function announceDeckList(removed?: string): boolean {
+/** Returns true when a listener took the removal on itself (`preventDefault`). `away`: the deck's file left the desktop
+ *  folder (`awayDeck`), so its history stays. */
+function announceDeckList(removed?: string, away = false): boolean {
 	if (typeof window === 'undefined') return false;
-	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
+	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed, away } : {}, cancelable: true }));
+}
+
+// ── A deck whose file went away (the desktop folder, vault slice 10a) ─────────────────────────────────────────
+// A deck file that leaves the Lattice folder outside the app (a sync client, a drive, a person) takes the deck off the
+// list, but nothing else: its checkpoints, chat, comments and Filo history stay, as a deck in the Trash keeps its bytes.
+// When the file comes back, the deck takes its old list entry again and its history is there. Only `AWAY_KEEP_MS`
+// without it, or the person's own delete, ends the history (`purgeAwayDecks`).
+const AWAY_LS = 'lattice-studio-away-decks'; // [{ entry, t }]
+type AwayDeck = { entry: IndexEntry; t: number };
+/** How long a deck whose file went away keeps its history: the vault Trash's 7 days. */
+export const AWAY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const loadAway = () => read<AwayDeck[]>(AWAY_LS) ?? [];
+function saveAway(list: AwayDeck[]): void {
+	if (list.length) write(AWAY_LS, list);
+	else remove(AWAY_LS);
+}
+/** Take a deck whose file went away off the list, keeping its history. False when it is not listed. */
+export function awayDeck(id: string, now = Date.now()): boolean {
+	const index = loadIndex();
+	const entry = index.find((e) => e.id === id);
+	if (!entry) return false;
+	saveAway([...loadAway().filter((a) => a.entry.id !== id), { entry, t: now }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	recordListTitles({ [id]: undefined });
+	dropFromShelf(id, false);
+	clearActiveDeckIf(id);
+	return true;
+}
+/** The list entry of a deck whose file went away, now back: it leaves the away list. Null when it was not away. */
+export function takeAwayDeck(id: string): IndexEntry | null {
+	const list = loadAway();
+	const hit = list.find((a) => a.entry.id === id);
+	if (!hit) return null;
+	saveAway(list.filter((a) => a !== hit));
+	return hit.entry;
+}
+/** End the history of every deck away longer than `AWAY_KEEP_MS`. Returns their ids. */
+export function purgeAwayDecks(now = Date.now()): string[] {
+	const list = loadAway();
+	const due = list.filter((a) => now - a.t >= AWAY_KEEP_MS);
+	if (!due.length) return [];
+	saveAway(list.filter((a) => !due.includes(a)));
+	for (const a of due) deleteDeck(a.entry.id, { files: false });
+	return due.map((a) => a.entry.id);
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
+	awayDeck: (id: string) => awayDeck(id),
+	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
