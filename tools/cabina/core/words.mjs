@@ -158,16 +158,19 @@ const OPENS_WITH_STOP = /^\s*(?:(?:actually|ok|okay|please|wait|no)[\s,!.]+)?(?:
 /**
  * A "don't" is talk, not a stop, only when its next word is a talk verb and its sentence never talks
  * about merging (owner, 2026-12-20: the pick "Merge-gate \"don't\" bug"): "don't forget to update the
- * docs", "don't worry about it", "tests that don't need the toast". A sentence that says "yet", "now",
- * "today", "until" or "close" holds too ("don't bother, I'll close it"). Every other "don't" reads as
+ * docs", "don't worry about it", "tests that don't need the toast". A sentence that says "yet",
+ * "today", "until" or "close it" holds too ("don't bother, I'll close it"). Every other "don't" reads as
  * before, a stop: "don't", "don't merge", "don't push it through", "don't know yet", "don't like it",
  * "don't forget: no merging until the docs are in". The list is short on purpose; a verb missing from
  * it holds.
  */
 const NEGATION = /^(?:do\s*n[o']?t|don'?t|dont)$/i;
 const TALK_AFTER_DONT = /^\s+(?:forget|worry|bother|mind|care|understand|need|come|stress|panic|sweat|hesitate|mean|blame|apologi[sz]e|overthink|fret|settle|give\s+me)\b/i;
-/** A word that makes a sentence a hold whatever verb follows its "don't": "don't bother, I'll close it", "don't need it yet". */
-const HOLD_IN_SENTENCE = /\b(?:yet|now|today|tonight|until|till|anymore|later|close[ds]?|closing)\b/i;
+/**
+ * A word that makes a sentence a hold whatever verb follows its "don't": "don't bother, I'll close it",
+ * "don't need it yet". Not "now", "later" or a bare "close": "don't forget to close the issue" is talk.
+ */
+const HOLD_IN_SENTENCE = /\b(?:yet|today|tonight|until|till|anymore|close\s+(?:it|this|that|them|the\s+pr))\b/i;
 /**
  * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
  * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N

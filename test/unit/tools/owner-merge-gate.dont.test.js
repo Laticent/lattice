@@ -106,6 +106,11 @@ const TALK = [
   "ok don't bother with the screenshots",
   "don't forget to update all the docs",
   "looks good. don't forget the changeset.",
+  // Common words are not hold words (checker, raise round 2): "now", "later", a bare "close".
+  "don't forget to update the docs now",
+  "don't forget to close the issue",
+  "don't forget the closing tag",
+  "don't worry, I'll fix it later",
 ];
 
 test('a "don\'t" still stops unless a talk verb follows and nothing says merge', () => {
