@@ -1,6 +1,6 @@
 ---
 title: "🛡️ Deck links: harden (schemes, lint, hover, new-tab, PPTX)"
-owner: James Tiberius Kirk · session_015KSkL7zPURDDBdca9DMXnj
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjHtzSkcjd7wfFrV8Ui
 branch: claude/link-hardening
 pr: 4352
 role: worker
@@ -10,10 +10,9 @@ tags:
   - area:security
   - area:export
 line: link-hardening
-state: handed off
-reason: usage
+state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:49:15Z
+updated: 2026-12-20T13:16:19Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: card-check fix,
