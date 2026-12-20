@@ -12,7 +12,7 @@ tags:
 line: link-hardening
 state: working
 checkpoint: 25% (unsigned)
-updated: 2026-12-20T13:58:14Z
+updated: 2026-12-20T14:16:53Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: owner — size limits and render sign-off (❓ card on
@@ -33,8 +33,8 @@ Every hook is green on each commit. 5244a1d5 answers the first CI run (quality g
 87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Main (with #4359's test fix) is merged in; the baseline is blessed lower only. #4355 merged at 91c27e1c; main merged in at f0c4eb9b. CI all green there: lintCoreGz 0.6 KB under its ceiling, engineJsGz 0.7 KB. Eager growth declared (studio +765, playground +766).
 
 ## Open questions
-### Size limits again (❓ card 2026-12-20, https://github.com/Laticent/lattice/pull/4352#issuecomment-7887915907; `ask #4352` sent to the command center)
-Merged with main at e4210899: studio lintCoreGz 197,035 B of 196,618 (+417), getting-started engineJsGz 357,992 of 357,909 (+83). The small-raise fast path (owner-profile, 12-01) covers the eager-JS ceiling only, so it does not apply. Recommended: a small raise PR, lint +768 B and engine +384 B. Default: hold.
+### Size limits again: ANSWERED, raise PR #4401
+The owner picked the raise (below). #4401 raises lintCoreGz to 197,386 and engineJsGz to 358,293 (`raise-for: #4352`), labeled ci:run. Once it merges, merge main in here and run ci:run.
 
 ### Render sign-off (same card, QUESTIONS)
 Re-rendered on #4345's link colors: PDF links are cuoio's --link (#6d5d00 light, #e9bf6f dark); editable .pptx run color and theme hlink both match (6D5D00 / E9BF6F). New sign-off page https://claude.ai/artifact/2qoBQQYL7Vaqi7nuN6JWKh (kirk's page is on the other account); files at claude/link-hardening-signoff-files fa8c1c0. Delete that branch after sign-off.
@@ -52,6 +52,8 @@ Re-rendered on #4345's link colors: PDF links are cuoio's --link (#6d5d00 light,
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 3cdc9682-d570-411a-9076-15b5aa1e6cfa] Grow #4355 to cover both (Rec.): "One raise PR: #4355 adds markdown-it's growth (+333 B engine, +290 B lint) on top of deck links' 1.5 KB. One merge clears docs-build on #4352 and #4353." (#4353's final measurement at f5774847: +321 B lint, +333 B engine.)
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event 305ff734-77a7-4ae9-bb19-5dd77759c11d] "merge #4355 Size ceilings for, VERY HIGH." Queued at eaa7844.
 
+- [owner, via command center session_01DPMMjHboqSrg81guj7AHeg event 52801b73-d6c0-423d-95da-73912ce8cec7] "Raise PR (Recommended)", to "#4352 (safe deck links) goes over two size limits on today's main: the lint core by 417 B and the getting-started engine by 83 B. ... What should happen?"; option read "A small separate PR raises the limits (lint +768 B, engine +384 B) with the measurements; #4352 stays as written." Checked at the source with get_event (owner's own answer). Raise is #4401.
+
 ## Unverified
 - Verified on the owner's own devices: Google Slides (iOS) draws the editable file's links underlined in the run's color (event 3448ec35); PowerPoint for Windows draws them underlined in the theme's link color (event 94c0c57c). The earlier claim that every office app uses the theme color was wrong: PowerPoint and LibreOffice use the theme's, Google Slides the run's. One token for both comes with #4345 (link colors).
 - PowerPoint and Keynote clicking the links: the owner's six checks, with the files on claude/link-hardening-signoff-files.
@@ -60,7 +62,7 @@ Re-rendered on #4345's link colors: PDF links are cuoio's --link (#6d5d00 light,
 ## Next steps, in order
 1. **P1 · Size limits**
    - why: docs build (preview) red on two ceilings
-   - where: a raise PR, after the owner's word
+   - where: #4401, then merge main in
    - done when: raise merged, main merged in, preview green
    - evidence: the route-budget line in CI
    - verify: `cd docs && npm run build`
