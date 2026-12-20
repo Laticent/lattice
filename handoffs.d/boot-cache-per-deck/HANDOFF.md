@@ -14,7 +14,7 @@ line: storage-vault
 state: working
 updated: 2026-12-20T15:23:42Z
 budget: 1 checker agent (Opus), which also grades
-goal: PR 4381 green with a card on its current head, then card ready to the command center
+goal: "PR 4381 green, carded on its head"
 waits_on: none
 unblocks: none
 ---
