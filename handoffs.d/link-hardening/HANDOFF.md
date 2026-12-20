@@ -12,7 +12,7 @@ tags:
 line: link-hardening
 state: working
 checkpoint: 25% (unsigned)
-updated: 2026-12-20T13:56:26Z
+updated: 2026-12-20T13:58:14Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
 waits_on: owner — size limits and render sign-off (❓ card on
@@ -60,13 +60,13 @@ Re-rendered on #4345's link colors: PDF links are cuoio's --link (#6d5d00 light,
 ## Next steps, in order
 1. **P1 · Size limits**
    - why: docs build (preview) red on two ceilings
-   - where: a separate raise PR with `raise-for: #4352`, after the owner's word
+   - where: a raise PR, after the owner's word
    - done when: raise merged, main merged in, preview green
    - evidence: the route-budget line in CI
    - verify: `cd docs && npm run build`
 2. **P2 · Render sign-off**
    - why: export changes stop for the owner's sign-off
-   - where: the sign-off page; then delete claude/link-hardening-signoff-files
+   - where: the sign-off page
    - done when: the owner says yes
    - evidence: the owner's words, recorded below
    - verify: the owner's answer
