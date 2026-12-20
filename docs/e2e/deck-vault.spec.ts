@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
-import { expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
 import { liveVaultRecord } from './vault-index';
 import { deckEditorText, onVault, test, type } from './vault-profile';
 
@@ -28,14 +28,10 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Vault deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
 			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
-			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
-			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
-			history.replaceState(history.state, '', location.pathname + location.hash); // nor an address naming one (?deck=, 2026-12-20-studio-deck-in-the-url.md)
 		},
 		{ id: ID, deck: DECK },
 	);
-	await page.reload();
-	await waitForStudioPaint(page);
+	await reloadAsNewTab(page, ID);
 }
 /** The move has taken the deck in: its key is gone and the index marks it. */
 async function moved(page: Page): Promise<void> {

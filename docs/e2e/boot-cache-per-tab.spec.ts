@@ -64,16 +64,9 @@ test(`a reload cut off mid-save, on a deck that is not the last used, paints its
 		await expect.poll(() => recordedLength(a, o), { timeout: 30_000, message: 'tab A saved the line' }).toBe(JSON.stringify(typed).length);
 		expect((await storedDecks(a))[`Decks/${o}.md`], 'the save has not landed').not.toBe(await sha(a, typed));
 
-		// The first ratio the pre-paint shell sets, read at the microtask after studio.astro's inline script.
-		await a.addInitScript(() => {
-			const w = window as unknown as { __firstRatio?: string };
-			new MutationObserver(() => {
-				const v = document.documentElement?.style.getPropertyValue('--sb-ratio').trim();
-				if (v && w.__firstRatio === undefined) w.__firstRatio = v;
-			}).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
-		});
+		const firstRatio = await recordFirstRatio(a);
 		await a.reload();
-		expect.soft(await a.evaluate(() => (window as unknown as { __firstRatio?: string }).__firstRatio), 'the shell paints deck O square at once').toBe('1 / 1');
+		expect.soft(await firstRatio(), 'the shell paints deck O square at once').toBe('1 / 1');
 		// The cut-off edit is in A's editor from its own boot text, while the vault still cannot hold it.
 		await expect.poll(() => deckEditorText(a), { timeout: 30_000, message: "tab A's cut-off edit is back after the reload" }).toContain('cut off by the reload');
 	} finally {

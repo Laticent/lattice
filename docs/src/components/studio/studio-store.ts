@@ -640,12 +640,7 @@ function writeBootCache(id: string): void {
 	const toShared = loadActiveDeck()?.deckId === id;
 	if (!toTab && !toShared) return;
 	const { text, base, slot, raw, hadSlot, left } = bootSlotOf(id, toTab, toShared);
-	// A mirror entry from before it carried the size learns it when its deck is opened, for the pre-paint of a restored tab.
-	const known = text != null ? readListTitles()[id] : undefined;
-	if (known && known.length < 3 && text != null) {
-		const size = sizeFromSource(text);
-		if (size) recordListTitles({ [id]: [known[0], known[1], size] });
-	}
+	if (text != null) learnSize(id, text);
 	// Too big, or refused: no cache at all, never a stale one.
 	const inShared = toShared && writeSharedSlot(slot, raw);
 	const shared = !toShared ? 'no' : inShared ? 'held' : 'refused';
@@ -958,6 +953,12 @@ type ListTitle = [storedLength: number, title: string | null, size?: string];
 /** A deck's list title from its text, or null when the text names none (the index label stands in). */
 function listTitleOf(source: string): string | null {
 	return titleFromSource(source, '') || null;
+}
+/** A mirror entry from before it carried the size learns it when its deck is opened, for the pre-paint of a restored tab. */
+function learnSize(id: string, text: string): void {
+	const known = readListTitles()[id];
+	const size = known && known.length < 3 ? sizeFromSource(text) : '';
+	if (size) recordListTitles({ [id]: [known[0], known[1], size] });
 }
 /** The mirror's entry for a deck whose stored text is `length` long and reads `source`. */
 function listEntry(length: number, source: string): ListTitle {

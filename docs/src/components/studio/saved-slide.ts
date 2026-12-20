@@ -202,17 +202,18 @@ export function paintSavedSlide(key: string): void {
 	try {
 		const root = document.documentElement;
 		const box = document.getElementById('ssr-slidebox');
-		// `?deck=<id>` alone names this tab's own deck (studio-store setUrlDeck), so it is no link to another deck or slide.
-		const otherQuery = location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '');
-		if (!box || !root.hasAttribute('data-ssr-rect') || otherQuery || location.hash) return;
+		// The address may open this deck: no hash, no param but `?deck=<id>` (this tab's own deck, studio-store setUrlDeck,
+		// never a link to another deck or slide), and a `deck=` that names this deck if it names one.
+		const addressOpens = (deckId: string) => {
+			const named = new URLSearchParams(location.search).get('deck');
+			return !location.hash && !location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '') && (!named || named === deckId);
+		};
+		if (!box || !root.hasAttribute('data-ssr-rect')) return;
 		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
-		// The deck this tab boots on (studio-store loadBootDeck): the one the address names, else its own (a reload), else
-		// the deck last used in any tab. The copy is for one deck and slide, so an address naming another deck paints none.
-		const own = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
-		const named = new URLSearchParams(location.search).get('deck');
-		const active = named && own?.deckId !== named ? null : own;
+		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
+		const active = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
 		const c = stored(localStorage, key);
-		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex) return;
+		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex || !addressOpens(c.deckId)) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const f = document.createElement('iframe');
 		f.className = 'ssr-saved-slide';

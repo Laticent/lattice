@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 import type { FakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, reloadAsNewTab } from './studio-fixture';
 import { showEditor as showVaultEditor } from './vault-profile';
 
 // Google, stubbed for the Drive specs (drive-auth.spec.ts, drive-sync.spec.ts): Google Identity Services at its real URL,
@@ -178,14 +178,10 @@ export async function seedDeck(page: Page) {
 			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Synced deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
 			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
-			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
-			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
-			history.replaceState(history.state, '', location.pathname + location.hash); // nor an address naming one (?deck=, 2026-12-20-studio-deck-in-the-url.md)
 		},
 		{ id: ID, deck: DECK },
 	);
-	await page.reload();
-	await waitForStudioPaint(page);
+	await reloadAsNewTab(page, ID);
 	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
 }
 

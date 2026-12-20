@@ -1016,6 +1016,16 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		return import('./studio-store');
 	};
 
+	/** A fresh page with decks A and B, booted on A. */
+	const bootedOnA = async () => {
+		const st = await freshStore();
+		const a = st.createDeck('A');
+		const b = st.createDeck('B');
+		st.saveActiveDeck(a.id, 0);
+		st.loadBootDeck();
+		return { st, a, b };
+	};
+
 	it('another tab moving the shared key does not change which deck this tab has open', async () => {
 		const st = await freshStore();
 		const mine = st.createDeck('Mine');
@@ -1072,11 +1082,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 
 	it('a deck switched while a panel’s history entry was current stays named after Back closes the panel', async () => {
-		const st = await freshStore();
-		const a = st.createDeck('A');
-		const b = st.createDeck('B');
-		st.saveActiveDeck(a.id, 0);
-		st.loadBootDeck();
+		const { st, b } = await bootedOnA();
 		history.pushState({ overlay: 1 }, ''); // a panel opens (overlay-back.ts): its entry copies `?deck=A`
 		st.saveActiveDeck(b.id, 0); // a deck made or opened from the panel
 		const back = new Promise<void>((done) => addEventListener('popstate', () => done(), { once: true }));
@@ -1131,11 +1137,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 
 	it('switching decks points the address at the new deck and keeps history.state; deleting it drops the param', async () => {
-		const st = await freshStore();
-		const a = st.createDeck('A');
-		const b = st.createDeck('B');
-		st.saveActiveDeck(a.id, 0);
-		st.loadBootDeck();
+		const { st, b } = await bootedOnA();
 		history.replaceState({ overlay: 1 }, '', location.href);
 		st.saveActiveDeck(b.id, 1);
 		expect(st.urlDeckId()).toBe(b.id);
