@@ -1,5 +1,5 @@
-import { FRAME_MS, pauseFrames, stepFrame } from './frame-clock';
-import { GUIDE_DECK, marksOf, proportionMisses, recordMarks } from './guide-marks';
+import { pauseFrames } from './frame-clock';
+import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { expect, openPresentWithGuide, test } from './studio-fixture';
 
 // THE GUIDE'S MARKS IN PROPORTION, on the Studio's own Present console (owner, 2026-12-18: "Size of the slide and the
@@ -30,9 +30,8 @@ test('Present: every Guide mark keeps its gesture, place, stroke and hand at any
 		await expect(dialog.getByText('1 / 2')).toBeVisible();
 		await pauseFrames(page);
 		await recordMarks(page, 'console');
-		await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-		// Both slides are read well inside 45 s of virtual time; the chart is read last, so step it all.
-		for (let i = 0; i < Math.ceil(45_000 / FRAME_MS); i++) await stepFrame(page);
+		// Both slides are read in about 22 s of virtual time; step until the reader is done (`readToEnd`).
+		await readToEnd(page, dialog);
 		runs.push({ size: `${w}x${h}`, marks: await marksOf(page) });
 		await ctx.close();
 	}
