@@ -10,9 +10,9 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T17:12:41Z
+updated: 2026-12-20T17:15:12Z
 budget: "1 agent run of 2 (Opus): checker a9a9366466371a1fd reviewed the plan; it also reviews the code and grades the card"
-goal: "S3 of the ui-kit plan: full .lx-ui reset, Stack/Grid/Container, kit margins, Phones, inbox round 1"
+goal: "ui-kit S3: reset, layout primitives, Phones, inbox round 1"
 waits_on: "#4378 for items 6, 7, 9 (manifests, SKILL.md, inbox)"
 unblocks: S4
 ---
@@ -27,12 +27,15 @@ None.
 ## Next steps, in order
 1. **P1 · Stack row props, Grid, Container**
    - why: claims 3 and 4
-   - where: docs/src/components/ui/{stack,grid,container}.tsx + tests
+   - where: ui/stack, grid, container
    - done when: vitest pins each with failing arms
    - evidence: vitest output
    - verify: `cd docs && npx vitest run src/components/ui/`
-2. **P2 · command, help-tip, table margins → gap/padding** (claim 5), before/after shots.
-3. **P3 · after #4378 merges:** merge main, `npm run build`, manifests + KIT entries + SKILL.md (claims 6, 7), inbox round 1 (claim 9).
+2. **P2 · Kit margins to gap or padding**
+   - why: claim 5 (command, help-tip, table)
+3. **P3 · After #4378: manifests, SKILL.md, inbox**
+   - why: claims 6, 7, 9
+   - where: merge main, then `npm run build`
 
 ## Gotchas met
 - Dev-server shots are not comparable before/after: JetBrains Mono uses `font-display: optional`, and load timing picks
