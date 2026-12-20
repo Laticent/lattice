@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { printToPdf, recordPrintedPdf } from './print-pdf';
 import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';
 
 /**
@@ -19,9 +21,8 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
  *     runtime's own state machine, serializes the settled DOM, and then PRUNES the
  *     stylesheet to the selectors the baked markup uses — so a visibility rule that is
  *     correct in the engine can still be pruned out of the downloaded file;
- *   · the desktop PRINT document waits `load` + 450ms and nothing else. No diagram wait at
- *     all. A give-up that fired on the ten-second deadline would be far too late here, and
- *     no amount of unit coverage would say so.
+ *   · PRINT builds its PDF through the same capture frame (#4138), then sets it on the
+ *     handout grid, so the source must survive one more writer before it reaches paper.
  *
  * Mermaid is 404'd by aborting the request, which is the honest shape of the failure: the
  * document still carries its `<script src>`, the tag still fails, and the runtime learns
@@ -366,41 +367,17 @@ test('the same export is unchanged when Mermaid loads', async ({ page, context }
 	await viewer.close();
 });
 
-test('the Studio desktop print document shows the source when Mermaid never loads', async ({ page }) => {
+test('the Studio print PDF carries the source when Mermaid never loads', async ({ page }, testInfo) => {
 	test.setTimeout(180_000);
-	// `print()` blocks on a modal dialog Playwright cannot dismiss, so stub it in EVERY
-	// frame — including the offscreen srcdoc the panel is about to mount. Everything up to
-	// that call is the real path: the real panel, the real `buildSrcdoc`, the real 450ms
-	// beat. What we read afterwards is the exact document the dialog would have captured.
-	await page.addInitScript(() => { window.print = () => {}; });
+	// Print builds the designed PDF through the same capture frame as the PDF export (#4138, 6111bb2), so a fence
+	// Mermaid never draws must reach the printed page as the author's source, not as an empty slot. The text is read
+	// from the PDF Print opened, page by page; the sentinel lives only in the fence.
+	await recordPrintedPdf(page);
 	await breakMermaid(page);
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: SHARE_EXPORTS.print.row }).click();
-	await dialog.getByRole('button', { name: 'Print', exact: true }).click();
-
-	// The offscreen print frame, identified by the off-screen offset AND width the panel gives
-	// it (PrintOptionsPanel.tsx) — the print PREVIEW cells are ordinary on-screen frames and must
-	// not be read instead, and the draw host's frame (code-packages/draw-host.ts) sits at the same
-	// offset at 1200px, so the offset alone matched two frames (a strict-mode violation).
-	const handle = page.locator('iframe[style*="-10000px"][style*="width: 1024px"]');
-	await expect(handle).toBeAttached({ timeout: 60_000 });
-	// READ AFTER THE FIT AGENT REVEALS. `buildSrcdoc` holds the whole deck
-	// `visibility:hidden` until then, so a measurement taken earlier reports `hidden` for a
-	// document where nothing is wrong — a first attempt at exactly this measurement did.
-	await expect(handle.contentFrame().locator('.lattice')).toBeVisible({ timeout: 60_000 });
-	const el = await handle.elementHandle();
-	const doc = el ? await el.contentFrame() : null;
-	expect(doc, 'the offscreen print document is reachable').not.toBeNull();
-	const r = await doc!.evaluate(fenceReadback);
-
-	expect(r.state, 'the print document gave up on the fence rather than leaving it pending').toBe('unavailable');
-	expect(r.display, 'so the page carries the source instead of an empty slot').not.toBe('none');
-	expect(r.codeVisibility, 'and the source paints').toBe('visible');
-	expect(r.width, 'with a real box').toBeGreaterThan(0);
-	expect(r.text, 'the author’s own Mermaid source is what gets printed').toContain(SENTINEL);
-	// This path already passed `diagrams: false`, so the stamp was never here to drop.
-	expect(r.stamped, 'the print document never claims diagrams').toBe(false);
+	const file = path.join(testInfo.outputDir, 'mermaid-print.pdf');
+	await printToPdf(page, file);
+	const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+	expect(text, 'the author’s own Mermaid source is what gets printed').toContain(SENTINEL);
 });

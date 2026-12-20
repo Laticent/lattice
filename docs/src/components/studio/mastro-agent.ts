@@ -28,6 +28,7 @@ import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
 import proseWords from '../../../../lib/core/prose-words.js';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { dispatch } from '../../../../lib/use-cases/dispatch.mjs';
 import { type AgentAssets, type AssetInfo, cleanCaption, listAssetsView, MAX_VIEWS_PER_TURN } from './agent-assets';
@@ -36,7 +37,6 @@ import { buildChartSlide, CHART_KINDS } from './chat-chart';
 import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from './chat-tools.generated';
 // Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
 import type { PluginCheck } from './plugin-checks';
-import { getSlideNote } from './slide-notes';
 
 const { proseWordCount } = proseWords;
 
@@ -155,9 +155,10 @@ function slideClass(slide: string): string {
 	return slideClassValue(slide).trim();
 }
 
+/** A slide's title for the model's deck outline: Lente's rule (`outlineTitle`, lib/core/slide-title.mjs), the same one
+ *  `create_deck` reads, so the two outlines the model sees agree. */
 function slideTitle(slide: string): string {
-	const m = /^#{1,3}\s+(.+)$/m.exec(slide);
-	return m ? m[1].trim().slice(0, 90) : '';
+	return outlineTitle(slide).slice(0, 90);
 }
 
 /** Split Markdown into `## ` sections: [{ heading, body }], the preamble as heading ''. */
@@ -772,7 +773,7 @@ export function createToolbox(opts: {
 			} catch {
 				chart = null; // the bake's rule: a chart that fails to narrate falls through to the slide text
 			}
-			const say = getSlideNote(md, 'say');
+			const say = slideNote(md, 'say');
 			const fallback = slideToSpeech(md, chartDeck);
 			const text = resolveNarration({ say, chart, projected: null, fallback });
 			// The rung that won, tested the way resolveNarration tests it (trimmed, non-empty).

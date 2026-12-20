@@ -192,7 +192,7 @@ const STEPS = [
   // index.json as a module, and Claude Code discovers .claude/skills from the checkout.
   { label: 'skill index (design/skills)', script: 'skill-index.js' },
   // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
-  // dist/design-kit (published to dist-kits:design/). --check gates only the committed half.
+  // dist/design-kit (published to Laticent/skills as plugins/design). --check gates only the committed half.
   { label: 'design kit (design/kit/skills, dist/design-kit)', script: 'build-design-kit.mjs' },
   // The command-center kit: engineering/kit (the agentic process as a project-agnostic plugin) →
   // dist/command-center-kit. --check validates the source: no leaks of this repo, budgets, links.
@@ -260,9 +260,10 @@ const STEPS = [
   { label: 'concepts catalog (dist/docs/concepts.json)', script: 'build-concepts.js', uncommitted: true },
   { label: 'landing tokens (docs site)', script: 'build-landing-tokens.js' },
   { label: 'spec pages (docs site)', script: 'build-spec-docs.js' },
-  // The requirements page, from engineering/requirements/requirements.yml (issue #4109). `--check`
-  // also validates every cited path, test name, gate script and baseline key, so it can't drift.
-  { label: 'requirements page (docs site)', script: 'build-requirements.js' },
+  // The requirements page and the Trust pages, from engineering/requirements/requirements.yml (issue
+  // #4109). `--check` also validates every cited path, test name, gate script and baseline key, so
+  // they can't drift.
+  { label: 'requirements and Trust pages (docs site)', script: 'build-requirements.js' },
   { label: 'playground bundle (docs site)', script: 'build-playground.js', uncommitted: true },
   { label: 'katex-provider bundle (docs site)', script: 'build-katex-provider.js', uncommitted: true },
   // Each plugin's data as its own on-demand script (lattice-plugin-<name>.js), split out of the
@@ -327,9 +328,10 @@ const STEPS = [
   // The deck facts lockfile (engineering/decisions/2026-12-12-lente-deck-facts.md §3.3): every fact name in
   // lib/core/deck-facts.mjs locked with its tier and type; --check refuses a dropped or re-typed name that is not retired.
   { label: 'deck facts lockfile (lib/core/deck-facts.lock.json)', script: 'build-deck-facts-lock.js' },
-  // THE THREE INDEXES — `uncommitted` + `validates`. Each is generated from a folder of
-  // one-file-per-item sources (tools/ headers + package.json scripts, the decision notes,
-  // the gotcha topic files) into dist/engineering/, and none is committed: a committed index is a
+  // THE GENERATED INDEXES — `uncommitted` + `validates`. The first three are generated from a folder
+  // of one-file-per-item sources (tools/ headers + package.json scripts, the decision notes, the gotcha
+  // topic files) into dist/engineering/; the code map, the conformance checklist and the contracts
+  // index below follow the same rule from their own sources. None is committed: a committed index is a
   // file every PR that adds an item rewrites, so two unrelated PRs collide on it
   // (engineering/decisions/2026-10-09-generated-indexes-uncommitted.md).
   //
@@ -359,6 +361,10 @@ const STEPS = [
   // The conformance checklist and live matrix, from lib/conformance/kinds/; --check validates
   // every contract's shape (npm test runs the clauses themselves).
   { label: 'conformance checklist (dist/engineering/conformance.md)', script: 'build-conformance.js', uncommitted: true, validates: true },
+  // The standing contracts index, from engineering/requirements/requirements.yml: each non-functional
+  // requirement and the decision note that set it (issue #4109, option B). --check builds it in memory
+  // and fails on a contract that names no decision note or HARD RULE, or cites one that does not exist.
+  { label: 'contracts index (dist/engineering/contracts.md)', script: 'build-contracts.js', uncommitted: true, validates: true },
   // Last — it indexes the finished dist/ folder, so every other artifact
   // must already be (re)written before it runs.
   // The copy-and-go Marp kit. Runs LATE: it copies dist/lattice-min.css,

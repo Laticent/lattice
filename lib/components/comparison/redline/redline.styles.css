@@ -118,6 +118,8 @@ section.redline ins, section.redline :is(p) ins {
   text-decoration-color:var(--pass);
   color:var(--pass);
   background:var(--pass-bg);
+  /* A link or chip inside an insertion takes the insertion's ink: the theme link fell to 4.26–4.44:1 on this tint. */
+  --code-inline: var(--pass); --link: var(--pass); --link-visited: var(--pass);
   padding:0 0.234375cqi;
   border-radius:var(--radius-sm);
   font-style:normal;
@@ -133,6 +135,8 @@ section.redline del, section.redline s {
   text-decoration-color:var(--fail);
   color:var(--text-heading);
   background:var(--fail-bg);
+  /* Likewise a deletion's: the theme link fell to 4.07–4.22:1 on this tint; --text-heading is 8.16:1 worst. */
+  --code-inline: var(--text-heading); --link: var(--text-heading); --link-visited: var(--text-heading);
   padding:0 0.234375cqi;
   border-radius:var(--radius-sm);
 }
@@ -226,6 +230,7 @@ section.redline.annotated > .cell-stage > blockquote sup {
   border-radius:var(--radius-full);
   line-height:1.4;
   vertical-align:super;
+  --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent);
 }
 section.redline.annotated > .cell-stage > :is(ol, ul) {
   counter-reset:rl var(--lat-split-offset, 0);

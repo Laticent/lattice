@@ -49,8 +49,8 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// (2026-10-05-studio-lessons.md).
 	//
 	// THE SHEET STAYS MOUNTED once opened (`PanelSheet persistent`), for the Print drawer's
-	// sake: its preview cells and its print frame are documents WebKit never frees, so a drawer
-	// that unmounted with the sheet stranded one document per open, two if it printed
+	// sake: its preview cells are documents WebKit never frees, so a drawer that unmounted with
+	// the sheet stranded one document per open (two while Print still used a hidden frame)
 	// (`engineering/decisions/2026-09-26-render-drift-and-unclosed-comments.md` §5). The view is
 	// reset in the render that OPENS the sheet (or that changes `initialView` while it is open), so
 	// the kept sheet never shows the last view for a frame; the other options steps are dropped
@@ -83,7 +83,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// The Print drawer, once shown, stays mounted beside whichever view is up: hidden, and FROZEN,
 	// so a keystroke in the editor does not re-render a deck nobody can see. It catches up in the
 	// render that shows it again. Each show starts from the default paper, layout and color
-	// (`resetKey`), as the remount did; the pool and the print frame live on.
+	// (`resetKey`), as the remount did; the preview pool lives on.
 	const printShown = open && view === 'print';
 	const printEver = useEverTrue(printShown);
 	const printShows = useShowCount(printShown);
@@ -183,17 +183,16 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				// blames the deck and leaks a hashed asset URL into boardroom-facing copy (#1242).
 				// A cancel the author asked for is not a failure, and must not be reported as one.
 				if ((e as Error)?.name === 'AbortError') notify(`${label} canceled.`);
-				// AT THE TOP. A failure tells the author to try again, and the button to try again with
-				// is this sheet's action row, at the bottom at every width. The toaster's bottom place
-				// covered it (bottom-center then; bottom-right covers the sheet's rows too, measured at 1024-1440): on a 390-wide phone the toast overlapped the Download button and a
-				// press on it missed for the toast's whole dwell; at 820 it cut the label to
-				// "ownload webpage" (PR 3559). Only this message moves; every other toast keeps its place.
+				// A failure tells the author to try again, and the button to try again with is this sheet's action row, at
+				// the bottom at every width. The toast keeps its own place; the sheet makes room under it (ui/panel.tsx
+				// TOAST_ROOM), so the row stands above the toast (it once moved to the top instead: PR 3559, retired by the
+				// owner's "bottom center on mobile bottom right on tablet and desktop", 2026-12-18).
 				// The toast is gone in seconds and a trace cannot read it, so a failure also goes to the
 				// console, which a trace records: a Webpage export that failed in assembly was seen only as
 				// a download that never came, for 240 s (share-narration-rate-limit.spec.ts, 2026-12-12).
 				else {
 					console.error(`[share] ${label} export failed:`, e);
-					notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { position: 'top-center', tone: 'error' });
+					notify(isChunkLoadError(e) ? chunkLoadMessage() : `${label} failed: ${(e as Error)?.message || 'unexpected error'}`, { tone: 'error' });
 				}
 			} finally {
 				setBusy(null);

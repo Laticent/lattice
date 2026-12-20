@@ -4,9 +4,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { type DocEdit, type DocWriter, lensRegistryUnchanged, type Op } from './apply.js';
+import { applyOps, type DocEdit, type DocWriter, lensRegistryUnchanged, type Op } from './apply.js';
 import { cut, FENCE } from './course-cut.fixture.js';
-import { type Applied, applyOps, type Doc, type DocAdapter, normalizeUnit, openDoc, pages, type UnitSpan } from './doc.js';
+import { type Applied, type Doc, type DocAdapter, normalizeUnit, openDoc, pages, type UnitSpan } from './doc.js';
 import { parseLensRegistry } from './registry.js';
 import type { LensTagCarrier } from './tags.js';
 

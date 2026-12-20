@@ -357,7 +357,19 @@ export default defineConfig({
 						{ label: 'Sparks cheat sheet', slug: 'guides/inline/sparks-cheat-sheet' },
 						{ label: 'Avatars cheat sheet', slug: 'guides/inline/avatars-cheat-sheet' },
 						{ label: 'Questions and answers', slug: 'faq' },
+					],
+				},
+				{
+					// TRUST — what Lattice guarantees about privacy, security, accessibility and where it
+					// runs, for the reader vetting it (an architect, a security reviewer). Privacy is
+					// written by hand; the other three are generated from requirements.yml by
+					// tools/build-requirements.js, each ID linking to its entry on Requirements (#4109, option A).
+					label: 'Trust',
+					items: [
 						{ label: 'Privacy', slug: 'privacy' },
+						{ label: 'Security', slug: 'trust/security' },
+						{ label: 'Accessibility', slug: 'trust/accessibility' },
+						{ label: 'Support', slug: 'trust/support' },
 					],
 				},
 				{

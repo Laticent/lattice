@@ -312,18 +312,18 @@ export function TtsSettings() {
 				value={tier}
 				onValueChange={chooseTier}
 				aria-label="Voice engine"
-				className="overflow-hidden rounded-md border border-border"
+				variant="segment"
 			>
-				<ToggleGroupItem value="cloud" className="px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+				<ToggleGroupItem value="cloud" variant="segment">
 					OpenRouter
 				</ToggleGroupItem>
 				{/* Gemini speaks only on a Gemini key: offered once one is saved (or while it is selected). */}
 				{avail.geminiReady || tier === 'gemini' ? (
-					<ToggleGroupItem value="gemini" className="px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+					<ToggleGroupItem value="gemini" variant="segment">
 						Gemini
 					</ToggleGroupItem>
 				) : null}
-				<ToggleGroupItem value="ondevice" className="px-3 py-1 text-[12px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+				<ToggleGroupItem value="ondevice" variant="segment">
 					On-device
 				</ToggleGroupItem>
 			</ToggleGroup>

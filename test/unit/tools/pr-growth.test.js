@@ -140,7 +140,7 @@ test('the pre-merge card renders a GROWTH section within the phone width', () =>
     card: 'pre-merge', pr: 1, title: 'x',
     pick: { verdict: 'merge', why: 'w' },
     confidence: { level: 'very high', limited_by: 'nothing', graded_by: 'checker agent' },
-    raise_it: 'nothing outstanding', raised: 'none',
+    raise_it: 'nothing outstanding', raised: 'none', first_grade: 'very high', code_review: 'checker agent',
     change: { what: 'w', why: 'w' },
     proof: { ran: 'r at a3c07a9' },
     risk: { if_wrong: 'w', revert: 'r', left_behind: 'none' },

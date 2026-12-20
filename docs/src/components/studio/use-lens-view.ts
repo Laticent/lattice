@@ -14,6 +14,12 @@ export function lensViewChunks(slides: string[], composeLens: string, lensReg: L
 	return presentationIndices(slides, composeLens, lensReg);
 }
 
+/** Where the preview starts when the author picks a lens: its first member as the view reads it (so a section-select
+ *  lens starts on its own first slide), the top for the full deck. Undefined when the lens has no member. */
+export function lensStart(slides: string[], lens: string, lensReg: LensRegistry, doc: Doc<unknown>): number | undefined {
+	return lens === 'full' ? 0 : lensViewChunks(slides, lens, lensReg, doc)[0];
+}
+
 /**
  * UNDER A LENS, THE DECK A READER GETS (the Lente note §4.3): the same cut `--lens` exports (lib/core/lente-cut.mjs), so
  * a carried setting from a slide outside the lens still reaches its slides, and the author approves what ships. Loaded

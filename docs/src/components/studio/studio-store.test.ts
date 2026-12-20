@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { writeFrontMatterLine } from '../../lib/front-matter';
 import { DECKS, deckSource } from './decks';
 import { addComment, listComments } from './slide-comments';
@@ -50,7 +50,10 @@ import {
 	truncateCodePoints,
 } from './studio-store';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+	localStorage.clear();
+	sessionStorage.clear();
+});
 
 describe('studio-store — deck index', () => {
 	it('seeds the list from the built-in decks on first run', () => {
@@ -1003,6 +1006,98 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		expect(loadBootDeck().id).toBe(d.id);
 	});
 
+	// EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` is the deck last used in ANY tab; this tab's own deck lives
+	// in sessionStorage. Another tab is modeled by writing the shared key directly. Each case loads the store afresh:
+	// the deck a page booted on and a refused sessionStorage are per page, so they must not leak between cases.
+	const freshStore = async () => {
+		vi.resetModules();
+		return import('./studio-store');
+	};
+
+	it('another tab moving the shared key does not change which deck this tab has open', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		const theirs = st.createDeck('Theirs');
+		st.saveActiveDeck(mine.id, 3);
+		expect(st.openDeckId()).toBe(mine.id);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 0 }));
+		expect(st.loadActiveDeck()?.deckId, 'the deck last used is the other tab’s').toBe(theirs.id);
+		expect(st.openDeckId(), 'this tab still has its own deck open').toBe(mine.id);
+		// A reload of this tab boots its own deck and slide.
+		expect(st.loadBootDeck().id).toBe(mine.id);
+		expect(st.loadBootSlide()).toBe(3);
+	});
+
+	it('a new tab boots the deck last used, and keeps it as its own until it records one, whatever another tab does', async () => {
+		const st = await freshStore();
+		const first = st.createDeck('First');
+		const later = st.createDeck('Later');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: first.id, slideIndex: 1 }));
+		expect(st.loadBootDeck().id).toBe(first.id);
+		expect(st.loadBootSlide()).toBe(1);
+		// Before this tab records its own deck, another tab switches: this tab still has the deck it booted on.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: later.id, slideIndex: 0 }));
+		expect(st.openDeckId()).toBe(first.id);
+	});
+
+	it("this tab's deck, deleted, boots the deck last used instead, and clearing every deck forgets both", async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		const theirs = st.createDeck('Theirs');
+		st.saveActiveDeck(theirs.id, 0);
+		st.saveActiveDeck(mine.id, 1);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 2 }));
+		st.deleteDeck(mine.id);
+		expect(st.loadTabDeck()).toBeNull();
+		expect(st.loadBootDeck().id).toBe(theirs.id);
+		expect(st.loadBootSlide()).toBe(2);
+		st.saveActiveDeck(theirs.id, 0);
+		st.clearAllDecks();
+		expect(st.loadTabDeck()).toBeNull();
+		expect(st.loadActiveDeck()).toBeNull();
+	});
+
+	it("this tab's open deck, deleted, leaves no deck open here: never the deck the page booted on", async () => {
+		const st = await freshStore();
+		const booted = st.createDeck('Booted');
+		const opened = st.createDeck('Opened');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: booted.id, slideIndex: 0 }));
+		expect(st.loadBootDeck().id).toBe(booted.id);
+		st.saveActiveDeck(opened.id, 0);
+		st.deleteDeck(opened.id);
+		expect(st.openDeckId(), 'not the boot deck, which this tab left').toBeUndefined();
+		st.saveActiveDeck(booted.id, 0);
+		expect(st.openDeckId()).toBe(booted.id);
+		// The deck the page booted on, deleted before the tab recorded any: no deck open either, not the deleted one.
+		const again = await freshStore();
+		const only = again.createDeck('Only');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: only.id, slideIndex: 0 }));
+		sessionStorage.clear();
+		expect(again.loadBootDeck().id).toBe(only.id);
+		again.stageDeckDelete(only.id);
+		expect(again.openDeckId()).toBeUndefined();
+	});
+
+	it('once sessionStorage refuses a write, this tab reads its deck from memory, never a stale stored one', async () => {
+		const st = await freshStore();
+		const old = st.createDeck('Old');
+		const next = st.createDeck('Next');
+		st.saveActiveDeck(old.id, 0);
+		const set = Storage.prototype.setItem;
+		const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+			if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError');
+			return set.call(this, k, v);
+		});
+		try {
+			st.saveActiveDeck(next.id, 0);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(sessionStorage.getItem('lattice-studio-tab-deck'), 'the stale record is gone').toBeNull();
+		expect(st.openDeckId()).toBe(next.id);
+		expect(st.loadTabDeck()?.deckId).toBe(next.id);
+	});
+
 	it('loadBootCaret gives back the caret line and column saved with the boot deck', () => {
 		expect(loadBootCaret()).toEqual({ line: '', col: null });
 		// A Compose caret: the column is plain, so it carries no raw line.
@@ -1084,5 +1179,31 @@ describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 		saveChatDraft('deck-a', '');
 		expect(loadChatDraft('deck-a')).toBe('');
 		expect(localStorage.getItem('lattice-studio-chatdraft-deck-a')).toBeNull();
+	});
+});
+
+describe('studio-store — the deck title reads Lente\'s one rule (lib/core/deck-title.mjs, owner event eb0218b2)', () => {
+	it("names a deck by slide 1's title at any level, as plain text; a heading on a later slide never names it", () => {
+		expect(titleFromSource('#### Deep cover\n\nx')).toBe('Deep cover');
+		expect(titleFromSource('# [Q4](https://x.test) **pack**')).toBe('Q4 pack');
+		expect(titleFromSource('plain cover\n\n---\n\n# Slide two', 'Stored')).toBe('Stored');
+		expect(titleFromSource('Big title\n===\n\nbody')).toBe('Big title');
+	});
+	it('Rename keeps the heading level and style: an ATX run, a setext underline', () => {
+		expect(retitleSource('## Old name ##\n\nbody', 'New name')).toBe('## New name ##\n\nbody');
+		expect(retitleSource('Old\nname\n===\n\nbody', 'New name')).toBe('New name\n===\n\nbody');
+		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '# New')).toBe('---\ntheme: a\n---\n\nNew\n---\n\nbody');
+		// A title that would not read as paragraph text over the underline becomes an ATX heading of the same level:
+		// `1. Intro` over `---` would be a list and a slide break.
+		expect(retitleSource('---\ntheme: a\n---\n\nOld\n---\n\nbody', '1. Intro')).toBe('---\ntheme: a\n---\n\n## 1. Intro\n\nbody');
+		expect(retitleSource('Old\n===\n\nbody', '- Plan')).toBe('# - Plan\n\nbody');
+		expect(retitleSource('Title <!-- keep -->\n===\n\nbody', 'New')).toBe('New <!-- keep -->\n===\n\nbody');
+	});
+	it("Rename writes a record title back into slide 1's record, every other item kept", () => {
+		const src = '<!-- @meta{layout=title, title=Old} -->\n\nbody';
+		const out = retitleSource(src, 'New name') ?? '';
+		expect(resolveTitle(out)).toEqual({ text: 'New name', from: 'record' });
+		expect(out).toContain('layout=title');
+		expect(storedTitleFor(src, '#1 pick')).toBe('#1 pick');
 	});
 });

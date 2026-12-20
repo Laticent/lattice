@@ -366,6 +366,28 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   blocked, `writeSrcdoc` never re-inserts).
 - **Removable when:** Playwright guards that lookup and follows a re-inserted frame; then delete the patch.
 
+## A gecko test fails with "browser has been closed" after "RenderCompositorSWGL failed mapping default framebuffer"
+
+- **Symptom:** a `gecko` test fails at whatever Playwright call was pending with `Target page, context or browser has
+  been closed`. Its browser logs end with `GFX1-: RenderCompositorSWGL failed mapping default framebuffer, no dt`,
+  then `Exiting due to channel error.` twice.
+- **Cause:** the parent Firefox process died. Those lines are what is left behind: the compositor loses its
+  framebuffer, and Firefox only logs a note (`gfxCriticalNoteOnce`; it then draws to a temporary framebuffer), while
+  each child process exits when its channel to the parent closes. A `SIGKILL` sent to the parent from outside prints
+  exactly these lines. They name neither the page nor the compositor as the cause. Playwright gathers the logs at the
+  disconnect, before the process has exited, so they never carry its exit code or signal.
+- **Mitigation:** the `browserExitWatch` auto fixture (`docs/e2e/browser-exit.ts`, applied in `studio-fixture.ts`)
+  records the browser process's exit code, its signal and its last 40 output lines. When a browser closes during a
+  test, it attaches them to that test as `browser-exit` and prints a `[browser-exit]` line. `signal=SIGKILL` is a
+  kill from outside, such as the OOM killer; a non-zero `exitCode` with no signal is the browser exiting on its own.
+  WebKit runs behind a launcher script (`pw_run.sh`), so its kill shows as `exitCode=137`, and the line adds "the
+  browser behind the launcher script ended on SIGKILL".
+  Specs that import `@playwright/test` directly do not get it.
+- **Triggered by:** seen once in 270 runs of `divider-never-collapses.spec.ts` "quick flick" [gecko], 3 s after a fresh
+  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 210 runs under load here or 185 more by the
+  reporter, and absent from 10 nightly runs.
+- **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its
@@ -425,11 +447,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** "Navigation timeout of 30000 ms exceeded" from a page built with `setContent`: every run of
   `test/integration/parity/viz-black-render.test.js` on Chromium 153 (the Reading-view page, the second `setContent`
-  on one page), and `web-ref-beacon` under load (sixty host pages at once).
+  on one page), and `web-ref-beacon` under load (sixty host pages at once). Swallowed by a `.catch`, it shows up as
+  pure time instead: the bench's export tier paid the full 60 s per page on slow runners, and perf-nightly's
+  engine-perf job ran past its 45 min limit (runs 50307881866, 50318146841; the head arm took 28 min, not 8).
 - **Cause:** `networkidle0` is a quiet period, 500 ms with no connection, so it is a duration that load can stretch,
-  and on Chromium 153 a second `setContent` on the same page never reported network idle at all.
+  and on Chromium 153 a second `setContent` on the same page never reported network idle at all. On Chrome 158 even
+  a first `setContent` misses it now and then: 1 page in 6 on an idle 4-core sandbox, every page when pinned to one
+  busy core. `networkidle2` misses it too.
 - **Fix:** a document with only inline content waits for `load`; one that does fetch waits on the thing it fetches
-  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`).
+  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`). A `setContent` page cannot take
+  `page-settle.js`'s ledger, which installs through `evaluateOnNewDocument`; follow `load` with the work the page
+  still owes, as the bench's `loadInlinePage` does (fonts, then the deferred graph draws).
 - **Removable when:** never; `networkidle0` stays a duration.
 
 ## On a worker-controlled Studio page, Playwright's Firefox click hangs past its timeout
@@ -467,6 +495,67 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** WebKit stops handing in-flight module fetches across a reload, or the Studio's warm-up gains a
   signal a test can wait on before reloading.
 
+## WebKit scrolls a ProseMirror pane to the page's old selection on `view.focus()`
+
+- **Symptom:** on WebKit only, picking slide 41 of 60 on the Studio's rail left Compose on slides 59 and 60; the
+  preview and the rail said 41. The reveal had framed slide 41, then the pane jumped to the end of the deck.
+- **Cause:** ProseMirror's `view.focus()` focuses the editor first and writes its own selection to the page after.
+  WebKit, on that focus, scrolls the scroller to the selection the page still holds (here the deck's end), even with
+  `preventScroll: true`. Chromium and Gecko leave the scroll alone. Measured with a `scrollTop` setter trace on
+  webkit-tablet, 2026-12-18: the reveal set 15113, the focus moved it to 22102.
+- **Fix:** `focusInPlace` in `ComposeView.tsx` puts the pane's `scrollTop` back after the focus, on every path that
+  frames a slide and then focuses (the reveal, the mount). Guard: `docs/e2e/compose-width-anchor.spec.ts` on
+  `webkit-tablet` picks slide 41 first.
+- **Removable when:** WebKit honors `preventScroll` on a contenteditable whose page selection is elsewhere, or
+  ProseMirror writes the selection before it focuses.
+
+## A Studio reload right after a first visit never fires `load` in Safari (the service worker's cache backlog)
+
+- **Symptom:** in a fresh Safari profile, a `/studio/` reload made soon after the first visit (the iOS present probes
+  reload right after a 4K photo import) stays on the boot placeholder, and safaridriver's navigation returns 408 after
+  its 180 s pageLoad. A later reload, or the same steps in a profile that already cached the site, pass. Intermittent:
+  how long the backlog lasts depends on the runner. Playwright's Linux WebKit does not show it.
+- **Cause:** `docs/public/sw.js` `put()` listed the whole cache (`cache.keys()`) after every put, to evict stale hashes
+  and trim to the cap. A first Studio visit puts about 417 assets, so ~417 listings of a growing cache queued. WebKit
+  runs a cache's operations one after another, so the reload's cache-first `caches.match` waited behind all of them.
+  Reading the caches in the page right after the import waited 83 s (#4296, harness job 2).
+- **Mitigation:** puts share one sweep per cache (`sweep()` / `sweepCache()` in `docs/public/sw.js`); a burst of 400
+  puts lists the cache at most three times (`docs/src/lib/sw-version-evict.test.ts`). After the fix, the same read
+  after the reload took 597 ms and the fresh-profile arm passed (#4296, harness job 3). Never list a cache per put: a
+  cache operation in a fetch handler is paid by every request behind it.
+- **Triggered by:** any first visit that caches many assets, then a navigation soon after: the iOS present probes'
+  first arm (`docs/scripts/ios-safari/run.mjs`, present-landscape and present-memory).
+- **Diagnosing it:** never read Cache Storage before the reload you are testing. The read waits out the same
+  backlog, and the reload after it passes for the wrong reason (#4296, harness job 2). A page's resource-timing buffer
+  holds 250 entries, and a Studio load fills it, so a "requests still pending" list read from a full buffer means
+  nothing. `latticePresentReceive` raises it, but entries dropped before that stay dropped.
+- **Removable when:** never: the sweep is how the worker should batch its housekeeping.
+- **Commits:** ba6f001 (fix), c21285f (failure paths).
+
+## A Studio page opened after another hid never finishes opening its vault on iOS (an unfinished IndexedDB write)
+
+- **Symptom:** on iPhone only, the next Studio page stalls in the vault open. The iOS present-memory probe's 4K
+  re-import, for example, sits on the previous deck for 150 s with no toast. The page's marks stop after
+  `vault:opfs-dir`, with no `vault:meta`, and no Web Lock is waiting.
+- **Cause:** IndexedDB runs a readonly transaction only after every earlier readwrite on the same store has finished,
+  from any connection in the origin. The page before had started a readwrite on the vault index's `meta` store as it
+  hid: a deck promotion takes `nextSeq`, and `deviceId`'s `metaOnce` writes on a first save. iOS froze that page (often
+  into the back-forward cache, `persisted: true`) or tore it down before the write finished. The next page's
+  `getMeta('blobBacking')` then waited behind it for good.
+- **Mitigation:** a hidden page starts no `meta` write of its own (#4314):
+  - `metaOnce` reads first and writes only when the value is missing (`docs/src/lib/vault/idb-index.ts`);
+  - `DeckVault` promotes nothing while its page is hidden (`hidden`), and the page's return promotes;
+  - Drive sends on return, not on hide (`docs/src/lib/drive-sync/engine.ts` `onVisibility`).
+
+  Never start an IndexedDB readwrite from `visibilitychange` (hidden) or `pagehide`. Do it on the way back, or before.
+- **Triggered by:** any write a page starts as it hides; a reload or a second tab opened soon after.
+- **Diagnosing it:** to reproduce off the device, use Linux WebKit with a persistent profile. Have a second page hold a
+  readwrite on `meta`: chain `onsuccess` back into another request synchronously, not with `setTimeout`, or the
+  transaction commits. Use `webkit.launchPersistentContext`, because Playwright's default ephemeral WebKit refuses
+  OPFS, so the vault falls back to IndexedDB and the timing differs.
+- **Removable when:** never: a frozen page can always hold an unfinished transaction.
+- **Commits:** 16e6dd3 (`metaOnce`), 38326ce (hidden pages and Drive), on #4314's branch.
+
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
 - **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
@@ -487,3 +576,33 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
+
+## Playwright cannot scroll a pane by finger on mobile WebKit, and one CDP scroll gesture can do nothing
+
+- **Symptom:** an e2e spec that scrolls an editor "as a reader" fails before it asserts anything. On
+  `webkit-phone`, `page.mouse.wheel` throws "Mouse wheel is not supported in mobile WebKit". On a fresh
+  `tablet-touch` page, `Input.synthesizeScrollGesture` with `gestureSourceType: 'touch'` leaves `scrollTop` at 0,
+  while the same gesture as a mouse scrolls.
+- **Cause:** Playwright's mobile WebKit has neither a wheel nor DevTools input, so no API makes a real finger
+  scroll there. The synthesized touch gesture's first run on a new page did not reach the scroller (measured
+  2026-12-18; a second run on the same page did scroll). The cause was not found.
+- **Fix:** on Chromium with a touchscreen, drag with raw `Input.dispatchTouchEvent` points, and rest the finger
+  with a few repeated `touchMove`s at the end so the drag ends without a fling. On mobile WebKit, dispatch
+  `touchstart` and `touchmove` on the scroller and move `scrollTop` by script, and label it emulation: a real
+  iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
+- **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
+  on a fresh page.
+
+## A visited link never shows its `:visited` color in a headless capture
+
+- **Symptom:** a test or a render opens a page after visiting a link's target, and the link still shows its
+  unvisited color. `getComputedStyle(a).color` reports the unvisited color too.
+- **Cause:** three causes, each enough on its own (measured 2026-12-19, link-color work on #4345):
+  - `getComputedStyle` always reports the unvisited color. This is a browser privacy rule, so only pixels show
+    `:visited`.
+  - Playwright's default `chromium.launch()` runs the old headless shell, which never paints `:visited`.
+  - Chromium partitions visited history by the page the link sits on, so going straight to the target URL
+    does not mark a link on another page.
+- **Fix:** launch with `channel: 'chromium'` (new headless mode) in a `launchPersistentContext`. Click each link
+  from the page under test, `goBack()`, then screenshot and read the pixel colors.
+- **Removable when:** Playwright's default headless mode paints `:visited`.

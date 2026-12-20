@@ -211,6 +211,19 @@ describe('paintSavedSlide (the head part)', () => {
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()).toBeNull();
 	});
+	it("paints this tab's own deck, not the deck another tab used last", () => {
+		storeSavedSlide(record);
+		// Another tab moved the shared key to d1, where the saved slide is; this tab has d2 open.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted(), 'no flash of the other tab’s deck').toBeNull();
+		// This tab's own deck is the saved slide's, whatever the shared key says.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 0 }));
+		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted()?.dataset.sig).toBe('abc');
+	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

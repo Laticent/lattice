@@ -129,7 +129,7 @@ async function oneRender(page: import('@playwright/test').Page, act: () => Promi
  *
  * The token is BUILT, not written literally, and this comment does not spell it — because a comment
  * containing it would be matched by the very grep it explains, which is the same class of bug one
- * level up. Only the three ceiling assertions may emit it.
+ * level up. Only the three ceiling assertions here, and the one in `chat-typing-perf.spec.ts`, may emit it.
  */
 /** Assembled, so the literal never appears anywhere a code frame or grep could pick it up. */
 const BREACH_TOKEN = `::perf-${'ceiling'}-breach::`;

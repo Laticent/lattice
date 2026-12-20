@@ -49,6 +49,16 @@ notice.
    - **Every other deck** loads when `decksReady()` reads the vault, just after the first paint.
    - **The index** carries a `vault` mark per deck, and the vault rebuilds the marks, the list titles and the boot cache
      (design §8).
+   - **One waiting save per deck** (#3581, 2026-12-18). A save is a full round trip of vault writes: the pending file,
+     the stamp, deck.md, and an update file when one is due. Under load each one took 6 to 8 s, and the autosave
+     queued one at every pause in typing. Run one by one, one typed line landed about 35 s after the typing stopped.
+     Now a save that has not started yet takes the newer text when the newer save is built on it (its base is the
+     waiting save's text), and keeps its own base. A save with another base, such as a rename from outside the
+     editor, queues on its own, so its edit is never folded away. A save of the text the vault already holds writes
+     nothing: the editor echoing another tab's text back. It is skipped only with nothing in flight for that deck and
+     no failed save whose edit still sits in the doc; undoing that edit must still be saved. Anything else queued for
+     the deck (a delete, an Undo) ends the merging, so nothing runs out of order. The boot cache still takes every text synchronously, so a leave-time flush is held no
+     longer than before.
 4. **The move** (`deck-vault-move.ts`). At the first idle moment after slice 2's photo move, and under the same lock,
    each deck still in its key moves into the vault. The move reads the deck back, compares it with the key's text,
    then drops the key in one synchronous step if nothing saved to the key in between. A key always wins a read until
@@ -56,6 +66,30 @@ notice.
 5. **Another tab's edit to the open deck** arrives as one undo step ("Changes from another tab") when the editor still
    shows the text it was merged from. If the person typed since, the shell saves at once, and the merge comes back
    with their typing folded in.
+
+### Which deck a tab has open is the tab's own (2026-12-18)
+
+Item 5 needs each tab to know its own open deck. `heardDeck` read it from `lattice-studio-active`, a localStorage key
+every tab shares and the last tab to switch decks writes. So a switch in one tab made the deck still open in the others
+look closed to their vaults: they skipped the live merge and kept no merge base, and the next save from an editor that
+never saw the other tab's edit replaced the deck and erased that edit. Shown on the built Studio: tabs A and B on deck
+O, tab C switches to deck S, B saves a line, A never shows it, A types, and deck O holds only A's text (3 of 3).
+
+The key now carries one meaning, "the deck last used in any tab", which only decides what a NEW tab opens and which
+deck the boot cache holds. Each tab keeps its own deck in sessionStorage (`lattice-studio-tab-deck`, written by
+`saveActiveDeck` with the shared key), which survives a reload of that tab and never reaches another; `openDeckId()`
+reads it. Before the tab records its own, it answers the deck this page booted on, never the live shared key. Once the
+tab's open deck is deleted, it answers "no deck open" until the tab records the next one. Every reader, by meaning:
+
+| Meaning | Readers |
+|---|---|
+| this tab's open deck | `heardDeck` (live merge and merge base); the shell's caret save on leaving; the voice panel's deck language |
+| boot: this tab's deck, else the deck last used | `loadBootDeck`, `loadBootSlide`, `loadBootCaret`; `studio.astro`'s caption and ratio seeds; `paintSavedSlide` |
+| the deck last used in any tab | the boot cache (`writeBootCache` callers); the newcomer bake check; storage stats; delete and clear-all, which clear this tab's copy too |
+
+`docs/e2e/open-deck-per-tab.spec.ts` holds it on Chromium, WebKit and Gecko: the three-tab loss (red on the old build),
+a control with no switch, a switch in tab B leaving tab A's typing in A's deck, a new tab opening the deck last used, and
+a reload keeping its own deck after another tab switched (red on the old build).
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 

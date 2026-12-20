@@ -28,3 +28,6 @@ swimlane: engineering/decisions/2026-09-27-trama-graph-chart-library.md
        evidence  — the determinism run's table for the no-worker arm, before and after.
        verify    — tier 1.
 ```
+status    — narrowed 2026-12-18 (backlog pass 4): a no-worker cold-fit settle landed
+            (`docs/src/lib/trama/pipeline.ts:876`). Left: run the determinism suite with the worker forced to null
+            (paste, reload, keys, bursts) and pin one drawing.

@@ -1,0 +1,94 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "popover",
+  "kind": "component",
+  "purpose": "A small non-modal panel that opens beside its trigger, for free-form content.",
+  "whenToUse": [
+    {
+      "title": "Content beside a control",
+      "body": "A color picker, a short form, a few options with explanation."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A list of actions",
+      "body": "Use DropdownMenu."
+    },
+    {
+      "title": "Something that must be answered",
+      "body": "Use Dialog."
+    }
+  ],
+  "related": [
+    {
+      "name": "dropdown-menu",
+      "when": "for a list of actions"
+    },
+    {
+      "name": "dialog",
+      "when": "for a modal task"
+    },
+    {
+      "name": "help-tip",
+      "when": "for a paragraph of help"
+    }
+  ],
+  "exports": [
+    "Popover",
+    "PopoverAnchor",
+    "PopoverContent",
+    "PopoverDescription",
+    "PopoverHeader",
+    "PopoverTitle",
+    "PopoverTrigger"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--z-popup"
+  ],
+  "themeColors": [
+    "muted-foreground",
+    "popover",
+    "popover-foreground"
+  ],
+  "props": [
+    {
+      "name": "side / align / sideOffset (PopoverContent)",
+      "type": "Radix placement",
+      "default": "bottom / center / 4",
+      "description": "Where it opens."
+    },
+    {
+      "name": "container (PopoverContent)",
+      "type": "HTMLElement | null",
+      "description": "The element its portal mounts in, e.g. inside a dialog."
+    }
+  ],
+  "a11y": {
+    "role": "dialog (non-modal) with the trigger aria-expanded",
+    "keyboard": [
+      {
+        "keys": "Enter / Space",
+        "action": "opens it from the trigger"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes it"
+      }
+    ],
+    "notes": [
+      "Focus moves into it on open and back on close."
+    ]
+  },
+  "states": [
+    "open",
+    "closed"
+  ],
+  "motion": "Fades and zooms from 95%, from the trigger side."
+}

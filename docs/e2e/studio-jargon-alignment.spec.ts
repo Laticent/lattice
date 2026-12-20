@@ -289,9 +289,9 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		// shape, deleting `await line.click()` outright left this test GREEN. It could detect a wrong
 		// index mapping and could not detect a click that did nothing at all.
 		//
-		// So: park the preview on slide 0, then SCROLL the editor to build slide i's lines. Scrolling
-		// the CodeMirror scroller moves no caret, so the preview stays on slide 0 while slide i becomes
-		// clickable — and the pass condition turns into an observable CHANGE (0 → i) that a dead click
+		// So: park the preview on slide 0, then SCROLL the editor to build slide i's lines. An app-made scroll
+		// of the CodeMirror scroller moves no caret, so the preview stays on slide 0 while slide i becomes
+		// clickable (a READER's scroll would move it: see the wheel below) — and the pass condition turns into an observable CHANGE (0 → i) that a dead click
 		// cannot produce. That also retires the 400ms settle this used to need: there is now a positive
 		// signal to poll for, so nothing here is a guessed interval.
 		await railButtons(page).nth(0).click();
@@ -353,7 +353,19 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		const scrollerBox = await page.locator('.cm-scroller').first().boundingBox();
 		if (!scrollerBox) throw new Error('the editor scroller has no box, so the wheel that ends the framing has nowhere to go');
 		await page.mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + scrollerBox.height / 2);
+		// `mouse.wheel` resolves before the page has the event, so wait for the event itself: the key below must come
+		// after the wheel, or the wheel opens the reader's window again after the key closed it.
+		const wheeled = page.evaluate(() => new Promise<void>((done) => document.querySelector('.cm-scroller')?.addEventListener('wheel', () => done(), { once: true, capture: true })));
 		await page.mouse.wheel(0, 40);
+		await wheeled;
+		// THEN HAND THE SCROLL BACK TO THE APP. Since #4302 (ea38a54e2) a scroll the READER makes in an editor moves the
+		// preview to the slide at its reading line (lib/reading-follow.ts, decision 2026-12-18-reader-scroll-moves-the-focus).
+		// The wheel above is reader input, so the scroll below, inside its INTENT_MS, read as the reader's and sent the
+		// preview to slide i before the click: slides 40 and 57 failed "already showed it BEFORE the click" on every run
+		// on main. A key that is not a paging key ends the reader's window (`watchReaderScroll`: work in the page after
+		// the reader's last input makes the next scroll the app's), so the scroll below builds slide i's line and leaves
+		// the preview parked. Dispatched on the body: no caret moves and no editor keymap sees it.
+		await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })));
 		const scrolled = await page.evaluate((text) => {
 			const el = document.querySelector('[aria-label="Deck source"]');
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as studio-fixture.ts does).

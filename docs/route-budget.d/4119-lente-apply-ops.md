@@ -8,6 +8,6 @@ the engine does) and `deck-outline` +246 (`deckPageCount`). The Studio loads `de
 the first slide op, but Lente's dist is ONE module, so the bundler keeps every export any importer uses, the lazy
 `applyOps` included, in the chunk the deck outline loads at startup. Given back: deck-ops' slot writer moved to
 `docs/src/lib/deck-slots.mjs` (−537). The rest comes back with a split Lente build (an `apply` entry beside the index),
-followups.d/4119-p2-lente-split-apply-entry.md. StudioShell +64 on 928ff1f: it fetches deck-apply.ts once mounted
+the `@laticent/lente/apply` entry (built in the split-entry PR, `claude/lente-split-apply-entry`). StudioShell +64 on 928ff1f: it fetches deck-apply.ts once mounted
 and runs the slide ops synchronously after, so a focus change can no longer drop a gallery insert. Playground +18 and home +20: the single-slide preview's prelude reads
 hides through the same reader.

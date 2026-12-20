@@ -141,6 +141,7 @@ const { changesetProblems } = require('./changesets');
 const { publishSetProblems } = require('./release-packages');
 const { followupProblems } = require('./followups');
 const { handoffProblems } = require('./handoff');
+const { roleCardProblems } = require('./role-cards');
 // #1595: the contrast floor a token's value must meet, read off its role-based name.
 // One source — the floors live there, not here (reused, not reinvented).
 const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib/tokens/contracts');
@@ -4182,6 +4183,29 @@ function checkControlLayer(errors) {
   for (const p of problems) errors.push(`control layer: ${p}`);
 }
 
+// The UI motion contract's ratchet (engineering/motion.md §5): Studio and docs chrome moves on the shared
+// tokens, transform and opacity only, with reduced motion. Owner's decision, 2026-12-19. Pure checks in
+// check-chrome-motion.js; this lists and reads the files.
+function checkChromeMotion(errors, root = ROOT) {
+  const ccm = require('./check-chrome-motion.js');
+  const files = {};
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules' && e.name !== 'dist') walk(p);
+      } else {
+        const rel = relPosix(root, p);
+        if (ccm.inScope(rel)) files[rel] = fs.readFileSync(p, 'utf8');
+      }
+    }
+  };
+  walk(path.join(root, 'docs', 'src'));
+  walk(path.join(root, 'lib', 'ui'));
+  for (const p of ccm.motionProblems(files)) errors.push(`UI motion (engineering/motion.md): ${p}`);
+}
+
 // HARD RULE #3 gate — keep raw hex out of the engine's layout CSS; use `var(--token)`. Budget 0
 // + the SANCTIONED allowlist above; `*.tokens.css` and `var(…)` fallback defaults are exempt.
 function checkHexLiterals(errors) {
@@ -7524,8 +7548,8 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'tools/chart-finish-divergence.js',
-    why: 'reads an author-supplied deck to map slide index to member name, anchoring on `^---`. '
-       + 'It also re-emits that text with a <style> prefix for the emulator, so a CRLF deck '
+    why: 'reads an author-supplied deck and re-emits it with a <style> prefix for the emulator '
+       + '(the page map itself comes from Lente, which reads CRLF), so a CRLF deck '
        + 'would be measured with its front matter parsed as body and every variant compared in '
        + 'the default palette — a silently wrong divergence table rather than an error.',
   },
@@ -10227,7 +10251,7 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
   // Each is a #32 shape, so a `// flaky-ok: <why>` on the line excuses it, through `add`.
   const constInit = (id) => {
     const init = resolve(id);
-    const d = init && init.parent;
+    const d = init?.parent;
     return d && ts.isVariableDeclaration(d) && d.initializer === init && d.parent && (d.parent.flags & ts.NodeFlags.Const) ? init : null;
   };
   const strText = (e) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : null);
@@ -14684,6 +14708,8 @@ const SANCTIONED_NUL_FILES = [];
 const NUL_TEXT_EXTENSIONS = [
   '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.astro', '.css', '.scss', '.md', '.mdx',
   '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.csv', '.toml', '.py',
+  // JSON Lines: a decision record's dataset, one JSON object per line (2026-12-19-verification-profiles/cards.jsonl).
+  '.jsonl',
   '.vtt', '.webmanifest', '.patch', '.gitignore', '.gitattributes', '.nvmrc', '.cmd',
   // The root search-tool ignore file (ripgrep's .ignore), which re-includes the code map.
   '.ignore',
@@ -14696,6 +14722,8 @@ const NUL_TEXT_EXTENSIONS = [
   // The Open XML SDK checker (tools/office-conformance/openxml-check) and the vendored Office schemas
   // (test/conformance/office/schemas) — plain text source.
   '.cs', '.csproj', '.xsd',
+  // PowerShell, for a Windows platform suite (docs/scripts/windows-contrast-theme.ps1) — plain text source.
+  '.ps1',
   // The office probe's test app around Apple's Quick Look viewer (docs/scripts/ios-safari/QLProbe.swift) and its
   // Info.plist — plain text source.
   '.swift', '.plist',
@@ -15943,6 +15971,15 @@ function checkHandoffs(errors, { check = process.argv.includes('--check'), env =
   for (const e of found) errors.push(e);
 }
 
+/**
+ * The role cards (engineering/roles/<role>.md) are built from the cabina core plus the Lattice overlay, and
+ * each row cites the rule that binds it. A stale card, a broken source, or a cited rule whose text changed
+ * since `npm run role-cards -- --stamp` fails here (#4058 S3; tools/role-cards.js holds the gate).
+ */
+function checkRoleCards(errors) {
+  for (const p of roleCardProblems()) errors.push(`role-cards: ${p}`);
+}
+
 // ─── Every spec declares its four parts (spec audit §2, §6 step 5) ───────────────
 // A spec is a document, a schema, a reference implementation and shared test cases
 // (engineering/decisions/2026-10-08-spec-audit.md §2). Each spec/*.md says where its other three
@@ -16508,6 +16545,21 @@ function checkTextAdvancePin(errors, opts = {}) {
 // and, like those, a STALE row is an error too, so the ledger cannot rot.
 const SANCTIONED_DANGLING_TOKEN_READS = [
   {
+    token: '--lift',
+    why:
+      'Sonner\'s own per-toast property, declared by its injected stylesheet on every toast ' +
+      '(`[data-sonner-toast][data-y-position=bottom]{--lift:-1}`, top: 1) and so never in our CSS. ' +
+      'ui/sonner.tsx reads it to pin a toast\'s `--y` to its settled place, so it fades where it stands ' +
+      'instead of sliding across the New slide door (e2e/toast-clearance.spec.ts). Not a color; it always resolves.',
+  },
+  {
+    token: '--offset',
+    why:
+      'Sonner\'s own per-toast property, set inline on every toast by its Toaster (its place in the stack, ' +
+      'in px), never in our CSS. ui/sonner.tsx reads it with `--lift` for the settled `--y` above. Not a ' +
+      'color; it always resolves.',
+  },
+  {
     token: '--token',
     why:
       'not a CSS read at all — the literal string "var(--token)" as PROSE. It appears in landing copy ' +
@@ -16982,6 +17034,7 @@ function run() {
   checkLabelVoiceFont(errors);
   checkMarginDiscipline(errors);
   checkControlLayer(errors);
+  checkChromeMotion(errors);
   checkImportantBudget(errors);
   checkReadingRole(errors);
   checkHandRolledPills(errors);
@@ -17079,6 +17132,7 @@ function run() {
   checkChangesets(errors);
   checkFollowups(errors);
   checkHandoffs(errors);
+  checkRoleCards(errors);
   checkSpecParts(errors);
   checkVerbatimDistCopies(errors);
   checkLockfileOptionalPeers(errors);
@@ -17123,6 +17177,7 @@ function main(argv) {
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
+  checkChromeMotion,
   checkNoticeCopy,
   noticeCopyCensus,
   NOTICE_COPY_LIMIT,
@@ -17191,6 +17246,7 @@ module.exports = {
   collectZIndexDeclarations,
   checkCommittedPdfs,
   checkHandoffs,
+  checkRoleCards,
   checkNulBytes,
   findNulBytes,
   auditNulBytes,

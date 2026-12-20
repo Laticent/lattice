@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault self-test</title>
+<!-- The vault self-test (desktop/src-tauri/src/selftest.rs): CI loads this page in place of the Studio in a
+     `selftest` build and it drives the real vault commands through the webview's IPC. Never shipped. -->
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; margin: 32px; background: #fff; color: #111; }
+  h1 { font-size: 28px; }
+  li.pass::marker { content: "PASS  "; color: #176f2c; font-weight: 700; }
+  li.fail::marker { content: "FAIL  "; color: #b3261e; font-weight: 700; }
+  #verdict { font-size: 32px; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Lattice Studio Desktop: vault self-test</h1>
+<p id="where"></p>
+<ol id="steps"></ol>
+<p id="verdict">running…</p>
+<script>
+const invoke = (cmd, args, options) => window.__TAURI_INTERNALS__.invoke(cmd, args, options);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const log = [];
+let ok = true;
+const step = (name, pass, detail = '') => {
+  ok = ok && pass;
+  log.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`);
+  const li = document.createElement('li');
+  li.className = pass ? 'pass' : 'fail';
+  li.textContent = `${name}${detail ? ` (${detail})` : ''}`;
+  document.getElementById('steps').append(li);
+};
+const asText = (v) => dec.decode(v instanceof Uint8Array ? v : new Uint8Array(v));
+const withPath = (path) => ({ headers: { 'x-lattice-path': encodeURIComponent(path) } });
+const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what}: no answer in ${ms} ms`)), ms))]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function run() {
+  const { root } = await invoke('vault_open');
+  document.getElementById('where').textContent = root;
+  step('the folder opens', !!root, root);
+
+  // The app writes; the file is on disk with those bytes.
+  const P = 'Decks/ci-roundtrip.md';
+  await invoke('vault_write', enc.encode('# From the app\n'), withPath(P));
+  const onDisk = await invoke('selftest_outside_read', { path: P });
+  step('an edit in the app lands on disk', onDisk === '# From the app\n', JSON.stringify(onDisk));
+
+  // Another program edits the file; the watcher tells the page, and the page reads the new bytes. First take the events
+  // the app's own write raised, so the answer below can only come from the edit made on disk.
+  await sleep(1000);
+  await within(invoke('vault_watch_next'), 3000, 'drain').catch(() => {});
+  const heard = within(invoke('vault_watch_next'), 20000, 'watcher');
+  await sleep(500);
+  await invoke('selftest_outside_write', { path: P, text: '# Edited on disk\n' });
+  const paths = await heard;
+  step('an edit on disk reaches the app (watcher)', paths.includes(P) || paths.includes('*'), paths.join(', '));
+  const back = asText(await invoke('vault_read', { path: P }));
+  step('the app reads the edit made on disk', back === '# Edited on disk\n', JSON.stringify(back));
+
+  // A rename that only changes letter case (one file on macOS and Windows).
+  const Q = 'Decks/CI-Roundtrip.md';
+  await invoke('vault_move', { from: P, to: Q });
+  const names = (await invoke('vault_list', { dir: 'Decks' })).map((f) => f.path);
+  step('a case-only rename', names.includes(Q) && !names.includes(P), names.join(', '));
+
+  // A name with an accent: what the disk lists back (NFC or NFD).
+  const N = 'Decks/caf\u00e9.md';
+  await invoke('vault_write', enc.encode('accent'), withPath(N));
+  const listed = (await invoke('vault_list', { dir: 'Decks' })).map((f) => f.path).find((p) => p.normalize('NFC') === N);
+  step('an accented name reads back', !!listed && asText(await invoke('vault_read', { path: listed })) === 'accent', listed === N ? 'NFC' : 'NFD');
+
+  // The Trash: stash the file, then purge it to the OS trash (NSFileManager, the Recycle Bin).
+  const sha = hex(await crypto.subtle.digest('SHA-256', enc.encode('# Edited on disk\n')));
+  await invoke('vault_stash', { path: Q, sha });
+  const after = (await invoke('vault_list', { dir: 'Decks' })).map((f) => f.path);
+  step('a removed file leaves the folder for the stash', !after.includes(Q) && (await invoke('vault_stash_names')).includes(sha));
+  await invoke('vault_stash_drop', { sha, name: 'CI-Roundtrip.md' });
+  step('a purged file goes to the OS trash', !(await invoke('vault_stash_names')).includes(sha));
+
+  // Confinement holds in the real IPC too.
+  const refused = await invoke('vault_read', { path: '../outside.md' }).then(() => false, () => true);
+  step('a path outside the folder is refused', refused);
+}
+
+run()
+  .catch((err) => step('the run', false, String(err && err.message ? err.message : err)))
+  .finally(async () => {
+    document.getElementById('verdict').textContent = ok ? 'PASSED' : 'FAILED';
+    await sleep(1500); // painted before the screenshot
+    await invoke('selftest_done', { ok, log: log.join('\n') });
+  });
+</script>
+</body>
+</html>

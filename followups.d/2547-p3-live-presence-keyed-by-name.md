@@ -15,3 +15,6 @@ where     — docs/src/components/studio/live/live-controller.ts; Tavola would n
 done when — those three key on a stable per-member identity, not the name, and a test with two members of the same name passes.
 evidence  — a controller test with two "Sam"s across a blip and a reload.
 verify    — tier 1 checker.
+status    — narrowed 2026-12-18 (backlog pass 4): "mine" is keyed by sid (`live-controller.ts:2011`), and the repeat
+            drop by the sid's token owner. Left: the away grace still keys on name and color (`awayKey`,
+            `live-controller.ts:212`); move it to a stable identity and add the two-"Sam" test.

@@ -17,6 +17,9 @@
  *   latticePresentGeometry()           (the landscape probe) the viewport, the density, the slide host's width and the
  *                                      slide's own width on screen, and the width the slide is laid out at, once
  *                                      Present has settled on a canvas
+ *   latticeWorkerState(unregister,     (the landscape probe) the service worker's state; with `readCaches`, its cache
+ *     readCaches)                      counts and how long reading them waited; with `unregister`, the worker is
+ *                                      unregistered first (reported, never judged)
  *   latticePresentCaptions()           (the landscape probe, on a phone) press Play: the captions show over the slide,
  *                                      inside its frame, every line whole, the highlight walking; press Pause; the
  *                                      slide's size never changed
@@ -82,7 +85,12 @@ function latticePresentReceive(b64, i, n) {
 	const bin = atob(b64);
 	const part = new Uint8Array(bin.length);
 	for (let k = 0; k < bin.length; k++) part[k] = bin.charCodeAt(k);
-	if (i === 0) window.__latticePresentParts = [];
+	if (i === 0) {
+		window.__latticePresentParts = [];
+		// The page's resource-timing buffer holds 250 entries by default, and a Studio load fills it; a request finished after
+		// that gets no entry, so run.mjs's stall report would list it as pending. Room for the import and the reload's own.
+		performance.setResourceTimingBufferSize?.(5000);
+	}
 	window.__latticePresentParts[i] = part;
 	return { got: window.__latticePresentParts.filter(Boolean).length, of: n };
 }
@@ -101,10 +109,29 @@ async function latticePresentImport(title, slides) {
 	input.files = dt.files;
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 	const t0 = Date.now();
-	await h.until(() => h.heading(h.preview()) === `${title}.` || /Photo \d+\./.test(h.heading(h.preview())), 150000, `the preview to show "${title}"`);
+	try {
+		await h.until(() => h.heading(h.preview()) === `${title}.` || /Photo \d+\./.test(h.heading(h.preview())), 150000, `the preview to show "${title}"`);
+	} catch (e) {
+		// Say what the page shows instead (reported, never judged): the preview's heading and any notice the Studio raised.
+		// A toast is `[data-sonner-toast]`, not a role, so it is read by that mark too.
+		const notices = [...document.querySelectorAll('[role="alert"], [role="status"], [role="alertdialog"], [role="dialog"], [data-sonner-toast]')]
+			.map((n) => n.textContent.trim().replace(/\s+/g, ' '))
+			.filter(Boolean);
+		// Every input the probe's selector matches: the first is the one it fed, and a second one mounted earlier in the page
+		// would take the deck without opening it.
+		const inputs = [...document.querySelectorAll('input[type="file"][aria-hidden="true"][tabindex="-1"]')].map((el) => `${el === input ? '*' : ''}${el.accept || 'any'}@${el.closest('[data-slot],[aria-label],[id]')?.getAttribute('data-slot') || el.closest('[aria-label]')?.getAttribute('aria-label') || el.closest('[id]')?.id || '?'}`);
+		// The Web Locks held and waited on at the stall: a vault read that waits behind a lock nobody releases shows here.
+		const q = navigator.locks?.query ? await navigator.locks.query().catch(() => null) : null;
+		const lockList = (list) => (list || []).map((l) => `${l.name}/${l.mode}`).join(',') || 'none';
+		const locks = q ? `held ${lockList(q.held)}; waiting ${lockList(q.pending)}` : 'unreadable';
+		const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('vault:')).map((m) => `${m.name}@${Math.round(m.startTime)}`).join(' ') || 'none';
+		throw new Error(`${e.message}; previous page persisted: ${localStorage.getItem('lattice-probe-left-persisted') ?? 'unknown'}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
 	result.slides = slides;
+	// Whether the previous arm's page went into the back/forward cache when this arm left it (latticePresentAlive).
+	result.previousPersisted = localStorage.getItem('lattice-probe-left-persisted');
 	return result;
 }
 
@@ -162,6 +189,13 @@ async function latticePresentStep(k) {
 }
 
 function latticePresentAlive() {
+	// The arm ends here. When this page is left, record whether the browser kept it in its back/forward cache
+	// (`persisted`): the next arm's import reports it (#4314, which page held the vault index's transaction).
+	addEventListener('pagehide', (e) => {
+		try {
+			localStorage.setItem('lattice-probe-left-persisted', String(e.persisted));
+		} catch {}
+	});
 	return { mark: window.__latticePresentMark || null };
 }
 
@@ -282,6 +316,34 @@ async function latticePresentCaptions() {
 	return out;
 }
 
+/**
+ * The service worker's state before the reload (reported, never judged), and with `unregister` the worker is unregistered
+ * first, for the arm that reloads without it (run.mjs, PRESENT_RELOAD_WITHOUT_SW). The cache counts say how much the
+ * fresh profile's first visit has stored by the time the reload starts.
+ */
+async function latticeWorkerState(unregister, readCaches) {
+	const sw = navigator.serviceWorker;
+	if (!sw) return { supported: false };
+	const regs = await sw.getRegistrations();
+	const reg = regs[0];
+	// Reading Cache Storage waits behind every cache operation queued before it (WebKit runs them one after another),
+	// so it is read only where that wait cannot change what the probe tests: after the reload, never before it.
+	const caches_ = {};
+	const t0 = Date.now();
+	if (readCaches) for (const name of await caches.keys()) caches_[name] = (await (await caches.open(name)).keys()).length;
+	const out = {
+		controller: sw.controller ? sw.controller.state : null,
+		registrations: regs.length,
+		active: reg?.active?.state ?? null,
+		waiting: reg?.waiting?.state ?? null,
+		installing: reg?.installing?.state ?? null,
+		caches: caches_,
+		cacheReadMs: Date.now() - t0,
+	};
+	if (unregister) out.unregistered = (await Promise.all(regs.map((r) => r.unregister()))).every(Boolean);
+	return out;
+}
+
 // The steps are reached by name from source text (run.mjs's execute-script, probe.selftest.mjs's evaluate), never imported,
 // so they are put on the page's global object here rather than left as declarations that look unused.
-Object.assign(globalThis, { latticePresentReceive, latticePresentImport, latticePresentReady, latticePresentOpen, latticePresentStep, latticePresentAlive, latticePresentWatchTurn, latticePresentGeometry, latticePresentCaptions });
+Object.assign(globalThis, { latticePresentReceive, latticePresentImport, latticePresentReady, latticePresentOpen, latticePresentStep, latticePresentAlive, latticePresentWatchTurn, latticePresentGeometry, latticePresentCaptions, latticeWorkerState });

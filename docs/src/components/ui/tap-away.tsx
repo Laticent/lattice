@@ -39,7 +39,7 @@ function swallowNextClick() {
  * trigger opened a second list over the first. Measured in Playwright WebKit on the phone's
  * Settings sheet: zero pointer, touch or click events reached the document for that tap.
  *
- * This layer is the tap's target. It sits below the list (`z-[49]`; the list itself sits above the
+ * This layer is the tap's target. It sits below the list (`--z-tap-away`; the list itself sits above the
  * toaster, see ui/sonner.tsx LAYERING) with its own `pointer-events: auto`, and closes on `pointerdown`, the same moment a
  * mouse closes the list on desktop. A tap on another trigger, a tab or a button therefore only
  * closes the open list, which is how the desktop behaves too.
@@ -50,7 +50,7 @@ export function TapAway({ onTap }: { onTap: () => void }) {
     <div
       aria-hidden
       data-slot="tap-away"
-      className="pointer-events-auto fixed inset-0 z-[49]"
+      className="pointer-events-auto fixed inset-0 z-(--z-tap-away)"
       onPointerDown={(e) => {
         e.preventDefault()
         swallowNextClick()

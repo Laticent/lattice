@@ -28,6 +28,7 @@ import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelShee
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableSplitPanel } from '@/components/ui/resizable-split-panel';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
@@ -58,6 +59,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
+import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import { termEntries } from '@/lib/resolve-narration';
 import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
@@ -72,7 +74,7 @@ import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { isBlankDeck } from '../../lib/deck-empty';
-import { type PresentLens, presentationIndices, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
+import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
@@ -182,7 +184,8 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
-import { lensViewChunks, useLensEditorSample } from './use-lens-view';
+import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
+import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -201,7 +204,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -516,9 +519,9 @@ function hasRealKeyboard(): boolean {
 }
 
 /**
- * A Live session, joined or being joined (`#live=`): no editor takes the keyboard on its own then. Compose holds back
- * an outside change while it has focus, and its author's next keystroke supersedes it, so a Compose that took focus on
- * a mode switch, with no click, dropped a co-editor's edit (filo-live.spec.ts). In a session the author clicks in.
+ * A Live session, joined or being joined (`#live=`): no editor takes the keyboard on its own then. When Compose held
+ * back an outside change while it had focus, a Compose that took focus on a mode switch, with no click, dropped a
+ * co-editor's edit (filo-live.spec.ts). Compose now applies it at once (#4264); in a session the author still clicks in.
  */
 function inLiveSession(collab: boolean): boolean {
 	return collab || /[#&]live=/.test(window.location.hash);
@@ -2557,8 +2560,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const lintKnown = React.useMemo(() => (validation ? knownWithLocal : usedComponents(source)), [validation, source, knownWithLocal]);
 	// The unknown layout names, not just their count: "1 issue" tells an author nothing, and
 	// Compose shows no underline to look for. The chip and the Coach card both name them.
-	const unknownNames = React.useMemo(() => [...new Set(unknownComponents(source, lintKnown))], [source, lintKnown]);
-	const issues = React.useMemo(() => unknownComponents(source, lintKnown).length, [source, lintKnown]);
+	// Read once: the chip's count and its names are the same list.
+	const unknownAll = React.useMemo(() => unknownComponents(source, lintKnown), [source, lintKnown]);
+	const unknownNames = React.useMemo(() => [...new Set(unknownAll)], [unknownAll]);
+	const issues = unknownAll.length;
 	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Lattice knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
 	// WHAT "FIX ALL" CAN ACTUALLY FIX — reported by the editor's own lint pass, because the
 	// count above is not it. `issues` counts UNKNOWN COMPONENTS; the button runs lint-core's
@@ -2625,7 +2630,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
 	React.useEffect(() => {
 		const onList = (e: Event) => {
-			const removed = (e as CustomEvent<{ removed?: string }>).detail?.removed;
+			const { removed, away } = (e as CustomEvent<{ removed?: string; away?: boolean }>).detail ?? {};
 			if (!removed) return setDecks(loadDeckList());
 			e.preventDefault(); // this Studio takes the removal on itself
 			const open = removed === deckIdRef.current && sourceOwnerRef.current === removed;
@@ -2635,7 +2640,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
 			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
-				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Lattice folder.' });
+				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				return;
+			}
+			// Its file left the desktop Lattice folder: off the list, but its checkpoints, chat and comments stay for a week,
+			// and come back with the file (studio-store `awayDeck`).
+			if (away) {
+				awayDeckStore(removed);
+				afterDeckGoneRef.current(removed);
+				if (open) notify('This deck\'s file left your Lattice folder.', { description: 'Put it back within 7 days to keep its history.' });
 				return;
 			}
 			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
@@ -2861,7 +2875,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (sourceOwnerRef.current !== deck.id) return;
 		// The caret's line, as it is now: a reload puts the caret back on it (the slide effect saves only on a slide change).
 		{
-			const active = loadActiveDeck();
+			const active = loadTabDeck();
 			const line = hub.get().line;
 			if (active && active.deckId === deck.id && line) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
 		}
@@ -3977,11 +3991,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			else {
 				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
 				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-				// A save of it meanwhile is refused by the shelf's guard. By then the switch has committed: the check holds.
+				// A save of it meanwhile is refused by the shelf's guard. Shown only if the editor still belongs to `next`:
+				// `sourceOwnerRef` moves the moment another deck opens (an Undo of this delete, a pick), while `deckIdRef`
+				// moves only when that switch renders. A wait that settled in between put this deck's text under the deck
+				// the Undo brought back, and the next keystroke saved it over that deck (#4318).
 				setSource('', LOAD);
 				void decksReady()
 					.then(() => {
-						if (deckIdRef.current === next.id) show();
+						if (sourceOwnerRef.current === next.id && deckIdRef.current === next.id) show();
 					})
 					.catch(() => {});
 			}
@@ -4138,10 +4155,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (f.unitIndex >= 0) composeChunkRef.current = f.unitIndex;
 		return f.unitIndex >= 0 ? { slide: f.unitIndex, line: f.line, col: peek ? carriedColRef.current : carriedColumn(), focus } : null;
 	}, [hub, takeArriveFocus, carriedColumn]);
+	// The slide Compose holds in place through a width change (ComposeView `focusSlide`): the hub's, read with no side effect.
+	const composeFocusSlide = React.useCallback(() => hub.get().unitIndex, [hub]);
+	// A reader's scroll of Compose moves the focus (lib/reading-follow.ts). The caret's chunk stays where it is, so the
+	// author's next caret report names that chunk and the focus follows it back.
+	const followComposeReading = React.useCallback((scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => followReader(scroller, () => hub, 'compose', (ol) => measure(ol.units.length)), [hub]);
 	const onComposeCursorText = React.useCallback(
-		(text: string) => {
+		(text: string, quiet?: boolean) => {
 			composeLineRef.current = text;
-			hub.reportUnit('compose', { unitIndex: composeChunkRef.current, line: text });
+			hub.reportUnit('compose', { unitIndex: composeChunkRef.current, line: text, quiet });
 		},
 		[hub],
 	);
@@ -4172,7 +4194,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Switch the reader lens for the preview; restart at the top of the reshaped set.
 	function setLens(next: PresentLens) {
 		setComposeLens(next);
-		const first = next === 'full' ? 0 : presentationIndices(slides, next, lensReg)[0];
+		// The lens's first member as the Compose view reads it, so a lens that selects whole sections starts on its own
+		// first slide (use-lens-view.ts `lensStart`).
+		const first = lensStart(slides, next, lensReg, deckIndex.doc);
 		if (first !== undefined) goToChunk(first);
 	}
 	// The Compose divider's ⚙ opens slide settings for the caret's slide (its FULL-deck index).
@@ -5584,6 +5608,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			void decksReady()
 				.then(() => {
 					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+					// Decks whose file left the desktop folder a week ago and never came back: their history ends now.
+					purgeAwayDecks();
 				})
 				.catch(() => {});
 			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
@@ -5615,8 +5641,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				const c = liveCollabRef.current;
 				const moved = c ? (verb === 'undo' ? c.undo() : c.redo()) : false;
 				if (!moved) say(verb === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
-				// The session mirrors the undone text into the source synchronously; Compose shows it at once,
-				// or a focused Compose would park it and the next keystroke would push the undone text back.
+				// The session mirrors the undone text into the source synchronously; Compose shows it at once, with
+				// the caret where the change was (an outside change keeps the caret where it was instead).
 				else if (c) composeRef.current?.applyHistory(c.seed());
 				return;
 			}
@@ -6387,7 +6413,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (source !== structuralRef.current) structuralRef.current = null;
 	}, [source]);
 	/** The Library rewrote the open deck's text (a photo's decks moved to its new name): same path as any slide edit. */
-	const replaceDeckSource = (next: string) => applyDeckOp({ source: next, active: activeFullIndex }, { label: 'Photo renamed' });
+	const replaceDeckSource = (edit: (latest: string) => string) => applyDeckOp({ source: edit(sourceRef.current), active: activeFullIndex }, { label: 'Photo renamed' });
 	// "New slide" opens the unified add-slide gallery (its Blank tile keeps a quick blank
 	// insert one tap away) — the #1058 "one insert door" — inserting after the current
 	// slide, rather than dropping a bare blank with no component choice.
@@ -8506,7 +8532,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{splitUsable && (
-					<Tip label="Collapse editor — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse editor"><Button variant="ghost" size="icon-sm" aria-label="Collapse editor" onClick={() => collapseFromHeader('a')}><PanelLeftClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8529,7 +8555,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} live={liveShared} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
@@ -8673,7 +8699,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    the Read stop hides this bar, so there the strip keeps the toggle (below). */}
 				<SlideNavigator counter={<SlideCount n={viewFlat + 1} total={viewFlatTotal} />} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
 				{splitUsable && (
-					<Tip label="Collapse preview — or drag the divider past its minimum"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
+					<Tip label="Collapse preview"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
 				)}
 			</div>
 			)}
@@ -8917,7 +8943,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			)}
 		</button>
 	);
-	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" className="group-data-[studio-stop=read]/split:hidden" />;
+	const splitHandle = <ResizableHandle aria-label="Resize editor and preview" elementRef={split.handleRef} className="group-data-[studio-stop=read]/split:hidden" />;
 	const splitRailB = (
 		<button
 			type="button"
@@ -9943,18 +9969,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* Editor pane — collapsible to its rail (46px). Hidden at the Read stop so
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.editorRef} onResize={split.onEditorResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{editorPane}
 							{splitRailA}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 						{splitHandle}
 						{/* Preview pane — collapsible to its rail (46px); fills the surface at Read
 						    (the editor Panel's OUTER div is hidden by id in studio.astro's is:global
 						    block; a Tailwind class lands on the inner div and can't shrink the outer). */}
-						<ResizablePanel id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsible={split.ready} collapsedSize={PREVIEW_CHROME.splitRailW} panelRef={split.previewRef} onResize={split.onPreviewResize} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{previewPane}
 							{splitRailB}
-						</ResizablePanel>
+						</ResizableSplitPanel>
 
 						{/* Tablet-Craft: the Inspector docks on the RIGHT as a resizable Panel (no
 						    activity bar below desktop; the in-panel Slide/Deck segment is its scope). */}
@@ -10241,15 +10267,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</React.Suspense>
 			)}
 			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
-			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
-			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
-			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{/* Bottom-right (bottom-center on a phone), like every toaster (ui/sonner.tsx (5)), but lifted over what sits at
+			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, and a floating door
+			    with no strip under it; on a phone, also the keyboard (--kb, ui/sonner.tsx). A phone's offset clears the home indicator when nothing
+			    lifts it; a lift already does. */}
 			{driveOn && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>
 			)}
-			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
+			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
 		</div>
 		</PanelNav>
 	);

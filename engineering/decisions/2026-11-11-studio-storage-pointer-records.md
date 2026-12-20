@@ -198,7 +198,8 @@ sweep. The Tauri app addresses files by path, which fits this and not a hash. Th
 - **"Unedited" must stay representable.** A missing source row drives built-in updates, the backup nudge, restore in
   place and the pre-paint caption (`StudioShell.tsx:2316-2321`, `studio-store.ts:1301-1310`, `studio.astro:586`);
   `body: null` for an unedited deck, and migrate only rows that exist (red team #4).
-- **The pre-paint shell keeps its localStorage inputs:** `lattice-studio-active`, a deck-list mirror with `derived`
+- **The pre-paint shell keeps its localStorage inputs:** `lattice-studio-active` (since 2026-12-18 read after this tab's
+  own `lattice-studio-tab-deck` in sessionStorage: `2026-11-28-vault-slice-3-as-built.md` §Which deck a tab has open), a deck-list mirror with `derived`
   and an edited flag, and the open deck's text for `size:` (`studio.astro:579-645`) (red team #5).
 - **Async reads need request tokens and an awaited restore.** A slow read for deck B must not land in deck C after a
   second switch; `Library.tsx:709-712` reads a save back immediately; `importStudioState`, `exportStudioState`,

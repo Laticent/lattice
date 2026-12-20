@@ -1,0 +1,44 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "keyboard-inset",
+  "kind": "helper",
+  "purpose": "useKeyboardInset(active) publishes the software keyboard's inset (--kb), the visible height (--vvh) and the visible top (--vv-top) on <html> from visualViewport, behind one shared listener, while active is true.",
+  "whenToUse": [
+    {
+      "title": "Something fixed to the bottom on a phone",
+      "body": "A sheet or toaster that must stay above the software keyboard and inside the visible area."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Sizing from dvh",
+      "body": "With the keyboard up, iOS still reports a dvh that runs behind the URL bar. Read --vvh instead."
+    }
+  ],
+  "related": [
+    {
+      "name": "sonner",
+      "when": "keeps a phone's top-center toast in the visible area with it"
+    }
+  ],
+  "exports": [
+    "useKeyboardInset"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--kb",
+    "--vv-top",
+    "--vvh"
+  ],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: a hook",
+    "keyboard": []
+  },
+  "states": []
+}

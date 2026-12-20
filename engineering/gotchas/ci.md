@@ -670,7 +670,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** `studio-smoke` is advisory by design. The `ci` job's `needs` are `changes`, `lint`,
   `unit`, `unit-node24`, `integration`, `integration-venue`, `docs-build`, `docs-test`, `player-webkit` and
   `studio-journeys` (merge queue only), and `.github/workflows/ci.yml`
-  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke` and `studio-smoke-phone` are "intentionally ABSENT" from
+  (the NOTE above the `ci` job) says `golden-diff`, `studio-smoke`, `studio-smoke-phone`, `desktop-build` and `desktop-build-native` are "intentionally ABSENT" from
   them: they run and report, and they do not gate. It promotes into `needs` only after a nightly
   green streak (#800).
 - **How to tell:** open the job and read the failing test. On #2749 `studio-smoke` failed on
@@ -826,6 +826,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   give each action's timing and every `page.evaluate` result.
 
 ## A macOS platform-suite check is red on a dispatch (or, before 2026-11-27, a pull request), and the job has no steps
+
+*The same holds for `desktop build (macOS)` (`desktop-build-native` in `ci.yml`, since 2026-12-18), which runs on pull
+requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, but the run shows a red X.*
 
 - **Symptom:** a `Platform suites (macOS / Windows)` run on a dispatch (or, before 2026-11-27, a pull request) is red. The macOS job in it
   (`export-confine`, `os-sandbox-measure`, `wait-for-macos`) reads `cancelled` after 15–21 minutes, with 0 steps and no
@@ -1259,3 +1262,59 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** the Studio e2e suite runs on every PR again, or fast enough to run whole in
   the raise loop.
 - **Commits:** #4140 (shipped the regression), #4196 (ee02562, fixed it with prosemirror-view 1.44.3).
+
+## An iPhone Simulator probe fails at about six minutes with a WebDriver timeout
+
+- **Symptom:** a platform-suite probe under `docs/scripts/ios-safari/` that does many steps in one
+  page (decks, imports, a PDF) stops with a script timeout from WebDriver, not a step failure.
+- **Cause:** `run.mjs` sets the session's `script` timeout to 360 s, and every `execute/async` call
+  must finish inside it. A simulator is far slower than Linux WebKit: one PDF build took 26 s there
+  against 6 s locally, and a slow capture can take minutes.
+- **Mitigation:** give each slow stage its own WebDriver call, as `runJourneysProbe` does (decks and
+  imports, PDF, two tabs, full storage, reload). End a wait on the Studio's own failure notice rather
+  than a long timer, so a red stage costs seconds, not the job's 30-minute limit
+  (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
+
+## A Studio e2e flake fails on CI's runners and never in the sandbox, even with the CPU throttled
+
+- **Symptom:** a load-only e2e red fails in the nightly or on another session's runs, but passes every local run,
+  alone and at `--workers=4`. Chromium's CPU throttle (`Emulation.setCPUThrottlingRate`) does not help: at 2× the
+  test still passes, and at 3× and above the setup times out before the test reaches its point. Seen on
+  `quick-scroll.spec.ts:351`: main passed 20/20 and 40/40 in a 4-core sandbox, and failed 5 to 9 in 20 per project
+  on CI's runners (Studio e2e nightly dispatch 50437627427, #4367).
+- **What it is:** CI's runners are slower, and slower in a different way, than a throttled sandbox. A test that
+  races a product timer, such as QuickScroll's 1.5 s `IDLE_MS`, only loses the race there.
+- **Mitigation:** reproduce on CI's runners with the Studio e2e nightly's filtered dispatch, once on main as the
+  failing arm and once on the branch: `gh api -X POST repos/Laticent/lattice/actions/workflows/studio-e2e-nightly.yml/dispatches
+  -f ref=<branch> -f 'inputs[spec]=e2e/<file>.spec.ts:<line>' -f 'inputs[repeat]=20' -f 'inputs[workers]=4'`. One
+  dispatch costs about 100 runner-minutes and takes about 15 minutes, and a filtered run files nothing on the
+  nightly's issue. Read each leg's `N failed` line, not the `Received:` lines: the log prints every failure twice.
+  For a control that hides itself on a timer, assert what the product guarantees (still mounted) rather than its
+  state at an arbitrary moment (still shown).
+- **Removable when:** the sandbox's runs reproduce what CI's runners do, or the nightly reports per-test failure
+  bodies a session can read without dispatching.
+
+## A pushed head's `ci` fails at once: "head not built: a push does not run CI (#3656)"
+
+- **Symptom:** you edit the PR body (or the title) after a push and before `ci:run`. A `CI` run starts, every job
+  skips, and the `ci` gate fails with `head not built: a push does not run CI (#3656). Add the ci:run label`.
+  Seen on #4378 (2026-12-20) at 528dc0d.
+- **Cause:** an `edited` event starts the `pull_request` workflow. With no `ci:run` for this head the jobs skip,
+  and the gate reports the head as unbuilt.
+- **How to tell:** the failed run's jobs all read `skipped`, and the gate's last lines name #3656.
+- **Fix:** add `ci:run`; that run is the head's verdict. To avoid it, edit the body before the push, or after
+  adding `ci:run` once that run has finished.
+- **Removable when:** the gate ignores `edited` events, or a push runs CI.
+
+## After a merge of `main`, pre-commit fails "dist/marp-kit/<theme>.css is stale"
+
+- **Symptom:** the first commit after merging `main` fails `test/unit/tools/marp-kit.test.js` with
+  `dist/marp-kit/cuoio.css is stale`, though `git status` shows no change under `dist/`. The test passes when run
+  again later in the same tree. Seen on #4378 (2026-12-20), after `main` brought a cuoio color change (#4345).
+- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built theme CSS under `dist/` that git ignores
+  (`dist/themes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
+  and the committed copy disagree. It is not a flaky test.
+- **How to tell:** `git check-ignore -v dist/themes/cuoio.css` names `.gitignore`, and `npm run build` changes no
+  tracked file.
+- **Fix:** run `npm run build` after any merge of `main`, then commit.
+- **Removable when:** the kit builder builds the theme CSS it reads, or the test does.

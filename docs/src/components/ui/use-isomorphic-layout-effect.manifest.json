@@ -1,0 +1,40 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "use-isomorphic-layout-effect",
+  "kind": "helper",
+  "purpose": "useLayoutEffect in the browser and useEffect on the server, so a component that measures can render on a server without a warning.",
+  "whenToUse": [
+    {
+      "title": "Measuring before paint",
+      "body": "Reading a size or position that must apply before the browser paints."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Ordinary effects",
+      "body": "Use useEffect."
+    }
+  ],
+  "related": [
+    {
+      "name": "pill-tabs",
+      "when": "uses it to measure the row"
+    }
+  ],
+  "exports": [
+    "useIsomorphicLayoutEffect"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: a hook",
+    "keyboard": []
+  },
+  "states": []
+}

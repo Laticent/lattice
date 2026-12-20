@@ -137,6 +137,53 @@ const SLUG = '[a-z0-9][a-z0-9-]*';
 const ITEM_ID = '[A-Za-z0-9][A-Za-z0-9._-]{0,11}';
 const ITEM_TAG = new RegExp(`^item:(${ITEM_ID}):(pr-([1-9]\\d*)|not-started|working)((?::(?:blocking|dropped))*)$`);
 const PLAN_TAG = /^plan:(pr|issue)-([1-9]\d*)$/;
+// A session's own task meter (owner, 2026-12-19): `task:<done>/<total>`, updated after each task, and
+// optionally `task-next:<short>`, the next task in a few words. /progress reads both.
+const TASK_TAG = /^task:(\d{1,3})\/([1-9]\d{0,2})$/;
+const TASK_NEXT_MAX = 60;
+// A session with no tags (another tool, an agent) carries the same meter as a title postfix: `<title> · 3/5`.
+const TITLE_TASK = /\s·\s(\d{1,3})\/([1-9]\d{0,2})$/;
+
+/** One `task:` or `task-next:` tag into `acc`; any other tag is left alone. */
+function readTaskTag(tag, acc) {
+  if (tag.startsWith('task-next:')) {
+    const v = tag.slice('task-next:'.length).trim();
+    if (!v || v.length > TASK_NEXT_MAX) acc.errors.push(`"${tag}" is not task-next:<up to ${TASK_NEXT_MAX} characters>`);
+    else if (acc.next) acc.errors.push('two task-next tags');
+    else acc.next = v;
+    return;
+  }
+  if (!tag.startsWith('task:')) return;
+  const m = tag.match(TASK_TAG);
+  const ok = m && Number(m[1]) <= Number(m[2]);
+  // Only a bad or second task: tag marks the meter as conflicting, never another malformed tag.
+  if (!ok || acc.task) acc.bad = true;
+  if (!ok) acc.errors.push(`"${tag}" is not task:<done>/<total> with done ≤ total`);
+  else if (acc.task) acc.errors.push(`two task tags: task:${acc.task.done}/${acc.task.total} and ${tag}`);
+  else acc.task = { done: Number(m[1]), total: Number(m[2]) };
+}
+
+/** The `task:` and `task-next:` tags of one session (owner, 2026-12-19). */
+function parseTaskTags(tags = []) {
+  const acc = { task: null, next: null, bad: false, errors: [] };
+  for (const tag of tags) readTaskTag(tag, acc);
+  return acc;
+}
+
+/**
+ * A session's task meter, from ONE list_sessions row: the `task:` tag first, then a ` · <done>/<total>`
+ * title postfix (owner, 2026-12-19). `title` is the title without the postfix, for display.
+ */
+function taskMeter(session = {}) {
+  const t = parseTaskTags(Array.isArray(session.tags) ? session.tags : []);
+  const raw = typeof session.title === 'string' ? session.title : '';
+  const m = raw.match(TITLE_TASK);
+  const fromTitle = m && Number(m[1]) <= Number(m[2]) ? { done: Number(m[1]), total: Number(m[2]) } : null;
+  const title = fromTitle ? raw.slice(0, m.index) : raw;
+  // Two task: tags (the old one not removed) or a malformed one: say so, never guess which is current.
+  const bad = t.bad;
+  return { task: bad ? null : t.task || fromTitle, bad, next: t.next, title };
+}
 const PR_TAG = /^pr:([1-9]\d*)$/;
 const DESK_TAG = new RegExp(`^desk:(${SLUG})$`);
 const LINE_TAG = new RegExp(`^line:(${SLUG})$`);
@@ -208,6 +255,9 @@ function parseTags(tags = []) {
   }
   if (desks.length > 1) out.errors.push(`two desk tags: ${desks.map((d) => `desk:${d}`).join(', ')}`);
   if (lines.length > 1) out.errors.push(`two line tags: ${lines.map((l) => `line:${l}`).join(', ')}`);
+  const task = parseTaskTags(tags);
+  Object.assign(out, { task: task.task, taskBad: task.bad, next: task.next });
+  out.errors.push(...task.errors);
   out.desk = desks[0] ?? null;
   out.line = lines[0] ?? null;
   out.deskWorker = Boolean(out.desk && tags.includes(`origin:desk-${out.desk}`));
@@ -269,7 +319,8 @@ function titleProblems(title, tags, desks = loadDesks()) {
   const t = parseTags(tags);
   const problems = [];
   if (typeof title !== 'string' || !title.trim()) return ['has no title'];
-  if (columns(title) > TITLE_MAX) problems.push(`title is ${columns(title)} columns; keep it to ${TITLE_MAX}`);
+  const bare = taskMeter({ title }).title; // a ` · 3/5` task postfix does not count against the limit
+  if (columns(bare) > TITLE_MAX) problems.push(`title is ${columns(bare)} columns; keep it to ${TITLE_MAX}`);
   if (/#\d+/.test(title)) problems.push('title carries a PR number; that is the pr:<N> tag');
   const d = t.desk && desks.find((k) => k.lane === t.desk);
   if (t.commandCenter) {
@@ -384,12 +435,14 @@ function sessionRows(text) {
   if (from === -1 || end < from) throw new Error('no JSON found');
   const json = JSON.parse(text.slice(from, end + 1));
   // A single get_session record is one row.
-  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions ?? (typeof json.id === 'string' ? [json] : undefined));
+  // get_session's own output wraps its one record as { ccr: { id, … }, lineage }.
+  const one = typeof json.id === 'string' ? json : typeof json.ccr?.id === 'string' ? json.ccr : null;
+  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions ?? (one ? [one] : undefined));
   if (!Array.isArray(rows)) throw new Error('no session rows found (expected data: [...])');
   return rows;
 }
 
-module.exports = { archived, archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archived, archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, taskMeter, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

@@ -179,10 +179,6 @@ export function PluginKindPanel({ fields, src, kernels, onEdit, onEditAsText, on
 		<div className="flex min-h-0 flex-1 flex-col gap-3 text-[13px]">
 			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
 				<Preview src={src} kernels={kernels} />
-				<p className="text-[12px] text-muted-foreground">
-					<span className="font-mono">@{entry.name}</span> comes from the {entry.plugin} plugin.
-					{kindOf(src, kernels)?.kind.id === 'plugin' ? ' The preview shows it as written; the slide draws it.' : null}
-				</p>
 				{fields.problem ? (
 					<p role="status" className="text-[12px] text-[var(--warn)]">
 						The slide does not draw this yet: {fields.problem}.
@@ -195,6 +191,13 @@ export function PluginKindPanel({ fields, src, kernels, onEdit, onEditAsText, on
 					</Field>
 				)}
 				{rows}
+				{/* Where the record comes from sits AFTER the fields: the first field is what the panel opened for, so it is the
+				    first thing under the pinned preview. Above them, a popover short of room (an iPad, a slot low in Compose) hid
+				    the Address field below its fold (compose-video-panel.spec.ts:17, red since #4150 moved the slide body down). */}
+				<p className="text-[12px] text-muted-foreground">
+					<span className="font-mono">@{entry.name}</span> comes from the {entry.plugin} plugin.
+					{kindOf(src, kernels)?.kind.id === 'plugin' ? ' The preview shows it as written; the slide draws it.' : null}
+				</p>
 				{left.length ? <p className="text-[11px] text-muted-foreground">Not editable here: {left.map(labelOf).join(', ')}. Use Edit as text.</p> : null}
 				{refused ? (
 					<p role="alert" className="text-[12px] text-[var(--warn)]">

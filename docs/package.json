@@ -3,7 +3,8 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "test:live": "playwright test -c playwright.live.config.ts",
+    "test:live": "playwright test -c playwright.live.config.ts --project=live-desktop",
+    "test:live:edge": "playwright test -c playwright.live.config.ts --project=live-edge",
     "postinstall": "patch-package --error-on-fail",
     "sync:portal": "node scripts/sync-portal.mjs",
     "sync:playground": "node scripts/sync-playground-assets.mjs",
@@ -85,7 +86,7 @@
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.2",
+    "@codemirror/view": "^6.44.3",
     "@floating-ui/dom": "^1.7.6",
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",

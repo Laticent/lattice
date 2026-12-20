@@ -28,6 +28,7 @@ import ViewportDebugOverlay from '../components/studio/ViewportDebugOverlay.astr
 import PreviewFidelityOverlay from '../components/studio/PreviewFidelityOverlay.astro';
 import SkipLink from '../components/SkipLink.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
@@ -566,7 +567,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<CrashSentinel />
 		{/* The preview runtime is prefetched by studio-boot.ts once the island's code has landed, not
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
-		<PageMeta title="Lattice Studio — one workspace" description="Write a deck like a memo, in your browser. Lattice designs each slide; present it, or export PowerPoint and PDF. No account, nothing to install." />
+		<PageMeta title="Lattice Studio — one workspace" description="Write a deck like a memo, in your browser. Lattice designs each slide; present it, or export PowerPoint and PDF. No Lattice account, nothing to install." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -637,7 +638,8 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// retired. A query or hash (a lesson, a shared deck) is handled by the script after the
 					// footer skeleton, which runs even when storage is blocked and this never does.
 					try {
-						var cAct = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+						// This tab's own deck first (a reload stays on it), else the deck last used in any tab: as loadBootDeck does.
+						var cAct = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
 						var cDid = cAct && typeof cAct.deckId === 'string' ? cAct.deckId : '';
 						var cIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
 						var cIds = [];
@@ -665,7 +667,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// falling back to the engine's own 16:9 only when a deck names no size).
 					var bootBlank = false, bootPane = '';
 					try {
-						var act = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+						var act = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
 						var did = act && act.deckId;
 						// `?new=1` (the home page's "Start a deck", the app icon's "New deck"): the app boots on a new, empty deck it
 						// makes before its first render (studio-store newDeckFromQuery), so the shell draws that deck, not the last one.
@@ -696,7 +698,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						}
 						if (did) {
 							var edited = localStorage.getItem('lattice-studio-src-' + did);
-							// A deck in the storage vault (vault slice 3): its text is in the boot cache, studio-store BOOT_SRC_LS.
+							// A deck in the storage vault (vault slice 3): its text is in the boot cache (studio-store BOOT_SRC_LS) when it is the deck last used.
 							if (!edited) { try { var bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
@@ -889,18 +891,13 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 							if (collapsed === 'a') paneW = avail - C.splitRailW;
 							else if (collapsed === 'b') paneW = C.splitRailW;
 							else {
-								// Restoring a saved share on a narrower viewport does NOT simply clamp to
-								// the px minimum: both panes are `collapsible`, and the library snaps a
-								// pane to `collapsedSize` once the requested size falls below the MIDPOINT
-								// of collapsedSize and minSize (react-resizable-panels' `A(o,l) < 0` pick).
-								// Clamping to the minimum instead painted a 300px preview where the app
-								// handed off to a 46px rail — 254px of pane and the whole slide gone at
-								// hand-off. Mirror the library's branch on both sides.
+								// Restoring a saved share on a narrower viewport CLAMPS to each pane's px minimum. Until
+								// 2026-12-18 both panes were always `collapsible`, and the library snapped a pane to its
+								// 46px rail under the MIDPOINT of collapsedSize and minSize, which this mirrored. Now a pane
+								// collapses only when asked (ui/use-resizable-split.ts, owner: "A: never collapse"), so the
+								// library clamps, and so does this.
 								var want = avail * frac;
-								var otherWant = avail - want;
-								if (want < (C.splitRailW + C.splitPreviewMin) / 2) paneW = C.splitRailW;
-								else if (otherWant < (C.splitRailW + C.splitEditorMin) / 2) paneW = avail - C.splitRailW;
-								else paneW = Math.max(C.splitPreviewMin, Math.min(want, avail - C.splitEditorMin));
+								paneW = Math.max(C.splitPreviewMin, Math.min(want, avail - C.splitEditorMin));
 								paneW = Math.min(Math.max(paneW, 0), avail); // a viewport too narrow for BOTH minimums
 							}
 							paneX = vw2 - paneW;
@@ -1166,5 +1163,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    with first paint/hydration. StudioShell loads the engine on mount, so
 		    warming only needs to fire on pointer/focus intent — off the paint path. */}
 		<EngineWarm />
+		<SiteOverlays />
 	</body>
 </html>

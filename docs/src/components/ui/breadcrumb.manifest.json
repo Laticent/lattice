@@ -1,0 +1,72 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "breadcrumb",
+  "kind": "component",
+  "purpose": "The trail of places above the current page, each a link back up, ending in the page itself.",
+  "whenToUse": [
+    {
+      "title": "A nested location",
+      "body": "When a page sits two or more levels deep and the reader may want to step back up one level."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A breadcrumb as navigation tabs",
+      "body": "It shows where you are, not where you can go next. Use PillTabs or Tabs for sibling views."
+    }
+  ],
+  "related": [
+    {
+      "name": "pill-tabs",
+      "when": "to switch between sibling views"
+    }
+  ],
+  "exports": [
+    "Breadcrumb",
+    "BreadcrumbEllipsis",
+    "BreadcrumbItem",
+    "BreadcrumbLink",
+    "BreadcrumbList",
+    "BreadcrumbPage",
+    "BreadcrumbSeparator"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "foreground",
+    "muted-foreground"
+  ],
+  "props": [
+    {
+      "name": "asChild (BreadcrumbLink)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Render a router link with the breadcrumb link look."
+    }
+  ],
+  "a11y": {
+    "role": "navigation (aria-label \"breadcrumb\") with an ordered list",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "moves between the links"
+      }
+    ],
+    "notes": [
+      "BreadcrumbPage carries aria-current=\"page\" and is not a link.",
+      "Separators and the ellipsis are hidden from screen readers."
+    ]
+  },
+  "states": [
+    "default",
+    "hover",
+    "current page"
+  ]
+}

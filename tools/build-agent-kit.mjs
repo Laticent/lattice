@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * build-agent-kit — assemble dist/agent-kit/, the kit an LLM or coding agent
- * uses to author Lattice artifacts, published to the `dist-kits` branch.
+ * uses to author Lattice artifacts, published to Laticent/kits as `ai/`.
  *
  * ORGANIZED BY TASK, not by file type. The first cut was a flat pile of ten
  * entries and the owner's verdict was that everything had been "shoved in there
@@ -2127,7 +2127,7 @@ function exportToMarpDoc() {
     ...fenced(
       [
         `curl -fsSL ${KIT_TARBALL} \\`,
-        '  | tar -xz --strip-components=1 lattice-dist-kits/marp',
+        '  | tar -xz --strip-components=1 kits-main/marp',
       ].join('\n'),
       'sh',
     ),
@@ -2168,9 +2168,9 @@ function exportToMarpDoc() {
     ...fenced(RUNTIME_SCRIPT_NAMES.map((f) => `<script src="${cdn}/${f}"></script>`).join('\n'), 'html'),
     '',
     'Two costs to know before you take that trade. The render now needs network access, so',
-    'it fails where the kit route would not; and **`@dist-kits` is a moving branch**, which',
+    'it fails where the kit route would not; and **`@main` is a moving branch**, which',
     'is what you want for fixes and not what you want for a deck that must render the same',
-    'way next year. Pin a tag instead of the branch when that matters.',
+    'way next year. Pin a commit instead of the branch when that matters.',
     '',
     'There is a second URL for these files, and it is **not** interchangeable. To grab one',
     'file on its own — a different palette, say — fetch it from the repository directly:',
@@ -2299,14 +2299,14 @@ function numberWord(n) {
   return ['zero', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n);
 }
 
-const KIT_RAW_BASE = 'https://raw.githubusercontent.com/Laticent/lattice/dist-kits';
+const KIT_RAW_BASE = 'https://raw.githubusercontent.com/Laticent/kits/main';
 /**
  * The whole published kit as one tarball. The only practical way to get `fonts/`:
  * it holds dozens of files, so a per-file `curl` loop cannot name them, and
  * without them the deck renders in a system serif with nothing said.
  */
-const KIT_TARBALL = 'https://github.com/Laticent/lattice/archive/refs/heads/dist-kits.tar.gz';
-const KIT_CDN_BASE = 'https://cdn.jsdelivr.net/gh/Laticent/lattice@dist-kits';
+const KIT_TARBALL = 'https://github.com/Laticent/kits/archive/refs/heads/main.tar.gz';
+const KIT_CDN_BASE = 'https://cdn.jsdelivr.net/gh/Laticent/kits@main';
 
 /**
  * examples/lattice-example-starter.md — the one deck to copy.
@@ -2830,7 +2830,7 @@ function repoFiles(paste, layoutCount) {
     '',
     `The full catalog — ${layoutCount} layouts, one file each, with slots, capacity and`,
     'anti-patterns — is published at',
-    '<https://github.com/Laticent/lattice/tree/dist-kits/agent>.',
+    '<https://github.com/Laticent/kits/tree/main/ai>.',
     'Read `upload/lattice-2-pick-a-layout.md` to choose, then that layout\'s own file.',
     'The same folder carries `review/check.mjs`, a runnable deck checker.',
     '',
@@ -3537,8 +3537,8 @@ function startDoc(cat) {
  * The pack's gates (2026-11-17-agent-pack.md §4.4), run on the finished file map.
  *
  * 1. LINKS STAY IN THE PACK. Every relative Markdown link in every kit `.md` names a file
- *    the kit carries. The kit is served verbatim at lattice.style/agents/ and mirrored to
- *    dist-kits, so a link that resolves here resolves in both places. Code is skipped
+ *    the kit carries. The kit is served verbatim at lattice.style/agents/ and published to
+ *    Laticent/kits, so a link that resolves here resolves in both places. Code is skipped
  *    (a `![name](photo.jpg)` inside a skeleton is an example, not a link), and so are
  *    images, anchors and absolute URLs.
  * 2. MARP IS ONE PAGE. Wording that teaches Lattice as Marp appears only in the export

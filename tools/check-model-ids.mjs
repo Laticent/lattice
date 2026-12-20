@@ -24,11 +24,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { configuredIds, validateModelsConfig } = await import(path.join(ROOT, 'docs/src/lib/models-config.js'));
-const { classifyProviderError } = await import(path.join(ROOT, 'docs/src/lib/provider-errors.js'));
+const { configuredIds, validateModelsConfig } = await import(pathToFileURL(path.join(ROOT, 'docs/src/lib/models-config.js')).href);
+const { classifyProviderError } = await import(pathToFileURL(path.join(ROOT, 'docs/src/lib/provider-errors.js')).href);
 
 /** How to fetch each list: its URL, the env variable holding its key (null = public) and its headers. */
 export const LISTS = {
@@ -120,7 +120,7 @@ async function main(argv) {
 		for (const e of invalid) console.error(`config: ${e}`);
 		return 2;
 	}
-	const { familyRegExp } = await import(path.join(ROOT, 'docs/src/lib/models-config.js'));
+	const { familyRegExp } = await import(pathToFileURL(path.join(ROOT, 'docs/src/lib/models-config.js')).href);
 	const wanted = configuredIds(cfg);
 	for (const id of retire) wanted.push({ where: 'dry run (--retire)', id, kind: 'exact', list: 'openrouter' });
 

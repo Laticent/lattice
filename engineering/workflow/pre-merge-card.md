@@ -72,11 +72,12 @@ fast checks it can run passed. Do not render the whole corpus to raise a card.
 
 **Every card names the ONE thing that would raise it.** That line is the most
 useful in the card. It used to be an offer to the owner (merge anyway, or spend ten more
-minutes); since 2026-10-28 the agent spends those minutes first, in the raise loop below,
-so by the time the card is posted the line names only what the loop could not reach. If
+minutes); since 2026-10-28 the agent spends those minutes first, and since 2026-12-18 it plans
+them before the code (§Proof plan first), so by the time the card is posted the line names only what
+no session can reach. If
 nothing would raise it, say so; `very high` with no raise-path is a legitimate answer.
 
-**The ceiling: below VERY HIGH, say why it stops there.** After the raise loop, a card below
+**The ceiling: below VERY HIGH, say why it stops there.** A card below
 `very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
 it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
@@ -91,21 +92,127 @@ is not evidence; the artifact is. Inflating a level to look diligent destroys th
 only thing the card is for — and the failure mode to watch is the drift where
 everything becomes `high` because the work felt thorough.
 
-### The raise loop — the agent raises the card, the owner does not
+### Proof plan first — set the bar before the build
 
-The `raise it` line used to end the agent's work: name the next step, then ask. So the
-owner ran the loop by hand: "what's the level?", "do the thing", "now?". **The loop is
-the agent's.** Below `VERY HIGH`, before any merge ask:
+The bar used to be set after the build, by the grader, and the raise loop then chased it round by
+round. Measured on the 48 PRs that posted a 🚦 card from 2026-12-17 to 2026-12-18: 8 reached `VERY
+HIGH` on one card with no raise round, and 30 spent 64 raise rounds. The rounds went to gaps a
+plan would have named on day one: a real iPhone or iPad (#4302, #4305, #4308, #4317), a check
+that runs only after merge or needs a person (#4333, #4294), proof decided late (#4282, four
+rounds), and bugs a review found only in a raise round (#4301, six fixes; #4298, a test that could
+not fail). The owner's call, 2026-12-18: get it right the first time; MEDIUM should be rare, and an
+unraisable HIGH should be rare and named up front. Record:
+`engineering/decisions/2026-12-18-proof-plan-first.md`.
 
-1. **Plan the surfaces.** Run `npm run evidence`. It reads the diff and prints every real
+1. **Write the proof plan before the code.** The PR body carries a `## Proof plan` table, one row
+   per claim the PR will make: `| # | Claim | Surface | Ceiling |`. Surface is where the claim must be
+   proven: `unit`, `browser`, `live` (a real service the session reaches: GitHub, CI, a real build),
+   `review` (a checker reads it), `macOS`, `Windows`, `iPhone`, `iPad`, `Android phone`,
+   `Android tablet`, `post-merge` or `person`; a claim may name several, comma-separated. Ceiling is
+   the highest level the session can reach alone. `npm run evidence` names the diff's kinds and
+   prints the plan pre-filled from their profiles (next section); start from it.
+2. **One checker reviews the plan, at low effort**, before the code: is a claim missing, a surface a
+   proxy where a real one is reachable, a ceiling wrong? Fix the plan, then add the line
+   `Plan reviewed by: checker …` under the table.
+3. **Put the owner's steps on the first card.** When a claim's surface is a real device, a person or
+   the post-merge run, the session cannot prove it, so the first card says exactly how the owner
+   does: open what, tap what, what they should see, and how to reply (`reply "ok 2" or "bad 2: what
+   you saw"`). The card prints them under YOUR STEPS, right after the bottom line. **No raise round
+   aims at a ceiling the session cannot cross**: below `VERY HIGH`, `raised: none` stands when the
+   `ceiling who` is `owner` or a `device:`.
+4. **One code review before the first grade.** Spawn one `checker`; it reviews the diff and you fix
+   what it finds; then the same checker grades the card (`SendMessage`, a warm turn). The card names
+   it in `code_review`. For blast-radius work (#25), this review is the maker-checker review.
+5. **The raise loop is for surprises.** It runs only when the first grade falls below the plan's
+   ceiling for a reason the plan did not foresee (next section). A surprise also goes into the plan,
+   as a new row.
+
+`npm run card` holds the card to the plan. It reads the PR body from GitHub (or `--body <file>`),
+refuses a body with no plan, a plan with no claim rows or no checker review line, and a card whose
+`plan:` rows skip a claim, name one the plan lacks, give steps where the session could prove it, or
+leave a device, person or post-merge claim without steps that say how to reply. It also refuses a
+`raised` row that does not start with `none` or `N rounds`, more than two rounds, a `first_grade`
+that differs from the level with no round, and a `code_review` that does not name a checker. A PR
+opened before 2026-12-19 gets a warning, not a refusal, when its body has no plan.
+
+**The command center tracks it.** `/confidence` prints each open PR's first card level, the
+checker's first grade, its raise rounds, its card count and its misses, then one tally line over the
+open PRs and those merged in the last two days. A **miss** is a later card that rose above an earlier
+one whose ceiling a session could have crossed: the first card was not the last, so the owner had
+to ask for a raise the session owed. The target: MEDIUM first cards rare, misses 0, and every HIGH
+that stays HIGH named in its plan.
+
+### Verification profiles — the plan starts from the kind of work
+
+What it takes to reach `VERY HIGH` depends on the kind of change. Read from every 🚦 card on the 1,114 PRs
+carded from 2026-10-28 to 2026-12-18: a Studio UI change stalled at a real iPhone, a CI change at the
+first run after merge, an export change at the owner's look at the renders. Those are not surprises;
+they are the kind's known knowns, so the plan names them on day one. Record:
+`engineering/decisions/2026-12-19-verification-profiles.md`.
+
+**`npm run evidence` names the kinds and pre-fills the plan.** It sorts the diff's files into kinds by
+the path rules in `tools/work-kinds.js` (one source with the dataset's `profile.mjs`), reads this
+table, and prints a `## Proof plan` with the kind's fixed proofs as claim rows. Add the PR's own claims
+above them; keep a fixed proof unless the diff truly cannot reach it, and say why in the row.
+
+**A change that spans kinds owes more.** Of the 1,114 PRs, the 659 that touched one kind were right first
+time 16% of the time; the 199 with two kinds, 7%; the 256 with three or more, 3%. So when a diff touches several kinds (owner, 2026-12-19):
+
+1. the plan takes the **union** of their fixed proofs and probes;
+2. the **strictest ceiling wins**: one `HIGH` kind makes the plan's ceiling `HIGH`;
+3. each pair of kinds gets an **interaction claim**, a row whose claim starts `Interaction: A × B:`: what
+   one kind's change does where the other kind uses it (an engine change in the Studio preview, a token in
+   an export). `npm run card` reads the kinds from git, prints them as a `kinds` row, and refuses a plan
+   spanning 2+ kinds with no interaction claim (PRs opened before 2026-12-20 get a warning; with `--body` the
+   PR's date is unknown, so the rule holds). A `<…>` placeholder left as `npm run evidence` printed it does not count.
+   `npm run card -- --check` reads the kinds from the commits alone; a full run adds uncommitted work, so the
+   card a session posts covers everything on the branch.
+
+`npm run evidence` lists every kind it found and says when the rules above apply. `tests only` and
+`docs only` count only when nothing else matched: a test that rides with an engine fix is engine work.
+
+**The table.** One row per kind. *Fixed proofs* are `surface: proof` pairs separated by `;`, and each becomes
+a claim row (surfaces as in step 1 above). *Ceiling* is the highest level a session reaches alone:
+`VERY HIGH` unless a fixed proof needs a device, a person or the post-merge run. *Owner steps* are the
+first card's YOUR STEPS for those proofs. *Probe first* are the known unknowns: settle them before the
+first grade, because they are what this kind's raise rounds found.
+
+| Kind | Cards (PRs, right first time) | Fixed proofs | Ceiling | Owner steps | Probe first |
+|---|---|---|---|---|---|
+| export | 80, 3% | unit: the export tests for each format the diff touches; browser: the exported player in Chromium, WebKit and Gecko; review: one checker reads the diff before the first grade; person: the owner signs off dark and light renders of a demo deck | HIGH | open the renders page, compare dark and light, reply "ok N" or "bad N: what you saw" | the renders page sent with the first card, not in a round; an editable export opened in its real app; the player on an iPhone |
+| slide layout | 86, 8% | unit: the component's tests and `npm run lint:deck` on its demo deck; browser: the PR render slice and golden regress (`test:integration:pr`, `npm run regress`); review: one checker reads the diff before the first grade; person: the owner's taste call on the demo deck, light and dark | HIGH | open the demo PNGs, light and dark, reply "ok N" or "bad N: what you saw" | long content at 390 px (`npm run check:jank`); the Marp editor preview; overlap with neighbors on the slide |
+| theme token | 4, 0% | unit: the contrast and token gates; browser: the gallery rendered in light and dark; review: one checker reads the diff before the first grade | VERY HIGH | none | categorical colors in charts; the dark mode of every finish |
+| finish | 0, from the rules | browser: a demo deck with the finish, light and dark; review: one checker reads the diff before the first grade; person: the owner's taste call on the demo deck | HIGH | open the demo PNGs, reply "ok N" or "bad N: what you saw" | text contrast over the finish; export of the finish to PDF |
+| chart / diagram | 43, 2% | unit: the kernel's tests; browser: the data-viz gallery, light and dark, at 1440, 820 and 390; review: one checker reads the diff before the first grade; person: the owner's look at the render pairs | HIGH | open the render pairs, reply "ok N" or "bad N: what you saw" | a screen reader on the exported chart; the gallery on an iPhone; flaky golden pixels |
+| engine | 86, 8% | unit: the kernel's tests; browser: the PR render slice and golden regress; browser: the Studio preview in WebKit and Gecko; review: one checker reads the diff before the first grade | VERY HIGH | none | that the change reaches every render path (HARD RULE #1); typing and IME on a phone if it touches the runtime; a bench run if it touches a hot path (#19) |
+| desktop | 5, 0% | unit: the desktop tests; macos: build and launch the app on the runner; windows: build and launch the app on the runner; person: one real sign-in, save and print in the built app | HIGH | open the built app, sign in, save, print, reply "ok N" or "bad N: what you saw" | both OS builds green before the first grade; the sign-in callback |
+| studio ui | 278, 6% | unit: the component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; iphone: the flow on a real iPhone, upright and sideways | HIGH | open the Studio on an iPhone, run the flow the claim names, reply "ok N" or "bad N: what you saw" | the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
+| docs site | 21, 10% | browser: `npm run look` at 1440, 820 and 390; browser: e2e at the three widths; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit's same-tab reload; legal or licensing text, which a person approves |
+| lint / authoring | 6, 33% | unit: the rule's tests through `lint-core.js`, with a failing arm; live: the rule on a real deck; review: one checker reads the diff before the first grade | VERY HIGH | none | the message in a real web session |
+| ci | 87, 7% | live: the job on this PR (add `ci:run`); review: one checker reads the diff before the first grade; post-merge: the first run on `main` or the scheduled run | HIGH | open the named run after merge, check it is green, reply "ok N" or "bad N: what you saw" | a dispatch or scratch-branch run before merge; the Dependabot and after-deploy paths |
+| workflow tooling | 114, 9% | unit: the tool's tests, with a failing arm; live: the tool run on real GitHub data; review: one checker reads the diff before the first grade | VERY HIGH | none | the first real use after merge (a command center word, another session's card); cards already in flight on open PRs |
+| tests only | 147, 19% | unit: the failing arm, repeat green and green under load (#34); live: CI green on the head; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit and Gecko for an e2e test; the flake rate over many runs |
+| docs only | 140, 26% | review: one checker reads the diff before the first grade; live: `npm run lint` and `build:check` | VERY HIGH | none | counts, names and links checked against the code |
+| other | 17, 47% | review: one checker reads the diff before the first grade; live: `npm run lint` and `build:check` | VERY HIGH | none | none |
+
+**The learning loop.** `/confidence` tags each miss with the kinds on the card's `kinds` row. A miss is a
+gap the plan should have named, so a kind that keeps missing on the same surface gets that surface in
+*Probe first*, or a fixed proof, in the same PR that fixes the miss.
+
+### The raise loop — for what the plan did not foresee
+
+The raise loop is the agent's, never the owner's: the owner should not have to ask "what's the
+level?", "do the thing", "now?". Since 2026-12-18 it is the exception. Run it only when the first
+grade falls below the plan's ceiling, and only on a gap a session can close:
+
+1. **Drive the surfaces.** `npm run evidence` reads the diff and prints every real
    surface the change reaches and the command for each: the Playwright engines
    (Chromium at three widths, the `@parity` touch projects `desktop-touch`, `tablet-touch`
    and `mobile-touch`, then `webkit-phone`, `webkit-tablet`, `gecko`), the
    PR render slice (`test:integration:pr`, which PR CI no longer runs: `engineering/workflow/merging.md` §Merge queue — the
    facts), and, as an `optional` row, a `workflow_dispatch` of the matching macOS /
-   Windows / iOS Simulator platform suites. Run every `local` row and dispatch every
-   `dispatch` row (none today: the platform suites, the only dispatch, are `optional`).
-   "Not installed" is not a stop (#23).
+   Windows / iOS Simulator platform suites. The plan should already list each one; run every `local`
+   row before the first grade, not in a round. "Not installed" is not a stop (#23).
    **The platform suites are dispatch-only and never a card-grade requirement** (owner,
    2026-11-27: off the merge path, nightly paused, because they were too flaky to run
    unattended). The checker does not hold the grade below `VERY HIGH` for a suite that did
@@ -115,30 +222,34 @@ the agent's.** Below `VERY HIGH`, before any merge ask:
    than one round, use the **warm harness** rather than re-dispatching: it builds once and
    takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
-3. **If it is below `VERY HIGH`, do the `raise it` line**: drive the surface, add the
-   test, fix the gap. Then grade again.
+3. **If it is below the plan's ceiling, do the `raise it` line**: drive the surface, add the
+   test, fix the gap. Add the gap to the plan as a new row. Then grade again.
 4. **Stop after two rounds** (owner, 2026-11-29, "plan-gated, tighter caps", answered in the
-   command center; it was three, and two for docs-only or test-only, from 2026-11-27) — or earlier when the only thing left is out of your reach:
+   command center; it was three, and two for docs-only or test-only, from 2026-11-27), or earlier when the only thing left is out of your reach:
    a taste call on a visual, the export sign-off, something irreversible, or a surface
-   no runner here or in CI can reach. Past 75% of the weekly usage, stop after one round
+   no runner here or in CI can reach. Those were in the plan, with the owner's steps on the card.
+   Past 75% of the weekly usage, stop after one round
    (`engineering/workflow/relay.md` §Relay, usage checkpoints). Name which one in `raised`.
-   **One checker per card.** Round two continues the same checker (`SendMessage` to it) rather than
+   **One checker per card.** Every round continues the same checker (`SendMessage` to it) rather than
    spawning a fresh one: it already holds the diff and the first grade, so the regrade costs a warm
    turn, not a new context.
 
-The card's `raised` row lists the rounds and what stopped them, e.g. `2 rounds: MEDIUM
-to HIGH (webkit-phone), HIGH to VERY HIGH (iOS sim)`. `npm run card` refuses `raised:
-none` below `VERY HIGH`. Record: `engineering/decisions/2026-10-28-raise-before-ask.md`.
+The card's `raised` row starts with `none` or the round count, then what stopped them, e.g. `2 rounds:
+MEDIUM to HIGH (webkit-phone), HIGH to VERY HIGH (iOS sim)`. `npm run card` refuses `raised: none`
+below `VERY HIGH` unless the ceiling is the owner's or a device's. Records:
+`engineering/decisions/2026-10-28-raise-before-ask.md`, `engineering/decisions/2026-12-18-proof-plan-first.md`.
 
 ### Who grades — a checker, never the maker
 
 The maker does not set the level. Spawn one `checker` agent (Opus, `effort: medium`
-unless the work earned the trio, #25) and give it the diff, the `npm run evidence`
-plan, and the artifacts, **not your own grade**. It grades the five axes and returns
-the level, `limited by` and `raise it`. Put its answer on the card unchanged and name
-it in `graded_by`. `npm run card` refuses a `graded_by` that does not start with `checker`, and a card that names no head sha (7+ hex characters): the merge tools read neither. The grader is not
+unless the work earned the trio, #25). It first reviews the code (§Proof plan first, step 4); after
+your fixes, the same checker grades. Give it the diff, the PR body's proof plan, the `npm run evidence`
+list and the artifacts, **not your own grade**. It grades the five axes and returns
+the level, `limited by` and `raise it`. Put its answer on the card unchanged, name
+it in `graded_by`, and put its first grade in `first_grade`. `npm run card` refuses a `graded_by` that does not start with `checker`, and a card that names no head sha (7+ hex characters): the merge tools read neither. The grader is not
 the maker-checker review (#25): it grades the card from the artifacts and does not
-review the code, so it does not satisfy the "Independent eyes" axis on its own. When you disagree
+review the code, so grading alone does not satisfy the "Independent eyes" axis; the code review
+before it does. When you disagree
 with the grade, raise the change rather than arguing the grade down.
 
 ### Plain words — `npm run card` refuses shorthand
@@ -169,7 +280,9 @@ that is the agent's job (#23). The exceptions are:
   comment links, so the spot check takes seconds from GitHub on a phone;
 - **export bytes**, the Quality Bar's sign-off, shown the same way;
 - **a surface nothing can reach** (a physical device's feel, for example), marked
-  UNVERIFIED in `not run`.
+  UNVERIFIED in `not run`. When the owner can reach it, on their own iPhone or iPad, the proof
+  plan names it before the code and the first card carries the steps under YOUR STEPS
+  (§Proof plan first); the owner answers them with the merge question.
 
 The first two fill the card's `see:` block: `session` (the session's link) and `renders` (that PR
 comment). `npm run card` refuses a look ask without it (`engineering/workflow/communication.md`
@@ -247,8 +360,22 @@ BOTTOM LINE
     <the one thing that moves it
     up, or "nothing outstanding">
   raised
-    <the rounds run and what stopped
-    them; "none" only at VERY HIGH>
+    <"none" or "N rounds: …" and what
+    stopped them; "none" below VERY
+    HIGH only for an owner or device
+    ceiling>
+  first grade
+    <the checker's first grade,
+    before any round>
+  code review
+    <the checker that reviewed the
+    code before the first grade>
+
+YOUR STEPS — only you can prove these
+  claim <n>
+    <open, tap, see; how to reply.
+    Only for a device, person or
+    post-merge claim in the plan>
 
 CHANGE
   what
@@ -270,6 +397,9 @@ PROOF
   not run
     <caveats on this decision,
     or "none">
+  claim <n>
+    <one per proof plan claim the
+    session proved: the artifact>
 
 RISK
   if wrong

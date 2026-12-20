@@ -203,8 +203,10 @@ export function paintSavedSlide(key: string): void {
 		const root = document.documentElement;
 		const box = document.getElementById('ssr-slidebox');
 		if (!box || !root.hasAttribute('data-ssr-rect') || location.search || location.hash) return;
-		const active = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
-		const c = JSON.parse(localStorage.getItem(key) || 'null');
+		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
+		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
+		const active = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
+		const c = stored(localStorage, key);
 		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const f = document.createElement('iframe');

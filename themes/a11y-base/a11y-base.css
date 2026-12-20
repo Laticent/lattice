@@ -40,6 +40,12 @@
 @import 'onyx';
 
 :root {
+  /* Links: violet, the one hue clear of all five palettes' status colors (ΔE(OKLab) 0.100 at the closest in light, 0.107 in dark), so a link
+   * never reads as a pass, warn, fail or info mark to a color-vision-deficient reader. AA on bg, bg-alt, accent-soft and
+   * the dark panel in every a11y variant; the visited color is darker (light) or dimmer (dark), not only another hue. */
+  --link:         light-dark(#7b5aae, #b897f1); /* L 4.71 · D 6.86 */
+  --link-visited: light-dark(#763b72, #b777b1); /* L 6.98 · D 4.93 */
+
   /* Categorical INK — flips with the chips. Light: #000000 on the pale chips, the
    * value this palette always rendered (5.77:1 on the darkest, #868686). Dark: #FFFFFF
    * on the deep-gray chips (5.49:1 on the palest, #696969). A literal pair, not onyx's

@@ -375,3 +375,20 @@ function sourceDropIds(lines: string[]): string[] {
 	for (const { def, drop } of parseEntries(lines)) if (drop && def.id !== FULL_LENS_ID && !ids.includes(def.id)) ids.push(def.id);
 	return ids;
 }
+
+/** The approved value of each lens in a registry, by id. */
+function approvals(reg: { lenses: readonly { id: string; approved?: string }[] }): Map<string, string> {
+	const out = new Map<string, string>();
+	for (const l of reg.lenses) if (l.approved) out.set(l.id, l.approved);
+	return out;
+}
+
+/** The lens gate (spine §5): true when `after` adds or changes no `approved` value `before` did not hold. Both are
+ *  PARSED registries, so every spelling the reader accepts is compared as the reader reads it: the gate and the
+ *  approval check can never disagree on what is approved. Dropping an approval is not gated: it can only take a share
+ *  link down, never mint one. */
+export function lensRegistryUnchanged(before: { lenses: readonly { id: string; approved?: string }[] }, after: { lenses: readonly { id: string; approved?: string }[] }): boolean {
+	const was = approvals(before);
+	for (const [id, v] of approvals(after)) if (was.get(id) !== v) return false;
+	return true;
+}

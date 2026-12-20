@@ -9,25 +9,36 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { revocations } from '../core/words.mjs';
+import { bareStop, revocations } from '../core/words.mjs';
 import { AI_DIR, isBorderlineMessage, readJsonl } from './golden.mjs';
 import { decide, RUBRIC_ID } from './verdict.mjs';
 
 export const LEDGER_FILE = path.join(AI_DIR, 'verdicts.jsonl');
 
-/** Every borderline sentence of one typed message as an item: [{ key, event, at, sentence, prs }]. */
-function itemsOf(m) {
+/**
+ * The sentences the reader judges in one typed message: its borderline sentences, or, with `bare`, the
+ * sentences of a bare stop the gate held outside a merge context (owner, 2026-12-18, event a062120f:
+ * "A: merge context + reader"). Whether a bare stop was in a merge context needs the session record,
+ * so only `heldBorderline`, which starts from the gate's own hold, passes `bare`.
+ */
+function readerSentences(text, bare) {
+  if (isBorderlineMessage(text)) return revocations(text).borderline;
+  return bare ? bareStop(text) : [];
+}
+
+/** Every reader sentence of one typed message as an item: [{ key, event, at, sentence, prs }]. */
+function itemsOf(m, bare = false) {
   // The gate reads an answer through `answerStop`, which names no borderline sentence (#4211's known gap).
-  if (!m || m.typed === false || !isBorderlineMessage(m.text)) return [];
-  return revocations(m.text).borderline.map((sentence, n) => ({ key: `${m.event}/${n}`, event: m.event, at: m.at, sentence, prs: [] }));
+  if (!m || m.typed === false) return [];
+  return readerSentences(m.text, bare).map((sentence, n) => ({ key: `${m.event}/${n}`, event: m.event, at: m.at, sentence, prs: [] }));
 }
 
 /** Every borderline sentence in the owner's typed messages (an audit; it names no PR). */
 export const borderlineOf = (messages) => messages.flatMap(itemsOf);
 
 /**
- * The borderline sentences that hold the PRs named. `heldOn(rows, pr)` is the sentence the gate
- * refuses #pr on, or ''. The gate names only a message's first borderline sentence, so the item list
+ * The borderline sentences that hold the PRs named, and the sentences of a bare stop the gate held
+ * outside a merge context. `heldOn(rows, pr)` is the sentence the gate refuses #pr on, or ''. The gate names only a message's first borderline sentence, so the item list
  * takes EVERY borderline sentence of the newest typed message that says it: a PR reads as talk only
  * when all of them do (checker, 2026-12-14).
  */
@@ -36,8 +47,8 @@ export function heldBorderline(messages, rows, prs, heldOn) {
   for (const pr of prs) {
     const sentence = heldOn(rows, pr);
     if (!sentence) continue;
-    const m = messages.findLast((x) => x.typed !== false && revocations(x.text).borderline?.includes(sentence));
-    for (const item of itemsOf(m)) {
+    const m = messages.findLast((x) => x.typed !== false && readerSentences(x.text, true).includes(sentence));
+    for (const item of itemsOf(m, true)) {
       if (!out.has(item.key)) out.set(item.key, item);
       out.get(item.key).prs.push(pr);
     }

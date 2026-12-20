@@ -15,6 +15,15 @@ decisions:
     #   background: what the owner needs to know first (up to 4 lines)
     #   constraints: [what any answer must respect, up to 3]
     why: nothing stops a card that scrolls sideways
+    # Required: grep engineering/decisions/ and engineering/owner-profile.md for the owner's earlier calls
+    # on the subject, and quote each with its date. reverses: true prints "this reverses your call of <date>".
+    # Found nothing? Leave calls empty; the card then says what you searched.
+    earlier_calls:
+      searched: "`engineering/decisions/`, `owner-profile.md`: card layout"
+      calls:
+        - date: 2026-11-29
+          said: cards use words people understand on sight
+          where: "`decision-card.md`"
     options:
       - label: a YAML source plus a generator
         gains: the layout is right by construction
@@ -28,6 +37,9 @@ decisions:
     ref: workflow/post-merge.md §One layout for all four cards
 defaults:
   - question: "Merge #2778 before the generator exists?"
+    earlier_calls:
+      searched: "`engineering/decisions/`: merge order"
+      calls: []
     default: "no, the generator rides this PR"
     change: merge now
 vetoes:

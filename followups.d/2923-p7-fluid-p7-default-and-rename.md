@@ -5,6 +5,7 @@ recorded: 2026-10-27
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-27-fluid-layout-library.md §8 P7
+deferred: blocked — parked until after 1.0 by the owner (2026-12-18, event b43a518c, "Park until after 1.0"; engineering/decisions/2026-10-27-fluid-layout-library.md §8, kill criterion)
 ---
 
 # Fluid P7: fluid by default, retire --fluid, rename the autosplit vocabulary, absorb the notes into engineering/fluid.md

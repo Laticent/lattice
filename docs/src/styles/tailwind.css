@@ -55,12 +55,26 @@
 	   generate for one surface (the command palette stayed pinned under the keyboard
 	   while every other sheet lifted clear). One declaration, no commas, no escaping. */
 	--kb: 0px;
+	/* The z scale for portaled surfaces, lowest first. A modal (dialog, sheet) dims the page; the
+	   tap-away layer sits just under an open list and closes it on a tap; every popup (menu, select,
+	   popover, tooltip) sits one above Sonner's toaster (z-index 999999999), so a toast never covers
+	   what the reader is acting on. ui/sonner.tsx LAYERING has the history. */
+	--z-tap-away: 49;
+	--z-modal: 50;
+	--z-popup: 1000000000;
 	/* The VISUAL viewport height — what the user can actually see — published by
 	   useKeyboardInset (ui/panel.tsx) while a mobile sheet is open. `100dvh` is the
 	   fallback and is right whenever no browser chrome is overlaying: they differ only
 	   when iOS Safari has the keyboard up, which is exactly the case a sheet has to get
 	   right. Same no-comma discipline as --kb above. */
 	--vvh: 100dvh;
+	/* How far the toasts reach up from the bottom of the window, published by the toaster while one stands there
+	   (ui/toast-reach.ts); an open sheet pads its bottom by it (ui/panel.tsx TOAST_ROOM). Same no-comma discipline. */
+	--toast-reach: 0px;
+	/* Where the visible area starts in the layout viewport, published with --kb and --vvh by useKeyboardInset
+	   (ui/keyboard-inset.ts); a phone's top-center toast stands under it while the keyboard is up. Same no-comma
+	   discipline. */
+	--vv-top: 0px;
 }
 
 /* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────
@@ -139,6 +153,22 @@
 	--spacing: var(--ctl-space);
 }
 
+/* UI motion tokens: the one source for how Studio and docs chrome moves (engineering/motion.md §3).
+ * The three curves replace Tailwind's own, so every `ease-out` / `ease-in-out` class reads them, and
+ * `ease-drawer` is new. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
+ * in plain CSS or an inline style always resolves. The curves come from Emil Kowalski's skills (MIT). */
+@theme static {
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+	--dur-press: 120ms;
+	--dur-tip: 150ms;
+	--dur-menu: 200ms;
+	--dur-dialog: 250ms;
+	--dur-sheet: 400ms;
+	--dur-toast: 400ms;
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control
@@ -196,6 +226,13 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	/* Preflight parity for TABLES. A separated table never paints a row's border, so
+	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
+	 * hand-written island table already said `border-collapse`; the reset now says it once. */
+	.lx-ui table {
+		border-collapse: collapse;
+		text-indent: 0;
 	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
 	 * bullet or numbered list in a Mastro reply — real prose, where the marker

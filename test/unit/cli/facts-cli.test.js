@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { deckFactsRecord } from '../../../lib/cli/facts.mjs';
@@ -70,5 +71,18 @@ describe('lattice facts: the versioned output (§3 rule 7)', () => {
     const r = spawnSync(process.execPath, [CLI, file, '--version', String(CATALOG_VERSION + 1)], { encoding: 'utf8' });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /made for a newer Lattice/);
+  });
+  it('counts the pages the engine renders when the file opens with a byte-order mark (#4071, P3)', () => {
+    // Node's utf8 read keeps the mark; the engine drops one and reads `split: rule`, so the two headings are one page.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facts-bom-'));
+    try {
+      const file = path.join(dir, 'bom-rule.md');
+      fs.writeFileSync(file, '\uFEFF---\nsplit: rule\n---\n\n# Alpha\n\na\n\n# Bravo\n\nb\n');
+      const out = JSON.parse(execFileSync(process.execPath, [CLI, file, '--json'], { encoding: 'utf8' }));
+      assert.deepEqual(out.derived['pages.written'], { value: 1 });
+      assert.deepEqual(out.derived['pages.shown'], { value: 1 });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
