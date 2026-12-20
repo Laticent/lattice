@@ -12,49 +12,62 @@ const parser = new InlineParser({ namedEntity: () => false, strikethrough: true 
 const ORDER = ['em', 's', 'code', 'u', 'sup', 'sub', 'mark'];
 const TAGS = new Set(['u', 'sup', 'sub', 'mark']);
 
+/** The marks an open or close tag pushes or pops (u, sup, sub, mark); any other tag reads as a space. */
+function htmlToken(ctx, raw) {
+  const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/.exec(raw);
+  const tag = m?.[2].toLowerCase();
+  if (!m || !TAGS.has(tag)) return ctx.push(' ');
+  if (!m[1]) return ctx.marks.push(tag);
+  const j = ctx.marks.lastIndexOf(tag);
+  if (j >= 0) ctx.marks.splice(j, 1);
+}
+
+/** What each inline token kind does to the runs being read: push text, or open or close a mark. */
+const ON = {
+  [IKIND.text]: (ctx, a) => !(ctx.tape[a + I_FLAGS] & F_EMPTY) && ctx.push(ctx.slice(a)),
+  // An escape of an escapable character is that character; any other escape keeps its backslash (markdown-it).
+  [IKIND.text_special]: (ctx, a) => {
+    const { from, to } = ctx.range(a);
+    const esc = ctx.tape[a + I_AUX] === 0 && to - from === 2 && isEscapable(ctx.src.charCodeAt(from + 1));
+    ctx.push(esc ? ctx.src.slice(from + 1, to) : ctx.src.slice(from, to));
+  },
+  [IKIND.softbreak]: (ctx) => ctx.push(' '),
+  [IKIND.hardbreak]: (ctx) => ctx.push(' '),
+  [IKIND.code_inline]: (ctx, a) => {
+    const n = ctx.tape[a + I_AUX];
+    const { from, to } = ctx.range(a);
+    ctx.push(ctx.src.slice(from + n, to - n).replace(/\n/g, ' ').replace(/^ (.+) $/, '$1'), 'code');
+  },
+  [IKIND.em_open]: (ctx) => ctx.marks.push('em'),
+  [IKIND.em_close]: (ctx) => ctx.marks.splice(ctx.marks.lastIndexOf('em'), 1),
+  [IKIND.s_open]: (ctx) => ctx.marks.push('s'),
+  [IKIND.s_close]: (ctx) => ctx.marks.splice(ctx.marks.lastIndexOf('s'), 1),
+  [IKIND.html_inline]: (ctx, a) => htmlToken(ctx, ctx.slice(a)),
+  [IKIND.image]: (ctx, a) => {
+    const child = ctx.tp.children[ctx.tp.links[ctx.tape[a + I_AUX] * LSTRIDE + L_CHILD]];
+    if (child) walk(child, ctx.out, [...ctx.marks], true);
+  },
+};
+
 function walk(tp, out, marks, alt) {
-  const { tape, src, length } = tp;
-  for (let i = 0; i < length; i++) {
-    const a = i * ISTRIDE;
-    const k = tape[a + I_KIND];
-    const from = tape[a + I_FROM];
-    const to = tape[a + I_TO];
-    const push = (t, extra) => out.push({ t, m: alt ? [] : extra ? [...marks, extra] : [...marks] });
-    if (k === IKIND.text) {
-      if (!(tape[a + I_FLAGS] & F_EMPTY)) push(src.slice(from, to));
-    } else if (k === IKIND.text_special) {
-      // An escape of an escapable character is that character; any other escape keeps its backslash (markdown-it).
-      const esc = tape[a + I_AUX] === 0 && to - from === 2 && isEscapable(src.charCodeAt(from + 1));
-      push(esc ? src.slice(from + 1, to) : src.slice(from, to));
-    }
-    else if (k === IKIND.softbreak || k === IKIND.hardbreak) push(' ');
-    else if (k === IKIND.code_inline) {
-      const n = tape[a + I_AUX];
-      push(src.slice(from + n, to - n).replace(/\n/g, ' ').replace(/^ (.+) $/, '$1'), 'code');
-    } else if (k === IKIND.em_open) marks.push('em');
-    else if (k === IKIND.em_close) marks.splice(marks.lastIndexOf('em'), 1);
-    else if (k === IKIND.s_open) marks.push('s');
-    else if (k === IKIND.s_close) marks.splice(marks.lastIndexOf('s'), 1);
-    else if (k === IKIND.html_inline) {
-      const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/.exec(src.slice(from, to));
-      const tag = m?.[2].toLowerCase();
-      if (m && TAGS.has(tag)) {
-        if (m[1]) {
-          const j = marks.lastIndexOf(tag);
-          if (j >= 0) marks.splice(j, 1);
-        } else marks.push(tag);
-      } else push(' ');
-    } else if (k === IKIND.image) {
-      const child = tp.children[tp.links[tape[a + I_AUX] * LSTRIDE + L_CHILD]];
-      if (child) walk(child, out, [...marks], true);
-    }
-  }
+  const ctx = {
+    tp,
+    tape: tp.tape,
+    src: tp.src,
+    out,
+    marks,
+    range: (a) => ({ from: tp.tape[a + I_FROM], to: tp.tape[a + I_TO] }),
+    slice: (a) => tp.src.slice(tp.tape[a + I_FROM], tp.tape[a + I_TO]),
+    push: (t, extra) => out.push({ t, m: alt ? [] : extra ? [...marks, extra] : [...marks] }),
+  };
+  for (let i = 0; i < tp.length; i++) ON[tp.tape[i * ISTRIDE + I_KIND]]?.(ctx, i * ISTRIDE);
 }
 
 /** Segno's runs for `s`, in the kernel's shape. */
 export function segnoRuns(s) {
   const raw = [];
-  walk(parser.parse(String(s).replace(/[\uE000\uE001]/g, '')), raw, [], false);
+  // markdown-it normalizes line endings before it parses; Segno's inline pass reads what it is given.
+  walk(parser.parse(String(s).replace(/[\uE000\uE001]/g, '').replace(/\r\n?/g, '\n')), raw, [], false);
   const out = [];
   let space = true;
   for (const r of raw) {

@@ -1434,14 +1434,8 @@ async function titlesTier() {
       return { runs, scanned: (st?.scans ?? 0) - scans0, steps: (st?.steps ?? 0) - steps0 };
     };
     const work = read();
-    const times = [];
-    for (let i = 0; i < passes; i++) {
-      const t = process.hrtime.bigint();
-      read();
-      times.push(Number(process.hrtime.bigint() - t) / 1e6);
-    }
-    times.sort((a, b) => a - b);
-    rows.push({ dataset: name, work: { titles: titles.length, ...work }, ms: times[Math.floor(passes / 2)], p95: times[Math.min(passes - 1, Math.floor(passes * 0.95))] });
+    // The filo tier's timer: three warm passes, then the median and p95 of `passes`.
+    rows.push({ dataset: name, work: { titles: titles.length, ...work }, ...timeRuns(passes, read) });
   };
   time('titles · 2,000 seeded titles, 1 in 10 marked', seededTitles(2000), 21);
   time('titles · one hostile 10k-character title', ['*_~`<[\\!<!--<?'.repeat(1000)], 21);
@@ -2607,7 +2601,7 @@ async function publicRenderRecord(render) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary = null, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2729,7 +2723,7 @@ function blessBaseline(summary, render, opts = {}) {
   const memoOut = tierRows(memoSummary?.length ? memoSummary : null, 'memoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE BOOT TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the meta-memo tier.
   // THE TITLES TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the meta-memo tier.
-  const titlesOut = tierRows(titlesSummary?.length ? titlesSummary : null, 'titlesDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
+  const titlesOut = tierRows(titlesSummary, 'titlesDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   const bootOut = tierRows(bootSummary?.length ? bootSummary : null, 'bootDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE SQUADRA TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the split tier.
   // THE CSS-CHECK TIER BLESSES ITS WORK COUNT; `ms` and `p95` are the cost record, as in the split tier.
@@ -2819,7 +2813,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(filoOut ? { filoDatasets: filoOut } : {}),
     // The slide-metadata memo on a deck of phone photos: characters copied per keystroke gated. Blessed on every bless.
     ...(memoOut ? { memoDatasets: memoOut } : {}),
-    ...(titlesOut ? { titlesDatasets: titlesOut } : {}),
+    // undefined when the tier never ran and the baseline has none: JSON leaves the key out.
+    titlesDatasets: titlesOut,
     // Loading the engine: modules evaluated and Intl formatters built at import gated, timings recorded. Blessed on every bless.
     ...(bootOut ? { bootDatasets: bootOut } : {}),
     // Squadra: the fix driver's passes and fixes, hostile-input ops, compile cost. Blessed on every bless.
@@ -2920,7 +2915,6 @@ function checkBaseline(summary, render, opts = {}) {
   const themeSummary = opts.themeSummary ?? null;
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
-  const titlesSummary = opts.titlesSummary ?? null;
   const bootSummary = opts.bootSummary ?? null;
   const squadraSummary = opts.squadraSummary ?? null;
   const cssCheckSummary = opts.cssCheckSummary ?? null;
@@ -3402,7 +3396,7 @@ function checkBaseline(summary, render, opts = {}) {
     }
   };
   checkWork('META-MEMO CHECK \u00b7 work per keystroke vs committed baseline', memoSummary, base.memoDatasets);
-  checkWork('TITLES CHECK \u00b7 work per pass vs committed baseline', titlesSummary, base.titlesDatasets);
+  checkWork('TITLES CHECK \u00b7 work per pass vs committed baseline', opts.titlesSummary, base.titlesDatasets);
   checkWork('BOOT CHECK \u00b7 work at engine import vs committed baseline', bootSummary, base.bootDatasets);
 
   // THE CSS-CHECK TIER. Gates on WORK: the findings each row returns are deterministic, so a moved count is a behavior

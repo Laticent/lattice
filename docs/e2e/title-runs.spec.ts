@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
+import { connectMockModel, routeMockModel, say, toolCall } from './mock-model';
 import { CHROME, enterPresent, expect, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // A SLIDE TITLE'S MARKS, ON THE FOUR STUDIO SURFACES THAT LIST TITLES (engineering/decisions/2026-12-20-title-text-and-runs.md).
@@ -159,37 +160,11 @@ for (const [w, h] of WIDTHS) {
 }
 
 // THE MOCKED MODEL (the pattern of chat-change-card.spec.ts): one `edit_slides` call that retitles slide 3 with a styled run.
-const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 100000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
-const USAGE = { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20, cost: 0.01 };
-const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
 const EDITS = [{ action: 'replace', slide: 3, body: '<!-- @meta{layout=content} -->\n\n## Revenue grew *40%*\n\n- Italic stresses the one word the claim turns on.' }];
-const toolCall = [
-	{ id: 'g', choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call-edit_slides', type: 'function', function: { name: 'edit_slides', arguments: JSON.stringify({ edits: EDITS, summary: 'I led slide 3 with the number.' }) } }] } }] },
-	{ id: 'g', choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }], usage: USAGE },
-];
-const say = [
-	{ id: 'g', choices: [{ index: 0, delta: { content: 'I led slide 3 with the number.' } }] },
-	{ id: 'g', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: USAGE },
-];
+const SUMMARY = 'I led slide 3 with the number.';
 
+/** The mocked model (HARD RULE #24): its first answer proposes EDITS, every later one is a plain reply. */
 async function mockModel(page: Page): Promise<void> {
-	await page.addInitScript(() => {
-		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
-		} catch {
-			/* storage unavailable: the spec fails loudly on the missing control */
-		}
-	});
-	let calls = 0;
-	await page.route('https://openrouter.ai/**', async (route) => {
-		const url = route.request().url();
-		if (!url.includes('/chat/completions')) {
-			await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.includes('/models') ? { data: MODELS } : { data: [] }) });
-			return;
-		}
-		calls += 1;
-		await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(calls === 1 ? toolCall : say) });
-	});
+	await connectMockModel(page);
+	await routeMockModel(page, (_messages, n) => (n === 1 ? toolCall('edit_slides', { edits: EDITS, summary: SUMMARY }) : say(SUMMARY)));
 }
