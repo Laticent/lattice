@@ -1,9 +1,10 @@
 // A whole `Storage` over a Map, for node-environment tests: studio-store walks keys, so `key` and `length` work too.
 
-/** Install an in-memory `localStorage` on `globalThis` and return the Map behind it, so a test can read and seed keys. */
-export function installMemoryStorage(): Map<string, string> {
+/** Install an in-memory `localStorage` (or `sessionStorage`) on `globalThis` and return the Map behind it, so a test can
+ *  read and seed keys. */
+export function installMemoryStorage(name: 'localStorage' | 'sessionStorage' = 'localStorage'): Map<string, string> {
 	const mem = new Map<string, string>();
-	(globalThis as { localStorage?: Storage }).localStorage = {
+	(globalThis as Record<string, unknown>)[name] = {
 		getItem: (k) => mem.get(k) ?? null,
 		setItem: (k, v) => void mem.set(k, String(v)),
 		removeItem: (k) => void mem.delete(k),

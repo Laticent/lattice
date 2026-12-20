@@ -479,6 +479,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Deleting the lockfile re-floats every version in it (233 top-level versions, 25 of them direct
   dependencies, when #1491's earlier astro attempt tried it). The surgical path moved one
   transitive dev-only version across 2,848 dependency edges.
+- **Even the surgical path can churn the root lock when the sandbox's npm is older than the one
+  that wrote it.** npm 10.9.9 (the cloud sandbox, 2026-12-18) dropped every platform package's
+  `libc` field and rewrote unrelated `dev` flags and pins on a one-package `npm update`. For a
+  one-package move, edit `package-lock.json` by hand (copy the entry, drop a now-hoisted nested
+  copy) and prove it with `npm ls --package-lock-only --all` and `npm ci`, as #4353 did for markdown-it.
 - **Check the whole change is inert before shipping it.** The useful measure is not the node diff
   — relocating a package changes many keys — but the **resolved version per dependency edge**: for
   every (consumer, dependency name) pair, which version does it get, before and after. #1491's fix

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
-import { expect, expectNotice, forgetKeptNotices, gotoStudio, keepNotices, keptNotices, openSettings, settingsSection, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, keepNotices, openSettings, settingsSection, test } from './studio-fixture';
+import { restoreAndReload } from './workspace-restore';
 
 // A WORKSPACE BACKUP'S READS ARE SIZE-CAPPED, ON THE REAL SURFACE (HARD RULE #23;
 // followups.d/2336-p3-packages-trio-followups.md item 15). The vitest arms prove the budget on
@@ -48,30 +49,6 @@ async function restore(page: import('@playwright/test').Page, file: string): Pro
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	await settingsSection(page, 'Storage and backup');
 	await page.getByLabel('Restore a workspace backup').setInputFiles(file);
-}
-
-// A successful restore logs its notice and reloads the page 1.1 s later (BackupRestore.tsx), and a reload starts a new
-// notice log, so the specs keep their notices across it (`keepNotices`). The reload is awaited as a new document's
-// DOMContentLoaded, armed before the restore starts.
-
-/** Restore `file`, wait for the reload a successful restore ends with, and return every notice raised on the way. */
-async function restoreAndReload(page: import('@playwright/test').Page, file: string, timeout: number): Promise<string[]> {
-	await forgetKeptNotices(page);
-	// `domcontentloaded`, not `framenavigated`: the latter also fires for a same-document history change, and at phone
-	// width opening the Workspace sheet pushes one (the back gesture), which ended the wait before the restore ran. The
-	// page's own first DOMContentLoaded fired inside `gotoStudio`, so the only one left to arrive is the reload's.
-	const reloaded = page.waitForEvent('domcontentloaded', { timeout });
-	// A restore that throws does not reload: it logs "Restore failed". Fail on that at once, with its text, rather than
-	// wait out the navigation's deadline.
-	const failed = page
-		.waitForFunction(() => (window as unknown as { __latticeNotices?: { message: string }[] }).__latticeNotices?.find((n) => n.message.startsWith('Restore failed'))?.message, null, { timeout })
-		.then(async (said) => {
-			throw new Error(`the restore failed: ${await said.jsonValue()}`);
-		});
-	failed.catch(() => {}); // settled by the race below; never an unhandled rejection after the reload wins
-	await restore(page, file);
-	await Promise.race([reloaded, failed]);
-	return keptNotices(page);
 }
 
 /** One evidence file per test AND project: desktop and mobile both run Chromium. */
@@ -125,7 +102,7 @@ test('a real-shaped backup with 67 MiB of reference docs still restores', async 
 	await gotoStudio(page);
 	const t0 = Date.now();
 	// One wait for the restore and its reload, with the two deadlines it replaces added together (60 s + 30 s).
-	const said = await restoreAndReload(page, file, 90_000);
+	const said = await restoreAndReload(page, () => restore(page, file), 90_000);
 	const ms = Date.now() - t0;
 	const restored = said.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" notice; saw: ${said.join(' | ') || 'none'})`;
 	expect(restored, 'the restore said it restored the deck').toMatch(/Workspace restored — 1 deck/);
@@ -175,7 +152,7 @@ test('a refdocs.json flood is skipped and named, and the deck still restores @cr
 		const title = `Flood probe ${kind}`;
 		const file = await writeZip({ 'manifest.json': manifest, 'workspace.json': state(`deck-flood-${kind}`, title), 'refdocs.json': `[{"name":"x","pad":${pad}}]` });
 		const t0 = Date.now();
-		const said = await restoreAndReload(page, file, 45_000);
+		const said = await restoreAndReload(page, () => restore(page, file), 45_000);
 		const restored = said.find((t) => t.includes('Workspace restored')) ?? `(no "Workspace restored" notice; saw: ${said.join(' | ') || 'none'})`;
 		expect(restored).toContain('Not restored');
 		expect(restored).toContain('Reference docs (more values than a Library holds)');
@@ -229,7 +206,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 	await idb('seed');
 
 	// 30 s for the restore plus 15 s for its reload, the two deadlines this wait replaces.
-	const said = await restoreAndReload(page, file, 45_000);
+	const said = await restoreAndReload(page, () => restore(page, file), 45_000);
 	expect(said.find((t) => t.includes('Workspace restored'))).toMatch(/1 deck/);
 
 	const shelf = await idb('read');

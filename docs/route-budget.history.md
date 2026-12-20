@@ -6,6 +6,23 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-20 — raise the studio lint ceiling, by hand, for PR 4405 (styled titles) and PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, typed in the command center (event 15daf5da-b9cd-4324-8ae1-da0e397e49a7): "raise", answering the ❓ card on PR 4405, whose recommended option read "raise it in its own PR"; the command center's question offered "a small separate PR lifts the cap by about 2.1 KB, sized after #4352 lands, since #4352 also uses this file and has only 28 bytes of room left". Chosen over giving the bytes back (a second title reader for the lint, or waiting for the Segno switch). The command center's sizing: the measured need plus PR 4352's use, no spare headroom; PR 4352 has not landed, so this is sized against `main` and re-measured at merge.
+
+Why: PR 4405 reads every slide title into its plain text and its runs with one scanner the lint and the Studio share (engineering/decisions/2026-12-20-title-text-and-runs.md), so the lint and the outline cannot disagree about a title. The scanner is the bytes.
+
+Measured with the docs build's own `check-route-budget.mjs --measure`, after the engine's `npm run build`, on each tree:
+- `main` 6d6d6e6 and PR 4352's merge base 3368e3d: studio lintCoreGz 196,097 B;
+- PR 4352 at 33cf3e8: 197,358 B (+1,261 B), 28 B under the 197,386 ceiling;
+- PR 4405 at c2ed5b9 (base bf6ab1d): 199,487 B (+3,390 B), 2,101 B over it.
+
+Both together: 196,097 + 1,261 + 3,390 = 200,748 B, and measured on one tree, `main` 6d6d6e6 with PR 4352 (33cf3e8) and PR 4405 (c2ed5b9) merged in: 200,748 B, the same. Ceiling after this raise: lintCoreGz 200,748 (+3,362 B), no room left over. A change to either PR before it merges re-measures. Written by hand, as the earlier raises were, so only the one ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 200748 |
+
 ### 2026-12-20 — raise the studio lint and getting-started engine ceilings again, by hand, for PR 4352, at the owner's direction
 
 Owner OK 2026-12-20, relayed by the command center (event 52801b73-d6c0-423d-95da-73912ce8cec7): "Raise PR (Recommended)", whose option read "A small separate PR raises the limits (lint +768 B, engine +384 B) with the measurements; #4352 stays as written." Chosen over trimming PR 4352 or holding it.
