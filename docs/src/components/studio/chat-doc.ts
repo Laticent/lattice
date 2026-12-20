@@ -15,7 +15,7 @@ export type Yjs = typeof YNS;
 export type MessageMap = YNS.Map<unknown>;
 export type Messages = YNS.Array<MessageMap>;
 
-import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
+import { CHAT_CAP, CHAT_GONE_KEEP, CHAT_TRACE_KEEP } from './chat-limits';
 
 export { CHAT_CAP, CHAT_TRACE_KEEP };
 
@@ -196,6 +196,9 @@ export function normalize(arr: Messages, traceKeep = CHAT_TRACE_KEEP): void {
 		}
 		arr.delete(0, over);
 	}
+	// The record of deleted ids keeps its newest entries (a Y.Map iterates in the order keys were first set), the same in
+	// every tab that trims the same state.
+	if (goneNow && goneNow.size > CHAT_GONE_KEEP) for (const k of [...goneNow.keys()].slice(0, goneNow.size - CHAT_GONE_KEEP)) goneNow.delete(k);
 	let kept = 0;
 	for (let i = arr.length - 1; i >= 0; i--) {
 		const ym = arr.get(i);
