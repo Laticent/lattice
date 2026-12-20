@@ -980,6 +980,24 @@ export function onObjectsRepaint(fn: () => void): () => void {
 	return () => repaintListeners.delete(fn);
 }
 
+const drawnListeners = new Set<() => void>();
+let drawnFrame = 0;
+
+/** Run `fn` once per frame in which a new object view was drawn (a pill appearing as the kernels load, or one typed).
+ *  Separate from `onObjectsRepaint`, whose listeners redraw panels: a new view must not redraw them. */
+export function onObjectsDrawn(fn: () => void): () => void {
+	drawnListeners.add(fn);
+	return () => drawnListeners.delete(fn);
+}
+
+function noteDrawn(): void {
+	if (drawnFrame || !drawnListeners.size || typeof requestAnimationFrame === 'undefined') return;
+	drawnFrame = requestAnimationFrame(() => {
+		drawnFrame = 0;
+		for (const fn of drawnListeners) fn();
+	});
+}
+
 /** Repaint every object (the pill sheet became ready, or changed, or a plugin's drawings arrived). */
 export function repaintObjects(): void {
 	for (const v of liveViews) v.paint();
@@ -1107,6 +1125,7 @@ class ObjectView implements NodeView {
 		this.dom.append(this.btn);
 		liveViews.add(this);
 		this.paint();
+		noteDrawn();
 	}
 
 	/** Keeps a media figure's stage as wide as the editor's text, as the window or the pane changes width. */

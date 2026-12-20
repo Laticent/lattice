@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { deckSwitcher, setEditorContent } from './studio-fixture';
-import { activeId, deckEditorText, newDeck, openVaultStudio, saved, storedDecks, test, type } from './vault-profile';
+import { setEditorContent } from './studio-fixture';
+import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test, type } from './vault-profile';
 
 // EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` in localStorage is shared by every tab, and the last tab to
 // switch decks writes it. The vault used it to decide which deck a tab has open, so after a switch in one tab the other
@@ -16,35 +16,10 @@ const TAGS = '@crosswidth @webkit-tablet @gecko';
 const sha = (page: Page, text: string) =>
 	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
 
-/** One line appended in this tab's Source editor, as one transaction on its current text. */
-async function append(page: Page, text: string): Promise<void> {
-	await page.evaluate((t) => {
-		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
-		const el: any = document.querySelector('[aria-label="Deck source"]');
-		const view = (el.cmTile ? el.cmTile.root : el.cmView.rootView).view;
-		view.dispatch({ changes: { from: view.state.doc.length, insert: t }, userEvent: 'input.type' });
-	}, text);
-}
-
-/** Switch this tab to the deck titled `title` from the deck menu. */
-async function switchTo(page: Page, title: string): Promise<void> {
-	await deckSwitcher(page).click();
-	await page.getByRole('menu').getByRole('menuitem').filter({ hasText: title }).first().click();
-	await expect.poll(() => deckEditorText(page)).toContain(`# ${title}`);
-}
-
 /** Tab A with two decks, "Deck S" then "Deck O"; A ends on O. Then one more tab per name in `others`, each on O. */
 async function tabsOnO(profile: BrowserContext, others: number): Promise<{ a: Page; more: Page[]; s: string; o: string }> {
-	// Pin the Full tier. Under heavy load the Studio's speed test drops a tab to Lite mode, which slows its saves and live
-	// sync past these waits (seen: all tabs and the vault held both lines, the waits ran out first). This spec is about
-	// which deck a tab has open, not about Lite mode.
-	await profile.addInitScript(() => {
-		try {
-			localStorage.setItem('lattice-device-tier-override', 'full');
-		} catch {
-			// about:blank has no localStorage.
-		}
-	});
+	// Seen without it: all tabs and the vault held both lines, and the waits ran out first.
+	await pinFullTier(profile);
 	const a = await profile.newPage();
 	await openVaultStudio(a);
 	const s = await newDeck(a, 'Deck S');
@@ -70,7 +45,7 @@ async function savedIn(p: Page, o: string, message = 'the save lands'): Promise<
 
 /** Tab `p` appends `line` to deck O and its save lands in the vault. */
 async function saveLine(p: Page, o: string, line: string): Promise<void> {
-	await append(p, `\n- ${line}\n`);
+	await appendLine(p, `\n- ${line}\n`);
 	await savedIn(p, o);
 }
 
@@ -82,7 +57,7 @@ test(`after a deck switch in another tab, an edit to this tab's deck shows live 
 		s,
 		o,
 	} = await tabsOnO(profile, 2);
-	await switchTo(c, 'Deck S');
+	await switchDeck(c, 'Deck S');
 	await expect.poll(() => activeId(a), { message: 'the shared key names the deck tab C switched to' }).toBe(s);
 
 	await saveLine(b, o, 'saved in tab B');
@@ -98,7 +73,7 @@ test(`after a deck switch in another tab, an edit to this tab's deck shows live 
 	// What deck O holds: a fresh tab opens it from the vault, once tab A's save has landed.
 	const d = await profile.newPage();
 	await openVaultStudio(d);
-	await switchTo(d, 'Deck O');
+	await switchDeck(d, 'Deck O');
 	await expect.poll(async () => (await deckEditorText(d)) ?? '', { timeout: 30_000 }).toContain('typed in tab A next');
 	expect(await deckEditorText(d), "tab B's saved line is still in deck O").toContain('saved in tab B');
 });
@@ -122,7 +97,7 @@ test(`a deck switch in tab B: tab A keeps typing in its own deck, and nothing la
 		s,
 		o,
 	} = await tabsOnO(profile, 1);
-	await switchTo(b, 'Deck S');
+	await switchDeck(b, 'Deck S');
 	const sBefore = (await storedDecks(a))[`Decks/${s}.md`];
 	const bBefore = await deckEditorText(b);
 	await type(a, '\n- typed in tab A after B switched');
@@ -137,7 +112,7 @@ test(`a new tab opens the deck last used in any tab ${TAGS}`, async ({ profile }
 	const {
 		more: [b],
 	} = await tabsOnO(profile, 1);
-	await switchTo(b, 'Deck S');
+	await switchDeck(b, 'Deck S');
 	const n = await profile.newPage();
 	await openVaultStudio(n);
 	await expect.poll(() => deckEditorText(n)).toContain('# Deck S');
@@ -149,7 +124,7 @@ test(`reloading a tab keeps its own deck after another tab switched ${TAGS}`, as
 		a,
 		more: [b],
 	} = await tabsOnO(profile, 1);
-	await switchTo(b, 'Deck S');
+	await switchDeck(b, 'Deck S');
 	await a.reload();
 	// The pre-paint shell agrees with the app: studio.astro's title seed, written before any script loads, names A's deck.
 	expect(await a.evaluate(() => document.documentElement.getAttribute('data-ssr-title')), 'the shell titles A’s own deck').toBe('Deck O');

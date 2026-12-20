@@ -131,13 +131,22 @@ test('strip: a <base href> and a meta refresh go (they would re-point the runtim
   assert.deepEqual(countLiveAuthorHtml('<base href="/x/">'), NONE);
 });
 
+test('strip: a no-break space does not make a tag, so a code span after it still quotes what it holds', () => {
+  // markdown-it 14.3.4 reads `<a\u00a0x="`">` as text, so the backticks pair into a code span and the <img> inside is
+  // quoted material: it stays. Read with `\s`, the tag swallowed the first backtick and the <img> looked live.
+  const md = 'Hi <a\u00a0x="`"> mid <img src=x onerror=alert(1)> `tail` end\n';
+  assert.deepEqual(withoutLiveAuthorHtml(md), { markdown: md, removed: NONE });
+});
+
 test("strip: the inline-HTML regex matches markdown-it's own", async () => {
   // live-author-html.js copies markdown-it/lib/common/html_re by hand (it is ESM-only, and the
   // module is CJS loaded in the browser too); pin the copy to the original, match for match.
   const { HTML_TAG_RE } = await import('markdown-it/lib/common/html_re.mjs');
   const { HTML_INLINE } = require('../../../lib/core/live-author-html')._internal;
   const samples = ['<a href="x">', "<img title='`' onerror=x>", '<div/onclick=y>', '<!-- c -->', '<!-->',
-    '</b >', '<?p?>', '<!DOCTYPE x>', '<![CDATA[x]]>', '<a b=`c`>', '<x-y z>', '<a\n  b="c"\n>', '<1a>', '<a b=c d>', '<!-- a -- b -->'];
+    '</b >', '<?p?>', '<!DOCTYPE x>', '<![CDATA[x]]>', '<a b=`c`>', '<x-y z>', '<a\n  b="c"\n>', '<1a>', '<a b=c d>', '<!-- a -- b -->',
+    // markdown-it 14.3.4: only space, tab and line ending separate a tag's parts, not every `\s`.
+    '<a\u00a0x="y">', '<a\fb>', '<a\vb>', '</a\u00a0>', '<a b\u00a0=\u00a0"c">', '<a\tb\r\n c>'];
   for (const tag of samples) assert.equal(HTML_INLINE.exec(tag)?.[0], HTML_TAG_RE.exec(tag)?.[0], tag);
 });
 

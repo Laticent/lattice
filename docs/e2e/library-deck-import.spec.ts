@@ -4,7 +4,8 @@ import { join, resolve } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
 import { RENDER_NOTICES } from './storage-pin';
-import { CHROME, expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, isPhone, keepNotices, openChatAtWidth, openSettings, settingsSection, test } from './studio-fixture';
+import { restoreAndReload } from './workspace-restore';
 
 // A deck imported through the Library (2026-11-20). On a real iPhone, "Import deck…" showed every
 // `.lattice` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
@@ -260,11 +261,12 @@ async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/
 	const ctx = await browser.newContext({ viewport: page.viewportSize() ?? undefined, acceptDownloads: true, userAgent: await page.evaluate(() => navigator.userAgent) });
 	try {
 		const fresh = await ctx.newPage();
+		// The restore says so, then reloads: keep its notice across the reload, and wait for the reload itself.
+		await keepNotices(fresh);
 		await gotoStudio(fresh);
 		await openBackup(fresh, via);
-		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await expectNotice(fresh, 'Workspace restored', { timeout: 60_000 });
-		await fresh.waitForLoadState('load');
+		const said = await restoreAndReload(fresh, () => fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath), 90_000);
+		expect(said.some((t) => t.startsWith('Workspace restored')), `the restore said it restored; saw: ${said.join(' | ')}`).toBe(true);
 		await expect.poll(() => storedRef(fresh, 'Halcyon.lattice'), { timeout: 30_000 }).toMatchObject({ deckBytes: bytes.length });
 
 		await openLibrary(fresh);

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CADENCE, chip, closeLibrary, connect, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
-import { deckSwitcher, expectNotice, gotoStudio, livePreview, waitForStudioPaint } from './studio-fixture';
+import { deckSwitcher, expectNotice, gotoStudio, livePreview, reloadAsNewTab } from './studio-fixture';
 
 // S6C, THE SYNC RECOVERY POINT, ON THE REAL STUDIO (lib/drive-sync/README.md; the owner's words on #3581, comments
 // 7686051132 and 7686093471: "no one should refresh to see the change between studio instances"). Two persistent contexts
@@ -58,12 +58,7 @@ async function pair(devices: { a: import('@playwright/test').BrowserContext; b: 
 	await closeLibrary(a);
 	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
 	const b = await secondDevice(devices);
-	await b.evaluate((id) => {
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
-		sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
-	}, ID);
-	await b.reload();
-	await waitForStudioPaint(b);
+	await reloadAsNewTab(b, ID);
 	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
 	await resume(b);
 	return { drive, a, b };

@@ -15,6 +15,7 @@
  *   PROBE=codec-support node scripts/ios-safari/probe.selftest.mjs   # the narration codec probe, in Chromium, WebKit and Firefox
  *   PROBE=present-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Present on a photo deck
  *   PROBE=present-keepalive node scripts/ios-safari/probe.selftest.mjs   # Present stays awake, immersive tap, captions, Next keeps playing
+ *   PROBE=present-fill-stage node scripts/ios-safari/probe.selftest.mjs   # Present's Fill Stage fills the Stage, in one press or by the hint and a tap
  *   PROBE=present-landscape [SHAPES=<label,…>] [NO_TURN=1] node scripts/ios-safari/probe.selftest.mjs   # the 4K photo deck presented sideways: canvas, captions
  *   PROBE=empty-deck [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # empty the deck, tap the start grid's canvas, read the caret
  *   PROBE=icon-grid [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # the icon grid on a phone: insert from Source, copy from Preview
@@ -477,6 +478,80 @@ if (process.env.PROBE === 'present-keepalive') {
 	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
 	report('iPhone-sized', 'present-keepalive-probe.js', { ok: steps.every((s) => s.pass), error: steps.filter((s) => !s.pass).map((s) => s.name).join('; '), width: r.open?.width, steps });
 	await context.close();
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'present-fill-stage') {
+	// The Fill Stage probe, as run.mjs runs it, at iPad Safari's width (1032 px, above `md`, so the Stage is offered).
+	// Two arms: WebKit as it is (no click delegation, so the Stage's own pill, as on iPad Safari, §16), and REFUSED, where
+	// the Stage refuses every request until the cell lifts it just before the tap.
+	// The keepalive probe goes first, as run.mjs sends it: the Fill Stage probe builds on its helpers.
+	const FILL = ['present-keepalive-probe.js', 'present-fill-stage-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
+	for (const arm of ['as-is', 'refused']) {
+		const context = await browser.newContext(shapes[1].options);
+		const page = await context.newPage();
+		await page.addInitScript(SEED);
+		const call = (p, expr) => p.evaluate(`${FILL}\n${expr}`);
+		const r = {};
+		let error = '';
+		try {
+			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+			await call(page, 'latticeFillPresentAt()');
+			await page.getByRole('button', { name: 'Present', exact: true }).click();
+			r.present = await call(page, 'latticeFillPresentOpen(30000)');
+			const popup = context.waitForEvent('page');
+			await page.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage', exact: true }).click();
+			const stage = await popup;
+			r.windows = context.pages().length;
+			r.stage = await call(stage, 'latticeFillStageReady(90000)');
+			if (arm === 'refused') {
+				await stage.evaluate(() => {
+					const root = document.documentElement;
+					window.__refuse = true;
+					root.requestFullscreen = function (...a) {
+						if (window.__refuse) return Promise.reject(new TypeError('declined'));
+						return Element.prototype.requestFullscreen.apply(this, a);
+					};
+				});
+			}
+			// The Stage says how it fills (§16): Playwright's WebKit cannot hand a click across windows, so its pill shows on
+			// its own and the console has no Fill Stage, as on iPad Safari. A console button (Chromium) is pressed instead.
+			await call(stage, 'latticeFillStageWatch()');
+			r.mode = await call(stage, 'latticeFillStagePill(15000)');
+			await page.bringToFront();
+			r.button = await call(page, 'latticeFillButtonNow()');
+			if (r.button.present) {
+				await page.getByRole('button', { name: 'Fill Stage' }).click();
+				await page.waitForTimeout(3500); // the console's 2.5 s answer window, as run.mjs waits
+				r.notice = await call(page, 'latticeFillNotice()');
+				r.afterPress = await call(stage, 'latticeFillStageState(3000)');
+			} else r.afterPress = r.mode;
+			const taps = [];
+			if (!r.afterPress.full && r.afterPress.hint) {
+				await stage.evaluate(() => {
+					window.__refuse = false;
+				});
+				await stage.bringToFront();
+				await stage.mouse.click(40, 40);
+				const st = await call(stage, 'latticeFillStageState(5000)');
+				taps.push(st.full ? 'a click filled it' : 'a click did not');
+				r.stageTapLog = await call(stage, 'latticeFillStageLog()');
+			}
+			r.taps = taps.join(', then ');
+			r.end = await call(stage, 'latticeFillStageState(2000)');
+			if (r.end.full && !r.button.present) r.exit = await call(stage, 'latticeFillStageExit(5000)');
+			r.buttonAfter = await call(page, 'latticeFillButtonNow()');
+		} catch (e) {
+			error = String(e.message || e).split('\n')[0].slice(0, 300);
+		}
+		const steps = await page.evaluate(`${FILL}\nlatticeFillChecks(${JSON.stringify(r)})`);
+		if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
+		steps.push({ name: 'the Stage took the pill path (no click delegation in WebKit)', pass: !r.button?.present && !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
+		// The Stage watcher (run.mjs's evidence on the iPad) must see the tap, the request and its answer, or its silence there means nothing.
+		steps.push({ name: 'the Stage watcher sees the tap, the request and its answer', pass: /click~/.test(r.stageTapLog || '') && /RequestFullscreen\(active=/i.test(r.stageTapLog || '') && /resolved~|rejected:/.test(r.stageTapLog || ''), detail: r.stageTapLog || 'nothing' });
+		report(`iPad-Safari-width ${arm}`, 'present-fill-stage-probe.js', { ok: steps.every((x) => x.pass), error: steps.filter((x) => !x.pass).map((x) => x.name).join('; '), width: r.present?.width, steps });
+		await context.close();
+	}
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
