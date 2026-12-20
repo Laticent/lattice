@@ -1220,3 +1220,33 @@ brings it back" in Firefox, WebKit and a Chromium touch cell standing in for iPa
 and "filling the Stage leaves an interactive deck alone" (a click target and a video on the slide; the filling tap is
 consumed, then clicks and a double-click reach the slide); both fail on the design before this section. Real iPad
 Safari, desktop Safari and Firefox: the owner's check, until then UNVERIFIED.
+
+### 16.1 The fade waits for the mouse, and a Stage that cannot fill says so (owner, 2026-12-20)
+
+The owner's device check on 3743adf (command center session_01DPMMjHboqSrg81guj7AHeg, events `1322fde6`, `5f3d27f6`):
+iPad Safari showed the pill and a tap filled the Stage. Desktop Firefox, iPad Firefox, iPhone Safari and iPhone Firefox
+showed no pill. Two causes:
+
+- **Desktop Firefox drew the pill, then faded it before anyone looked.** The idle beat started when the Stage opened,
+  while the presenter's mouse was still on the console window. Measured in headed Firefox on the preview: opacity 1
+  for 2 s, 0 at 3 s, with no move made.
+- **iOS cannot fill a page there.** No iPhone browser offers a page full screen, and an in-app browser on iPad (Firefox,
+  Chrome) runs a WebKit view with full screen off. `document.fullscreenEnabled` is false, so the pill (which only
+  offers what a tap can do) never showed, and the Stage said nothing.
+
+The owner's answer ("Fix fade + note", event `e5063b2a`): "The pill stays visible until the mouse reaches the Stage.
+Without fullscreen, the Stage shows one short line saying so: on iPad, 'open in Safari'; on iPhone, a plain 'this
+device can't fill the screen'."
+
+- **The fade starts only once a mouse has moved over the Stage** (`met` in the stage-fit agent). Until then the pill
+  holds; after that it fades on idle and returns on a move, as before.
+- **Where the Stage cannot fill, in pill mode, it shows one line instead of the pill**, picked by what the device can
+  do, never by its name: a phone-sized screen (shorter side under 500 px) reads "This device can't fill the screen."; a
+  touch screen that is not a phone reads "This browser can't fill the screen. Open Lattice in Safari."; anything else
+  reads "This browser can't fill the screen." It takes no clicks, has no tap layer, shows once for 10 s and then fades.
+  Nothing brings it back: it must not sit on a projected slide, and a touch that makes something appear costs iOS its
+  click on the slide (§15.7).
+
+Proof: `docs/e2e/stage-window.spec.ts`, the pill cell (the pill holds through idle until the mouse reaches the Stage)
+and "where the Stage cannot fill the screen, … reads one line that says so" for a phone, a tablet and a desktop
+(stubbed screen size, touch points and hover); each fails on 3743adf. Real iPhone and iPad Firefox: the owner's check.

@@ -144,7 +144,11 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		const doc = solo();
 		// Only the opener can set the mode or ask, and only from our origin.
 		expect(doc).toContain('if(e.origin!==OR||e.source!==OP||!e.data)return;');
-		expect(doc).toContain('if(e.data.fillMode){mode=String(e.data.fillMode);if(mode==="pill")showPill();else hidePill();return}');
+		// Pill mode draws the pill where this window can fill, and the one-line note where it cannot (owner, 2026-12-20).
+		expect(doc).toContain('if(e.data.fillMode){mode=String(e.data.fillMode);if(mode==="pill"){if(fsOn())showPill();else showNote()}else hidePill();return}');
+		expect(doc).toContain('data-stage-cannot');
+		// The fade waits for a mouse to reach the Stage (`met`), so the pill is not gone before anyone looks.
+		expect(doc).toContain('if(pill&&hover&&met)pill.n.style.opacity="0"');
 		expect(doc).toContain('data-stage-ask');
 		// The request rides the CLICK on a tap layer (iPadOS gives touchend no activation; iOS sends a tap's click only over
 		// an element it reads as clickable, §15.6), never a touchend.

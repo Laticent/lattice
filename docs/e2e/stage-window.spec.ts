@@ -321,9 +321,13 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click d
 	await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle')), { message: 'the idle beat never came', timeout: 8000 }).toBe(true);
 	const pillOpacity = () => stage.evaluate(() => (document.querySelector('[data-stage-ask]') as HTMLElement | null)?.style.opacity ?? 'gone');
 	if (await stage.evaluate(() => matchMedia('(hover:hover)').matches)) {
-		expect(await pillOpacity(), 'the pill did not fade when the pointer went idle').toBe('0');
+		// No mouse has moved over the Stage yet (the presenter's is on the console), so the pill holds through idle
+		// (owner, 2026-12-20, event e5063b2a). FALSIFIABLE: a fade from the first beat reads "0" here (desktop Firefox, 3743adf).
+		expect(await pillOpacity(), 'the pill faded before a mouse ever reached the Stage').toBe('1');
 		await stage.mouse.move(200, 200);
 		await stage.mouse.move(220, 210);
+		await expect.poll(pillOpacity, { message: 'the pill did not fade once the mouse had reached the Stage and gone idle', timeout: 8000 }).toBe('0');
+		await stage.mouse.move(240, 220);
 		await expect.poll(pillOpacity, { message: 'a mouse move did not bring the pill back' }).toBe('1');
 	} else expect(await pillOpacity(), 'the pill faded on a touch-only screen').not.toBe('0');
 	// On a touch-only screen the tap layer reads as clickable even once the pointer has gone idle (iOS sends a tap's click
@@ -534,6 +538,44 @@ test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Sta
 
 // A browser that will not put the Stage full screen gets a DISABLED Fill Stage, never a missing one: a hidden button
 // told nobody why it was gone (the owner's first iPad check, 2026-12-09), and a disabled one says the browser refused.
+// WHERE THE STAGE CANNOT FILL A PAGE AT ALL, in pill mode (every iPhone browser; an in-app browser on iPad such as
+// Firefox, whose WebKit view has full screen off): no pill and no tap layer, since a tap would do nothing, and one line
+// that says so, chosen by what the device can do (owner, 2026-12-20, event e5063b2a). Three devices, stubbed in the
+// Stage before its script runs: a phone-sized touch screen, a tablet-sized touch screen, and a desktop with a mouse.
+// FALSIFIABLE: the Stage before this showed nothing here, so every case fails its first check.
+for (const device of [
+	{ name: 'a phone', screen: [390, 844], hover: false, touch: 5, text: "This device can't fill the screen." },
+	{ name: 'a tablet browser without full screen', screen: [820, 1180], hover: false, touch: 5, text: "This browser can't fill the screen. Open Lattice in Safari." },
+	{ name: 'a desktop browser without full screen', screen: [1440, 900], hover: true, touch: 0, text: "This browser can't fill the screen." },
+]) test(`@gecko where the Stage cannot fill the screen, ${device.name} reads one line that says so, and nothing to tap`, async ({ page, context }) => {
+	await forcePillMode(context);
+	await context.addInitScript((d) => {
+		for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(Document.prototype, name, { configurable: true, get: () => false });
+		Object.defineProperty(Screen.prototype, 'width', { configurable: true, get: () => d.screen[0] });
+		Object.defineProperty(Screen.prototype, 'height', { configurable: true, get: () => d.screen[1] });
+		Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => d.touch });
+		const real = window.matchMedia.bind(window);
+		window.matchMedia = (q: string) => (/hover\s*:\s*hover/.test(q) ? ({ ...real(q), matches: d.hover, media: q } as MediaQueryList) : real(q));
+	}, device);
+	const { stage, dialog } = await openStage(page, context);
+	const note = stage.locator('[data-stage-cannot]');
+	await expect(note).toHaveText(device.text);
+	await expect(note).toHaveCSS('pointer-events', 'none');
+	await expect(stage.locator('[data-stage-ask]')).toHaveCount(0);
+	await expect(stage.locator('[data-stage-tap]')).toHaveCount(0);
+	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveCount(0);
+	// It must not sit on a projected slide: it fades on its own after 10 s, and a move or a touch does not bring it back.
+	if (device.hover) {
+		await expect.poll(() => note.evaluate((n) => (n as HTMLElement).style.opacity), { message: 'the note never faded', timeout: 14000 }).toBe('0');
+		// The move has landed once the Stage's own move handler has run, which clears the idle mark.
+		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle'))).toBe(true);
+		await stage.mouse.move(200, 200);
+		await stage.mouse.move(220, 210);
+		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle')), { message: 'the move never reached the Stage' }).toBe(false);
+		expect(await note.evaluate((n) => (n as HTMLElement).style.opacity), 'a mouse move brought the note back').toBe('0');
+	}
+});
+
 test('where the browser will not go full screen, Fill Stage stays on the bar, disabled, and says why', async ({ page, context }) => {
 	// BOTH spellings refuse: Chromium also implements the `webkit`-prefixed alias, and the Stage reads either.
 	await context.addInitScript(() => {
