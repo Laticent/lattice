@@ -33,8 +33,9 @@ Read the manifest before you use a component. It is checked against the code, so
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
    small reset scoped to `.lx-ui`.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
-   root, or the panel's own root when you mount one into a page that is not a kit app. The reset
-   applies only inside it, so the rest of your page keeps its own styles.
+   root, or the element you mount a React island into on a page that is not a kit app. The page that
+   mounts the tree adds it, never a component, even a composed panel you write. The reset applies only
+   inside it, so the rest of your page keeps its own styles.
 
 ## Theme it
 
@@ -49,6 +50,10 @@ Set these palette roles on `:root` (or on any ancestor), once for light and once
 | `--fail`, `--fail-mark`, `--on-fail-mark` | errors and destructive actions |
 | `--info` | informational toasts |
 | `--font-body` | the controls' typeface |
+
+For anything you draw yourself, use the Tailwind colors bridged to these roles, not
+`text-[var(--text-muted)]`: `text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`,
+`bg-primary` with `text-primary-foreground`, and `text-destructive`.
 
 Every component derives the rest: hover surfaces, focus rings and disabled dimming come from the
 control layer, which mixes these roles. Charts that use the `chart-*` colors also read `--cat-1` to
@@ -91,9 +96,14 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Name every control.** Put a `label` beside every field (`htmlFor` its `id`; on a `select`, the
   `id` goes on `SelectTrigger`). Give an icon-only button an `aria-label`. `Tip` shows a hint and
   adds it to the description; it does not name the button.
-- **Name every group.** For a visible caption, wrap the group in `<Stack as="fieldset">` with a
-  `<legend>` that has the `label` look (`text-sm font-medium`). Without one, give the `radio-group`,
-  `toggle-group` or `pill-tabs` an `aria-label`.
+- **Name every group.** For a visible caption, wrap the group in `<Stack as="fieldset" className="m-0 p-0">`
+  with a `<legend>` that has the `label` look (`text-sm font-medium`). The reset drops a fieldset's
+  border but not its margin and padding, hence `m-0 p-0`. A legend sits outside the flex flow, so `gap`
+  does not reach it, and the browser pads its sides: give it `px-0 pb-2`. Without a legend, give the `radio-group`, `toggle-group` or
+  `pill-tabs` an `aria-label`.
+- **A settings row** is a flex row, `flex items-center justify-between gap-4`: the `label` on the left
+  (with any helper line under it, `text-sm text-muted-foreground`, tied to the control by
+  `aria-describedby`), the control on the right.
 - **Space with `gap`, never margins.** Use `stack` for a column and a flex row with `gap`
   (`flex items-center gap-2`) for a row. Use `gap-2` inside a group and `gap-4` to `gap-6` between
   groups. The reset leaves margins alone on elements that have them, so margins come out different
@@ -101,12 +111,14 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Know the defaults.** An icon inside a `button` is 16px unless it sets its own `size-*`; the
   `icon` sizes set the button, not the icon. A `select` trigger is as wide as its value (`w-fit`);
   add `w-48` or similar for a column of fields. `CardHeader` puts a `CardAction` in a right-hand
-  column. In a footer, the primary action goes last, at the right.
+  column. `CardFooter` is already a flex row: add `justify-end gap-2`, and put the primary
+  action last, at the right.
 - **`Tip` wraps its trigger.** Its one child is the control it describes, usually a `button`.
 - **Props not in a manifest pass through.** A manifest lists the props the kit adds. Every other
   prop goes to the Radix primitive or the HTML element underneath, so read the Radix docs for those:
   `SelectItem value`, `SelectValue placeholder`, `value` and `onValueChange` on the groups.
-- **One `.lx-ui` root, not one per component.** Put it on your app's root; components never add it.
+- **One `.lx-ui` root, not one per component.** The page or app that mounts the tree adds it (Set it up,
+  step 4); components never add it.
   `Tip` needs no provider: every tooltip brings its own. Change its delay with `delayDuration` on `Tip`.
 - **One primary action per view.** One `default` button; the rest `outline` or `ghost`, or `secondary`
   off a card. On a `card`, `secondary` fills with the card's own color and reads as plain text.
