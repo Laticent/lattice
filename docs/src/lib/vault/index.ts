@@ -9,6 +9,7 @@ export type { BlobStore, IndexStore, LockMode, Locks, Plan } from './backing';
 export { defaultLocks, memoryLocks } from './backing';
 export { BLOB_BACKING_KEY, type BlobBacking, type BlobWriter, type BrowserVault, browserVaultSupported, openBrowserVault, opfsBlobs, VAULT_ROOT, workerWriter } from './browser';
 export { type OpenOptions, openVault, VAULT_LOCK } from './core';
+export { openHostVault } from './host-vault';
 export { type IdbBlobStore, idbBlobs, VAULT_BLOB_DB } from './idb-blobs';
 export { idbIndex, VAULT_DB } from './idb-index';
 export { memoryBlobs, memoryIndex, openMemoryVault } from './memory';

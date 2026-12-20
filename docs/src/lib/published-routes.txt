@@ -232,6 +232,9 @@
 /suono/
 /tavola/
 /trama/
+/trust/accessibility/
+/trust/security/
+/trust/support/
 /typography/
 /typography/anywhere/
 /typography/concepts/

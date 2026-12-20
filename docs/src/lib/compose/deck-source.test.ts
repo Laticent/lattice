@@ -63,6 +63,8 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 	});
 	it('fires on a link reference definition, which Compose would write away, in every shape markdown-it reads one', () => {
 		expect(hasLossyConstruct('See [the site][r].\n\n[r]: https://example.com')).toBe(true);
+		expect(hasLossyConstruct('## Where\n\n- notes\n\n[q3]: https://example.com/q3')).toBe(true); // 2875-p7, case 1
+		expect(hasLossyConstruct('   [q3]: https://example.com/q3')).toBe(true);
 		expect(hasLossyConstruct('Links: [r] [r]\n\n   [r]: https://example.com "Title"')).toBe(true);
 		expect(hasLossyConstruct('> [r]: https://x\n\nSee [a][r].')).toBe(true); // in a quote
 		expect(hasLossyConstruct('- item\n\n    [r]: https://x\n\nSee [a][r].')).toBe(true); // under a list item
@@ -71,7 +73,9 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 		expect(hasLossyConstruct('[a\\]b]: https://x\n\nSee [a\\]b].')).toBe(true); // an escaped bracket in the label
 	});
 	it('does not fire on what only looks like a reference definition', () => {
+		expect(hasLossyConstruct('See [the report][q3].')).toBe(false); // a reference link alone
 		expect(hasLossyConstruct('A bracket [r] and a colon: here.')).toBe(false);
+		expect(hasLossyConstruct('A [bracket]: in prose')).toBe(false);
 		expect(hasLossyConstruct('    [r]: indented code, not a definition')).toBe(false);
 		expect(hasLossyConstruct('Text\n[r]: https://x')).toBe(false); // a definition cannot interrupt a paragraph
 		expect(hasLossyConstruct('[Note]: remember this')).toBe(false); // text after the address is not a title

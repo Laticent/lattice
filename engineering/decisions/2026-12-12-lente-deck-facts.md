@@ -653,6 +653,32 @@ the typing path (§4.1); F5 may index `defines` per slide so a one-slide edit re
 
 With no watcher, facts cost nothing on the typing path.
 
+**The cold row over its gate (2026-12-19, followup 4351-p1).** `npm run bench:check` read the 100-slide cold row at 8.2 to
+8.8 ms, and the same row read 3.7 ms with `node test/benchmark/lente-bench.mjs` alone. A CPU profile of the cold pass inside
+the bench put the gap on one reader: `proseWordCount` took 167 ms of the profile's 384, against 35 of 181 alone. The cause was
+the bench, not the reader. The slide-facts tier ran `charReads` (`test/helpers/work-count.js`) in the bench's own process,
+and `charReads` patches `RegExp.prototype.exec`. The first change to that prototype turns off V8's regex fast paths for the
+rest of the process, and a restore does not turn them back on. From then on, every regex `replace`, `split` and `match` in
+every later in-process tier took the slow path. The word count's three-regex chain went from 6.0 to 32.9 µs a slide after
+one `charReads` call. Two fixes, each worth having alone:
+
+- the slide-facts tier counts its work in its own process (`test/benchmark/slide-facts-timer.mjs`), so later tiers no
+  longer pay the patched prototype. A smaller in-process slowdown remains: the old chain read 7.4 to 8.3 µs a slide just
+  before the Lente group, against 4.1 in a fresh process, with no prototype patched (the checker's measurement; cause
+  not found). So the bench's facts rows still read somewhat above a fresh process (cold: 3.8 to 4.3 ms, against 3.4 to
+  3.5 alone);
+- `proseWordCount` counts in one character scan instead of the regex chain: 3.4 to 3.9 µs a slide in any process, pinned
+  to the chain by a differential test (`test/unit/core/prose-words.test.js`).
+
+| `npm run bench:check`, this container, same day | before (main f5000bd6) | after |
+|---|---:|---:|
+| facts · all cold (p50) · 100 slides (gate 5 ms) | 8.65 ms | 3.82 ms |
+| facts · all cold (p50) · 1,000 slides (gate 40 ms) | 12.13 ms | 6.66 ms |
+
+The gate stays at 5 ms. `bench:check` still exits 1 on some runs, on other rows this fix does not touch: the watch-dispatch
+rows read 0.072 to 0.101 ms at 100 slides (gate 0.1) and 0.154 to 0.225 ms at 1,000 (gate 0.2), and `lente · type() ·
+1,000 slides` read up to 4.92 ms once (gate 4.5). Those gates run close to their spread; followup 4351-p1 carries them.
+
 ## 7. The slices
 
 All six go in **one PR on session B** (a 7th PR in the plan, §8 question 6), one commit each, so nothing waits on another

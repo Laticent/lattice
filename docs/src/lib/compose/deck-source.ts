@@ -252,7 +252,7 @@ let referenceProbe: MarkdownIt | undefined;
 
 /** Whether the prose holds a link reference definition (`[r]: https://…`), as markdown-it itself reads one: in a quote, under
  *  a list item, or with its address on the next line too. Compose writes each reference link it read as an inline link and
- *  drops the definition, and markdown-it 14.3.4 caps how far references may expand, so a reference past that budget is text
+ *  drops the definition, so a `[text][q3]` on any slide of the deck stops linking (followups.d/2875-p7, case 1); and markdown-it 14.3.4 caps how far references may expand, so a reference past that budget is text
  *  while the inline link Compose writes is not: the next edit would change what the slide says (#4353's demo deck). Every
  *  definition holds `]:`, so prose without it skips the parse. */
 function definesReference(prose: string): boolean {

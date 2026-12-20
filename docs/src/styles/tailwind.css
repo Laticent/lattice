@@ -55,12 +55,26 @@
 	   generate for one surface (the command palette stayed pinned under the keyboard
 	   while every other sheet lifted clear). One declaration, no commas, no escaping. */
 	--kb: 0px;
+	/* The z scale for portaled surfaces, lowest first. A modal (dialog, sheet) dims the page; the
+	   tap-away layer sits just under an open list and closes it on a tap; every popup (menu, select,
+	   popover, tooltip) sits one above Sonner's toaster (z-index 999999999), so a toast never covers
+	   what the reader is acting on. ui/sonner.tsx LAYERING has the history. */
+	--z-tap-away: 49;
+	--z-modal: 50;
+	--z-popup: 1000000000;
 	/* The VISUAL viewport height — what the user can actually see — published by
 	   useKeyboardInset (ui/panel.tsx) while a mobile sheet is open. `100dvh` is the
 	   fallback and is right whenever no browser chrome is overlaying: they differ only
 	   when iOS Safari has the keyboard up, which is exactly the case a sheet has to get
 	   right. Same no-comma discipline as --kb above. */
 	--vvh: 100dvh;
+	/* How far the toasts reach up from the bottom of the window, published by the toaster while one stands there
+	   (ui/toast-reach.ts); an open sheet pads its bottom by it (ui/panel.tsx TOAST_ROOM). Same no-comma discipline. */
+	--toast-reach: 0px;
+	/* Where the visible area starts in the layout viewport, published with --kb and --vvh by useKeyboardInset
+	   (ui/keyboard-inset.ts); a phone's top-center toast stands under it while the keyboard is up. Same no-comma
+	   discipline. */
+	--vv-top: 0px;
 }
 
 /* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────
@@ -139,6 +153,113 @@
 	--spacing: var(--ctl-space);
 }
 
+/* UI motion tokens: the one source for how Studio and docs chrome moves (engineering/motion.md §3).
+ * The three curves replace Tailwind's own, so every `ease-out` / `ease-in-out` class reads them, and
+ * `ease-drawer` is new. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
+ * in plain CSS or an inline style always resolves. The curves come from Emil Kowalski's skills (MIT). */
+@theme static {
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+	--dur-press: 120ms;
+	--dur-tip: 150ms;
+	--dur-menu: 200ms;
+	--dur-dialog: 250ms;
+	--dur-sheet: 400ms;
+	--dur-toast: 400ms;
+}
+
+/* THE EXIT HOLD (engineering/motion.md rule 8). A sheet slides with a CSS transition, so a reopen mid-close turns around
+ * from where it is. Radix's Presence keeps a closing node mounted only until its ANIMATION ends and never waits for a
+ * transition, so the closing sheet and its overlay also run this keyframe, which changes nothing on screen, for as long
+ * as their exit transition. */
+/* ── UI MOTION RULES (engineering/motion.md §4) ─────────────────────────────────────────────────────────────────────
+ * The shared surfaces' motion lives here, not in class strings: one place to read the contract, and no motion bytes in
+ * every route's eager JS (docs/route-budget.json). Unlayered, so they beat tw-animate's layered utilities; a caller's
+ * `!` utility (panel.tsx NO_ENTER) still beats them. */
+
+/* Sheets (`sheetBox`, ui/sheet.tsx) slide on a transition, so a reversal turns around from where it is (rule 8), and
+ * enter from @starting-style. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
+ * `lx-hold` for as long as the exit. `data-swiping`: a finger is dragging it (ui/swipe-dismiss.ts). */
+.lx-sheet {
+	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer);
+}
+.lx-sheet[data-state="closed"] {
+	transition-duration: 300ms;
+	animation: lx-hold 300ms;
+}
+.lx-sheet[data-swiping] {
+	transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
+	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }
+	.lx-sheet-top[data-state="closed"] { translate: 0 -100%; }
+	.lx-sheet-bottom[data-state="closed"] { translate: 0 100%; }
+	@starting-style {
+		.lx-sheet-right { translate: 100% 0; }
+		.lx-sheet-left { translate: -100% 0; }
+		.lx-sheet-top { translate: 0 -100%; }
+		.lx-sheet-bottom { translate: 0 100%; }
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lx-sheet[data-state="closed"] { opacity: 0; }
+	@starting-style {
+		.lx-sheet { opacity: 0; }
+	}
+}
+
+/* A sheet's dimming fades in 150 ms and leaves in 400 ms, after its box (rule 9). */
+.lx-scrim {
+	transition: opacity 150ms var(--ease-out);
+}
+.lx-scrim[data-state="closed"] {
+	opacity: 0;
+	transition-duration: 400ms;
+	animation: lx-hold 400ms;
+}
+@starting-style {
+	.lx-scrim { opacity: 0; }
+}
+
+/* Keyframe overlays keep tw-animate's enter/exit and take their timing here: menus, popovers and selects 200 ms in and
+ * 150 ms out, dialogs 250/200, tooltips 150/100 (a tip enters on Radix's `delayed-open`; the next in a run is
+ * `instant-open` and appears at once). All on --ease-out. */
+.lx-menu-motion,
+.lx-dialog-motion,
+.lx-tip-motion {
+	--tw-ease: var(--ease-out);
+}
+.lx-menu-motion[data-state="open"] { --tw-duration: var(--dur-menu); }
+.lx-menu-motion[data-state="closed"] { --tw-duration: 150ms; }
+.lx-dialog-motion[data-state="open"] { --tw-duration: var(--dur-dialog); }
+.lx-dialog-motion[data-state="closed"] { --tw-duration: 200ms; }
+.lx-tip-motion[data-state="delayed-open"] { --tw-duration: var(--dur-tip); }
+.lx-tip-motion[data-state="closed"] { --tw-duration: 100ms; }
+
+/* Reduced motion for the keyframe overlays (rule 11): tw-animate's zoom and slide read these variables, so zeroing them
+ * keeps the fade and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+	.lx-menu-motion,
+	.lx-dialog-motion,
+	.lx-tip-motion {
+		--tw-enter-scale: 1;
+		--tw-exit-scale: 1;
+		--tw-enter-translate-x: 0;
+		--tw-enter-translate-y: 0;
+		--tw-exit-translate-x: 0;
+		--tw-exit-translate-y: 0;
+		--tw-enter-blur: 0;
+		--tw-exit-blur: 0;
+	}
+}
+
+@keyframes lx-hold {
+	from { visibility: visible; }
+	to { visibility: visible; }
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control
@@ -196,6 +317,13 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	/* Preflight parity for TABLES. A separated table never paints a row's border, so
+	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
+	 * hand-written island table already said `border-collapse`; the reset now says it once. */
+	.lx-ui table {
+		border-collapse: collapse;
+		text-indent: 0;
 	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
 	 * bullet or numbered list in a Mastro reply — real prose, where the marker

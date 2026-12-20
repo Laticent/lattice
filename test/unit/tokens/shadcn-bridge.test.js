@@ -45,6 +45,15 @@ describe('shadcn bridge: Tailwind Preflight is OFF', () => {
 		}
 	});
 
+	test('the reset collapses tables, so ui/table row rules paint', () => {
+		// Preflight sets `border-collapse: collapse`; without it a separated table never paints a
+		// row's border, and ui/table.tsx's `border-b` rows computed as 1px solid and drew nothing.
+		const base = /@layer\s+base\s*\{([\s\S]*?)\n\}/.exec(css)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+		const rule = /\.lx-ui table\s*\{([^}]*)\}/.exec(base);
+		assert.ok(rule, 'expected a `.lx-ui table` rule in the scoped reset');
+		assert.match(rule[1], /border-collapse:\s*collapse/, '`.lx-ui table` must set border-collapse: collapse');
+	});
+
 	test('a long press on a CONTROL cannot select its label (#1216)', () => {
 		// Reported from a real iPhone: press-and-hold a Studio drawer row and iOS selects
 		// the word and raises the Copy / Look Up callout instead of the row reading as

@@ -7,6 +7,7 @@ import { createPortal, flushSync } from "react-dom"
 
 import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
 import { useEverTrue } from "@/components/ui/keep-mounted"
+import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
 
 /**
@@ -137,6 +138,7 @@ export function PersistentSurface({
   className,
   overlayClassName,
   onInteractOutside,
+  swipe = false,
   children,
 }: {
   open: boolean
@@ -147,6 +149,8 @@ export function PersistentSurface({
   overlayClassName?: string
   /** Called on a backdrop click, before the close — `PanelSheet`'s "take me to what I can see". */
   onInteractOutside?: () => void
+  /** A phone bottom sheet: it closes on a swipe down from its header (ui/swipe-dismiss.ts, motion.md rule 10). */
+  swipe?: boolean
   children: React.ReactNode
 }) {
   const ever = useEverTrue(open)
@@ -154,6 +158,15 @@ export function PersistentSurface({
   const ids = React.useMemo(() => ({ titleId }), [titleId])
   const rootRef = React.useRef<HTMLDivElement>(null)
   const boxRef = React.useRef<HTMLDivElement>(null)
+  // The box element as state, so the swipe hook binds once the box is in the page.
+  const [boxNode, setBoxNode] = React.useState<HTMLDivElement | null>(null)
+  const setBox = React.useCallback((el: HTMLDivElement | null) => {
+    ;(boxRef as React.MutableRefObject<HTMLDivElement | null>).current = el
+    setBoxNode(el)
+  }, [])
+  // `swipe` alone, not `&& open`: a close re-ran the effect and its cleanup wiped the release in flight. The hook
+  // starts a drag only on an open box.
+  useSwipeDismiss(boxNode, swipe, () => onOpenChange(false))
   const returnTo = React.useRef<HTMLElement | null>(null)
   const caret = React.useRef<Caret | null>(null)
   const launcher = React.useRef<HTMLElement | null>(null)
@@ -297,7 +310,7 @@ export function PersistentSurface({
             />
           )}
           <div
-            ref={boxRef}
+            ref={setBox}
             // A dialog only while open. Closed, it is a hidden subtree that merely keeps its frames
             // alive — nothing should find it as a dialog, including a `[role=dialog]` selector.
             data-slot="persistent-surface-box"

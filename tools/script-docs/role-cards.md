@@ -1,0 +1,4 @@
+---
+group: Project queue
+---
+The role cards (#4058 S3): builds `engineering/roles/<role>.md` (the command center and the worker) from the cabina core, `tools/cabina/core/roles/<role>.yaml` (the role in words any project and host can use: no commands, paths or product names), and the Lattice overlay, `engineering/roles/overlay/<role>.yaml` (the commands and the rule each row cites). The overlay adds to a core row and never changes or drops one. `--check` is the drift gate, also run by `build:check` (`checkRoleCards`): it fails on a stale or hand-edited card, a broken source, or a cited rule (`<doc> §<heading>`, hashed to the next heading of its level with subsections included, fenced code skipped, whitespace collapsed) whose text changed since `--stamp` wrote `engineering/roles/rules.lock.json`. Re-read a changed rule, fix any row whose meaning it moved, then `npm run role-cards -- --stamp`. Exit 0 current, 1 a problem.

@@ -46,6 +46,7 @@
 
 const fs = require('node:fs');
 const { slideClassValue } = require('../lib/core/class-entries.mjs');
+const { pageSlides } = require('./lib/lente-views.mjs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -73,12 +74,11 @@ function parseArgs(argv) {
 }
 
 /**
- * Slide index (1-based, as the emulator numbers its PNGs) to member name.
- * A slide with no `_class` still consumes an index, so the walk cannot skip.
+ * Page index (1-based, as the export numbers its PNGs) to member name: Lente's pages view, so a hidden slide takes no
+ * index and a heading split takes one per part. A page with no class still consumes an index, so the walk cannot skip.
  */
 function slideMembers(md) {
-  const body = md.replace(/^---\n[\s\S]*?\n---\n/, '');
-  return body.split(/\n---\s*\n/).map((chunk, i) => {
+  return pageSlides(md).map((chunk, i) => {
     // The slide's first class word, a comment or a record (`@meta{layout=…}`): the shared reader.
     const first = slideClassValue(chunk).trim().split(/\s+/)[0];
     return { index: i + 1, name: first || `slide-${i + 1}` };
@@ -102,8 +102,8 @@ function main() {
     process.exit(2);
   }
   // A deck path is an author's, not the repo's: strip a BOM and normalize CRLF
-  // at the read, or the `^---` front-matter anchor below misses and the whole
-  // header is parsed as body (#1349).
+  // at the read, because the text is re-emitted with a <style> prefix below and a
+  // CRLF header there would be parsed as body (#1349).
   const md = fs.readFileSync(args.deck, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const slides = slideMembers(md);
   const { injectDark } = require(path.join(REPO, 'tools/build-galleries.js'));

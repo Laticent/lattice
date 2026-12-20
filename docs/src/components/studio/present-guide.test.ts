@@ -2497,6 +2497,56 @@ describe('growToRoom — a ring names the block, not half a word', () => {
 	});
 });
 
+describe('guideCueIn — a declared handle never grows to its card', () => {
+	// #4303's `growToRoom` took a team-profile name's role and note into its mark, because they sit in
+	// the same `<li class="person">` closer than the stand-off. The pill then wrapped the whole card,
+	// which is the defect the declared handle exists to stop (present-guide-handles.spec.ts). A layout
+	// stub keyed on text and class: the role sits 6px under the name, well inside the growth reach.
+	const BOX: Record<string, { left: number; top: number; width: number; height: number }> = {
+		'Ada Okafor': { left: 560, top: 300, width: 90, height: 24 },
+		'Executive Sponsor': { left: 540, top: 330, width: 130, height: 16 },
+		'Clears blockers above the program.': { left: 500, top: 352, width: 210, height: 20 },
+	};
+	const ELS: Record<string, { left: number; top: number; width: number; height: number }> = {
+		section: { left: 0, top: 0, width: 1280, height: 720 },
+		person: { left: 460, top: 230, width: 290, height: 150 },
+		'person-text': { left: 500, top: 300, width: 210, height: 72 },
+		'person-name': BOX['Ada Okafor'],
+		'person-role': BOX['Executive Sponsor'],
+		'person-note': BOX['Clears blockers above the program.'],
+	};
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	let original: typeof Range.prototype.getClientRects;
+	beforeEach(() => {
+		original = Range.prototype.getClientRects;
+		Range.prototype.getClientRects = function () {
+			const b = BOX[this.toString().trim()];
+			return (b ? [rect(b)] : []) as unknown as DOMRectList;
+		};
+	});
+	afterEach(() => {
+		Range.prototype.getClientRects = original;
+	});
+
+	it('keeps the mark on the name, not across the role and note beside it', () => {
+		const d = new DOMParser().parseFromString(
+			'<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span></span></li></ul></section></body></html>',
+			'text/html',
+		);
+		for (const el of d.querySelectorAll('section, li, span')) {
+			const b = ELS[el.tagName === 'SECTION' ? 'section' : el.className];
+			if (b) (el as HTMLElement).getBoundingClientRect = () => rect(b);
+		}
+		const cue = guideCueIn(d.querySelector('section') as Element, 'Ada Okafor. Executive Sponsor. Clears blockers above the program.', { left: 0, top: 0, width: 1280, height: 720 }, 14);
+		expect(cue?.role).toBe('part');
+		expect(cue?.box).toEqual(BOX['Ada Okafor']);
+		expect(cue?.grow).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+		// The room still clamps the mark short of the role under the name.
+		expect(cue?.room.bottom).toBe(6);
+	});
+});
+
 describe('restFor — a marker is a handle and never grows', () => {
 	// Checker, #4303: a tap on a bullet's dot grew over the dot's own line, from 31x31 to 334x42.
 	const rect = (b: { left: number; top: number; width: number; height: number }) =>

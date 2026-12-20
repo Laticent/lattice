@@ -366,6 +366,28 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   blocked, `writeSrcdoc` never re-inserts).
 - **Removable when:** Playwright guards that lookup and follows a re-inserted frame; then delete the patch.
 
+## A gecko test fails with "browser has been closed" after "RenderCompositorSWGL failed mapping default framebuffer"
+
+- **Symptom:** a `gecko` test fails at whatever Playwright call was pending with `Target page, context or browser has
+  been closed`. Its browser logs end with `GFX1-: RenderCompositorSWGL failed mapping default framebuffer, no dt`,
+  then `Exiting due to channel error.` twice.
+- **Cause:** the parent Firefox process died. Those lines are what is left behind: the compositor loses its
+  framebuffer, and Firefox only logs a note (`gfxCriticalNoteOnce`; it then draws to a temporary framebuffer), while
+  each child process exits when its channel to the parent closes. A `SIGKILL` sent to the parent from outside prints
+  exactly these lines. They name neither the page nor the compositor as the cause. Playwright gathers the logs at the
+  disconnect, before the process has exited, so they never carry its exit code or signal.
+- **Mitigation:** the `browserExitWatch` auto fixture (`docs/e2e/browser-exit.ts`, applied in `studio-fixture.ts`)
+  records the browser process's exit code, its signal and its last 40 output lines. When a browser closes during a
+  test, it attaches them to that test as `browser-exit` and prints a `[browser-exit]` line. `signal=SIGKILL` is a
+  kill from outside, such as the OOM killer; a non-zero `exitCode` with no signal is the browser exiting on its own.
+  WebKit runs behind a launcher script (`pw_run.sh`), so its kill shows as `exitCode=137`, and the line adds "the
+  browser behind the launcher script ended on SIGKILL".
+  Specs that import `@playwright/test` directly do not get it.
+- **Triggered by:** seen once in 270 runs of `divider-never-collapses.spec.ts` "quick flick" [gecko], 3 s after a fresh
+  Firefox launch, in a session sandbox (2026-12-18). Not reproduced in 210 runs under load here or 185 more by the
+  reporter, and absent from 10 nightly runs.
+- **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its
@@ -425,11 +447,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** "Navigation timeout of 30000 ms exceeded" from a page built with `setContent`: every run of
   `test/integration/parity/viz-black-render.test.js` on Chromium 153 (the Reading-view page, the second `setContent`
-  on one page), and `web-ref-beacon` under load (sixty host pages at once).
+  on one page), and `web-ref-beacon` under load (sixty host pages at once). Swallowed by a `.catch`, it shows up as
+  pure time instead: the bench's export tier paid the full 60 s per page on slow runners, and perf-nightly's
+  engine-perf job ran past its 45 min limit (runs 50307881866, 50318146841; the head arm took 28 min, not 8).
 - **Cause:** `networkidle0` is a quiet period, 500 ms with no connection, so it is a duration that load can stretch,
-  and on Chromium 153 a second `setContent` on the same page never reported network idle at all.
+  and on Chromium 153 a second `setContent` on the same page never reported network idle at all. On Chrome 158 even
+  a first `setContent` misses it now and then: 1 page in 6 on an idle 4-core sandbox, every page when pinned to one
+  busy core. `networkidle2` misses it too.
 - **Fix:** a document with only inline content waits for `load`; one that does fetch waits on the thing it fetches
-  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`).
+  (`test/helpers/page-settle.js`, `test/helpers/request-log.js`). A `setContent` page cannot take
+  `page-settle.js`'s ledger, which installs through `evaluateOnNewDocument`; follow `load` with the work the page
+  still owes, as the bench's `loadInlinePage` does (fonts, then the deferred graph draws).
 - **Removable when:** never; `networkidle0` stays a duration.
 
 ## On a worker-controlled Studio page, Playwright's Firefox click hangs past its timeout
@@ -564,3 +592,32 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
 - **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
   on a fresh page.
+
+## A visited link never shows its `:visited` color in a headless capture
+
+- **Symptom:** a test or a render opens a page after visiting a link's target, and the link still shows its
+  unvisited color. `getComputedStyle(a).color` reports the unvisited color too.
+- **Cause:** three causes, each enough on its own (measured 2026-12-19, link-color work on #4345):
+  - `getComputedStyle` always reports the unvisited color. This is a browser privacy rule, so only pixels show
+    `:visited`.
+  - Playwright's default `chromium.launch()` runs the old headless shell, which never paints `:visited`.
+  - Chromium partitions visited history by the page the link sits on, so going straight to the target URL
+    does not mark a link on another page.
+- **Fix:** launch with `channel: 'chromium'` (new headless mode) in a `launchPersistentContext`. Click each link
+  from the page under test, `goBack()`, then screenshot and read the pixel colors.
+- **Removable when:** Playwright's default headless mode paints `:visited`.
+
+## Two animations that end in one stalled frame fire `animationend` in either order
+
+- **Symptom:** an e2e that asserts one closing node outlives another (a sheet's 400 ms overlay hold
+  over its 300 ms box hold) passes alone and fails under 4 workers. A `MutationObserver` sees the
+  overlay leave first. WebKit does this often under load; Chromium does it now and then.
+- **Cause:** a long main-thread stall makes both animations fall due in one rendering step. The
+  engine dispatches both `animationend` events in that step, in an order it chooses, and each
+  Radix portal unmounts on its own event. Nothing is drawn between the two, so the user never sees
+  the order.
+- **Fix:** assert what the user sees: count frames with `requestAnimationFrame` and check that the
+  overlay never leaves in an earlier frame than the box (`docs/e2e/sheet-reversal.spec.ts`, "a
+  closing sheet stays until its slide ends"). Prove the check can fail by shortening the overlay's
+  hold below the box's. Seen on #4379, 2026-12-20.
+- **Removable when:** never; it follows from how browsers batch animation events.

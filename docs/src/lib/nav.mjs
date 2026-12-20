@@ -38,7 +38,7 @@ export function contentNav(url) {
 			label: 'Docs',
 			href: url('overview/'),
 			// Every top-level entry under src/content/docs/ (nav.test.ts holds the list to the folder).
-			match: ['overview', 'introduction', 'principles', 'pentimento', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy'],
+			match: ['overview', 'introduction', 'principles', 'pentimento', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy', 'trust'],
 			desc: 'Guides, the model, the LFM spec',
 		},
 		{ label: 'Components', href: url('components/'), match: ['components'], desc: 'Every layout, live' },

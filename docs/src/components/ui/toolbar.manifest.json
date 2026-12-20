@@ -1,0 +1,70 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "toolbar",
+  "kind": "component",
+  "purpose": "A row of controls with a rule under it, spaced and padded from the control layer.",
+  "whenToUse": [
+    {
+      "title": "A bar of ghost buttons",
+      "body": "The actions above an editor or a list."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Expecting arrow-key roving",
+      "body": "It names no role and moves no focus. A caller that implements roving focus passes role=\"toolbar\" itself."
+    }
+  ],
+  "related": [
+    {
+      "name": "button",
+      "when": "its usual content, as ghost"
+    },
+    {
+      "name": "separator",
+      "when": "to group its buttons"
+    }
+  ],
+  "exports": [
+    "Toolbar",
+    "toolbarClass"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-bar-gap",
+    "--ctl-bar-pad-x",
+    "--ctl-bar-pad-y"
+  ],
+  "themeColors": [
+    "border",
+    "foreground"
+  ],
+  "props": [
+    {
+      "name": "className",
+      "type": "string",
+      "description": "Passed through; toolbarClass exports the classes for a custom element."
+    }
+  ],
+  "a11y": {
+    "role": "none by default",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "moves through its controls"
+      }
+    ],
+    "notes": [
+      "Pass role=\"toolbar\" only with arrow-key roving focus.",
+      "A vertical separator between groups needs a height (h-5): the row is items-center, so it does not stretch."
+    ]
+  },
+  "states": [
+    "default"
+  ]
+}
