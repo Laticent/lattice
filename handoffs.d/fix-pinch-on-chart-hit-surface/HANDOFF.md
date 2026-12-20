@@ -6,11 +6,11 @@ pr: 4412
 role: worker
 desk: none
 tags: []
-line: fix-pinch-on-chart-hit-surface
+line: pinch-on-chart
 state: working
-updated: 2026-12-20T22:08:43Z
+updated: 2026-12-20T22:10:28Z
 budget: 1 agent run (Opus checker)
-goal: a pinch with one finger on a chart zooms in the Studio preview and Present
+goal: pinch with a finger on a chart zooms
 waits_on: none
 unblocks: none
 ---
