@@ -1114,6 +1114,17 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		expect(mirror[plain.id]?.length, 'no size: two fields, as before').toBe(2);
 	});
 
+	it('a mirror entry written before the size field learns the size when its deck is opened', async () => {
+		const { st } = await bootedOnA();
+		const v = st.createDeck('V');
+		const text = '---\nsize: square\n---\n# V\n';
+		st.shelfInternals.shelf.set(v.id, { text, base: text });
+		st.shelfInternals.markVault(v.id, true);
+		st.shelfInternals.recordListTitles({ [v.id]: [JSON.stringify(text).length, 'V'] }); // an older build's two fields
+		st.saveActiveDeck(v.id, 0);
+		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[v.id]).toEqual([JSON.stringify(text).length, 'V', 'square']);
+	});
+
 	it('the address borrows the slide from a record that names the same deck', async () => {
 		const st = await freshStore();
 		const mine = st.createDeck('Mine');
