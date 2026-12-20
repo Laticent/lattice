@@ -692,6 +692,17 @@ mod tests {
     }
 
     #[test]
+    fn a_deck_s_phone_and_email_links_go_to_the_system() {
+        let ok = |u: &str| is_external_web(&Url::parse(u).unwrap());
+        assert!(ok("https://example.com/lattice"));
+        assert!(ok("mailto:team@example.com"));
+        assert!(ok("tel:+15550100"));
+        assert!(!ok("javascript:alert(1)"));
+        assert!(!ok("file:///etc/passwd"));
+        assert!(!ok("sms:+15550100"));
+    }
+
+    #[test]
     fn only_openrouter_starts_a_sign_in() {
         let ok = |u: &str| is_sign_in_start(&Url::parse(u).unwrap());
         assert!(ok("https://openrouter.ai/auth?callback_url=http://localhost:3000/x&code_challenge=abc"));

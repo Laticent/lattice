@@ -42,6 +42,13 @@ describe('calco pptx links', () => {
     ]);
   });
 
+  test('a slide with no link writes no click action, no link box and no hyperlink relationship', async () => {
+    const deck = { width: 1280, height: 720, slides: [{ image: ONE_PX_PNG, frames: [frame([[run('Plain text, '), run('no link here')]])] }] };
+    const s = await slide(deck);
+    assert.doesNotMatch(s.xml, /hlinkClick|name="Link /);
+    assert.doesNotMatch(s.rels, /\/hyperlink"|\/slide"/);
+  });
+
   test('a picture-only slide carries a clear, clickable box per link', async () => {
     const deck = { width: 1280, height: 720, slides: [{ image: ONE_PX_PNG, frames: [], links: [{ href: 'https://example.com', tip: 'https://example.com/', x: 100, y: 200, w: 300, h: 40 }, { slide: 0, x: 100, y: 300, w: 200, h: 40 }] }] };
     const s = await slide(deck);
