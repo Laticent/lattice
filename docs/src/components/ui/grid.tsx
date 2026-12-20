@@ -1,6 +1,6 @@
 import type * as React from 'react';
+import { gapClass, type StackGap } from '@/components/ui/stack';
 import { cn } from '@/lib/utils';
-import { gapClass, type StackGap } from './stack';
 
 // grid.tsx — columns of equal things: a card gallery, a dashboard of tiles, a two-column form.
 //
