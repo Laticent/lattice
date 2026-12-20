@@ -9488,7 +9488,7 @@
  {
   "id": "T219",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 24,
   "cls": "",
   "head": [
@@ -9510,14 +9510,14 @@
    ],
    [
     "Shared test cases",
-    "[`spec/conformance/theme/`](./conformance/theme/README.md)"
+    "[`spec/conformance/palette/`](./conformance/palette/README.md)"
    ]
   ]
  },
  {
   "id": "T220",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 70,
   "cls": "",
   "head": [
@@ -9586,7 +9586,7 @@
  {
   "id": "T221",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 136,
   "cls": "",
   "head": [
@@ -9650,7 +9650,7 @@
  {
   "id": "T222",
   "src": "docs",
-  "file": "spec/THEME-1.0.md",
+  "file": "spec/PALETTE-1.0.md",
   "line": 185,
   "cls": "",
   "head": [

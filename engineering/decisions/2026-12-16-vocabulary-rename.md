@@ -147,7 +147,9 @@ after the script and before any code (guidance from the command center, 2026-12-
   §3 reserves a deprecated name for good: "a later entry, plugin or host key MUST NOT take it". If
   `theme` were marked deprecated, `theme:` could never name the whole look in 1.x. LFM is still a
   release candidate and no package is on npm, so the 1.0 registry is edited in place: `theme` changes
-  meaning, `palette` is added, and `preset` and `backdrop` are removed. **`reserved.json` and
+  meaning, `palette` is added, and `preset` and `backdrop` are removed. The registry is held to the
+  code's built registries (`test/unit/tools/registry-names.test.js`), so each entry changes in the
+  commit that renames its key in code (R4, R6, R7), not in R2; R2 changes the spec text and paths. **`reserved.json` and
   `tombstones.json` stay empty**: nothing was retired from a published 1.0, and tombstones are for a
   major's removals (§8). Old decks are handled by the stale-key lint `--fix` and the Studio rewrite on
   open (R5), outside the spec.
@@ -156,6 +158,12 @@ after the script and before any code (guidance from the command center, 2026-12-
   in one line per spec, so the owner re-confirms the ratification on the card. `LTT-1.0.md` holds none
   of the words.
 - `spec/` is in the script's paths, so `--check` in CI covers it too.
+- **The spec's site page moves** from `/spec/theme/` to `/spec/palette/`, with a redirect in
+  `MOVED_ROUTES` and both routes kept in `published-routes.txt`.
+- **Code names in the specs wait for their code.** The spec-parts headers and references name real
+  paths and identifiers (`themes/theme.schema.json`, `lib/theme/gate.js`, `gateThemeCss`, rule id
+  `theme-import`, the plugin route value `component`); each is renamed in the slice that renames
+  the code (R4, R8), so the headers keep resolving.
 
 ## 4. How: one script, run in order, proven by pixels
 

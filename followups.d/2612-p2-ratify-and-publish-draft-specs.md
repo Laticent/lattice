@@ -16,7 +16,7 @@ why now   — both are written, each with shared test cases that run in the unit
             is marked "Draft, for the owner's sign-off", because the owner signs off every change to
             a public spec's meaning (spec audit §8.3). The repo keeps a draft spec off the site
             (spec/README.md, as LPM), so none of the three is published yet.
-where     — spec/THEME-1.0.md, spec/LATTICE-FILE-1.0.md (status line and change log);
+where     — spec/PALETTE-1.0.md, spec/LATTICE-FILE-1.0.md (status line and change log);
             tools/build-spec-docs.js SPECS; docs/astro.config.mjs Specification sidebar;
             docs/src/lib/nav.mjs specsNav (the home page's Specs group).
 done when — each is ratified with an owner line, projected to /spec/<slug>/, listed in the sidebar and

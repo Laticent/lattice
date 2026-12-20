@@ -829,7 +829,7 @@ function build({ mergeGuards = true } = {}) {
 
   // ── THE DIVERGING MARKS follow their shape's fill (lib/plugins/chart-family/shared/diverging-marks.js). A finish
   // repaints step N as step M, so a mark keyed to N sits on M's fill and draws in M's ink, the one measured on M (2:1,
-  // spec/THEME-1.0.md §4.3 Rule 2). No table moves a marked step onto the middle, which has no ink.
+  // spec/PALETTE-1.0.md §4.3 Rule 2). No table moves a marked step onto the middle, which has no ink.
   w('\n/* DIVERGING MARKS — the ink of the step the finish paints. */');
   for (const name of ALL) {
     DIV_STEP_TABLE[name].forEach((to, i) => {

@@ -707,7 +707,7 @@ with a regex, so `u\72l(https://…)` survived the prune.
     and registered app-global rules. Names are now decoded before the check.
 - **Differential.** `test/unit/export/rehost-remote-ref.test.js` holds the reader to the regex, frozen in
   `tools/segno-legacy/names-remote-resource.js`, on every declaration of every tracked stylesheet and the built
-  bundle (193 sheets, 58,685 declarations). They differ on one: `spec/conformance/theme/script-url.css`'s
+  bundle (193 sheets, 58,685 declarations). They differ on one: `spec/conformance/palette/script-url.css`'s
   `--x:url(javascript:alert(1))`, which the reader now drops. The engine's mark tokens (`data:image/svg+xml` urls that
   carry `xmlns='http://…'`) all survive. Eight picked spellings fail on the frozen regex, which is the failing arm, and
   the test asserts that every difference on the tree is a drop the regex missed.

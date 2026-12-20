@@ -446,7 +446,7 @@ export default defineConfig({
 						{ label: 'LFM 1.0 (spec)', slug: 'spec/lfm' },
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
 						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
-						{ label: 'THEME 1.0 (theme contract)', slug: 'spec/theme' },
+						{ label: 'PALETTE 1.0 (palette contract)', slug: 'spec/palette' },
 						{ label: 'LPM 1.0 (plugin contract)', slug: 'spec/plugins' },
 					],
 				},

@@ -50,7 +50,7 @@ const rules = r => errors(r).map(f => f.rule);
 
 /**
  * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
- * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
+ * rules (spec/PALETTE-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
  * gray pale color or ramp step, a black text tier on the page, and a light "no data" fill each ramp's gray steps and
  * the page stand off. The diverging ramp's two ends are hues, at the gray's lightness, so the probe is an ordinary
  * two-hue theme and owes no diverging marks (§4.1); a gray ramp's cases build their own.
@@ -397,7 +397,7 @@ describe('theme gate — the pinned constants', () => {
 });
 
 /**
- * spec/THEME-1.0.md §4.3, pair by pair. The pairs are written here from REQUIRED_TOKENS (every category solid, pale
+ * spec/PALETTE-1.0.md §4.3, pair by pair. The pairs are written here from REQUIRED_TOKENS (every category solid, pale
  * color and ramp step the contract requires), not read back from CORE_CONTRAST_RULES, so a rule list that drops a slot
  * or a ramp fails: the dropped pair's break goes uncaught.
  */
@@ -498,7 +498,7 @@ describe('theme gate — a composing theme is measured against what it inherits'
   });
 });
 
-describe('theme gate — the diverging marks (spec/THEME-1.0.md §4.1, §4.3 Rule 2)', () => {
+describe('theme gate — the diverging marks (spec/PALETTE-1.0.md §4.1, §4.3 Rule 2)', () => {
   // The probe's ramp steps are #808080; a mark ink is measured only where the theme names one.
   const marks = (ink) => [1, 2, 3, 4, 6, 7, 8, 9].map((n) => `  --div-${n}-mark: ${ink};`).join('\n');
   // A gray diverging ramp: both ends the probe's gray.

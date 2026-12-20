@@ -41,7 +41,7 @@ function deckCss() {
 
 // THEME 1.0's conformance case for escaped property names is a hostile input, not a shipped sheet: the old walk drops a
 // declaration whose name is escaped (`--cat-\31`), and CSS keeps it. It is read the new way, pinned below.
-const ESCAPED_NAME_CASE = 'spec/conformance/theme/escaped-name.css';
+const ESCAPED_NAME_CASE = 'spec/conformance/palette/escaped-name.css';
 
 test('the two read every shipped sheet the same', () => {
   const files = ls('*.css').filter((f) => f !== ESCAPED_NAME_CASE);

@@ -1,6 +1,6 @@
 /**
  * Unit: THE RAMPS — every palette's nine-step sequential and diverging ramps, their inks and the four text tiers
- * (spec/THEME-1.0.md §4.1, engineering/decisions/2026-11-27-token-system-1-0.md §9.12). One algorithm builds them all
+ * (spec/PALETTE-1.0.md §4.1, engineering/decisions/2026-11-27-token-system-1-0.md §9.12). One algorithm builds them all
  * (lib/theme/ramps.js) and tools/curate-chart-solids.js `--ramps` commits the hex, so this holds PROPERTIES, the same
  * ones on every palette, both faces and the print band, rather than any one hex:
  *

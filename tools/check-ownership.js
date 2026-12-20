@@ -892,7 +892,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     if (listed && !Number.isInteger(m.order)) {
       errors.push(`theme "${name}" is listed in the palette picker but declares no \`order\` — menu position is curated (the brand group leads with indaco, not alphabetically), so it cannot be derived.`);
     }
-    // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/THEME-1.0.md §5: a
+    // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/PALETTE-1.0.md §5: a
     // reader ignores it), so the schema no longer requires it; Lattice's own catalog still does. Without it, a base
     // palette falls out of CURATED and MORE_THEMES (tools/build-theme-catalog.js), out of the picker, and StudioShell
     // resets every visitor sitting on it, with every gate green.
@@ -5111,7 +5111,7 @@ const SANCTIONED_FALLBACK_READS = [
       '(#3562) the same hue (cat-ramps.test.js, one hue per slot). So the fallback carries the read\'s full 4.5:1 contract. ' +
       'It replaced a color-mix toward the heading ink (T5). T6 folds the two names into one.',
   })),
-  // (`on-seq-N` left this ledger when THEME 1.0 required it, spec/THEME-1.0.md §4.1: a required token is not a fallback-only read.)
+  // (`on-seq-N` left this ledger when THEME 1.0 required it, spec/PALETTE-1.0.md §4.1: a required token is not a fallback-only read.)
   {
     token: 'risk-critical-step-ink',
     fallback: 'on-fail-mark',
@@ -15951,7 +15951,7 @@ function checkHandoffs(errors, { check = process.argv.includes('--check'), env =
 //   <!-- spec-parts
 //   schema: themes/theme.schema.json
 //   reference: lib/theme/gate.js lib/theme/derive.js
-//   tests: spec/conformance/theme/
+//   tests: spec/conformance/palette/
 //   -->
 //
 // Paths are repo-relative and space-separated, and each must exist. `schema` alone may instead

@@ -71,7 +71,7 @@
   stroke-linejoin: round;
 }
 
-/* NO DATA, never by color alone (spec/THEME-1.0.md §4.1). On a choropleth and a diverging map, a region with no row is
+/* NO DATA, never by color alone (spec/PALETTE-1.0.md §4.1). On a choropleth and a diverging map, a region with no row is
  * a region nobody measured, and the kernel stamps it `map-region--empty` with the ramp it sits on (`data-empty`). It
  * keeps the land fill of its ramp (`--seq-empty`, `--div-empty`) and trades the solid edge for a DOTTED one in the
  * muted ink, the heatmap's empty-cell mark: it survives grayscale, print and every CVD palette, where a fill alone

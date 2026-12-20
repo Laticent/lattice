@@ -49,7 +49,7 @@ contains:
 3. A `:root` block defining color tokens used by `lattice.css` (surfaces,
    ink, accents, semantic signals).
 4. The ramps (`--seq-1..9`, `--div-1..9` with their `--on-` inks, and `--seq-text-1..4`), built by
-   `node tools/curate-chart-solids.js --ramps`, never typed (spec/THEME-1.0.md §4.1).
+   `node tools/curate-chart-solids.js --ramps`, never typed (spec/PALETTE-1.0.md §4.1).
 5. A `:root` block defining `--syntax-*` tokens for code-block syntax colors.
 6. A `:root` block defining `--c-*` tokens — the categorical palette
    (12-slot paired light/dark cycle, paired ink, structural stroke/line,
@@ -150,7 +150,7 @@ for the authoring contract.
 
 There are no separate dark tokens. Every surface and ink token is a `light-dark()` pair that carries its dark value
 inside it, so a `dark` slide (or a `-dark` theme, which flips `color-scheme`) resolves every pair to its dark side
-(spec/THEME-1.0.md §4.2). The `--scheme-dark-*` inputs that used to feed the pairs left with THEME 1.0.
+(spec/PALETTE-1.0.md §4.2). The `--scheme-dark-*` inputs that used to feed the pairs left with THEME 1.0.
 
 ### Authoring paths
 
@@ -298,7 +298,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
 - A band, card tag, pill, badge or bar in a category's color paints `--cat-N`
   with `--on-cat` ink: the strong solid every chart bar and slice of category N
   paints, in both modes, so a `decision` tag and the matching bar are one color.
-  The theme gate (`test/unit/palette/theme-gate.test.js`, THEME-1.0 §4.3) holds
+  The theme gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3) holds
   `--on-cat` on every `--cat-N` at 4.5:1 and every `--cat-N` at 3:1 off the slide.
   Consumers: `decision` tags and bands, `list-steps capsule` pills, `roadmap`
   pills. Keep `-edge` for the border
@@ -404,7 +404,7 @@ slots it wants to flavor.
 ### The two ramps (`--seq-N`, `--div-N`)
 
 Every base palette declares two nine-step ramps, each step a real color and the ink that reads on it, a "no data"
-fill for each, and four text tiers, so nothing mixes at render time (spec/THEME-1.0.md §4.1; token note §9.12):
+fill for each, and four text tiers, so nothing mixes at render time (spec/PALETTE-1.0.md §4.1; token note §9.12):
 
 | Tokens | What it is |
 |---|---|

@@ -62,7 +62,7 @@ slice of category N paints. No new token; no theme declares anything new.
   tag: a 3px rule, which the theme gate holds at 3:1 off the slide.
 - **One categorical solid in the system.** A `decision` tag and the bar of the same category are the same color
   on both canvases.
-- **Contrast is already gated** by the theme gate (`test/unit/palette/theme-gate.test.js`, THEME-1.0 §4.3):
+- **Contrast is already gated** by the theme gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3):
   `--on-cat` on every `--cat-N` at 4.5:1 and every `--cat-N` at 3:1 off the slide. Measured, worst across 33
   themes and 12 slots: band text 7.06:1 light (it was 4.50 on `-edge`), 4.60:1 dark; band off the slide
   3.61:1 light, 3.14:1 dark.

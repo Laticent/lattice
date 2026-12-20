@@ -16,7 +16,7 @@ add a rule of its own; it MUST NOT weaken one of these. Design record:
 The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
 (what a finding looks like), [LTT](./LTT-1.0.md) (when each word of a narration is spoken) and
 [the `.lattice` project file](./LATTICE-FILE-1.0.md) (how a project is packed).
-<!-- PENDING the owner's token-system answer: THEME-1.0.md (what a theme supplies). -->
+<!-- PENDING the owner's token-system answer: PALETTE-1.0.md (what a palette supplies). -->
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
 "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14
@@ -40,18 +40,18 @@ LFM 1.0 defines these profiles:
 | Profile | What it adds | Who needs it |
 |---|---|---|
 | Core | the slide model, the `@meta` record, the four asides, the card grammar, state markers, fences as a rule | every reader |
-| Presentation | the front-matter registers and the component and modifier vocabulary | a renderer that draws slides |
+| Presentation | the front-matter registers and the layout and modifier vocabulary | a renderer that draws slides |
 | Notation | the inline notation: pills, sparks, icons | a renderer that draws them |
 | Lens | reader lenses: which slides an audience sees | a tool that projects a deck for an audience |
 | Timing | how `@say` is voiced and timed, and the delivery keys; specified by LTT | a narrator or a video export |
 
 A search indexer that implements LFM Core alone reads every slide, every record and every note correctly. It has
-nothing to do with charts, themes or timing.
+nothing to do with charts, palettes or timing.
 
 ## 3. Vocabulary lives in registries
 
-A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences,
-theme tokens. A spec MUST cite its registries and MUST NOT copy their lists into its prose.
+A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: layouts, modifiers, record fields, registers and their words, fences,
+palette tokens. A spec MUST cite its registries and MUST NOT copy their lists into its prose.
 
 Every registry MUST carry a `version`, and every entry MUST carry:
 
@@ -206,3 +206,4 @@ section adds none.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
+| 1.0 | 2026-12-20 | Words only: theme → palette, component → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). |

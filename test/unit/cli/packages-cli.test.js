@@ -474,7 +474,7 @@ describe('usedFinishNames: the saved finishes a deck uses (LATTICE-FILE-1.0 §4)
 });
 
 describe('the render path', () => {
-  test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (THEME-1.0 §2)', () => {
+  test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (PALETTE-1.0 §2)', () => {
     const dir = tmp('deck');
     fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: probe-missing\n---\n\n# Hi\n');
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });

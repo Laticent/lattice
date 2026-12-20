@@ -67,7 +67,7 @@ summary: >
 | #1924 infra(build): rebuilding a gallery PDF invalidates | obsolete | c05de6f6e (#2614): PRs no longer commit PDFs; golden-bless.yml:74,138 re-rasterizes and commits |
 | #2099 A 3.1 MB `mermaid-v11.min.js` is committed at the  | fixed | 873b4c55a (#2501) deleted the root mermaid-v11.min.js; git ls-files shows none; the vendor copy |
 | #1410 `<strong>` renders dark-on-dark on the inverse tit | fixed | 461742289 (#1706): title.styles.css section.title declares color-scheme: dark with --surface-in |
-| #1460 `tools/contrast-audit.js:53` cannot see `--hljs-bu | obsolete | The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/THEME-1.0.md:175,  |
+| #1460 `tools/contrast-audit.js:53` cannot see `--hljs-bu | obsolete | The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/PALETTE-1.0.md:175,  |
 | #1536 The chart categorical cycle has no curated ink — c | dupe(of I1574) | b6525cc7a (#1573) shipped the curated --chart-catN-ink and tools/derive-chart-cat-ink.js; the t |
 | #1562 A generated theme has no texture channel — `--cat- | dupe(of I1865) | lib/theme/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fu |
 | #581 kpi: default layout overflows 4 rows under a two-l | obsolete | kpi.docs.md:50 now documents 3 as the allowance and says a 4th needs a one-line title; the done |

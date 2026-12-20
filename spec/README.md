@@ -8,8 +8,8 @@ the Lattice Timing Track (LTT):
 - `diagnostics.md`
 - `LTT-1.0.md` — the Lattice Timing Track, ratified. Its conformance fixtures stay beside its reference implementation, in
   `docs/src/lib/battuta/conformance/`.
-- `THEME-1.0.md` — the theme contract: what a theme file holds, the 118 tokens, the manifest and what a
-  reader refuses. A **draft** for the owner's sign-off; its cases are in `conformance/theme/`.
+- `PALETTE-1.0.md` — the palette contract: what a palette file holds, the 118 tokens, the manifest and what a
+  reader refuses. A **draft** for the owner's sign-off; its cases are in `conformance/palette/`.
 - `LATTICE-FILE-1.0.md` — the `.lattice` project file. A **draft** for the owner's sign-off; its
   cases are in `conformance/lattice-file/`.
 - `EXTENDING-1.0.md` — the eight rules every spec here follows: a closed core, profiles, registries, prefixed
@@ -39,7 +39,7 @@ comment under its title, which the site does not show:
 <!-- spec-parts
 schema: themes/theme.schema.json
 reference: lib/theme/gate.js lib/theme/derive.js
-tests: spec/conformance/theme/
+tests: spec/conformance/palette/
 -->
 ```
 

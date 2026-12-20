@@ -54,6 +54,9 @@ export function isIndexable(pathname) {
  * Keys have no trailing slash (Astro's form); `movedRouteProblems` compares with one.
  */
 export const MOVED_ROUTES = Object.freeze({
+	// The theme contract became the palette contract (2026-12-16-vocabulary-rename.md): a theme is now
+	// the whole look, and the spec covers the colors.
+	'/spec/theme': '/spec/palette/',
 	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
 	// model, not part of the LFM standard.
 	'/spec/form-model': '/model/form-model/',

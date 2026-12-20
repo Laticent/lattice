@@ -4860,7 +4860,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "spec/LFM-1.1.md:9, THEME-1.0.md:9 and LATTICE-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
+  "evidence": "spec/LFM-1.1.md:9, PALETTE-1.0.md:9 and LATTICE-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
   "why": "Only the owner can ratify a public spec. The projection work is mechanical after that.",
   "question": "Sign off LFM 1.1, THEME 1.0 and LATTICE-FILE 1.0 before or after this week's release?"
  },
@@ -5812,7 +5812,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/THEME-1.0.md:175, base.modifiers.css --syntax-builtin)",
+  "evidence": "The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/PALETTE-1.0.md:175, base.modifiers.css --syntax-builtin)",
   "why": "The underscore token no longer exists."
  },
  {

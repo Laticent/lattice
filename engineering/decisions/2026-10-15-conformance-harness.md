@@ -131,7 +131,7 @@ these. The design answers each.
 
 | Finding | Mode | Evidence |
 |---|---|---|
-| Token completeness passes: 33 of 33 themes, 118 tokens; manifests schema-valid | ✓ | `tools/theme-conformance.js` 19/19; `contrast-audit.js` 0 failures over 891 pairs |
+| Token completeness passes: 33 of 33 themes, 118 tokens; manifests schema-valid | ✓ | `tools/palette-conformance.js` 19/19; `contrast-audit.js` 0 failures over 891 pairs |
 | **242 sub-AA runs accepted, 123 below 2:1**, nightly only | 6 | `test/oracle/player-contrast.json` |
 | **No check measures text over a finish**; only the nightly player sweep touches finish decks at all | 3 | `finish-canvas-contract.test.js` checks the computed `--fin-canvas`, not contrast |
 | The a11y themes' dark side is never audited: 39 `light-dark()` dark branches in `a11y-base` | 4 | `tools/contrast-audit.js:69` decides dark per file |

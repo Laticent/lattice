@@ -7,7 +7,7 @@
  *   spec/LFM-1.0.md    → docs/src/content/docs/spec/lfm.md         (/spec/lfm/)
  *   spec/diagnostics.md → docs/src/content/docs/spec/diagnostics.md (/spec/diagnostics/)
  *   spec/LTT-1.0.md    → docs/src/content/docs/spec/ltt.md         (/spec/ltt/)
- *   spec/THEME-1.0.md  → docs/src/content/docs/spec/theme.md       (/spec/theme/)
+ *   spec/PALETTE-1.0.md  → docs/src/content/docs/spec/palette.md     (/spec/palette/)
  *   spec/LPM-1.0.md    → docs/src/content/docs/spec/plugins.md     (/spec/plugins/)
  *
  * `spec/*.md` stays the single source of truth (it is what we license CC-BY-4.0
@@ -51,7 +51,7 @@ const SITE_ROUTES = {
   'spec/LFM-1.0.md': '/spec/lfm/',
   'spec/diagnostics.md': '/spec/diagnostics/',
   'spec/LTT-1.0.md': '/spec/ltt/',
-  'spec/THEME-1.0.md': '/spec/theme/',
+  'spec/PALETTE-1.0.md': '/spec/palette/',
   'spec/LPM-1.0.md': '/spec/plugins/',
   'README.md': '/overview/',
 };
@@ -85,13 +85,13 @@ const SPECS = [
     intro: 'The reference implementation is the `@laticent/battuta` package.',
   },
   {
-    source: 'spec/THEME-1.0.md',
-    out: 'theme.md',
-    title: 'THEME 1.0 — the theme contract',
+    source: 'spec/PALETTE-1.0.md',
+    out: 'palette.md',
+    title: 'PALETTE 1.0 — the palette contract',
     description:
-      'The normative specification for a Lattice theme: what a theme file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
+      'The normative specification for a Lattice palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
     intro:
-      'New to themes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
+      'New to palettes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
       'implementation is `lib/theme/` in the Lattice repository.',
   },
   {

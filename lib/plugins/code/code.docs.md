@@ -155,7 +155,7 @@ that improves an existing language belongs here, in `shared/`, registered by the
 ### The syntax roles
 
 `code.styles.css` is the one file where highlight.js class names meet a theme. Each class maps to
-a role token; a theme declares the roles (`spec/THEME-1.0.md` §4.1), with fallbacks in
+a role token; a theme declares the roles (`spec/PALETTE-1.0.md` §4.1), with fallbacks in
 `lib/base/base.tokens.css`.
 
 | Role token | highlight.js classes |

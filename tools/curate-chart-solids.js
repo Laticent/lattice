@@ -439,7 +439,7 @@ function renderRamps({ faces, ends }) {
   }
   lines.push(`  --seq-empty: ${pair(L.seqEmpty, D.seqEmpty)};`);
   lines.push(`  --div-empty: ${pair(L.divEmpty, D.divEmpty)};`);
-  // A gray diverging ramp names the ink its marks draw in (spec/THEME-1.0.md §4.1); a ramp with two hues names none.
+  // A gray diverging ramp names the ink its marks draw in (spec/PALETTE-1.0.md §4.1); a ramp with two hues names none.
   for (let i = 0; i < RAMP_STEPS; i += 1) {
     if (L.div[i].mark) lines.push(`  --div-${i + 1}-mark: ${pair(L.div[i].mark, D.div[i].mark)};`);
   }

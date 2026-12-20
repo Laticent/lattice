@@ -1635,7 +1635,7 @@ let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 // resolves — after the shipped themes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
 // A name found nowhere is never silent. Named by the deck (`theme:`), it renders in the default theme with a
-// warning that names the install command (THEME-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
+// warning that names the install command (PALETTE-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
 // with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
 // (`--palette`, the positional argument, LATTICE_PALETTE), it fails with the name and that command, as before.
 const packagesHome = require('./lib/packages/home.js');

@@ -34,7 +34,7 @@ const VOCAB = {
   ],
   // The `--scheme-dark-*` inputs left with THEME 1.0: a theme writes its dark values inside light-dark().
   'phase 4 · surfaces / scheme': ['bg-inverse'],
-  // THEME 1.0's ramps replaced the base's ten derived stops (spec/THEME-1.0.md §4.1).
+  // THEME 1.0's ramps replaced the base's ten derived stops (spec/PALETTE-1.0.md §4.1).
   'phase 5 · sequential': [
     ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`]).flat(),
     'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',

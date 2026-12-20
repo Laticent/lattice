@@ -114,9 +114,9 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | theme | a CVD-safe brand variant is based on `a11y-base.css`, not a recolor | design/skills/theme.md:358 | NONE | none |
 | theme | gallery + mermaid gallery rendered light & dark and looked at | design/skills/theme.md:331 | NONE (discipline) | none |
 | theme | role names are engine property; a theme cannot invent/rename a role | engineering/decisions/2026-08-09-color-theme-ownership.md:38; CLAUDE.md:393 | `checkRetiredTokenNames` CO:1688, `checkPhantomTokenReads` CO:12322, `checkDanglingTokenReads` CO:13070 (UNVERIFIED that an INVENTED theme-only token is rejected) | auto (partial) |
-| theme | a theme states whether it has a light face (carbone) | color-theme-ownership.md:86-88 | manifest `modes` required (THEME-1.0 §5) | auto |
-| theme | reader refuses remote `@import`/`url()`/`expression` | spec/THEME-1.0.md:131-140 | spec/conformance/theme + `test/unit/spec/theme-conformance.test.js` | auto |
-| theme | rule that paints an element directly is "reported" | spec/THEME-1.0.md:53-55 | UNVERIFIED | UNVERIFIED |
+| theme | a theme states whether it has a light face (carbone) | color-theme-ownership.md:86-88 | manifest `modes` required (PALETTE-1.0 §5) | auto |
+| theme | reader refuses remote `@import`/`url()`/`expression` | spec/PALETTE-1.0.md:131-140 | spec/conformance/theme + `test/unit/spec/palette-conformance.test.js` | auto |
+| theme | rule that paints an element directly is "reported" | spec/PALETTE-1.0.md:53-55 | UNVERIFIED | UNVERIFIED |
 | theme | installed theme imports only base theme; refused theme fails render, never falls back | engineering/pipeline.md:143-152 | `lib/packages/gate.js` (runtime); test coverage UNVERIFIED | auto (runtime) |
 | theme | no safe-default tokens / fallback contracts | — | `checkNoSafeDefaultTokens` CO:4895, `checkFallbackContracts` CO:11657 | auto |
 | theme | Studio-derived theme emits `--cat-N-ink` tier | engineering/decisions/2026-08-09-color-theme-ownership.md:73-76 (#1411) | UNVERIFIED (doc says open) | UNVERIFIED |

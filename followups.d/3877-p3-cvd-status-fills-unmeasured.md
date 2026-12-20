@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-12-06
 area: engine
 severity: medium
-swimlane: spec/THEME-1.0.md §4.1
+swimlane: spec/PALETTE-1.0.md §4.1
 deferred: off-path — the owner made the rule MUST on #3877 (2026-12-06); measuring it is a new theme-gate check with its own cases
 source: https://github.com/Laticent/lattice/pull/3877
 ---
@@ -17,4 +17,4 @@ why now   — THEME §4.1 says a theme built for a color-vision deficiency MUST 
             theme can break the rule and still pass.
 where     — `lib/theme/gate.js`; the manifest's `cvd` field names the condition to simulate.
 done when — the gate simulates the theme's `cvd` condition, reports two status fills that fall too close, and a
-            shared case in `spec/conformance/theme/` fails on a theme that breaks it.
+            shared case in `spec/conformance/palette/` fails on a theme that breaks it.

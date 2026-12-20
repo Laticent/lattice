@@ -89,7 +89,7 @@
       "id": "spec-registry",
       "slice": "R2",
       "kind": "census",
-      "note": "spec/conformance/registry/1.0.json: theme changes meaning, palette is added, preset and backdrop are removed (cover-layout stays). reserved.json and tombstones.json stay empty (decision record §3.6).",
+      "note": "spec/conformance/registry/1.0.json is held to the code's built registries (test/unit/tools/registry-names.test.js), so each entry changes in the commit that renames its key in code: palette added and theme's meaning in R4, preset removed in R6, backdrop removed in R7. reserved.json and tombstones.json stay empty (decision record §3.6).",
       "pattern": "\"(theme|preset|backdrop)\"",
       "include": [
         "spec/conformance/registry/**"
@@ -173,8 +173,13 @@
         [
           "themes/",
           "palettes/"
+        ],
+        [
+          "lib/theme/",
+          "lib/palette/"
         ]
-      ]
+      ],
+      "note": "The palettes folder and the engine's palette code (lib/theme/: the gate, derive, voice). Its requires and the spec-parts headers in spec/ are renamed with it."
     },
     {
       "id": "palette-path-refs",
@@ -360,7 +365,7 @@
       "id": "layout-word",
       "slice": "R8",
       "kind": "census",
-      "note": "The word component. Becomes layout except where it names a UI component (docs/src/components/, React, Astro, web components) or the platform (encodeURIComponent). The R8 rule list is built from this census.",
+      "note": "The word component. Becomes layout except where it names a UI component (docs/src/components/, React, Astro, web components) or the platform (encodeURIComponent). The R8 rule list is built from this census. Mermaid's own C4 element type `component` (lib/plugins/mermaid/) stays.",
       "pattern": "\\b[cC]omponents?\\b|\\b\\w*[cC]omponent\\w*\\b",
       "distinct": true
     },

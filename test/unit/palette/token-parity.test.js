@@ -45,7 +45,7 @@ const CONTRACT = [
   'on-cat-pale', 'on-cat-edge',
   // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
   // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
-  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so only the palette can
+  // The ramps and the text tiers (spec/PALETTE-1.0.md §4.1): the engine declares none of them, so only the palette can
   // own them. test/unit/palette/ramps.test.js holds their properties.
   ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
   'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',

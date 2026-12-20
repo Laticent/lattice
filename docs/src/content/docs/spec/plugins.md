@@ -131,7 +131,7 @@ A host MUST admit a plugin by one of these routes, and by nothing else:
 | **always on** | a plugin of the host's own that it admits on every render |
 | **default** | the host's default set of its own plugins, which the host MAY narrow |
 | **listed** | the deck's front-matter list: `plugins: [math, gantt]` |
-| **component** | a slide layout the deck uses whose component declares that it requires the plugin |
+| **layout** | a layout the deck uses that declares it requires the plugin |
 
 - An admitted plugin admits what it `requires`, transitively. `optional` admits nothing.
 - The list only adds. Listing a default plugin changes nothing, and there is no removal syntax. A host MUST report a
@@ -170,8 +170,8 @@ vocabulary, and the host MUST keep it.
 ### 6.1 Styles
 
 `"styles": true` declares `<name>.styles.css`. The manifest's `tokens` MUST list exactly the design tokens the sheet
-reads with `var(--…)`. A sheet SHOULD take every color from a token, so the plugin follows the deck's theme
-([THEME](/spec/theme/)).
+reads with `var(--…)`. A sheet SHOULD take every color from a token, so the plugin follows the deck's palette
+([PALETTE](/spec/palette/)).
 
 A host MUST scope the sheet to the plugin: it rewrites every selector behind the plugin's root,
 `[data-lattice-plugin="<name>"]`, everywhere the deck is shown. A sheet MAY hold style rules and `@media` and
@@ -200,7 +200,7 @@ The plugin's mark, as data: `{ "viewBox": "0 0 W H", "paths": [{ "ink", "d", "wi
 - `d` is SVG path data and nothing else: 2 to 2000 characters of path commands and plain numbers, with no exponent.
 - `width` is a stroke width, 0.5 to 16; the default is 6.
 
-The host MUST draw the mark itself and color each ink from the active theme, so a mark carries no color, element, script
+The host MUST draw the mark itself and color each ink from the active palette, so a mark carries no color, element, script
 or style of its own and keeps its contrast on every palette. A plugin with no icon is shown by its name.
 
 ## 7. The Sandboxed profile
@@ -373,7 +373,7 @@ A host MAY offer more than one zip door. Every door MUST refuse exactly the same
 
 - a renderer §7.1 refuses, a sheet §6.1 refuses, or a fence or kind §7.2 or §7.3 refuses;
 - a slot that does not compile;
-- a name that starts a class or a component the host ships;
+- a name that starts a class or a layout the host ships;
 - a name that overlaps an admitted plugin's, where one is the other followed by `-` (`gantt` and `gantt-pro`), because
   the plugin's class namespace `lp-<name>-…` would hold the other's classes;
 - anything reserved (§2).
@@ -504,3 +504,4 @@ to; a later reader MAY only make a span that did not read, read.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-07 | First published version. Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
+| 1.0 | 2026-12-20 | Words only, meaning unchanged: theme → palette, component → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). The owner re-confirms the ratification on the PR's card. |

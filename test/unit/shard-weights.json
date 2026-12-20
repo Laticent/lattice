@@ -680,7 +680,7 @@
   "test/unit/runtime/mermaid-per-slide-band.test.js": 0.3,
   "test/unit/spec/lfm-conformance-data-slots.test.js": 5.6,
   "test/unit/spec/lfm-conformance.test.js": 19.1,
-  "test/unit/spec/theme-conformance.test.js": 0.8,
+  "test/unit/spec/palette-conformance.test.js": 0.8,
   "test/unit/theme/base-palette-predicate.test.js": 0.5,
   "test/unit/theme/chain.test.js": 0.3,
   "test/unit/theme/dark-theme-logo-token.test.js": 0.3,

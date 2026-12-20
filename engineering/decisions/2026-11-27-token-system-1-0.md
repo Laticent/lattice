@@ -736,7 +736,7 @@ loads later and wins. Names follow `names.md` line 85.
   and carbone (the 30% accent mix it replaced: 1.53-1.94:1), worst 1.48:1 over all palettes, with a label over a
   line at 5.19:1 or better (test/unit/mermaid/sketch-hatch.test.js, floor 1.4:1). The parse-error box is a `--fail-bg` wash over `--bg-alt`, as longhands (#1528).
 - **Also moved off them:** the native flowchart and state chart read `--muted-mark` and `--text-heading` directly; the
-  Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/THEME-1.0.md` §4.1 or its
+  Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/PALETTE-1.0.md` §4.1 or its
   conformance fixtures (T7 rewrites the spec).
 - **Not gated:** a composite nested three or more deep stacks more washes than the two the gates measure.
 
@@ -849,5 +849,5 @@ colors come only from theme tokens; no render-time color math** (spec §4.1).
   and `--seq-500` → `--seq-text-1`. Renamed: `--X-on-mark` → `--on-X-mark`, `--X-edge-mark` → `--X-edge`,
   `--X-vivid-edge-mark` → `--X-vivid-edge` (pass, warn, fail, info, mute; crosswalk `PAIRS_1_0`). The `--mute` row is
   still held.
-- **The release check.** `test/unit/spec/theme-conformance.test.js` ("spec/THEME-1.0.md §4.1 names exactly the tokens the
+- **The release check.** `test/unit/spec/palette-conformance.test.js` ("spec/PALETTE-1.0.md §4.1 names exactly the tokens the
   code requires") fails when `REQUIRED_TOKENS` and the §4.1 table disagree, marks included; it runs in `npm test`.
