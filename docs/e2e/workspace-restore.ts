@@ -6,11 +6,13 @@ import { forgetKeptNotices, keptNotices } from './notices';
 // the reload itself, armed BEFORE the restore starts. Waiting for the notice and then for `load` does not wait: the page
 // is already loaded, `waitForLoadState('load')` returns at once, and the next step runs into the reload ("Execution
 // context was destroyed", library-deck-import.spec.ts on gecko under load, 2026-12-20). workspace-restore-gate.spec.ts
-// met the same shape armed too late (3 red in 40 under load).
+// met the same shape armed too late (3 red in 40 under load). library-images-durability.spec.ts armed it by hand; it uses this helper now.
 
 /**
  * Run `start` (the step that hands a backup to the restore), wait for the reload a successful restore ends with, and
- * return every notice raised on the way. The page must have called `keepNotices` before its first load.
+ * return every notice raised on the way. The page must have called `keepNotices` before its first load. It returns at
+ * the new document's DOMContentLoaded, not a painted Studio: a caller's next step waits on its own (a polled read, a
+ * locator), or calls `waitForStudioPaint`.
  */
 export async function restoreAndReload(page: Page, start: () => Promise<void>, timeout: number): Promise<string[]> {
 	await forgetKeptNotices(page);
