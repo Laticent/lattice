@@ -326,7 +326,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
 	const active = shelfOf().openDeckId() === id;
 	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
-	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
+	shelfOf().recordListTitles({ [id]: shelfOf().listEntry(JSON.stringify(text).length, text) });
 	shelfOf().announceDeckList();
 	if (active) {
 		shelfOf().writeBootCache(id);
@@ -583,7 +583,7 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	shelfOf().shelf.set(id, { text, base: text });
 	shelfOf().vaultText.set(id, text);
 	shelfOf().markVault(id, true);
-	shelfOf().recordListTitles({ [id]: [JSON.stringify(text).length, shelfOf().listTitleOf(text)] });
+	shelfOf().recordListTitles({ [id]: shelfOf().listEntry(JSON.stringify(text).length, text) });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
 	shelfOf().writeBootCache(id);
 	return true;

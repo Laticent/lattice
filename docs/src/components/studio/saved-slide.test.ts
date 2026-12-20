@@ -224,6 +224,25 @@ describe('paintSavedSlide (the head part)', () => {
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()?.dataset.sig).toBe('abc');
 	});
+	it('an address naming this deck still paints; one naming another deck, or carrying another param, paints none', () => {
+		storeSavedSlide(record);
+		sessionStorage.removeItem('lattice-studio-tab-deck');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		try {
+			history.replaceState(null, '', `${location.pathname}?deck=d1`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), '?deck= alone is this tab’s own deck, not a link').not.toBeNull();
+			shell();
+			history.replaceState(null, '', `${location.pathname}?deck=d2`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), 'the tab opens d2: no copy of d1').toBeNull();
+			history.replaceState(null, '', `${location.pathname}?deck=d1&lesson=intro`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), 'a lesson link is a query').toBeNull();
+		} finally {
+			history.replaceState(null, '', location.pathname);
+		}
+	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

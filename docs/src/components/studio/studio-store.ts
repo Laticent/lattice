@@ -3,7 +3,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
-import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
+import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { bindShelf } from './deck-shelf-bridge';
@@ -11,6 +11,7 @@ import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
 import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
+import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 
@@ -89,11 +90,6 @@ function remove(key: string): void {
 // `syncDerivedTitle` keeps that mirror fresh, and Rename rewrites whichever of the
 // two the title actually came from (`retitleSource`) rather than storing a name
 // that disagrees with the deck.
-
-/** How many chars of `line` are the line ITSELF, excluding a CRLF `\r`. Splicing must
- *  stop before that `\r`, or a rewrite would silently convert one line of a
- *  Windows-authored deck to LF. */
-const lineEnd = (line: string) => line.length - (line.endsWith('\r') ? 1 : 0);
 
 /** The deck's title by the one rule (lib/core/deck-title.mjs `deckTitle`, owner event eb0218b2): the front matter's
  *  `title:`, else slide 1's title (any heading level, ATX or setext, else its record's `title`). The skips matter
@@ -379,7 +375,7 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: [raw.length, listTitleOf(normalizeSourceText(source))] });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source)) });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -644,6 +640,12 @@ function writeBootCache(id: string): void {
 	const toShared = loadActiveDeck()?.deckId === id;
 	if (!toTab && !toShared) return;
 	const { text, base, slot, raw, hadSlot, left } = bootSlotOf(id, toTab, toShared);
+	// A mirror entry from before it carried the size learns it when its deck is opened, for the pre-paint of a restored tab.
+	const known = text != null ? readListTitles()[id] : undefined;
+	if (known && known.length < 3 && text != null) {
+		const size = sizeFromSource(text);
+		if (size) recordListTitles({ [id]: [known[0], known[1], size] });
+	}
 	// Too big, or refused: no cache at all, never a stale one.
 	const inShared = toShared && writeSharedSlot(slot, raw);
 	const shared = !toShared ? 'no' : inShared ? 'held' : 'refused';
@@ -811,13 +813,14 @@ export const shelfInternals = {
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
-	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
+	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string) => listEntry(n, s),
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
 	resetTabDeck: () => {
 		tabDeckInMemory = null;
 		tabDeckMemoryOnly = false;
 		bootDeckId = undefined;
+		setUrlDeck(undefined);
 		tabSlotMemo = undefined;
 		sharedWrote = null;
 	},
@@ -846,7 +849,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
 	writeBootCache(id);
-	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
+	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source)) });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
@@ -928,7 +931,7 @@ export function loadDeckList(): StudioDeck[] {
 		if (known && stored !== null && known[0] === stored) derived = known[1] ?? e.title;
 		else {
 			derived = titleFromSource(text(), e.title);
-			if (stored !== null) learned[e.id] = [stored, listTitleOf(text())];
+			if (stored !== null) learned[e.id] = listEntry(stored, text());
 		}
 		// The restore tag is appended for DISPLAY only — two copies of the same deck would
 		// otherwise sit in the switcher under one identical name.
@@ -949,10 +952,17 @@ export function loadDeckList(): StudioDeck[] {
 	return list;
 }
 
-type ListTitle = [storedLength: number, title: string | null];
+// The deck's `size:` rides along when it names one, for the pre-paint of a tab that has no copy of the deck's text (a tab iOS
+// Safari restored from its address: studio.astro reads it to draw the right slide shape before the app loads).
+type ListTitle = [storedLength: number, title: string | null, size?: string];
 /** A deck's list title from its text, or null when the text names none (the index label stands in). */
 function listTitleOf(source: string): string | null {
 	return titleFromSource(source, '') || null;
+}
+/** The mirror's entry for a deck whose stored text is `length` long and reads `source`. */
+function listEntry(length: number, source: string): ListTitle {
+	const size = sizeFromSource(source);
+	return size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)];
 }
 function readListTitles(): Record<string, ListTitle> {
 	const v = read<Record<string, ListTitle>>(LIST_TITLES_LS);
@@ -1074,8 +1084,42 @@ export function loadTabDeck(): ActiveDeck | null {
 		return tabDeckInMemory;
 	}
 }
+// The tab's deck also rides in the page's own address, `/studio/?deck=<id>`: iOS Safari restores a tab's URL after it is
+// killed or drops a background tab, but not its sessionStorage, window.name or history.state (the owner's iPhone,
+// 2026-12-20: engineering/decisions/2026-12-20-studio-deck-in-the-url.md). The id is a local key, never content.
+const DECK_PARAM = 'deck';
+/** The deck id this page's address names, or undefined. */
+export function urlDeckId(): string | undefined {
+	try {
+		return new URLSearchParams(location.search).get(DECK_PARAM) || undefined;
+	} catch {
+		return undefined;
+	}
+}
+/** Point this page's address at `id` (or drop the param), keeping every other param, the hash and history.state. */
+function setUrlDeck(id: string | undefined): void {
+	try {
+		if (urlDeckId() === id) return;
+		const url = new URL(location.href);
+		if (id) url.searchParams.set(DECK_PARAM, id);
+		else url.searchParams.delete(DECK_PARAM);
+		history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+	} catch {
+		/* no history (a test, a locked-down frame): sessionStorage still holds the tab's deck */
+	}
+}
+// Going Back or Forward (closing a panel's history entry, overlay-back.ts) restores an entry whose address may name the deck
+// the tab had when that entry was made. Point it at the deck open now. Before boot there is nothing to assert.
+if (typeof window !== 'undefined') {
+	const reassert = () => {
+		if (bootDeckId !== undefined) setUrlDeck(openDeckId());
+	};
+	window.addEventListener('popstate', reassert);
+	window.addEventListener('pageshow', reassert);
+}
 function setTabDeck(v: ActiveDeck | null): void {
 	tabDeckInMemory = v;
+	setUrlDeck(v?.deckId);
 	try {
 		if (v) sessionStorage.setItem(TAB_SS, JSON.stringify(v));
 		else sessionStorage.removeItem(TAB_SS);
@@ -1149,15 +1193,31 @@ export function newDeckFromQuery(): StudioDeck | null {
 
 export function loadBootDeck(): StudioDeck {
 	const deck = bootDeckOf();
-	bootDeckId ??= deck.id;
+	if (bootDeckId === undefined) {
+		bootDeckId = deck.id;
+		// The deck this page opened is this tab's from now on: a tab Safari restored from its address, or a bookmark opened
+		// in a tab whose sessionStorage named another deck, records it, so the tab's own record (which `openDeckId` reads)
+		// and its address agree. The address then names the deck: an unknown or deleted id is replaced, a missing one added.
+		if (loadTabDeck()?.deckId !== deck.id && !newDeckFromQuery()) setTabDeck(bootCandidates().find((at) => at?.deckId === deck.id) ?? { deckId: deck.id, slideIndex: 0 });
+		else setUrlDeck(deck.id);
+	}
 	return deck;
+}
+/** The records a boot reads, in order: the deck the address names (a tab Safari restored without its sessionStorage),
+ *  this tab's own deck (a reload), then the deck last used in any tab (a new tab). The address carries an id only, so its
+ *  record borrows the slide and caret from whichever record names the same deck. */
+function bootCandidates(): (ActiveDeck | null)[] {
+	const own = loadTabDeck();
+	const last = loadActiveDeck();
+	const id = urlDeckId();
+	const fromUrl = id ? ([own, last].find((at) => at?.deckId === id) ?? { deckId: id, slideIndex: 0 }) : null;
+	return [fromUrl, own, last];
 }
 function bootDeckOf(): StudioDeck {
 	const fresh = newDeckFromQuery();
 	if (fresh) return fresh;
 	const list = loadDeckList();
-	// This tab's own deck first (a reload stays on it), then the deck last used in any tab (a new tab).
-	for (const at of [loadTabDeck(), loadActiveDeck()]) {
+	for (const at of bootCandidates()) {
 		const hit = at && list.find((d) => d.id === at.deckId);
 		if (hit) return hit;
 	}
@@ -1166,7 +1226,7 @@ function bootDeckOf(): StudioDeck {
 /** The record the boot deck came from, for its slide and caret. */
 function bootRecord(): ActiveDeck | null {
 	const id = loadBootDeck().id;
-	return [loadTabDeck(), loadActiveDeck()].find((at) => at?.deckId === id) ?? null;
+	return bootCandidates().find((at) => at?.deckId === id) ?? null;
 }
 /** The slide index to boot at — the last-active slide when it belongs to the boot deck
  *  (else 0). Clamping to the deck's real slide count is left to the shell (it already

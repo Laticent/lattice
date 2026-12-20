@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { setEditorContent } from './studio-fixture';
-import { appendLine, deckEditorText, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
+import { gotoStudio, setEditorContent } from './studio-fixture';
+import { appendLine, deckEditorText, newDeck, onVault, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
 
 // EACH TAB HAS ITS OWN BOOT TEXT. The boot cache (`lattice-studio-boot-src`) is one slot per origin and follows the deck
 // last used in any tab. Since each tab keeps its own open deck (open-deck-per-tab.spec.ts), a reload of tab A onto its
@@ -82,6 +82,47 @@ test(`a reload cut off mid-save, on a deck that is not the last used, paints its
 	// Once the vault is free, the replayed save lands: deck O holds A's edit.
 	await replayedSaveLands(a, o);
 	expect(await deckEditorText(a)).toContain('cut off by the reload');
+});
+
+/** Record the first ratio the pre-paint shell sets on `page`'s next load (the microtask after studio.astro's inline script). */
+async function recordFirstRatio(page: Page): Promise<() => Promise<string | undefined>> {
+	await page.addInitScript(() => {
+		const w = window as unknown as { __firstRatio?: string };
+		new MutationObserver(() => {
+			const v = document.documentElement?.style.getPropertyValue('--sb-ratio').trim();
+			if (v && w.__firstRatio === undefined) w.__firstRatio = v;
+		}).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+	});
+	return () => page.evaluate(() => (window as unknown as { __firstRatio?: string }).__firstRatio);
+}
+
+// iOS Safari restores a killed tab's URL but not its sessionStorage (the owner's iPhone, 2026-12-20): every tab then opened
+// the deck last used in any tab. The tab's deck rides in its address, `?deck=<id>`, so a restored tab reopens its own.
+test(`a tab restored from its address without its sessionStorage reopens its own deck, square at once, with its saved edit ${TAGS}`, async ({ profile }, info) => {
+	test.skip(!ENGINES.includes(info.project.name), 'one project per engine');
+	const { a, o } = await tabWithTwoDecks(profile, DECK_O);
+	expect(new URL(a.url()).searchParams.get('deck'), "tab A's address names its deck").toBe(o);
+
+	// Tab C opens the deck last used (O), then switches to S: S is now the deck last used, and A stays on O.
+	const c = await profile.newPage();
+	await openVaultStudio(c);
+	await switchDeck(c, 'Deck S');
+	await appendLine(a, '\n- typed in tab A before Safari was killed\n');
+	await replayedSaveLands(a, o);
+
+	// Safari is killed and restores tab A: the same address in a page with empty sessionStorage. localStorage and the
+	// vault are the origin's, so they stay.
+	const url = new URL(a.url());
+	await a.close();
+	const back = await profile.newPage();
+	const firstRatio = await recordFirstRatio(back);
+	await onVault(back);
+	// A new page starts with empty sessionStorage, as Safari's restored tab does.
+	await gotoStudio(back, { query: url.search });
+	expect.soft(await firstRatio(), 'the shell paints deck O square at once').toBe('1 / 1');
+	await expect.poll(() => deckEditorText(back), { timeout: 30_000, message: 'the restored tab opens deck O, not the deck last used' }).toContain('# Deck O');
+	expect(await deckEditorText(back)).toContain('typed in tab A before Safari was killed');
+	expect(new URL(back.url()).searchParams.get('deck')).toBe(o);
 });
 
 /** Tab `c` takes the vault's lock, so no tab's save can land until `release`: a reload cuts a save off on every engine. */

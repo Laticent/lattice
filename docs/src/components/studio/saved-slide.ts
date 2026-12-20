@@ -202,10 +202,15 @@ export function paintSavedSlide(key: string): void {
 	try {
 		const root = document.documentElement;
 		const box = document.getElementById('ssr-slidebox');
-		if (!box || !root.hasAttribute('data-ssr-rect') || location.search || location.hash) return;
+		// `?deck=<id>` alone names this tab's own deck (studio-store setUrlDeck), so it is no link to another deck or slide.
+		const otherQuery = location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '');
+		if (!box || !root.hasAttribute('data-ssr-rect') || otherQuery || location.hash) return;
 		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
-		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
-		const active = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
+		// The deck this tab boots on (studio-store loadBootDeck): the one the address names, else its own (a reload), else
+		// the deck last used in any tab. The copy is for one deck and slide, so an address naming another deck paints none.
+		const own = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
+		const named = new URLSearchParams(location.search).get('deck');
+		const active = named && own?.deckId !== named ? null : own;
 		const c = stored(localStorage, key);
 		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

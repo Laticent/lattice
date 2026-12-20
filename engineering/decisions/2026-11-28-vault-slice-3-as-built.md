@@ -123,6 +123,9 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
 - **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. If a save is in flight when the tab
   is duplicated, the copy can replay the same edit onto the same base. A new tab opening the deck last used through the
   shared slot has the same race on main, so this adds a trigger, not a new kind of defect.
+- **A tab iOS Safari restores** has no sessionStorage, so neither its own deck record nor its slot survives. Its address
+  does: since 2026-12-20 the tab's deck rides in `/studio/?deck=<id>`, and boot reads it first
+  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save Safari's kill cut off is still lost.
 - **Cost, and why the size split.** A sessionStorage write of a big deck is slow on Chromium. Measured in the sandbox's
   Chromium (median of 40, a fresh value each time): about 0.1 ms at 20 KB, 0.4 ms at 100 KB, and 6 to 12 ms at 400 KB,
   against 0.5 ms for localStorage at 400 KB. Writing both slots on every save would add that to each autosave pause on a
