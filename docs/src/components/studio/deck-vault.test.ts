@@ -249,12 +249,20 @@ describe('a move that leaves decks behind says why (#33)', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			seedLegacy();
-			pinStudioVault({ list: () => Promise.reject(new Error('vault gone mid-move')) } as never);
-			const r = await moveDecksIntoVault({ pack: pack('today') });
-			expect(r).toMatchObject({ stopped: 'threw' });
-			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('stopped: threw: ')]]);
+			// Opening the deck shelf watches the vault, after the backup step and outside the per-deck try: make that throw.
+			const watch = vault.watch;
+			vault.watch = (() => {
+				throw new Error('vault gone mid-move');
+			}) as never;
+			try {
+				const r = await moveDecksIntoVault({ pack: pack('today') });
+				expect(r).toMatchObject({ stopped: 'threw', cause: expect.stringContaining('vault gone mid-move') });
+				expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringMatching(/stopped: threw: .*vault gone mid-move/)]]);
+				expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(true); // nothing moved: the key still wins every read
+			} finally {
+				vault.watch = watch;
+			}
 		} finally {
-			pinStudioVault(vault as never);
 			warn.mockRestore();
 		}
 	});
