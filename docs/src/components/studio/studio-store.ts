@@ -4,7 +4,7 @@ import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
-import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-doc';
+import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
 import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { bindShelf } from './deck-shelf-bridge';

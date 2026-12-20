@@ -375,9 +375,14 @@ tab's own changes are trimmed, stored and broadcast: a change heard from another
 no echo writes)*. An update heard while the deck is still loading is held and applied after the load (#4088's race).
 Documents loaded only for a backup or the storage stats are released afterwards (`releaseBulkChats`).
 
-`yjs` reaches no eager bytes. It loads when a chat is first read: when the chat panel opens, and at idle when a legacy
-thread is waiting to move (`scheduleChatMigration`). A Studio that boots with the chat panel open fetches it after
-first paint, so the bench measures boot both ways *(trio)*.
+**Nothing new reaches the boot path.** `chat-store.ts`, which every caller imports and studio-store.ts loads at boot,
+is a small face: the stand-in read, the listeners, the error queue and the idle migration check. The store itself
+(`chat-engine.ts`), `chat-doc.ts` and `yjs` load together with `import()` (the cap's two numbers sit in
+`chat-limits.ts` so the boot path can name them); once loaded, every call goes to the engine synchronously.
+`yjs` and the store reach no eager bytes. They load when a chat is first read: when the chat panel opens (its shell starts the load
+while the panel's own code downloads), and at idle when a legacy thread is waiting to move (`scheduleChatMigration`).
+No pane opens at boot (`StudioShell.tsx` `activePane` starts empty and is not stored), so the boot path never waits for
+it; the bench measures boot, and the time from opening the chat to a thread on screen *(trio)*.
 
 ### 11.6 What the PR proves (proof plan)
 
@@ -392,7 +397,7 @@ first paint, so the bench measures boot both ways *(trio)*.
 | 7 | A restore, a frozen tab after Delete or Clear all, and a stale tab after a regenerate bring nothing back | unit | VERY HIGH |
 | 8 | Backup, Clear all (the `chatdoc` key included), deck delete, the localStorage fallback and a failed read keep working | unit, browser | VERY HIGH |
 | 9 | `yjs` adds zero eager bytes to the Studio route (`check:route-budget`; no modulepreload for its chunk in the built HTML) | live | VERY HIGH |
-| 10 | Boot time is unchanged, with the chat panel closed and open (`npm run bench`, before and after) | live | VERY HIGH |
+| 10 | Boot is unchanged in time and bytes (`perf:startup`, main's build against this one), and opening the chat shows the thread no later | live | VERY HIGH |
 | 11 | Every new test passes repeatedly and under load (#34) | unit, browser | VERY HIGH |
 | 12 | Two tabs chatting, side by side, after each sends and after a regenerate: screenshots in the PR | browser | VERY HIGH |
 | 13 | A changeset records the change (#10) | review | VERY HIGH |

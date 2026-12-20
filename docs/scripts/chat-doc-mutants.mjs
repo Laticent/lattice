@@ -11,7 +11,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = new URL('../src/components/studio/chat-doc.ts', import.meta.url);
-const source = readFileSync(SRC, 'utf8');
+// The copy lives elsewhere, so its one relative import is pointed back at the real module.
+const LIMITS = fileURLToPath(new URL('../src/components/studio/chat-limits.ts', import.meta.url));
+const source = readFileSync(SRC, 'utf8').replace("from './chat-limits'", `from '${LIMITS}'`);
 
 const MUTANTS = [
 	{

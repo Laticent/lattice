@@ -4,9 +4,9 @@
 // `Y.Map`s, one map per message, keyed by the message's `id`. Every change is a small operation on that array, never
 // a whole-thread put, so two tabs' changes merge (Yjs) instead of the last save winning.
 //
-// NOTHING HERE IMPORTS `yjs`. Every function takes the module as its first argument: chat-store.ts loads it with
-// `import()` when a chat is first read, so the Studio's boot path never carries it (§5.3; the route budget checks).
-// `import type` is erased at build time.
+// NOTHING HERE IMPORTS `yjs`. Every function takes the module as its first argument: chat-store.ts loads it, and this
+// module, with `import()` when a chat is first read, so the Studio's boot path carries neither (§11.5; the route budget
+// checks). `import type` is erased at build time.
 
 import type * as YNS from 'yjs';
 import type { ChatMessage } from './studio-store';
@@ -15,10 +15,9 @@ export type Yjs = typeof YNS;
 export type MessageMap = YNS.Map<unknown>;
 export type Messages = YNS.Array<MessageMap>;
 
-/** The newest messages a thread keeps. Older ones are deleted (their briefing carried forward). */
-export const CHAT_CAP = 60;
-/** Only this many of a thread's newest replies keep their Show-work trace. A trace is up to ~8 KB (chat-trace.ts). */
-export const CHAT_TRACE_KEEP = 20;
+import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
+
+export { CHAT_CAP, CHAT_TRACE_KEEP };
 
 /** 128 random bits, base64url: a message's permanent id (§11.2). */
 export function newMessageId(): string {
