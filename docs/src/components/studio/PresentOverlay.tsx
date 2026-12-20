@@ -2558,6 +2558,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// The overview owns navigation by tap while it is open, and zooming the
 			// slide behind it would be invisible anyway.
 			inert: () => navRef.current.overviewOpen,
+			// The gesture layer sits UNDER the slide card, and a chart's detail hit-surface rides the card
+			// (`pointer-events:auto`), so a finger on a chart never reaches the layer. Count it anyway: without
+			// this a pinch with one finger on a chart read as a one-finger swipe and turned the deck.
+			alsoOwns: (node) => cardRef.current?.contains(node) ?? false,
 		});
 		zoomRef.current = handle;
 		return () => {
